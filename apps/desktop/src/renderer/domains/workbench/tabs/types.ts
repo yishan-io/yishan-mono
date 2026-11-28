@@ -71,8 +71,13 @@ export type WorkbenchTabDataByKind = {
     sessionView?: AgentChatSessionView;
     subagentAgentId?: string;
     subagentParentSessionId?: string;
+    /** Which agent serves the chat; absent means pi (tabs saved before the Yishan agent). */
+    runtime?: AgentChatRuntime;
   };
 };
+
+/** The agent behind an agent-chat tab. */
+export type AgentChatRuntime = "pi" | "ys";
 
 export type WorkbenchTabBase = {
   id: string;

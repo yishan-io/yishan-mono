@@ -24,6 +24,7 @@ export {
 };
 
 export type {
+  AgentChatRuntime,
   AgentChatSessionView,
   DiffFileChangeKind,
   DiffTabSource,

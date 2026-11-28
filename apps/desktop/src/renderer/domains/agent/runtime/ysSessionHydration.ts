@@ -74,10 +74,20 @@ async function fetchNewestMessages(sessionId: string): Promise<AgentSessionMessa
   return messages;
 }
 
-/** Loads the models the user can switch to. */
+/**
+ * Loads the models the user can switch to. A failed first load still marks
+ * the models loaded (as none), so the chat does not wait on them forever.
+ */
 export async function loadYsModels(tabId: string): Promise<void> {
-  const models = await listAgentSessionModels();
-  agentChatStore.getState().setAvailableModels(tabId, models.map(toAgentModel));
+  try {
+    const models = await listAgentSessionModels();
+    agentChatStore.getState().setAvailableModels(tabId, models.map(toAgentModel));
+  } catch (error) {
+    if (agentChatStore.getState().sessionsByTabId[tabId]?.hasLoadedModels === false) {
+      agentChatStore.getState().setAvailableModels(tabId, []);
+    }
+    throw error;
+  }
 }
 
 /** Clears the stats while a run produces tokens; a refresh in flight is discarded. */

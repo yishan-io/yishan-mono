@@ -184,11 +184,13 @@ async function openHandle(handle: YsSessionHandle, opts: EnsureYsSessionInput, r
   try {
     if (resume) {
       await loadYsMessages(handle.tabId, handle.sessionId);
+    } else {
+      agentChatStore.getState().replaceMessages(handle.tabId, []);
     }
+    await loadYsModels(handle.tabId).catch(warn("models"));
   } finally {
     handle.sequencer.finishResync(snapshot.seq);
   }
-  void loadYsModels(handle.tabId).catch(warn("models"));
   if (resume) {
     void refreshYsSessionStats(handle.tabId, handle.sessionId).catch(warn("stats"));
   }

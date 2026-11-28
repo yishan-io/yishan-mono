@@ -56,6 +56,7 @@ export {
   unregisterTabFromPane,
 } from "./commands/tabCommands";
 export type {
+  AgentChatRuntime,
   AgentChatSessionView,
   DiffFileChangeKind,
   FileDiffEntry,

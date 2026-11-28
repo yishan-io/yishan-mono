@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { getSupportedKeyBindings } from "../../../../../shortcuts/keybindings";
 import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
+import { resolveAgentChatRuntime } from "../../../commands/agentChatBackend";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { ProviderCredentialDialog } from "../../provider-credentials/ProviderCredentialDialog";
 import { AgentChatComposerFooter } from "./AgentChatComposerFooter";
@@ -41,6 +42,7 @@ function AgentChatComposerPaneComponent({
   const isFixedWidth = agentChatWidth === "fixed";
   const foundTab = tabStore((state) => state.tabs.find((tab) => tab.id === tabId));
   const agentChatTab = foundTab?.kind === "agent-chat" ? foundTab : undefined;
+  const runtime = resolveAgentChatRuntime(agentChatTab?.data);
   const {
     sessionId,
     sessionState,
@@ -110,6 +112,7 @@ function AgentChatComposerPaneComponent({
     hasStreamingMessage,
     userRenamed: agentChatTab?.data.userRenamed,
     slashCommands,
+    runtime,
   });
 
   const focusComposer = useCallback(() => {
@@ -161,6 +164,7 @@ function AgentChatComposerPaneComponent({
     paneId,
     sessionId,
     sessionState,
+    runtime,
   });
 
   return (

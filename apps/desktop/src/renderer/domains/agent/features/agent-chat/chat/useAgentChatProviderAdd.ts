@@ -1,7 +1,8 @@
+import type { AgentChatRuntime } from "@renderer/domains/workbench";
 import { useCallback, useState } from "react";
 import { isAgentSessionBusy } from "../../../chat/agentChatTypes";
 import type { AgentSessionState } from "../../../chat/agentChatTypes";
-import { fetchAgentModels, restartAgentSessionForProvider } from "../../../commands/agentChatCommands";
+import { getAgentChatBackend } from "../../../commands/agentChatBackend";
 
 type UseAgentChatProviderAddParams = {
   tabId: string;
@@ -10,6 +11,8 @@ type UseAgentChatProviderAddParams = {
   paneId?: string;
   sessionId: string | null;
   sessionState: AgentSessionState;
+  /** The tab's agent; absent means pi. */
+  runtime?: AgentChatRuntime;
 };
 
 /**
@@ -24,7 +27,9 @@ export function useAgentChatProviderAdd({
   paneId,
   sessionId,
   sessionState,
+  runtime,
 }: UseAgentChatProviderAddParams) {
+  const backend = getAgentChatBackend(runtime);
   const [isOpen, setIsOpen] = useState(false);
 
   const handleProviderSaved = useCallback(
@@ -33,22 +38,17 @@ export function useAgentChatProviderAdd({
       if (!sessionId) {
         return;
       }
-      // The credential is saved; a busy session is left running and the
-      // provider applies to new sessions.
-      if (!providerId || isAgentSessionBusy(sessionState)) {
-        await fetchAgentModels({ tabId, sessionId });
-        return;
-      }
-      await restartAgentSessionForProvider({
+      await backend.onProviderSaved({
         tabId,
         workspaceId,
         cwd,
         paneId,
         sessionId,
         providerId,
+        isBusy: isAgentSessionBusy(sessionState),
       });
     },
-    [cwd, paneId, sessionId, sessionState, tabId, workspaceId],
+    [backend, cwd, paneId, sessionId, sessionState, tabId, workspaceId],
   );
 
   return {

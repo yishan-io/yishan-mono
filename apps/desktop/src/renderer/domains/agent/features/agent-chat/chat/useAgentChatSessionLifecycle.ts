@@ -1,7 +1,7 @@
-import type { AgentChatSessionView } from "@renderer/domains/workbench";
+import type { AgentChatRuntime, AgentChatSessionView } from "@renderer/domains/workbench";
 import { useEffect, useRef } from "react";
 import { subscribeDaemonConnectionStatus } from "../../../../../domains/session";
-import { recoverAgentSessionAfterReconnect, startAgentChatSession } from "../../../commands/agentChatCommands";
+import { getAgentChatBackend } from "../../../commands/agentChatBackend";
 
 import { agentChatStore } from "../../../state/agentChatStore";
 
@@ -13,6 +13,8 @@ type UseAgentChatSessionLifecycleOptions = {
   sessionView: AgentChatSessionView;
   paneId?: string;
   subagentParentSessionId?: string;
+  /** The tab's agent; absent means pi. */
+  runtime?: AgentChatRuntime;
 };
 
 /**
@@ -28,7 +30,9 @@ export function useAgentChatSessionLifecycle({
   sessionView,
   paneId,
   subagentParentSessionId,
+  runtime,
 }: UseAgentChatSessionLifecycleOptions): void {
+  const backend = getAgentChatBackend(runtime);
   const startupPaneIdRef = useRef<string | undefined>(paneId);
   const startupSessionIdRef = useRef<string | undefined>(sessionId);
   const isReadOnlySubagentDetail = sessionView === "subagent-detail";
@@ -36,24 +40,26 @@ export function useAgentChatSessionLifecycle({
   useEffect(() => {
     let isDisposed = false;
 
-    void startAgentChatSession({
-      tabId,
-      workspaceId,
-      cwd,
-      sessionId: startupSessionIdRef.current,
-      sessionView,
-      paneId: startupPaneIdRef.current,
-      subagentParentSessionId,
-    }).then(() => {
-      if (isDisposed) {
-        return;
-      }
-    });
+    void backend
+      .start({
+        tabId,
+        workspaceId,
+        cwd,
+        sessionId: startupSessionIdRef.current,
+        sessionView,
+        paneId: startupPaneIdRef.current,
+        subagentParentSessionId,
+      })
+      .then(() => {
+        if (isDisposed) {
+          return;
+        }
+      });
 
     return () => {
       isDisposed = true;
     };
-  }, [cwd, sessionView, subagentParentSessionId, tabId, workspaceId]);
+  }, [backend, cwd, sessionView, subagentParentSessionId, tabId, workspaceId]);
 
   useEffect(() => {
     let hasObservedConnectedState = false;
@@ -78,7 +84,7 @@ export function useAgentChatSessionLifecycle({
           }
 
           // fire-and-forget: the connection-status subscription cannot await recovery.
-          void recoverAgentSessionAfterReconnect({
+          void backend.recoverAfterReconnect({
             tabId,
             workspaceId,
             cwd,
@@ -89,5 +95,5 @@ export function useAgentChatSessionLifecycle({
         }
       }
     });
-  }, [cwd, isReadOnlySubagentDetail, sessionView, tabId, workspaceId]);
+  }, [backend, cwd, isReadOnlySubagentDetail, sessionView, tabId, workspaceId]);
 }

@@ -1,13 +1,12 @@
 import { searchFiles } from "@renderer/domains/files";
-import { renameTab } from "@renderer/domains/workbench";
+import { type AgentChatRuntime, renameTab } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AgentModel } from "../../../chat/agentChatTypes";
-import { abortAgent, compactAgent, sendAgentPrompt } from "../../../commands/agentChatCommands";
+import { getAgentChatBackend } from "../../../commands/agentChatBackend";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { setAgentModel, setAgentThinkingLevel } from "../../../subscriptions/agentChatPiEventShared";
 import { transformAgentChatPromptForSkills } from "./agentChatSkillPromptTransform";
 import type { ComposerAttachment } from "./composer/ComposerAttachmentBlock";
 import type { RichComposerSlashCommand } from "./composer/RichComposer";
@@ -25,12 +24,15 @@ type UseAgentChatComposerDraftInput = {
   /** Whether the tab was renamed by the user (suppresses the auto title rename). */
   userRenamed: boolean | undefined;
   slashCommands: RichComposerSlashCommand[];
+  /** The tab's agent; absent means pi. */
+  runtime?: AgentChatRuntime;
 };
 
 /** Owns composer draft text, attachments, submit, and session-control actions. */
 export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput) {
   const { tabId, workspaceId, sessionId, sessionState, messageCount, hasStreamingMessage, userRenamed, slashCommands } =
     input;
+  const backend = getAgentChatBackend(input.runtime);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const pendingImageReads = useRef(new Map<string, FileReader>());
@@ -75,7 +77,12 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
         const images = attachments.flatMap((a) =>
           a.kind === "image" && a.data ? [{ type: "image" as const, data: a.data, mimeType: a.mimeType }] : [],
         );
-        await sendAgentPrompt({ tabId, sessionId, message: finalMessage, ...(images.length ? { images } : {}) });
+        await backend.sendPrompt({
+          tabId,
+          sessionId,
+          message: finalMessage,
+          ...(images.length ? { images } : {}),
+        });
       } catch (error) {
         agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
         return false;
@@ -83,7 +90,7 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
       setAttachments((current) => current.filter((a) => !attachments.some((sent) => sent.id === a.id)));
       return true;
     },
-    [attachments, hasStreamingMessage, messageCount, sessionId, slashCommands, tabId, userRenamed],
+    [attachments, backend, hasStreamingMessage, messageCount, sessionId, slashCommands, tabId, userRenamed],
   );
 
   const handleAddFile = useCallback((path: string, isDirectory = false) => {
@@ -163,23 +170,23 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
   const handleAbort = useCallback(async () => {
     if (!sessionId) return;
     try {
-      await abortAgent({ tabId, sessionId });
+      await backend.abort({ tabId, sessionId });
     } catch (error) {
       agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
     }
-  }, [sessionId, tabId]);
+  }, [backend, sessionId, tabId]);
 
   const handleCompact = useCallback(async () => {
     if (!sessionId || isManualCompactPending) return;
 
     setIsManualCompactPending(true);
     try {
-      await compactAgent({ sessionId });
+      await backend.compact({ tabId, sessionId });
     } catch (error) {
       agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
       setIsManualCompactPending(false);
     }
-  }, [isManualCompactPending, sessionId, tabId]);
+  }, [backend, isManualCompactPending, sessionId, tabId]);
 
   const handleSubmitButtonClick = useCallback(async () => {
     const nextDraft = draft.trim();
@@ -207,24 +214,29 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
     async (model: AgentModel) => {
       if (!sessionId) return;
       try {
-        await setAgentModel({ tabId, sessionId, provider: model.provider ?? "", modelId: model.id });
+        await backend.setModel({
+          tabId,
+          sessionId,
+          provider: model.provider ?? "",
+          modelId: model.id,
+        });
       } catch (error) {
         agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
       }
     },
-    [sessionId, tabId],
+    [backend, sessionId, tabId],
   );
 
   const handleThinkingSelect = useCallback(
     async (level: string) => {
       if (!sessionId) return;
       try {
-        await setAgentThinkingLevel({ tabId, sessionId, level });
+        await backend.setThinkingLevel({ tabId, sessionId, level });
       } catch (error) {
         agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
       }
     },
-    [sessionId, tabId],
+    [backend, sessionId, tabId],
   );
 
   return {

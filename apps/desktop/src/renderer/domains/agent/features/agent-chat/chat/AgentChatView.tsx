@@ -4,7 +4,7 @@ import type { AgentChatSessionView } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { memo, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { respondToAgentExtensionUiRequest } from "../../../commands/agentChatCommands";
+import { getAgentChatBackend, resolveAgentChatRuntime } from "../../../commands/agentChatBackend";
 import { setAgentChatStreamTabVisible } from "../../../subscriptions/agentChatPiEventShared";
 
 import { AgentChatComposerPane } from "./AgentChatComposerPane";
@@ -37,6 +37,8 @@ function AgentChatViewComponent({
   const isReadOnlySubagentDetail = sessionView === "subagent-detail";
   const foundTab = tabStore((state) => state.tabs.find((tab) => tab.id === tabId));
   const agentChatTab = foundTab?.kind === "agent-chat" ? foundTab : undefined;
+  const runtime = resolveAgentChatRuntime(agentChatTab?.data);
+  const backend = getAgentChatBackend(runtime);
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
   const hasSession = Boolean(session);
   const sessionState = session?.state ?? (hasSession ? "idle" : "starting");
@@ -66,6 +68,7 @@ function AgentChatViewComponent({
     sessionView,
     paneId,
     subagentParentSessionId,
+    runtime,
   });
 
   useEffect(() => {
@@ -79,13 +82,13 @@ function AgentChatViewComponent({
 
     agentChatStore.getState().clearPendingUiAutoResponse(tabId);
 
-    await respondToAgentExtensionUiRequest({
+    await backend.respondToUiRequest({
       tabId,
       sessionId: liveSessionId,
       requestId: pendingUiRequest.id,
       cancelled: true,
     });
-  }, [liveSessionId, pendingUiRequest, tabId]);
+  }, [backend, liveSessionId, pendingUiRequest, tabId]);
 
   const handlePendingUiConfirm = useCallback(
     async (input: { value?: string; confirmed?: boolean }) => {
@@ -93,7 +96,7 @@ function AgentChatViewComponent({
         return;
       }
 
-      await respondToAgentExtensionUiRequest({
+      await backend.respondToUiRequest({
         tabId,
         sessionId: liveSessionId,
         requestId: pendingUiRequest.id,
@@ -101,7 +104,7 @@ function AgentChatViewComponent({
         confirmed: input.confirmed,
       });
     },
-    [liveSessionId, pendingUiRequest, tabId],
+    [backend, liveSessionId, pendingUiRequest, tabId],
   );
 
   const handlePendingUiSelectCustomResponse = useCallback(
@@ -110,20 +113,14 @@ function AgentChatViewComponent({
         return;
       }
 
-      agentChatStore.getState().setPendingUiAutoResponse(tabId, {
-        sourceRequestId: pendingUiRequest.id,
-        targetMethod: "input",
-        value,
-      });
-
-      await respondToAgentExtensionUiRequest({
+      await backend.respondWithCustomText({
         tabId,
         sessionId: liveSessionId,
         requestId: pendingUiRequest.id,
-        value: "__ask_user_freeform__",
+        text: value,
       });
     },
-    [liveSessionId, pendingUiRequest, tabId],
+    [backend, liveSessionId, pendingUiRequest, tabId],
   );
 
   useEffect(() => {
@@ -142,7 +139,7 @@ function AgentChatViewComponent({
 
     void (async () => {
       try {
-        await respondToAgentExtensionUiRequest({
+        await backend.respondToUiRequest({
           tabId,
           sessionId: liveSessionId,
           requestId: pendingUiRequest.id,
@@ -154,7 +151,7 @@ function AgentChatViewComponent({
         agentChatStore.getState().setTurnError(tabId, getErrorMessage(error));
       }
     })();
-  }, [liveSessionId, pendingUiAutoResponse, pendingUiRequest, tabId]);
+  }, [backend, liveSessionId, pendingUiAutoResponse, pendingUiRequest, tabId]);
 
   if (isInitialHistoryLoadPending && sessionState !== "error") {
     return (
