@@ -12,8 +12,8 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/adapter/sqlite"
-	"yishan/apps/cli/internal/agent/ys/credential"
-	"yishan/apps/cli/internal/agent/ys/host"
+	"yishan/apps/cli/internal/nativeagent/credential"
+	"yishan/apps/cli/internal/nativeagent/host"
 	nodeagent "yishan/apps/cli/internal/node/agent"
 	nodeagentsession "yishan/apps/cli/internal/node/agentsession"
 )

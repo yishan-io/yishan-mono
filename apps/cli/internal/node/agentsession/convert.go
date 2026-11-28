@@ -1,7 +1,7 @@
 package agentsession
 
 import (
-	"yishan/apps/cli/internal/agent/ys/host"
+	"yishan/apps/cli/internal/nativeagent/host"
 	"yishan/apps/cli/internal/rpc"
 )
 

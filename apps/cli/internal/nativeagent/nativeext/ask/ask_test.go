@@ -8,7 +8,7 @@ import (
 
 	"github.com/MichaelKinsy/PiG/ai"
 
-	"yishan/apps/cli/internal/agent/ys/ui"
+	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
 type scriptedPort struct {

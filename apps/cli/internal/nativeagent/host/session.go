@@ -11,9 +11,9 @@ import (
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
-	"yishan/apps/cli/internal/agent/ys/nativeext/ask"
-	"yishan/apps/cli/internal/agent/ys/prompt"
-	"yishan/apps/cli/internal/agent/ys/ui"
+	"yishan/apps/cli/internal/nativeagent/nativeext/ask"
+	"yishan/apps/cli/internal/nativeagent/prompt"
+	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
 // ModelRef names a model as provider plus model id.

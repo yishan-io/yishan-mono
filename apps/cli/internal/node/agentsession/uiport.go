@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"yishan/apps/cli/internal/agent/ys/ui"
+	"yishan/apps/cli/internal/nativeagent/ui"
 	"yishan/apps/cli/internal/rpc"
 )
 

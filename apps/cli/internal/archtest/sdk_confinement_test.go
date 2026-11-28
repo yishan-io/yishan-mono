@@ -12,11 +12,11 @@ const (
 	// pigOwner is the only tree allowed to import the PiG SDK. Everything else
 	// talks to the Yishan agent through its own types, so a PiG upgrade with Go
 	// API changes touches one tree.
-	pigOwner = "internal/agent/ys/"
+	pigOwner = "internal/nativeagent/"
 )
 
 // TestPiGSDKIsConfinedToTheYishanAgent fails when production code outside
-// internal/agent/ys imports the PiG SDK.
+// internal/nativeagent imports the PiG SDK.
 func TestPiGSDKIsConfinedToTheYishanAgent(t *testing.T) {
 	root := findModuleRoot(t)
 	var violations []string

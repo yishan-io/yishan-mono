@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 
-	"yishan/apps/cli/internal/agent/ys/host"
+	"yishan/apps/cli/internal/nativeagent/host"
 	"yishan/apps/cli/internal/rpc"
 )
 

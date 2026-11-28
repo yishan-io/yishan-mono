@@ -6,7 +6,7 @@ import (
 
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
-	"yishan/apps/cli/internal/agent/ys/ui"
+	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
 // uiBridge is the SDK's UI context over a ui.Port: select, confirm, input and

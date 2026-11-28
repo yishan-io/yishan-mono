@@ -12,7 +12,7 @@ import (
 
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
-	"yishan/apps/cli/internal/agent/ys/ui"
+	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
 // fakePort records questions and notices and answers with answerFn.

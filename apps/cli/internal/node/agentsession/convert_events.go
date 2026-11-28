@@ -3,7 +3,7 @@ package agentsession
 import (
 	"encoding/json"
 
-	"yishan/apps/cli/internal/agent/ys/host"
+	"yishan/apps/cli/internal/nativeagent/host"
 	"yishan/apps/cli/internal/rpc"
 )
 

@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/adapter/sqlite"
-	"yishan/apps/cli/internal/agent/ys/credential"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/nativeagent/credential"
 	"yishan/apps/cli/internal/rpc"
 )
 

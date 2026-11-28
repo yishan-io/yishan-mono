@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"yishan/apps/cli/internal/agent/ys/ui"
+	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
 // paramsSchema is the ask_user input schema, the same as pi-ask's so existing
