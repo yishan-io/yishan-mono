@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/adapter/sqlite"
+	piauth "yishan/apps/cli/internal/agent/auth"
 	"yishan/apps/cli/internal/agent/ys/credential"
 	"yishan/apps/cli/internal/agent/ys/host"
 	nodeagent "yishan/apps/cli/internal/node/agent"
@@ -44,12 +45,7 @@ func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentse
 		return nil, err
 	}
 	if cfg.AgentCredentialImport != "" {
-		imported, err := credential.ImportAuthFile(ctx, backend, cfg.AgentCredentialImport)
-		if err != nil {
-			log.Warn().Err(err).Str("path", cfg.AgentCredentialImport).Msg("Yishan agent: API key import failed")
-		} else if len(imported) > 0 {
-			log.Info().Strs("providers", imported).Msg("Yishan agent: imported API keys")
-		}
+		importPiCredentials(ctx, backend, cfg.AgentCredentialImport)
 	}
 	credentials, err := credential.Open(ctx, backend)
 	if err != nil {
@@ -71,12 +67,31 @@ func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentse
 	return nodeagentsession.NewService(nodeagentsession.Deps{Host: agentHost, Workspaces: workspaces}), nil
 }
 
-// credentialKeyService names the keyring item holding the agent's credential key.
-const credentialKeyService = "Yishan Agent"
+// importPiCredentials takes over pi's credentials once: API keys are copied,
+// and subscription sign-ins are moved (removed from pi's auth.json), since a
+// refresh token cannot be shared. Failures are logged; the agent still starts.
+func importPiCredentials(ctx context.Context, backend *credential.SealedBackend, path string) {
+	imported, err := credential.ImportAuthFile(ctx, backend, path)
+	if err != nil {
+		log.Warn().Err(err).Str("path", path).Msg("Yishan agent: API key import failed")
+	} else if len(imported) > 0 {
+		log.Info().Strs("providers", imported).Msg("Yishan agent: imported API keys")
+	}
+	if _, err := credential.MoveOAuthCredentials(ctx, backend, piauth.NewStore(filepath.Dir(path)), path); err != nil {
+		log.Warn().Err(err).Str("path", path).Msg("Yishan agent: subscription sign-in move failed")
+	}
+}
 
-// sealedCredentialBackend encrypts the agent's stored credentials with a key
-// kept in the keyring (one per data dir) or, without one, in a 0600 file next
-// to the database.
+// The credential key is one per OS user: a keyring item under this service
+// and account, or a key file in the agent home.
+const (
+	credentialKeyService = "Yishan Agent"
+	credentialKeyAccount = "credential-key"
+)
+
+// sealedCredentialBackend encrypts the agent's stored credentials with the
+// user's credential key, kept in the keyring or, without one, in a 0600 file
+// in the agent home.
 func sealedCredentialBackend(ctx context.Context, cfg Config) (*credential.SealedBackend, error) {
 	raw := sqlite.NewAgentCredentialStore(cfg.Database)
 	stored, err := raw.LoadAll(ctx)
@@ -85,8 +100,8 @@ func sealedCredentialBackend(ctx context.Context, cfg Config) (*credential.Seale
 	}
 	opts := credential.KeyOptions{
 		Service:   credentialKeyService,
-		Account:   cfg.DataDir,
-		FilePath:  filepath.Join(cfg.DataDir, "agent-credentials.key"),
+		Account:   credentialKeyAccount,
+		FilePath:  filepath.Join(cfg.AgentHome, "credentials.key"),
 		HasSealed: slices.ContainsFunc(slices.Collect(maps.Values(stored)), credential.IsSealed),
 	}
 	if cfg.AgentCredentialKeyring {

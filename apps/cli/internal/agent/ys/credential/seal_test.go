@@ -27,6 +27,9 @@ func (b *rawBackend) ImportOnce(ctx context.Context, source string, credentials 
 	b.imported[source] = true
 	var names []string
 	for providerID, value := range credentials {
+		if _, exists := b.blobs[providerID]; exists {
+			continue // like INSERT OR IGNORE: a provider keeps its credential
+		}
 		if err := b.Save(ctx, providerID, value); err != nil {
 			return nil, err
 		}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -93,6 +94,9 @@ func readKeyFile(path string) ([]byte, error) {
 func writeKeyFile(path, secret string) error {
 	if path == "" {
 		return errors.New("no keyring and no key file for agent credentials")
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("create credential key directory: %w", err)
 	}
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {

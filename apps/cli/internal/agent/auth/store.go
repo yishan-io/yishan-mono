@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -298,6 +299,35 @@ func (s *Store) Remove(provider string) error {
 		return nil
 	}
 	delete(entries, provider)
+	return writeAuthFile(s.authPath(), entries)
+}
+
+// TakeEntries runs take on the entries of auth.json while holding the file
+// lock pi's own writers honour, then removes the providers take returns. A
+// pi refresh therefore cannot slip between reading an entry and removing it.
+// When take fails nothing is removed.
+func (s *Store) TakeEntries(take func(entries map[string]json.RawMessage) ([]string, error)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := os.Stat(s.authPath()); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	release, err := acquireAuthLock(s.authPath(), s.lockPolicy)
+	if err != nil {
+		return err
+	}
+	defer release()
+	entries, err := readAuthFile(s.authPath())
+	if err != nil {
+		return err
+	}
+	taken, err := take(maps.Clone(map[string]json.RawMessage(entries)))
+	if err != nil || len(taken) == 0 {
+		return err
+	}
+	for _, provider := range taken {
+		delete(entries, provider)
+	}
 	return writeAuthFile(s.authPath(), entries)
 }
 

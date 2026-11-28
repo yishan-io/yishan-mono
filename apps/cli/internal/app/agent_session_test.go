@@ -38,7 +38,7 @@ func TestBootstrapLeavesTheAgentOffWithoutAHome(t *testing.T) {
 	}
 }
 
-func TestBootstrapComposesTheAgentAndImportsAPIKeys(t *testing.T) {
+func TestBootstrapComposesTheAgentCopiesAPIKeysAndMovesSignIns(t *testing.T) {
 	authFile := filepath.Join(t.TempDir(), "auth.json")
 	auth := `{"deepseek":{"type":"api_key","key":"sk-imported"},"openai-codex":{"type":"oauth","access":"a","refresh":"r"}}`
 	if err := os.WriteFile(authFile, []byte(auth), 0o600); err != nil {
@@ -59,11 +59,20 @@ func TestBootstrapComposesTheAgentAndImportsAPIKeys(t *testing.T) {
 	if !strings.Contains(string(raw), `{"provider":"deepseek","configured":true,"type":"api_key"}`) {
 		t.Fatalf("deepseek was not imported: %s", raw)
 	}
-	if strings.Contains(string(raw), `"openai-codex","configured":true,"type":"oauth"`) {
-		t.Fatal("an OAuth credential was imported")
+	if !strings.Contains(string(raw), `{"provider":"openai-codex","configured":true,"type":"oauth"`) {
+		t.Fatalf("the subscription sign-in was not moved: %s", raw)
 	}
-	if after, _ := os.ReadFile(authFile); string(after) != auth {
-		t.Fatal("the import modified auth.json")
+	// The API key stays with pi; the sign-in left pi's file.
+	var after map[string]json.RawMessage
+	content, _ := os.ReadFile(authFile)
+	if err := json.Unmarshal(content, &after); err != nil {
+		t.Fatal(err)
+	}
+	if _, kept := after["deepseek"]; !kept {
+		t.Fatal("the API key was removed from auth.json")
+	}
+	if _, left := after["openai-codex"]; left {
+		t.Fatal("the subscription sign-in is still in auth.json")
 	}
 }
 
@@ -72,11 +81,11 @@ func TestBootstrapEncryptsTheAgentCredentials(t *testing.T) {
 	if err := os.WriteFile(authFile, []byte(`{"deepseek":{"type":"api_key","key":"sk-imported"}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	database, dataDir := openTestDB(t), t.TempDir()
+	database, agentHome := openTestDB(t), filepath.Join(t.TempDir(), "agent")
 	t.Setenv("PIG_HOME", filepath.Join(t.TempDir(), "pighome"))
 	application, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: dataDir,
-		AgentHome: filepath.Join(t.TempDir(), "agent"), AgentCredentialImport: authFile,
+		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
+		AgentHome: agentHome, AgentCredentialImport: authFile,
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -97,7 +106,7 @@ func TestBootstrapEncryptsTheAgentCredentials(t *testing.T) {
 		}
 	}
 	// Without the keyring (tests never use the user's) the key is a 0600 file.
-	info, err := os.Stat(filepath.Join(dataDir, "agent-credentials.key"))
+	info, err := os.Stat(filepath.Join(agentHome, "credentials.key"))
 	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Fatalf("key file: %v, %v", info, err)
 	}

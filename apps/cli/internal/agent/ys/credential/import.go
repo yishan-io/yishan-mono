@@ -22,10 +22,10 @@ type Importer interface {
 // file imports nothing and is not recorded, so a later start can still import
 // it. Call it before Open so the store loads what it imported.
 //
-// OAuth credentials are not imported: a refresh rotates the refresh token, so
+// OAuth credentials are not copied: a refresh rotates the refresh token, so
 // sharing one with the file's owner would log whichever side refreshes second
-// out. OAuth providers log in to the Yishan agent separately. Entries that do
-// not decode as credentials are skipped too.
+// out. MoveOAuthCredentials moves them instead. Entries that do not decode as
+// credentials are skipped too.
 func ImportAuthFile(ctx context.Context, importer Importer, path string) ([]string, error) {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {

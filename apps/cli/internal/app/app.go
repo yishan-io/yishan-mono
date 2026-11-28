@@ -79,8 +79,10 @@ type Config struct {
 	// AgentHome is the Yishan agent's home (~/.yishan/agent). Empty leaves the
 	// agent off, so compositions that do not set it touch no agent files.
 	AgentHome string
-	// AgentCredentialImport is an auth.json whose API keys the agent imports
-	// once, read-only (the managed pi home's). Empty imports nothing.
+	// AgentCredentialImport is the managed pi home's auth.json. On the first
+	// start the agent copies its API keys and moves its subscription sign-ins
+	// (removing them from the file, as a refresh token cannot be shared).
+	// Empty imports nothing.
 	AgentCredentialImport string
 	// AgentModelNetwork lets the agent refresh model catalogs over the network
 	// in the background after start-up.
