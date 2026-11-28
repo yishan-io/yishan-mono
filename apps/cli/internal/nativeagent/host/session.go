@@ -11,7 +11,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
-	"yishan/apps/cli/internal/nativeagent/nativeext/ask"
+	"yishan/apps/cli/internal/nativeagent/ext/ask"
 	"yishan/apps/cli/internal/nativeagent/prompt"
 	"yishan/apps/cli/internal/nativeagent/ui"
 )
