@@ -48,8 +48,8 @@ func TestImportAuthFileReadsPiFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"amazon-bedrock", "deepseek", "openrouter"}; !slices.Equal(imported, want) {
-		t.Fatalf("imported %v, want %v (OAuth and junk skipped)", imported, want)
+	if want := []string{"amazon-bedrock", "deepseek", "openai-codex", "openrouter"}; !slices.Equal(imported, want) {
+		t.Fatalf("imported %v, want %v (junk skipped)", imported, want)
 	}
 	if importer.source != "auth-file:"+path {
 		t.Fatalf("source = %q", importer.source)
@@ -64,8 +64,8 @@ func TestImportAuthFileReadsPiFormat(t *testing.T) {
 	if got := decoded("openrouter"); got.Key != "sk-legacy" {
 		t.Fatalf("legacy apiKey not normalised: %+v", got)
 	}
-	if _, shared := importer.credentials["openai-codex"]; shared {
-		t.Fatal("imported an OAuth credential, which would share a rotating refresh token")
+	if got := decoded("openai-codex"); got.Type != ai.CredentialOAuth || got.Refresh != "ref" || got.Access != "acc" {
+		t.Fatalf("OAuth credential not copied: %+v", got)
 	}
 	if got := decoded("amazon-bedrock"); got.Env["AWS_PROFILE"] != "dev" {
 		t.Fatalf("env lost: %+v", got)

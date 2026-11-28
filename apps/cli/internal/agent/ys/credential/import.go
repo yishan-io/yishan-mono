@@ -17,15 +17,15 @@ type Importer interface {
 	ImportOnce(ctx context.Context, source string, credentials map[string][]byte) ([]string, error)
 }
 
-// ImportAuthFile copies the API keys of an auth.json file (the format pi and
-// PiG write) into importer, once per path. It only reads the file. A missing
-// file imports nothing and is not recorded, so a later start can still import
-// it. Call it before Open so the store loads what it imported.
+// ImportAuthFile copies the API keys and subscription (OAuth) sign-ins of an
+// auth.json file (the format pi and PiG write) into importer, once per path.
+// It only reads the file. A missing file imports nothing and is not
+// recorded, so a later start can still import it. Call it before Open so the
+// store loads what it imported. Entries that do not decode as credentials are
+// skipped.
 //
-// OAuth credentials are not copied: a refresh rotates the refresh token, so
-// sharing one with the file's owner would log whichever side refreshes second
-// out. MoveOAuthCredentials moves them instead. Entries that do not decode as
-// credentials are skipped too.
+// A copied sign-in shares its refresh token with the file's owner until one
+// side refreshes; the other side then has to sign in again.
 func ImportAuthFile(ctx context.Context, importer Importer, path string) ([]string, error) {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -40,9 +40,9 @@ func ImportAuthFile(ctx context.Context, importer Importer, path string) ([]stri
 	}
 	credentials := make(map[string][]byte, len(entries))
 	for providerID, entry := range entries {
-		credential, ok := decodeAPIKeyCredential(entry)
+		credential, ok := decodeImportedCredential(entry)
 		if !ok {
-			log.Info().Str("provider", providerID).Str("path", path).Msg("ys credentials: not importing an auth.json entry that is not an API key")
+			log.Info().Str("provider", providerID).Str("path", path).Msg("ys credentials: not importing an auth.json entry that is not a credential")
 			continue
 		}
 		credentials[providerID] = credential
@@ -58,11 +58,12 @@ func ImportAuthFile(ctx context.Context, importer Importer, path string) ([]stri
 // SDK migrates it only when it loads a file itself.
 const legacyAPIKeyField = "apiKey"
 
-// decodeAPIKeyCredential round-trips an API-key entry through the SDK's own
-// encoding and moves a legacy apiKey field to key. Other entries return false.
-func decodeAPIKeyCredential(entry json.RawMessage) ([]byte, bool) {
+// decodeImportedCredential round-trips an API-key or OAuth entry through the
+// SDK's own encoding and moves a legacy apiKey field to key. Other entries
+// return false.
+func decodeImportedCredential(entry json.RawMessage) ([]byte, bool) {
 	var credential ai.Credential
-	if err := json.Unmarshal(entry, &credential); err != nil || credential.Type != ai.CredentialAPIKey {
+	if err := json.Unmarshal(entry, &credential); err != nil || (credential.Type != ai.CredentialAPIKey && credential.Type != ai.CredentialOAuth) {
 		return nil, false
 	}
 	if legacy, ok := credential.Extra[legacyAPIKeyField]; ok && credential.Key == "" {

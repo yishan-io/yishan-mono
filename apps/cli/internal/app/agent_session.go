@@ -12,7 +12,6 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/adapter/sqlite"
-	piauth "yishan/apps/cli/internal/agent/auth"
 	"yishan/apps/cli/internal/agent/ys/credential"
 	"yishan/apps/cli/internal/agent/ys/host"
 	nodeagent "yishan/apps/cli/internal/node/agent"
@@ -67,18 +66,14 @@ func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentse
 	return nodeagentsession.NewService(nodeagentsession.Deps{Host: agentHost, Workspaces: workspaces}), nil
 }
 
-// importPiCredentials takes over pi's credentials once: API keys are copied,
-// and subscription sign-ins are moved (removed from pi's auth.json), since a
-// refresh token cannot be shared. Failures are logged; the agent still starts.
+// importPiCredentials copies pi's API keys and sign-ins once, read-only.
+// Failures are logged; the agent still starts.
 func importPiCredentials(ctx context.Context, backend *credential.SealedBackend, path string) {
 	imported, err := credential.ImportAuthFile(ctx, backend, path)
 	if err != nil {
-		log.Warn().Err(err).Str("path", path).Msg("Yishan agent: API key import failed")
+		log.Warn().Err(err).Str("path", path).Msg("Yishan agent: credential import failed")
 	} else if len(imported) > 0 {
-		log.Info().Strs("providers", imported).Msg("Yishan agent: imported API keys")
-	}
-	if _, err := credential.MoveOAuthCredentials(ctx, backend, piauth.NewStore(filepath.Dir(path)), path); err != nil {
-		log.Warn().Err(err).Str("path", path).Msg("Yishan agent: subscription sign-in move failed")
+		log.Info().Strs("providers", imported).Msg("Yishan agent: imported pi credentials")
 	}
 }
 

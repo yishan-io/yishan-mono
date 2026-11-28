@@ -38,7 +38,7 @@ func TestBootstrapLeavesTheAgentOffWithoutAHome(t *testing.T) {
 	}
 }
 
-func TestBootstrapComposesTheAgentCopiesAPIKeysAndMovesSignIns(t *testing.T) {
+func TestBootstrapComposesTheAgentAndCopiesPiCredentials(t *testing.T) {
 	authFile := filepath.Join(t.TempDir(), "auth.json")
 	auth := `{"deepseek":{"type":"api_key","key":"sk-imported"},"openai-codex":{"type":"oauth","access":"a","refresh":"r"}}`
 	if err := os.WriteFile(authFile, []byte(auth), 0o600); err != nil {
@@ -60,19 +60,10 @@ func TestBootstrapComposesTheAgentCopiesAPIKeysAndMovesSignIns(t *testing.T) {
 		t.Fatalf("deepseek was not imported: %s", raw)
 	}
 	if !strings.Contains(string(raw), `{"provider":"openai-codex","configured":true,"type":"oauth"`) {
-		t.Fatalf("the subscription sign-in was not moved: %s", raw)
+		t.Fatalf("the subscription sign-in was not copied: %s", raw)
 	}
-	// The API key stays with pi; the sign-in left pi's file.
-	var after map[string]json.RawMessage
-	content, _ := os.ReadFile(authFile)
-	if err := json.Unmarshal(content, &after); err != nil {
-		t.Fatal(err)
-	}
-	if _, kept := after["deepseek"]; !kept {
-		t.Fatal("the API key was removed from auth.json")
-	}
-	if _, left := after["openai-codex"]; left {
-		t.Fatal("the subscription sign-in is still in auth.json")
+	if after, _ := os.ReadFile(authFile); string(after) != auth {
+		t.Fatal("the import modified pi's auth.json")
 	}
 }
 
