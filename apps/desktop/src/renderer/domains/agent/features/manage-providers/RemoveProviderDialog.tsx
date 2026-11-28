@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next";
 import { getPiProviderDisplayName } from "../../providers/piProviders";
 
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { removePiProvider } from "../../commands/piProviderCommands";
-import type { PiProviderStatus } from "../../commands/piProviderCommands";
+import { type ProviderCredentialStatus, removeProviderCredential } from "../../commands/ysProviderCommands";
 
 export function RemoveProviderDialog({
   open,
@@ -14,7 +13,7 @@ export function RemoveProviderDialog({
   onRemoved,
 }: {
   open: boolean;
-  provider: PiProviderStatus | null;
+  provider: ProviderCredentialStatus | null;
   onClose: () => void;
   onRemoved: () => void;
 }) {
@@ -36,7 +35,7 @@ export function RemoveProviderDialog({
     setIsRemoving(true);
     setError(null);
     try {
-      await removePiProvider(provider.provider);
+      await removeProviderCredential(provider.provider);
       onRemoved();
     } catch (err) {
       setError(getErrorMessage(err));

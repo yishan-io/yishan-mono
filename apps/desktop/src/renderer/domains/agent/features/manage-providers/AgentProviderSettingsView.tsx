@@ -2,16 +2,15 @@ import { Alert, Box, Button, Chip, IconButton, Stack, Tooltip, Typography } from
 import { useRefreshableLoader } from "@renderer/hooks/useRefreshableLoader";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuPencil, LuPin, LuPlus, LuTrash2 } from "react-icons/lu";
+import { LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
 import {
   SettingsCard,
   SettingsControlRow,
   SettingsRows,
   SettingsSectionHeader,
 } from "../../../../ui/components/SettingsPrimitives";
-import { listPiProviders } from "../../commands/piProviderCommands";
-import type { PiProviderStatus } from "../../commands/piProviderCommands";
-import { getPiProviderDisplayName, getPiProviderPinEnv } from "../../providers/piProviders";
+import { type ProviderCredentialStatus, listProviderCredentials } from "../../commands/ysProviderCommands";
+import { getPiProviderDisplayName } from "../../providers/piProviders";
 import { ProviderMark } from "../../ui/ProviderMark";
 import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
@@ -19,8 +18,6 @@ import { RemoveProviderDialog } from "./RemoveProviderDialog";
 type ProviderCredentialDialogTarget = {
   mode: "add" | "edit";
   provider?: string;
-  initialEnv?: Record<string, string>;
-  storedEnvVars?: string[];
 };
 
 const PROVIDER_LIST_TIMEOUT_MS = 10_000;
@@ -29,33 +26,22 @@ function ProviderRow({
   entry,
   onEdit,
   onRemove,
-  onPin,
 }: {
-  entry: PiProviderStatus;
+  entry: ProviderCredentialStatus;
   onEdit: () => void;
   onRemove: () => void;
-  onPin: () => void;
 }) {
   const { t } = useTranslation();
+  // An environment credential is not stored, so it can be neither edited nor removed here.
   const isAmbient = entry.type === "ambient";
-  const canPin = isAmbient && getPiProviderPinEnv(entry.provider, entry.source) !== null;
-  const canEdit = entry.type === "api_key" || entry.type === "env";
+  const canEdit = entry.type === "api_key";
   const typeLabel =
     entry.type === "api_key"
       ? t("settings.providers.credentialType.apiKey")
       : entry.type === "oauth"
         ? t("settings.providers.credentialType.oauth")
-        : isAmbient || entry.type === "env"
-          ? t("settings.providers.credentialType.ambient")
-          : entry.type || t("settings.providers.credentialType.unknown");
-
-  const typeChip = entry.source ? (
-    <Tooltip title={entry.source}>
-      <Chip size="small" variant="outlined" label={typeLabel} />
-    </Tooltip>
-  ) : (
-    <Chip size="small" variant="outlined" label={typeLabel} />
-  );
+        : t("settings.providers.credentialType.ambient");
+  const typeChip = <Chip size="small" variant="outlined" label={typeLabel} />;
 
   return (
     <SettingsControlRow
@@ -79,17 +65,6 @@ function ProviderRow({
               </IconButton>
             </Tooltip>
           ) : null}
-          {canPin ? (
-            <Tooltip title={t("settings.providers.actions.pin")}>
-              <IconButton
-                size="small"
-                onClick={onPin}
-                aria-label={`${t("settings.providers.actions.pin")} ${getPiProviderDisplayName(entry.provider)}`}
-              >
-                <LuPin size={14} />
-              </IconButton>
-            </Tooltip>
-          ) : null}
           {!isAmbient ? (
             <Tooltip title={t("settings.providers.actions.remove")}>
               <IconButton
@@ -107,13 +82,13 @@ function ProviderRow({
   );
 }
 
-/** Renders providers registered in the yishan pi agent with add/edit/remove. */
+/** Renders the providers the Yishan agent can use, with add/edit/remove of stored API keys. */
 export function AgentProviderSettingsView() {
   const { t } = useTranslation();
   const [credentialTarget, setCredentialTarget] = useState<ProviderCredentialDialogTarget | null>(null);
-  const [removeTarget, setRemoveTarget] = useState<PiProviderStatus | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<ProviderCredentialStatus | null>(null);
 
-  const fetchProviders = useCallback(() => listPiProviders(), [listPiProviders]);
+  const fetchProviders = useCallback(() => listProviderCredentials(), []);
   const {
     data: providers,
     isLoading,
@@ -169,21 +144,8 @@ export function AgentProviderSettingsView() {
                 <ProviderRow
                   key={entry.provider}
                   entry={entry}
-                  onEdit={() =>
-                    setCredentialTarget({
-                      mode: "edit",
-                      provider: entry.provider,
-                      storedEnvVars: entry.envVars,
-                    })
-                  }
+                  onEdit={() => setCredentialTarget({ mode: "edit", provider: entry.provider })}
                   onRemove={() => setRemoveTarget(entry)}
-                  onPin={() =>
-                    setCredentialTarget({
-                      mode: "add",
-                      provider: entry.provider,
-                      initialEnv: getPiProviderPinEnv(entry.provider, entry.source) ?? undefined,
-                    })
-                  }
                 />
               ))}
           </SettingsRows>
@@ -196,8 +158,6 @@ export function AgentProviderSettingsView() {
         open={credentialTarget !== null}
         mode={credentialTarget?.mode ?? "add"}
         initialProviderId={credentialTarget?.provider}
-        initialEnv={credentialTarget?.initialEnv}
-        storedEnvVars={credentialTarget?.storedEnvVars}
         onClose={() => setCredentialTarget(null)}
         onSaved={handleSaved}
       />

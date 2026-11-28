@@ -445,10 +445,10 @@
     "comingSoon": "This settings page is coming soon.",
     "providers": {
       "title": "Agent Providers",
-      "description": "Providers registered in the Pi agent, with credentials stored in ~/.yishan/pi/agent/auth.json.",
+      "description": "Model providers the agent can use. API keys are stored on this device; keys found in environment variables are used automatically.",
       "loadError": "Failed to load providers.",
       "empty": "No providers registered yet.",
-      "appliesToNewSessions": "Changes take effect for new Pi sessions.",
+      "appliesToNewSessions": "Changes apply to agent chats right away.",
       "keywords": {
         "provider": "provider",
         "apiKey": "API key",
@@ -478,11 +478,11 @@
         "envStoredWarning": "Stored environment variables ({{names}}) will be removed unless re-entered above.",
         "keyRequired": "API key is required.",
         "editKeyHelper": "Enter a new API key to replace the existing one.",
-        "oauthOnlyHint": "This provider is subscription-only. Sign in with your account.",
+        "oauthOnlyHint": "This provider needs subscription sign-in, which is not supported yet.",
         "envVarHint": "Equivalent environment variable: {{envVar}}",
         "saving": "Saving...",
         "removing": "Removing...",
-        "subscriptionHint": "Supports subscription sign-in via Pi /login, or use an API key below.",
+        "subscriptionHint": "Subscription sign-in is not supported yet. Use an API key below.",
         "signInWithSubscription": "Sign in with subscription",
         "openingSignIn": "Opening Pi sign-in...",
         "loginTabTitle": "Pi login — {{provider}}",
@@ -491,7 +491,7 @@
       },
       "removeDialog": {
         "title": "Remove Provider",
-        "description": "Remove the credential for {{provider}}? The provider will no longer be available in Pi.",
+        "description": "Remove the credential for {{provider}}? The provider will no longer be available to the agent.",
         "confirm": "Remove"
       },
       "errors": {

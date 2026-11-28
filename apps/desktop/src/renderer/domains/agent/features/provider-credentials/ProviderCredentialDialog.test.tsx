@@ -1,115 +1,61 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProviderCredentialDialog } from "./ProviderCredentialDialog";
 
-const mocked = vi.hoisted(() => ({ openPiProviderLogin: vi.fn() }));
+const mocked = vi.hoisted(() => ({ saveProviderApiKey: vi.fn() }));
 
-vi.mock("../../commands/piProviderCommands", () => ({
-  NO_ACTIVE_WORKSPACE_LOGIN_ERROR: "no-active-workspace",
-  openPiProviderLogin: mocked.openPiProviderLogin,
-  savePiProvider: vi.fn(),
+vi.mock("../../commands/ysProviderCommands", () => ({
+  saveProviderApiKey: mocked.saveProviderApiKey,
 }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-describe("ProviderCredentialDialog login focus handoff", () => {
-  let terminalInput: HTMLTextAreaElement;
+function renderDialog(providerId: string, onSaved = vi.fn()) {
+  render(
+    <ProviderCredentialDialog open mode="add" initialProviderId={providerId} onClose={vi.fn()} onSaved={onSaved} />,
+  );
+  return onSaved;
+}
 
-  beforeEach(() => {
-    terminalInput = document.createElement("textarea");
-    document.body.append(terminalInput);
-  });
-
+describe("ProviderCredentialDialog", () => {
   afterEach(() => {
     cleanup();
-    terminalInput.remove();
     vi.resetAllMocks();
   });
 
-  it("releases focus before launching login and never restores obsolete focus on success", async () => {
-    const launcher = document.createElement("button");
-    document.body.append(launcher);
-    launcher.focus();
-    let focusAtLaunch: Element | null = null;
-    let resolveLogin!: () => void;
-    const login = new Promise<void>((resolve) => {
-      resolveLogin = resolve;
+  it("saves an API key and reports the provider", async () => {
+    mocked.saveProviderApiKey.mockResolvedValueOnce(undefined);
+    const onSaved = renderDialog("deepseek");
+    fireEvent.change(document.querySelector('input[type="password"]') as HTMLInputElement, {
+      target: { value: "  sk-secret  " },
     });
-    mocked.openPiProviderLogin.mockImplementationOnce(() => {
-      terminalInput.focus();
-      focusAtLaunch = document.activeElement;
-      return login;
-    });
-    const onSaved = vi.fn();
-    const props = {
-      open: true,
-      mode: "add" as const,
-      initialProviderId: "openai-codex",
-      onClose: vi.fn(),
-      onSaved,
-    };
-    const dialog = render(<ProviderCredentialDialog {...props} />);
-    try {
-      fireEvent.click(screen.getByText("settings.providers.dialog.signInWithSubscription"));
-
-      expect(focusAtLaunch).toBe(terminalInput);
-      expect(document.activeElement).toBe(terminalInput);
-      expect(onSaved).not.toHaveBeenCalled();
-      // Check subsequent focus attempts while the asynchronous launch is pending too.
-      terminalInput.blur();
-      terminalInput.focus();
-      expect(document.activeElement).toBe(terminalInput);
-
-      await act(async () => resolveLogin());
-      expect(onSaved).toHaveBeenCalledWith("openai-codex");
-      dialog.rerender(<ProviderCredentialDialog {...props} open={false} />);
-      expect(document.activeElement).toBe(terminalInput);
-    } finally {
-      launcher.remove();
-    }
+    fireEvent.click(screen.getByText("settings.providers.actions.save"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("deepseek"));
+    expect(mocked.saveProviderApiKey).toHaveBeenCalledWith("deepseek", "sk-secret", undefined);
   });
 
-  it.each([
-    ["no-active-workspace", "settings.providers.errors.noWorkspace"],
-    ["terminal unavailable", "settings.providers.errors.loginLaunchFailed"],
-  ])("restores modal focus and allows retry after %s", async (message, errorKey) => {
-    let rejectLogin!: (error: Error) => void;
-    const login = new Promise<void>((_resolve, reject) => {
-      rejectLogin = reject;
+  it("shows a save failure and stays open for a retry", async () => {
+    mocked.saveProviderApiKey.mockRejectedValueOnce(new Error("bad key"));
+    const onSaved = renderDialog("deepseek");
+    fireEvent.change(document.querySelector('input[type="password"]') as HTMLInputElement, {
+      target: { value: "sk-x" },
     });
-    mocked.openPiProviderLogin.mockImplementationOnce(() => {
-      terminalInput.focus();
-      return login;
-    });
-    const onSaved = vi.fn();
-    render(
-      <ProviderCredentialDialog
-        open
-        mode="add"
-        initialProviderId="openai-codex"
-        onClose={vi.fn()}
-        onSaved={onSaved}
-      />,
-    );
-    fireEvent.click(screen.getByText("settings.providers.dialog.signInWithSubscription"));
-    expect(document.activeElement).toBe(terminalInput);
-
-    await act(async () => rejectLogin(new Error(message)));
-    expect(screen.getByRole("alert").textContent).toBe(errorKey);
-    terminalInput.focus();
-    // MUI enforces focus on its container, which wraps the role="dialog" paper.
-    expect(document.activeElement).not.toBe(terminalInput);
-    expect(screen.getByRole("dialog").parentElement?.contains(document.activeElement)).toBe(true);
+    fireEvent.click(screen.getByText("settings.providers.actions.save"));
+    expect((await screen.findByRole("alert")).textContent).toBe("bad key");
     expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByText("settings.providers.actions.save").closest("button")?.disabled).toBe(false);
+  });
 
-    mocked.openPiProviderLogin.mockResolvedValueOnce(undefined);
-    fireEvent.click(screen.getByText("settings.providers.dialog.signInWithSubscription"));
-    await act(async () => {});
-    expect(mocked.openPiProviderLogin).toHaveBeenCalledTimes(2);
-    expect(onSaved).toHaveBeenCalledWith("openai-codex");
+  it("offers neither a key nor a sign-in for oauth-only providers", () => {
+    renderDialog("openai-codex");
+    expect(document.querySelector('input[type="password"]')).toBeNull();
+    expect(screen.getByText("settings.providers.dialog.oauthOnlyHint")).toBeTruthy();
+    expect(screen.queryAllByRole("button").map((button) => button.textContent)).toEqual([
+      "settings.providers.actions.cancel",
+    ]);
   });
 });

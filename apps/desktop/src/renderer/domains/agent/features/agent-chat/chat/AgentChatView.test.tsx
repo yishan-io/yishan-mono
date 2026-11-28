@@ -1513,7 +1513,7 @@ describe("AgentChatView", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("restarts the pi session when the saved provider's models are still invisible", async () => {
+  it("only refreshes a pi session's models after a provider save, without restarting it", async () => {
     seedSession({
       state: "idle",
       availableModels: [{ id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" }],
@@ -1529,19 +1529,15 @@ describe("AgentChatView", () => {
     fireEvent.click(screen.getByTestId("add-provider-button"));
     const dialogProps = mocked.stateRef.current.latestProviderCredentialDialogProps;
 
+    // The dialog stores the key for the Yishan agent, so a pi restart could not reveal it.
+    const startsBeforeSave = mocked.ensurePiSession.mock.calls.length;
     await act(async () => {
       await dialogProps?.onSaved("deepseek");
     });
 
-    expect(mocked.stopPiSession).toHaveBeenCalledWith("tab-1");
-    expect(mocked.ensurePiSession).toHaveBeenCalledWith({
-      tabId: "tab-1",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "session-1",
-      paneId: undefined,
-    });
     expect(mocked.fetchAgentModels).toHaveBeenCalled();
+    expect(mocked.stopPiSession).not.toHaveBeenCalled();
+    expect(mocked.ensurePiSession).toHaveBeenCalledTimes(startsBeforeSave);
   });
 
   it("never restarts a busy session after a provider save", async () => {
@@ -1566,32 +1562,5 @@ describe("AgentChatView", () => {
 
     expect(mocked.stopPiSession).not.toHaveBeenCalled();
     expect(mocked.fetchAgentModels).toHaveBeenCalled();
-  });
-
-  it("surfaces a session error when the restart fails mid-way", async () => {
-    seedSession({
-      state: "idle",
-      availableModels: [{ id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" }],
-      currentModel: { id: "anthropic/claude-sonnet-4", provider: "anthropic", name: "Claude Sonnet 4" },
-    });
-
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
-
-    await waitFor(() => {
-      expect(mocked.ensurePiSession).toHaveBeenCalledTimes(1);
-    });
-    // The next ensurePiSession call is the restart's; make it fail.
-    mocked.ensurePiSession.mockRejectedValueOnce(new Error("restart boom"));
-
-    fireEvent.click(screen.getByTestId("add-provider-button"));
-    const dialogProps = mocked.stateRef.current.latestProviderCredentialDialogProps;
-
-    await act(async () => {
-      await dialogProps?.onSaved("deepseek");
-    });
-
-    expect(mocked.stopPiSession).toHaveBeenCalledWith("tab-1");
-    expect(agentChatStore.getState().sessionsByTabId["tab-1"]?.state).toBe("error");
-    expect(agentChatStore.getState().sessionsByTabId["tab-1"]?.error).toBe("restart boom");
   });
 });

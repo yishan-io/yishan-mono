@@ -14,37 +14,34 @@ import {
 } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { LuLogIn } from "react-icons/lu";
-import { openPiProviderLogin, savePiProvider } from "../../commands/piProviderCommands";
-import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR } from "../../commands/piProviderCommands";
+import { saveProviderApiKey } from "../../commands/ysProviderCommands";
 import {
   PI_PROVIDER_CATALOG,
   getPiProviderCatalogEntry,
   getPiProviderDisplayName,
   isPiProviderApiKeyCapable,
-  isPiProviderOAuthCapable,
   isPiProviderSubscriptionCapable,
 } from "../../providers/piProviders";
 import { ProviderMark } from "../../ui/ProviderMark";
 
 export type ProviderCredentialDialogMode = "add" | "edit";
 
+/**
+ * Adds or replaces a provider's API key for the Yishan agent. Subscription
+ * (OAuth) sign-in is not available yet, so OAuth-only providers cannot be
+ * added here.
+ */
 export function ProviderCredentialDialog({
   open,
   mode,
   initialProviderId,
-  initialEnv,
-  storedEnvVars,
   onClose,
   onSaved,
 }: {
   open: boolean;
   mode: ProviderCredentialDialogMode;
   initialProviderId?: string;
-  initialEnv?: Record<string, string>;
-  storedEnvVars?: string[];
   onClose: () => void;
   onSaved: (providerId?: string) => void;
 }) {
@@ -54,38 +51,26 @@ export function ProviderCredentialDialog({
   const [key, setKey] = useState("");
   const [envValues, setEnvValues] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [isSigningIn, setIsSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
       setProviderId(initialProviderId ?? "");
       setKey("");
-      setEnvValues(initialEnv ?? {});
+      setEnvValues({});
       setError(null);
       setIsSaving(false);
-      setIsSigningIn(false);
     }
-  }, [open, initialProviderId, initialEnv]);
+  }, [open, initialProviderId]);
 
   const selectedEntry = getPiProviderCatalogEntry(providerId);
   const canUseApiKey = isPiProviderApiKeyCapable(providerId);
-  const canSignInAccount = isPiProviderOAuthCapable(providerId);
-  const isSubscription = isPiProviderSubscriptionCapable(providerId);
   const isEdit = mode === "edit";
   const trimmedKey = key.trim();
   const envVars = selectedEntry?.envVars ?? [];
-  const hasEnvValue = envVars.some((name) => {
-    const value = envValues[name];
-    return value !== undefined && value.trim().length > 0;
-  });
-  const storedEnvNames = isEdit && storedEnvVars && storedEnvVars.length > 0 ? storedEnvVars : undefined;
 
   const handleSave = async () => {
-    if (!providerId || isSaving) {
-      return;
-    }
-    if (!trimmedKey && !hasEnvValue) {
+    if (!providerId || isSaving || !trimmedKey) {
       return;
     }
     setIsSaving(true);
@@ -98,7 +83,7 @@ export function ProviderCredentialDialog({
         }
         return acc;
       }, {});
-      await savePiProvider(providerId, trimmedKey, Object.keys(env).length > 0 ? env : undefined);
+      await saveProviderApiKey(providerId, trimmedKey, Object.keys(env).length > 0 ? env : undefined);
       onSaved(providerId);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -106,40 +91,14 @@ export function ProviderCredentialDialog({
     }
   };
 
-  const handleSignIn = async () => {
-    if (!providerId || isSigningIn) {
-      return;
-    }
-    // Close and restore modal focus before login can synchronously focus a terminal.
-    flushSync(() => {
-      setIsSigningIn(true);
-      setError(null);
-    });
-    try {
-      const tabTitle = t("settings.providers.dialog.loginTabTitle", {
-        provider: getPiProviderDisplayName(providerId),
-      });
-      await openPiProviderLogin({ providerId, tabTitle });
-      onSaved(providerId);
-    } catch (err) {
-      const rawMessage = getErrorMessage(err);
-      setError(
-        rawMessage === NO_ACTIVE_WORKSPACE_LOGIN_ERROR
-          ? t("settings.providers.errors.noWorkspace")
-          : t("settings.providers.errors.loginLaunchFailed", { message: rawMessage }),
-      );
-      setIsSigningIn(false);
-    }
-  };
-
   const handleClose = () => {
-    if (!isSaving && !isSigningIn) {
+    if (!isSaving) {
       onClose();
     }
   };
 
   return (
-    <Dialog open={open && !isSigningIn} onClose={handleClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
       <DialogTitle>
         {isEdit ? t("settings.providers.dialog.editTitle") : t("settings.providers.dialog.addTitle")}
       </DialogTitle>
@@ -242,11 +201,6 @@ export function ProviderCredentialDialog({
               <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
                 {t("settings.providers.dialog.envSection")}
               </Typography>
-              {storedEnvNames ? (
-                <Typography variant="caption" sx={{ color: "warning.main", display: "block", mb: 1 }}>
-                  {t("settings.providers.dialog.envStoredWarning", { names: storedEnvNames.join(", ") })}
-                </Typography>
-              ) : null}
               {envVars.map((name) => (
                 <TextField
                   key={name}
@@ -266,29 +220,11 @@ export function ProviderCredentialDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={handleClose} disabled={isSaving || isSigningIn}>
+        <Button onClick={handleClose} disabled={isSaving}>
           {t("settings.providers.actions.cancel")}
         </Button>
-        {canSignInAccount ? (
-          <Button
-            variant={canUseApiKey ? "outlined" : "contained"}
-            startIcon={<LuLogIn />}
-            onClick={handleSignIn}
-            disabled={!providerId || isSaving || isSigningIn}
-          >
-            {isSigningIn
-              ? t("settings.providers.dialog.openingSignIn")
-              : isSubscription
-                ? t("settings.providers.dialog.signInWithSubscription")
-                : t("settings.providers.dialog.signInWithAccount")}
-          </Button>
-        ) : null}
         {canUseApiKey ? (
-          <Button
-            variant="contained"
-            onClick={handleSave}
-            disabled={!providerId || (!trimmedKey && !hasEnvValue) || isSaving || isSigningIn}
-          >
+          <Button variant="contained" onClick={handleSave} disabled={!providerId || !trimmedKey || isSaving}>
             {isSaving ? t("settings.providers.dialog.saving") : t("settings.providers.actions.save")}
           </Button>
         ) : null}

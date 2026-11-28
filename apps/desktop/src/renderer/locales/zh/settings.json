@@ -430,10 +430,10 @@
     "comingSoon": "该设置项即将上线。",
     "providers": {
       "title": "智能体模型提供商",
-      "description": "Pi 智能体中已注册的模型提供商，凭据存储于 ~/.yishan/pi/agent/auth.json。",
+      "description": "智能体可以使用的模型提供商。API 密钥保存在本机；环境变量中的密钥会自动使用。",
       "loadError": "加载模型提供商失败。",
       "empty": "尚未注册任何模型提供商。",
-      "appliesToNewSessions": "更改将在新的 Pi 会话中生效。",
+      "appliesToNewSessions": "更改会立即应用到智能体聊天。",
       "keywords": {
         "provider": "提供商",
         "apiKey": "API 密钥",
@@ -463,11 +463,11 @@
         "envStoredWarning": "已存储的环境变量（{{names}}）将被移除，除非在上方重新输入。",
         "keyRequired": "请输入 API 密钥。",
         "editKeyHelper": "输入新的 API 密钥以替换现有密钥。",
-        "oauthOnlyHint": "此提供商仅支持订阅。请使用账户登录。",
+        "oauthOnlyHint": "此提供商需要订阅登录，目前还不支持。",
         "envVarHint": "等价环境变量：{{envVar}}",
         "saving": "保存中...",
         "removing": "移除中...",
-        "subscriptionHint": "支持通过 Pi /login 订阅登录，或在下方使用 API 密钥。",
+        "subscriptionHint": "目前还不支持订阅登录，请在下方使用 API 密钥。",
         "signInWithSubscription": "使用订阅登录",
         "openingSignIn": "正在打开 Pi 登录...",
         "loginTabTitle": "Pi 登录 — {{provider}}",
@@ -476,7 +476,7 @@
       },
       "removeDialog": {
         "title": "移除提供商",
-        "description": "确定移除 {{provider}} 的凭据吗？该提供商将不再可用于 Pi。",
+        "description": "确定移除 {{provider}} 的凭据吗？智能体将无法再使用该提供商。",
         "confirm": "移除"
       },
       "errors": {

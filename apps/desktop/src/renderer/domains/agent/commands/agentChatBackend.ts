@@ -8,7 +8,6 @@ import {
   fetchAgentModels,
   recoverAgentSessionAfterReconnect,
   respondToAgentExtensionUiRequest,
-  restartAgentSessionForProvider,
   sendAgentPrompt,
   startAgentChatSession,
 } from "./agentChatCommands";
@@ -75,14 +74,9 @@ const piBackend: AgentChatBackend = {
       .setPendingUiAutoResponse(tabId, { sourceRequestId: requestId, targetMethod: "input", value: text });
     await respondToAgentExtensionUiRequest({ tabId, sessionId, requestId, value: "__ask_user_freeform__" });
   },
-  onProviderSaved: async ({ tabId, sessionId, workspaceId, cwd, paneId, providerId, isBusy }) => {
-    // A busy session is left running; the provider applies to new sessions.
-    if (!providerId || isBusy) {
-      await fetchAgentModels({ tabId, sessionId });
-      return;
-    }
-    await restartAgentSessionForProvider({ tabId, workspaceId, cwd, paneId, sessionId, providerId });
-  },
+  // The provider dialog stores credentials for the Yishan agent, not in pi's
+  // auth.json, so restarting a pi session would not reveal the new provider.
+  onProviderSaved: ({ tabId, sessionId }) => fetchAgentModels({ tabId, sessionId }),
 };
 
 const ysBackend: AgentChatBackend = {
