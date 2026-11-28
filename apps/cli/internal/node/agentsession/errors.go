@@ -30,7 +30,7 @@ func toRPCError(err error) error {
 		return rpc.NewAgentSessionError(rpc.CodeSessionExists, rpc.ReasonSessionExists, err.Error())
 	case errors.Is(err, host.ErrSessionClosed), errors.Is(err, host.ErrHostClosed):
 		return rpc.NewAgentSessionError(rpc.CodeSessionInactive, rpc.ReasonSessionStopping, err.Error())
-	case errors.As(err, &invalid), errors.Is(err, host.ErrEmptyName), errors.Is(err, host.ErrInvalidAPIKey):
+	case errors.As(err, &invalid), errors.Is(err, host.ErrEmptyName), errors.Is(err, host.ErrInvalidAPIKey), errors.Is(err, host.ErrEntryNotFound):
 		return invalidParams(err.Error())
 	case errors.As(err, &modelNotFound):
 		return rpc.NewAgentSessionError(rpc.CodeNotFound, rpc.ReasonModelNotFound, err.Error())

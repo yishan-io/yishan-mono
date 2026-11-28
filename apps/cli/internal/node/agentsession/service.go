@@ -45,8 +45,17 @@ type openSession struct {
 	paneID      string
 	workspaceID string
 	cwd         string
-	// connection receives the session's events (phase 2.3).
-	connection *rpc.Connection
+	// events numbers the session's events and delivers them to its connection.
+	events      *eventLog
+	unsubscribe func()
+}
+
+// close ends the session's event stream: the last held message, then
+// session_end, then the queued events drain to the connection.
+func (o *openSession) close(reason string) {
+	o.unsubscribe()
+	o.events.append(rpc.SessionEndEvent{Reason: reason})
+	o.events.close()
 }
 
 // NewService creates the service.
@@ -54,11 +63,21 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps, sessions: map[string]*openSession{}}
 }
 
-// Shutdown stops every open session and closes the host.
+// Shutdown stops every open session, ending its event stream, then closes
+// the host.
 func (s *Service) Shutdown() {
 	s.mu.Lock()
+	open := s.sessions
 	s.sessions = map[string]*openSession{}
 	s.mu.Unlock()
+	var wg sync.WaitGroup
+	for _, session := range open {
+		wg.Go(func() {
+			session.session.Stop()
+			session.close("stopped")
+		})
+	}
+	wg.Wait()
 	s.deps.Host.Close()
 }
 

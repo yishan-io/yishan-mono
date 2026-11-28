@@ -25,14 +25,24 @@ func (s *Service) Start(ctx context.Context, connection *rpc.Connection, req rpc
 	if err != nil {
 		return rpc.SessionSnapshot{}, toRPCError(err)
 	}
-	s.track(req.SessionID, &openSession{session: session, tabID: req.TabID, paneID: req.PaneID, workspaceID: req.WorkspaceID, cwd: req.CWD, connection: connection})
+	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
+	unsubscribe := session.Subscribe(func(event host.Event) { events.append(toWireEvent(event)) })
+	s.track(req.SessionID, &openSession{session: session, tabID: req.TabID, paneID: req.PaneID, workspaceID: req.WorkspaceID, cwd: req.CWD,
+		events: events, unsubscribe: unsubscribe})
 	return toSnapshot(req.SessionID, session.State()), nil
 }
 
-func validateStart(req rpc.AgentSessionStartParams) error {
-	if req.Protocol < rpc.AgentSessionMinProtocol || req.Protocol > rpc.AgentSessionProtocol {
+func checkProtocol(protocol int) error {
+	if protocol < rpc.AgentSessionMinProtocol || protocol > rpc.AgentSessionProtocol {
 		return rpc.NewAgentSessionError(rpc.CodeInvalidParams, rpc.ReasonProtocolMismatch,
-			fmt.Sprintf("protocol %d is not supported (daemon speaks %d to %d)", req.Protocol, rpc.AgentSessionMinProtocol, rpc.AgentSessionProtocol))
+			fmt.Sprintf("protocol %d is not supported (daemon speaks %d to %d)", protocol, rpc.AgentSessionMinProtocol, rpc.AgentSessionProtocol))
+	}
+	return nil
+}
+
+func validateStart(req rpc.AgentSessionStartParams) error {
+	if err := checkProtocol(req.Protocol); err != nil {
+		return err
 	}
 	required := []struct{ field, value string }{
 		{"sessionId", req.SessionID}, {"tabId", req.TabID}, {"workspaceId", req.WorkspaceID}, {"cwd", req.CWD},
@@ -53,6 +63,7 @@ func (s *Service) Stop(_ context.Context, req rpc.AgentSessionRef) (rpc.AgentSes
 	}
 	result := open.session.Stop()
 	s.untrack(req.SessionID, open)
+	open.close("stopped")
 	return rpc.AgentSessionStopResult{Forced: result.Forced}, nil
 }
 
@@ -107,7 +118,9 @@ func (s *Service) GetState(_ context.Context, req rpc.AgentSessionRef) (rpc.Sess
 	if err != nil {
 		return rpc.SessionSnapshot{}, err
 	}
-	return toSnapshot(req.SessionID, open.session.State()), nil
+	snapshot := toSnapshot(req.SessionID, open.session.State())
+	snapshot.Seq = open.events.last()
+	return snapshot, nil
 }
 
 // SetModel switches the session's model.
@@ -120,7 +133,9 @@ func (s *Service) SetModel(_ context.Context, req rpc.AgentSessionSetModelParams
 	if err != nil {
 		return rpc.AgentSessionSetModelResult{}, toRPCError(err)
 	}
-	return rpc.AgentSessionSetModelResult{Model: toModelInfo(model)}, nil
+	info := toModelInfo(model)
+	open.events.append(rpc.ModelChangedEvent{Model: info}) // the SDK reports no model change of its own
+	return rpc.AgentSessionSetModelResult{Model: info}, nil
 }
 
 // SetThinkingLevel sets the reasoning effort and returns the level in effect.

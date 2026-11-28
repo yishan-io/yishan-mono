@@ -6,16 +6,18 @@ import (
 )
 
 // AgentSessionService backs the agentSession.* methods of the Yishan agent.
-// Start is connection-bound: the calling connection receives the session's
-// events. Errors are agentSession errors (NewAgentSessionError) carrying a
+// Start and Attach are connection-bound: the calling connection receives the
+// session's events. Errors are agentSession errors (NewAgentSessionError) carrying a
 // reason.
 type AgentSessionService interface {
 	Capabilities(ctx context.Context) (AgentSessionCapabilities, error)
 	Start(ctx context.Context, connection *Connection, req AgentSessionStartParams) (SessionSnapshot, error)
+	Attach(ctx context.Context, connection *Connection, req AgentSessionAttachParams) (AgentSessionAttachResult, error)
 	Stop(ctx context.Context, req AgentSessionRef) (AgentSessionStopResult, error)
 	Prompt(ctx context.Context, req AgentSessionPromptParams) (AgentSessionPromptResult, error)
 	Abort(ctx context.Context, req AgentSessionRef) (AgentSessionEmptyResult, error)
 	Compact(ctx context.Context, req AgentSessionCompactParams) (CompactionResult, error)
+	GetMessages(ctx context.Context, req AgentSessionGetMessagesParams) (AgentSessionGetMessagesResult, error)
 	GetState(ctx context.Context, req AgentSessionRef) (SessionSnapshot, error)
 	SetModel(ctx context.Context, req AgentSessionSetModelParams) (AgentSessionSetModelResult, error)
 	SetThinkingLevel(ctx context.Context, req AgentSessionSetThinkingLevelParams) (AgentSessionThinkingLevelResult, error)
@@ -51,6 +53,14 @@ func (h *AgentSessionHandler) callSession(ctx context.Context, connection *Conne
 	switch method {
 	case MethodAgentSessionStart:
 		result, err = decodeThen(params, func(req AgentSessionStartParams) (SessionSnapshot, error) { return s.Start(ctx, connection, req) })
+	case MethodAgentSessionAttach:
+		result, err = decodeThen(params, func(req AgentSessionAttachParams) (AgentSessionAttachResult, error) {
+			return s.Attach(ctx, connection, req)
+		})
+	case MethodAgentSessionGetMessages:
+		result, err = decodeThen(params, func(req AgentSessionGetMessagesParams) (AgentSessionGetMessagesResult, error) {
+			return s.GetMessages(ctx, req)
+		})
 	case MethodAgentSessionStop:
 		result, err = decodeThen(params, func(req AgentSessionRef) (AgentSessionStopResult, error) { return s.Stop(ctx, req) })
 	case MethodAgentSessionPrompt:

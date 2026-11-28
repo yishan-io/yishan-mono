@@ -52,6 +52,18 @@ func (f *fixture) start(t *testing.T, id string) rpc.SessionSnapshot {
 	return snapshot
 }
 
+// startWithSink starts a session whose events go to sink instead of a
+// connection.
+func (f *fixture) startWithSink(t *testing.T, id string, sink eventSink) {
+	t.Helper()
+	f.start(t, id)
+	open, err := f.service.lookup(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	open.events.bind(sink, 0)
+}
+
 // reasonOf returns the agentSession reason an error carries.
 func reasonOf(t *testing.T, err error) rpc.AgentSessionErrorReason {
 	t.Helper()
@@ -195,5 +207,71 @@ func TestProvidersAndSessionHistory(t *testing.T) {
 	capabilities, _ := f.service.Capabilities(t.Context())
 	if capabilities.Protocol != rpc.AgentSessionProtocol {
 		t.Fatalf("capabilities = %+v", capabilities)
+	}
+}
+
+// The whole pipeline over a real host: events reach the starting connection,
+// a reattach replays what a dropped connection missed, and stop ends the
+// stream with session_end.
+func TestEventsFlowToTheConnectionAndReplayOnAttach(t *testing.T) {
+	f := newFixture(t)
+	first := &recordingSink{}
+	f.startWithSink(t, "ev", first)
+	if _, err := f.service.Rename(t.Context(), rpc.AgentSessionRenameParams{SessionID: "ev", Title: "one"}); err != nil {
+		t.Fatal(err)
+	}
+	first.waitFor(t, 1)
+	first.mu.Lock()
+	first.failing = true // the desktop disconnects
+	first.mu.Unlock()
+	if _, err := f.service.Rename(t.Context(), rpc.AgentSessionRenameParams{SessionID: "ev", Title: "two"}); err != nil {
+		t.Fatal(err)
+	}
+	seen := uint64(1)
+	result, err := f.service.Attach(t.Context(), nil, rpc.AgentSessionAttachParams{Protocol: rpc.AgentSessionProtocol, SessionID: "ev", TabID: "tab-2", AfterSeq: &seen})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Replay == nil || len(result.Replay) != 1 || result.Replay[0].Seq != 2 || result.Snapshot.Seq != 2 || result.Snapshot.Name != "two" {
+		t.Fatalf("attach = %+v", result)
+	}
+	if _, err := f.service.Stop(t.Context(), rpc.AgentSessionRef{SessionID: "ev"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.Attach(t.Context(), nil, rpc.AgentSessionAttachParams{Protocol: rpc.AgentSessionProtocol, SessionID: "ev"}); reasonOf(t, err) != rpc.ReasonSessionNotFound {
+		t.Fatalf("attach after stop: %v", err)
+	}
+}
+
+func TestAttachChecksTheProtocol(t *testing.T) {
+	f := newFixture(t)
+	f.start(t, "p")
+	if _, err := f.service.Attach(t.Context(), nil, rpc.AgentSessionAttachParams{Protocol: 0, SessionID: "p"}); reasonOf(t, err) != rpc.ReasonProtocolMismatch {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestStopEndsTheStreamWithSessionEnd(t *testing.T) {
+	f := newFixture(t)
+	sink := &recordingSink{}
+	f.startWithSink(t, "end", sink)
+	if _, err := f.service.Stop(t.Context(), rpc.AgentSessionRef{SessionID: "end"}); err != nil {
+		t.Fatal(err)
+	}
+	_, types := sink.delivered()
+	if len(types) == 0 || types[len(types)-1] != "session_end" {
+		t.Fatalf("stream = %v, want it to end with session_end", types)
+	}
+}
+
+func TestGetMessagesOfAFreshSession(t *testing.T) {
+	f := newFixture(t)
+	f.start(t, "gm")
+	page, err := f.service.GetMessages(t.Context(), rpc.AgentSessionGetMessagesParams{SessionID: "gm"})
+	if err != nil || page.Messages == nil || len(page.Messages) != 0 || page.HasMore {
+		t.Fatalf("page = %+v, %v", page, err)
+	}
+	if _, err := f.service.GetMessages(t.Context(), rpc.AgentSessionGetMessagesParams{SessionID: "gm", BeforeEntryID: "nope"}); reasonOf(t, err) != rpc.ReasonInvalidParams {
+		t.Fatalf("unknown entry: %v", err)
 	}
 }
