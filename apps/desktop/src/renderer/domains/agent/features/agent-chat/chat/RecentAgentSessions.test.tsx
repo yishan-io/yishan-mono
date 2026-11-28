@@ -21,11 +21,11 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) =>
       (
-        {
+        ({
           "launch.recent.title": "Recent agent sessions",
           "launch.recent.defaultTitle": "Agent Chat",
           "launch.recent.now": "now",
-        } as Record<string, string>
+        }) as Record<string, string>
       )[key] ?? key,
   }),
 }));

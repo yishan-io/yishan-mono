@@ -140,7 +140,9 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
         const finish = (data?: string, readError?: string) => {
           if (pendingImageReads.current.get(id) !== reader) return;
           pendingImageReads.current.delete(id);
-          const error = data ? undefined : (readError ?? `Could not read image: ${file.name}. Remove it and paste it again.`);
+          const error = data
+            ? undefined
+            : (readError ?? `Could not read image: ${file.name}. Remove it and paste it again.`);
           setAttachments((prev) => prev.map((a) => (a.id === id ? { ...a, data, error } : a)));
           if (error) agentChatStore.getState().setTurnError(tabId, error);
         };
