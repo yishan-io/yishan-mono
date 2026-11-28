@@ -9,6 +9,8 @@ import (
 
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/agent/ys/prompt"
 )
 
 // ModelRef names a model as provider plus model id.
@@ -121,13 +123,14 @@ func (h *Host) createServices(cwd string) (*coding.AgentSessionServices, error) 
 		ModelRuntime: h.models,
 		ResourceLoaderOptions: &coding.DefaultResourceLoaderOptions{
 			// Resources are discovered by Yishan and passed in explicitly; none
-			// of PiG's own file discovery applies.
+			// of PiG's own file discovery applies. The system prompt is rendered
+			// by package prompt, so SYSTEM.md and APPEND_SYSTEM.md are ignored.
 			NoExtensions:       true,
 			NoSkills:           true,
 			NoPromptTemplates:  true,
 			NoThemes:           true,
 			AppendSystemPrompt: []string{},
-			ExtensionFactories: h.opts.Extensions,
+			ExtensionFactories: append([]extension.InlineExtension{prompt.Extension()}, h.opts.Extensions...),
 		},
 	})
 	if err != nil {
