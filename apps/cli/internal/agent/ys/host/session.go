@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
@@ -34,6 +35,9 @@ type OpenOptions struct {
 	// Model selects the model. Zero restores the transcript's model or the
 	// configured default.
 	Model ModelRef
+	// ThinkingLevel overrides the restored or configured reasoning effort; the
+	// model's capabilities may clamp it. Empty keeps the default.
+	ThinkingLevel string
 	// NoBuiltinTools leaves out read/bash/edit/write and the other built-ins.
 	NoBuiltinTools bool
 	// UI delivers the session's questions and notices to the user. Without it
@@ -159,13 +163,13 @@ func (h *Host) createSession(services *coding.AgentSessionServices, opts OpenOpt
 	if err != nil {
 		return nil, err
 	}
-	create := coding.CreateAgentSessionFromServicesOptions{Services: services, SessionManager: manager}
+	create := coding.CreateAgentSessionFromServicesOptions{Services: services, SessionManager: manager, ThinkingLevel: ai.ModelThinkingLevel(opts.ThinkingLevel)}
 	if opts.NoBuiltinTools {
 		create.NoTools = "builtin"
 	}
 	if !opts.Model.IsZero() {
 		if create.Model, err = buildModel(opts.Model, services); err != nil {
-			return nil, err
+			return nil, &ModelNotFoundError{Ref: opts.Model, Err: err}
 		}
 	}
 	created, err := coding.CreateAgentSessionFromServices(create)

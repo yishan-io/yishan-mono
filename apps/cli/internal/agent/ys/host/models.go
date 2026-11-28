@@ -1,0 +1,127 @@
+package host
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/rs/zerolog/log"
+)
+
+// ErrInvalidAPIKey is returned by SaveAPIKey for a blank provider or key.
+var ErrInvalidAPIKey = errors.New("ys host: provider and key are required")
+
+// Models returns the models whose provider has usable credentials, sorted by
+// provider then id.
+func (h *Host) Models(ctx context.Context) ([]ModelInfo, error) {
+	available, err := h.models.GetAvailable(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list available models: %w", err)
+	}
+	out := make([]ModelInfo, 0, len(available))
+	for _, model := range available {
+		out = append(out, *modelInfoOf(model))
+	}
+	slices.SortFunc(out, func(a, b ModelInfo) int { return cmp.Or(cmp.Compare(a.Provider, b.Provider), cmp.Compare(a.ID, b.ID)) })
+	return out, nil
+}
+
+// RefreshModels refreshes the provider model catalogs, using the network when
+// the host allows it. Per-provider failures are logged, not returned: the
+// cached catalog stays usable.
+func (h *Host) RefreshModels(ctx context.Context) error {
+	allow := h.opts.AllowModelNetwork
+	result := h.models.Refresh(ctx, ai.ModelsRefreshOptions{AllowNetwork: &allow})
+	if result.Aborted {
+		return fmt.Errorf("refresh models: %w", context.Cause(ctx))
+	}
+	for provider, err := range result.Errors {
+		log.Warn().Err(err).Str("provider", provider).Msg("ys host: model catalog refresh failed")
+	}
+	return nil
+}
+
+// Provider is a model provider and whether it has a credential.
+type Provider struct {
+	ID         string
+	Name       string
+	Configured bool
+	// Type is "api_key" or "oauth" for a stored credential; empty when the
+	// provider is configured another way (an environment variable) or not at all.
+	Type string
+}
+
+// Providers lists every known provider, configured ones first.
+func (h *Host) Providers(ctx context.Context) ([]Provider, error) {
+	stored, err := h.opts.Credentials.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list credentials: %w", err)
+	}
+	types := make(map[string]string, len(stored))
+	for _, info := range stored {
+		types[info.ProviderID] = string(info.Type)
+	}
+	byID := map[string]Provider{}
+	for _, provider := range h.models.GetProviders() {
+		byID[provider.ID] = Provider{ID: provider.ID, Name: provider.Name, Configured: h.models.GetProviderAuthStatus(provider.ID).Configured, Type: types[provider.ID]}
+	}
+	for id, kind := range types { // a credential for a provider the catalog does not know
+		if _, known := byID[id]; !known {
+			byID[id] = Provider{ID: id, Name: id, Configured: true, Type: kind}
+		}
+	}
+	out := slices.Collect(maps.Values(byID))
+	slices.SortFunc(out, func(a, b Provider) int {
+		switch {
+		case a.Configured && !b.Configured:
+			return -1
+		case !a.Configured && b.Configured:
+			return 1
+		}
+		return cmp.Compare(a.ID, b.ID)
+	})
+	return out, nil
+}
+
+// SaveAPIKey stores an API key through the model runtime's login, so the
+// runtime's view of configured providers updates at once. key may be a
+// configuration value such as $DEEPSEEK_API_KEY. env adds provider-scoped
+// variables to the stored credential.
+func (h *Host) SaveAPIKey(ctx context.Context, provider, key string, env map[string]string) error {
+	provider, key = strings.TrimSpace(provider), strings.TrimSpace(key)
+	if provider == "" || key == "" {
+		return ErrInvalidAPIKey
+	}
+	interaction := ai.AuthInteraction{Prompt: func(context.Context, ai.AuthPrompt) (string, error) { return key, nil }}
+	if _, err := h.models.Login(ctx, provider, ai.CredentialAPIKey, interaction); err != nil {
+		return fmt.Errorf("save api key for %s: %w", provider, err)
+	}
+	if len(env) == 0 {
+		return nil
+	}
+	_, err := h.opts.Credentials.Modify(ctx, provider, func(current *ai.Credential) (*ai.Credential, error) {
+		if current == nil {
+			return nil, fmt.Errorf("credential for %s disappeared after login", provider)
+		}
+		next := *current
+		next.Env = maps.Clone(env)
+		return &next, nil
+	})
+	if err != nil {
+		return fmt.Errorf("save env for %s: %w", provider, err)
+	}
+	return nil
+}
+
+// RemoveProvider deletes provider's stored credential.
+func (h *Host) RemoveProvider(ctx context.Context, provider string) error {
+	if err := h.models.Logout(ctx, strings.TrimSpace(provider)); err != nil {
+		return fmt.Errorf("remove provider %s: %w", provider, err)
+	}
+	return nil
+}
