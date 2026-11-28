@@ -22,6 +22,7 @@ type AgentSessionService interface {
 	SetModel(ctx context.Context, req AgentSessionSetModelParams) (AgentSessionSetModelResult, error)
 	SetThinkingLevel(ctx context.Context, req AgentSessionSetThinkingLevelParams) (AgentSessionThinkingLevelResult, error)
 	GetStats(ctx context.Context, req AgentSessionRef) (SessionStats, error)
+	RespondUI(ctx context.Context, req AgentSessionRespondUIParams) (AgentSessionEmptyResult, error)
 	Rename(ctx context.Context, req AgentSessionRenameParams) (AgentSessionEmptyResult, error)
 	ListSessions(ctx context.Context, req AgentSessionListSessionsParams) (AgentSessionListSessionsResult, error)
 	ListActive(ctx context.Context) (AgentSessionListActiveResult, error)
@@ -79,6 +80,8 @@ func (h *AgentSessionHandler) callSession(ctx context.Context, connection *Conne
 		})
 	case MethodAgentSessionGetStats:
 		result, err = decodeThen(params, func(req AgentSessionRef) (SessionStats, error) { return s.GetStats(ctx, req) })
+	case MethodAgentSessionRespondUI:
+		result, err = decodeThen(params, func(req AgentSessionRespondUIParams) (AgentSessionEmptyResult, error) { return s.RespondUI(ctx, req) })
 	case MethodAgentSessionRename:
 		result, err = decodeThen(params, func(req AgentSessionRenameParams) (AgentSessionEmptyResult, error) { return s.Rename(ctx, req) })
 	default:

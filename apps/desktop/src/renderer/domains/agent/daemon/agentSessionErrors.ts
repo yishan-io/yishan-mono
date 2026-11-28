@@ -12,6 +12,7 @@ const AGENT_SESSION_ERROR_REASONS: ReadonlySet<string> = new Set<AgentSessionErr
   "UI_REQUEST_EXPIRED",
   "ABORT_TIMEOUT",
   "HOST_FAILURE",
+  "WORKSPACE_CLOSING",
 ]);
 
 function isAgentSessionErrorReason(value: unknown): value is AgentSessionErrorReason {

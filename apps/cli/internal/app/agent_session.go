@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/agent/ys/credential"
 	"yishan/apps/cli/internal/agent/ys/host"
+	nodeagent "yishan/apps/cli/internal/node/agent"
 	nodeagentsession "yishan/apps/cli/internal/node/agentsession"
 )
 
@@ -71,4 +73,40 @@ func refreshModels(agentHost *host.Host) {
 	if err := agentHost.RefreshModels(ctx); err != nil {
 		log.Warn().Err(err).Msg("Yishan agent: model catalog refresh did not finish")
 	}
+}
+
+// workspaceAgentCleanup is the handle of one workspace close across both
+// agents: the pi service's own handle, and whether the Yishan agent began.
+type workspaceAgentCleanup struct {
+	workspaceID string
+	pi          *nodeagent.WorkspaceAgentCleanup
+	ysBegan     bool
+}
+
+// workspaceAgentCleanupLifecycle stops the agents of a closing workspace: the
+// pi sessions through their own two-phase cleanup, then the Yishan agent's
+// sessions, which also refuses new ones there until the close finishes.
+func workspaceAgentCleanupLifecycle(agentSvc *nodeagent.Service, ys *nodeagentsession.Service) (func(context.Context, string) (any, error), func(any), func(any)) {
+	begin := func(ctx context.Context, workspaceID string) (any, error) {
+		piHandle, piErr := agentSvc.BeginWorkspaceAgentCleanup(ctx, workspaceID)
+		handle := &workspaceAgentCleanup{workspaceID: workspaceID, pi: piHandle}
+		var ysErr error
+		if ys != nil {
+			ysErr, handle.ysBegan = ys.BeginWorkspaceCleanup(ctx, workspaceID), true
+		}
+		return handle, errors.Join(piErr, ysErr)
+	}
+	finish := func(handle any, piFinish func(*nodeagent.WorkspaceAgentCleanup)) {
+		cleanup, ok := handle.(*workspaceAgentCleanup)
+		if !ok {
+			return
+		}
+		piFinish(cleanup.pi)
+		if cleanup.ysBegan {
+			ys.FinishWorkspaceCleanup(cleanup.workspaceID)
+		}
+	}
+	abort := func(handle any) { finish(handle, agentSvc.AbortWorkspaceAgentCleanup) }
+	commit := func(handle any) { finish(handle, agentSvc.CommitWorkspaceAgentCleanup) }
+	return begin, abort, commit
 }

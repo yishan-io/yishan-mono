@@ -6,8 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"yishan/apps/cli/internal/agent/ys/host"
+	"yishan/apps/cli/internal/agent/ys/ui"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -274,4 +276,69 @@ func TestGetMessagesOfAFreshSession(t *testing.T) {
 	if _, err := f.service.GetMessages(t.Context(), rpc.AgentSessionGetMessagesParams{SessionID: "gm", BeforeEntryID: "nope"}); reasonOf(t, err) != rpc.ReasonInvalidParams {
 		t.Fatalf("unknown entry: %v", err)
 	}
+}
+
+// A question asked through the session's UI port shows in the snapshot and is
+// answered by respondUi.
+func TestRespondUIAnswersAPendingQuestion(t *testing.T) {
+	f := newFixture(t)
+	f.start(t, "ask")
+	open, err := f.service.lookup("ask")
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers := make(chan ui.Answer, 1)
+	go func() {
+		answer, _ := open.ui.Ask(t.Context(), ui.Question{Kind: ui.KindText, Text: "Name?"})
+		answers <- answer
+	}()
+	var state rpc.SessionSnapshot
+	for range 200 {
+		if state, _ = f.service.GetState(t.Context(), rpc.AgentSessionRef{SessionID: "ask"}); state.PendingUIRequest != nil {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if state.PendingUIRequest == nil || state.PendingUIRequest.Question.Text != "Name?" {
+		t.Fatalf("snapshot = %+v", state)
+	}
+	if _, err := f.service.RespondUI(t.Context(), rpc.AgentSessionRespondUIParams{SessionID: "ask", RequestID: state.PendingUIRequest.RequestID, Answer: rpc.UIAnswer{Text: "zhe"}}); err != nil {
+		t.Fatal(err)
+	}
+	if answer := <-answers; answer.Text != "zhe" {
+		t.Fatalf("answer = %+v", answer)
+	}
+	_, err = f.service.RespondUI(t.Context(), rpc.AgentSessionRespondUIParams{SessionID: "ask", RequestID: state.PendingUIRequest.RequestID})
+	if reasonOf(t, err) != rpc.ReasonUIRequestExpired {
+		t.Fatalf("second answer: %v", err)
+	}
+}
+
+func TestWorkspaceCleanupStopsItsSessionsAndRefusesNewOnes(t *testing.T) {
+	f := newFixture(t)
+	f.service.deps.Workspaces.(fakeWorkspaces)["w2"] = workspace.Workspace{ID: "w2", Path: f.cwd}
+	sink := &recordingSink{}
+	f.startWithSink(t, "in-w1", sink)
+	other, err := f.service.Start(t.Context(), nil, rpc.AgentSessionStartParams{Protocol: rpc.AgentSessionProtocol, SessionID: "in-w2", TabID: "t", WorkspaceID: "w2", CWD: f.cwd})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.BeginWorkspaceCleanup(t.Context(), "w1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.GetState(t.Context(), rpc.AgentSessionRef{SessionID: "in-w1"}); reasonOf(t, err) != rpc.ReasonSessionNotFound {
+		t.Fatalf("w1 session after cleanup: %v", err)
+	}
+	if _, types := sink.delivered(); len(types) == 0 || types[len(types)-1] != "session_end" {
+		t.Fatalf("w1 stream = %v", types)
+	}
+	if _, err := f.service.GetState(t.Context(), rpc.AgentSessionRef{SessionID: other.SessionID}); err != nil {
+		t.Fatalf("the w2 session was stopped: %v", err)
+	}
+	_, err = f.service.Start(t.Context(), nil, rpc.AgentSessionStartParams{Protocol: rpc.AgentSessionProtocol, SessionID: "late", TabID: "t", WorkspaceID: "w1", CWD: f.cwd})
+	if reasonOf(t, err) != rpc.ReasonWorkspaceClosing {
+		t.Fatalf("start in a closing workspace: %v", err)
+	}
+	f.service.FinishWorkspaceCleanup("w1")
+	f.start(t, "after")
 }

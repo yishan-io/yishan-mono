@@ -294,24 +294,8 @@ func Bootstrap(cfg Config) (*App, error) {
 		DaemonWSEndpoint:  cfg.DaemonWSEndpoint,
 		ServerCtx:         context.Background(),
 	})
-	workspaceSvc.SetAgentCleanupLifecycle(
-		func(ctx context.Context, workspaceID string) (any, error) {
-			return agentSvc.BeginWorkspaceAgentCleanup(ctx, workspaceID)
-		},
-		func(handle any) {
-			cleanup, ok := handle.(*nodeagent.WorkspaceAgentCleanup)
-			if ok {
-				agentSvc.AbortWorkspaceAgentCleanup(cleanup)
-			}
-		},
-		func(handle any) {
-			cleanup, ok := handle.(*nodeagent.WorkspaceAgentCleanup)
-			if ok {
-				agentSvc.CommitWorkspaceAgentCleanup(cleanup)
-			}
-		},
-	)
 	agentSessionSvc := newAgentSessionService(cfg, workspaceSvc)
+	workspaceSvc.SetAgentCleanupLifecycle(workspaceAgentCleanupLifecycle(agentSvc, agentSessionSvc))
 	terminalSvc := nodeterminal.NewService(nodeterminal.Deps{
 		Workspace: workspaceSvc,
 		Terminals: terminals,

@@ -31,6 +31,7 @@ const (
 	ReasonUIRequestExpired      AgentSessionErrorReason = "UI_REQUEST_EXPIRED"
 	ReasonAbortTimeout          AgentSessionErrorReason = "ABORT_TIMEOUT"
 	ReasonHostFailure           AgentSessionErrorReason = "HOST_FAILURE"
+	ReasonWorkspaceClosing      AgentSessionErrorReason = "WORKSPACE_CLOSING"
 )
 
 // AgentSessionErrorData is the data object of an agentSession.* RPC error.

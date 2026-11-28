@@ -34,6 +34,7 @@ type Service struct {
 
 	mu       sync.Mutex
 	sessions map[string]*openSession
+	closing  map[string]int // workspace id -> cleanups in progress
 }
 
 var _ rpc.AgentSessionService = (*Service)(nil)
@@ -47,7 +48,17 @@ type openSession struct {
 	cwd         string
 	// events numbers the session's events and delivers them to its connection.
 	events      *eventLog
+	ui          *uiPort
 	unsubscribe func()
+}
+
+// snapshot is the session's state with the last event seq and any question
+// still waiting for an answer.
+func (o *openSession) snapshot(id string, lastSeq uint64) rpc.SessionSnapshot {
+	snapshot := toSnapshot(id, o.session.State())
+	snapshot.Seq = lastSeq
+	snapshot.PendingUIRequest = o.ui.oldestPending()
+	return snapshot
 }
 
 // close ends the session's event stream: the last held message, then
@@ -60,7 +71,7 @@ func (o *openSession) close(reason string) {
 
 // NewService creates the service.
 func NewService(deps Deps) *Service {
-	return &Service{deps: deps, sessions: map[string]*openSession{}}
+	return &Service{deps: deps, sessions: map[string]*openSession{}, closing: map[string]int{}}
 }
 
 // Shutdown stops every open session, ending its event stream, then closes
@@ -91,10 +102,16 @@ func (s *Service) lookup(sessionID string) (*openSession, error) {
 	return open, nil
 }
 
-func (s *Service) track(id string, open *openSession) {
+// trackUnlessClosing registers open unless its workspace started closing
+// while the session was being opened.
+func (s *Service) trackUnlessClosing(id string, open *openSession) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.closing[open.workspaceID] > 0 {
+		return false
+	}
 	s.sessions[id] = open
+	return true
 }
 
 // untrack removes id only while it still names open: a session reopened under

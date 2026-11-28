@@ -25,7 +25,8 @@ export type AgentSessionErrorReason =
   | "PROVIDER_NOT_CONFIGURED"
   | "UI_REQUEST_EXPIRED"
   | "ABORT_TIMEOUT"
-  | "HOST_FAILURE";
+  | "HOST_FAILURE"
+  | "WORKSPACE_CLOSING";
 
 // ─── shared values ───────────────────────────────────────────────────────────
 

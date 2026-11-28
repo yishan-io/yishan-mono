@@ -23,8 +23,7 @@ func (s *Service) Attach(_ context.Context, connection *rpc.Connection, req rpc.
 		afterSeq = *req.AfterSeq
 	}
 	replay, complete, last := open.events.bind(sinkOf(connection), afterSeq)
-	snapshot := toSnapshot(req.SessionID, open.session.State())
-	snapshot.Seq = last
+	snapshot := open.snapshot(req.SessionID, last)
 	if !complete {
 		replay = nil
 	}

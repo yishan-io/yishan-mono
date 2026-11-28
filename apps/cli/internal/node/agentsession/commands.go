@@ -17,18 +17,28 @@ func (s *Service) Start(ctx context.Context, connection *rpc.Connection, req rpc
 	if _, err := s.deps.Workspaces.GetWorkspace(req.WorkspaceID); err != nil {
 		return rpc.SessionSnapshot{}, invalidParams(fmt.Sprintf("unknown workspace %s: %v", req.WorkspaceID, err))
 	}
-	opts := host.OpenOptions{SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel}
+	if s.isClosing(req.WorkspaceID) {
+		return rpc.SessionSnapshot{}, rpc.NewAgentSessionError(rpc.CodeSessionInactive, rpc.ReasonWorkspaceClosing, "workspace is closing: "+req.WorkspaceID)
+	}
+	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
+	port := newUIPort(events)
+	opts := host.OpenOptions{SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port}
 	if req.Model != nil {
 		opts.Model = host.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID}
 	}
 	session, err := s.deps.Host.Open(ctx, opts)
 	if err != nil {
+		events.close()
 		return rpc.SessionSnapshot{}, toRPCError(err)
 	}
-	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
 	unsubscribe := session.Subscribe(func(event host.Event) { events.append(toWireEvent(event)) })
-	s.track(req.SessionID, &openSession{session: session, tabID: req.TabID, paneID: req.PaneID, workspaceID: req.WorkspaceID, cwd: req.CWD,
-		events: events, unsubscribe: unsubscribe})
+	open := &openSession{session: session, tabID: req.TabID, paneID: req.PaneID, workspaceID: req.WorkspaceID, cwd: req.CWD,
+		events: events, ui: port, unsubscribe: unsubscribe}
+	if !s.trackUnlessClosing(req.SessionID, open) {
+		session.Stop()
+		open.close("stopped")
+		return rpc.SessionSnapshot{}, rpc.NewAgentSessionError(rpc.CodeSessionInactive, rpc.ReasonWorkspaceClosing, "workspace is closing: "+req.WorkspaceID)
+	}
 	return toSnapshot(req.SessionID, session.State()), nil
 }
 
@@ -118,9 +128,7 @@ func (s *Service) GetState(_ context.Context, req rpc.AgentSessionRef) (rpc.Sess
 	if err != nil {
 		return rpc.SessionSnapshot{}, err
 	}
-	snapshot := toSnapshot(req.SessionID, open.session.State())
-	snapshot.Seq = open.events.last()
-	return snapshot, nil
+	return open.snapshot(req.SessionID, open.events.last()), nil
 }
 
 // SetModel switches the session's model.
@@ -158,6 +166,18 @@ func (s *Service) GetStats(_ context.Context, req rpc.AgentSessionRef) (rpc.Sess
 		return rpc.SessionStats{}, err
 	}
 	return toStats(open.session.Stats()), nil
+}
+
+// RespondUI answers a pending question.
+func (s *Service) RespondUI(_ context.Context, req rpc.AgentSessionRespondUIParams) (rpc.AgentSessionEmptyResult, error) {
+	open, err := s.lookup(req.SessionID)
+	if err != nil {
+		return rpc.AgentSessionEmptyResult{}, err
+	}
+	if err := open.ui.respond(req.RequestID, toUIAnswer(req.Answer)); err != nil {
+		return rpc.AgentSessionEmptyResult{}, rpc.NewAgentSessionError(rpc.CodeNotFound, rpc.ReasonUIRequestExpired, err.Error()+": "+req.RequestID)
+	}
+	return rpc.AgentSessionEmptyResult{}, nil
 }
 
 // Rename sets the session's display name.
