@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"yishan/apps/cli/internal/nativeagent/provider"
 )
 
 func TestStateReflectsTheSession(t *testing.T) {
@@ -122,12 +124,12 @@ func TestRenameRejectsABlankName(t *testing.T) {
 func TestProvidersAPIKeysAndModels(t *testing.T) {
 	f := newFixture(t, fixtureOptions{})
 	faux := f.fauxModel(t, 0, reply("ok"))
-	models, err := f.host.Models(t.Context())
+	models, err := f.host.Providers().Models(t.Context())
 	mustNoErr(t, err)
 	if !containsModel(models, faux) {
 		t.Fatalf("models = %+v, want the faux model", models)
 	}
-	mustNoErr(t, f.host.SaveAPIKey(t.Context(), "deepseek", "sk-test", map[string]string{"REGION": "x"}))
+	mustNoErr(t, f.host.Providers().SaveAPIKey(t.Context(), "deepseek", "sk-test", map[string]string{"REGION": "x"}))
 	if provider := findProvider(t, f.host, "deepseek"); !provider.Configured || provider.Type != "api_key" {
 		t.Fatalf("deepseek after save = %+v", provider)
 	}
@@ -135,16 +137,16 @@ func TestProvidersAPIKeysAndModels(t *testing.T) {
 	if err != nil || credential == nil || credential.Key != "sk-test" || credential.Env["REGION"] != "x" {
 		t.Fatalf("stored credential = %+v, %v", credential, err)
 	}
-	mustNoErr(t, f.host.RemoveProvider(t.Context(), "deepseek"))
+	mustNoErr(t, f.host.Providers().Remove(t.Context(), "deepseek"))
 	if provider := findProvider(t, f.host, "deepseek"); provider.Type != "" {
 		t.Fatalf("deepseek after remove = %+v", provider)
 	}
-	if err := f.host.SaveAPIKey(t.Context(), "deepseek", " ", nil); !errors.Is(err, ErrInvalidAPIKey) {
+	if err := f.host.Providers().SaveAPIKey(t.Context(), "deepseek", " ", nil); !errors.Is(err, provider.ErrInvalidAPIKey) {
 		t.Fatalf("blank key: %v", err)
 	}
 }
 
-func containsModel(models []ModelInfo, ref ModelRef) bool {
+func containsModel(models []provider.ModelInfo, ref ModelRef) bool {
 	for _, model := range models {
 		if model.Provider == ref.Provider && model.ID == ref.ID {
 			return true
@@ -153,9 +155,9 @@ func containsModel(models []ModelInfo, ref ModelRef) bool {
 	return false
 }
 
-func findProvider(t *testing.T, h *Host, id string) Provider {
+func findProvider(t *testing.T, h *Host, id string) provider.Provider {
 	t.Helper()
-	providers, err := h.Providers(t.Context())
+	providers, err := h.Providers().List(t.Context())
 	mustNoErr(t, err)
 	for _, provider := range providers {
 		if provider.ID == id {
@@ -163,5 +165,5 @@ func findProvider(t *testing.T, h *Host, id string) Provider {
 		}
 	}
 	t.Fatalf("provider %s not listed in %+v", id, providers)
-	return Provider{}
+	return provider.Provider{}
 }

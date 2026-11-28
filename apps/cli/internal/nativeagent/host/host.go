@@ -3,7 +3,6 @@ package host
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"sync"
 	"time"
 
@@ -12,6 +11,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/history"
+	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/nativeagent/resource"
 )
 
@@ -48,6 +48,7 @@ type Options struct {
 // session, and the set of open sessions it closes on shutdown.
 type Host struct {
 	opts      Options
+	providers *provider.Service
 	models    *coding.ModelRuntime
 	resources resource.Finder
 	history   history.Store
@@ -71,30 +72,16 @@ func New(ctx context.Context, opts Options) (*Host, error) {
 	if opts.StopGrace <= 0 {
 		opts.StopGrace = DefaultStopGrace
 	}
-	models, err := createModelRuntime(ctx, opts)
+	providers, err := provider.New(ctx, provider.Options{AgentDir: opts.AgentDir, Credentials: opts.Credentials,
+		AllowNetwork: opts.AllowModelNetwork, DeviceID: opts.DeviceID})
 	if err != nil {
 		return nil, err
 	}
-	resources := resource.Finder{AgentDir: opts.AgentDir, UserHome: opts.UserHome}
-	return &Host{opts: opts, models: models, resources: resources, history: history.Store{Root: opts.SessionsRoot}, sessions: map[string]*Session{}}, nil
-}
-
-// createModelRuntime restores the cached model catalogs without touching the
-// network, so creating a host never waits on a provider; RefreshModels fetches
-// fresh catalogs later when the host allows network access.
-func createModelRuntime(ctx context.Context, opts Options) (*coding.ModelRuntime, error) {
-	restoreCache := true
-	modelsPath := new(filepath.Join(opts.AgentDir, "models.json"))
-	models, err := coding.CreateModelRuntime(ctx, coding.CreateModelRuntimeOptions{
-		Credentials:     opts.Credentials,
-		ModelsPath:      &modelsPath,
-		ModelsStorePath: filepath.Join(opts.AgentDir, "models-store.json"),
-		RefreshOnCreate: &restoreCache,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("create model runtime: %w", err)
-	}
-	return models, nil
+	return &Host{
+		opts: opts, providers: providers, models: providers.Runtime(),
+		resources: resource.Finder{AgentDir: opts.AgentDir, UserHome: opts.UserHome},
+		history:   history.Store{Root: opts.SessionsRoot}, sessions: map[string]*Session{},
+	}, nil
 }
 
 func buildModel(ref ModelRef, services *coding.AgentSessionServices) (*ai.Model, error) {
@@ -126,7 +113,7 @@ func (h *Host) Close() {
 		wg.Go(func() { session.Stop() })
 	}
 	wg.Wait()
-	h.models.Close()
+	h.providers.Close()
 }
 
 // SessionDirFor returns the directory holding cwd's session transcripts.
@@ -183,3 +170,6 @@ func (h *Host) isClosed() bool {
 func (h *Host) Skills(ctx context.Context, cwd string) ([]resource.SkillInfo, error) {
 	return h.resources.ListSkills(ctx, cwd)
 }
+
+// Providers is the agent's model providers: models, credentials and sign-ins.
+func (h *Host) Providers() *provider.Service { return h.providers }

@@ -3,10 +3,11 @@ package agentsession
 import (
 	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/host"
+	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/rpc"
 )
 
-func toModelInfo(model host.ModelInfo) rpc.ModelInfo {
+func toModelInfo(model provider.ModelInfo) rpc.ModelInfo {
 	return rpc.ModelInfo{
 		Provider: model.Provider, ID: model.ID, Name: model.Name,
 		ContextWindow: model.ContextWindow, MaxOutputTokens: model.MaxOutputTokens,
@@ -48,7 +49,7 @@ func toSummary(summary history.SessionSummary) rpc.AgentSessionSummary {
 	}
 }
 
-func toProvider(provider host.Provider) rpc.AgentProviderInfo {
+func toProvider(provider provider.Provider) rpc.AgentProviderInfo {
 	return rpc.AgentProviderInfo{Provider: provider.ID, Configured: provider.Configured, Type: provider.Type,
 		OAuth: provider.OAuth, Subscription: provider.Subscription}
 }

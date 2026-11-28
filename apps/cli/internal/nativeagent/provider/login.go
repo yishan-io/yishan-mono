@@ -1,4 +1,4 @@
-package host
+package provider
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 
 // ErrLoginUnsupported is returned by Login for a provider without a
 // subscription (OAuth) sign-in.
-var ErrLoginUnsupported = errors.New("ys host: provider has no subscription sign-in")
+var ErrLoginUnsupported = errors.New("ys providers: provider has no subscription sign-in")
 
 // LoginNoticeKind is what a sign-in notice shows.
 type LoginNoticeKind string
@@ -65,7 +65,7 @@ type LoginUI interface {
 }
 
 // SupportsLogin reports whether provider has a subscription sign-in.
-func (h *Host) SupportsLogin(provider string) bool {
+func (s *Service) SupportsLogin(provider string) bool {
 	_, ok := ai.GetOAuthProvider(strings.TrimSpace(provider))
 	return ok
 }
@@ -73,7 +73,7 @@ func (h *Host) SupportsLogin(provider string) bool {
 // Login runs provider's subscription sign-in and stores the credential it
 // returns, like an API key. It returns once the sign-in finished, failed or
 // ctx ended.
-func (h *Host) Login(ctx context.Context, provider string, ui LoginUI) error {
+func (s *Service) Login(ctx context.Context, provider string, ui LoginUI) error {
 	provider = strings.TrimSpace(provider)
 	if _, ok := ai.GetOAuthProvider(provider); !ok {
 		return fmt.Errorf("%w: %s", ErrLoginUnsupported, provider)
@@ -89,10 +89,10 @@ func (h *Host) Login(ctx context.Context, provider string, ui LoginUI) error {
 		},
 	}
 	options := ai.LoginOptions{}
-	if deviceID := h.opts.DeviceID; deviceID != "" {
+	if deviceID := s.deviceID; deviceID != "" {
 		options.GetDeviceID = func() string { return deviceID }
 	}
-	if _, err := h.models.Login(ctx, provider, ai.CredentialOAuth, interaction, options); err != nil {
+	if _, err := s.models.Login(ctx, provider, ai.CredentialOAuth, interaction, options); err != nil {
 		return fmt.Errorf("sign in to %s: %w", provider, err)
 	}
 	return nil

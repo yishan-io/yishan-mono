@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/MichaelKinsy/PiG/ai"
+
+	"yishan/apps/cli/internal/nativeagent/provider"
 )
 
 // fakeOAuth stands in for a provider's OAuth flow: it shows a URL and waits
@@ -39,17 +41,17 @@ func (fakeOAuth) GetAPIKey(c ai.OAuthCredentials) string                        
 type scriptedLoginUI struct {
 	answer  string
 	mu      sync.Mutex
-	notices []LoginNotice
-	prompts []LoginPrompt
+	notices []provider.LoginNotice
+	prompts []provider.LoginPrompt
 }
 
-func (u *scriptedLoginUI) Notify(notice LoginNotice) {
+func (u *scriptedLoginUI) Notify(notice provider.LoginNotice) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.notices = append(u.notices, notice)
 }
 
-func (u *scriptedLoginUI) Prompt(_ context.Context, prompt LoginPrompt) (string, error) {
+func (u *scriptedLoginUI) Prompt(_ context.Context, prompt provider.LoginPrompt) (string, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.prompts = append(u.prompts, prompt)
@@ -67,16 +69,16 @@ func TestLoginStoresTheOAuthCredential(t *testing.T) {
 	withFakeOAuth(t)
 	f := newFixture(t, fixtureOptions{})
 	ui := &scriptedLoginUI{answer: "good-code"}
-	if err := f.host.Login(t.Context(), "openai-codex", ui); err != nil {
+	if err := f.host.Providers().Login(t.Context(), "openai-codex", ui); err != nil {
 		t.Fatal(err)
 	}
-	if len(ui.notices) == 0 || ui.notices[0].Kind != NoticeAuthURL || ui.notices[0].URL != "https://auth.example.test/authorize" {
+	if len(ui.notices) == 0 || ui.notices[0].Kind != provider.NoticeAuthURL || ui.notices[0].URL != "https://auth.example.test/authorize" {
 		t.Fatalf("notices = %+v", ui.notices)
 	}
-	if len(ui.prompts) != 1 || ui.prompts[0].Kind != PromptManualCode {
+	if len(ui.prompts) != 1 || ui.prompts[0].Kind != provider.PromptManualCode {
 		t.Fatalf("prompts = %+v", ui.prompts)
 	}
-	providers, err := f.host.Providers(t.Context())
+	providers, err := f.host.Providers().List(t.Context())
 	mustNoErr(t, err)
 	for _, provider := range providers {
 		if provider.ID == "openai-codex" {
@@ -92,20 +94,20 @@ func TestLoginStoresTheOAuthCredential(t *testing.T) {
 func TestLoginReportsAFailedSignIn(t *testing.T) {
 	withFakeOAuth(t)
 	f := newFixture(t, fixtureOptions{})
-	if err := f.host.Login(t.Context(), "openai-codex", &scriptedLoginUI{answer: "wrong"}); err == nil {
+	if err := f.host.Providers().Login(t.Context(), "openai-codex", &scriptedLoginUI{answer: "wrong"}); err == nil {
 		t.Fatal("a bad code signed in")
 	}
 }
 
 func TestLoginRefusesProvidersWithoutASignIn(t *testing.T) {
 	f := newFixture(t, fixtureOptions{})
-	if f.host.SupportsLogin("deepseek") {
+	if f.host.Providers().SupportsLogin("deepseek") {
 		t.Fatal("deepseek reports a sign-in")
 	}
-	if !f.host.SupportsLogin("openai-codex") {
+	if !f.host.Providers().SupportsLogin("openai-codex") {
 		t.Fatal("openai-codex reports no sign-in")
 	}
-	if err := f.host.Login(t.Context(), "deepseek", &scriptedLoginUI{}); !errors.Is(err, ErrLoginUnsupported) {
+	if err := f.host.Providers().Login(t.Context(), "deepseek", &scriptedLoginUI{}); !errors.Is(err, provider.ErrLoginUnsupported) {
 		t.Fatalf("deepseek login: %v", err)
 	}
 }

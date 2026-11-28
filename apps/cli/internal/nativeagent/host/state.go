@@ -6,39 +6,19 @@ import (
 	"strings"
 
 	"github.com/MichaelKinsy/PiG/ai"
+
+	"yishan/apps/cli/internal/nativeagent/provider"
 )
 
 // ErrEmptyName is returned by Rename for a blank name.
 var ErrEmptyName = errors.New("ys session: name must not be empty")
-
-// ModelInfo describes a model the host can run.
-type ModelInfo struct {
-	Provider        string
-	ID              string
-	Name            string
-	ContextWindow   int
-	MaxOutputTokens int
-	Reasoning       bool
-	SupportsImages  bool
-}
-
-func modelInfoOf(model *ai.Model) *ModelInfo {
-	if model == nil {
-		return nil
-	}
-	return &ModelInfo{
-		Provider: model.ProviderMeta.ProviderID, ID: model.ID, Name: model.DisplayName,
-		ContextWindow: model.Capabilities.ContextWindow, MaxOutputTokens: model.Capabilities.MaxOutputTokens,
-		Reasoning: model.ProviderMeta.Reasoning, SupportsImages: model.Capabilities.SupportsImages,
-	}
-}
 
 // State is a session's current state.
 type State struct {
 	CWD           string
 	Name          string
 	SessionFile   string
-	Model         *ModelInfo
+	Model         *provider.ModelInfo
 	ThinkingLevel string
 	IsStreaming   bool
 	Steering      []string
@@ -49,7 +29,7 @@ type State struct {
 func (s *Session) State() State {
 	return State{
 		CWD: s.services.CWD(), Name: s.inner.SessionName(), SessionFile: s.inner.Path(),
-		Model: modelInfoOf(s.inner.Model()), ThinkingLevel: string(s.inner.ThinkingLevel()),
+		Model: provider.InfoOf(s.inner.Model()), ThinkingLevel: string(s.inner.ThinkingLevel()),
 		IsStreaming: s.inner.IsStreaming(),
 		Steering:    nonNilStrings(s.inner.GetSteeringMessages()),
 		FollowUp:    nonNilStrings(s.inner.GetFollowUpMessages()),
@@ -57,21 +37,21 @@ func (s *Session) State() State {
 }
 
 // SetModel switches the session's model and returns it.
-func (s *Session) SetModel(ref ModelRef) (ModelInfo, error) {
+func (s *Session) SetModel(ref ModelRef) (provider.ModelInfo, error) {
 	if err := s.checkOpen(); err != nil {
-		return ModelInfo{}, err
+		return provider.ModelInfo{}, err
 	}
 	if ref.Provider == "" || ref.ID == "" {
-		return ModelInfo{}, &InvalidOptionsError{Field: "Model", Reason: "needs both provider and id"}
+		return provider.ModelInfo{}, &InvalidOptionsError{Field: "Model", Reason: "needs both provider and id"}
 	}
 	model, err := buildModel(ref, s.services)
 	if err != nil {
-		return ModelInfo{}, &ModelNotFoundError{Ref: ref, Err: err}
+		return provider.ModelInfo{}, &ModelNotFoundError{Ref: ref, Err: err}
 	}
 	if err := guard("set model", func() error { return s.inner.SetModel(model) }); err != nil {
-		return ModelInfo{}, fmt.Errorf("set model: %w", err)
+		return provider.ModelInfo{}, fmt.Errorf("set model: %w", err)
 	}
-	return *modelInfoOf(s.inner.Model()), nil
+	return *provider.InfoOf(s.inner.Model()), nil
 }
 
 // SetThinkingLevel sets the reasoning effort and returns the level in effect,

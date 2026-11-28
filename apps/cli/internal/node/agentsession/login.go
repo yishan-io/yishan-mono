@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 
-	"yishan/apps/cli/internal/nativeagent/host"
+	"yishan/apps/cli/internal/nativeagent/provider"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -89,7 +89,7 @@ func (s *Service) startLogin(connection loginConnection, provider string) (rpc.A
 	if provider == "" {
 		return rpc.AgentSessionLoginResult{}, invalidParams("provider is required")
 	}
-	if !s.deps.Host.SupportsLogin(provider) {
+	if !s.deps.Host.Providers().SupportsLogin(provider) {
 		return rpc.AgentSessionLoginResult{}, rpc.NewAgentSessionError(rpc.CodeInvalidParams, rpc.ReasonLoginUnsupported, "no subscription sign-in for "+provider)
 	}
 	ctx, cancel := context.WithCancelCause(context.Background())
@@ -110,7 +110,7 @@ func (s *Service) startLogin(connection loginConnection, provider string) (rpc.A
 
 // runLogin runs one sign-in to its end and reports how it ended.
 func (s *Service) runLogin(ctx context.Context, flow *loginFlow) {
-	err := s.deps.Host.Login(ctx, flow.provider, flow)
+	err := s.deps.Host.Providers().Login(ctx, flow.provider, flow)
 	s.logins.remove(flow)
 	defer flow.cancel(nil)
 	if err == nil {
@@ -162,14 +162,14 @@ type loginAnswer struct {
 	cancelled bool
 }
 
-var _ host.LoginUI = (*loginFlow)(nil)
+var _ provider.LoginUI = (*loginFlow)(nil)
 
 // Notify relays a notice to the connection.
-func (f *loginFlow) Notify(notice host.LoginNotice) { f.emit(toWireLoginNotice(notice)) }
+func (f *loginFlow) Notify(notice provider.LoginNotice) { f.emit(toWireLoginNotice(notice)) }
 
 // Prompt asks the connection and waits for the answer or ctx's end; a prompt
 // that ends unanswered is withdrawn with prompt_end.
-func (f *loginFlow) Prompt(ctx context.Context, prompt host.LoginPrompt) (string, error) {
+func (f *loginFlow) Prompt(ctx context.Context, prompt provider.LoginPrompt) (string, error) {
 	id := uuid.NewString()
 	answers := make(chan loginAnswer, 1)
 	f.mu.Lock()

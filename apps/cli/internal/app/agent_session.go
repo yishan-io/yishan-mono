@@ -120,7 +120,7 @@ func sealedCredentialBackend(ctx context.Context, cfg Config) (*credential.Seale
 func refreshModels(agentHost *host.Host) {
 	ctx, cancel := context.WithTimeout(context.Background(), modelRefreshTimeout)
 	defer cancel()
-	if err := agentHost.RefreshModels(ctx); err != nil {
+	if err := agentHost.Providers().RefreshModels(ctx); err != nil {
 		log.Warn().Err(err).Msg("Yishan agent: model catalog refresh did not finish")
 	}
 }
