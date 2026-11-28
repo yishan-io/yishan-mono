@@ -27,6 +27,7 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/memory"
 	nodeagent "yishan/apps/cli/internal/node/agent"
+	nodeagentsession "yishan/apps/cli/internal/node/agentsession"
 	"yishan/apps/cli/internal/node/context"
 	"yishan/apps/cli/internal/node/hook"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
@@ -75,6 +76,16 @@ type Config struct {
 	// LocalTaskKeyAllocator overrides cloud allocation in focused composition tests.
 	LocalTaskKeyAllocator nodelocaltask.KeyAllocator
 
+	// AgentHome is the Yishan agent's home (~/.yishan/agent). Empty leaves the
+	// agent off, so compositions that do not set it touch no agent files.
+	AgentHome string
+	// AgentCredentialImport is an auth.json whose API keys the agent imports
+	// once, read-only (the managed pi home's). Empty imports nothing.
+	AgentCredentialImport string
+	// AgentModelNetwork lets the agent refresh model catalogs over the network
+	// in the background after start-up.
+	AgentModelNetwork bool
+
 	// Relay configures the relay client (connection state owned by
 	// internal/relay). Empty URL disables it.
 	RelayEnabled bool
@@ -117,6 +128,8 @@ type App struct {
 
 	// agentSvc is the agent application service (pi sessions, task runs).
 	agentSvc *nodeagent.Service
+	// agentSessionSvc is the Yishan agent (agentSession.*); nil when it is off.
+	agentSessionSvc *nodeagentsession.Service
 	// workspaceSvc is the workspace application service (lifecycle, relay).
 	workspaceSvc *nodeworkspace.Service
 	// localTaskSvc is the local-only task application service.
@@ -298,6 +311,7 @@ func Bootstrap(cfg Config) (*App, error) {
 			}
 		},
 	)
+	agentSessionSvc := newAgentSessionService(cfg, workspaceSvc)
 	terminalSvc := nodeterminal.NewService(nodeterminal.Deps{
 		Workspace: workspaceSvc,
 		Terminals: terminals,
@@ -340,6 +354,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		cleanupCtx:           cleanupCtx,
 		cancelCleanup:        cancelCleanup,
 		agentSvc:             agentSvc,
+		agentSessionSvc:      agentSessionSvc,
 		workspaceSvc:         workspaceSvc,
 		localTaskSvc:         localTaskSvc,
 		hookIngress:          hookIngress,
@@ -374,6 +389,9 @@ func Bootstrap(cfg Config) (*App, error) {
 	overviewSvc := nodeoverview.NewService(nodeoverview.Deps{Store: sqlite.NewOverviewStore(cfg.Database)})
 	scheduledJobSvc := newScheduledJobService(cfg, projectSvc)
 	app.router = buildNamespaceRouter(agentSvc, workspaceSvc, terminalSvc, projectSvc, systemSvc, localTaskSvc, overviewSvc, scheduledJobSvc)
+	if agentSessionSvc != nil {
+		app.router.Register("agentSession", &rpc.AgentSessionHandler{Services: agentSessionSvc})
+	}
 	app.rpcServer = rpc.NewServer(appHandler{router: app.router, agent: agentSvc})
 	app.rpcServer.BinaryFrameHandler = terminalSvc
 	app.relay = relay.NewClient(relay.ClientConfig{

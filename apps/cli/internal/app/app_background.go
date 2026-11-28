@@ -40,8 +40,8 @@ func (a *App) runLocalTaskKeyBackfill() {
 
 // Close stops the service graph in the daemon's historical shutdown order:
 // event hub subscription → PR tracker → token usage → memory → agent
-// lifecycle → agent manager → model list shell → cleanup/health background
-// tasks → local database.
+// lifecycle → agent manager → Yishan agent sessions → model list shell →
+// cleanup/health background tasks → local database.
 func (a *App) Close() error {
 	if a.events != nil {
 		a.events.Unsubscribe(a.fileCacheSubID)
@@ -59,6 +59,9 @@ func (a *App) Close() error {
 	}
 	if a.agentSvc != nil {
 		a.agentSvc.Shutdown()
+	}
+	if a.agentSessionSvc != nil {
+		a.agentSessionSvc.Shutdown()
 	}
 	modellist.ShutdownShell()
 	if a.cancelCleanup != nil {

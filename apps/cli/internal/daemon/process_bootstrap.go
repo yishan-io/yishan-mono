@@ -118,20 +118,34 @@ func buildHandler(cfg RunConfig, statePath string, runtime *session.Session, dae
 		return nil, nil, err
 	}
 
+	agentHome, err := config.AgentHomeDir()
+	if err != nil {
+		_ = database.Close() // cleanup after failed daemon bootstrap
+		return nil, nil, err
+	}
+	piAgentDir, err := config.ManagedPiAgentDir()
+	if err != nil {
+		_ = database.Close() // cleanup after failed daemon bootstrap
+		return nil, nil, err
+	}
+
 	app, err := app.Bootstrap(app.Config{
-		Session:          runtime,
-		NodeID:           daemonID,
-		DaemonWSEndpoint: daemonWSEndpoint,
-		LogFilePath:      cfg.LogFilePath,
-		AgentStderr:      cfg.LogFileWriter,
-		Database:         database,
-		EnvDir:           envDir,
-		DataDir:          dataDir,
-		SettingsPath:     config.SettingsFilePath(dataDir),
-		MemorySummarizer: buildMemorySummarizerConfig(cfg),
-		RelayEnabled:     cfg.RelayEnabled,
-		RelayURL:         cfg.RelayURL,
-		RelayToken:       cfg.RelayToken,
+		AgentHome:             agentHome,
+		AgentCredentialImport: filepath.Join(piAgentDir, "auth.json"),
+		AgentModelNetwork:     true,
+		Session:               runtime,
+		NodeID:                daemonID,
+		DaemonWSEndpoint:      daemonWSEndpoint,
+		LogFilePath:           cfg.LogFilePath,
+		AgentStderr:           cfg.LogFileWriter,
+		Database:              database,
+		EnvDir:                envDir,
+		DataDir:               dataDir,
+		SettingsPath:          config.SettingsFilePath(dataDir),
+		MemorySummarizer:      buildMemorySummarizerConfig(cfg),
+		RelayEnabled:          cfg.RelayEnabled,
+		RelayURL:              cfg.RelayURL,
+		RelayToken:            cfg.RelayToken,
 	})
 	if err != nil {
 		_ = database.Close() // cleanup after failed daemon bootstrap

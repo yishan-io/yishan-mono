@@ -89,6 +89,26 @@ func ManagedPiSessionsDir() (string, error) {
 	return filepath.Join(agentDir, "sessions"), nil
 }
 
+// AgentHomeDir returns ~/.yishan/agent, the home of the Yishan agent's files
+// (settings, model catalog, sessions). It is separate from the managed pi home.
+func AgentHomeDir() (string, error) {
+	yishanHome, err := HomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(yishanHome, "agent"), nil
+}
+
+// AgentSessionsDir returns the root of the Yishan agent's session transcripts;
+// each cwd gets its own subdirectory under it.
+func AgentSessionsDir() (string, error) {
+	agentHome, err := AgentHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(agentHome, "sessions"), nil
+}
+
 type APIConfig struct {
 	BaseURL               string
 	Token                 string

@@ -15,6 +15,11 @@ var updateWire = flag.Bool("update", false, "rewrite the agent session wire gold
 // sampleEvents has one of every session event, so the golden file pins the
 // whole wire format.
 func sampleEvents() []SessionEvent {
+	return append(sampleTranscriptEvents(), sampleStateEvents()...)
+}
+
+// sampleTranscriptEvents covers the run, message and tool events.
+func sampleTranscriptEvents() []SessionEvent {
 	assistant := AssistantMessage{
 		MessageIdentity: MessageIdentity{MessageID: "m2", EntryID: "e2", Timestamp: 2},
 		Content: []ContentBlock{
@@ -26,7 +31,6 @@ func sampleEvents() []SessionEvent {
 		Usage: &Usage{Input: 10, Output: 5, CacheRead: 3584, TotalTokens: 3599},
 	}
 	result := ToolResult{Content: []ContentBlock{TextBlock{Text: "a.txt"}}, Details: map[string]any{"count": 1}}
-	question := UIRequest{RequestID: "r1", Question: UIQuestion{Kind: "choice", Text: "Which DB?", Options: []UIQuestionOption{{Title: "sqlite"}, {Title: "postgres", Description: "bigger"}}, AllowFreeform: true}}
 	return []SessionEvent{
 		AgentStartEvent{}, TurnStartEvent{TurnIndex: 0},
 		MessageStartEvent{Message: UserMessage{MessageIdentity: MessageIdentity{MessageID: "m1", EntryID: "e1", Timestamp: 1}, Content: []ContentBlock{TextBlock{Text: "list files"}, ImageBlock{Data: "aGk=", MimeType: "image/png"}}}},
@@ -38,6 +42,13 @@ func sampleEvents() []SessionEvent {
 		ToolExecutionUpdateEvent{ToolCallID: "call-1", PartialResult: ToolResult{}},
 		ToolExecutionEndEvent{ToolCallID: "call-1", ToolName: "ls", Result: result},
 		MessageEndEvent{Message: ToolResultMessage{MessageIdentity: MessageIdentity{MessageID: "m3", EntryID: "e3", Timestamp: 3}, ToolCallID: "call-1", ToolName: "ls", Content: result.Content}},
+	}
+}
+
+// sampleStateEvents covers queue, compaction, UI, state and subagent events.
+func sampleStateEvents() []SessionEvent {
+	question := UIRequest{RequestID: "r1", Question: UIQuestion{Kind: "choice", Text: "Which DB?", Options: []UIQuestionOption{{Title: "sqlite"}, {Title: "postgres", Description: "bigger"}}, AllowFreeform: true}}
+	return []SessionEvent{
 		QueueUpdateEvent{Steering: []string{"also X"}, FollowUp: []string{}},
 		CompactionStartEvent{Reason: "manual"},
 		CompactionEndEvent{Reason: "manual", Result: &CompactionResult{Summary: "s", FirstKeptEntryID: "e2", TokensBefore: 4096}},

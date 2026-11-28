@@ -27,7 +27,7 @@ type Options struct {
 	// Credentials is the provider credential store. Nil selects an empty
 	// in-memory store.
 	Credentials ai.CredentialStore
-	// AllowModelNetwork lets the initial model catalog refresh use the network.
+	// AllowModelNetwork lets RefreshModels fetch catalogs over the network.
 	AllowModelNetwork bool
 	// Extensions are native extensions bound to every session.
 	Extensions []extension.InlineExtension
@@ -67,15 +67,17 @@ func New(ctx context.Context, opts Options) (*Host, error) {
 	return &Host{opts: opts, models: models, sessions: map[string]*Session{}}, nil
 }
 
+// createModelRuntime restores the cached model catalogs without touching the
+// network, so creating a host never waits on a provider; RefreshModels fetches
+// fresh catalogs later when the host allows network access.
 func createModelRuntime(ctx context.Context, opts Options) (*coding.ModelRuntime, error) {
-	refresh := opts.AllowModelNetwork
+	restoreCache := true
 	modelsPath := new(filepath.Join(opts.AgentDir, "models.json"))
 	models, err := coding.CreateModelRuntime(ctx, coding.CreateModelRuntimeOptions{
-		Credentials:       opts.Credentials,
-		ModelsPath:        &modelsPath,
-		ModelsStorePath:   filepath.Join(opts.AgentDir, "models-store.json"),
-		AllowModelNetwork: opts.AllowModelNetwork,
-		RefreshOnCreate:   &refresh,
+		Credentials:     opts.Credentials,
+		ModelsPath:      &modelsPath,
+		ModelsStorePath: filepath.Join(opts.AgentDir, "models-store.json"),
+		RefreshOnCreate: &restoreCache,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create model runtime: %w", err)
