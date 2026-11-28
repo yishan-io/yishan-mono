@@ -34,30 +34,33 @@ func TestAgentCredentialStore_SaveLoadDelete(t *testing.T) {
 	}
 }
 
-func TestAgentCredentialStore_ImportOnce(t *testing.T) {
+func TestAgentCredentialStore_ImportIfEmpty(t *testing.T) {
 	store := NewAgentCredentialStore(openTestDB(t).database)
 	ctx := context.Background()
-	if err := store.Save(ctx, "deepseek", []byte(`{"key":"kept"}`)); err != nil {
-		t.Fatal(err)
-	}
 	source := map[string][]byte{"deepseek": []byte(`{"key":"imported"}`), "openrouter": []byte(`{"key":"new"}`)}
-	imported, err := store.ImportOnce(ctx, "file-a", source)
-	if err != nil || !slices.Equal(imported, []string{"openrouter"}) {
-		t.Fatalf("first import = %v, %v; want only the missing provider", imported, err)
-	}
-	if all, _ := store.LoadAll(ctx); string(all["deepseek"]) != `{"key":"kept"}` {
-		t.Fatalf("import overwrote an existing credential: %q", all["deepseek"])
+	imported, err := store.ImportIfEmpty(ctx, source)
+	if err != nil || !slices.Equal(imported, []string{"deepseek", "openrouter"}) {
+		t.Fatalf("first import = %v, %v", imported, err)
 	}
 	if err := store.Delete(ctx, "openrouter"); err != nil {
 		t.Fatal(err)
 	}
-	if again, err := store.ImportOnce(ctx, "file-a", source); err != nil || again != nil {
+	// The store has a credential now, so nothing is imported, not even the deleted one.
+	if again, err := store.ImportIfEmpty(ctx, source); err != nil || again != nil {
 		t.Fatalf("second import = %v, %v; want nothing", again, err)
 	}
-	if all, _ := store.LoadAll(ctx); all["openrouter"] != nil {
-		t.Fatal("a deleted credential came back from a repeated import")
+	if all, _ := store.LoadAll(ctx); all["openrouter"] != nil || string(all["deepseek"]) != `{"key":"imported"}` {
+		t.Fatalf("after a second import = %q", all)
 	}
-	if other, err := store.ImportOnce(ctx, "file-b", source); err != nil || !slices.Equal(other, []string{"openrouter"}) {
-		t.Fatalf("other source import = %v, %v", other, err)
+}
+
+func TestMigrationDropsTheCredentialImportTable(t *testing.T) {
+	database := openTestDB(t).database
+	var tables int
+	if err := database.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='agent_credential_imports'`).Scan(&tables); err != nil {
+		t.Fatal(err)
+	}
+	if tables != 0 {
+		t.Fatal("agent_credential_imports still exists")
 	}
 }

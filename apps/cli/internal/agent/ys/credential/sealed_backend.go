@@ -9,7 +9,7 @@ import (
 )
 
 // RawBackend is the persistent store under SealedBackend: it keeps credentials
-// as opaque bytes and records one-time imports. adapter/sqlite implements it.
+// as opaque bytes and takes the first-start import. adapter/sqlite implements it.
 type RawBackend interface {
 	Backend
 	Importer
@@ -73,8 +73,8 @@ func (b *SealedBackend) Delete(ctx context.Context, providerID string) error {
 	return b.inner.Delete(ctx, providerID)
 }
 
-// ImportOnce encrypts imported credentials before the one-time import stores them.
-func (b *SealedBackend) ImportOnce(ctx context.Context, source string, credentials map[string][]byte) ([]string, error) {
+// ImportIfEmpty encrypts imported credentials before the store takes them.
+func (b *SealedBackend) ImportIfEmpty(ctx context.Context, credentials map[string][]byte) ([]string, error) {
 	sealed := make(map[string][]byte, len(credentials))
 	for providerID, credentialJSON := range credentials {
 		value, err := b.cipher.Seal(providerID, credentialJSON)
@@ -83,5 +83,5 @@ func (b *SealedBackend) ImportOnce(ctx context.Context, source string, credentia
 		}
 		sealed[providerID] = value
 	}
-	return b.inner.ImportOnce(ctx, source, sealed)
+	return b.inner.ImportIfEmpty(ctx, sealed)
 }

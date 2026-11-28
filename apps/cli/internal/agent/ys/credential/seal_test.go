@@ -10,26 +10,17 @@ import (
 	"testing"
 )
 
-// rawBackend is a fakeBackend that also records one-time imports.
-type rawBackend struct {
-	*fakeBackend
-	imported map[string]bool
-}
+// rawBackend is a fakeBackend that also takes the first-start import.
+type rawBackend struct{ *fakeBackend }
 
-func newRawBackend() *rawBackend {
-	return &rawBackend{fakeBackend: newFakeBackend(), imported: map[string]bool{}}
-}
+func newRawBackend() *rawBackend { return &rawBackend{fakeBackend: newFakeBackend()} }
 
-func (b *rawBackend) ImportOnce(ctx context.Context, source string, credentials map[string][]byte) ([]string, error) {
-	if b.imported[source] {
+func (b *rawBackend) ImportIfEmpty(ctx context.Context, credentials map[string][]byte) ([]string, error) {
+	if len(b.blobs) > 0 {
 		return nil, nil
 	}
-	b.imported[source] = true
 	var names []string
 	for providerID, value := range credentials {
-		if _, exists := b.blobs[providerID]; exists {
-			continue // like INSERT OR IGNORE: a provider keeps its credential
-		}
 		if err := b.Save(ctx, providerID, value); err != nil {
 			return nil, err
 		}
@@ -73,16 +64,17 @@ func TestCipherRoundTripsAndBindsTheProvider(t *testing.T) {
 
 func TestStoreOverASealedBackendKeepsOnlyCiphertext(t *testing.T) {
 	raw := newRawBackend()
-	raw.blobs["legacy"] = []byte(`{"type":"api_key","key":"sk-legacy"}`)
 	sealed := NewSealedBackend(raw, testCipher(t, 1))
+	if _, err := ImportAuthFile(t.Context(), sealed, writeAuthFile(t, `{"openrouter":{"type":"api_key","key":"sk-imported"}}`)); err != nil {
+		t.Fatal(err)
+	}
+	// A row written before encryption is sealed when the store opens.
+	raw.blobs["legacy"] = []byte(`{"type":"api_key","key":"sk-legacy"}`)
 	store, err := Open(t.Context(), sealed)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := store.SaveAPIKey(t.Context(), "deepseek", "sk-new", nil); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := ImportAuthFile(t.Context(), sealed, writeAuthFile(t, `{"openrouter":{"type":"api_key","key":"sk-imported"}}`)); err != nil {
 		t.Fatal(err)
 	}
 	for providerID, value := range raw.blobs {

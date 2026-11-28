@@ -58,34 +58,29 @@ func (store *AgentCredentialStore) Delete(ctx context.Context, providerID string
 	return nil
 }
 
-// ImportOnce copies credentials from source unless that source was imported
-// before. Providers that already have a credential keep it. The copy and the
-// import record commit together. It returns the provider ids it inserted,
-// sorted, or nil when source was already imported.
-func (store *AgentCredentialStore) ImportOnce(ctx context.Context, source string, credentials map[string][]byte) ([]string, error) {
+// ImportIfEmpty stores credentials only while the store holds none (the
+// agent's first start), so a credential the user deleted later is not
+// imported again. It returns the provider ids it stored, sorted, or nil when
+// the store already had credentials.
+func (store *AgentCredentialStore) ImportIfEmpty(ctx context.Context, credentials map[string][]byte) ([]string, error) {
 	transaction, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, fmt.Errorf("begin agent credential import: %w", err)
 	}
 	defer transaction.Rollback() // best-effort cleanup after a failed import; no-op after commit
-	now := time.Now().UnixMilli()
-	result, err := transaction.ExecContext(ctx, `INSERT OR IGNORE INTO agent_credential_imports(source, imported_at) VALUES(?,?)`, source, now)
-	if err != nil {
-		return nil, fmt.Errorf("record agent credential import %s: %w", source, err)
+	var stored int
+	if err := transaction.QueryRowContext(ctx, `SELECT COUNT(*) FROM agent_credentials`).Scan(&stored); err != nil {
+		return nil, fmt.Errorf("count agent credentials: %w", err)
 	}
-	recorded, err := result.RowsAffected()
-	if err != nil {
-		return nil, fmt.Errorf("record agent credential import %s: %w", source, err)
+	if stored > 0 || len(credentials) == 0 {
+		return nil, nil
 	}
-	if recorded == 0 {
-		return nil, nil // source was imported before
-	}
-	imported, err := insertMissingCredentials(ctx, transaction, credentials, now)
+	imported, err := insertMissingCredentials(ctx, transaction, credentials, time.Now().UnixMilli())
 	if err != nil {
 		return nil, err
 	}
 	if err := transaction.Commit(); err != nil {
-		return nil, fmt.Errorf("commit agent credential import %s: %w", source, err)
+		return nil, fmt.Errorf("commit agent credential import: %w", err)
 	}
 	return imported, nil
 }

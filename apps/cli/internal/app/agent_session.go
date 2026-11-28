@@ -66,8 +66,9 @@ func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentse
 	return nodeagentsession.NewService(nodeagentsession.Deps{Host: agentHost, Workspaces: workspaces}), nil
 }
 
-// importPiCredentials copies pi's API keys and sign-ins once, read-only.
-// Failures are logged; the agent still starts.
+// importPiCredentials copies pi's API keys and sign-ins, read-only, while the
+// agent has no credentials of its own. Failures are logged; the agent still
+// starts.
 func importPiCredentials(ctx context.Context, backend *credential.SealedBackend, path string) {
 	imported, err := credential.ImportAuthFile(ctx, backend, path)
 	if err != nil {

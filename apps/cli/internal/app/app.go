@@ -80,7 +80,8 @@ type Config struct {
 	// agent off, so compositions that do not set it touch no agent files.
 	AgentHome string
 	// AgentCredentialImport is the managed pi home's auth.json, whose API keys
-	// and sign-ins the agent copies once, read-only. Empty imports nothing.
+	// and sign-ins the agent copies, read-only, while it has no credentials of
+	// its own (its first start). Empty imports nothing.
 	AgentCredentialImport string
 	// AgentModelNetwork lets the agent refresh model catalogs over the network
 	// in the background after start-up.

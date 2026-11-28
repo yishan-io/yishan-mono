@@ -11,27 +11,19 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 )
 
-// fakeImporter records what each source imported; done marks sources that
-// were imported before, which import nothing again.
+// fakeImporter takes an import unless it already holds credentials.
 type fakeImporter struct {
-	bySource    map[string]map[string][]byte
 	credentials map[string][]byte
-	done        map[string]bool
+	hasStored   bool
 	calls       int
 }
 
-func (i *fakeImporter) ImportOnce(_ context.Context, source string, credentials map[string][]byte) ([]string, error) {
+func (i *fakeImporter) ImportIfEmpty(_ context.Context, credentials map[string][]byte) ([]string, error) {
 	i.calls++
-	if i.done[source] {
+	if i.hasStored {
 		return nil, nil
 	}
-	if i.bySource == nil {
-		i.bySource, i.credentials = map[string]map[string][]byte{}, map[string][]byte{}
-	}
-	i.bySource[source] = credentials
-	for id, value := range credentials {
-		i.credentials[id] = value
-	}
+	i.credentials = credentials
 	ids := make([]string, 0, len(credentials))
 	for id := range credentials {
 		ids = append(ids, id)
@@ -63,9 +55,6 @@ func TestImportAuthFileReadsPiFormat(t *testing.T) {
 	if want := []string{"amazon-bedrock", "deepseek", "openai-codex", "openrouter"}; !slices.Equal(imported, want) {
 		t.Fatalf("imported %v, want %v (junk skipped)", imported, want)
 	}
-	if len(importer.bySource["auth-file:"+path]) != 3 || len(importer.bySource["auth-file-oauth:"+path]) != 1 {
-		t.Fatalf("sources = %v", importer.bySource)
-	}
 	decoded := func(id string) ai.Credential {
 		var credential ai.Credential
 		if err := json.Unmarshal(importer.credentials[id], &credential); err != nil {
@@ -87,14 +76,13 @@ func TestImportAuthFileReadsPiFormat(t *testing.T) {
 	}
 }
 
-func TestImportAuthFileCopiesSignInsForAProfileThatImportedAPIKeysBefore(t *testing.T) {
+func TestImportAuthFileImportsNothingOnceTheAgentHasCredentials(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "auth.json")
 	if err := os.WriteFile(path, []byte(piAuthJSON), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	importer := &fakeImporter{done: map[string]bool{"auth-file:" + path: true}}
-	imported, err := ImportAuthFile(t.Context(), importer, path)
-	if err != nil || !slices.Equal(imported, []string{"openai-codex"}) {
+	imported, err := ImportAuthFile(t.Context(), &fakeImporter{hasStored: true}, path)
+	if err != nil || imported != nil {
 		t.Fatalf("imported = %v, %v", imported, err)
 	}
 }
