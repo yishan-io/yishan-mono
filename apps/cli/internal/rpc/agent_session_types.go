@@ -1,0 +1,306 @@
+package rpc
+
+// Wire types for the agentSession.* namespace: the Yishan agent's session
+// protocol. The specification is .my-context/architecture/
+// ys-agent-session-protocol.md; the desktop mirror is
+// renderer/domains/agent/daemon/daemonAgentSessionTypes.ts. Change all three
+// together.
+
+// AgentSessionProtocol is the protocol version this daemon speaks.
+const AgentSessionProtocol = 1
+
+// AgentSessionMinProtocol is the oldest client protocol this daemon accepts.
+const AgentSessionMinProtocol = 1
+
+// AgentSessionEventTopic is the frontend event topic of session events.
+const AgentSessionEventTopic = "agent.session.event"
+
+// AgentSessionErrorReason is the machine-readable reason in an RPC error's
+// data. Clients branch on it instead of parsing the message.
+type AgentSessionErrorReason string
+
+const (
+	ReasonSessionNotFound       AgentSessionErrorReason = "SESSION_NOT_FOUND"
+	ReasonSessionExists         AgentSessionErrorReason = "SESSION_EXISTS"
+	ReasonSessionStopping       AgentSessionErrorReason = "SESSION_STOPPING"
+	ReasonInvalidParams         AgentSessionErrorReason = "INVALID_PARAMS"
+	ReasonProtocolMismatch      AgentSessionErrorReason = "PROTOCOL_MISMATCH"
+	ReasonNothingToCompact      AgentSessionErrorReason = "NOTHING_TO_COMPACT"
+	ReasonModelNotFound         AgentSessionErrorReason = "MODEL_NOT_FOUND"
+	ReasonProviderNotConfigured AgentSessionErrorReason = "PROVIDER_NOT_CONFIGURED"
+	ReasonUIRequestExpired      AgentSessionErrorReason = "UI_REQUEST_EXPIRED"
+	ReasonAbortTimeout          AgentSessionErrorReason = "ABORT_TIMEOUT"
+	ReasonHostFailure           AgentSessionErrorReason = "HOST_FAILURE"
+)
+
+// AgentSessionErrorData is the data object of an agentSession.* RPC error.
+type AgentSessionErrorData struct {
+	Reason AgentSessionErrorReason `json:"reason"`
+}
+
+// ---- shared values ----
+
+type ModelRef struct {
+	Provider string `json:"provider"`
+	ID       string `json:"id"`
+}
+
+type ModelInfo struct {
+	Provider        string `json:"provider"`
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	ContextWindow   int    `json:"contextWindow,omitempty"`
+	MaxOutputTokens int    `json:"maxOutputTokens,omitempty"`
+	Reasoning       bool   `json:"reasoning"`
+	SupportsImages  bool   `json:"supportsImages"`
+}
+
+type PromptImage struct {
+	Data     string `json:"data"`
+	MimeType string `json:"mimeType"`
+}
+
+type PromptQueue struct {
+	Steering []string `json:"steering"`
+	FollowUp []string `json:"followUp"`
+}
+
+// SessionSnapshot is a session's current state. ParentSessionID, RunID and
+// Role are set for child (subagent) sessions.
+type SessionSnapshot struct {
+	Protocol         int         `json:"protocol"`
+	SessionID        string      `json:"sessionId"`
+	ParentSessionID  string      `json:"parentSessionId,omitempty"`
+	RunID            string      `json:"runId,omitempty"`
+	Role             string      `json:"role,omitempty"`
+	Seq              uint64      `json:"seq"`
+	CWD              string      `json:"cwd"`
+	Name             string      `json:"name,omitempty"`
+	SessionFile      string      `json:"sessionFile,omitempty"`
+	Model            *ModelInfo  `json:"model,omitempty"`
+	ThinkingLevel    string      `json:"thinkingLevel"`
+	IsStreaming      bool        `json:"isStreaming"`
+	Queue            PromptQueue `json:"queue"`
+	PendingUIRequest *UIRequest  `json:"pendingUiRequest,omitempty"`
+}
+
+type CompactionResult struct {
+	Summary          string `json:"summary"`
+	FirstKeptEntryID string `json:"firstKeptEntryId"`
+	TokensBefore     int    `json:"tokensBefore"`
+}
+
+type Usage struct {
+	Input       int      `json:"input"`
+	Output      int      `json:"output"`
+	CacheRead   int      `json:"cacheRead"`
+	CacheWrite  int      `json:"cacheWrite"`
+	TotalTokens int      `json:"totalTokens"`
+	CostUSD     *float64 `json:"costUsd,omitempty"`
+}
+
+type SessionStats struct {
+	Messages          int   `json:"messages"`
+	UserMessages      int   `json:"userMessages"`
+	AssistantMessages int   `json:"assistantMessages"`
+	ToolCalls         int   `json:"toolCalls"`
+	Tokens            Usage `json:"tokens"`
+	ContextWindowUsed *int  `json:"contextWindowUsed,omitempty"`
+}
+
+// ---- commands ----
+
+type AgentSessionCapabilities struct {
+	Protocol    int `json:"protocol"`
+	MinProtocol int `json:"minProtocol"`
+}
+
+type AgentSessionStartParams struct {
+	Protocol      int       `json:"protocol"`
+	SessionID     string    `json:"sessionId"`
+	TabID         string    `json:"tabId"`
+	PaneID        string    `json:"paneId,omitempty"`
+	WorkspaceID   string    `json:"workspaceId"`
+	CWD           string    `json:"cwd"`
+	Model         *ModelRef `json:"model,omitempty"`
+	ThinkingLevel string    `json:"thinkingLevel,omitempty"`
+}
+
+type AgentSessionAttachParams struct {
+	Protocol    int     `json:"protocol"`
+	SessionID   string  `json:"sessionId"`
+	TabID       string  `json:"tabId,omitempty"`
+	WorkspaceID string  `json:"workspaceId,omitempty"`
+	AfterSeq    *uint64 `json:"afterSeq,omitempty"`
+}
+
+// AgentSessionAttachResult carries the events after AfterSeq. A nil Replay
+// (JSON null) means the daemon no longer holds them; the client resyncs with
+// getMessages.
+type AgentSessionAttachResult struct {
+	Snapshot SessionSnapshot        `json:"snapshot"`
+	Replay   []SessionEventEnvelope `json:"replay"`
+}
+
+// AgentSessionRef is the params of commands that only name a session.
+type AgentSessionRef struct {
+	SessionID string `json:"sessionId"`
+}
+
+type AgentSessionStopResult struct {
+	Forced bool `json:"forced"`
+}
+
+type AgentSessionPromptParams struct {
+	SessionID string        `json:"sessionId"`
+	Text      string        `json:"text"`
+	Images    []PromptImage `json:"images,omitempty"`
+	// Delivery is "auto" (default), "steer" or "followUp".
+	Delivery string `json:"delivery,omitempty"`
+}
+
+type AgentSessionPromptResult struct {
+	// Disposition is "started", "queued" or "handled".
+	Disposition string `json:"disposition"`
+}
+
+type AgentSessionCompactParams struct {
+	SessionID    string `json:"sessionId"`
+	Instructions string `json:"instructions,omitempty"`
+}
+
+type AgentSessionGetMessagesParams struct {
+	SessionID     string `json:"sessionId"`
+	BeforeEntryID string `json:"beforeEntryId,omitempty"`
+	Limit         int    `json:"limit,omitempty"`
+}
+
+type AgentSessionGetMessagesResult struct {
+	Messages []SessionMessage `json:"messages"`
+	HasMore  bool             `json:"hasMore"`
+}
+
+type AgentSessionSetModelParams struct {
+	SessionID string   `json:"sessionId"`
+	Model     ModelRef `json:"model"`
+}
+
+type AgentSessionSetModelResult struct {
+	Model ModelInfo `json:"model"`
+}
+
+type AgentSessionSetThinkingLevelParams struct {
+	SessionID string `json:"sessionId"`
+	Level     string `json:"level"`
+}
+
+type AgentSessionThinkingLevelResult struct {
+	Level string `json:"level"`
+}
+
+type AgentSessionRespondUIParams struct {
+	SessionID string   `json:"sessionId"`
+	RequestID string   `json:"requestId"`
+	Answer    UIAnswer `json:"answer"`
+}
+
+type AgentSessionRenameParams struct {
+	SessionID string `json:"sessionId"`
+	Title     string `json:"title"`
+}
+
+type AgentSessionListSessionsParams struct {
+	CWD string `json:"cwd"`
+}
+
+type AgentSessionSummary struct {
+	SessionID   string `json:"sessionId"`
+	Timestamp   int64  `json:"timestamp"`
+	Name        string `json:"name,omitempty"`
+	PreviewText string `json:"previewText,omitempty"`
+	Model       string `json:"model,omitempty"`
+	CWD         string `json:"cwd"`
+}
+
+type AgentSessionListSessionsResult struct {
+	Sessions []AgentSessionSummary `json:"sessions"`
+}
+
+type AgentSessionActive struct {
+	SessionID       string `json:"sessionId"`
+	TabID           string `json:"tabId"`
+	WorkspaceID     string `json:"workspaceId"`
+	CWD             string `json:"cwd"`
+	ParentSessionID string `json:"parentSessionId,omitempty"`
+}
+
+type AgentSessionListActiveResult struct {
+	Sessions []AgentSessionActive `json:"sessions"`
+}
+
+type AgentSessionListModelsResult struct {
+	Models []ModelInfo `json:"models"`
+}
+
+type AgentProviderInfo struct {
+	Provider   string `json:"provider"`
+	Configured bool   `json:"configured"`
+	// Type is "api_key" or "oauth" when configured.
+	Type string `json:"type,omitempty"`
+}
+
+type AgentSessionListProvidersResult struct {
+	Providers []AgentProviderInfo `json:"providers"`
+}
+
+type AgentSessionSaveAPIKeyParams struct {
+	Provider string            `json:"provider"`
+	Key      string            `json:"key"`
+	Env      map[string]string `json:"env,omitempty"`
+}
+
+type AgentSessionRemoveProviderParams struct {
+	Provider string `json:"provider"`
+}
+
+// AgentSessionEmptyResult is the {} result of commands with nothing to return.
+type AgentSessionEmptyResult struct{}
+
+// ---- user interaction ----
+
+type UIQuestionOption struct {
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+}
+
+type UIQuestion struct {
+	// Kind is "choice", "text" or "confirm".
+	Kind          string             `json:"kind"`
+	Text          string             `json:"text"`
+	Context       string             `json:"context,omitempty"`
+	Options       []UIQuestionOption `json:"options,omitempty"`
+	AllowMultiple bool               `json:"allowMultiple,omitempty"`
+	AllowFreeform bool               `json:"allowFreeform,omitempty"`
+	Placeholder   string             `json:"placeholder,omitempty"`
+}
+
+// UIRequestOrigin names the child session a question comes from.
+type UIRequestOrigin struct {
+	ChildSessionID string `json:"childSessionId"`
+	RunID          string `json:"runId"`
+	Role           string `json:"role"`
+}
+
+type UIRequest struct {
+	RequestID string           `json:"requestId"`
+	Question  UIQuestion       `json:"question"`
+	TimeoutMs int64            `json:"timeoutMs,omitempty"`
+	Origin    *UIRequestOrigin `json:"origin,omitempty"`
+}
+
+type UIAnswer struct {
+	Selections []string `json:"selections,omitempty"`
+	Text       string   `json:"text,omitempty"`
+	Confirmed  bool     `json:"confirmed,omitempty"`
+	Cancelled  bool     `json:"cancelled,omitempty"`
+}

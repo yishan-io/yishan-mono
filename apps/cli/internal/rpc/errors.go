@@ -23,6 +23,9 @@ const (
 type Error struct {
 	Code    int
 	Message string
+	// Data is the error object's optional data member, such as an
+	// AgentSessionErrorData reason.
+	Data any
 }
 
 // Error implements error.
@@ -31,4 +34,10 @@ func (e *Error) Error() string { return e.Message }
 // NewRPCError builds a structured RPC error for handler and service use.
 func NewRPCError(code int, message string) error {
 	return &Error{Code: code, Message: message}
+}
+
+// NewAgentSessionError builds an agentSession.* error carrying reason in its
+// data, so clients branch on the reason rather than the message.
+func NewAgentSessionError(code int, reason AgentSessionErrorReason, message string) error {
+	return &Error{Code: code, Message: message, Data: AgentSessionErrorData{Reason: reason}}
 }
