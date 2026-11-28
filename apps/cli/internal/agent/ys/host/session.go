@@ -1,0 +1,201 @@
+package host
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"sync"
+	"sync/atomic"
+
+	"github.com/MichaelKinsy/PiG/coding"
+	"github.com/MichaelKinsy/PiG/coding/extension"
+)
+
+// ModelRef names a model as provider plus model id.
+type ModelRef struct {
+	Provider string
+	ID       string
+}
+
+// IsZero reports whether no model was chosen.
+func (r ModelRef) IsZero() bool { return r.Provider == "" && r.ID == "" }
+
+// OpenOptions configures Host.Open.
+type OpenOptions struct {
+	// SessionID is the caller-owned id. An existing transcript with this id in
+	// the cwd's session directory is resumed; otherwise a new one is created.
+	SessionID string
+	// CWD is the working directory the agent operates in.
+	CWD string
+	// Model selects the model. Zero restores the transcript's model or the
+	// configured default.
+	Model ModelRef
+	// NoBuiltinTools leaves out read/bash/edit/write and the other built-ins.
+	NoBuiltinTools bool
+}
+
+// Session is one open agent session plus the per-cwd services it owns.
+type Session struct {
+	id       string
+	host     *Host
+	inner    *coding.Session
+	services *coding.AgentSessionServices
+
+	// runCtx bounds every run the session starts; Stop cancels it.
+	runCtx    context.Context
+	cancelRun context.CancelFunc
+
+	stopOnce   sync.Once
+	stopResult StopResult
+	stopping   atomic.Bool
+	closed     atomic.Bool
+	// detached is set when Stop gave up on a run that ignored cancellation:
+	// whatever that run produces later is dropped.
+	detached atomic.Bool
+	failure  atomic.Pointer[PanicError]
+}
+
+// Open creates or resumes the session for opts.SessionID.
+func (h *Host) Open(ctx context.Context, opts OpenOptions) (*Session, error) {
+	if err := validateOpenOptions(opts); err != nil {
+		return nil, err
+	}
+	if err := h.reserve(opts.SessionID); err != nil {
+		return nil, err
+	}
+	session, err := h.build(ctx, opts)
+	if err != nil {
+		h.release(opts.SessionID, nil)
+		return nil, err
+	}
+	if err := h.commit(session); err != nil {
+		session.closeResources()
+		return nil, err
+	}
+	return session, nil
+}
+
+func validateOpenOptions(opts OpenOptions) error {
+	if strings.TrimSpace(opts.SessionID) == "" {
+		return &InvalidOptionsError{Field: "SessionID", Reason: "is required"}
+	}
+	if strings.ContainsAny(opts.SessionID, `/\`) {
+		return &InvalidOptionsError{Field: "SessionID", Reason: "must not contain path separators"}
+	}
+	if strings.TrimSpace(opts.CWD) == "" {
+		return &InvalidOptionsError{Field: "CWD", Reason: "is required"}
+	}
+	if (opts.Model.Provider == "") != (opts.Model.ID == "") {
+		return &InvalidOptionsError{Field: "Model", Reason: "needs both provider and id"}
+	}
+	return nil
+}
+
+func (h *Host) build(ctx context.Context, opts OpenOptions) (session *Session, err error) {
+	defer recoverInto(&err, "open")
+	services, err := h.createServices(opts.CWD)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			services.Close()
+		}
+	}()
+	inner, err := h.createSession(services, opts)
+	if err != nil {
+		return nil, err
+	}
+	if err := inner.BindExtensions(ctx, coding.ExtensionBindings{UIContext: extension.NoopUIContext, Mode: extension.ModeRPC}); err != nil {
+		_ = inner.Close() // the bind error is the one worth reporting
+		return nil, fmt.Errorf("bind extensions: %w", err)
+	}
+	runCtx, cancelRun := context.WithCancel(context.Background())
+	return &Session{id: opts.SessionID, host: h, inner: inner, services: services, runCtx: runCtx, cancelRun: cancelRun}, nil
+}
+
+func (h *Host) createServices(cwd string) (*coding.AgentSessionServices, error) {
+	services, err := coding.CreateAgentSessionServices(coding.CreateAgentSessionServicesOptions{
+		CWD:          cwd,
+		AgentDir:     h.opts.AgentDir,
+		ModelRuntime: h.models,
+		ResourceLoaderOptions: &coding.DefaultResourceLoaderOptions{
+			// Resources are discovered by Yishan and passed in explicitly; none
+			// of PiG's own file discovery applies.
+			NoExtensions:       true,
+			NoSkills:           true,
+			NoPromptTemplates:  true,
+			NoThemes:           true,
+			AppendSystemPrompt: []string{},
+			ExtensionFactories: h.opts.Extensions,
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create session services: %w", err)
+	}
+	return services, nil
+}
+
+func (h *Host) createSession(services *coding.AgentSessionServices, opts OpenOptions) (*coding.Session, error) {
+	manager, err := h.sessionManager(services, opts)
+	if err != nil {
+		return nil, err
+	}
+	create := coding.CreateAgentSessionFromServicesOptions{Services: services, SessionManager: manager}
+	if opts.NoBuiltinTools {
+		create.NoTools = "builtin"
+	}
+	if !opts.Model.IsZero() {
+		if create.Model, err = buildModel(opts.Model, services); err != nil {
+			return nil, err
+		}
+	}
+	created, err := coding.CreateAgentSessionFromServices(create)
+	if err != nil {
+		return nil, fmt.Errorf("create session: %w", err)
+	}
+	return created.Session, nil
+}
+
+func (h *Host) sessionManager(services *coding.AgentSessionServices, opts OpenOptions) (*coding.SessionManager, error) {
+	dir := h.SessionDirFor(opts.CWD)
+	existing, err := findSessionFile(dir, opts.SessionID)
+	if err != nil {
+		return nil, err
+	}
+	manager, err := coding.SessionManagerFor(services, coding.SessionStartOptions{SessionDir: dir, SessionID: opts.SessionID, ResumePath: existing})
+	if err != nil {
+		return nil, fmt.Errorf("open session log: %w", err)
+	}
+	return manager, nil
+}
+
+// ID returns the caller-owned session id.
+func (s *Session) ID() string { return s.id }
+
+// Path returns the transcript file path. The file appears with the first
+// user or assistant message.
+func (s *Session) Path() string { return s.inner.Path() }
+
+// closeResources releases the session in the order the SDK requires:
+// session_shutdown (which Session.Close does not emit by itself), then the
+// session, then the services it owns.
+func (s *Session) closeResources() {
+	s.closed.Store(true)
+	s.cancelRun()
+	if err := guard("shutdown", func() error { s.inner.EmitSessionShutdown("quit"); return nil }); err != nil {
+		s.failure.CompareAndSwap(nil, asPanic(err))
+	}
+	_ = guard("close", s.inner.Close) // nothing to recover from a failed close
+	s.services.Close()
+}
+
+func (s *Session) checkOpen() error {
+	if s.stopping.Load() || s.closed.Load() {
+		return ErrSessionClosed
+	}
+	if failure := s.failure.Load(); failure != nil {
+		return failure
+	}
+	return nil
+}
