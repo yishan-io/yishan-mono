@@ -10,7 +10,9 @@ import (
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/agent/ys/nativeext/ask"
 	"yishan/apps/cli/internal/agent/ys/prompt"
+	"yishan/apps/cli/internal/agent/ys/ui"
 )
 
 // ModelRef names a model as provider plus model id.
@@ -34,6 +36,9 @@ type OpenOptions struct {
 	Model ModelRef
 	// NoBuiltinTools leaves out read/bash/edit/write and the other built-ins.
 	NoBuiltinTools bool
+	// UI delivers the session's questions and notices to the user. Without it
+	// the session has no ask_user tool and SDK dialogs answer nothing.
+	UI ui.Port
 }
 
 // Session is one open agent session plus the per-cwd services it owns.
@@ -95,7 +100,7 @@ func validateOpenOptions(opts OpenOptions) error {
 
 func (h *Host) build(ctx context.Context, opts OpenOptions) (session *Session, err error) {
 	defer recoverInto(&err, "open")
-	services, err := h.createServices(opts.CWD)
+	services, err := h.createServices(opts.CWD, h.sessionExtensions(opts.UI))
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +113,7 @@ func (h *Host) build(ctx context.Context, opts OpenOptions) (session *Session, e
 	if err != nil {
 		return nil, err
 	}
-	if err := inner.BindExtensions(ctx, coding.ExtensionBindings{UIContext: extension.NoopUIContext, Mode: extension.ModeRPC}); err != nil {
+	if err := inner.BindExtensions(ctx, coding.ExtensionBindings{UIContext: uiContextFor(opts.UI), Mode: extension.ModeRPC}); err != nil {
 		_ = inner.Close() // the bind error is the one worth reporting
 		return nil, fmt.Errorf("bind extensions: %w", err)
 	}
@@ -116,7 +121,17 @@ func (h *Host) build(ctx context.Context, opts OpenOptions) (session *Session, e
 	return &Session{id: opts.SessionID, host: h, inner: inner, services: services, runCtx: runCtx, cancelRun: cancelRun}, nil
 }
 
-func (h *Host) createServices(cwd string) (*coding.AgentSessionServices, error) {
+// sessionExtensions returns the native extensions bound to one session: the
+// system prompt, ask_user when the session has a UI, then the host's own.
+func (h *Host) sessionExtensions(port ui.Port) []extension.InlineExtension {
+	extensions := []extension.InlineExtension{prompt.Extension()}
+	if port != nil {
+		extensions = append(extensions, ask.Extension(port))
+	}
+	return append(extensions, h.opts.Extensions...)
+}
+
+func (h *Host) createServices(cwd string, extensions []extension.InlineExtension) (*coding.AgentSessionServices, error) {
 	services, err := coding.CreateAgentSessionServices(coding.CreateAgentSessionServicesOptions{
 		CWD:          cwd,
 		AgentDir:     h.opts.AgentDir,
@@ -130,7 +145,7 @@ func (h *Host) createServices(cwd string) (*coding.AgentSessionServices, error) 
 			NoPromptTemplates:  true,
 			NoThemes:           true,
 			AppendSystemPrompt: []string{},
-			ExtensionFactories: append([]extension.InlineExtension{prompt.Extension()}, h.opts.Extensions...),
+			ExtensionFactories: extensions,
 		},
 	})
 	if err != nil {
