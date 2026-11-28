@@ -1,0 +1,95 @@
+package credential
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/MichaelKinsy/PiG/ai"
+)
+
+type fakeImporter struct {
+	source      string
+	credentials map[string][]byte
+	calls       int
+}
+
+func (i *fakeImporter) ImportOnce(_ context.Context, source string, credentials map[string][]byte) ([]string, error) {
+	i.calls++
+	i.source, i.credentials = source, credentials
+	ids := make([]string, 0, len(credentials))
+	for id := range credentials {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids, nil
+}
+
+// piAuthJSON has the shapes pi writes: API keys (one with env, one with the
+// legacy apiKey field), an OAuth credential, and an entry that is not one.
+const piAuthJSON = `{
+  "deepseek": {"type": "api_key", "key": "sk-d"},
+  "amazon-bedrock": {"type": "api_key", "env": {"AWS_PROFILE": "dev"}},
+  "openrouter": {"type": "api_key", "apiKey": "sk-legacy"},
+  "openai-codex": {"type": "oauth", "access": "acc", "refresh": "ref", "expires": 1795854979902, "accountId": "acct"},
+  "junk": 42
+}`
+
+func TestImportAuthFileReadsPiFormat(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "auth.json")
+	if err := os.WriteFile(path, []byte(piAuthJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	importer := &fakeImporter{}
+	imported, err := ImportAuthFile(t.Context(), importer, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"amazon-bedrock", "deepseek", "openrouter"}; !slices.Equal(imported, want) {
+		t.Fatalf("imported %v, want %v (OAuth and junk skipped)", imported, want)
+	}
+	if importer.source != "auth-file:"+path {
+		t.Fatalf("source = %q", importer.source)
+	}
+	decoded := func(id string) ai.Credential {
+		var credential ai.Credential
+		if err := json.Unmarshal(importer.credentials[id], &credential); err != nil {
+			t.Fatal(err)
+		}
+		return credential
+	}
+	if got := decoded("openrouter"); got.Key != "sk-legacy" {
+		t.Fatalf("legacy apiKey not normalised: %+v", got)
+	}
+	if _, shared := importer.credentials["openai-codex"]; shared {
+		t.Fatal("imported an OAuth credential, which would share a rotating refresh token")
+	}
+	if got := decoded("amazon-bedrock"); got.Env["AWS_PROFILE"] != "dev" {
+		t.Fatalf("env lost: %+v", got)
+	}
+	if after, _ := os.ReadFile(path); string(after) != piAuthJSON {
+		t.Fatal("import modified the source file")
+	}
+}
+
+func TestImportAuthFileIgnoresAMissingFile(t *testing.T) {
+	importer := &fakeImporter{}
+	imported, err := ImportAuthFile(t.Context(), importer, filepath.Join(t.TempDir(), "missing.json"))
+	if err != nil || imported != nil || importer.calls != 0 {
+		t.Fatalf("imported=%v err=%v calls=%d, want a no-op that records nothing", imported, err, importer.calls)
+	}
+}
+
+func TestImportAuthFileRejectsAMalformedFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "auth.json")
+	if err := os.WriteFile(path, []byte(`{`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	importer := &fakeImporter{}
+	if _, err := ImportAuthFile(t.Context(), importer, path); err == nil || importer.calls != 0 {
+		t.Fatalf("err=%v calls=%d, want an error before importing", err, importer.calls)
+	}
+}

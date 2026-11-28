@@ -1,0 +1,79 @@
+package credential
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/rs/zerolog/log"
+)
+
+// Importer copies credentials from a named source at most once.
+// adapter/sqlite.AgentCredentialStore implements it.
+type Importer interface {
+	ImportOnce(ctx context.Context, source string, credentials map[string][]byte) ([]string, error)
+}
+
+// ImportAuthFile copies the API keys of an auth.json file (the format pi and
+// PiG write) into importer, once per path. It only reads the file. A missing
+// file imports nothing and is not recorded, so a later start can still import
+// it. Call it before Open so the store loads what it imported.
+//
+// OAuth credentials are not imported: a refresh rotates the refresh token, so
+// sharing one with the file's owner would log whichever side refreshes second
+// out. OAuth providers log in to the Yishan agent separately. Entries that do
+// not decode as credentials are skipped too.
+func ImportAuthFile(ctx context.Context, importer Importer, path string) ([]string, error) {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	var entries map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		return nil, fmt.Errorf("decode %s: %w", path, err)
+	}
+	credentials := make(map[string][]byte, len(entries))
+	for providerID, entry := range entries {
+		credential, ok := decodeAPIKeyCredential(entry)
+		if !ok {
+			log.Info().Str("provider", providerID).Str("path", path).Msg("ys credentials: not importing an auth.json entry that is not an API key")
+			continue
+		}
+		credentials[providerID] = credential
+	}
+	imported, err := importer.ImportOnce(ctx, "auth-file:"+path, credentials)
+	if err != nil {
+		return nil, fmt.Errorf("import %s: %w", path, err)
+	}
+	return imported, nil
+}
+
+// legacyAPIKeyField is the API-key field name older auth.json files used; the
+// SDK migrates it only when it loads a file itself.
+const legacyAPIKeyField = "apiKey"
+
+// decodeAPIKeyCredential round-trips an API-key entry through the SDK's own
+// encoding and moves a legacy apiKey field to key. Other entries return false.
+func decodeAPIKeyCredential(entry json.RawMessage) ([]byte, bool) {
+	var credential ai.Credential
+	if err := json.Unmarshal(entry, &credential); err != nil || credential.Type != ai.CredentialAPIKey {
+		return nil, false
+	}
+	if legacy, ok := credential.Extra[legacyAPIKeyField]; ok && credential.Key == "" {
+		if err := json.Unmarshal(legacy, &credential.Key); err != nil {
+			return nil, false
+		}
+		delete(credential.Extra, legacyAPIKeyField)
+	}
+	encoded, err := json.Marshal(credential)
+	if err != nil {
+		return nil, false
+	}
+	return encoded, true
+}
