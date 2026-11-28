@@ -1,4 +1,6 @@
-package host
+// Package history is the Yishan agent's stored session transcripts: one
+// directory per cwd under a root, each transcript a PiG session file.
+package history
 
 import (
 	"fmt"
@@ -6,6 +8,18 @@ import (
 	"path/filepath"
 	"strings"
 )
+
+// Store is the transcripts under Root.
+type Store struct{ Root string }
+
+// DirFor returns the directory holding cwd's session transcripts.
+func (s Store) DirFor(cwd string) string { return filepath.Join(s.Root, encodeCWD(cwd)) }
+
+// FindTranscript returns sessionID's transcript in cwd's directory, or "" when
+// the session has none yet.
+func (s Store) FindTranscript(cwd, sessionID string) (string, error) {
+	return findSessionFile(s.DirFor(cwd), sessionID)
+}
 
 // encodeCWD maps a cwd to its session subdirectory name with the same
 // `--<path>--` encoding PiG uses for its default session directory: resolve to

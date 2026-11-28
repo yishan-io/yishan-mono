@@ -1,4 +1,4 @@
-package host
+package history
 
 import (
 	"bufio"
@@ -35,10 +35,10 @@ type SessionSummary struct {
 	Path        string
 }
 
-// ListSessions returns cwd's stored sessions, most recently modified first.
+// List returns cwd's stored sessions, most recently modified first.
 // Unreadable transcripts are skipped.
-func (h *Host) ListSessions(cwd string) ([]SessionSummary, error) {
-	dir := h.SessionDirFor(cwd)
+func (s Store) List(cwd string) ([]SessionSummary, error) {
+	dir := s.DirFor(cwd)
 	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
 		return []SessionSummary{}, nil

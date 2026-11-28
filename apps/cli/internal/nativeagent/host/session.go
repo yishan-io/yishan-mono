@@ -182,8 +182,8 @@ func (h *Host) createSession(services *coding.AgentSessionServices, opts OpenOpt
 }
 
 func (h *Host) sessionManager(services *coding.AgentSessionServices, opts OpenOptions) (*coding.SessionManager, error) {
-	dir := h.SessionDirFor(opts.CWD)
-	existing, err := findSessionFile(dir, opts.SessionID)
+	dir := h.history.DirFor(opts.CWD)
+	existing, err := h.history.FindTranscript(opts.CWD, opts.SessionID)
 	if err != nil {
 		return nil, err
 	}

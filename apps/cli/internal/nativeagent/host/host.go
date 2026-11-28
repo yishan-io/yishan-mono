@@ -11,6 +11,7 @@ import (
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
+	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/resource"
 )
 
@@ -49,6 +50,7 @@ type Host struct {
 	opts      Options
 	models    *coding.ModelRuntime
 	resources resource.Finder
+	history   history.Store
 
 	mu       sync.Mutex
 	closed   bool
@@ -74,7 +76,7 @@ func New(ctx context.Context, opts Options) (*Host, error) {
 		return nil, err
 	}
 	resources := resource.Finder{AgentDir: opts.AgentDir, UserHome: opts.UserHome}
-	return &Host{opts: opts, models: models, resources: resources, sessions: map[string]*Session{}}, nil
+	return &Host{opts: opts, models: models, resources: resources, history: history.Store{Root: opts.SessionsRoot}, sessions: map[string]*Session{}}, nil
 }
 
 // createModelRuntime restores the cached model catalogs without touching the
@@ -128,9 +130,10 @@ func (h *Host) Close() {
 }
 
 // SessionDirFor returns the directory holding cwd's session transcripts.
-func (h *Host) SessionDirFor(cwd string) string {
-	return filepath.Join(h.opts.SessionsRoot, encodeCWD(cwd))
-}
+func (h *Host) SessionDirFor(cwd string) string { return h.history.DirFor(cwd) }
+
+// ListSessions lists cwd's stored sessions, most recent first.
+func (h *Host) ListSessions(cwd string) ([]history.SessionSummary, error) { return h.history.List(cwd) }
 
 // reserve claims id before the session is built, so concurrent opens of the
 // same id fail fast instead of both building services.

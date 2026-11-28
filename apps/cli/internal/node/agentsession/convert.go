@@ -1,6 +1,7 @@
 package agentsession
 
 import (
+	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/host"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -40,7 +41,7 @@ func toStats(stats host.Stats) rpc.SessionStats {
 	return out
 }
 
-func toSummary(summary host.SessionSummary) rpc.AgentSessionSummary {
+func toSummary(summary history.SessionSummary) rpc.AgentSessionSummary {
 	return rpc.AgentSessionSummary{
 		SessionID: summary.SessionID, Timestamp: summary.Timestamp.UnixMilli(), Name: summary.Name,
 		PreviewText: summary.PreviewText, Model: summary.Model, CWD: summary.CWD,
