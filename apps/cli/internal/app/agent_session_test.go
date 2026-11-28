@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
+	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/agent/ys/credential"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -61,5 +64,41 @@ func TestBootstrapComposesTheAgentAndImportsAPIKeys(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(authFile); string(after) != auth {
 		t.Fatal("the import modified auth.json")
+	}
+}
+
+func TestBootstrapEncryptsTheAgentCredentials(t *testing.T) {
+	authFile := filepath.Join(t.TempDir(), "auth.json")
+	if err := os.WriteFile(authFile, []byte(`{"deepseek":{"type":"api_key","key":"sk-imported"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	database, dataDir := openTestDB(t), t.TempDir()
+	t.Setenv("PIG_HOME", filepath.Join(t.TempDir(), "pighome"))
+	application, err := Bootstrap(Config{
+		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: dataDir,
+		AgentHome: filepath.Join(t.TempDir(), "agent"), AgentCredentialImport: authFile,
+	})
+	if err != nil {
+		t.Fatalf("Bootstrap: %v", err)
+	}
+	t.Cleanup(func() { _ = application.Close() })
+	params := json.RawMessage(`{"provider":"openrouter","key":"sk-saved"}`)
+	if _, err := application.router.Call(t.Context(), nil, rpc.MethodAgentSessionSaveAPIKey, params); err != nil {
+		t.Fatal(err)
+	}
+
+	stored, err := sqlite.NewAgentCredentialStore(database).LoadAll(t.Context())
+	if err != nil || len(stored) != 2 {
+		t.Fatalf("stored = %d rows, %v", len(stored), err)
+	}
+	for providerID, value := range stored {
+		if !credential.IsSealed(value) || strings.Contains(string(value), "sk-") {
+			t.Errorf("%s is stored readable: %s", providerID, value)
+		}
+	}
+	// Without the keyring (tests never use the user's) the key is a 0600 file.
+	info, err := os.Stat(filepath.Join(dataDir, "agent-credentials.key"))
+	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
+		t.Fatalf("key file: %v, %v", info, err)
 	}
 }

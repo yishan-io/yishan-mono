@@ -85,6 +85,10 @@ type Config struct {
 	// AgentModelNetwork lets the agent refresh model catalogs over the network
 	// in the background after start-up.
 	AgentModelNetwork bool
+	// AgentCredentialKeyring keeps the agent's credential encryption key in the
+	// operating system's keyring. Off uses a key file in DataDir only, so tests
+	// never touch the user's keyring.
+	AgentCredentialKeyring bool
 
 	// Relay configures the relay client (connection state owned by
 	// internal/relay). Empty URL disables it.

@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -37,7 +39,10 @@ func newAgentSessionService(cfg Config, workspaces nodeagentsession.WorkspaceRes
 }
 
 func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentsession.WorkspaceResolver) (*nodeagentsession.Service, error) {
-	backend := sqlite.NewAgentCredentialStore(cfg.Database)
+	backend, err := sealedCredentialBackend(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
 	if cfg.AgentCredentialImport != "" {
 		imported, err := credential.ImportAuthFile(ctx, backend, cfg.AgentCredentialImport)
 		if err != nil {
@@ -63,6 +68,39 @@ func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentse
 		go refreshModels(agentHost)
 	}
 	return nodeagentsession.NewService(nodeagentsession.Deps{Host: agentHost, Workspaces: workspaces}), nil
+}
+
+// credentialKeyService names the keyring item holding the agent's credential key.
+const credentialKeyService = "Yishan Agent"
+
+// sealedCredentialBackend encrypts the agent's stored credentials with a key
+// kept in the keyring (one per data dir) or, without one, in a 0600 file next
+// to the database.
+func sealedCredentialBackend(ctx context.Context, cfg Config) (*credential.SealedBackend, error) {
+	raw := sqlite.NewAgentCredentialStore(cfg.Database)
+	stored, err := raw.LoadAll(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read agent credentials: %w", err)
+	}
+	opts := credential.KeyOptions{
+		Service:   credentialKeyService,
+		Account:   cfg.DataDir,
+		FilePath:  filepath.Join(cfg.DataDir, "agent-credentials.key"),
+		HasSealed: slices.ContainsFunc(slices.Collect(maps.Values(stored)), credential.IsSealed),
+	}
+	if cfg.AgentCredentialKeyring {
+		opts.Keyring = credential.OSKeyring{}
+	}
+	key, source, err := credential.LoadKey(opts)
+	if err != nil {
+		return nil, fmt.Errorf("agent credential key: %w", err)
+	}
+	log.Debug().Str("source", string(source)).Msg("Yishan agent: credential key loaded")
+	cipher, err := credential.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	return credential.NewSealedBackend(raw, cipher), nil
 }
 
 // refreshModels fetches fresh model catalogs once, bounded by
