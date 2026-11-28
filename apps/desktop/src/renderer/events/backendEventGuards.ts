@@ -1,34 +1,10 @@
-import type { RpcFrontendMessageKey, RpcFrontendMessagePayload } from "../../shared/contracts/rpcSchema";
+import type { RpcFrontendMessagePayload } from "../../shared/contracts/rpcSchema";
 import { SUPPORTED_NOTIFICATION_EVENT_TYPES } from "../../shared/notifications/notificationPreferences";
 
 /**
  * Backend-event schema guards (desktop8 Phase 33: split from
  * backendEventAdapter's normalization logic).
  */
-
-const FRONTEND_MESSAGE_KEYS = [
-  "appAction",
-  "chatEvent",
-  "notificationEvent",
-  "gitChanged",
-  "workspaceFilesChanged",
-  "workspaceCreateStarted",
-  "workspaceCreateProgress",
-  "workspaceCreateCompleted",
-  "workspaceCreateFailed",
-  "workspacePullRequestUpdated",
-  "workspaceSnapshotChanged",
-  "openBrowserUrl",
-  "terminalSessionChanged",
-  "terminalAgentChanged",
-  "agentPiEvent",
-] as const satisfies readonly RpcFrontendMessageKey[];
-
-const FRONTEND_MESSAGE_KEY_SET = new Set<string>(FRONTEND_MESSAGE_KEYS);
-
-export function isRpcFrontendMessageKey(value: string): value is RpcFrontendMessageKey {
-  return FRONTEND_MESSAGE_KEY_SET.has(value);
-}
 
 /**
  * Returns true when a value is a non-null object record.

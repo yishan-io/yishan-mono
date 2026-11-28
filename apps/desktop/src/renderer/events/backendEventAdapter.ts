@@ -9,7 +9,6 @@ import {
   isOptionalNotificationObserverStatusPayload,
   isOptionalString,
   isRecord,
-  isRpcFrontendMessageKey,
   isSupportedNotificationEventType,
 } from "./backendEventGuards";
 
@@ -144,6 +143,15 @@ export const BACKEND_EVENT_NAME_BY_SOURCE = {
 
 /**
  * Returns true when a raw RPC method string is one of the frontend message keys.
+ * Derived from BACKEND_EVENT_NAME_BY_SOURCE so a new source cannot be mapped
+ * here yet silently dropped by a separate whitelist.
+ */
+function isRpcFrontendMessageKey(value: string): value is RpcFrontendMessageKey {
+  return Object.hasOwn(BACKEND_EVENT_NAME_BY_SOURCE, value);
+}
+
+/**
+ * Validates one daemon event envelope and maps it to a typed renderer event.
  */
 export function normalizeBackendEvent(envelope: DesktopEventEnvelope): NormalizedBackendEvent | null {
   if (!isRpcFrontendMessageKey(envelope.method)) {
@@ -379,6 +387,23 @@ export function normalizeBackendEvent(envelope: DesktopEventEnvelope): Normalize
       source: "agentPiEvent",
       name: BACKEND_EVENT_NAME_BY_SOURCE.agentPiEvent,
       payload: payload as RpcFrontendMessagePayload<"agentPiEvent">,
+    };
+  }
+
+  if (envelope.method === "workspaceStateChanged") {
+    if (
+      typeof payload.workspaceId !== "string" ||
+      typeof payload.state !== "string" ||
+      typeof payload.removed !== "boolean" ||
+      !isOptionalString(payload.health)
+    ) {
+      return null;
+    }
+
+    return {
+      source: "workspaceStateChanged",
+      name: BACKEND_EVENT_NAME_BY_SOURCE.workspaceStateChanged,
+      payload: payload as RpcFrontendMessagePayload<"workspaceStateChanged">,
     };
   }
 

@@ -370,6 +370,45 @@ describe("normalizeBackendEvent", () => {
     expect(normalized.source).toBe("workspaceSnapshotChanged");
   });
 
+  it("normalizes workspace state changed events", () => {
+    const normalized = assertNormalized(
+      normalizeBackendEvent(
+        createEnvelope({
+          method: "workspaceStateChanged",
+          payload: { workspaceId: "workspace-1", state: "active", health: "path_missing", removed: false },
+        }),
+      ),
+    );
+
+    expect(normalized.name).toBe("workspace.state.changed");
+    expect(normalized.source).toBe("workspaceStateChanged");
+  });
+
+  it("returns null when workspace state changed payload is invalid", () => {
+    expect(
+      normalizeBackendEvent(
+        createEnvelope({
+          method: "workspaceStateChanged",
+          payload: { workspaceId: "workspace-1", state: "active" },
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it("normalizes local task changed events", () => {
+    const normalized = assertNormalized(
+      normalizeBackendEvent(
+        createEnvelope({
+          method: "localTaskChanged",
+          payload: { taskId: "task-1", change: "updated" },
+        }),
+      ),
+    );
+
+    expect(normalized.name).toBe("localTask.changed");
+    expect(normalized.source).toBe("localTaskChanged");
+  });
+
   it("normalizes app actions", () => {
     const normalized = assertNormalized(
       normalizeBackendEvent(
