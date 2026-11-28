@@ -1,4 +1,4 @@
-package host
+package conversation
 
 import (
 	"encoding/json"
@@ -95,22 +95,11 @@ func (EventSessionInfo) isEvent()     {}
 // the grace covers a message that ends with nothing after it.
 const persistGrace = 100 * time.Millisecond
 
-// Subscribe delivers the session's events to listener in order: on the SDK's
-// dispatching goroutine, or on a timer goroutine for a MessageEnd that had no
-// event after it. listener must be quick, safe to call from either and must
-// not call back into the session. A panic in listener is logged and
-// swallowed. Events of a turn that Stop detached are dropped.
-func (s *Session) Subscribe(listener func(Event)) (unsubscribe func()) {
-	t := &translator{session: s, listener: listener}
-	stop := s.inner.SubscribeFunc(func(event agent.AgentEvent) {
-		if !s.detached.Load() {
-			t.handle(event)
-		}
-	})
-	return func() {
-		stop()
-		t.close()
-	}
+// NewTranslator maps one subscription's SDK events and delivers them to
+// listener. entryID returns the transcript entry id of the message that just
+// ended, once the SDK persisted it.
+func NewTranslator(sessionID string, listener func(Event), entryID func(Role) string) *Translator {
+	return &Translator{sessionID: sessionID, listener: listener, entryID: entryID}
 }
 
 func deliver(sessionID string, listener func(Event), event Event) {
@@ -122,13 +111,15 @@ func deliver(sessionID string, listener func(Event), event Event) {
 	listener(event)
 }
 
-// translator maps SDK events for one subscription. SDK messages start and end
+// Translator maps SDK events for one subscription. SDK messages start and end
 // strictly one after another, so a delta or an end belongs to the message
 // started last. A MessageEnd is held until the next SDK event (or
 // persistGrace), when its transcript entry exists.
-type translator struct {
-	session  *Session
-	listener func(Event)
+type Translator struct {
+	sessionID string
+	listener  func(Event)
+	// entryID returns the transcript entry id of the message just ended.
+	entryID func(Role) string
 
 	mu        sync.Mutex
 	messageID string
@@ -137,7 +128,7 @@ type translator struct {
 	closed    bool
 }
 
-func (t *translator) handle(event agent.AgentEvent) {
+func (t *Translator) Handle(event agent.AgentEvent) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.closed {
@@ -150,11 +141,11 @@ func (t *translator) handle(event agent.AgentEvent) {
 			t.timer = time.AfterFunc(persistGrace, t.flush)
 			continue
 		}
-		deliver(t.session.id, t.listener, out)
+		deliver(t.sessionID, t.listener, out)
 	}
 }
 
-func (t *translator) flush() {
+func (t *Translator) flush() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if !t.closed {
@@ -163,26 +154,26 @@ func (t *translator) flush() {
 }
 
 // flushLocked delivers the held MessageEnd with its entry id.
-func (t *translator) flushLocked() {
+func (t *Translator) flushLocked() {
 	if t.pending == nil {
 		return
 	}
 	end := *t.pending
 	t.pending = nil
 	t.timer.Stop()
-	end.Message.EntryID = t.session.lastMessageEntryID(end.Message.Role)
-	deliver(t.session.id, t.listener, end)
+	end.Message.EntryID = t.entryID(end.Message.Role)
+	deliver(t.sessionID, t.listener, end)
 }
 
-// close delivers a held MessageEnd and stops further delivery.
-func (t *translator) close() {
+// Close delivers a held MessageEnd and stops further delivery.
+func (t *Translator) Close() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.flushLocked()
 	t.closed = true
 }
 
-func (t *translator) translate(event agent.AgentEvent) []Event {
+func (t *Translator) translate(event agent.AgentEvent) []Event {
 	switch e := event.(type) {
 	case agent.MessageStartEvent, agent.MessageUpdateEvent, agent.MessageEndEvent:
 		return t.translateMessage(e)
@@ -224,10 +215,10 @@ func translateLifecycle(event agent.AgentEvent) []Event {
 	}
 }
 
-func (t *translator) translateMessage(event agent.AgentEvent) []Event {
+func (t *Translator) translateMessage(event agent.AgentEvent) []Event {
 	switch e := event.(type) {
 	case agent.MessageStartEvent:
-		message, ok := convertMessage(e.Message)
+		message, ok := ConvertMessage(e.Message)
 		if !ok {
 			return nil
 		}
@@ -239,7 +230,7 @@ func (t *translator) translateMessage(event agent.AgentEvent) []Event {
 			return []Event{delta}
 		}
 	case agent.MessageEndEvent:
-		message, ok := convertMessage(e.Message)
+		message, ok := ConvertMessage(e.Message)
 		if !ok {
 			return nil
 		}
@@ -250,7 +241,7 @@ func (t *translator) translateMessage(event agent.AgentEvent) []Event {
 }
 
 // delta maps a provider streaming event to a fragment of one content block.
-func (t *translator) delta(event ai.AssistantMessageEvent) (EventMessageDelta, bool) {
+func (t *Translator) delta(event ai.AssistantMessageEvent) (EventMessageDelta, bool) {
 	d := EventMessageDelta{MessageID: t.messageID}
 	switch e := event.(type) {
 	case ai.TextStartEvent:
@@ -300,25 +291,10 @@ func compactionEnd(e agent.CompactionEndEvent) EventCompactionEnd {
 	return out
 }
 
-// lastMessageEntryID returns the id of the newest transcript entry when it is
-// the message just ended: a message entry of the same role, or the
-// custom_message or compaction entry that custom and compaction-summary
-// messages are stored as. Called once the SDK persisted the message; a
-// message that is not persisted gets "".
-func (s *Session) lastMessageEntryID(role Role) string {
-	refs := s.inner.SessionManager().BranchRefs()
-	for i := len(refs) - 1; i >= 0; i-- {
-		ref := refs[i]
-		if !transcriptEntryTypes[ref.Type] {
-			continue
-		}
-		matches := (ref.Type == "message" && ref.Role == string(role)) ||
-			(ref.Type == "custom_message" && role == RoleCustom) ||
-			(ref.Type == "compaction" && role == RoleCompactionSummary)
-		if matches {
-			return ref.ID
-		}
-		return ""
+// nonNilStrings keeps an empty queue an empty list rather than null.
+func nonNilStrings(values []string) []string {
+	if values == nil {
+		return []string{}
 	}
-	return ""
+	return values
 }

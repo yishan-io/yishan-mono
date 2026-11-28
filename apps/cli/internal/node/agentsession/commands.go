@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/nativeagent/host"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -31,7 +32,7 @@ func (s *Service) Start(ctx context.Context, connection *rpc.Connection, req rpc
 		events.close()
 		return rpc.SessionSnapshot{}, toRPCError(err)
 	}
-	unsubscribe := session.Subscribe(func(event host.Event) { events.append(toWireEvent(event)) })
+	unsubscribe := session.Subscribe(func(event conversation.Event) { events.append(toWireEvent(event)) })
 	open := &openSession{session: session, tabID: req.TabID, paneID: req.PaneID, workspaceID: req.WorkspaceID, cwd: req.CWD,
 		events: events, ui: port, unsubscribe: unsubscribe}
 	if !s.trackUnlessClosing(req.SessionID, open) {

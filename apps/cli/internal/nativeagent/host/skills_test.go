@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"yishan/apps/cli/internal/nativeagent/conversation"
 )
 
 func writeSkill(t *testing.T, dir, name, description string) {
@@ -67,7 +69,7 @@ func TestSessionsExpandAndPromptTheirSkills(t *testing.T) {
 	}
 }
 
-func textOf(message Message) string {
+func textOf(message conversation.Message) string {
 	var text strings.Builder
 	for _, block := range message.Content {
 		text.WriteString(block.Text)

@@ -8,6 +8,8 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/nativeagent/conversation"
 )
 
 // Delivery says how a prompt is delivered relative to a running turn.
@@ -122,18 +124,11 @@ func (s *Session) Abort(ctx context.Context) error {
 	return err
 }
 
-// CompactionResult is the outcome of a manual compaction.
-type CompactionResult struct {
-	Summary          string
-	FirstKeptEntryID string
-	TokensBefore     int
-}
-
 // Compact summarises older history now. A session too small to compact
 // returns an error from the SDK.
-func (s *Session) Compact(ctx context.Context, instructions string) (CompactionResult, error) {
+func (s *Session) Compact(ctx context.Context, instructions string) (conversation.CompactionResult, error) {
 	if err := s.checkOpen(); err != nil {
-		return CompactionResult{}, err
+		return conversation.CompactionResult{}, err
 	}
 	var result *coding.CompactionResult
 	err := guard("compact", func() (err error) {
@@ -142,11 +137,11 @@ func (s *Session) Compact(ctx context.Context, instructions string) (CompactionR
 	})
 	if err != nil {
 		if isNothingToCompact(err) {
-			return CompactionResult{}, fmt.Errorf("compact: %w: %s", ErrNothingToCompact, err.Error())
+			return conversation.CompactionResult{}, fmt.Errorf("compact: %w: %s", ErrNothingToCompact, err.Error())
 		}
-		return CompactionResult{}, fmt.Errorf("compact: %w", err)
+		return conversation.CompactionResult{}, fmt.Errorf("compact: %w", err)
 	}
-	return CompactionResult{Summary: result.Summary, FirstKeptEntryID: result.FirstKeptEntryID, TokensBefore: result.TokensBefore}, nil
+	return conversation.CompactionResult{Summary: result.Summary, FirstKeptEntryID: result.FirstKeptEntryID, TokensBefore: result.TokensBefore}, nil
 }
 
 // isNothingToCompact recognises the SDK's refusals of a manual compaction,

@@ -1,4 +1,8 @@
-package host
+// Package conversation is the Yishan agent's own vocabulary for a session's
+// conversation: transcript messages and their content blocks, the events a
+// running session emits, and the mapping from the SDK's messages, events and
+// stored transcript entries to them.
+package conversation
 
 import (
 	"encoding/json"
@@ -72,9 +76,9 @@ type Message struct {
 	TokensBefore int    // compactionSummary
 }
 
-// convertMessage maps an SDK message. System messages and empty ones report
+// ConvertMessage maps an SDK message. System messages and empty ones report
 // false: they are not part of the transcript the user sees.
-func convertMessage(message agent.AgentMessage) (Message, bool) {
+func ConvertMessage(message agent.AgentMessage) (Message, bool) {
 	switch {
 	case message.User != nil:
 		return Message{Role: RoleUser, Timestamp: message.User.Timestamp, Content: userBlocks(message.User.Content)}, true

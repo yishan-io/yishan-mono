@@ -3,56 +3,56 @@ package agentsession
 import (
 	"encoding/json"
 
-	"yishan/apps/cli/internal/nativeagent/host"
+	"yishan/apps/cli/internal/nativeagent/conversation"
 	"yishan/apps/cli/internal/rpc"
 )
 
 // toWireEvent maps a host event to its wire event; unknown events map to nil.
-func toWireEvent(event host.Event) rpc.SessionEvent {
+func toWireEvent(event conversation.Event) rpc.SessionEvent {
 	switch e := event.(type) {
-	case host.EventMessageStart:
+	case conversation.EventMessageStart:
 		return rpc.MessageStartEvent{Message: toWireMessage(e.Message)}
-	case host.EventMessageDelta:
+	case conversation.EventMessageDelta:
 		return rpc.MessageDeltaEvent{MessageID: e.MessageID, ContentIndex: e.ContentIndex, Kind: string(e.Kind), Phase: string(e.Phase),
 			Delta: e.Delta, ToolCallID: e.ToolCallID, ToolName: e.ToolName}
-	case host.EventMessageEnd:
+	case conversation.EventMessageEnd:
 		return rpc.MessageEndEvent{Message: toWireMessage(e.Message)}
-	case host.EventToolStart:
+	case conversation.EventToolStart:
 		return rpc.ToolExecutionStartEvent{ToolCallID: e.ToolCallID, ToolName: e.ToolName, Args: jsonOrEmpty(e.Args)}
-	case host.EventToolUpdate:
+	case conversation.EventToolUpdate:
 		return rpc.ToolExecutionUpdateEvent{ToolCallID: e.ToolCallID, ToolName: e.ToolName, PartialResult: toWireResult(e.Partial)}
-	case host.EventToolEnd:
+	case conversation.EventToolEnd:
 		return rpc.ToolExecutionEndEvent{ToolCallID: e.ToolCallID, ToolName: e.ToolName, Result: toWireResult(e.Result), IsError: e.IsError}
 	default:
 		return toWireLifecycleEvent(event)
 	}
 }
 
-func toWireLifecycleEvent(event host.Event) rpc.SessionEvent {
+func toWireLifecycleEvent(event conversation.Event) rpc.SessionEvent {
 	switch e := event.(type) {
-	case host.EventAgentStart:
+	case conversation.EventAgentStart:
 		return rpc.AgentStartEvent{}
-	case host.EventAgentEnd:
+	case conversation.EventAgentEnd:
 		return rpc.AgentEndEvent{}
-	case host.EventAgentSettled:
+	case conversation.EventAgentSettled:
 		return rpc.AgentSettledEvent{}
-	case host.EventTurnStart:
+	case conversation.EventTurnStart:
 		return rpc.TurnStartEvent{TurnIndex: e.TurnIndex}
-	case host.EventTurnEnd:
+	case conversation.EventTurnEnd:
 		return rpc.TurnEndEvent{TurnIndex: e.TurnIndex}
-	case host.EventQueue:
+	case conversation.EventQueue:
 		return rpc.QueueUpdateEvent{Steering: e.Steering, FollowUp: e.FollowUp}
-	case host.EventCompactionStart:
+	case conversation.EventCompactionStart:
 		return rpc.CompactionStartEvent{Reason: e.Reason}
-	case host.EventCompactionEnd:
+	case conversation.EventCompactionEnd:
 		out := rpc.CompactionEndEvent{Reason: e.Reason, Aborted: e.Aborted, ErrorMessage: e.ErrorMessage}
 		if e.Result != nil {
 			out.Result = &rpc.CompactionResult{Summary: e.Result.Summary, FirstKeptEntryID: e.Result.FirstKeptEntryID, TokensBefore: e.Result.TokensBefore}
 		}
 		return out
-	case host.EventThinkingLevel:
+	case conversation.EventThinkingLevel:
 		return rpc.ThinkingLevelChangedEvent{Level: e.Level}
-	case host.EventSessionInfo:
+	case conversation.EventSessionInfo:
 		return rpc.SessionInfoEvent{Name: e.Name}
 	default:
 		return nil
@@ -60,47 +60,47 @@ func toWireLifecycleEvent(event host.Event) rpc.SessionEvent {
 }
 
 // toWireMessage maps a host message to its wire message.
-func toWireMessage(message host.Message) rpc.SessionMessage {
+func toWireMessage(message conversation.Message) rpc.SessionMessage {
 	identity := rpc.MessageIdentity{MessageID: message.MessageID, EntryID: message.EntryID, Timestamp: message.Timestamp}
 	content := toWireBlocks(message.Content)
 	switch message.Role {
-	case host.RoleUser:
+	case conversation.RoleUser:
 		return rpc.UserMessage{MessageIdentity: identity, Content: content}
-	case host.RoleAssistant:
+	case conversation.RoleAssistant:
 		return rpc.AssistantMessage{MessageIdentity: identity, Content: content, Provider: message.Provider, Model: message.Model,
 			Usage: toWireUsage(message.Usage), StopReason: message.StopReason, ErrorMessage: message.ErrorMessage, DurationMs: message.DurationMs}
-	case host.RoleToolResult:
+	case conversation.RoleToolResult:
 		return rpc.ToolResultMessage{MessageIdentity: identity, ToolCallID: message.ToolCallID, ToolName: message.ToolName,
 			Content: content, Details: message.Details, IsError: message.IsError}
-	case host.RoleCompactionSummary:
+	case conversation.RoleCompactionSummary:
 		return rpc.CompactionSummaryMessage{MessageIdentity: identity, Summary: message.Summary, TokensBefore: message.TokensBefore}
 	default:
 		return rpc.CustomMessage{MessageIdentity: identity, CustomType: message.CustomType, Content: content, Display: message.Display, Details: message.Details}
 	}
 }
 
-func toWireBlocks(blocks []host.Block) []rpc.ContentBlock {
+func toWireBlocks(blocks []conversation.Block) []rpc.ContentBlock {
 	out := make([]rpc.ContentBlock, 0, len(blocks))
 	for _, block := range blocks {
 		switch block.Kind {
-		case host.BlockText:
+		case conversation.BlockText:
 			out = append(out, rpc.TextBlock{Text: block.Text})
-		case host.BlockThinking:
+		case conversation.BlockThinking:
 			out = append(out, rpc.ThinkingBlock{Thinking: block.Thinking, Redacted: block.Redacted})
-		case host.BlockToolCall:
+		case conversation.BlockToolCall:
 			out = append(out, rpc.ToolCallBlock{ID: block.ID, Name: block.Name, Arguments: jsonOrEmpty(block.Arguments)})
-		case host.BlockImage:
+		case conversation.BlockImage:
 			out = append(out, rpc.ImageBlock{Data: block.Data, MimeType: block.MimeType})
 		}
 	}
 	return out
 }
 
-func toWireResult(result host.ToolResult) rpc.ToolResult {
+func toWireResult(result conversation.ToolResult) rpc.ToolResult {
 	return rpc.ToolResult{Content: toWireBlocks(result.Content), Details: result.Details}
 }
 
-func toWireUsage(usage *host.Usage) *rpc.Usage {
+func toWireUsage(usage *conversation.Usage) *rpc.Usage {
 	if usage == nil {
 		return nil
 	}
