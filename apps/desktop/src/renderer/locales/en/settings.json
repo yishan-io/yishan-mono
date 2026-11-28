@@ -478,16 +478,33 @@
         "envStoredWarning": "Stored environment variables ({{names}}) will be removed unless re-entered above.",
         "keyRequired": "API key is required.",
         "editKeyHelper": "Enter a new API key to replace the existing one.",
-        "oauthOnlyHint": "This provider needs subscription sign-in, which is not supported yet.",
+        "oauthOnlyHint": "This provider is subscription-only. Sign in with your account.",
         "envVarHint": "Equivalent environment variable: {{envVar}}",
         "saving": "Saving...",
         "removing": "Removing...",
-        "subscriptionHint": "Subscription sign-in is not supported yet. Use an API key below.",
+        "subscriptionHint": "Sign in with your subscription, or use an API key below.",
         "signInWithSubscription": "Sign in with subscription",
         "openingSignIn": "Opening Pi sign-in...",
         "loginTabTitle": "Pi login — {{provider}}",
         "signInWithAccount": "Sign in with account",
         "subscriptionTag": "Subscription"
+      },
+      "signIn": {
+        "starting": "Starting sign-in...",
+        "browserOpened": "Your browser opened the sign-in page. Finish signing in there.",
+        "openAgain": "Open the sign-in page again",
+        "waiting": "Waiting for you to finish signing in...",
+        "pasteCodeHint": "If the browser does not return here, paste the full address from its address bar (or the code it shows):",
+        "deviceCodeHint": "Enter this code on the sign-in page:",
+        "copyCode": "Copy",
+        "copied": "Copied",
+        "submit": "Continue",
+        "failed": {
+          "cancelled": "Sign-in was cancelled.",
+          "timeout": "Sign-in took too long and was stopped. Try again.",
+          "failed": "Sign-in failed.",
+          "start": "Could not start sign-in."
+        }
       },
       "removeDialog": {
         "title": "Remove Provider",

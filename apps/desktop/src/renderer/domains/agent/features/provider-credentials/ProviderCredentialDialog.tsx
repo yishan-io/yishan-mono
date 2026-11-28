@@ -13,24 +13,27 @@ import {
   Typography,
 } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LuLogIn } from "react-icons/lu";
 import { saveProviderApiKey } from "../../commands/ysProviderCommands";
 import {
   PI_PROVIDER_CATALOG,
   getPiProviderCatalogEntry,
   getPiProviderDisplayName,
   isPiProviderApiKeyCapable,
+  isPiProviderOAuthCapable,
   isPiProviderSubscriptionCapable,
 } from "../../providers/piProviders";
 import { ProviderMark } from "../../ui/ProviderMark";
+import { ProviderSignInPanel } from "./ProviderSignInPanel";
+import { useProviderSignIn } from "./useProviderSignIn";
 
 export type ProviderCredentialDialogMode = "add" | "edit";
 
 /**
- * Adds or replaces a provider's API key for the Yishan agent. Subscription
- * (OAuth) sign-in is not available yet, so OAuth-only providers cannot be
- * added here.
+ * Adds a provider to the Yishan agent: an API key, or a subscription (OAuth)
+ * sign-in for providers that offer one.
  */
 export function ProviderCredentialDialog({
   open,
@@ -52,6 +55,9 @@ export function ProviderCredentialDialog({
   const [envValues, setEnvValues] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const handleSignedIn = useCallback((signedInProvider: string) => onSaved(signedInProvider), [onSaved]);
+  const signIn = useProviderSignIn(handleSignedIn);
+  const { reset: resetSignIn } = signIn;
 
   useEffect(() => {
     if (open) {
@@ -61,10 +67,16 @@ export function ProviderCredentialDialog({
       setError(null);
       setIsSaving(false);
     }
-  }, [open, initialProviderId]);
+    resetSignIn();
+  }, [open, initialProviderId, resetSignIn]);
 
   const selectedEntry = getPiProviderCatalogEntry(providerId);
   const canUseApiKey = isPiProviderApiKeyCapable(providerId);
+  const canSignIn = isPiProviderOAuthCapable(providerId);
+  const isSubscription = isPiProviderSubscriptionCapable(providerId);
+  const signInStatus = signIn.state.status;
+  const isSigningIn = signInStatus === "starting" || signInStatus === "running";
+  const showSignIn = signInStatus !== "idle";
   const isEdit = mode === "edit";
   const trimmedKey = key.trim();
   const envVars = selectedEntry?.envVars ?? [];
@@ -92,9 +104,14 @@ export function ProviderCredentialDialog({
   };
 
   const handleClose = () => {
-    if (!isSaving) {
+    if (!isSaving && !isSigningIn) {
       onClose();
     }
+  };
+
+  const handleSelectProvider = (nextProviderId: string) => {
+    resetSignIn();
+    setProviderId(nextProviderId);
   };
 
   return (
@@ -112,8 +129,8 @@ export function ProviderCredentialDialog({
               select
               fullWidth
               value={providerId}
-              onChange={(event) => setProviderId(event.target.value)}
-              disabled={isEdit}
+              onChange={(event) => handleSelectProvider(event.target.value)}
+              disabled={isEdit || isSigningIn}
               aria-label={t("settings.providers.dialog.providerLabel")}
               slotProps={{
                 select: {
@@ -167,7 +184,10 @@ export function ProviderCredentialDialog({
               </Typography>
             ) : null}
           </Box>
-          {canUseApiKey ? (
+          {showSignIn ? (
+            <ProviderSignInPanel state={signIn.state} onRespond={(id, value) => void signIn.respond(id, value)} />
+          ) : null}
+          {canUseApiKey && !showSignIn ? (
             <Box>
               <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
                 {t("settings.providers.dialog.keyLabel")}
@@ -191,12 +211,12 @@ export function ProviderCredentialDialog({
               />
             </Box>
           ) : null}
-          {selectedEntry?.envVar ? (
+          {selectedEntry?.envVar && !showSignIn ? (
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
               {t("settings.providers.dialog.envVarHint", { envVar: selectedEntry.envVar })}
             </Typography>
           ) : null}
-          {envVars.length > 0 ? (
+          {envVars.length > 0 && !showSignIn ? (
             <Box>
               <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
                 {t("settings.providers.dialog.envSection")}
@@ -220,10 +240,22 @@ export function ProviderCredentialDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={handleClose} disabled={isSaving}>
+        <Button onClick={isSigningIn ? () => void signIn.cancel() : handleClose} disabled={isSaving}>
           {t("settings.providers.actions.cancel")}
         </Button>
-        {canUseApiKey ? (
+        {canSignIn && !isSigningIn ? (
+          <Button
+            variant={canUseApiKey && !showSignIn ? "outlined" : "contained"}
+            startIcon={<LuLogIn />}
+            onClick={() => void signIn.start(providerId)}
+            disabled={!providerId || isSaving}
+          >
+            {isSubscription
+              ? t("settings.providers.dialog.signInWithSubscription")
+              : t("settings.providers.dialog.signInWithAccount")}
+          </Button>
+        ) : null}
+        {canUseApiKey && !showSignIn ? (
           <Button variant="contained" onClick={handleSave} disabled={!providerId || !trimmedKey || isSaving}>
             {isSaving ? t("settings.providers.dialog.saving") : t("settings.providers.actions.save")}
           </Button>

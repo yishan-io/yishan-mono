@@ -1,4 +1,5 @@
 import { request } from "@renderer/rpc";
+import type { AgentLoginRespondInput } from "./daemonAgentLoginTypes";
 import type {
   AgentCompactionResult,
   AgentModelInfo,
@@ -149,4 +150,19 @@ export async function saveAgentSessionApiKey(input: {
 /** Deletes a provider's stored credential. */
 export async function removeAgentSessionProvider(input: { provider: string }): Promise<void> {
   await request("agentSession.removeProvider", input);
+}
+
+/** Starts a provider's subscription sign-in; it reports through agent.login.event. */
+export async function loginAgentSessionProvider(input: { provider: string }): Promise<{ loginId: string }> {
+  return (await request("agentSession.login", input)) as { loginId: string };
+}
+
+/** Answers one prompt of a running sign-in. */
+export async function respondAgentSessionLogin(input: AgentLoginRespondInput): Promise<void> {
+  await request("agentSession.respondLogin", input);
+}
+
+/** Cancels a running sign-in. */
+export async function cancelAgentSessionLogin(input: { loginId: string }): Promise<void> {
+  await request("agentSession.cancelLogin", input);
 }

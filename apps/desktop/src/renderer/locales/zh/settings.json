@@ -463,16 +463,33 @@
         "envStoredWarning": "已存储的环境变量（{{names}}）将被移除，除非在上方重新输入。",
         "keyRequired": "请输入 API 密钥。",
         "editKeyHelper": "输入新的 API 密钥以替换现有密钥。",
-        "oauthOnlyHint": "此提供商需要订阅登录，目前还不支持。",
+        "oauthOnlyHint": "此提供商仅支持订阅。请使用账户登录。",
         "envVarHint": "等价环境变量：{{envVar}}",
         "saving": "保存中...",
         "removing": "移除中...",
-        "subscriptionHint": "目前还不支持订阅登录，请在下方使用 API 密钥。",
+        "subscriptionHint": "可以用订阅登录，或在下方使用 API 密钥。",
         "signInWithSubscription": "使用订阅登录",
         "openingSignIn": "正在打开 Pi 登录...",
         "loginTabTitle": "Pi 登录 — {{provider}}",
         "signInWithAccount": "使用账户登录",
         "subscriptionTag": "订阅"
+      },
+      "signIn": {
+        "starting": "正在开始登录...",
+        "browserOpened": "已在浏览器中打开登录页面，请在那里完成登录。",
+        "openAgain": "重新打开登录页面",
+        "waiting": "等待你完成登录...",
+        "pasteCodeHint": "如果浏览器没有跳回来，请把地址栏里的完整地址（或页面显示的代码）粘贴到这里：",
+        "deviceCodeHint": "在登录页面输入这个代码：",
+        "copyCode": "复制",
+        "copied": "已复制",
+        "submit": "继续",
+        "failed": {
+          "cancelled": "已取消登录。",
+          "timeout": "登录超时，已停止。请重试。",
+          "failed": "登录失败。",
+          "start": "无法开始登录。"
+        }
       },
       "removeDialog": {
         "title": "移除提供商",

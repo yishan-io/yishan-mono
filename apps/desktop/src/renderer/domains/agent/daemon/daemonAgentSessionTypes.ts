@@ -26,7 +26,10 @@ export type AgentSessionErrorReason =
   | "UI_REQUEST_EXPIRED"
   | "ABORT_TIMEOUT"
   | "HOST_FAILURE"
-  | "WORKSPACE_CLOSING";
+  | "WORKSPACE_CLOSING"
+  | "LOGIN_UNSUPPORTED"
+  | "LOGIN_IN_PROGRESS"
+  | "LOGIN_NOT_FOUND";
 
 // ─── shared values ───────────────────────────────────────────────────────────
 
@@ -292,4 +295,12 @@ export type AgentSessionActive = {
 };
 
 /** A provider and whether it has a credential. */
-export type AgentProviderInfo = { provider: string; configured: boolean; type?: "api_key" | "oauth" };
+export type AgentProviderInfo = {
+  provider: string;
+  configured: boolean;
+  type?: "api_key" | "oauth";
+  /** agentSession.login can sign in to the provider. */
+  oauth?: boolean;
+  /** That sign-in is a paid subscription. */
+  subscription?: boolean;
+};

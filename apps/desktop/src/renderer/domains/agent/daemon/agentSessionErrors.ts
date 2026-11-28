@@ -13,6 +13,9 @@ const AGENT_SESSION_ERROR_REASONS: ReadonlySet<string> = new Set<AgentSessionErr
   "ABORT_TIMEOUT",
   "HOST_FAILURE",
   "WORKSPACE_CLOSING",
+  "LOGIN_UNSUPPORTED",
+  "LOGIN_IN_PROGRESS",
+  "LOGIN_NOT_FOUND",
 ]);
 
 function isAgentSessionErrorReason(value: unknown): value is AgentSessionErrorReason {

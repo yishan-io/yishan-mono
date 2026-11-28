@@ -161,7 +161,7 @@ describe("AgentProviderSettingsView", () => {
     expect(mocked.listProviderCredentials).toHaveBeenCalledTimes(2); // initial load + refresh after remove
   });
 
-  it("cannot add oauth-only providers yet: no key field, no sign-in, a hint", async () => {
+  it("offers only a subscription sign-in for oauth-only providers", async () => {
     mockListOnce([]);
 
     render(<AgentProviderSettingsView />);
@@ -175,7 +175,7 @@ describe("AgentProviderSettingsView", () => {
     expect(document.querySelector('input[type="password"]')).toBeNull();
     expect(screen.getByText("settings.providers.dialog.oauthOnlyHint")).toBeTruthy();
     expect(screen.queryByText("settings.providers.actions.save")).toBeNull();
-    expect(screen.queryByText("settings.providers.dialog.signInWithSubscription")).toBeNull();
+    expect(screen.getByText("settings.providers.dialog.signInWithSubscription")).toBeTruthy();
   });
 
   it("tags subscription-capable providers in the dropdown but not api-key-only or OAuth-gateway ones", async () => {
@@ -226,7 +226,7 @@ describe("AgentProviderSettingsView", () => {
     });
   });
 
-  it("offers an API key but no sign-in for providers that also have subscriptions", async () => {
+  it("offers both an API key and a subscription sign-in for both-mode providers", async () => {
     mockListOnce([]);
 
     render(<AgentProviderSettingsView />);
@@ -239,7 +239,7 @@ describe("AgentProviderSettingsView", () => {
 
     expect(document.querySelector('input[type="password"]')).not.toBeNull();
     expect(screen.getByText("settings.providers.dialog.subscriptionHint")).toBeTruthy();
-    expect(screen.queryByText("settings.providers.dialog.signInWithSubscription")).toBeNull();
+    expect(screen.getByText("settings.providers.dialog.signInWithSubscription")).toBeTruthy();
   });
 
   it("never renders saved API keys in the list", async () => {
