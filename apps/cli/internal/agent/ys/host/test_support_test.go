@@ -41,7 +41,8 @@ func newFixture(t *testing.T, opts fixtureOptions) *fixture {
 	if opts.settings != "" {
 		mustNoErr(t, os.WriteFile(filepath.Join(agentDir, "settings.json"), []byte(opts.settings), 0o644))
 	}
-	host, err := New(t.Context(), Options{AgentDir: agentDir, SessionsRoot: filepath.Join(root, "sessions"), Extensions: opts.extensions, StopGrace: opts.stopGrace})
+	host, err := New(t.Context(), Options{AgentDir: agentDir, SessionsRoot: filepath.Join(root, "sessions"), Extensions: opts.extensions,
+		StopGrace: opts.stopGrace, UserHome: filepath.Join(root, "home")})
 	mustNoErr(t, err)
 	t.Cleanup(host.Close)
 	return &fixture{host: host, root: root, pigHome: pigHome}

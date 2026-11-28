@@ -144,13 +144,14 @@ func (h *Host) createServices(cwd string, extensions []extension.InlineExtension
 			// Resources are discovered by Yishan and passed in explicitly; none
 			// of PiG's own file discovery applies. The system prompt is rendered
 			// by package prompt, so SYSTEM.md and APPEND_SYSTEM.md are ignored.
-			NoExtensions:       true,
-			NoSkills:           true,
-			NoPromptTemplates:  true,
-			NoThemes:           true,
-			SystemPrompt:       new(prompt.BasePrompt()),
-			AppendSystemPrompt: []string{},
-			ExtensionFactories: extensions,
+			NoExtensions:         true,
+			NoSkills:             true,
+			AdditionalSkillPaths: h.skillPaths(cwd),
+			NoPromptTemplates:    true,
+			NoThemes:             true,
+			SystemPrompt:         new(prompt.BasePrompt()),
+			AppendSystemPrompt:   []string{},
+			ExtensionFactories:   extensions,
 		},
 	})
 	if err != nil {

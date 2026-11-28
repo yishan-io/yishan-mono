@@ -31,6 +31,7 @@ type AgentSessionService interface {
 	SaveAPIKey(ctx context.Context, req AgentSessionSaveAPIKeyParams) (AgentSessionEmptyResult, error)
 	RemoveProvider(ctx context.Context, req AgentSessionRemoveProviderParams) (AgentSessionEmptyResult, error)
 	AgentLoginService
+	AgentSkillService
 }
 
 // AgentSessionHandler decodes the agentSession.* namespace and calls exactly
@@ -106,6 +107,10 @@ func (h *AgentSessionHandler) callDaemon(ctx context.Context, method string, par
 		})
 	case MethodAgentSessionListActive:
 		return s.ListActive(ctx)
+	case MethodAgentSessionListSkills:
+		return decodeThen(params, func(req AgentSessionListSkillsParams) (AgentSessionListSkillsResult, error) {
+			return s.ListSkills(ctx, req)
+		})
 	case MethodAgentSessionListModels:
 		return s.ListModels(ctx)
 	case MethodAgentSessionListProviders:

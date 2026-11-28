@@ -79,3 +79,20 @@ func (s *Service) RemoveProvider(ctx context.Context, req rpc.AgentSessionRemove
 	}
 	return rpc.AgentSessionEmptyResult{}, toRPCError(s.deps.Host.RemoveProvider(ctx, req.Provider))
 }
+
+// ListSkills lists the skills a session in req.CWD loads.
+func (s *Service) ListSkills(ctx context.Context, req rpc.AgentSessionListSkillsParams) (rpc.AgentSessionListSkillsResult, error) {
+	if strings.TrimSpace(req.CWD) == "" {
+		return rpc.AgentSessionListSkillsResult{}, invalidParams("cwd is required")
+	}
+	skills, err := s.deps.Host.Skills(ctx, req.CWD)
+	if err != nil {
+		return rpc.AgentSessionListSkillsResult{}, toRPCError(err)
+	}
+	out := make([]rpc.AgentSkillInfo, 0, len(skills))
+	for _, skill := range skills {
+		out = append(out, rpc.AgentSkillInfo{Name: skill.Name, Description: skill.Description, Path: skill.Path,
+			Scope: string(skill.Scope), ModelInvocable: skill.ModelInvocable})
+	}
+	return rpc.AgentSessionListSkillsResult{Skills: out}, nil
+}

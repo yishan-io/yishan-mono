@@ -32,7 +32,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	root := t.TempDir()
 	t.Setenv("PIG_HOME", filepath.Join(root, "pighome"))
-	agentHost, err := host.New(t.Context(), host.Options{AgentDir: filepath.Join(root, "agent"), SessionsRoot: filepath.Join(root, "sessions")})
+	agentHost, err := host.New(t.Context(), host.Options{AgentDir: filepath.Join(root, "agent"), SessionsRoot: filepath.Join(root, "sessions"), UserHome: filepath.Join(root, "home")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -345,4 +345,31 @@ func TestWorkspaceCleanupStopsItsSessionsAndRefusesNewOnes(t *testing.T) {
 	}
 	f.service.FinishWorkspaceCleanup("w1")
 	f.start(t, "after")
+}
+
+func TestListSkillsListsTheSkillsOfACwd(t *testing.T) {
+	f := newFixture(t)
+	dir := filepath.Join(f.cwd, ".agents", "skills", "review")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: review\ndescription: Review a change\n---\n\nReview it.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	result, err := f.service.ListSkills(t.Context(), rpc.AgentSessionListSkillsParams{CWD: f.cwd})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, skill := range result.Skills {
+		if skill.Name == "review" {
+			found = skill.Scope == "project" && skill.Description == "Review a change" && skill.ModelInvocable
+		}
+	}
+	if !found {
+		t.Fatalf("skills = %+v", result.Skills)
+	}
+	if _, err := f.service.ListSkills(t.Context(), rpc.AgentSessionListSkillsParams{}); reasonOf(t, err) != rpc.ReasonInvalidParams {
+		t.Fatalf("no cwd: %v", err)
+	}
 }

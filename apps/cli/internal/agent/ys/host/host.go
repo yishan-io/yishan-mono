@@ -36,6 +36,9 @@ type Options struct {
 	// DeviceID identifies this installation to sign-ins that ask for one
 	// (OpenAI's agent host id). Empty sends none.
 	DeviceID string
+	// UserHome is where the user's ~/.agents/skills lives; empty uses the
+	// process's home directory.
+	UserHome string
 }
 
 // Host owns the process-wide agent state: one model runtime shared by every
