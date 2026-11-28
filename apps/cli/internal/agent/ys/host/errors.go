@@ -15,6 +15,9 @@ var (
 	// ErrAbortTimeout is returned by Abort when the run did not settle before the
 	// caller's deadline; the caller can fall back to Stop.
 	ErrAbortTimeout = errors.New("ys session: abort did not settle in time")
+	// ErrNothingToCompact is returned by Compact when the session is too short
+	// to compact or was just compacted.
+	ErrNothingToCompact = errors.New("ys session: nothing to compact")
 )
 
 // InvalidOptionsError reports a missing or malformed open option.

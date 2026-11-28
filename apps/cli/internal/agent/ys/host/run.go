@@ -141,9 +141,19 @@ func (s *Session) Compact(ctx context.Context, instructions string) (CompactionR
 		return err
 	})
 	if err != nil {
+		if isNothingToCompact(err) {
+			return CompactionResult{}, fmt.Errorf("compact: %w: %s", ErrNothingToCompact, err.Error())
+		}
 		return CompactionResult{}, fmt.Errorf("compact: %w", err)
 	}
 	return CompactionResult{Summary: result.Summary, FirstKeptEntryID: result.FirstKeptEntryID, TokensBefore: result.TokensBefore}, nil
+}
+
+// isNothingToCompact recognises the SDK's refusals of a manual compaction,
+// which it reports only as these messages (pinned SDK version).
+func isNothingToCompact(err error) bool {
+	message := err.Error()
+	return message == "Nothing to compact (session too small)" || message == "Already compacted"
 }
 
 // IsStreaming reports whether a turn is running.

@@ -90,12 +90,12 @@ func TestCompactSummarisesHistory(t *testing.T) {
 	}
 }
 
-func TestCompactOnTinySessionFails(t *testing.T) {
+func TestCompactOnTinySessionReportsNothingToCompact(t *testing.T) {
 	f := newFixture(t, fixtureOptions{})
 	session := f.open(t, "t", f.workspace(t, "t"), f.fauxModel(t, 0, reply("ok")))
 	defer session.Stop()
-	if _, err := session.Compact(t.Context(), ""); err == nil {
-		t.Fatal("compacting an empty session succeeded")
+	if _, err := session.Compact(t.Context(), ""); !errors.Is(err, ErrNothingToCompact) {
+		t.Fatalf("compacting an empty session: %v, want ErrNothingToCompact", err)
 	}
 }
 

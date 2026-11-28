@@ -34,6 +34,8 @@ func toRPCError(err error) error {
 		return invalidParams(err.Error())
 	case errors.As(err, &modelNotFound):
 		return rpc.NewAgentSessionError(rpc.CodeNotFound, rpc.ReasonModelNotFound, err.Error())
+	case errors.Is(err, host.ErrNothingToCompact):
+		return rpc.NewAgentSessionError(rpc.CodeServerError, rpc.ReasonNothingToCompact, err.Error())
 	case errors.Is(err, host.ErrAbortTimeout):
 		return rpc.NewAgentSessionError(rpc.CodeServerError, rpc.ReasonAbortTimeout, err.Error())
 	case errors.As(err, &panicErr):

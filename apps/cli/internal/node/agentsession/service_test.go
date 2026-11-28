@@ -174,6 +174,10 @@ func TestCommandsMapHostErrorsToReasons(t *testing.T) {
 	if reason := reasonOf(t, err); reason != rpc.ReasonInvalidParams {
 		t.Fatalf("missing key: %s", reason)
 	}
+	_, err = f.service.Compact(t.Context(), rpc.AgentSessionCompactParams{SessionID: "s"})
+	if reason := reasonOf(t, err); reason != rpc.ReasonNothingToCompact {
+		t.Fatalf("compacting a new session: %s", reason)
+	}
 }
 
 func TestProvidersAndSessionHistory(t *testing.T) {
