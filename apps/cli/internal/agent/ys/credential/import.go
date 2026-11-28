@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/rs/zerolog/log"
@@ -38,20 +39,37 @@ func ImportAuthFile(ctx context.Context, importer Importer, path string) ([]stri
 	if err := json.Unmarshal(raw, &entries); err != nil {
 		return nil, fmt.Errorf("decode %s: %w", path, err)
 	}
-	credentials := make(map[string][]byte, len(entries))
-	for providerID, entry := range entries {
-		credential, ok := decodeImportedCredential(entry)
-		if !ok {
-			log.Info().Str("provider", providerID).Str("path", path).Msg("ys credentials: not importing an auth.json entry that is not a credential")
-			continue
+	apiKeys, signIns := splitImportable(entries, path)
+	// API keys and sign-ins are recorded apart, so a profile that imported its
+	// API keys before sign-ins were imported still gets the sign-ins once.
+	var imported []string
+	for source, credentials := range map[string]map[string][]byte{"auth-file:" + path: apiKeys, "auth-file-oauth:" + path: signIns} {
+		names, err := importer.ImportOnce(ctx, source, credentials)
+		if err != nil {
+			return nil, fmt.Errorf("import %s: %w", path, err)
 		}
-		credentials[providerID] = credential
+		imported = append(imported, names...)
 	}
-	imported, err := importer.ImportOnce(ctx, "auth-file:"+path, credentials)
-	if err != nil {
-		return nil, fmt.Errorf("import %s: %w", path, err)
-	}
+	slices.Sort(imported)
 	return imported, nil
+}
+
+// splitImportable decodes the entries pi wrote into API keys and OAuth
+// sign-ins; anything else is skipped.
+func splitImportable(entries map[string]json.RawMessage, path string) (apiKeys, signIns map[string][]byte) {
+	apiKeys, signIns = map[string][]byte{}, map[string][]byte{}
+	for providerID, entry := range entries {
+		credential, kind, ok := decodeImportedCredential(entry)
+		switch {
+		case !ok:
+			log.Info().Str("provider", providerID).Str("path", path).Msg("ys credentials: not importing an auth.json entry that is not a credential")
+		case kind == ai.CredentialOAuth:
+			signIns[providerID] = credential
+		default:
+			apiKeys[providerID] = credential
+		}
+	}
+	return apiKeys, signIns
 }
 
 // legacyAPIKeyField is the API-key field name older auth.json files used; the
@@ -61,20 +79,20 @@ const legacyAPIKeyField = "apiKey"
 // decodeImportedCredential round-trips an API-key or OAuth entry through the
 // SDK's own encoding and moves a legacy apiKey field to key. Other entries
 // return false.
-func decodeImportedCredential(entry json.RawMessage) ([]byte, bool) {
+func decodeImportedCredential(entry json.RawMessage) ([]byte, ai.CredentialType, bool) {
 	var credential ai.Credential
 	if err := json.Unmarshal(entry, &credential); err != nil || (credential.Type != ai.CredentialAPIKey && credential.Type != ai.CredentialOAuth) {
-		return nil, false
+		return nil, "", false
 	}
 	if legacy, ok := credential.Extra[legacyAPIKeyField]; ok && credential.Key == "" {
 		if err := json.Unmarshal(legacy, &credential.Key); err != nil {
-			return nil, false
+			return nil, "", false
 		}
 		delete(credential.Extra, legacyAPIKeyField)
 	}
 	encoded, err := json.Marshal(credential)
 	if err != nil {
-		return nil, false
+		return nil, "", false
 	}
-	return encoded, true
+	return encoded, credential.Type, true
 }
