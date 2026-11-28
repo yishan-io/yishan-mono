@@ -98,4 +98,16 @@ func TestModelReceivesTheYishanSystemPrompt(t *testing.T) {
 	if prompts[1] != got {
 		t.Fatal("the system prompt changed between turns, which breaks the prompt cache")
 	}
+	assertTranscriptNamesYishan(t, session.Path())
+}
+
+// assertTranscriptNamesYishan checks the system prompt the session file
+// records is the Yishan base prompt, not the SDK's default.
+func assertTranscriptNamesYishan(t *testing.T, path string) {
+	t.Helper()
+	transcript, err := os.ReadFile(path)
+	mustNoErr(t, err)
+	if strings.Contains(string(transcript), "running inside pig") || !strings.Contains(string(transcript), "Yishan's coding agent") {
+		t.Fatal("the session file records the SDK's default prompt instead of the Yishan base prompt")
+	}
 }

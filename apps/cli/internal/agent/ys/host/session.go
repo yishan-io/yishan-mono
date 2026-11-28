@@ -148,6 +148,7 @@ func (h *Host) createServices(cwd string, extensions []extension.InlineExtension
 			NoSkills:           true,
 			NoPromptTemplates:  true,
 			NoThemes:           true,
+			SystemPrompt:       new(prompt.BasePrompt()),
 			AppendSystemPrompt: []string{},
 			ExtensionFactories: extensions,
 		},

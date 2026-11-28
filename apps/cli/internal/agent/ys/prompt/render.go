@@ -44,6 +44,11 @@ type section struct {
 	content string
 }
 
+// BasePrompt is the prompt the SDK records when it builds a session, before
+// the first run renders the full one. It carries the Yishan identity, so a
+// session file never names another agent.
+func BasePrompt() string { return identity }
+
 // Render returns the system prompt. Stable sections come first so a change
 // in tools or skills invalidates as little of the cached prefix as possible.
 func Render(in Input) string {
