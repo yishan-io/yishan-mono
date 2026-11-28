@@ -194,4 +194,10 @@ export type OpenTabInput =
       sessionView?: AgentChatSessionView;
       subagentAgentId?: string;
       subagentParentSessionId?: string;
+      /**
+       * The agent serving the chat. A new chat (no sessionId) defaults to the
+       * Yishan agent; opening an existing session defaults to pi, so callers
+       * resuming a Yishan agent session pass "ys".
+       */
+      runtime?: AgentChatRuntime;
     };

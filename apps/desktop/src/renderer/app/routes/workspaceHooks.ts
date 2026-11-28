@@ -1,4 +1,4 @@
-import type { listActivePiSessions } from "@renderer/domains/agent";
+import type { listActiveAgentChatSessions } from "@renderer/domains/agent";
 import type { AgentChatRecoveryCoordinator } from "@renderer/domains/agent";
 import { SYSTEM_FILE_MANAGER_APP_ID, type openEntryInExternalApp } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
@@ -41,7 +41,7 @@ export type WorkspaceViewCommands = {
   selectTab: typeof setSelectedTab;
   closeTab: typeof closeTab;
   openTab: typeof openTab;
-  listActivePiSessions: typeof listActivePiSessions;
+  listActiveAgentChatSessions: typeof listActiveAgentChatSessions;
   listTerminalSessions: typeof listTerminalSessions;
   setActiveWorkspace: typeof setActiveWorkspace;
   openEntryInExternalApp: typeof openEntryInExternalApp;
@@ -222,7 +222,7 @@ export function useWorkspaceBootstrap(input: {
         listTerminalSessions: () => cmd.listTerminalSessions({ includeExited: false }),
       });
       const restoredAgentChatResult = await agentChatRecoveryCoordinator.restoreAgentChatTabsFromDaemon({
-        listActivePiSessions: () => cmd.listActivePiSessions(),
+        listActiveSessions: () => cmd.listActiveAgentChatSessions(),
       });
       const restoredWorkspaceId =
         restoredAgentChatResult.selectedWorkspaceId ??

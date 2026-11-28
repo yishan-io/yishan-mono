@@ -1,4 +1,4 @@
-import { chatStore, stopPiSession } from "@renderer/domains/agent";
+import { chatStore, stopPiSession, stopYsSession } from "@renderer/domains/agent";
 import {
   resolveTabForWorkspace,
   retainWorkspaceTabs,
@@ -20,9 +20,11 @@ export async function syncTabStoreWithWorkspace(previousWorkspaces: WorkspaceIte
   const removedAgentChatTabs = tabStore
     .getState()
     .tabs.filter((tab) => removedWorkspaceIds.includes(tab.workspaceId) && tab.kind === "agent-chat");
-  const piStopPromises = removedAgentChatTabs.map((tab) => stopPiSession(tab.id));
-  // fire-and-forget: workspace removal must not wait for Pi session cleanup.
-  void Promise.allSettled(piStopPromises);
+  const stopPromises = removedAgentChatTabs.map((tab) =>
+    tab.kind === "agent-chat" && tab.data.runtime === "ys" ? stopYsSession(tab.id) : stopPiSession(tab.id),
+  );
+  // fire-and-forget: workspace removal must not wait for agent session cleanup.
+  void Promise.allSettled(stopPromises);
 
   const removedTabIds = retainWorkspaceTabs(nextWorkspaceIds);
 

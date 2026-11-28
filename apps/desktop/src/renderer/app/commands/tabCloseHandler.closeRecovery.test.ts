@@ -75,7 +75,7 @@ describe("tab close recovery", () => {
       undefined,
     );
     await coordinator.restoreAgentChatTabsFromDaemon({
-      listActivePiSessions: async () => Array.from(daemon.activeSessions.values()),
+      listActiveSessions: async () => Array.from(daemon.activeSessions.values()),
     });
 
     expect(restoredTabStore.getState().tabs).toEqual([]);

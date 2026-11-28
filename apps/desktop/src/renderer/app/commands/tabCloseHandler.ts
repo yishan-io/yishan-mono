@@ -1,4 +1,4 @@
-import { chatStore, clearTerminalAgentStatus, stopPiSession } from "@renderer/domains/agent";
+import { chatStore, clearTerminalAgentStatus, stopPiSession, stopYsSession } from "@renderer/domains/agent";
 import { removeFileTabContent } from "@renderer/domains/files";
 import { removeDiffTabContent } from "@renderer/domains/git";
 import { closeTerminalSession } from "@renderer/domains/terminal";
@@ -26,12 +26,17 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 type TerminalTab = Extract<WorkbenchTab, { kind: "terminal" }>;
 type AgentChatTab = Extract<WorkbenchTab, { kind: "agent-chat" }>;
 
+/** Stops the session of one agent-chat tab through the agent that serves it. */
+function stopAgentChatSession(tab: AgentChatTab): Promise<void> {
+  return tab.data.runtime === "ys" ? stopYsSession(tab.id) : stopPiSession(tab.id);
+}
+
 /** Releases agent-chat sessions for tabs that are being closed. */
 function stopAgentChatSessionsForTabs(tabs: AgentChatTab[]): void {
   for (const tab of tabs) {
     clearTabFocus(tab.id);
     // fire-and-forget: tab closure must not wait for daemon session cleanup.
-    void stopPiSession(tab.id).catch(() => {});
+    void stopAgentChatSession(tab).catch(() => {});
   }
 }
 
@@ -73,7 +78,7 @@ export function closeTabWithCleanup(tabId: string, options?: CloseTabOptions): v
 
   if (tab.kind === "agent-chat") {
     clearTabFocus(tab.id);
-    void stopPiSession(tab.id).catch(() => {});
+    void stopAgentChatSession(tab).catch(() => {});
   }
   if (tab.kind === "terminal") {
     recordExplicitlyClosedTerminalTabId(tab.id);

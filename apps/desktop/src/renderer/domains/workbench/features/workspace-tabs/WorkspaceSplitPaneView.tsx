@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuMessageCircle, LuSquareTerminal } from "react-icons/lu";
 import type { PaneLeaf, SplitPaneNode } from "../../../../domains/workbench/split-pane";
 import { selectPaneForTab } from "../../../../domains/workbench/state/workbenchSelectors";
-import type { WorkbenchTab } from "../../../../domains/workbench/tabs";
+import type { AgentChatRuntime, WorkbenchTab } from "../../../../domains/workbench/tabs";
 import {
   openTab,
   promoteTemporaryTab,
@@ -61,7 +61,10 @@ export type WorkspaceSplitPaneProps = {
     cwd: string;
     anchorEl: HTMLElement | null;
     onClose: () => void;
-    onSelectSession: (session: { sessionId: string; cwd?: string | null }, title: string) => void;
+    onSelectSession: (
+      session: { sessionId: string; cwd?: string | null; runtime?: AgentChatRuntime },
+      title: string,
+    ) => void;
   }) => React.ReactNode;
   /** Last used external app id for "open in app" actions. */
   lastUsedExternalAppId: ExternalAppId | undefined;
@@ -395,6 +398,7 @@ export function WorkspaceSplitPane({
               title: formatAgentSessionTitle(title),
               cwd: session.cwd?.trim() || workspace.worktreePath,
               sessionId: session.sessionId,
+              runtime: session.runtime,
             });
           },
         })}

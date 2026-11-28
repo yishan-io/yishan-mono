@@ -198,7 +198,7 @@ describe("AgentChatRecoveryCoordinator", () => {
     );
 
     const recoveryResult = await coordinator.restoreAgentChatTabsFromDaemon({
-      listActivePiSessions: vi.fn().mockResolvedValue([
+      listActiveSessions: vi.fn().mockResolvedValue([
         {
           sessionId: "live-session-1",
           tabId: "agent-tab-1",
@@ -240,7 +240,7 @@ describe("AgentChatRecoveryCoordinator", () => {
     );
 
     const recoveryResult = await coordinator.restoreAgentChatTabsFromDaemon({
-      listActivePiSessions: vi.fn().mockResolvedValue([
+      listActiveSessions: vi.fn().mockResolvedValue([
         {
           sessionId: "live-session-2",
           tabId: "agent-tab-2",
@@ -252,5 +252,25 @@ describe("AgentChatRecoveryCoordinator", () => {
 
     expect(recoveryResult.selectedWorkspaceId).toBeUndefined();
     expect(recoveryResult.fallbackWorkspaceId).toBe("workspace-2");
+  });
+
+  it("restores a Yishan agent session as a Yishan agent tab", async () => {
+    const tabStoreAccess = createTabStoreAccess({ tabs: [], selectedTabId: "", selectedTabIdByWorkspaceId: {} });
+    const coordinator = new AgentChatRecoveryCoordinator(
+      tabStoreAccess as never,
+      createWorkspaceStoreAccess("workspace-3", "/tmp/workspace-3") as never,
+      createMemoryStorage(),
+    );
+
+    await coordinator.restoreAgentChatTabsFromDaemon({
+      listActiveSessions: vi.fn().mockResolvedValue([
+        { sessionId: "ys-1", tabId: "ys-tab", workspaceId: "workspace-3", cwd: "/tmp/workspace-3", runtime: "ys" },
+        { sessionId: "pi-1", tabId: "pi-tab", workspaceId: "workspace-3", cwd: "/tmp/workspace-3" },
+      ]),
+    });
+
+    const [ysTab, piTab] = tabStoreAccess.getState().tabs;
+    expect(ysTab).toMatchObject({ id: "ys-tab", kind: "agent-chat", data: { sessionId: "ys-1", runtime: "ys" } });
+    expect(piTab?.kind === "agent-chat" && piTab.data.runtime).toBe(undefined);
   });
 });

@@ -66,6 +66,7 @@ export function buildTabDataByInput<T extends OpenTabInput>(input: T): Workbench
       sessionView: input.sessionView ?? "full",
       subagentAgentId: input.subagentAgentId || undefined,
       subagentParentSessionId: input.subagentParentSessionId || undefined,
+      runtime: input.runtime ?? (input.sessionId?.trim() ? "pi" : "ys"),
     } as WorkbenchTabDataByKind[T["kind"]];
   }
 

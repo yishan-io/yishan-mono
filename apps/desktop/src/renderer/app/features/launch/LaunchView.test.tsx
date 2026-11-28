@@ -44,8 +44,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../domains/agent/commands/agentChatSessionHistory", () => ({
-  fetchSessionHistory: mocks.fetchSessionHistory,
+vi.mock("../../../domains/agent/commands/agentChatSessionListing", () => ({
+  fetchAgentChatSessionHistory: mocks.fetchSessionHistory,
 }));
 
 vi.mock("@renderer/domains/files", () => ({

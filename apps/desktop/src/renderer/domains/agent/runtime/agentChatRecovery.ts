@@ -1,6 +1,6 @@
 import type { AgentChatSessionView } from "@renderer/domains/workbench";
 import type { TabStoreState } from "../../../domains/workbench";
-import type { PiActiveSessionSummary } from "../daemon/daemonAgentTypes";
+import type { ActiveAgentChatSession } from "../commands/agentChatSessionListing";
 
 type AgentChatTab = Extract<TabStoreState["tabs"][number], { kind: "agent-chat" }>;
 
@@ -45,18 +45,18 @@ export class AgentChatRecoveryCoordinator {
     private readonly storage: Storage | undefined = resolveBrowserStorage(),
   ) {}
 
-  /** Restores agent-chat tabs from active daemon Pi sessions. */
+  /** Restores agent-chat tabs from the chat sessions the daemon holds open. */
   async restoreAgentChatTabsFromDaemon(params: {
-    listActivePiSessions: () => Promise<PiActiveSessionSummary[]>;
+    listActiveSessions: () => Promise<ActiveAgentChatSession[]>;
   }): Promise<AgentChatRecoveryResult> {
     const workspaceIdSet = new Set(this.workspaceStoreAccess.getState().workspaces.map((workspace) => workspace.id));
     if (workspaceIdSet.size === 0) {
       return {};
     }
 
-    let activeSessions: PiActiveSessionSummary[];
+    let activeSessions: ActiveAgentChatSession[];
     try {
-      activeSessions = await params.listActivePiSessions();
+      activeSessions = await params.listActiveSessions();
     } catch {
       return {};
     }
@@ -110,6 +110,7 @@ export class AgentChatRecoveryCoordinator {
           sessionId: session.sessionId,
           userRenamed: persistedEntry?.userRenamed ?? false,
           sessionView: persistedEntry?.sessionView ?? "full",
+          ...(session.runtime === "ys" ? { runtime: "ys" as const } : {}),
         },
       };
 

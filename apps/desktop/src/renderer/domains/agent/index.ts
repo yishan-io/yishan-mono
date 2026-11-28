@@ -82,6 +82,8 @@ export {
 export { ProviderMark } from "./ui/ProviderMark";
 
 export { findTabWithSession, renameAgentChatSessionByTab, stopPiSession } from "./commands/agentChatCommands";
+export { stopYsSession } from "./runtime/ysSessionRuntime";
+export { renameYsSessionByTab } from "./commands/ysChatCommands";
 export { fetchAgentSessionFilePath, listActivePiSessions } from "./commands/agentChatSessionHistory";
 
 // Agent enablement preferences owned by Agent, consumed by the Settings CLI
@@ -90,6 +92,7 @@ export { fetchAgentSessionFilePath, listActivePiSessions } from "./commands/agen
 export { AGENT_SETTINGS_STORE_STORAGE_KEY } from "./state/agentSettingsStore";
 export { agentSettingsStore, type AgentDefaultModel, type AgentSettingsStoreState } from "./state/agentSettingsStore";
 export { AgentChatRecoveryCoordinator } from "./runtime/agentChatRecovery";
+export { listActiveAgentChatSessions } from "./commands/agentChatSessionListing";
 export {
   appendChatMessages,
   closeAgentSession,

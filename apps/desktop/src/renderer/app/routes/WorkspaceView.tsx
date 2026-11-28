@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { AgentChatRecoveryCoordinator, listActivePiSessions } from "@renderer/domains/agent";
+import { AgentChatRecoveryCoordinator, listActiveAgentChatSessions } from "@renderer/domains/agent";
 import { openEntryInExternalApp } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
 import { TaskHubView, refreshProgressingLocalTaskCount, selectLocalTaskWorkspace } from "@renderer/domains/local-task";
@@ -89,7 +89,7 @@ export function WorkspaceView() {
       selectTab: setSelectedTab,
       closeTab: closeTabWithCleanup,
       openTab,
-      listActivePiSessions,
+      listActiveAgentChatSessions,
       listTerminalSessions,
       setActiveWorkspace,
       openEntryInExternalApp,

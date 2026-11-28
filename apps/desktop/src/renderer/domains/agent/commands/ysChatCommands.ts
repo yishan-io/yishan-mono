@@ -1,3 +1,4 @@
+import { tabStore } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
@@ -6,6 +7,7 @@ import {
   abortAgentSession,
   compactAgentSession,
   promptAgentSession,
+  renameAgentSession,
   respondAgentSessionUi,
   setAgentSessionModel,
   setAgentSessionThinkingLevel,
@@ -137,4 +139,13 @@ export async function respondToYsUiRequest(opts: {
 /** Reloads the selectable models, e.g. after a provider credential was saved. */
 export async function reloadYsModels(opts: { tabId: string }): Promise<void> {
   await loadYsModels(opts.tabId);
+}
+
+/** Renames the Yishan agent session behind one chat tab. */
+export async function renameYsSessionByTab(tabId: string, title: string): Promise<void> {
+  const tab = tabStore.getState().tabs.find((candidate) => candidate.id === tabId);
+  const sessionId = tab?.kind === "agent-chat" ? tab.data.sessionId?.trim() : undefined;
+  if (sessionId) {
+    await renameAgentSession({ sessionId, title });
+  }
 }

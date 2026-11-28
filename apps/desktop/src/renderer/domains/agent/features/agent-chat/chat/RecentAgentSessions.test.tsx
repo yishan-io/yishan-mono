@@ -13,8 +13,8 @@ vi.mock("@renderer/domains/workbench", () => ({
   openTab: mocks.openTab,
 }));
 
-vi.mock("../../../commands/agentChatSessionHistory", () => ({
-  fetchSessionHistory: mocks.fetchSessionHistory,
+vi.mock("../../../commands/agentChatSessionListing", () => ({
+  fetchAgentChatSessionHistory: mocks.fetchSessionHistory,
 }));
 
 vi.mock("react-i18next", () => ({

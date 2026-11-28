@@ -4,7 +4,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
-import { fetchSessionHistory } from "../../../commands/agentChatSessionHistory";
+import { type AgentChatSessionSummary, fetchAgentChatSessionHistory } from "../../../commands/agentChatSessionListing";
 import type * as Rpc from "../../../daemon/daemonAgentTypes";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
 
@@ -28,10 +28,10 @@ function formatRelativeTime(timestamp: string, t: (key: string, options?: { coun
   return date.toLocaleDateString();
 }
 
-/** Lists recent Pi sessions for a workspace when no tabs are open. */
+/** Lists recent chat sessions for a workspace when no tabs are open. */
 export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsProps) {
   const { t } = useTranslation();
-  const [sessions, setSessions] = useState<Rpc.PiSessionSummary[]>([]);
+  const [sessions, setSessions] = useState<AgentChatSessionSummary[]>([]);
   const [isLoading, setIsLoading] = useState(Boolean(cwd));
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +44,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
     try {
       setIsLoading(true);
       setError(null);
-      setSessions((await fetchSessionHistory(cwd)).slice(0, RECENT_SESSION_LIMIT));
+      setSessions((await fetchAgentChatSessionHistory(cwd)).slice(0, RECENT_SESSION_LIMIT));
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
@@ -107,7 +107,16 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                 key={session.sessionId}
                 variant="text"
                 color="inherit"
-                onClick={() => openTab({ workspaceId, kind: "agent-chat", title, cwd, sessionId: session.sessionId })}
+                onClick={() =>
+                  openTab({
+                    workspaceId,
+                    kind: "agent-chat",
+                    title,
+                    cwd,
+                    sessionId: session.sessionId,
+                    runtime: session.runtime,
+                  })
+                }
                 sx={{ justifyContent: "space-between", textAlign: "left" }}
               >
                 <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

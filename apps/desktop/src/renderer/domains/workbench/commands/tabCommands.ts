@@ -1,5 +1,5 @@
 import type { DesktopAgentKind } from "@renderer/domains/agent";
-import { renameAgentChatSessionByTab } from "@renderer/domains/agent";
+import { renameAgentChatSessionByTab, renameYsSessionByTab } from "@renderer/domains/agent";
 import { createFileTabPlaceholder, seedFileTabContent } from "@renderer/domains/files";
 import { createDiffTabPlaceholder, seedDiffTabContent } from "@renderer/domains/git";
 import {
@@ -427,7 +427,10 @@ export function openTabWithContentSeed(input: OpenTabInput, options?: { activePa
  */
 export function renameTabWithAgentSessionSync(tabId: string, title: string, options?: { userRenamed?: boolean }): void {
   renameTab(tabId, title, options);
-  void renameAgentChatSessionByTab(tabId, title).catch((error) => {
-    console.error("Failed to rename pi session", error);
+  const tab = tabStore.getState().tabs.find((candidate) => candidate.id === tabId);
+  const renameSession =
+    tab?.kind === "agent-chat" && tab.data.runtime === "ys" ? renameYsSessionByTab : renameAgentChatSessionByTab;
+  void renameSession(tabId, title).catch((error) => {
+    console.error("Failed to rename the agent session", error);
   });
 }
