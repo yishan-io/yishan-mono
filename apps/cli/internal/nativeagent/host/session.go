@@ -146,7 +146,7 @@ func (h *Host) createServices(cwd string, extensions []extension.InlineExtension
 			// by package prompt, so SYSTEM.md and APPEND_SYSTEM.md are ignored.
 			NoExtensions:         true,
 			NoSkills:             true,
-			AdditionalSkillPaths: h.skillPaths(cwd),
+			AdditionalSkillPaths: h.resources.SkillPaths(cwd),
 			NoPromptTemplates:    true,
 			NoThemes:             true,
 			SystemPrompt:         new(prompt.BasePrompt()),

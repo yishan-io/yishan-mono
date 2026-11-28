@@ -10,6 +10,8 @@ import (
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/nativeagent/resource"
 )
 
 // DefaultStopGrace is how long Stop waits for a run to settle after
@@ -44,8 +46,9 @@ type Options struct {
 // Host owns the process-wide agent state: one model runtime shared by every
 // session, and the set of open sessions it closes on shutdown.
 type Host struct {
-	opts   Options
-	models *coding.ModelRuntime
+	opts      Options
+	models    *coding.ModelRuntime
+	resources resource.Finder
 
 	mu       sync.Mutex
 	closed   bool
@@ -70,7 +73,8 @@ func New(ctx context.Context, opts Options) (*Host, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Host{opts: opts, models: models, sessions: map[string]*Session{}}, nil
+	resources := resource.Finder{AgentDir: opts.AgentDir, UserHome: opts.UserHome}
+	return &Host{opts: opts, models: models, resources: resources, sessions: map[string]*Session{}}, nil
 }
 
 // createModelRuntime restores the cached model catalogs without touching the
@@ -170,4 +174,9 @@ func (h *Host) isClosed() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.closed
+}
+
+// Skills lists the skills a session in cwd loads.
+func (h *Host) Skills(ctx context.Context, cwd string) ([]resource.SkillInfo, error) {
+	return h.resources.ListSkills(ctx, cwd)
 }

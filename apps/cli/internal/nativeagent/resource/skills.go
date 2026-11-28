@@ -1,4 +1,6 @@
-package host
+// Package resource finds the resources a Yishan agent session loads from the
+// file system: skills today, prompt templates and MCP servers later.
+package resource
 
 import (
 	"context"
@@ -33,12 +35,19 @@ type skillDir struct {
 	scope SkillScope
 }
 
+// Finder locates resources. AgentDir is the agent home (~/.yishan/agent);
+// UserHome holds ~/.agents and is the process's home directory when empty.
+type Finder struct {
+	AgentDir string
+	UserHome string
+}
+
 // skillDirs lists, nearest first, the existing directories a session in cwd
 // loads skills from: the project's .agents/skills from cwd up to its git root
 // (the filesystem root outside a repository), then the user's
 // <agent home>/skills and ~/.agents/skills. A skill name found twice keeps
 // the first, so a project skill overrides a user one.
-func (h *Host) skillDirs(cwd string) []skillDir {
+func (f Finder) skillDirs(cwd string) []skillDir {
 	var dirs []skillDir
 	for dir := filepath.Clean(cwd); ; dir = filepath.Dir(dir) {
 		dirs = append(dirs, skillDir{filepath.Join(dir, ".agents", "skills"), SkillScopeProject})
@@ -46,8 +55,8 @@ func (h *Host) skillDirs(cwd string) []skillDir {
 			break
 		}
 	}
-	dirs = append(dirs, skillDir{filepath.Join(h.opts.AgentDir, "skills"), SkillScopeUser})
-	if home := h.userHome(); home != "" {
+	dirs = append(dirs, skillDir{filepath.Join(f.AgentDir, "skills"), SkillScopeUser})
+	if home := f.userHome(); home != "" {
 		dirs = append(dirs, skillDir{filepath.Join(home, ".agents", "skills"), SkillScopeUser})
 	}
 	existing := dirs[:0]
@@ -61,8 +70,9 @@ func (h *Host) skillDirs(cwd string) []skillDir {
 	return existing
 }
 
-func (h *Host) skillPaths(cwd string) []string {
-	dirs := h.skillDirs(cwd)
+// SkillPaths lists the skill directories a session in cwd loads, nearest first.
+func (f Finder) SkillPaths(cwd string) []string {
+	dirs := f.skillDirs(cwd)
 	paths := make([]string, 0, len(dirs))
 	for _, dir := range dirs {
 		paths = append(paths, dir.path)
@@ -70,9 +80,9 @@ func (h *Host) skillPaths(cwd string) []string {
 	return paths
 }
 
-func (h *Host) userHome() string {
-	if h.opts.UserHome != "" {
-		return h.opts.UserHome
+func (f Finder) userHome() string {
+	if f.UserHome != "" {
+		return f.UserHome
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -86,12 +96,12 @@ func isGitRoot(dir string) bool {
 	return err == nil
 }
 
-// Skills lists the skills a session in cwd loads, as the session's own
+// ListSkills lists the skills a session in cwd loads, as the session's own
 // resource loader finds them.
-func (h *Host) Skills(_ context.Context, cwd string) ([]SkillInfo, error) {
-	dirs := h.skillDirs(cwd)
+func (f Finder) ListSkills(_ context.Context, cwd string) ([]SkillInfo, error) {
+	dirs := f.skillDirs(cwd)
 	loader := coding.NewDefaultResourceLoader(coding.DefaultResourceLoaderOptions{
-		CWD: cwd, AgentDir: h.opts.AgentDir, AdditionalSkillPaths: h.skillPaths(cwd),
+		CWD: cwd, AgentDir: f.AgentDir, AdditionalSkillPaths: f.SkillPaths(cwd),
 		NoSkills: true, NoExtensions: true, NoPromptTemplates: true, NoThemes: true, NoContextFiles: true,
 		SystemPrompt: new(""), AppendSystemPrompt: []string{},
 	})
@@ -100,7 +110,7 @@ func (h *Host) Skills(_ context.Context, cwd string) ([]SkillInfo, error) {
 	}
 	result := loader.GetSkills()
 	for _, diagnostic := range result.Diagnostics {
-		log.Debug().Str("path", diagnostic.Path).Str("type", diagnostic.Type).Msg("ys host: skill: " + diagnostic.Message)
+		log.Debug().Str("path", diagnostic.Path).Str("type", diagnostic.Type).Msg("ys resources: skill: " + diagnostic.Message)
 	}
 	skills := make([]SkillInfo, 0, len(result.Skills))
 	for _, skill := range result.Skills {
