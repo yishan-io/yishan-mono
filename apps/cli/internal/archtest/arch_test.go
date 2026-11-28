@@ -141,7 +141,7 @@ var forbiddenEdges = []struct {
 		reason:       "memory services are standalone infrastructure",
 	},
 	{
-		sourcePrefix: "eventbus",
+		sourcePrefix: "events",
 		targets:      []string{"daemon", "rpc", "node", "agent"},
 		reason:       "the frontend event hub is standalone infrastructure",
 	},
