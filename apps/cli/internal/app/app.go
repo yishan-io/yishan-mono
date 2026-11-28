@@ -108,9 +108,6 @@ type App struct {
 	NodeID       string
 	logFilePath  string
 
-	// agentLifecycleCtx bounds pi agent process lifetimes; Close cancels it
-	// before stopping the agent manager.
-	agentLifecycleCtx context.Context
 	// serverCtx is the long-lived context RPC handlers use for server-side
 	// work (memory searches, relayed creates).
 	serverCtx context.Context
@@ -134,7 +131,6 @@ type App struct {
 
 	cleanupCtx            context.Context
 	cancelCleanup         context.CancelFunc
-	cancelAgentLifecycle  context.CancelFunc
 	fileCacheSubID        uint64
 	localTaskBackfillOnce sync.Once
 	localTaskBackfillWG   sync.WaitGroup
@@ -270,16 +266,17 @@ func Bootstrap(cfg Config) (*App, error) {
 		UnlinkLocalTaskWorkspace: localTaskSvc.UnlinkWorkspaceAssociations,
 	})
 	agentSvc = nodeagent.NewService(nodeagent.Deps{
-		Workspace:         workspaceSvc,
-		AgentMgr:          agentMgr,
-		PIAuth:            piAuth,
-		ModelList:         modelList,
-		Events:            events,
-		Terminals:         terminals,
-		ContextStore:      contextStore,
-		AgentLifecycleCtx: agentLifecycleCtx,
-		DaemonWSEndpoint:  cfg.DaemonWSEndpoint,
-		ServerCtx:         context.Background(),
+		Workspace:            workspaceSvc,
+		AgentMgr:             agentMgr,
+		PIAuth:               piAuth,
+		ModelList:            modelList,
+		Events:               events,
+		Terminals:            terminals,
+		ContextStore:         contextStore,
+		AgentLifecycleCtx:    agentLifecycleCtx,
+		AgentLifecycleCancel: cancelAgentLifecycle,
+		DaemonWSEndpoint:     cfg.DaemonWSEndpoint,
+		ServerCtx:            context.Background(),
 	})
 	workspaceSvc.SetAgentCleanupLifecycle(
 		func(ctx context.Context, workspaceID string) (any, error) {
@@ -315,34 +312,32 @@ func Bootstrap(cfg Config) (*App, error) {
 	})
 
 	app := &App{
-		registry:             registry,
-		store:                store,
-		files:                filesService,
-		git:                  gitService,
-		terminals:            terminals,
-		memory:               memorySvc,
-		modelList:            modelList,
-		agentMgr:             agentMgr,
-		piAuth:               piAuth,
-		tokenUsage:           tokenUsage,
-		events:               events,
-		watchers:             watchers,
-		prTracker:            prTracker,
-		cleanupStore:         cleanupStore,
-		contextStore:         contextStore,
-		database:             cfg.Database,
-		Session:              cfg.Session,
-		NodeID:               cfg.NodeID,
-		logFilePath:          cfg.LogFilePath,
-		serverCtx:            context.Background(),
-		agentLifecycleCtx:    agentLifecycleCtx,
-		cancelAgentLifecycle: cancelAgentLifecycle,
-		cleanupCtx:           cleanupCtx,
-		cancelCleanup:        cancelCleanup,
-		agentSvc:             agentSvc,
-		workspaceSvc:         workspaceSvc,
-		localTaskSvc:         localTaskSvc,
-		hookIngress:          hookIngress,
+		registry:      registry,
+		store:         store,
+		files:         filesService,
+		git:           gitService,
+		terminals:     terminals,
+		memory:        memorySvc,
+		modelList:     modelList,
+		agentMgr:      agentMgr,
+		piAuth:        piAuth,
+		tokenUsage:    tokenUsage,
+		events:        events,
+		watchers:      watchers,
+		prTracker:     prTracker,
+		cleanupStore:  cleanupStore,
+		contextStore:  contextStore,
+		database:      cfg.Database,
+		Session:       cfg.Session,
+		NodeID:        cfg.NodeID,
+		logFilePath:   cfg.LogFilePath,
+		serverCtx:     context.Background(),
+		cleanupCtx:    cleanupCtx,
+		cancelCleanup: cancelCleanup,
+		agentSvc:      agentSvc,
+		workspaceSvc:  workspaceSvc,
+		localTaskSvc:  localTaskSvc,
+		hookIngress:   hookIngress,
 	}
 
 	// Restore persisted workspaces and register a filesystem watcher for every
