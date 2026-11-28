@@ -30,6 +30,7 @@ type AgentSessionService interface {
 	ListProviders(ctx context.Context) (AgentSessionListProvidersResult, error)
 	SaveAPIKey(ctx context.Context, req AgentSessionSaveAPIKeyParams) (AgentSessionEmptyResult, error)
 	RemoveProvider(ctx context.Context, req AgentSessionRemoveProviderParams) (AgentSessionEmptyResult, error)
+	AgentLoginService
 }
 
 // AgentSessionHandler decodes the agentSession.* namespace and calls exactly
@@ -41,6 +42,9 @@ type AgentSessionHandler struct {
 // Call implements Handler.
 func (h *AgentSessionHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
 	if result, handled, err := h.callSession(ctx, connection, method, params); handled {
+		return result, err
+	}
+	if result, handled, err := h.callLogin(ctx, connection, method, params); handled {
 		return result, err
 	}
 	return h.callDaemon(ctx, method, params)

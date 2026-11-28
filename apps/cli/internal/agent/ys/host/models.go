@@ -54,6 +54,9 @@ type Provider struct {
 	// Type is "api_key" or "oauth" for a stored credential; empty when the
 	// provider is configured another way (an environment variable) or not at all.
 	Type string
+	// OAuth says the provider has a sign-in (Login); Subscription says that
+	// sign-in is a paid subscription such as ChatGPT Plus/Pro.
+	OAuth, Subscription bool
 }
 
 // Providers lists every known provider, configured ones first.
@@ -68,11 +71,11 @@ func (h *Host) Providers(ctx context.Context) ([]Provider, error) {
 	}
 	byID := map[string]Provider{}
 	for _, provider := range h.models.GetProviders() {
-		byID[provider.ID] = Provider{ID: provider.ID, Name: provider.Name, Configured: h.models.GetProviderAuthStatus(provider.ID).Configured, Type: types[provider.ID]}
+		byID[provider.ID] = withSignIn(Provider{ID: provider.ID, Name: provider.Name, Configured: h.models.GetProviderAuthStatus(provider.ID).Configured, Type: types[provider.ID]})
 	}
 	for id, kind := range types { // a credential for a provider the catalog does not know
 		if _, known := byID[id]; !known {
-			byID[id] = Provider{ID: id, Name: id, Configured: true, Type: kind}
+			byID[id] = withSignIn(Provider{ID: id, Name: id, Configured: true, Type: kind})
 		}
 	}
 	out := slices.Collect(maps.Values(byID))
@@ -86,6 +89,19 @@ func (h *Host) Providers(ctx context.Context) ([]Provider, error) {
 		return cmp.Compare(a.ID, b.ID)
 	})
 	return out, nil
+}
+
+// withSignIn records whether provider has a subscription sign-in.
+func withSignIn(provider Provider) Provider {
+	oauth, ok := ai.GetOAuthProvider(provider.ID)
+	if !ok {
+		return provider
+	}
+	provider.OAuth = true
+	if flagged, ok := oauth.(interface{ IsSubscription() bool }); ok {
+		provider.Subscription = flagged.IsSubscription()
+	}
+	return provider
 }
 
 // SaveAPIKey stores an API key through the model runtime's login, so the

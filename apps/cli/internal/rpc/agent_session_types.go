@@ -248,6 +248,10 @@ type AgentProviderInfo struct {
 	Configured bool   `json:"configured"`
 	// Type is "api_key" or "oauth" when configured.
 	Type string `json:"type,omitempty"`
+	// OAuth says agentSession.login can sign in to the provider; Subscription
+	// says that sign-in is a paid subscription.
+	OAuth        bool `json:"oauth,omitempty"`
+	Subscription bool `json:"subscription,omitempty"`
 }
 
 type AgentSessionListProvidersResult struct {

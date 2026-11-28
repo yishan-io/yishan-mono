@@ -35,6 +35,8 @@ type Service struct {
 	mu       sync.Mutex
 	sessions map[string]*openSession
 	closing  map[string]int // workspace id -> cleanups in progress
+
+	logins *loginRegistry
 }
 
 var _ rpc.AgentSessionService = (*Service)(nil)
@@ -71,12 +73,13 @@ func (o *openSession) close(reason string) {
 
 // NewService creates the service.
 func NewService(deps Deps) *Service {
-	return &Service{deps: deps, sessions: map[string]*openSession{}, closing: map[string]int{}}
+	return &Service{deps: deps, sessions: map[string]*openSession{}, closing: map[string]int{}, logins: newLoginRegistry()}
 }
 
 // Shutdown stops every open session, ending its event stream, then closes
 // the host.
 func (s *Service) Shutdown() {
+	s.logins.cancelAll()
 	s.mu.Lock()
 	open := s.sessions
 	s.sessions = map[string]*openSession{}

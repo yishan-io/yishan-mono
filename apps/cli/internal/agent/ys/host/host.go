@@ -33,6 +33,9 @@ type Options struct {
 	Extensions []extension.InlineExtension
 	// StopGrace overrides DefaultStopGrace.
 	StopGrace time.Duration
+	// DeviceID identifies this installation to sign-ins that ask for one
+	// (OpenAI's agent host id). Empty sends none.
+	DeviceID string
 }
 
 // Host owns the process-wide agent state: one model runtime shared by every

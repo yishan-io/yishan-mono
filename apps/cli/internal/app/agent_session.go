@@ -60,6 +60,7 @@ func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentse
 		SessionsRoot:      filepath.Join(cfg.AgentHome, "sessions"),
 		Credentials:       credentials,
 		AllowModelNetwork: cfg.AgentModelNetwork,
+		DeviceID:          cfg.NodeID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create agent host: %w", err)

@@ -48,7 +48,8 @@ func toSummary(summary host.SessionSummary) rpc.AgentSessionSummary {
 }
 
 func toProvider(provider host.Provider) rpc.AgentProviderInfo {
-	return rpc.AgentProviderInfo{Provider: provider.ID, Configured: provider.Configured, Type: provider.Type}
+	return rpc.AgentProviderInfo{Provider: provider.ID, Configured: provider.Configured, Type: provider.Type,
+		OAuth: provider.OAuth, Subscription: provider.Subscription}
 }
 
 // toDelivery maps the wire delivery; empty and "auto" are the default.
