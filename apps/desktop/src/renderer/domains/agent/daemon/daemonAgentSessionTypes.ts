@@ -190,7 +190,7 @@ export type AgentSessionEvent =
     }
   | { type: "message_end"; message: AgentSessionMessage }
   | { type: "tool_execution_start"; toolCallId: string; toolName: string; args: unknown }
-  | { type: "tool_execution_update"; toolCallId: string; partialResult: AgentToolResult }
+  | { type: "tool_execution_update"; toolCallId: string; toolName: string; partialResult: AgentToolResult }
   | { type: "tool_execution_end"; toolCallId: string; toolName: string; result: AgentToolResult; isError: boolean }
   | ({ type: "queue_update" } & AgentPromptQueue)
   | { type: "compaction_start"; reason: "manual" | "threshold" | "overflow" }

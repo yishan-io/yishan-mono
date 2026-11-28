@@ -55,6 +55,7 @@ type (
 	}
 	ToolExecutionUpdateEvent struct {
 		ToolCallID    string     `json:"toolCallId"`
+		ToolName      string     `json:"toolName"`
 		PartialResult ToolResult `json:"partialResult"`
 	}
 	ToolExecutionEndEvent struct {

@@ -20,7 +20,7 @@ func toWireEvent(event host.Event) rpc.SessionEvent {
 	case host.EventToolStart:
 		return rpc.ToolExecutionStartEvent{ToolCallID: e.ToolCallID, ToolName: e.ToolName, Args: jsonOrEmpty(e.Args)}
 	case host.EventToolUpdate:
-		return rpc.ToolExecutionUpdateEvent{ToolCallID: e.ToolCallID, PartialResult: toWireResult(e.Partial)}
+		return rpc.ToolExecutionUpdateEvent{ToolCallID: e.ToolCallID, ToolName: e.ToolName, PartialResult: toWireResult(e.Partial)}
 	case host.EventToolEnd:
 		return rpc.ToolExecutionEndEvent{ToolCallID: e.ToolCallID, ToolName: e.ToolName, Result: toWireResult(e.Result), IsError: e.IsError}
 	default:

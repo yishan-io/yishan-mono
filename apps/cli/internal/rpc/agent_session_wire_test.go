@@ -39,7 +39,7 @@ func sampleTranscriptEvents() []SessionEvent {
 		MessageDeltaEvent{MessageID: "m2", ContentIndex: 2, Kind: "toolCall", Phase: "start", ToolCallID: "call-1", ToolName: "ls"},
 		MessageEndEvent{Message: assistant},
 		ToolExecutionStartEvent{ToolCallID: "call-1", ToolName: "ls", Args: json.RawMessage(`{"path":"."}`)},
-		ToolExecutionUpdateEvent{ToolCallID: "call-1", PartialResult: ToolResult{}},
+		ToolExecutionUpdateEvent{ToolCallID: "call-1", ToolName: "ls", PartialResult: ToolResult{}},
 		ToolExecutionEndEvent{ToolCallID: "call-1", ToolName: "ls", Result: result},
 		MessageEndEvent{Message: ToolResultMessage{MessageIdentity: MessageIdentity{MessageID: "m3", EntryID: "e3", Timestamp: 3}, ToolCallID: "call-1", ToolName: "ls", Content: result.Content}},
 	}

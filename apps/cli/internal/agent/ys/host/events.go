@@ -52,8 +52,8 @@ type (
 		Args                 json.RawMessage
 	}
 	EventToolUpdate struct {
-		ToolCallID string
-		Partial    ToolResult
+		ToolCallID, ToolName string
+		Partial              ToolResult
 	}
 	EventToolEnd struct {
 		ToolCallID, ToolName string
@@ -189,7 +189,7 @@ func (t *translator) translate(event agent.AgentEvent) []Event {
 	case agent.ToolExecutionStartEvent:
 		return []Event{EventToolStart{ToolCallID: e.ToolCallID, ToolName: e.ToolName, Args: e.Args}}
 	case agent.ToolExecutionUpdateEvent:
-		return []Event{EventToolUpdate{ToolCallID: e.ToolCallID, Partial: toolResult(e.PartialResult)}}
+		return []Event{EventToolUpdate{ToolCallID: e.ToolCallID, ToolName: e.ToolName, Partial: toolResult(e.PartialResult)}}
 	case agent.ToolExecutionEndEvent:
 		return []Event{EventToolEnd{ToolCallID: e.ToolCallID, ToolName: e.ToolName, Result: toolResult(e.Result), IsError: e.IsError}}
 	default:
