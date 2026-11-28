@@ -89,7 +89,7 @@ func (s *Service) startLogin(connection loginConnection, provider string) (rpc.A
 	if provider == "" {
 		return rpc.AgentSessionLoginResult{}, invalidParams("provider is required")
 	}
-	if !s.deps.Host.Providers().SupportsLogin(provider) {
+	if !s.deps.Agent.Providers().SupportsLogin(provider) {
 		return rpc.AgentSessionLoginResult{}, rpc.NewAgentSessionError(rpc.CodeInvalidParams, rpc.ReasonLoginUnsupported, "no subscription sign-in for "+provider)
 	}
 	ctx, cancel := context.WithCancelCause(context.Background())
@@ -110,7 +110,7 @@ func (s *Service) startLogin(connection loginConnection, provider string) (rpc.A
 
 // runLogin runs one sign-in to its end and reports how it ended.
 func (s *Service) runLogin(ctx context.Context, flow *loginFlow) {
-	err := s.deps.Host.Providers().Login(ctx, flow.provider, flow)
+	err := s.deps.Agent.Providers().Login(ctx, flow.provider, flow)
 	s.logins.remove(flow)
 	defer flow.cancel(nil)
 	if err == nil {

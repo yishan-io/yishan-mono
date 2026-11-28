@@ -1,4 +1,4 @@
-package host
+package session
 
 import (
 	"context"
@@ -153,3 +153,11 @@ func isNothingToCompact(err error) bool {
 
 // IsStreaming reports whether a turn is running.
 func (s *Session) IsStreaming() bool { return s.inner.IsStreaming() }
+
+// WaitForIdle blocks until the session has no running turn or ctx ends.
+func (s *Session) WaitForIdle(ctx context.Context) error {
+	if err := s.checkOpen(); err != nil {
+		return err
+	}
+	return s.inner.WaitForIdle(ctx)
+}

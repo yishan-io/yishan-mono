@@ -1,4 +1,4 @@
-package host
+package session
 
 import (
 	"github.com/MichaelKinsy/PiG/agent"

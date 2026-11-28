@@ -1,15 +1,14 @@
-package host
+package provider
 
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/MichaelKinsy/PiG/ai"
-
-	"yishan/apps/cli/internal/nativeagent/provider"
 )
 
 // fakeOAuth stands in for a provider's OAuth flow: it shows a URL and waits
@@ -41,17 +40,17 @@ func (fakeOAuth) GetAPIKey(c ai.OAuthCredentials) string                        
 type scriptedLoginUI struct {
 	answer  string
 	mu      sync.Mutex
-	notices []provider.LoginNotice
-	prompts []provider.LoginPrompt
+	notices []LoginNotice
+	prompts []LoginPrompt
 }
 
-func (u *scriptedLoginUI) Notify(notice provider.LoginNotice) {
+func (u *scriptedLoginUI) Notify(notice LoginNotice) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.notices = append(u.notices, notice)
 }
 
-func (u *scriptedLoginUI) Prompt(_ context.Context, prompt provider.LoginPrompt) (string, error) {
+func (u *scriptedLoginUI) Prompt(_ context.Context, prompt LoginPrompt) (string, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.prompts = append(u.prompts, prompt)
@@ -67,23 +66,23 @@ func withFakeOAuth(t *testing.T) {
 
 func TestLoginStoresTheOAuthCredential(t *testing.T) {
 	withFakeOAuth(t)
-	f := newFixture(t, fixtureOptions{})
+	service := newService(t)
 	ui := &scriptedLoginUI{answer: "good-code"}
-	if err := f.host.Providers().Login(t.Context(), "openai-codex", ui); err != nil {
+	if err := service.Login(t.Context(), "openai-codex", ui); err != nil {
 		t.Fatal(err)
 	}
-	if len(ui.notices) == 0 || ui.notices[0].Kind != provider.NoticeAuthURL || ui.notices[0].URL != "https://auth.example.test/authorize" {
+	if len(ui.notices) == 0 || ui.notices[0].Kind != NoticeAuthURL || ui.notices[0].URL != "https://auth.example.test/authorize" {
 		t.Fatalf("notices = %+v", ui.notices)
 	}
-	if len(ui.prompts) != 1 || ui.prompts[0].Kind != provider.PromptManualCode {
+	if len(ui.prompts) != 1 || ui.prompts[0].Kind != PromptManualCode {
 		t.Fatalf("prompts = %+v", ui.prompts)
 	}
-	providers, err := f.host.Providers().List(t.Context())
+	providers, err := service.List(t.Context())
 	mustNoErr(t, err)
-	for _, provider := range providers {
-		if provider.ID == "openai-codex" {
-			if !provider.Configured || provider.Type != "oauth" || !provider.OAuth {
-				t.Fatalf("openai-codex = %+v", provider)
+	for _, listed := range providers {
+		if listed.ID == "openai-codex" {
+			if !listed.Configured || listed.Type != "oauth" || !listed.OAuth {
+				t.Fatalf("openai-codex = %+v", listed)
 			}
 			return
 		}
@@ -93,21 +92,39 @@ func TestLoginStoresTheOAuthCredential(t *testing.T) {
 
 func TestLoginReportsAFailedSignIn(t *testing.T) {
 	withFakeOAuth(t)
-	f := newFixture(t, fixtureOptions{})
-	if err := f.host.Providers().Login(t.Context(), "openai-codex", &scriptedLoginUI{answer: "wrong"}); err == nil {
+	service := newService(t)
+	if err := service.Login(t.Context(), "openai-codex", &scriptedLoginUI{answer: "wrong"}); err == nil {
 		t.Fatal("a bad code signed in")
 	}
 }
 
 func TestLoginRefusesProvidersWithoutASignIn(t *testing.T) {
-	f := newFixture(t, fixtureOptions{})
-	if f.host.Providers().SupportsLogin("deepseek") {
+	service := newService(t)
+	if service.SupportsLogin("deepseek") {
 		t.Fatal("deepseek reports a sign-in")
 	}
-	if !f.host.Providers().SupportsLogin("openai-codex") {
+	if !service.SupportsLogin("openai-codex") {
 		t.Fatal("openai-codex reports no sign-in")
 	}
-	if err := f.host.Providers().Login(t.Context(), "deepseek", &scriptedLoginUI{}); !errors.Is(err, provider.ErrLoginUnsupported) {
+	if err := service.Login(t.Context(), "deepseek", &scriptedLoginUI{}); !errors.Is(err, ErrLoginUnsupported) {
 		t.Fatalf("deepseek login: %v", err)
+	}
+}
+
+// newService creates a provider service over a temp agent home; a test that
+// replaces a sign-in calls withFakeOAuth first.
+func newService(t *testing.T) *Service {
+	t.Helper()
+	t.Setenv("PIG_HOME", filepath.Join(t.TempDir(), "pighome"))
+	service, err := New(t.Context(), Options{AgentDir: t.TempDir()})
+	mustNoErr(t, err)
+	t.Cleanup(service.Close)
+	return service
+}
+
+func mustNoErr(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
 	}
 }

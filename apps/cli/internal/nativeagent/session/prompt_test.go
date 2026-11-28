@@ -1,4 +1,4 @@
-package host
+package session
 
 import (
 	"os"
@@ -67,7 +67,7 @@ func TestModelReceivesTheYishanSystemPrompt(t *testing.T) {
 	f := newFixture(t, fixtureOptions{})
 	cwd := f.workspace(t, "prompted")
 	writeFile(t, filepath.Join(cwd, "AGENTS.md"), "Always run make check.")
-	for _, dir := range []string{f.host.opts.AgentDir, filepath.Join(cwd, ".pig")} {
+	for _, dir := range []string{f.deps.AgentDir, filepath.Join(cwd, ".pig")} {
 		writeFile(t, filepath.Join(dir, "SYSTEM.md"), "SYSTEM-MARKER replaces everything")
 		writeFile(t, filepath.Join(dir, "APPEND_SYSTEM.md"), "APPEND-MARKER")
 	}

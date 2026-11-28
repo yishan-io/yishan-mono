@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/nativeagent/host"
+	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/ui"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -32,7 +32,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	root := t.TempDir()
 	t.Setenv("PIG_HOME", filepath.Join(root, "pighome"))
-	agentHost, err := host.New(t.Context(), host.Options{AgentDir: filepath.Join(root, "agent"), SessionsRoot: filepath.Join(root, "sessions"), UserHome: filepath.Join(root, "home")})
+	agent, err := nativeagent.New(t.Context(), nativeagent.Options{AgentDir: filepath.Join(root, "agent"), SessionsRoot: filepath.Join(root, "sessions"), UserHome: filepath.Join(root, "home")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func newFixture(t *testing.T) *fixture {
 	if err := os.MkdirAll(cwd, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	service := NewService(Deps{Host: agentHost, Workspaces: fakeWorkspaces{"w1": {ID: "w1", Path: cwd}}})
+	service := NewService(Deps{Agent: agent, Workspaces: fakeWorkspaces{"w1": {ID: "w1", Path: cwd}}})
 	t.Cleanup(service.Shutdown)
 	return &fixture{service: service, cwd: cwd}
 }

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
-	"yishan/apps/cli/internal/nativeagent/host"
+	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -23,11 +23,11 @@ func (s *Service) Start(ctx context.Context, connection *rpc.Connection, req rpc
 	}
 	events := newEventLog(req.SessionID, req.TabID, req.WorkspaceID, sinkOf(connection))
 	port := newUIPort(events)
-	opts := host.OpenOptions{SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port}
+	opts := session.OpenOptions{SessionID: req.SessionID, CWD: req.CWD, ThinkingLevel: req.ThinkingLevel, UI: port}
 	if req.Model != nil {
-		opts.Model = host.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID}
+		opts.Model = session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID}
 	}
-	session, err := s.deps.Host.Open(ctx, opts)
+	session, err := s.deps.Agent.Open(ctx, opts)
 	if err != nil {
 		events.close()
 		return rpc.SessionSnapshot{}, toRPCError(err)
@@ -88,11 +88,11 @@ func (s *Service) Prompt(ctx context.Context, req rpc.AgentSessionPromptParams) 
 	if !ok {
 		return rpc.AgentSessionPromptResult{}, invalidParams("unknown delivery: " + req.Delivery)
 	}
-	images := make([]host.Image, 0, len(req.Images))
+	images := make([]session.Image, 0, len(req.Images))
 	for _, image := range req.Images {
-		images = append(images, host.Image{Data: image.Data, MimeType: image.MimeType})
+		images = append(images, session.Image{Data: image.Data, MimeType: image.MimeType})
 	}
-	disposition, err := open.session.Prompt(ctx, req.Text, host.PromptOptions{Delivery: delivery, Images: images})
+	disposition, err := open.session.Prompt(ctx, req.Text, session.PromptOptions{Delivery: delivery, Images: images})
 	if err != nil {
 		return rpc.AgentSessionPromptResult{}, toRPCError(err)
 	}
@@ -138,7 +138,7 @@ func (s *Service) SetModel(_ context.Context, req rpc.AgentSessionSetModelParams
 	if err != nil {
 		return rpc.AgentSessionSetModelResult{}, err
 	}
-	model, err := open.session.SetModel(host.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID})
+	model, err := open.session.SetModel(session.ModelRef{Provider: req.Model.Provider, ID: req.Model.ID})
 	if err != nil {
 		return rpc.AgentSessionSetModelResult{}, toRPCError(err)
 	}

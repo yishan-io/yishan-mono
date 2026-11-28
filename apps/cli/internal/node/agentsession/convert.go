@@ -2,8 +2,8 @@ package agentsession
 
 import (
 	"yishan/apps/cli/internal/nativeagent/history"
-	"yishan/apps/cli/internal/nativeagent/host"
 	"yishan/apps/cli/internal/nativeagent/provider"
+	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -15,7 +15,7 @@ func toModelInfo(model provider.ModelInfo) rpc.ModelInfo {
 	}
 }
 
-func toSnapshot(id string, state host.State) rpc.SessionSnapshot {
+func toSnapshot(id string, state session.State) rpc.SessionSnapshot {
 	snapshot := rpc.SessionSnapshot{
 		Protocol: rpc.AgentSessionProtocol, SessionID: id,
 		CWD: state.CWD, Name: state.Name, SessionFile: state.SessionFile,
@@ -29,7 +29,7 @@ func toSnapshot(id string, state host.State) rpc.SessionSnapshot {
 	return snapshot
 }
 
-func toStats(stats host.Stats) rpc.SessionStats {
+func toStats(stats session.Stats) rpc.SessionStats {
 	out := rpc.SessionStats{
 		Messages: stats.Messages, UserMessages: stats.UserMessages, AssistantMessages: stats.AssistantMessages, ToolCalls: stats.ToolCalls,
 		Tokens:            rpc.Usage{Input: stats.Input, Output: stats.Output, CacheRead: stats.CacheRead, CacheWrite: stats.CacheWrite, TotalTokens: stats.TotalTokens},
@@ -55,14 +55,14 @@ func toProvider(provider provider.Provider) rpc.AgentProviderInfo {
 }
 
 // toDelivery maps the wire delivery; empty and "auto" are the default.
-func toDelivery(delivery string) (host.Delivery, bool) {
+func toDelivery(delivery string) (session.Delivery, bool) {
 	switch delivery {
 	case "", "auto":
-		return host.DeliveryAuto, true
+		return session.DeliveryAuto, true
 	case "steer":
-		return host.DeliverySteer, true
+		return session.DeliverySteer, true
 	case "followUp":
-		return host.DeliveryFollowUp, true
+		return session.DeliveryFollowUp, true
 	default:
 		return "", false
 	}

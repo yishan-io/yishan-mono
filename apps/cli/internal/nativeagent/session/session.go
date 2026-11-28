@@ -1,4 +1,7 @@
-package host
+// Package session is one open Yishan agent session: its run (prompt, steer,
+// abort, compaction), state, transcript, events and two-step stop. Sessions
+// are opened through nativeagent.Agent, which keeps one per id.
+package session
 
 import (
 	"context"
@@ -6,13 +9,16 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding"
 	"github.com/MichaelKinsy/PiG/coding/extension"
 
 	"yishan/apps/cli/internal/nativeagent/ext/ask"
+	"yishan/apps/cli/internal/nativeagent/history"
 	"yishan/apps/cli/internal/nativeagent/prompt"
+	"yishan/apps/cli/internal/nativeagent/resource"
 	"yishan/apps/cli/internal/nativeagent/ui"
 )
 
@@ -25,7 +31,26 @@ type ModelRef struct {
 // IsZero reports whether no model was chosen.
 func (r ModelRef) IsZero() bool { return r.Provider == "" && r.ID == "" }
 
-// OpenOptions configures Host.Open.
+// Deps are what sessions are built from; the Agent supplies them.
+type Deps struct {
+	// Models is the model runtime every session shares.
+	Models *coding.ModelRuntime
+	// AgentDir holds the agent's settings.
+	AgentDir string
+	// History places the session's transcript.
+	History history.Store
+	// Resources finds the skills the session loads.
+	Resources resource.Finder
+	// Extensions are native extensions bound to every session.
+	Extensions []extension.InlineExtension
+	// StopGrace is how long Stop waits for a run to settle; zero is
+	// DefaultStopGrace.
+	StopGrace time.Duration
+	// OnStop runs once, after the session stopped.
+	OnStop func(*Session)
+}
+
+// OpenOptions configures Open.
 type OpenOptions struct {
 	// SessionID is the caller-owned id. An existing transcript with this id in
 	// the cwd's session directory is resumed; otherwise a new one is created.
@@ -48,7 +73,7 @@ type OpenOptions struct {
 // Session is one open agent session plus the per-cwd services it owns.
 type Session struct {
 	id       string
-	host     *Host
+	deps     Deps
 	inner    *coding.Session
 	services *coding.AgentSessionServices
 
@@ -66,27 +91,20 @@ type Session struct {
 	failure  atomic.Pointer[PanicError]
 }
 
-// Open creates or resumes the session for opts.SessionID.
-func (h *Host) Open(ctx context.Context, opts OpenOptions) (*Session, error) {
-	if err := validateOpenOptions(opts); err != nil {
+// Open creates or resumes the session for opts.SessionID. It does not check
+// whether that session is already open; the Agent does.
+func Open(ctx context.Context, deps Deps, opts OpenOptions) (*Session, error) {
+	if err := ValidateOpenOptions(opts); err != nil {
 		return nil, err
 	}
-	if err := h.reserve(opts.SessionID); err != nil {
-		return nil, err
+	if deps.StopGrace <= 0 {
+		deps.StopGrace = DefaultStopGrace
 	}
-	session, err := h.build(ctx, opts)
-	if err != nil {
-		h.release(opts.SessionID, nil)
-		return nil, err
-	}
-	if err := h.commit(session); err != nil {
-		session.closeResources()
-		return nil, err
-	}
-	return session, nil
+	return build(ctx, deps, opts)
 }
 
-func validateOpenOptions(opts OpenOptions) error {
+// ValidateOpenOptions reports a missing or malformed option.
+func ValidateOpenOptions(opts OpenOptions) error {
 	if strings.TrimSpace(opts.SessionID) == "" {
 		return &InvalidOptionsError{Field: "SessionID", Reason: "is required"}
 	}
@@ -102,9 +120,9 @@ func validateOpenOptions(opts OpenOptions) error {
 	return nil
 }
 
-func (h *Host) build(ctx context.Context, opts OpenOptions) (session *Session, err error) {
+func build(ctx context.Context, deps Deps, opts OpenOptions) (session *Session, err error) {
 	defer recoverInto(&err, "open")
-	services, err := h.createServices(opts.CWD, h.sessionExtensions(opts.UI))
+	services, err := createServices(deps, opts.CWD, sessionExtensions(deps, opts.UI))
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +131,7 @@ func (h *Host) build(ctx context.Context, opts OpenOptions) (session *Session, e
 			services.Close()
 		}
 	}()
-	inner, err := h.createSession(services, opts)
+	inner, err := createSession(deps, services, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -122,31 +140,31 @@ func (h *Host) build(ctx context.Context, opts OpenOptions) (session *Session, e
 		return nil, fmt.Errorf("bind extensions: %w", err)
 	}
 	runCtx, cancelRun := context.WithCancel(context.Background())
-	return &Session{id: opts.SessionID, host: h, inner: inner, services: services, runCtx: runCtx, cancelRun: cancelRun}, nil
+	return &Session{id: opts.SessionID, deps: deps, inner: inner, services: services, runCtx: runCtx, cancelRun: cancelRun}, nil
 }
 
 // sessionExtensions returns the native extensions bound to one session: the
-// system prompt, ask_user when the session has a UI, then the host's own.
-func (h *Host) sessionExtensions(port ui.Port) []extension.InlineExtension {
+// system prompt, ask_user when the session has a UI, then the agent's own.
+func sessionExtensions(deps Deps, port ui.Port) []extension.InlineExtension {
 	extensions := []extension.InlineExtension{prompt.Extension()}
 	if port != nil {
 		extensions = append(extensions, ask.Extension(port))
 	}
-	return append(extensions, h.opts.Extensions...)
+	return append(extensions, deps.Extensions...)
 }
 
-func (h *Host) createServices(cwd string, extensions []extension.InlineExtension) (*coding.AgentSessionServices, error) {
+func createServices(deps Deps, cwd string, extensions []extension.InlineExtension) (*coding.AgentSessionServices, error) {
 	services, err := coding.CreateAgentSessionServices(coding.CreateAgentSessionServicesOptions{
 		CWD:          cwd,
-		AgentDir:     h.opts.AgentDir,
-		ModelRuntime: h.models,
+		AgentDir:     deps.AgentDir,
+		ModelRuntime: deps.Models,
 		ResourceLoaderOptions: &coding.DefaultResourceLoaderOptions{
 			// Resources are discovered by Yishan and passed in explicitly; none
 			// of PiG's own file discovery applies. The system prompt is rendered
 			// by package prompt, so SYSTEM.md and APPEND_SYSTEM.md are ignored.
 			NoExtensions:         true,
 			NoSkills:             true,
-			AdditionalSkillPaths: h.resources.SkillPaths(cwd),
+			AdditionalSkillPaths: deps.Resources.SkillPaths(cwd),
 			NoPromptTemplates:    true,
 			NoThemes:             true,
 			SystemPrompt:         new(prompt.BasePrompt()),
@@ -160,8 +178,8 @@ func (h *Host) createServices(cwd string, extensions []extension.InlineExtension
 	return services, nil
 }
 
-func (h *Host) createSession(services *coding.AgentSessionServices, opts OpenOptions) (*coding.Session, error) {
-	manager, err := h.sessionManager(services, opts)
+func createSession(deps Deps, services *coding.AgentSessionServices, opts OpenOptions) (*coding.Session, error) {
+	manager, err := sessionManager(deps, services, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -181,9 +199,9 @@ func (h *Host) createSession(services *coding.AgentSessionServices, opts OpenOpt
 	return created.Session, nil
 }
 
-func (h *Host) sessionManager(services *coding.AgentSessionServices, opts OpenOptions) (*coding.SessionManager, error) {
-	dir := h.history.DirFor(opts.CWD)
-	existing, err := h.history.FindTranscript(opts.CWD, opts.SessionID)
+func sessionManager(deps Deps, services *coding.AgentSessionServices, opts OpenOptions) (*coding.SessionManager, error) {
+	dir := deps.History.DirFor(opts.CWD)
+	existing, err := deps.History.FindTranscript(opts.CWD, opts.SessionID)
 	if err != nil {
 		return nil, err
 	}

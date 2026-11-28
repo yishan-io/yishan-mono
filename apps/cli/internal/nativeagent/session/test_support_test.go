@@ -1,4 +1,4 @@
-package host
+package session
 
 import (
 	"context"
@@ -12,15 +12,21 @@ import (
 	"github.com/MichaelKinsy/PiG/agent"
 	"github.com/MichaelKinsy/PiG/ai"
 	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/nativeagent/history"
+	"yishan/apps/cli/internal/nativeagent/provider"
+	"yishan/apps/cli/internal/nativeagent/resource"
 )
 
 type fixture struct {
-	host    *Host
-	root    string
-	pigHome string
+	providers *provider.Service
+	deps      Deps
+	root      string
+	pigHome   string
 
-	mu        sync.Mutex
-	providers int
+	mu       sync.Mutex
+	fauxes   int
+	sessions []*Session
 }
 
 type fixtureOptions struct {
@@ -29,8 +35,9 @@ type fixtureOptions struct {
 	stopGrace  time.Duration
 }
 
-// newFixture builds a host over temp dirs. PIG_HOME points at an empty dir
-// so a test can assert the host never wrote to PiG's own config root.
+// newFixture builds a model runtime and session deps over temp dirs. PIG_HOME
+// points at an empty dir so a test can assert nothing wrote to PiG's own
+// config root. Sessions it opens stop when the test ends.
 func newFixture(t *testing.T, opts fixtureOptions) *fixture {
 	t.Helper()
 	root := t.TempDir()
@@ -41,24 +48,47 @@ func newFixture(t *testing.T, opts fixtureOptions) *fixture {
 	if opts.settings != "" {
 		mustNoErr(t, os.WriteFile(filepath.Join(agentDir, "settings.json"), []byte(opts.settings), 0o644))
 	}
-	host, err := New(t.Context(), Options{AgentDir: agentDir, SessionsRoot: filepath.Join(root, "sessions"), Extensions: opts.extensions,
-		StopGrace: opts.stopGrace, UserHome: filepath.Join(root, "home")})
+	providers, err := provider.New(t.Context(), provider.Options{AgentDir: agentDir})
 	mustNoErr(t, err)
-	t.Cleanup(host.Close)
-	return &fixture{host: host, root: root, pigHome: pigHome}
+	f := &fixture{providers: providers, root: root, pigHome: pigHome, deps: Deps{
+		Models: providers.Runtime(), AgentDir: agentDir, History: history.Store{Root: filepath.Join(root, "sessions")},
+		Resources:  resource.Finder{AgentDir: agentDir, UserHome: filepath.Join(root, "home")},
+		Extensions: opts.extensions, StopGrace: opts.stopGrace,
+	}}
+	t.Cleanup(func() {
+		f.mu.Lock()
+		sessions := f.sessions
+		f.mu.Unlock()
+		for _, session := range sessions {
+			session.Stop()
+		}
+		providers.Close()
+	})
+	return f
 }
 
-// fauxModel registers a scripted provider of its own with the host's model
+// Open opens a session with the fixture's deps; it stops with the test.
+func (f *fixture) Open(ctx context.Context, opts OpenOptions) (*Session, error) {
+	session, err := Open(ctx, f.deps, opts)
+	if err == nil {
+		f.mu.Lock()
+		f.sessions = append(f.sessions, session)
+		f.mu.Unlock()
+	}
+	return session, err
+}
+
+// fauxModel registers a scripted provider of its own with the shared model
 // runtime, so the model resolves through the same path a real one does.
 func (f *fixture) fauxModel(t *testing.T, tokensPerSecond int, steps ...ai.FauxResponseStep) ModelRef {
 	t.Helper()
 	f.mu.Lock()
-	providerID := fmt.Sprintf("faux%d", f.providers)
-	f.providers++
+	providerID := fmt.Sprintf("faux%d", f.fauxes)
+	f.fauxes++
 	f.mu.Unlock()
-	provider := ai.NewFauxProvider(ai.FauxConfig{ProviderID: providerID, Model: "m", TokensPerSecond: tokensPerSecond})
-	provider.SetResponses(steps)
-	mustNoErr(t, f.host.models.RegisterNativeProvider(provider.Provider()))
+	faux := ai.NewFauxProvider(ai.FauxConfig{ProviderID: providerID, Model: "m", TokensPerSecond: tokensPerSecond})
+	faux.SetResponses(steps)
+	mustNoErr(t, f.providers.Runtime().RegisterNativeProvider(faux.Provider()))
 	return ModelRef{Provider: providerID, ID: "m"}
 }
 
@@ -71,7 +101,7 @@ func (f *fixture) workspace(t *testing.T, name string) string {
 
 func (f *fixture) open(t *testing.T, id string, cwd string, model ModelRef) *Session {
 	t.Helper()
-	session, err := f.host.Open(t.Context(), OpenOptions{SessionID: id, CWD: cwd, Model: model})
+	session, err := f.Open(t.Context(), OpenOptions{SessionID: id, CWD: cwd, Model: model})
 	mustNoErr(t, err)
 	return session
 }

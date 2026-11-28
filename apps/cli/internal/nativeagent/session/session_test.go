@@ -1,4 +1,4 @@
-package host
+package session
 
 import (
 	"errors"
@@ -22,7 +22,7 @@ func TestOpenValidatesOptions(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := f.host.Open(t.Context(), tc.opts)
+			_, err := f.Open(t.Context(), tc.opts)
 			var invalid *InvalidOptionsError
 			if !errors.As(err, &invalid) || invalid.Field != tc.field {
 				t.Fatalf("err = %v, want InvalidOptionsError for %s", err, tc.field)
@@ -39,7 +39,7 @@ func TestSessionTranscriptLivesUnderSessionsRoot(t *testing.T) {
 	promptAndWait(t, session, "two")
 
 	path := session.Path()
-	dir := f.host.SessionDirFor(cwd)
+	dir := f.deps.History.DirFor(cwd)
 	if filepath.Dir(path) != dir || !strings.HasSuffix(path, "_s-1.jsonl") {
 		t.Fatalf("transcript %s, want <timestamp>_s-1.jsonl in %s", path, dir)
 	}
@@ -65,12 +65,4 @@ func TestOpenResumesExistingTranscript(t *testing.T) {
 	if got := userTexts(resumed); len(got) != 2 {
 		t.Fatalf("user messages after resume = %q, want both prompts", got)
 	}
-}
-
-func TestStoppedSessionIDCanBeReopened(t *testing.T) {
-	f := newFixture(t, fixtureOptions{})
-	cwd := f.workspace(t, "reopen")
-	model := f.fauxModel(t, 0, reply("ok"))
-	f.open(t, "x", cwd, model).Stop()
-	f.open(t, "x", cwd, model).Stop()
 }

@@ -8,7 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"yishan/apps/cli/internal/nativeagent/host"
+	"yishan/apps/cli/internal/nativeagent"
+	"yishan/apps/cli/internal/nativeagent/session"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -24,7 +25,7 @@ type WorkspaceResolver interface {
 
 // Deps are the service's explicit dependencies.
 type Deps struct {
-	Host       *host.Host
+	Agent      *nativeagent.Agent
 	Workspaces WorkspaceResolver
 }
 
@@ -43,7 +44,7 @@ var _ rpc.AgentSessionService = (*Service)(nil)
 
 // openSession is one session and who owns it.
 type openSession struct {
-	session     *host.Session
+	session     *session.Session
 	tabID       string
 	paneID      string
 	workspaceID string
@@ -92,7 +93,7 @@ func (s *Service) Shutdown() {
 		})
 	}
 	wg.Wait()
-	s.deps.Host.Close()
+	s.deps.Agent.Close()
 }
 
 func (s *Service) lookup(sessionID string) (*openSession, error) {

@@ -1,4 +1,4 @@
-package host
+package session
 
 import (
 	"os"
@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/nativeagent/conversation"
-	"yishan/apps/cli/internal/nativeagent/resource"
 )
 
 func writeSkill(t *testing.T, dir, name, description string) {
@@ -33,28 +32,6 @@ func skillWorkspace(t *testing.T, f *fixture) string {
 	// Above the git root: not part of the project.
 	writeSkill(t, filepath.Join(f.root, "ws", ".agents", "skills"), "outside", "above the repository")
 	return cwd
-}
-
-func TestSkillsListsProjectThenUserSkills(t *testing.T) {
-	f := newFixture(t, fixtureOptions{})
-	cwd := skillWorkspace(t, f)
-	skills, err := f.host.Skills(t.Context(), cwd)
-	mustNoErr(t, err)
-	got := map[string]resource.SkillInfo{}
-	for _, skill := range skills {
-		got[skill.Name] = skill
-	}
-	for name, scope := range map[string]resource.SkillScope{"root-skill": resource.SkillScopeProject, "shared": resource.SkillScopeProject, "user-skill": resource.SkillScopeUser, "agents-skill": resource.SkillScopeUser} {
-		if got[name].Scope != scope {
-			t.Errorf("%s = %+v, want scope %s", name, got[name], scope)
-		}
-	}
-	if got["shared"].Description != "the project copy" {
-		t.Errorf("shared = %+v, want the project copy", got["shared"])
-	}
-	if _, ok := got["outside"]; ok {
-		t.Error("a skill above the git root was loaded")
-	}
 }
 
 func TestSessionsExpandAndPromptTheirSkills(t *testing.T) {

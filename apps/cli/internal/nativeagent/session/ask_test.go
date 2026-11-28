@@ -1,4 +1,4 @@
-package host
+package session
 
 import (
 	"context"
@@ -69,7 +69,7 @@ func TestAskUserRoundTripsThroughThePort(t *testing.T) {
 	}}
 	recorder := &promptRecorder{}
 	call := callTool("ask_user", map[string]any{"question": "Which DB?", "context": "for tests", "options": []any{"sqlite", map[string]any{"title": "postgres", "description": "bigger"}}})
-	session, err := f.host.Open(t.Context(), OpenOptions{SessionID: "ask", CWD: f.workspace(t, "ask"), Model: f.fauxModel(t, 0, call, recorder.step()), UI: port})
+	session, err := f.Open(t.Context(), OpenOptions{SessionID: "ask", CWD: f.workspace(t, "ask"), Model: f.fauxModel(t, 0, call, recorder.step()), UI: port})
 	mustNoErr(t, err)
 	defer session.Stop()
 	promptAndWait(t, session, "pick a database")
@@ -107,7 +107,7 @@ func TestAbortReleasesAPendingQuestion(t *testing.T) {
 		return ui.Answer{}, ctx.Err()
 	}}
 	call := callTool("ask_user", map[string]any{"question": "Proceed?"})
-	session, err := f.host.Open(t.Context(), OpenOptions{SessionID: "wait", CWD: f.workspace(t, "wait"), Model: f.fauxModel(t, 0, call, reply("unreached")), UI: port})
+	session, err := f.Open(t.Context(), OpenOptions{SessionID: "wait", CWD: f.workspace(t, "wait"), Model: f.fauxModel(t, 0, call, reply("unreached")), UI: port})
 	mustNoErr(t, err)
 	defer session.Stop()
 	_, err = session.Prompt(t.Context(), "ask me", PromptOptions{})
@@ -159,7 +159,7 @@ func TestSDKDialogsReachThePort(t *testing.T) {
 			return ui.Answer{Text: "zhe"}, nil
 		}
 	}}
-	session, err := f.host.Open(t.Context(), OpenOptions{SessionID: "dlg", CWD: f.workspace(t, "dlg"), Model: f.fauxModel(t, 0, callTool("dialogs", map[string]any{}), reply("done")), UI: port})
+	session, err := f.Open(t.Context(), OpenOptions{SessionID: "dlg", CWD: f.workspace(t, "dlg"), Model: f.fauxModel(t, 0, callTool("dialogs", map[string]any{}), reply("done")), UI: port})
 	mustNoErr(t, err)
 	defer session.Stop()
 	promptAndWait(t, session, "open dialogs")

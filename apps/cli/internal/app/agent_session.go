@@ -12,8 +12,8 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/nativeagent/credential"
-	"yishan/apps/cli/internal/nativeagent/host"
 	nodeagent "yishan/apps/cli/internal/node/agent"
 	nodeagentsession "yishan/apps/cli/internal/node/agentsession"
 )
@@ -50,7 +50,7 @@ func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentse
 	if err != nil {
 		return nil, fmt.Errorf("open agent credentials: %w", err)
 	}
-	agentHost, err := host.New(ctx, host.Options{
+	agent, err := nativeagent.New(ctx, nativeagent.Options{
 		AgentDir:          cfg.AgentHome,
 		SessionsRoot:      filepath.Join(cfg.AgentHome, "sessions"),
 		Credentials:       credentials,
@@ -61,9 +61,9 @@ func composeAgentSession(ctx context.Context, cfg Config, workspaces nodeagentse
 		return nil, fmt.Errorf("create agent host: %w", err)
 	}
 	if cfg.AgentModelNetwork {
-		go refreshModels(agentHost)
+		go refreshModels(agent)
 	}
-	return nodeagentsession.NewService(nodeagentsession.Deps{Host: agentHost, Workspaces: workspaces}), nil
+	return nodeagentsession.NewService(nodeagentsession.Deps{Agent: agent, Workspaces: workspaces}), nil
 }
 
 // importPiCredentials copies pi's API keys and sign-ins, read-only, while the
@@ -117,10 +117,10 @@ func sealedCredentialBackend(ctx context.Context, cfg Config) (*credential.Seale
 
 // refreshModels fetches fresh model catalogs once, bounded by
 // modelRefreshTimeout; the cached catalogs serve until it finishes.
-func refreshModels(agentHost *host.Host) {
+func refreshModels(agent *nativeagent.Agent) {
 	ctx, cancel := context.WithTimeout(context.Background(), modelRefreshTimeout)
 	defer cancel()
-	if err := agentHost.Providers().RefreshModels(ctx); err != nil {
+	if err := agent.Providers().RefreshModels(ctx); err != nil {
 		log.Warn().Err(err).Msg("Yishan agent: model catalog refresh did not finish")
 	}
 }

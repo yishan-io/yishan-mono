@@ -19,7 +19,7 @@ func (s *Service) ListSessions(_ context.Context, req rpc.AgentSessionListSessio
 	if strings.TrimSpace(req.CWD) == "" {
 		return rpc.AgentSessionListSessionsResult{}, invalidParams("cwd is required")
 	}
-	summaries, err := s.deps.Host.ListSessions(req.CWD)
+	summaries, err := s.deps.Agent.ListSessions(req.CWD)
 	if err != nil {
 		return rpc.AgentSessionListSessionsResult{}, toRPCError(err)
 	}
@@ -43,7 +43,7 @@ func (s *Service) ListActive(context.Context) (rpc.AgentSessionListActiveResult,
 
 // ListModels returns the models whose provider has credentials.
 func (s *Service) ListModels(ctx context.Context) (rpc.AgentSessionListModelsResult, error) {
-	models, err := s.deps.Host.Providers().Models(ctx)
+	models, err := s.deps.Agent.Providers().Models(ctx)
 	if err != nil {
 		return rpc.AgentSessionListModelsResult{}, toRPCError(err)
 	}
@@ -56,7 +56,7 @@ func (s *Service) ListModels(ctx context.Context) (rpc.AgentSessionListModelsRes
 
 // ListProviders returns every known provider, configured ones first.
 func (s *Service) ListProviders(ctx context.Context) (rpc.AgentSessionListProvidersResult, error) {
-	providers, err := s.deps.Host.Providers().List(ctx)
+	providers, err := s.deps.Agent.Providers().List(ctx)
 	if err != nil {
 		return rpc.AgentSessionListProvidersResult{}, toRPCError(err)
 	}
@@ -69,7 +69,7 @@ func (s *Service) ListProviders(ctx context.Context) (rpc.AgentSessionListProvid
 
 // SaveAPIKey stores a provider's API key.
 func (s *Service) SaveAPIKey(ctx context.Context, req rpc.AgentSessionSaveAPIKeyParams) (rpc.AgentSessionEmptyResult, error) {
-	return rpc.AgentSessionEmptyResult{}, toRPCError(s.deps.Host.Providers().SaveAPIKey(ctx, req.Provider, req.Key, req.Env))
+	return rpc.AgentSessionEmptyResult{}, toRPCError(s.deps.Agent.Providers().SaveAPIKey(ctx, req.Provider, req.Key, req.Env))
 }
 
 // RemoveProvider deletes a provider's stored credential.
@@ -77,7 +77,7 @@ func (s *Service) RemoveProvider(ctx context.Context, req rpc.AgentSessionRemove
 	if strings.TrimSpace(req.Provider) == "" {
 		return rpc.AgentSessionEmptyResult{}, invalidParams("provider is required")
 	}
-	return rpc.AgentSessionEmptyResult{}, toRPCError(s.deps.Host.Providers().Remove(ctx, req.Provider))
+	return rpc.AgentSessionEmptyResult{}, toRPCError(s.deps.Agent.Providers().Remove(ctx, req.Provider))
 }
 
 // ListSkills lists the skills a session in req.CWD loads.
@@ -85,7 +85,7 @@ func (s *Service) ListSkills(ctx context.Context, req rpc.AgentSessionListSkills
 	if strings.TrimSpace(req.CWD) == "" {
 		return rpc.AgentSessionListSkillsResult{}, invalidParams("cwd is required")
 	}
-	skills, err := s.deps.Host.Skills(ctx, req.CWD)
+	skills, err := s.deps.Agent.Skills(ctx, req.CWD)
 	if err != nil {
 		return rpc.AgentSessionListSkillsResult{}, toRPCError(err)
 	}
