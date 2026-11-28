@@ -166,3 +166,18 @@ export async function respondAgentSessionLogin(input: AgentLoginRespondInput): P
 export async function cancelAgentSessionLogin(input: { loginId: string }): Promise<void> {
   await request("agentSession.cancelLogin", input);
 }
+
+/** One skill a Yishan agent session in a cwd loads. */
+export type AgentSessionSkill = {
+  name: string;
+  description: string;
+  path: string;
+  scope: "project" | "user";
+  modelInvocable: boolean;
+};
+
+/** Lists the skills a session in cwd loads: project .agents/skills, then the user's. */
+export async function listAgentSessionSkills(input: { cwd: string }): Promise<AgentSessionSkill[]> {
+  const result = (await request("agentSession.listSkills", input)) as { skills: AgentSessionSkill[] };
+  return result.skills;
+}

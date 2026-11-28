@@ -37,12 +37,12 @@ function AgentChatComposerPaneComponent({
   isReadyForAutoFocus,
 }: AgentChatComposerPaneProps) {
   const { t } = useTranslation();
-  const slashCommands = useAgentChatSlashCommands();
   const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
   const isFixedWidth = agentChatWidth === "fixed";
   const foundTab = tabStore((state) => state.tabs.find((tab) => tab.id === tabId));
   const agentChatTab = foundTab?.kind === "agent-chat" ? foundTab : undefined;
   const runtime = resolveAgentChatRuntime(agentChatTab?.data);
+  const slashCommands = useAgentChatSlashCommands({ runtime, cwd });
   const {
     sessionId,
     sessionState,
