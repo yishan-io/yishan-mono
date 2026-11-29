@@ -280,52 +280,16 @@ db/schema.ts      Table definitions, type exports
 
 ## 7. Go
 
-### Package structure (cli)
-```
-cmd/                Cobra command definitions only — no business logic
-internal/
-  app/              Composition root: builds the 5 node services, the rpc
-                    transport, and the relay client; owns startup/shutdown
-  daemon/           Daemon process lifecycle (lock, state, HTTP serving) + daemon client
-  rpc/              JSON-RPC/WebSocket transport, router, namespace handlers,
-                    wire error codes (MapRPCError)
-  node/             Local Node application boundary, split into vertical services:
-    workspace/        workspace.*/file.*/git.* + lifecycle application ops
-    agent/            pi.*/skill.*/customize.* + task runs + session registry
-    terminal/         terminal.* + remote stream state + binary frames
-    project/          project.* (list, preferences)
-    system/           system.*/memory.*/context.* + cli tools
-    hook/             agent hook ingress (pi notify bridge)
-    context/          renderer context store
-  workspace/        Workspace domain types + lifecycle rules + application/
-    instance/ pr/ watchers/ worktree/
-  agent/            Agent domain: session/process/command/setup/auth/catalog/kind
-  tokenusage/       Usage domain: collection/scanner/attribution/pricing/repository
-  memory/           Memory domain: store/reconcile/summarizer/persona
-  files/ git/ terminal/             Standalone capability packages
-  adapter/
-    cloud/            Cloud API client + DTOs (+ session, login)
-    sqlite/           SQLite store + migrations + row conversion
-    relay/            Relay envelopes + relay client
-  platform/
-    config/           Environment config reading
-    shellenv/         Shell environment resolution
-    logging/          Log file management
-    release/          Self-update + build info
-  eventbus/         Application event publication and subscription (frontend event hub)
-  archtest/         Forbidden-import architecture test
-```
+### Package structure and dependency contract (cli)
+
+`apps/cli/internal/README.md` is the package map and dependency contract;
+`internal/archtest` enforces it over `internal/` and `cmd/`, with existing
+violations in a `knownViolations` list that may only shrink. Do not add an
+entry to that list: fix the import.
 
 ### Workspace lifecycle layering (cli daemon)
-- Final CLI package dependency contract (Phases 13–19):
-  `daemon -> app`; `app -> node services + rpc + adapters + platform + domain`;
-  `rpc -> service interfaces + domain error mappers`;
-  `node services -> domain owners + capability interfaces`;
-  `adapters -> domain vocabulary`; `domain -X-> rpc/daemon/app/adapters`;
-  `capability owners -X-> rpc/daemon/app`. Enforced by `internal/archtest`.
-- `internal/app` is the only composition root: `app.Bootstrap` builds the five
-  vertical node services (`workspace`, `agent`, `terminal`, `project`, `system`),
-  the rpc transport (`appHandler` adapts the router + desktop-connection
+- `internal/app` is the only composition root: `app.Bootstrap` builds the
+  node services, the rpc transport (`appHandler` adapts the router + desktop-connection
   tracking), the relay client (`relayHandler` dispatches job.run / workspace
   snapshot / terminal messages), and the hook ingress. `App.Close` owns the
   shutdown order. The daemon only serves: `Run` resolves the account data dir
@@ -362,8 +326,7 @@ internal/
   support uses `test_support_test.go`. No test file exceeds 500 lines — split
   by behavior.
 - Test names never reference removed owners (`Manager`, `Dispatch`, `Handle`
-  RPC prefixes). A test file maps to one behavior owner or one explicit flow;
-  see `apps/cli/internal/test-ownership.md` for the per-file owner matrix.
+  RPC prefixes). A test file maps to one behavior owner or one explicit flow.
 
 ## 8. Naming Conventions
 
@@ -714,35 +677,3 @@ go vet ./...
 - Setup code never imports rpc or daemon (param decoding lives in the node
   RPC services); no setup function forwards to another package — the
   hook-install forwarder was removed and callers use `setup/hooks` directly.
-
-### Internal package taxonomy (cli, Phases 16–21)
-
-Package names match their directory roles (Phase 21): `adapter/cloud` is
-`package cloud`, `adapter/cloud/session` is `package session`
-(`session.Session` owns cloud authentication state), `adapter/sqlite` is
-`package sqlite`, `platform/logging` is `package logging`, and `events` is
-`package eventbus`.
-
-- Every top-level internal package has one documented role: composition
-  (`app`), host/transport (`daemon`, `rpc`), application boundary
-  (`node/*` vertical services), domain owner (`workspace`, `agent`,
-  `tokenusage`, `memory`), capability owner (`files`, `git`, `terminal`), edge adapter (`adapter/cloud`, `adapter/sqlite`,
-  `adapter/relay`), or platform owner (`platform/config`,
-  `platform/shellenv`, `platform/logging`, `platform/release`). The
-  `adapter` and `platform` roots contain no Go files.
-- Small packages live under their natural owner: `agent/kind` (shared
-  vocabulary), `git/exec`, `node/id`, `node/context` (renderer context
-  store), `workspace/worktree`, `workspace/watchers/fswatch`,
-  `cmd/output` (CLI output + exit-code policy).
-- Domain and capability owners return their own errors (`workspace.Error`,
-  `files.Error`, `git.Error`, `worktree.Error`, `terminal.Error`) and never import `rpc`; `rpc.MapRPCError` maps domain
-  errors to wire errors.
-- `internal/app` is the only composition root and may import every concrete
-  package; node services never import `internal/app` or `internal/daemon`.
-- Workspace lifecycle operations (open/close/hydrate/health/persist) live in
-  `node/workspace` (the workspace application service), not in the
-  `workspace/application` domain package: they depend on the SQLite adapter
-  and the cloud API client, and moving them into the application layer would
-  leak db/api into `workspace/application`, breaking the
-  `application -> domain + interfaces` contract.
-
