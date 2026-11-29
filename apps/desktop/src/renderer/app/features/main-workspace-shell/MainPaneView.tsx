@@ -18,7 +18,7 @@ import {
 } from "@renderer/domains/files";
 import { diffTabContentStore, gitRpc } from "@renderer/domains/git";
 
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { projectStore, supportsGitFeatures, useLastUsedExternalAppId } from "@renderer/domains/project";
 import {
   disposeTerminalRuntimesForClosedTabs,
   forceFitTerminalRuntimes,
@@ -75,7 +75,7 @@ export function MainPaneView() {
     }),
     [],
   );
-  const lastUsedExternalAppId = projectStore((state) => state.lastUsedExternalAppId);
+  const lastUsedExternalAppId = useLastUsedExternalAppId();
   const lastUsedExternalAppPreset = lastUsedExternalAppId ? findExternalAppPreset(lastUsedExternalAppId) : null;
   const externalAppLabel = lastUsedExternalAppPreset
     ? `Open in ${lastUsedExternalAppPreset.label}`

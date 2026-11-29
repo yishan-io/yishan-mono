@@ -53,7 +53,6 @@ export async function loadWorkspaceSnapshot(options?: {
       return;
     }
 
-    if (scope.organizationId) projectStore.getState().applyOrganizationPreferences(scope.organizationId);
     const navigation = workbenchNavigationStore.getState();
     const selection = resolveSnapshotSelection({
       projects: getProjects(),

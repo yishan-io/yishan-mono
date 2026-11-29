@@ -217,6 +217,11 @@ vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
     () => mocks.workspaceStore.getState().workspaces as never,
   ),
 );
+vi.mock("@renderer/domains/project/state/projectLookups", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/project/state/projectLookups")>()),
+  getLastUsedExternalAppId: () => mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
+  useLastUsedExternalAppId: () => mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
+}));
 vi.mock("@renderer/domains/project/state/projectStore", () => {
   const projectStore = (
     selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,

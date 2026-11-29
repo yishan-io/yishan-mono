@@ -58,6 +58,7 @@ vi.mock("@renderer/domains/project", () => ({
   projectStore: (selector: (state: { lastUsedExternalAppId: null }) => unknown) =>
     selector({ lastUsedExternalAppId: null }),
   supportsGitFeatures: () => false,
+  useLastUsedExternalAppId: () => undefined,
 }));
 
 vi.mock("@renderer/domains/terminal", () => ({

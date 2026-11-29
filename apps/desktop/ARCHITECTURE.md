@@ -16,7 +16,7 @@ The detailed Domain specification is
 
 | Path | Owner | Examples |
 |---|---|---|
-| `app/` | Renderer composition root | `RendererApplication.tsx`, `routes/`, `commands/`, `events/`, `runtime/`, `features/` (cross-Domain screens such as the project/workspace navigator), `selectors.ts` |
+| `app/` | Assembly only, no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `events/`, `runtime/`, `features/` (screens that lay out several Domains, such as the shell and the project/workspace navigator), `selectors.ts` |
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `api/`, `rpc/` | Transport | REST transport (`restClient`), daemon JSON-RPC transport core |
 | `events/` | The two event sources | `subscribeDaemonEvent` (daemon WebSocket), `subscribeHostEvent` (main process); payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
@@ -182,9 +182,35 @@ Subscription -> subscribeDaemonEvent / subscribeHostEvent + own State or Command
 boundary adapter (daemon/, api/, host/, persistence/) -> transport + DTO mapping
 ```
 
-Cross-Domain workflows (create or close a workspace, create a project, switch
-organization) belong in `app/commands` or `app/events`. Domains never import
-`app`, and nothing deep-imports another Domain's internals.
+Domains never import `app`, and nothing deep-imports another Domain's
+internals.
+
+## What belongs in app
+
+`app/` assembles the Domains; it holds no business logic. It has three jobs:
+
+1. **Startup and lifetime**: the startup sequence, starting and stopping
+   each Domain's event handlers, the daemon connection monitor, global
+   shortcuts.
+2. **Routes and page layout**: the routes, and the screens that place several
+   Domains' views together (the shell, the project/workspace navigator, the
+   title bar, the app menu).
+3. **Registration**: wiring the parts Domains provide (tab kinds, event
+   handlers) together.
+
+There are no cross-Domain business flows in `app`. When one action affects
+several Domains, one Domain owns the outcome and the others react to its
+changes (a subscription) or read its data (a query):
+
+- Server data loads through queries and is refreshed by invalidation, not by
+  a load flow that writes into several Domains.
+- A Domain keeps its own state valid against data it depends on, for example
+  workbench navigation re-selecting when the selected workspace disappears.
+- Each tab kind's behavior (rendering, cleanup on close) belongs to its
+  Domain; `app` registers the kinds, and callers open and close tabs through
+  hooks.
+
+Code that touches only one Domain belongs in that Domain.
 
 Root capabilities and their dependency rules:
 

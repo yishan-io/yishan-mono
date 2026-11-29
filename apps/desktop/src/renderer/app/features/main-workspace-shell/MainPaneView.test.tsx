@@ -132,6 +132,7 @@ vi.mock("../../../domains/project/state/projectLookups", async () =>
   (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
     () => mocked.stateRef.current.projects as never,
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
+    () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
   ),
 );
 vi.mock("../../../domains/project/state/projectStore", () => {

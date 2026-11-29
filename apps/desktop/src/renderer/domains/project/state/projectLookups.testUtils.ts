@@ -11,6 +11,7 @@ import type { WorkspaceProjectRecord } from "../projectTypes";
 export function createProjectLookupsMock(
   readProjects: () => WorkspaceProjectRecord[] | undefined,
   readVisibleIds?: () => string[] | undefined,
+  readLastUsedExternalAppId: () => string | undefined = () => undefined,
 ) {
   const projects = () => readProjects() ?? [];
   const visibleIds = () =>
@@ -31,5 +32,7 @@ export function createProjectLookupsMock(
     getVisibleProjectIds: visibleIds,
     useVisibleProjectIds: visibleIds,
     useIsProjectsLoaded: () => true,
+    getLastUsedExternalAppId: readLastUsedExternalAppId,
+    useLastUsedExternalAppId: readLastUsedExternalAppId,
   };
 }

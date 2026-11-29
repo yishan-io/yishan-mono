@@ -3,7 +3,8 @@
  *
  * Project data (records, visibility, order) is daemon data in the query cache
  * (projectQueries, read through projectLookups). This store keeps only what
- * the renderer decides itself: the last external app used, per organization.
+ * the renderer decides itself: the last external app used, per organization
+ * (read it through projectLookups).
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -25,39 +26,24 @@ export function pickRandomProjectColor(): string {
 }
 
 export type ProjectStoreState = {
-  lastUsedExternalAppId?: ExternalAppId;
+  /** Keyed by organization id; "" holds the preferences used without an organization. */
   organizationPreferencesById?: Record<string, WorkspaceStoreOrganizationPreference>;
-  /** Makes the selected organization's saved preferences the current ones. */
-  applyOrganizationPreferences: (organizationId: string) => void;
   setLastUsedExternalAppId: (organizationId: string, appId: ExternalAppId) => void;
 };
 
 /** Restores only the client preferences; project data and visibility come from the daemon. */
 export function mergeProjectStorePersistence(persisted: unknown, current: ProjectStoreState): ProjectStoreState {
-  const { lastUsedExternalAppId, organizationPreferencesById } = (persisted ?? {}) as Partial<ProjectStoreState>;
-  return { ...current, lastUsedExternalAppId, organizationPreferencesById };
+  const { organizationPreferencesById } = (persisted ?? {}) as Partial<ProjectStoreState>;
+  return { ...current, organizationPreferencesById };
 }
 
 export const projectStore = create<ProjectStoreState>()(
   persist(
     immer((set) => ({
-      lastUsedExternalAppId: undefined,
       organizationPreferencesById: undefined,
-      applyOrganizationPreferences: (organizationId) => {
-        set((state) => {
-          state.lastUsedExternalAppId =
-            state.organizationPreferencesById?.[organizationId.trim()]?.lastUsedExternalAppId;
-        });
-      },
       setLastUsedExternalAppId: (organizationId, lastUsedExternalAppId) => {
         set((state) => {
-          state.lastUsedExternalAppId = lastUsedExternalAppId;
-
           const normalizedOrganizationId = organizationId.trim();
-          if (!normalizedOrganizationId) {
-            return;
-          }
-
           state.organizationPreferencesById ??= {};
           state.organizationPreferencesById[normalizedOrganizationId] ??= {};
           state.organizationPreferencesById[normalizedOrganizationId].lastUsedExternalAppId = lastUsedExternalAppId;
@@ -67,10 +53,7 @@ export const projectStore = create<ProjectStoreState>()(
     {
       name: "yishan-project-store",
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        lastUsedExternalAppId: state.lastUsedExternalAppId,
-        organizationPreferencesById: state.organizationPreferencesById,
-      }),
+      partialize: (state) => ({ organizationPreferencesById: state.organizationPreferencesById }),
       merge: mergeProjectStorePersistence,
     },
   ),

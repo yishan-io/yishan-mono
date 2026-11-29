@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
+import { sessionStore } from "@renderer/domains/session";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROJECT_COLOR_PRESETS, PROJECT_ICON_IDS } from "../ui/projectIconPresets";
+import { getLastUsedExternalAppId } from "./projectLookups";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "./projectStore";
 
 const initialProjectStoreState = projectStore.getState();
@@ -12,20 +14,23 @@ afterEach(() => {
 });
 
 describe("projectStore", () => {
-  it("makes the selected organization's saved external app the current one", () => {
+  it("reads the external app last used in the selected organization", () => {
     projectStore.getState().setLastUsedExternalAppId("org-1", "cursor");
     projectStore.getState().setLastUsedExternalAppId("org-2", "vscode");
 
-    projectStore.getState().applyOrganizationPreferences("org-1");
-
-    expect(projectStore.getState().lastUsedExternalAppId).toBe("cursor");
+    sessionStore.setState({ selectedOrganizationId: "org-1" });
+    expect(getLastUsedExternalAppId()).toBe("cursor");
+    sessionStore.setState({ selectedOrganizationId: "org-2" });
+    expect(getLastUsedExternalAppId()).toBe("vscode");
+    sessionStore.setState({ selectedOrganizationId: undefined });
+    expect(getLastUsedExternalAppId()).toBeUndefined();
   });
 
   it("persists only client preferences, never project data or visibility", () => {
     projectStore.getState().setLastUsedExternalAppId("org-1", "cursor");
 
     const persisted = JSON.parse(localStorage.getItem("yishan-project-store") ?? "{}").state;
-    expect(Object.keys(persisted).sort()).toEqual(["lastUsedExternalAppId", "organizationPreferencesById"]);
+    expect(Object.keys(persisted).sort()).toEqual(["organizationPreferencesById"]);
   });
 });
 
@@ -42,7 +47,6 @@ describe("organization-scoped client preferences", () => {
       "cursor",
     );
 
-    expect(projectStore.getState().lastUsedExternalAppId).toBe("cursor");
     expect(projectStore.getState().organizationPreferencesById?.["org-1"]?.lastUsedExternalAppId).toBe("cursor");
   });
 });

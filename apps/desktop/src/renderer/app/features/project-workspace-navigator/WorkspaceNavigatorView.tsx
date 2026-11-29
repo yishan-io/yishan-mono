@@ -5,6 +5,7 @@ import {
   deleteProject,
   moveProject,
   projectStore,
+  useLastUsedExternalAppId,
   useProjectDeletionFlow,
   useProjects,
 } from "@renderer/domains/project";
@@ -58,7 +59,7 @@ export function WorkspaceNavigatorView() {
   const workspaces = useWorkspaces() ?? [];
   const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
-  const lastUsedExternalAppId = projectStore((state) => state.lastUsedExternalAppId);
+  const lastUsedExternalAppId = useLastUsedExternalAppId();
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
   const {
     menu: projectContextMenu,

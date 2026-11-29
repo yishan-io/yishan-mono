@@ -10,7 +10,7 @@ import { FileTree } from "./file-tree";
 import { FileTreeToolbar } from "./file-tree/FileTreeToolbar";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
-import { projectStore } from "@renderer/domains/project";
+import { projectStore, useLastUsedExternalAppId } from "@renderer/domains/project";
 
 import { useWorkspace } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -39,7 +39,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const ops = useFileTreeOperations();
   const rendererPlatform = getRendererPlatform();
   const canOpenInExternalApp = isExternalAppPlatformSupported(rendererPlatform);
-  const lastUsedExternalAppId = projectStore((state) => state.lastUsedExternalAppId);
+  const lastUsedExternalAppId = useLastUsedExternalAppId();
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath?.trim() ?? "";

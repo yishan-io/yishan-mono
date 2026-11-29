@@ -1,6 +1,6 @@
 import { reloadWebview } from "@renderer/domains/browser";
 
-import { projectStore } from "@renderer/domains/project";
+import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import { activateWorkspace } from "@renderer/domains/workbench";
 import { requestTabFocus } from "@renderer/domains/workbench";
 import { getNavigatorWorkspaceIds, getWorkspaces } from "@renderer/domains/workspace";
@@ -286,7 +286,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
 
     void context.commands.openEntryInExternalApp({
       workspaceWorktreePath,
-      appId: projectStore.getState().lastUsedExternalAppId ?? SYSTEM_FILE_MANAGER_APP_ID,
+      appId: getLastUsedExternalAppId() ?? SYSTEM_FILE_MANAGER_APP_ID,
     });
     event.preventDefault();
     return true;

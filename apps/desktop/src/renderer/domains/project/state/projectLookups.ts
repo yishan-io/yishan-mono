@@ -1,8 +1,10 @@
-import { getQueryScope, useQueryScope } from "@renderer/domains/session";
+import { getQueryScope, sessionStore, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { useQueryCacheData, useQueryCacheLoaded } from "@renderer/useQueryCacheData";
+import type { ExternalAppId } from "@shared/contracts/externalApps";
 import type { WorkspaceProjectRecord } from "../projectTypes";
 import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot, projectKeys } from "../queries/projectKeys";
+import { type ProjectStoreState, projectStore } from "./projectStore";
 
 /**
  * Reads of project data for other Domains and App. The data is the cached
@@ -83,4 +85,22 @@ export function isProjectSnapshotLoaded(): boolean {
 
 export function useIsProjectsLoaded(): boolean {
   return useQueryCacheLoaded(projectKeys.listWithWorkspaces(useQueryScope()));
+}
+
+function lastUsedExternalAppIdOf(
+  state: ProjectStoreState,
+  organizationId: string | undefined,
+): ExternalAppId | undefined {
+  return state.organizationPreferencesById?.[organizationId?.trim() ?? ""]?.lastUsedExternalAppId;
+}
+
+/** The external app last used in the selected organization. */
+export function getLastUsedExternalAppId(): ExternalAppId | undefined {
+  return lastUsedExternalAppIdOf(projectStore.getState(), sessionStore.getState().selectedOrganizationId);
+}
+
+/** The external app last used in the selected organization, for React. */
+export function useLastUsedExternalAppId(): ExternalAppId | undefined {
+  const organizationId = sessionStore((state) => state.selectedOrganizationId);
+  return projectStore((state) => lastUsedExternalAppIdOf(state, organizationId));
 }

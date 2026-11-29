@@ -3,7 +3,7 @@ import type { AgentChatRecoveryCoordinator } from "@renderer/domains/agent";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
-import { projectStore } from "@renderer/domains/project";
+import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import type { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
 import type { TerminalSessionSummary } from "@renderer/domains/terminal";
 import {
@@ -160,7 +160,7 @@ export function useWorkspaceAppActions(input: {
 
         void cmd.openEntryInExternalApp({
           workspaceWorktreePath: selectedWorkspace.worktreePath,
-          appId: projectStore.getState().lastUsedExternalAppId ?? SYSTEM_FILE_MANAGER_APP_ID,
+          appId: getLastUsedExternalAppId() ?? SYSTEM_FILE_MANAGER_APP_ID,
         });
         return;
       }

@@ -265,6 +265,8 @@ vi.mock("@renderer/domains/project", async () => {
   return {
     deleteProject: mocked.deleteProject,
     moveProject: mocked.moveProject,
+    getLastUsedExternalAppId: () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
+    useLastUsedExternalAppId: () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
     useProjects: () => mocked.stateRef.current.projects ?? [],
     getProjects: () => mocked.stateRef.current.projects ?? [],
     useVisibleProjectIds: () => mocked.stateRef.current.displayProjectIds ?? [],

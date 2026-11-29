@@ -366,7 +366,7 @@ describe("getShortcutDefinitions", () => {
 
     const openEntryInExternalApp = vi.fn(async () => ({ ok: true as const }));
     projectStore.setState({
-      lastUsedExternalAppId: "cursor" as never,
+      organizationPreferencesById: { "": { lastUsedExternalAppId: "cursor" as never } },
     });
     seedWorkspaces([
       {
