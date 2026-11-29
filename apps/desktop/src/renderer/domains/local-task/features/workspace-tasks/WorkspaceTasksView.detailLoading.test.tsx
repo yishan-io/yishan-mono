@@ -109,12 +109,9 @@ describe("WorkspaceTasksView detail loading", () => {
         { name: "outcome.md", path: "/context/historical-task/outcome.md" },
       ],
     });
-    localTaskStore.setState({
-      workspaceLoadState: "loaded",
-      workspaceLinks: [historicalLink],
-      selectedWorkspaceTaskId: historicalTask.id,
-      taskById: {},
-    });
+    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
+    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([historicalLink]);
+    localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id, taskById: {} });
 
     const view = render(
       <section hidden={false}>
@@ -123,7 +120,7 @@ describe("WorkspaceTasksView detail loading", () => {
       { wrapper: QueryWrapper },
     );
     expect(daemon.localTaskClient.get).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /historical-task/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));
     expect(daemon.localTaskClient.get).toHaveBeenCalledTimes(1);
 
     localTaskStore.getState().upsertTaskEntity({ ...historicalTask, id: "unrelated-task" });
@@ -161,15 +158,12 @@ describe("WorkspaceTasksView detail loading", () => {
         { name: "outcome.md", path: "/context/historical-task/outcome.md" },
       ],
     });
-    localTaskStore.setState({
-      workspaceLoadState: "loaded",
-      workspaceLinks: [historicalLink],
-      selectedWorkspaceTaskId: historicalTask.id,
-      taskById: {},
-    });
+    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
+    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([historicalLink]);
+    localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id, taskById: {} });
 
     render(<WorkspaceTasksView workspaceId="workspace-1" />, { wrapper: QueryWrapper });
-    fireEvent.click(screen.getByRole("button", { name: /historical-task/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("transient detail failure");
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));

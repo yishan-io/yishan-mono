@@ -11,15 +11,9 @@ import { openLink } from "@renderer/domains/browser";
  */
 import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
 import { incrementGitRefreshVersion } from "@renderer/domains/git";
-import {
-  refreshLocalTaskHub,
-  refreshProgressingLocalTaskCount,
-  refreshSelectedWorkspaceTasks,
-  selectLocalTaskWorkspace,
-} from "@renderer/domains/local-task";
+import { refreshLocalTaskHub, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { createWorkbenchEventHandlers } from "@renderer/domains/workbench";
 import { createWorkspaceEventHandlers } from "@renderer/domains/workspace";
 import { subscribeBackendEvent } from "@renderer/events";
@@ -29,8 +23,7 @@ import { startQueryBindings } from "./queryBindings";
 
 async function loadWorkspaceSnapshotAndLocalTasks(): Promise<void> {
   await loadWorkspaceSnapshot();
-  const selectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-  await Promise.all([refreshProgressingLocalTaskCount(), selectLocalTaskWorkspace(selectedWorkspaceId || null)]);
+  await refreshProgressingLocalTaskCount();
 }
 
 /** Subscribes to webview new-window requests forwarded by the main process. */
@@ -171,9 +164,7 @@ export function startBackendEventHandlers() {
     if (event.source !== "localTaskChanged") {
       return;
     }
-    const selectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
     void refreshLocalTaskHub();
-    void refreshSelectedWorkspaceTasks(selectedWorkspaceId ?? undefined);
   });
 
   const stopWebviewOpenUrl = subscribeWebviewOpenUrlHandler();

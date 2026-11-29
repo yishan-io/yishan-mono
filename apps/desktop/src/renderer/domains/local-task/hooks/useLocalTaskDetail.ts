@@ -1,6 +1,6 @@
 import { useQueryScope } from "@renderer/domains/session";
-import { useQuery } from "@tanstack/react-query";
-import { localTaskQueries } from "../queries/localTaskQueries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { findCachedWorkspaceTask, localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 
 /**
@@ -9,10 +9,14 @@ import { localTaskStore } from "../state/localTaskStore";
  */
 export function useLocalTask(taskId: string | null | undefined) {
   const scope = useQueryScope();
+  const client = useQueryClient();
   return useQuery({
     ...localTaskQueries.task(scope, taskId ?? ""),
     enabled: Boolean(taskId),
-    initialData: () => (taskId ? localTaskStore.getState().taskById[taskId] : undefined),
+    initialData: () =>
+      taskId
+        ? (localTaskStore.getState().taskById[taskId] ?? findCachedWorkspaceTask(client, scope, taskId))
+        : undefined,
     initialDataUpdatedAt: 0,
   });
 }

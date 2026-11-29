@@ -5,7 +5,7 @@ import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
-import { localTaskKeys } from "../queries/localTaskQueries";
+import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 import {
   createLocalTask,
@@ -13,7 +13,6 @@ import {
   refreshLocalTaskContextsForFileChanges,
   refreshLocalTaskHub,
   refreshProgressingLocalTaskCount,
-  refreshSelectedWorkspaceTasks,
   setLocalTaskHubFilters,
   setLocalTaskHubSearchQuery,
   unlinkLocalTaskWorkspace,
@@ -177,14 +176,14 @@ describe("localTaskCommands", () => {
     expect(localTaskStore.getState().hubTasks).toEqual([task]);
   });
 
-  it("loads selected-workspace tasks and links", async () => {
+  it("loads a workspace's tasks and link history", async () => {
     vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
     vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([link]);
 
-    await refreshSelectedWorkspaceTasks("workspace-1");
+    const data = await rendererQueryClient.fetchQuery(localTaskQueries.workspace(getQueryScope(), "workspace-1"));
 
     expect(daemon.localTaskClient.list).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(localTaskStore.getState().workspaceLinks).toEqual([link]);
+    expect(data).toEqual({ tasks: [task], links: [link] });
   });
 
   it("marks only the Task Contexts a file change touched for refetch", async () => {
@@ -202,34 +201,31 @@ describe("localTaskCommands", () => {
     expect(rendererQueryClient.getQueryState(localTaskKeys.context(scope, "task-2"))?.isInvalidated).toBe(true);
   });
 
-  it("orchestrates workspace link mutations and refreshes selected-workspace state", async () => {
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([link]);
+  it("orchestrates workspace link mutations and marks the workspace list for refetch", async () => {
+    const workspaceKey = localTaskKeys.workspace(getQueryScope(), "workspace-1");
     vi.mocked(daemon.localTaskClient.linkWorkspace).mockResolvedValue(link);
-    await refreshSelectedWorkspaceTasks("workspace-1");
 
+    rendererQueryClient.setQueryData(workspaceKey, { tasks: [], links: [] });
     await linkLocalTaskWorkspace("task-1", "workspace-1");
+    expect(rendererQueryClient.getQueryState(workspaceKey)?.isInvalidated).toBe(true);
+
+    rendererQueryClient.setQueryData(workspaceKey, { tasks: [task], links: [link] });
     await unlinkLocalTaskWorkspace("link-1");
+    expect(rendererQueryClient.getQueryState(workspaceKey)?.isInvalidated).toBe(true);
 
     expect(daemon.localTaskClient.linkWorkspace).toHaveBeenCalledWith("task-1", "workspace-1");
     expect(daemon.localTaskClient.unlinkWorkspace).toHaveBeenCalledWith("link-1");
-    expect(daemon.localTaskClient.listWorkspaceLinks).toHaveBeenCalledTimes(3);
-    expect(localTaskStore.getState().workspaceLinks).toEqual([link]);
   });
 
-  it("stores central error messages for hub, workspace, and mutations", async () => {
+  it("stores central error messages for the hub and mutations", async () => {
     vi.mocked(daemon.localTaskClient.listProjection).mockRejectedValue(new Error("daemon offline"));
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockRejectedValue(new Error("links unavailable"));
     vi.mocked(daemon.localTaskClient.update).mockRejectedValue("update failed");
 
     await refreshLocalTaskHub();
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
-    await refreshSelectedWorkspaceTasks("workspace-1");
     await expect(updateLocalTask("task-1", { status: "new" })).rejects.toBe("update failed");
 
     expect(localTaskStore.getState()).toMatchObject({
       hubError: "daemon offline",
-      workspaceError: "links unavailable",
       mutationError: "update failed",
     });
   });
@@ -284,41 +280,10 @@ describe("localTaskCommands", () => {
     expect(localTaskStore.getState()).toMatchObject({ hubTasks: [newestTask], hubLoadState: "loaded", hubError: null });
   });
 
-  it("ignores stale same-workspace success and error after a newer success", async () => {
-    const oldSuccess = createDeferred<LocalTask[]>();
-    const oldError = createDeferred<LocalTask[]>();
-    const newestTask = { ...task, id: "task-new" };
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([link]);
-    vi.mocked(daemon.localTaskClient.list)
-      .mockReturnValueOnce(oldSuccess.promise)
-      .mockResolvedValueOnce([newestTask])
-      .mockReturnValueOnce(oldError.promise)
-      .mockResolvedValueOnce([newestTask]);
-
-    const firstRefresh = refreshSelectedWorkspaceTasks("workspace-1");
-    const secondRefresh = refreshSelectedWorkspaceTasks("workspace-1");
-    await secondRefresh;
-    oldSuccess.resolve([task]);
-    await firstRefresh;
-
-    const thirdRefresh = refreshSelectedWorkspaceTasks("workspace-1");
-    const fourthRefresh = refreshSelectedWorkspaceTasks("workspace-1");
-    await fourthRefresh;
-    oldError.reject(new Error("stale workspace failure"));
-    await thirdRefresh;
-
-    expect(localTaskStore.getState()).toMatchObject({
-      workspaceTasks: [newestTask],
-      workspaceLoadState: "loaded",
-      workspaceError: null,
-    });
-  });
-
   it("reconciles a list status change without reloading task projections", async () => {
     const updatedTask = { ...task, status: "done" as const };
     const hubRequestId = localTaskStore.getState().beginHubLoad();
     localTaskStore.getState().setHubResults(hubRequestId, [task], {});
-    localTaskStore.setState({ workspaceTasks: [task] });
     vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
 
     await updateLocalTaskStatus(task.id, "done");
@@ -328,7 +293,6 @@ describe("localTaskCommands", () => {
     expect(daemon.localTaskClient.list).not.toHaveBeenCalled();
     expect(localTaskStore.getState()).toMatchObject({
       hubTasks: [updatedTask],
-      workspaceTasks: [updatedTask],
       hubLoadState: "loaded",
     });
   });
@@ -339,7 +303,6 @@ describe("localTaskCommands", () => {
     localTaskStore.getState().setHubResults(hubRequestId, [task], {});
     localTaskStore.setState({
       hubFilters: { status: ["progressing"] },
-      linkCandidateTasks: [task],
       taskById: { [task.id]: task },
     });
     vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
@@ -347,54 +310,7 @@ describe("localTaskCommands", () => {
     await updateLocalTaskStatus(task.id, "done");
 
     expect(localTaskStore.getState().hubTasks).toEqual([]);
-    expect(localTaskStore.getState().linkCandidateTasks).toEqual([updatedTask]);
     expect(localTaskStore.getState().taskById[task.id]).toEqual(updatedTask);
-  });
-
-  it("ignores stale list results without leaving loaded projections in a loading state", async () => {
-    const updatedTask = { ...task, status: "done" as const };
-    const initialHubRequestId = localTaskStore.getState().beginHubLoad();
-    localTaskStore.getState().setHubResults(initialHubRequestId, [task], {});
-    const initialWorkspaceRequestId = localTaskStore.getState().beginWorkspaceLoad("workspace-1");
-    localTaskStore.getState().setWorkspaceData(initialWorkspaceRequestId, "workspace-1", [task], [link]);
-    const initialCandidateRequestId = localTaskStore.getState().beginLinkCandidateLoad("workspace-1");
-    localTaskStore.getState().setLinkCandidates(initialCandidateRequestId, "workspace-1", [task]);
-    const staleHubRequestId = localTaskStore.getState().beginHubLoad();
-    const staleWorkspaceRequestId = localTaskStore.getState().beginWorkspaceLoad("workspace-1");
-    const staleCandidateRequestId = localTaskStore.getState().beginLinkCandidateLoad("workspace-1");
-    vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
-
-    await updateLocalTaskStatus(task.id, "done");
-    localTaskStore.getState().setHubResults(staleHubRequestId, [task], {});
-    localTaskStore.getState().setWorkspaceData(staleWorkspaceRequestId, "workspace-1", [task], [link]);
-    localTaskStore.getState().setLinkCandidates(staleCandidateRequestId, "workspace-1", [task]);
-
-    expect(localTaskStore.getState()).toMatchObject({
-      hubTasks: [updatedTask],
-      workspaceTasks: [updatedTask],
-      linkCandidateTasks: [updatedTask],
-      hubLoadState: "loaded",
-      workspaceLoadState: "loaded",
-      linkCandidateLoadState: "loaded",
-    });
-  });
-
-  it("restarts empty workspace and link-candidate loads interrupted by a status change", async () => {
-    const updatedTask = { ...task, status: "done" as const };
-    localTaskStore.getState().beginWorkspaceLoad("workspace-1");
-    localTaskStore.getState().beginLinkCandidateLoad("workspace-1");
-    localTaskStore.setState({ taskById: { [task.id]: task } });
-    vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
-    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([]);
-
-    await updateLocalTaskStatus(task.id, "done");
-
-    expect(localTaskStore.getState()).toMatchObject({
-      workspaceLoadState: "loaded",
-      linkCandidateLoadState: "loaded",
-    });
-    expect(daemon.localTaskClient.listWorkspaceLinks).toHaveBeenCalledTimes(2);
   });
 
   it("does not put created or updated tasks into incompatible projections when refresh fails", async () => {

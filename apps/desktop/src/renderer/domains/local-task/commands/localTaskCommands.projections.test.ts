@@ -3,12 +3,11 @@ import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as daemon from "../daemon/localTaskDaemonClient";
 import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
-import { localTaskKeys } from "../queries/localTaskQueries";
+import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 import {
   deleteLocalTaskTag,
   linkLocalTaskWorkspace,
-  loadLocalTaskLinkCandidates,
   renameLocalTaskTag,
   unlinkLocalTaskWorkspace,
   updateLocalTask,
@@ -77,6 +76,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const workspaceKey = () => localTaskKeys.workspace(getQueryScope(), "workspace-1");
+
 describe("localTaskCommands projections and detail loading", () => {
   it("builds link candidates from all tasks and excludes every current link status", async () => {
     const tasks = [
@@ -110,34 +111,25 @@ describe("localTaskCommands projections and detail loading", () => {
     ]);
     localTaskStore.setState({ hubFilters: { status: ["new"] }, hubSearchQuery: "unchanged" });
 
-    await loadLocalTaskLinkCandidates("workspace-1");
+    const candidates = await rendererQueryClient.fetchQuery(
+      localTaskQueries.linkCandidates(getQueryScope(), "workspace-1"),
+    );
 
     expect(daemon.localTaskClient.list).toHaveBeenCalledWith();
-    expect(localTaskStore.getState()).toMatchObject({
-      linkCandidateWorkspaceId: "workspace-1",
-      linkCandidateLoadState: "loaded",
-      hubFilters: { status: ["new"] },
-      hubSearchQuery: "unchanged",
-    });
-    expect(localTaskStore.getState().linkCandidateTasks.map((candidate) => candidate.id)).toEqual([
-      "historical",
-      "never-linked",
-    ]);
+    expect(localTaskStore.getState()).toMatchObject({ hubFilters: { status: ["new"] }, hubSearchQuery: "unchanged" });
+    expect(candidates.map((candidate) => candidate.id)).toEqual(["historical", "never-linked"]);
   });
 
-  it("stores link-candidate loading errors for retry without changing hub results", async () => {
+  it("surfaces link-candidate loading errors without changing hub results", async () => {
     localTaskStore.setState({ hubTasks: [task] });
     vi.mocked(daemon.localTaskClient.list).mockRejectedValue(new Error("candidate list unavailable"));
     vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([]);
 
-    await loadLocalTaskLinkCandidates("workspace-1");
+    await expect(
+      rendererQueryClient.fetchQuery(localTaskQueries.linkCandidates(getQueryScope(), "workspace-1")),
+    ).rejects.toThrow("candidate list unavailable");
 
-    expect(localTaskStore.getState()).toMatchObject({
-      linkCandidateWorkspaceId: "workspace-1",
-      linkCandidateLoadState: "error",
-      linkCandidateError: "candidate list unavailable",
-      hubTasks: [task],
-    });
+    expect(localTaskStore.getState().hubTasks).toEqual([task]);
   });
 
   it("marks cached detail projections for refetch after link and unlink mutations", async () => {
@@ -169,12 +161,11 @@ describe("localTaskCommands projections and detail loading", () => {
       { id: "tag-merged", key: "merged", name: "Merged", aliases: ["Merged"], color: null },
       canonicalTag,
     ]);
+    rendererQueryClient.setQueryData(workspaceKey(), { tasks: [task], links: [link] });
     localTaskStore.setState({
       taskById: { [task.id]: { ...task, tagRefs: [{ id: "tag-merged", name: "Merged" }] } },
       hubTasks: [{ ...task, tagRefs: [{ id: "tag-merged", name: "Merged" }] }],
       hubFilters: { tagIds: ["tag-merged", "tag-other", "tag-canonical"] },
-      workspaceTasks: [{ ...task, tagRefs: [{ id: "tag-merged", name: "Merged" }] }],
-      linkCandidateTasks: [{ ...task, tagRefs: [{ id: "tag-merged", name: "Merged" }] }],
     });
 
     await expect(renameLocalTaskTag("tag-merged", "Canonical")).resolves.toMatchObject({ removedTagId: "tag-merged" });
@@ -182,12 +173,9 @@ describe("localTaskCommands projections and detail loading", () => {
     const state = localTaskStore.getState();
     expect(rendererQueryClient.getQueryData(localTaskKeys.tagCatalog(getQueryScope()))).toEqual([canonicalTag]);
     expect(state.hubFilters).toEqual({ tagIds: ["tag-merged", "tag-other", "tag-canonical"] });
-    for (const cachedTask of [
-      state.taskById[task.id],
-      state.hubTasks[0],
-      state.workspaceTasks[0],
-      state.linkCandidateTasks[0],
-    ]) {
+    expect(rendererQueryClient.getQueryState(workspaceKey())?.isInvalidated).toBe(true);
+    expect(rendererQueryClient.getQueryState(localTaskKeys.tagCatalog(getQueryScope()))?.isInvalidated).toBe(false);
+    for (const cachedTask of [state.taskById[task.id], state.hubTasks[0]]) {
       expect(cachedTask?.tagRefs).toEqual([{ id: "tag-canonical", name: "Canonical" }]);
     }
     expect(daemon.localTaskClient.listTagCatalog).not.toHaveBeenCalled();
@@ -207,12 +195,11 @@ describe("localTaskCommands projections and detail loading", () => {
     };
     vi.mocked(daemon.localTaskClient.deleteTag).mockResolvedValue(undefined);
     rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), [deletedTag]);
+    rendererQueryClient.setQueryData(workspaceKey(), { tasks: [task], links: [link] });
     localTaskStore.setState({
       taskById: { [task.id]: { ...task, tagRefs: [{ id: "tag-deleted", name: "Deleted" }] } },
       hubTasks: [{ ...task, tagRefs: [{ id: "tag-deleted", name: "Deleted" }] }],
       hubFilters: { tagIds: ["tag-deleted", "tag-other"] },
-      workspaceTasks: [{ ...task, tagRefs: [{ id: "tag-deleted", name: "Deleted" }] }],
-      linkCandidateTasks: [{ ...task, tagRefs: [{ id: "tag-deleted", name: "Deleted" }] }],
     });
 
     await deleteLocalTaskTag("tag-deleted");
@@ -220,12 +207,9 @@ describe("localTaskCommands projections and detail loading", () => {
     const state = localTaskStore.getState();
     expect(rendererQueryClient.getQueryData(localTaskKeys.tagCatalog(getQueryScope()))).toEqual([]);
     expect(state.hubFilters).toEqual({ tagIds: ["tag-deleted", "tag-other"] });
-    for (const cachedTask of [
-      state.taskById[task.id],
-      state.hubTasks[0],
-      state.workspaceTasks[0],
-      state.linkCandidateTasks[0],
-    ]) {
+    expect(rendererQueryClient.getQueryState(workspaceKey())?.isInvalidated).toBe(true);
+    expect(rendererQueryClient.getQueryState(localTaskKeys.tagCatalog(getQueryScope()))?.isInvalidated).toBe(false);
+    for (const cachedTask of [state.taskById[task.id], state.hubTasks[0]]) {
       expect(cachedTask?.tagRefs).toEqual([]);
     }
     expect(daemon.localTaskClient.listTagCatalog).not.toHaveBeenCalled();

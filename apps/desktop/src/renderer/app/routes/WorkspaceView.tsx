@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { AgentChatRecoveryCoordinator, listActivePiSessions } from "@renderer/domains/agent";
 import { openEntryInExternalApp } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
-import { TaskHubView, refreshProgressingLocalTaskCount, selectLocalTaskWorkspace } from "@renderer/domains/local-task";
+import { TaskHubView, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { OverviewView } from "@renderer/domains/overview";
 import { CreateProjectDialogView, projectStore, useGitLocalProjectPromotion } from "@renderer/domains/project";
 
@@ -95,7 +95,6 @@ export function WorkspaceView() {
       openEntryInExternalApp,
       refreshWorkspaceGitChanges,
       refreshProgressingLocalTaskCount,
-      selectLocalTaskWorkspace,
       loadWorkspaceSnapshot,
     }),
     [],
@@ -124,7 +123,6 @@ export function WorkspaceView() {
   });
   useEffect(() => {
     // fire-and-forget: command state owns load failures and stale-request protection.
-    void cmd.selectLocalTaskWorkspace(selectedWorkspaceId || null);
     void cmd.setActiveWorkspace({ workspaceId: selectedWorkspaceId || undefined });
   }, [cmd, selectedWorkspaceId]);
 

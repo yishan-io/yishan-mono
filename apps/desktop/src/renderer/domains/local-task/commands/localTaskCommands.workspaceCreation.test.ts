@@ -72,7 +72,6 @@ describe("Local Task workspace creation and document commands", () => {
     vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
     vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([link]);
     rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), []);
-    localTaskStore.setState({ selectedWorkspaceId: "workspace-1" });
 
     const result = await createAndLinkLocalTask({ title: "Task" }, "workspace-1");
 

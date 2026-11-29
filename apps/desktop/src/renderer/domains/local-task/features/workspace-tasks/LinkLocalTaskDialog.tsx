@@ -14,11 +14,14 @@ import {
 } from "@mui/material";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { linkLocalTaskWorkspace, loadLocalTaskLinkCandidates } from "../../commands/localTaskCommands";
+import { linkLocalTaskWorkspace } from "../../commands/localTaskCommands";
+import { useLocalTaskLinkCandidates } from "../../hooks/useWorkspaceLocalTasks";
 import type { LocalTask } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
+
+const NO_TASKS: LocalTask[] = [];
 
 type LinkLocalTaskDialogProps = {
   open: boolean;
@@ -30,24 +33,24 @@ type LinkLocalTaskDialogProps = {
 export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTaskDialogProps) {
   const { t } = useTranslation();
   const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
-  const candidateWorkspaceId = localTaskStore((state) => state.linkCandidateWorkspaceId);
-  const candidates = localTaskStore((state) => state.linkCandidateTasks);
-  const candidateLoadState = localTaskStore((state) => state.linkCandidateLoadState);
-  const candidateError = localTaskStore((state) => state.linkCandidateError);
+  const candidatesQuery = useLocalTaskLinkCandidates(workspaceId, open);
+  const candidates = candidatesQuery.data ?? NO_TASKS;
   const [task, setTask] = useState<LocalTask | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submissionLockRef = useRef(false);
-  const projectionMatches = candidateWorkspaceId === workspaceId;
-  const isCandidateLoading = !projectionMatches || candidateLoadState === "idle" || candidateLoadState === "loading";
+  const isCandidateLoading = candidatesQuery.isPending || candidatesQuery.isFetching;
   const busy = isMutationLoading || isSubmitting;
 
-  useEffect(() => {
-    if (!open) return;
-    setTask(null);
-    setSubmitError(null);
-    void loadLocalTaskLinkCandidates(workspaceId);
-  }, [open, workspaceId]);
+  // Each opening, or a switch to another workspace, starts with an empty form.
+  const [formKey, setFormKey] = useState({ open, workspaceId });
+  if (formKey.open !== open || formKey.workspaceId !== workspaceId) {
+    setFormKey({ open, workspaceId });
+    if (open) {
+      setTask(null);
+      setSubmitError(null);
+    }
+  }
 
   const handleTaskChange = useCallback(
     (_event: React.SyntheticEvent, nextTask: LocalTask | null) => setTask(nextTask),
@@ -58,7 +61,7 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
     (params: AutocompleteRenderInputParams) => <TextField {...params} size="small" label={t("localTask.link.task")} />,
     [t],
   );
-  const retryCandidates = useCallback(() => void loadLocalTaskLinkCandidates(workspaceId), [workspaceId]);
+  const retryCandidates = useCallback(() => void candidatesQuery.refetch(), [candidatesQuery.refetch]);
   const resetAndClose = useCallback(() => {
     setTask(null);
     setSubmitError(null);
@@ -95,7 +98,7 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
               {t("localTask.link.loadingCandidates")}
             </Typography>
           </Box>
-        ) : candidateLoadState === "error" ? (
+        ) : candidatesQuery.isError ? (
           <Alert
             severity="error"
             action={
@@ -104,7 +107,7 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
               </Button>
             }
           >
-            {candidateError}
+            {getErrorMessage(candidatesQuery.error)}
           </Alert>
         ) : (
           <Autocomplete

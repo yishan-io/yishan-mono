@@ -20,13 +20,13 @@ import {
   navigateToLocalTaskProject,
   navigateToLocalTaskWorkspace,
   openLocalTaskContextFile,
-  refreshSelectedWorkspaceTasks,
   selectWorkspaceLocalTask,
   updateLocalTask,
 } from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTask, useLocalTaskContext, useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
-import type { LocalTaskContextFileName, LocalTaskStatus } from "../../localTaskTypes";
+import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
+import type { LocalTaskContextFileName, LocalTaskStatus, LocalTaskWorkspaceLink } from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "../task-hub/CreateLocalTaskDialog";
@@ -37,19 +37,26 @@ import { WorkspaceTaskDetails } from "./WorkspaceTaskDetails";
 
 type WorkspaceTasksViewProps = { workspaceId: string };
 
+const NO_LINKS: LocalTaskWorkspaceLink[] = [];
+
 /** Renders workspace task navigation and the dedicated details pane. */
 export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   const { t } = useTranslation();
-  const links = localTaskStore((state) => state.workspaceLinks);
-  const workspaceTasks = localTaskStore((state) => state.workspaceTasks);
-  const taskById = localTaskStore((state) => state.taskById);
-  const selectedTaskId = localTaskStore((state) => state.selectedWorkspaceTaskId);
-  const loadState = localTaskStore((state) => state.workspaceLoadState);
-  const error = localTaskStore((state) => state.workspaceError);
+  const workspaceQuery = useWorkspaceLocalTasks(workspaceId);
+  const links = workspaceQuery.data?.links ?? NO_LINKS;
+  const taskById = useMemo(
+    () => Object.fromEntries((workspaceQuery.data?.tasks ?? []).map((task) => [task.id, task])),
+    [workspaceQuery.data?.tasks],
+  );
+  const storedSelectedTaskId = localTaskStore((state) => state.selectedWorkspaceTaskId);
   const mutationError = localTaskStore((state) => state.mutationError);
   const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const linkedLinks = useMemo(() => links.filter((link) => link.unlinkedAt === null), [links]);
+  // The row highlight falls back to the first daemon-ordered link.
+  const selectedTaskId = links.some((link) => link.localTaskId === storedSelectedTaskId)
+    ? storedSelectedTaskId
+    : (links[0]?.localTaskId ?? null);
   const [isLinkOpen, setIsLinkOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
@@ -69,11 +76,11 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
     setIsCreateOpen(false);
   }, [workspaceId]);
   useEffect(() => {
-    if (detailTaskId && loadState === "loaded" && !linkedLinks.some((link) => link.localTaskId === detailTaskId)) {
+    if (detailTaskId && workspaceQuery.isSuccess && !linkedLinks.some((link) => link.localTaskId === detailTaskId)) {
       setDetailNavigation(null);
     }
-  }, [detailTaskId, linkedLinks, loadState]);
-  const handleRetry = useCallback(() => void refreshSelectedWorkspaceTasks(workspaceId), [workspaceId]);
+  }, [detailTaskId, linkedLinks, workspaceQuery.isSuccess]);
+  const handleRetry = useCallback(() => void workspaceQuery.refetch(), [workspaceQuery.refetch]);
   const handleCloseActionMenu = useCallback(() => setActionMenuAnchor(null), []);
   const handleOpenActionMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
     setActionMenuAnchor(event.currentTarget);
@@ -123,18 +130,18 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
     [detailTaskId, workspaceId],
   );
 
-  if (loadState === "idle" || (loadState === "loading" && workspaceTasks.length === 0)) {
+  if (workspaceQuery.isPending) {
     return (
       <Box sx={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <CircularProgress aria-label={t("localTask.states.loading")} />
       </Box>
     );
   }
-  if (loadState === "error") {
+  if (workspaceQuery.isError) {
     return (
       <Box sx={{ p: 2 }}>
         <Alert severity="error" action={<Button onClick={handleRetry}>{t("localTask.actions.retry")}</Button>}>
-          {error}
+          {getErrorMessage(workspaceQuery.error)}
         </Alert>
       </Box>
     );

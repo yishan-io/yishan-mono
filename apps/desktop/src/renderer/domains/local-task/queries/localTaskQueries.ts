@@ -1,7 +1,13 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { queryOptions } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { localTaskClient } from "../daemon/localTaskDaemonClient";
-import type { LocalTaskLoadState, LocalTaskTagCatalogEntry } from "../localTaskTypes";
+import type {
+  LocalTask,
+  LocalTaskLoadState,
+  LocalTaskTagCatalogEntry,
+  LocalTaskWorkspaceLink,
+} from "../localTaskTypes";
 
 export const localTaskKeys = {
   all: (scope: QueryScope) => [scope, "local-task"] as const,
@@ -12,6 +18,10 @@ export const localTaskKeys = {
   details: (scope: QueryScope, taskId: string) => [...localTaskKeys.all(scope), "details", taskId] as const,
   contexts: (scope: QueryScope) => [...localTaskKeys.all(scope), "context"] as const,
   context: (scope: QueryScope, taskId: string) => [...localTaskKeys.contexts(scope), taskId] as const,
+  workspaces: (scope: QueryScope) => [...localTaskKeys.all(scope), "workspace"] as const,
+  workspace: (scope: QueryScope, workspaceId: string) => [...localTaskKeys.workspaces(scope), workspaceId] as const,
+  linkCandidates: (scope: QueryScope, workspaceId: string) =>
+    [...localTaskKeys.all(scope), "link-candidates", workspaceId] as const,
   /** Mutation key shared by every Local Task write, for the shared busy/error state. */
   mutation: (scope: QueryScope) => [...localTaskKeys.all(scope), "mutation"] as const,
 };
@@ -35,7 +45,57 @@ export const localTaskQueries = {
       queryKey: localTaskKeys.progressingCount(scope),
       queryFn: async () => (await localTaskClient.list({ status: ["progressing"] })).length,
     }),
+  /** The tasks a workspace links to, with the full link history. */
+  workspace: (scope: QueryScope, workspaceId: string) =>
+    queryOptions({
+      queryKey: localTaskKeys.workspace(scope, workspaceId),
+      queryFn: async (): Promise<WorkspaceLocalTasks> => {
+        const [tasks, links] = await Promise.all([
+          localTaskClient.list({ workspaceId }),
+          localTaskClient.listWorkspaceLinks(workspaceId),
+        ]);
+        return { tasks, links };
+      },
+    }),
+  /** Tasks that can be linked to a workspace: every task it is not currently linked to. */
+  linkCandidates: (scope: QueryScope, workspaceId: string) =>
+    queryOptions({
+      queryKey: localTaskKeys.linkCandidates(scope, workspaceId),
+      queryFn: async () => {
+        const [tasks, links] = await Promise.all([
+          localTaskClient.list(),
+          localTaskClient.listWorkspaceLinks(workspaceId),
+        ]);
+        return excludeLinkedTasks(tasks, links, workspaceId);
+      },
+    }),
 };
+
+/** A workspace's linked tasks and link history. */
+export type WorkspaceLocalTasks = { tasks: LocalTask[]; links: LocalTaskWorkspaceLink[] };
+
+/** The tasks not currently linked to the workspace; any past link status still counts as unlinked. */
+export function excludeLinkedTasks(
+  tasks: LocalTask[],
+  links: LocalTaskWorkspaceLink[],
+  workspaceId: string,
+): LocalTask[] {
+  const linkedTaskIds = new Set(
+    links
+      .filter((link) => link.workspaceId === workspaceId && link.unlinkedAt === null)
+      .map((link) => link.localTaskId),
+  );
+  return tasks.filter((task) => !linkedTaskIds.has(task.id));
+}
+
+/** A task some cached workspace list already holds, used to show a detail at once. */
+export function findCachedWorkspaceTask(client: QueryClient, scope: QueryScope, taskId: string): LocalTask | undefined {
+  for (const [, data] of client.getQueriesData<WorkspaceLocalTasks>({ queryKey: localTaskKeys.workspaces(scope) })) {
+    const task = data?.tasks.find((candidate) => candidate.id === taskId);
+    if (task) return task;
+  }
+  return undefined;
+}
 
 /** Replaces the catalog entry with the same key, or appends it. */
 export function upsertTagCatalogEntry(

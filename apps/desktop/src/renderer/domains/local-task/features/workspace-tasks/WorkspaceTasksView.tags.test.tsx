@@ -8,6 +8,17 @@ import {
   setMockTaskContextLoadStateMap,
   setMockTaskContextMap,
 } from "../../hooks/localTaskDetailHooks.testUtils";
+import {
+  refetchLinkCandidatesMock,
+  refetchWorkspaceTasksMock,
+  resetMockWorkspaceLocalTasks,
+  setMockLinkCandidateError,
+  setMockLinkCandidateLoadState,
+  setMockLinkCandidateTasks,
+  setMockWorkspaceLinks,
+  setMockWorkspaceLoadState,
+  setMockWorkspaceTasks,
+} from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";
 
@@ -22,8 +33,6 @@ const commands = vi.hoisted(() => ({
   refreshLocalTaskContext: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
-  loadLocalTaskLinkCandidates: vi.fn(async () => undefined),
-  refreshSelectedWorkspaceTasks: vi.fn(async () => undefined),
   linkLocalTaskWorkspace: vi.fn(),
   createAndLinkLocalTask: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
@@ -34,6 +43,9 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskTagColor: vi.fn(async () => undefined),
   updateLocalTaskLinkStatus: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
+  return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
+});
 vi.mock("../../hooks/useLocalTaskDetail", async () => {
   return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
 });
@@ -111,20 +123,20 @@ describe("WorkspaceTasksView tags", () => {
         ],
       },
     });
+    setMockWorkspaceLoadState("loaded");
+    setMockWorkspaceTasks([primaryTask, relatedTask]);
+    setMockWorkspaceLinks([primaryLink, relatedLink]);
+    setMockLinkCandidateTasks([]);
+    setMockLinkCandidateLoadState("loaded");
+    setMockLinkCandidateError(null);
     localTaskStore.setState({
       ...initialState,
-      workspaceLoadState: "loaded",
-      workspaceTasks: [primaryTask, relatedTask],
-      workspaceLinks: [primaryLink, relatedLink],
       taskById: { [primaryTask.id]: primaryTask, [relatedTask.id]: relatedTask },
       selectedWorkspaceTaskId: primaryTask.id,
-      linkCandidateWorkspaceId: "workspace-1",
-      linkCandidateTasks: [],
-      linkCandidateLoadState: "loaded",
-      linkCandidateError: null,
     });
   });
   afterEach(() => {
+    resetMockWorkspaceLocalTasks();
     resetMockLocalTaskDetails();
     resetMockLocalTaskCatalogs();
     cleanup();
@@ -135,7 +147,7 @@ describe("WorkspaceTasksView tags", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     fireEvent.click(screen.getByRole("button", { name: /Primary task/ }));
 
-    act(() => localTaskStore.setState({ workspaceLoadState: "loading" }));
+    setMockWorkspaceLoadState("loading");
 
     expect(screen.getByText("Primary details")).toBeTruthy();
   });
@@ -156,8 +168,8 @@ describe("WorkspaceTasksView tags", () => {
   it("removes a detail tag through its selector and disables selector changes during mutations", async () => {
     const taggedTask = { ...primaryTask, tagRefs: [{ id: "tag-backend", name: "backend" }] };
     setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: null }]);
+    setMockWorkspaceTasks([taggedTask, relatedTask]);
     localTaskStore.setState({
-      workspaceTasks: [taggedTask, relatedTask],
       taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
     });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
@@ -187,8 +199,8 @@ describe("WorkspaceTasksView tags", () => {
   it("propagates catalog color tokens to workspace rows and detail editor chips", () => {
     const taggedTask = { ...primaryTask, tagRefs: [{ id: "tag-backend", name: "backend" }] };
     setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#14B8A6" }]);
+    setMockWorkspaceTasks([taggedTask, relatedTask]);
     localTaskStore.setState({
-      workspaceTasks: [taggedTask, relatedTask],
       taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
     });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
@@ -213,8 +225,8 @@ describe("WorkspaceTasksView tags", () => {
         { id: "tag-third", name: "third" },
       ],
     };
+    setMockWorkspaceTasks([taggedTask, relatedTask]);
     localTaskStore.setState({
-      workspaceTasks: [taggedTask, relatedTask],
       taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
     });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);

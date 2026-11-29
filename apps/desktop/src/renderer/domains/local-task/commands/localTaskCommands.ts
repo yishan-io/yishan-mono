@@ -32,12 +32,7 @@ function buildCreateRequest(input: CreateLocalTaskInput): CreateLocalTaskInput {
 }
 
 async function refreshAfterMutation(): Promise<void> {
-  const workspaceId = localTaskStore.getState().selectedWorkspaceId;
-  await Promise.all([
-    invalidateLocalTaskQueries(),
-    refreshLocalTaskHub(),
-    workspaceId ? refreshSelectedWorkspaceTasks(workspaceId) : Promise.resolve(),
-  ]);
+  await Promise.all([invalidateLocalTaskQueries(), refreshLocalTaskHub()]);
 }
 
 /** A task write can add tags; the catalog and counts are covered by the invalidation. */
@@ -71,34 +66,18 @@ export async function invalidateLocalTaskQueries(): Promise<void> {
   await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.all(getQueryScope()) });
 }
 
+/** Refetches every cached task, list and detail; the tag catalog is left as written. */
+async function invalidateTaskQueries(): Promise<void> {
+  const tagCatalogKey = localTaskKeys.tagCatalog(getQueryScope());
+  await rendererQueryClient.invalidateQueries({
+    queryKey: localTaskKeys.all(getQueryScope()),
+    predicate: (query) => query.queryKey[2] !== tagCatalogKey[2],
+  });
+}
+
 /** Refetches the progressing Local Task count used by app-level indicators. */
 export async function refreshProgressingLocalTaskCount(): Promise<void> {
   await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.progressingCount(getQueryScope()) });
-}
-
-/** Refreshes tasks and historical links for the selected local workspace. */
-export async function refreshSelectedWorkspaceTasks(workspaceId?: string): Promise<void> {
-  const selectedWorkspaceId = workspaceId ?? localTaskStore.getState().selectedWorkspaceId;
-  if (!selectedWorkspaceId) return;
-  const requestId = localTaskStore.getState().beginWorkspaceLoad(selectedWorkspaceId);
-  try {
-    const [tasks, links] = await Promise.all([
-      localTaskClient.list({ workspaceId: selectedWorkspaceId }),
-      localTaskClient.listWorkspaceLinks(selectedWorkspaceId),
-    ]);
-    localTaskStore.getState().setWorkspaceData(requestId, selectedWorkspaceId, tasks, links);
-  } catch (error) {
-    localTaskStore.getState().setWorkspaceError(requestId, selectedWorkspaceId, getErrorMessage(error));
-  }
-}
-
-/** Selects a local workspace and loads its Local Task relationships. */
-export async function selectLocalTaskWorkspace(workspaceId: string | null): Promise<void> {
-  if (!workspaceId) {
-    localTaskStore.getState().clearSelectedWorkspace();
-    return;
-  }
-  await refreshSelectedWorkspaceTasks(workspaceId);
 }
 
 /** Refetches one task's Task Context documents. */
@@ -118,26 +97,6 @@ export async function refreshLocalTaskContextsForFileChanges(changedRelativePath
     return;
   }
   await Promise.all(taskIds.map((taskId) => refreshLocalTaskContext(taskId)));
-}
-
-/** Loads a dedicated projection of tasks that can be linked to one workspace. */
-export async function loadLocalTaskLinkCandidates(workspaceId: string): Promise<void> {
-  const requestId = localTaskStore.getState().beginLinkCandidateLoad(workspaceId);
-  try {
-    const [tasks, links] = await Promise.all([localTaskClient.list(), localTaskClient.listWorkspaceLinks(workspaceId)]);
-    const currentlyLinkedTaskIds = new Set(
-      links
-        .filter((link) => link.workspaceId === workspaceId && link.unlinkedAt === null)
-        .map((link) => link.localTaskId),
-    );
-    localTaskStore.getState().setLinkCandidates(
-      requestId,
-      workspaceId,
-      tasks.filter((task) => !currentlyLinkedTaskIds.has(task.id)),
-    );
-  } catch (error) {
-    localTaskStore.getState().setLinkCandidateError(requestId, workspaceId, getErrorMessage(error));
-  }
 }
 
 /** Creates a Local Task and refreshes authoritative list projections. */
@@ -176,7 +135,7 @@ export async function renameLocalTaskTag(id: string, name: string): Promise<Loca
     const removedTagId = result.removedTagId ?? id;
     setTagCatalogData((catalog) => renameTagCatalogEntry(catalog, result.tag, result.removedTagId));
     localTaskStore.getState().reconcileTaskTagRefs(removedTagId, result.tag);
-    await reconcileTaskHubTagFilter(removedTagId, result.tag.id);
+    await Promise.all([reconcileTaskHubTagFilter(removedTagId, result.tag.id), invalidateTaskQueries()]);
     return result;
   });
 }
@@ -187,7 +146,7 @@ export async function deleteLocalTaskTag(id: string): Promise<void> {
     await localTaskClient.deleteTag(id);
     setTagCatalogData((catalog) => removeTagCatalogEntry(catalog, id));
     localTaskStore.getState().reconcileTaskTagRefs(id);
-    await reconcileTaskHubTagFilter(id);
+    await Promise.all([reconcileTaskHubTagFilter(id), invalidateTaskQueries()]);
   });
 }
 
@@ -195,13 +154,8 @@ export async function deleteLocalTaskTag(id: string): Promise<void> {
 export async function updateLocalTaskStatus(taskId: string, status: LocalTaskStatus): Promise<LocalTask> {
   return runMutation(async () => {
     const task = await localTaskClient.update(taskId, { status });
-    const { linkCandidateWorkspaceId, workspaceId } = localTaskStore.getState().invalidateTaskListProjections();
     localTaskStore.getState().reconcileTaskStatus(task);
-    await Promise.all([
-      invalidateLocalTaskQueries(),
-      workspaceId ? refreshSelectedWorkspaceTasks(workspaceId) : Promise.resolve(),
-      linkCandidateWorkspaceId ? loadLocalTaskLinkCandidates(linkCandidateWorkspaceId) : Promise.resolve(),
-    ]);
+    await invalidateLocalTaskQueries();
     return task;
   });
 }

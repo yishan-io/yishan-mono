@@ -4,8 +4,6 @@ export {
   refreshProgressingLocalTaskCount,
   refreshLocalTaskContextsForFileChanges,
   refreshLocalTaskHub,
-  refreshSelectedWorkspaceTasks,
-  selectLocalTaskWorkspace,
 } from "./commands/localTaskCommands";
 export { localTaskStore } from "./state/localTaskStore";
 export { useProgressingLocalTaskCount } from "./hooks/useProgressingLocalTaskCount";

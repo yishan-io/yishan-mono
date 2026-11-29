@@ -22,7 +22,6 @@ const commandMocks = vi.hoisted(() => ({
   openTab: vi.fn(),
   refreshWorkspaceGitChanges: vi.fn(async () => undefined),
   refreshProgressingLocalTaskCount: vi.fn(async () => undefined),
-  selectLocalTaskWorkspace: vi.fn(async () => undefined),
   selectTab: vi.fn(),
   setActiveWorkspace: vi.fn(async () => undefined),
   setLeftPaneWidth: vi.fn(),
@@ -85,7 +84,6 @@ vi.mock("../../app/commands/tabCloseHandler", () => ({
 
 vi.mock("@renderer/domains/local-task", () => ({
   refreshProgressingLocalTaskCount: commandMocks.refreshProgressingLocalTaskCount,
-  selectLocalTaskWorkspace: commandMocks.selectLocalTaskWorkspace,
   TaskHubView: () => <div data-testid="task-hub-view" />,
 }));
 
@@ -227,7 +225,7 @@ describe("WorkspaceView", () => {
     });
   }
 
-  it("loads the progressing-task count and selected-workspace relationships through commands", async () => {
+  it("refreshes the progressing-task count once on mount", async () => {
     setWorkspaceProjectsLoaded();
     workbenchNavigationStore.getState().setActiveWorkspaceId("workspace-1");
 
@@ -239,13 +237,6 @@ describe("WorkspaceView", () => {
 
     await waitFor(() => {
       expect(commandMocks.refreshProgressingLocalTaskCount).toHaveBeenCalledTimes(1);
-      expect(commandMocks.selectLocalTaskWorkspace).toHaveBeenLastCalledWith("workspace-1");
-    });
-
-    act(() => workbenchNavigationStore.getState().setActiveWorkspaceId("workspace-2"));
-
-    await waitFor(() => {
-      expect(commandMocks.selectLocalTaskWorkspace).toHaveBeenLastCalledWith("workspace-2");
     });
   });
 
