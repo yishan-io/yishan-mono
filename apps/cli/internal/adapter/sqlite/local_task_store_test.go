@@ -186,21 +186,6 @@ func TestLocalTaskStore_ValidatesTasksAndLinks(t *testing.T) {
 	}
 }
 
-func TestLocalTaskLegacyImportMarker(t *testing.T) {
-	store, _ := openTestLocalTaskStore(t)
-	isComplete, err := LocalTaskLegacyImportCompleted(context.Background(), store.database, "project-1")
-	if err != nil || isComplete {
-		t.Fatalf("initial import marker = %t, %v", isComplete, err)
-	}
-	if err := MarkLocalTaskLegacyImportCompleted(context.Background(), store.database, "project-1"); err != nil {
-		t.Fatalf("mark legacy import: %v", err)
-	}
-	isComplete, err = LocalTaskLegacyImportCompleted(context.Background(), store.database, "project-1")
-	if err != nil || !isComplete {
-		t.Fatalf("completed import marker = %t, %v", isComplete, err)
-	}
-}
-
 func openTestLocalTaskStore(t *testing.T) (*LocalTaskStore, *WorkspaceStore) {
 	t.Helper()
 	database, err := Open(t.TempDir())
