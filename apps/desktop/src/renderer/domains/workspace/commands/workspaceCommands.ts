@@ -6,9 +6,6 @@ import {
   DEFAULT_RIGHT_PANE_TAB,
   type WorkspaceRightPaneTab,
   layoutStore,
-  setIsRightPaneHidden,
-  setLeftPaneHidden,
-  setRightPaneTab,
   workbenchNavigationStore,
 } from "@renderer/domains/workbench";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
@@ -57,20 +54,20 @@ export function subscribeOpenCreateWorkspaceDialog(
 
 /** Toggles left workspace pane manual visibility state. */
 export function toggleLeftPaneVisibility() {
-  setLeftPaneHidden(!layoutStore.getState().isLeftPaneManuallyHidden);
+  layoutStore.getState().setIsLeftPaneManuallyHidden(!layoutStore.getState().isLeftPaneManuallyHidden);
 }
 
 /** Toggles right workspace pane manual visibility state for the selected workspace. */
 export function toggleRightPaneVisibility() {
   const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
   const isHidden = layoutStore.getState().isRightPaneHiddenByWorkspaceId[workspaceId] ?? true;
-  setIsRightPaneHidden(workspaceId, !isHidden);
+  layoutStore.getState().setIsRightPaneHidden(workspaceId, !isHidden);
 }
 
 /** Toggles a workspace pane: opens and switches to it, or collapses if already active. */
 export function activateWorkspacePane(pane: "repo" | WorkspaceRightPaneTab) {
   if (pane === "repo") {
-    setLeftPaneHidden(!layoutStore.getState().isLeftPaneManuallyHidden);
+    layoutStore.getState().setIsLeftPaneManuallyHidden(!layoutStore.getState().isLeftPaneManuallyHidden);
     return;
   }
 
@@ -85,10 +82,10 @@ export function activateWorkspacePane(pane: "repo" | WorkspaceRightPaneTab) {
   const isHidden = layoutStore.getState().isRightPaneHiddenByWorkspaceId[workspaceId] ?? true;
 
   if (!isHidden && currentTab === pane) {
-    setIsRightPaneHidden(workspaceId, true);
+    layoutStore.getState().setIsRightPaneHidden(workspaceId, true);
   } else {
-    setIsRightPaneHidden(workspaceId, false);
-    setRightPaneTab(workspaceId, pane);
+    layoutStore.getState().setIsRightPaneHidden(workspaceId, false);
+    layoutStore.getState().setRightPaneTab(workspaceId, pane);
   }
 }
 
@@ -171,8 +168,8 @@ export function openWorkspaceFileSearch() {
 /** Requests selecting a folder path in the file tree and ensures the files tab is visible. */
 export function selectFolderInFileTree(path: string) {
   const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-  setIsRightPaneHidden(workspaceId, false);
-  setRightPaneTab(workspaceId, "files");
+  layoutStore.getState().setIsRightPaneHidden(workspaceId, false);
+  layoutStore.getState().setRightPaneTab(workspaceId, "files");
   fileTreeStore.getState().requestSelectFolderInFileTree(path);
 }
 

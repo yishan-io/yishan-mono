@@ -7,7 +7,6 @@ import {
   removeTabFromPane,
   splitRootPane,
 } from "../../../domains/workbench/split-pane";
-import { type WorkspaceRightPaneTab, layoutStore } from "../../../domains/workbench/state/layoutStore";
 import { createPaneId, splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
 import type { CloseTabOptions, TabStoreState } from "../../../domains/workbench/state/tabStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
@@ -336,36 +335,6 @@ export function createAdjacentPaneWithTab(
   },
 ): void {
   splitPaneStore.getState().createAdjacentPaneWithTab(workspaceId, input);
-}
-
-/** Sets the left pane width in workspace layout state. */
-export function resizeLeftPane(width: number): void {
-  layoutStore.getState().setLeftPaneWidth(width);
-}
-
-/** Sets the right pane width in workspace layout state. */
-export function resizeRightPane(width: number): void {
-  layoutStore.getState().setRightPaneWidth(width);
-}
-
-/** Sets the manual visibility state of the left workspace pane. */
-export function setLeftPaneHidden(hidden: boolean): void {
-  layoutStore.getState().setIsLeftPaneManuallyHidden(hidden);
-}
-
-/** Sets the selected right-pane tab for one workspace. */
-export function setRightPaneTab(workspaceId: string, tab: WorkspaceRightPaneTab): void {
-  layoutStore.getState().setRightPaneTab(workspaceId, tab);
-}
-
-/** Sets the manual visibility state of the right pane for one workspace. */
-export function setIsRightPaneHidden(workspaceId: string, hidden: boolean): void {
-  layoutStore.getState().setIsRightPaneHidden(workspaceId, hidden);
-}
-
-/** Removes per-workspace right-pane state when a workspace closes. */
-export function removeRightPaneStateForWorkspace(workspaceId: string): void {
-  layoutStore.getState().removeRightPaneStateForWorkspace(workspaceId);
 }
 
 /**

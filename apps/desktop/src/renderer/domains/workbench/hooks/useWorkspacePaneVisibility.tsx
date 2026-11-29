@@ -1,6 +1,5 @@
 import { useMediaQuery, useTheme } from "@mui/material";
 import { type ReactNode, createContext, useContext, useMemo } from "react";
-import { setIsRightPaneHidden, setLeftPaneHidden } from "../commands/tabCommands";
 import { layoutStore } from "../state/layoutStore";
 import { workbenchNavigationStore } from "../state/workbenchNavigationStore";
 
@@ -48,22 +47,22 @@ export function useWorkspacePaneVisibility(): WorkspacePaneVisibilityValue {
       onToggleLeftPane: leftCollapsedByBreakpoint
         ? undefined
         : () => {
-            setLeftPaneHidden(!isLeftPaneManuallyHidden);
+            layoutStore.getState().setIsLeftPaneManuallyHidden(!isLeftPaneManuallyHidden);
           },
       showLeftPane: leftCollapsedByBreakpoint
         ? undefined
         : () => {
-            setLeftPaneHidden(false);
+            layoutStore.getState().setIsLeftPaneManuallyHidden(false);
           },
       onToggleRightPane: rightCollapsedByBreakpoint
         ? undefined
         : () => {
-            setIsRightPaneHidden(selectedWorkspaceId, !isRightPaneManuallyHidden);
+            layoutStore.getState().setIsRightPaneHidden(selectedWorkspaceId, !isRightPaneManuallyHidden);
           },
       showRightPane: rightCollapsedByBreakpoint
         ? undefined
         : () => {
-            setIsRightPaneHidden(selectedWorkspaceId, false);
+            layoutStore.getState().setIsRightPaneHidden(selectedWorkspaceId, false);
           },
     };
   }, [

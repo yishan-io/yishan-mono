@@ -1,9 +1,5 @@
 import { getProjects } from "@renderer/domains/project";
-import {
-  activateWorkspace,
-  removeRightPaneStateForWorkspace,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
+import { activateWorkspace, layoutStore, workbenchNavigationStore } from "@renderer/domains/workbench";
 
 import { sessionStore } from "@renderer/domains/session";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
@@ -73,7 +69,7 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
   // path). Route the selected-folder close (Cmd+W or menu) through the delete
   // path so the folder + its tabs are removed cleanly.
   if (isFolderWorkspace(workspace)) {
-    removeRightPaneStateForWorkspace(workspaceId);
+    layoutStore.getState().removeRightPaneStateForWorkspace(workspaceId);
     void deleteLocalFolder(workspaceId).catch((error) => {
       console.error("Failed to delete local folder workspace", error);
       notifyWorkspaceCloseFailure({
@@ -91,7 +87,7 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
   removeWorkspace(workspaceId);
 
   // Cleanup per-workspace right-pane signals to avoid accumulating stale entries.
-  removeRightPaneStateForWorkspace(workspaceId);
+  layoutStore.getState().removeRightPaneStateForWorkspace(workspaceId);
 
   void removeWorkspaceInBackground({
     workspaceId,

@@ -5,8 +5,6 @@ import {
   DEFAULT_RIGHT_PANE_TAB,
   RightPaneTabBar,
   layoutStore,
-  resizeRightPane,
-  setRightPaneTab,
   useWorkspacePaneVisibilityContext,
 } from "@renderer/domains/workbench";
 import { useCallback, useRef } from "react";
@@ -47,7 +45,7 @@ export function MainPaneRightArea({ selectedWorkspaceId, gitCapable, isErrorWork
   );
   const resizeRightMove = useCallback((clientX: number) => {
     const { startX, startWidth } = rightDragRef.current;
-    resizeRightPane(clamp(startWidth + startX - clientX, RIGHT_MIN_WIDTH, RIGHT_MAX_WIDTH));
+    layoutStore.getState().setRightPaneWidth(clamp(startWidth + startX - clientX, RIGHT_MIN_WIDTH, RIGHT_MAX_WIDTH));
   }, []);
 
   return (
@@ -78,7 +76,7 @@ export function MainPaneRightArea({ selectedWorkspaceId, gitCapable, isErrorWork
           rightCollapsed={rightCollapsed}
           onToggleRightPane={onToggleRightPane}
           showRightPane={showRightPane}
-          onSelectTab={(tab) => setRightPaneTab(selectedWorkspaceId, tab)}
+          onSelectTab={(tab) => layoutStore.getState().setRightPaneTab(selectedWorkspaceId, tab)}
         />
       )}
     </>

@@ -21,7 +21,6 @@ import {
   activateWorkspace,
   layoutStore,
   openTab,
-  resizeLeftPane,
   setSelectedTab,
   tabStore,
   useWorkspacePaneVisibility,
@@ -160,7 +159,7 @@ export function WorkspaceView() {
       const { startX, startWidth } = leftDragRef.current;
       const delta = clientX - startX;
       const nextWidth = clamp(startWidth + delta, LEFT_MIN_WIDTH, maxLeftWidth);
-      resizeLeftPane(nextWidth);
+      layoutStore.getState().setLeftPaneWidth(nextWidth);
     },
     [maxLeftWidth],
   );
