@@ -48,7 +48,6 @@ export const OVERSIZED_FILE_DEBT: readonly string[] = [
   "domains/local-task/features/task-hub/CreateLocalTaskDialog.tsx",
   "domains/local-task/features/task-hub/TaskHubView.tsx",
   "domains/local-task/features/workspace-tasks/WorkspaceTaskMetadataSidebar.tsx",
-  "domains/local-task/features/workspace-tasks/WorkspaceTasksView.tsx",
   "domains/notification/features/configure-notifications/NotificationSettingsView.tsx",
   "domains/overview/features/overview-dashboard/WorkspaceInsightsView.tsx",
   "domains/project/features/create-project/CreateProjectFormView.tsx",

@@ -4,6 +4,7 @@ import { workspaceStore } from "@renderer/domains/workspace";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, resolveTaskHubProjectDisplays } from "./TaskHubView";
 const projectMocks = vi.hoisted(() => ({
@@ -21,7 +22,6 @@ const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
   loadLocalTaskContext: vi.fn(async () => undefined),
   loadLocalTaskDetails: vi.fn(async () => undefined),
-  loadLocalTaskTagSuggestions: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
@@ -31,6 +31,9 @@ const commands = vi.hoisted(() => ({
   updateLocalTask: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("../../commands/localTaskCommands", () => commands);
 const workspaceCommands = vi.hoisted(() => ({
   createWorkspaceForLocalTask: vi.fn((): Promise<string> => Promise.resolve("workspace-1")),
@@ -156,6 +159,7 @@ describe("TaskHubView folder projects", () => {
     });
   });
   afterEach(() => {
+    resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);
     workspaceStore.setState({ workspaces: [] });
@@ -275,9 +279,9 @@ describe("TaskHubView folder projects", () => {
     expect(screen.queryByText("localTask.states.noValue")).toBeNull();
   });
   it("propagates catalog color tokens to Task Hub row tag chips", () => {
+    setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#3B82F6" }]);
     localTaskStore.setState({
       hubTasks: [{ ...task, tagRefs: [{ id: "tag-backend", name: "backend" }] }],
-      tagCatalog: [{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#3B82F6" }],
     });
     render(<TaskHubView />);
     const chip = screen.getByText("backend").closest(".MuiChip-root");

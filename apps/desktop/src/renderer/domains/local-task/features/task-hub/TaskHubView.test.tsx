@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import { MAX_LOCAL_TASK_TAGS, MAX_LOCAL_TASK_TAG_CODE_POINTS } from "../../localTaskTags";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, getTaskHubProjectFilterOptions } from "./TaskHubView";
@@ -21,7 +22,6 @@ const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
   loadLocalTaskContext: vi.fn(async () => undefined),
   loadLocalTaskDetails: vi.fn(async () => undefined),
-  loadLocalTaskTagSuggestions: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
@@ -34,6 +34,9 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskStatus: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("../../commands/localTaskCommands", () => commands);
 const workspaceCommands = vi.hoisted(() => ({
   createWorkspaceForLocalTask: vi.fn((): Promise<string> => Promise.resolve("workspace-1")),
@@ -152,6 +155,7 @@ describe("TaskHubView", () => {
     });
   });
   afterEach(() => {
+    resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);
   });
@@ -266,12 +270,10 @@ describe("TaskHubView", () => {
     expect(getRequestedFilters()).toEqual({ status: ["new", "progressing"] });
   });
   it("renders value icons and searches only the Tag filter menu", () => {
-    localTaskStore.setState({
-      tagCatalog: [
-        { id: "tag-backend", key: "backend", name: "Backend", aliases: [], color: "#3B82F6" },
-        { id: "tag-frontend", key: "frontend", name: "Frontend", aliases: [], color: null },
-      ],
-    });
+    setMockTagCatalog([
+      { id: "tag-backend", key: "backend", name: "Backend", aliases: [], color: "#3B82F6" },
+      { id: "tag-frontend", key: "frontend", name: "Frontend", aliases: [], color: null },
+    ]);
     render(<TaskHubView />);
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.filter" }));
     expect(screen.queryByRole("textbox", { name: "localTask.filters.searchTags" })).toBeNull();
@@ -302,15 +304,15 @@ describe("TaskHubView", () => {
     expect(getComputedStyle(tagDot as Element).marginRight).not.toBe("0px");
   });
   it("virtualizes large Project and Tag filter catalogs", () => {
-    localTaskStore.setState({
-      tagCatalog: Array.from({ length: 100 }, (_, index) => ({
+    setMockTagCatalog(
+      Array.from({ length: 100 }, (_, index) => ({
         id: `tag-${index}`,
         key: `tag-${index}`,
         name: `Tag ${index}`,
         aliases: [],
         color: null,
       })),
-    });
+    );
     render(<TaskHubView />);
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.filter" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "localTask.fields.project" }));
@@ -356,9 +358,7 @@ describe("TaskHubView", () => {
     expect(getRequestedFilters()).toEqual({});
   });
   it("uses catalog IDs for tag filters", async () => {
-    localTaskStore.setState({
-      tagCatalog: [{ id: "tag-alpha", key: "alpha", name: "alpha", aliases: ["alpha"], color: "#3B82F6" }],
-    });
+    setMockTagCatalog([{ id: "tag-alpha", key: "alpha", name: "alpha", aliases: ["alpha"], color: "#3B82F6" }]);
     render(<TaskHubView />);
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.filter" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "localTask.fields.tags" }));

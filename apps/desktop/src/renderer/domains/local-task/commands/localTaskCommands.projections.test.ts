@@ -1,6 +1,9 @@
+import { getQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as daemon from "../daemon/localTaskDaemonClient";
 import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
+import { localTaskKeys } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 import {
   deleteLocalTaskTag,
@@ -71,6 +74,7 @@ function createDeferred<T>(): { promise: Promise<T>; resolve: (value: T) => void
 }
 
 afterEach(() => {
+  rendererQueryClient.clear();
   localTaskStore.setState(initialState, true);
   vi.clearAllMocks();
 });
@@ -319,8 +323,11 @@ describe("localTaskCommands projections and detail loading", () => {
       color: null,
     };
     vi.mocked(daemon.localTaskClient.renameTag).mockResolvedValue({ tag: canonicalTag, removedTagId: "tag-merged" });
+    rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), [
+      { id: "tag-merged", key: "merged", name: "Merged", aliases: ["Merged"], color: null },
+      canonicalTag,
+    ]);
     localTaskStore.setState({
-      tagCatalog: [{ id: "tag-merged", key: "merged", name: "Merged", aliases: ["Merged"], color: null }, canonicalTag],
       taskById: { [task.id]: { ...task, tagRefs: [{ id: "tag-merged", name: "Merged" }] } },
       hubTasks: [{ ...task, tagRefs: [{ id: "tag-merged", name: "Merged" }] }],
       hubFilters: { tagIds: ["tag-merged", "tag-other", "tag-canonical"] },
@@ -331,7 +338,7 @@ describe("localTaskCommands projections and detail loading", () => {
     await expect(renameLocalTaskTag("tag-merged", "Canonical")).resolves.toMatchObject({ removedTagId: "tag-merged" });
 
     const state = localTaskStore.getState();
-    expect(state.tagCatalog).toEqual([canonicalTag]);
+    expect(rendererQueryClient.getQueryData(localTaskKeys.tagCatalog(getQueryScope()))).toEqual([canonicalTag]);
     expect(state.hubFilters).toEqual({ tagIds: ["tag-merged", "tag-other", "tag-canonical"] });
     for (const cachedTask of [
       state.taskById[task.id],
@@ -357,8 +364,8 @@ describe("localTaskCommands projections and detail loading", () => {
       color: null,
     };
     vi.mocked(daemon.localTaskClient.deleteTag).mockResolvedValue(undefined);
+    rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), [deletedTag]);
     localTaskStore.setState({
-      tagCatalog: [deletedTag],
       taskById: { [task.id]: { ...task, tagRefs: [{ id: "tag-deleted", name: "Deleted" }] } },
       hubTasks: [{ ...task, tagRefs: [{ id: "tag-deleted", name: "Deleted" }] }],
       hubFilters: { tagIds: ["tag-deleted", "tag-other"] },
@@ -369,7 +376,7 @@ describe("localTaskCommands projections and detail loading", () => {
     await deleteLocalTaskTag("tag-deleted");
 
     const state = localTaskStore.getState();
-    expect(state.tagCatalog).toEqual([]);
+    expect(rendererQueryClient.getQueryData(localTaskKeys.tagCatalog(getQueryScope()))).toEqual([]);
     expect(state.hubFilters).toEqual({ tagIds: ["tag-deleted", "tag-other"] });
     for (const cachedTask of [
       state.taskById[task.id],

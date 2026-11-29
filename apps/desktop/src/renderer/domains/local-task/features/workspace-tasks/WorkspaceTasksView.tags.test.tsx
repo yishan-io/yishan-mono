@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";
 
@@ -16,7 +17,6 @@ const commands = vi.hoisted(() => ({
   loadLocalTask: vi.fn(async () => undefined),
   loadLocalTaskContext: vi.fn(async () => undefined),
   loadLocalTaskDetails: vi.fn(async () => undefined),
-  loadLocalTaskTagSuggestions: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
   loadLocalTaskLinkCandidates: vi.fn(async () => undefined),
@@ -31,6 +31,9 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskTagColor: vi.fn(async () => undefined),
   updateLocalTaskLinkStatus: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("../../commands/localTaskCommands", () => commands);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -116,6 +119,7 @@ describe("WorkspaceTasksView tags", () => {
     });
   });
   afterEach(() => {
+    resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);
   });
@@ -144,10 +148,10 @@ describe("WorkspaceTasksView tags", () => {
 
   it("removes a detail tag through its selector and disables selector changes during mutations", async () => {
     const taggedTask = { ...primaryTask, tagRefs: [{ id: "tag-backend", name: "backend" }] };
+    setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: null }]);
     localTaskStore.setState({
       workspaceTasks: [taggedTask, relatedTask],
       taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
-      tagCatalog: [{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: null }],
     });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     fireEvent.click(screen.getByRole("button", { name: /Primary task/ }));
@@ -175,10 +179,10 @@ describe("WorkspaceTasksView tags", () => {
 
   it("propagates catalog color tokens to workspace rows and detail editor chips", () => {
     const taggedTask = { ...primaryTask, tagRefs: [{ id: "tag-backend", name: "backend" }] };
+    setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#14B8A6" }]);
     localTaskStore.setState({
       workspaceTasks: [taggedTask, relatedTask],
       taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
-      tagCatalog: [{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#14B8A6" }],
     });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 

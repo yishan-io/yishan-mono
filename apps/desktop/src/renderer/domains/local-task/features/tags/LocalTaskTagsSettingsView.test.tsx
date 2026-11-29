@@ -3,6 +3,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  refetchTagCatalogMock,
+  resetMockLocalTaskCatalogs,
+  setMockTagCatalog,
+} from "../../hooks/localTaskCatalogHooks.testUtils";
 import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { LocalTaskTagsSettingsView } from "./LocalTaskTagsSettingsView";
@@ -19,6 +24,9 @@ const popoverProps = vi.hoisted(() => ({
     | undefined,
 }));
 
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("@mui/material", async (importOriginal) => {
   const material = await importOriginal<typeof import("@mui/material")>();
   return {
@@ -42,7 +50,6 @@ vi.mock("@mui/material", async (importOriginal) => {
 
 const commands = vi.hoisted(() => ({
   deleteLocalTaskTag: vi.fn(async () => undefined),
-  loadLocalTaskTagSuggestions: vi.fn(async () => undefined),
   renameLocalTaskTag: vi.fn(async () => ({ tag: createCatalogEntry(1) })),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
@@ -108,14 +115,12 @@ describe("LocalTaskTagsSettingsView", () => {
     ResizeObserverMock.instances = [];
     popoverProps.latest = undefined;
     vi.stubGlobal("ResizeObserver", ResizeObserverMock);
-    localTaskStore.setState({
-      ...initialState,
-      tagSuggestionsLoadState: "loaded",
-      tagCatalog: [createCatalogEntry(1)],
-    });
+    localTaskStore.setState(initialState);
+    setMockTagCatalog([createCatalogEntry(1)]);
   });
 
   afterEach(() => {
+    resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);
     vi.unstubAllGlobals();
@@ -123,7 +128,6 @@ describe("LocalTaskTagsSettingsView", () => {
 
   it("loads and filters neutral rows by name and aliases", () => {
     renderSettingsView();
-    expect(commands.loadLocalTaskTagSuggestions).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Tag 1")).toBeTruthy();
     expect(document.querySelector(".MuiChip-root")).toBeNull();
 
@@ -295,7 +299,7 @@ describe("LocalTaskTagsSettingsView", () => {
   });
 
   it("renames by stable ID and warns before merging into an existing name", async () => {
-    localTaskStore.setState({ tagCatalog: [createCatalogEntry(1), createCatalogEntry(2)] });
+    setMockTagCatalog([createCatalogEntry(1), createCatalogEntry(2)]);
     renderSettingsView();
     const user = userEvent.setup();
 
@@ -355,7 +359,7 @@ describe("LocalTaskTagsSettingsView", () => {
   });
 
   it("virtualizes more than 50 rows and supports keyboard navigation and rename", async () => {
-    localTaskStore.setState({ tagCatalog: Array.from({ length: 75 }, (_, index) => createCatalogEntry(index)) });
+    setMockTagCatalog(Array.from({ length: 75 }, (_, index) => createCatalogEntry(index)));
     renderSettingsView();
     const user = userEvent.setup();
     const catalogRegion = screen.getByRole("region", { name: "localTask.tags.settings.list" });
@@ -372,14 +376,14 @@ describe("LocalTaskTagsSettingsView", () => {
   });
 
   it("renders loading, error with retry, and empty states", () => {
-    localTaskStore.setState({ tagSuggestionsLoadState: "loading", tagCatalog: [] });
+    setMockTagCatalog([], "pending");
     renderSettingsView();
     expect(screen.getByRole("progressbar", { name: "localTask.tags.settings.loading" })).toBeTruthy();
-    act(() => localTaskStore.setState({ tagSuggestionsLoadState: "error", tagSuggestionsError: "daemon unavailable" }));
+    act(() => setMockTagCatalog([], "error", new Error("daemon unavailable")));
     expect(screen.getByRole("alert").textContent).toContain("daemon unavailable");
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
-    expect(commands.loadLocalTaskTagSuggestions).toHaveBeenCalledTimes(2);
-    act(() => localTaskStore.setState({ tagSuggestionsLoadState: "loaded", tagSuggestionsError: null }));
+    expect(refetchTagCatalogMock).toHaveBeenCalledTimes(1);
+    act(() => setMockTagCatalog([]));
     expect(screen.getByText("localTask.tags.settings.empty")).toBeTruthy();
   });
 });

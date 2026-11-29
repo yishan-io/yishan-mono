@@ -3,10 +3,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as daemon from "../../daemon/localTaskDaemonClient";
+import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import type { LocalTask, LocalTaskWorkspaceLink } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";
 
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("../../daemon/localTaskDaemonClient", () => ({
   localTaskClient: {
     create: vi.fn(),
@@ -73,6 +77,7 @@ function deferredTask() {
 }
 
 afterEach(() => {
+  resetMockLocalTaskCatalogs();
   cleanup();
   localTaskStore.setState(initialState, true);
   vi.clearAllMocks();

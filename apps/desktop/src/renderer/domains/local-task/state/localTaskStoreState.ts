@@ -19,10 +19,6 @@ export type LocalTaskStoreState = {
   progressingTaskCount: number;
   hubLoadState: LocalTaskLoadState;
   hubError: string | null;
-  tagCatalog: LocalTaskTagCatalogEntry[];
-  tagSuggestions: string[];
-  tagSuggestionsLoadState: LocalTaskLoadState;
-  tagSuggestionsError: string | null;
   selectedWorkspaceId: string | null;
   selectedWorkspaceTaskId: string | null;
   workspaceTasks: LocalTask[];
@@ -51,12 +47,8 @@ export type LocalTaskStoreState = {
   setHubFilters: (filters: LocalTaskFilters) => void;
   reconcileHubTagFilter: (removedTagId: string, survivingTagId?: string) => void;
   setHubSearchQuery: (query: string) => void;
-  beginTagCatalogLoad: () => number;
-  setTagCatalog: (requestId: number, catalog: LocalTaskTagCatalogEntry[]) => void;
-  setTagCatalogError: (requestId: number, error: string) => void;
-  upsertTagCatalogEntry: (entry: LocalTaskTagCatalogEntry) => void;
-  reconcileTagRename: (renamedTag: LocalTaskTagCatalogEntry, removedTagId?: string) => void;
-  reconcileTagDeletion: (deletedTagId: string) => void;
+  /** Patches tag refs on cached tasks after a tag is renamed (renamedTag) or deleted. */
+  reconcileTaskTagRefs: (removedTagId: string, renamedTag?: LocalTaskTagCatalogEntry) => void;
   beginProgressingTaskCountLoad: () => number;
   setProgressingTaskCount: (requestId: number, progressingTaskCount: number) => void;
   beginHubLoad: () => number;

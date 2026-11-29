@@ -3,6 +3,9 @@ import * as daemon from "../daemon/localTaskDaemonClient";
 import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
 
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));
+import { getQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
+import { localTaskKeys } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 import {
   createLocalTask,
@@ -11,7 +14,6 @@ import {
   loadLocalTaskContext,
   loadLocalTaskDetails,
   loadLocalTaskLinks,
-  loadLocalTaskTagSuggestions,
   refreshLocalTaskHub,
   refreshProgressingLocalTaskCount,
   refreshSelectedWorkspaceTaskContextForFileChanges,
@@ -91,41 +93,44 @@ beforeEach(() => {
 
 afterEach(() => {
   localTaskStore.setState(initialState, true);
+  rendererQueryClient.clear();
   vi.clearAllMocks();
 });
 
+const tagCatalogKey = () => localTaskKeys.tagCatalog(getQueryScope());
+const backendTag = { id: "tag-backend", key: "backend", name: "Backend", aliases: ["Backend"], color: "#EF4444" };
+
 describe("localTaskCommands", () => {
-  it("loads tag suggestions into store-owned state and retains errors", async () => {
-    vi.mocked(daemon.localTaskClient.listTagCatalog).mockResolvedValue([
-      { id: "tag-fixture", key: "desktop", name: "Desktop", aliases: ["Desktop"], color: "#3B82F6" },
-      { id: "tag-fixture", key: "cli", name: "CLI", aliases: ["CLI"], color: null },
-    ]);
+  it("writes a recolored tag into the cached catalog and marks it for refetch", async () => {
+    rendererQueryClient.setQueryData(tagCatalogKey(), [backendTag]);
+    const coloredTag = { ...backendTag, color: "#3B82F6" };
+    vi.mocked(daemon.localTaskClient.updateTagColor).mockResolvedValue(coloredTag);
 
-    await loadLocalTaskTagSuggestions();
+    await updateLocalTaskTagColor("tag-backend", "#3B82F6");
 
-    expect(daemon.localTaskClient.listTagCatalog).toHaveBeenCalledWith();
-    expect(localTaskStore.getState()).toMatchObject({
-      tagCatalog: [
-        { id: "tag-fixture", key: "desktop", name: "Desktop", aliases: ["Desktop"], color: "#3B82F6" },
-        { id: "tag-fixture", key: "cli", name: "CLI", aliases: ["CLI"], color: null },
-      ],
-      tagSuggestions: ["Desktop", "CLI"],
-      tagSuggestionsLoadState: "loaded",
-      tagSuggestionsError: null,
-    });
+    expect(daemon.localTaskClient.updateTagColor).toHaveBeenCalledWith("tag-backend", "#3B82F6");
+    expect(rendererQueryClient.getQueryData(tagCatalogKey())).toEqual([coloredTag]);
+    expect(rendererQueryClient.getQueryState(tagCatalogKey())?.isInvalidated).toBe(true);
+  });
 
-    vi.mocked(daemon.localTaskClient.listTagCatalog).mockRejectedValue(new Error("suggestions unavailable"));
-    await loadLocalTaskTagSuggestions();
+  it("keeps the cached catalog and records the error when a color update fails", async () => {
+    rendererQueryClient.setQueryData(tagCatalogKey(), [backendTag]);
+    vi.mocked(daemon.localTaskClient.updateTagColor).mockRejectedValue(new Error("Color update failed"));
 
-    expect(localTaskStore.getState()).toMatchObject({
-      tagCatalog: [
-        { id: "tag-fixture", key: "desktop", name: "Desktop", aliases: ["Desktop"], color: "#3B82F6" },
-        { id: "tag-fixture", key: "cli", name: "CLI", aliases: ["CLI"], color: null },
-      ],
-      tagSuggestions: ["Desktop", "CLI"],
-      tagSuggestionsLoadState: "error",
-      tagSuggestionsError: "suggestions unavailable",
-    });
+    await expect(updateLocalTaskTagColor("tag-backend", null)).rejects.toThrow("Color update failed");
+
+    expect(rendererQueryClient.getQueryData(tagCatalogKey())).toEqual([backendTag]);
+    expect(localTaskStore.getState().mutationError).toBe("Color update failed");
+  });
+
+  it("marks the tag catalog for refetch after a task mutation so new aliases resolve", async () => {
+    rendererQueryClient.setQueryData(tagCatalogKey(), []);
+    vi.mocked(daemon.localTaskClient.create).mockResolvedValue({ ...task, tags: ["STRASSE"] });
+    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
+
+    await createLocalTask({ title: "Task", tags: ["STRASSE"] });
+
+    expect(rendererQueryClient.getQueryState(tagCatalogKey())?.isInvalidated).toBe(true);
   });
 
   it("refreshes the progressing-task count without loading the Task Hub projection", async () => {
@@ -275,97 +280,6 @@ describe("localTaskCommands", () => {
       taskLinksByTaskId: { "task-1": [link] },
       taskLinksLoadStateByTaskId: { "task-1": "loaded" },
     });
-  });
-
-  it("updates the global tag catalog after setting a color", async () => {
-    const coloredTag = {
-      id: "tag-fixture",
-      key: "backend",
-      name: "Backend",
-      aliases: ["Backend"],
-      color: "#3B82F6",
-    };
-    vi.mocked(daemon.localTaskClient.updateTagColor).mockResolvedValue(coloredTag);
-    vi.mocked(daemon.localTaskClient.listTagCatalog).mockResolvedValue([coloredTag]);
-
-    await updateLocalTaskTagColor("backend", "#3B82F6");
-
-    expect(daemon.localTaskClient.updateTagColor).toHaveBeenCalledWith("backend", "#3B82F6");
-    expect(daemon.localTaskClient.listTagCatalog).toHaveBeenCalledOnce();
-    expect(localTaskStore.getState().tagCatalog).toEqual([coloredTag]);
-  });
-
-  it("treats the color update as successful when the catalog reload fails", async () => {
-    const coloredTag = {
-      id: "tag-fixture",
-      key: "backend",
-      name: "Backend",
-      aliases: ["Backend"],
-      color: "#3B82F6",
-    };
-    localTaskStore.setState({
-      tagCatalog: [{ ...coloredTag, color: "#EF4444" }],
-      tagSuggestions: ["Backend"],
-    });
-    vi.mocked(daemon.localTaskClient.updateTagColor).mockResolvedValue(coloredTag);
-    vi.mocked(daemon.localTaskClient.listTagCatalog).mockRejectedValue(new Error("catalog reload failed"));
-
-    await expect(updateLocalTaskTagColor("backend", "#3B82F6")).resolves.toBeUndefined();
-
-    expect(localTaskStore.getState()).toMatchObject({
-      tagCatalog: [coloredTag],
-      tagSuggestions: ["Backend"],
-      tagSuggestionsLoadState: "error",
-      tagSuggestionsError: "catalog reload failed",
-    });
-  });
-
-  it("keeps the catalog unchanged when clearing a color fails", async () => {
-    const existingCatalog = [
-      {
-        id: "tag-fixture",
-        key: "backend",
-        name: "Backend",
-        aliases: ["Backend"],
-        color: "#EF4444",
-      },
-    ];
-    localTaskStore.setState({ tagCatalog: existingCatalog });
-    vi.mocked(daemon.localTaskClient.updateTagColor).mockRejectedValue(new Error("Color update failed"));
-
-    await expect(updateLocalTaskTagColor("backend", null)).rejects.toThrow("Color update failed");
-
-    expect(daemon.localTaskClient.listTagCatalog).not.toHaveBeenCalled();
-    expect(localTaskStore.getState().tagCatalog).toEqual(existingCatalog);
-    expect(localTaskStore.getState().mutationError).toBe("Color update failed");
-  });
-
-  it("refreshes the tag catalog after a tag mutation so new aliases resolve in the same session", async () => {
-    const createdTask = { ...task, tags: ["STRASSE"] };
-    vi.mocked(daemon.localTaskClient.create).mockResolvedValue(createdTask);
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([createdTask]);
-    vi.mocked(daemon.localTaskClient.listTagCatalog).mockResolvedValue([
-      {
-        id: "tag-fixture",
-        key: "strasse",
-        name: "Straße",
-        aliases: ["STRASSE", "Straße"],
-        color: "#A855F7",
-      },
-    ]);
-
-    await createLocalTask({ title: "Task", tags: ["STRASSE"] });
-
-    expect(daemon.localTaskClient.listTagCatalog).toHaveBeenCalledOnce();
-    expect(localTaskStore.getState().tagCatalog).toEqual([
-      {
-        id: "tag-fixture",
-        key: "strasse",
-        name: "Straße",
-        aliases: ["STRASSE", "Straße"],
-        color: "#A855F7",
-      },
-    ]);
   });
 
   it("does not let a slow detail load overwrite a newer task update", async () => {

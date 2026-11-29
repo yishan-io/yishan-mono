@@ -1,5 +1,7 @@
+import { getQueryScope } from "@renderer/domains/session";
 import { activateWorkspace, openTab } from "@renderer/domains/workbench";
 import { resolveLocalWorkspaceIdForProject, selectFolderInFileTree, workspaceStore } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { localTaskClient } from "../daemon/localTaskDaemonClient";
@@ -8,15 +10,19 @@ import type {
   LocalTask,
   LocalTaskContextFileName,
   LocalTaskDetails,
-  LocalTaskSetTemplatesInput,
   LocalTaskStatus,
   LocalTaskTagCatalogEntry,
   LocalTaskTagRenameResult,
   LocalTaskWorkspaceLink,
   UpdateLocalTaskInput,
 } from "../localTaskTypes";
+import {
+  localTaskKeys,
+  removeTagCatalogEntry,
+  renameTagCatalogEntry,
+  upsertTagCatalogEntry,
+} from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
-import { localTaskTemplateStore } from "../state/localTaskTemplateStore";
 
 import { reconcileTaskHubTagFilter, refreshLocalTaskHub } from "./taskHubCommands";
 export { refreshLocalTaskHub, setLocalTaskHubFilters, setLocalTaskHubSearchQuery } from "./taskHubCommands";
@@ -27,7 +33,6 @@ function buildCreateRequest(input: CreateLocalTaskInput): CreateLocalTaskInput {
   return { ...input, id: input.id ?? generateId() };
 }
 const detailLoadsInFlight = new Map<string, Promise<LocalTaskDetails>>();
-let templatesLoadInFlight: Promise<void> | null = null;
 
 function getTrackedTaskLinkProjectionIds(): string[] {
   const { taskLinksByTaskId, taskLinksLoadStateByTaskId } = localTaskStore.getState();
@@ -85,7 +90,7 @@ async function refreshAfterMutation(): Promise<void> {
 }
 
 async function refreshAfterTaskMutation(): Promise<void> {
-  await Promise.all([refreshAfterMutation(), loadLocalTaskTagSuggestions()]);
+  await Promise.all([refreshAfterMutation(), refreshLocalTaskTagCatalog()]);
 }
 
 async function runMutation<T>(operation: () => Promise<T>): Promise<T> {
@@ -100,47 +105,15 @@ async function runMutation<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Loads task templates from daemon into the template store. */
-export function loadLocalTaskTemplates(): Promise<void> {
-  if (templatesLoadInFlight) return templatesLoadInFlight;
+type TagCatalog = LocalTaskTagCatalogEntry[] | undefined;
 
-  localTaskTemplateStore.getState().setIsTemplatesLoading(true);
-  const load = localTaskClient
-    .getTemplates()
-    .then(({ templates, agentDefaultId }) => {
-      localTaskTemplateStore.getState().setTemplates(templates, agentDefaultId);
-    })
-    .catch((error) => {
-      console.error("Failed to load Local Task templates", getErrorMessage(error));
-    })
-    .finally(() => {
-      localTaskTemplateStore.getState().setIsTemplatesLoading(false);
-      if (templatesLoadInFlight === load) templatesLoadInFlight = null;
-    });
-  templatesLoadInFlight = load;
-  return load;
+function setTagCatalogData(update: (catalog: TagCatalog) => TagCatalog): void {
+  rendererQueryClient.setQueryData(localTaskKeys.tagCatalog(getQueryScope()), update);
 }
 
-/** Saves updated task templates and refreshes the template store from the daemon response. */
-export async function saveLocalTaskTemplates(input: LocalTaskSetTemplatesInput): Promise<void> {
-  localTaskTemplateStore.getState().setIsTemplatesLoading(true);
-  try {
-    const { templates, agentDefaultId } = await localTaskClient.setTemplates(input);
-    localTaskTemplateStore.getState().setTemplates(templates, agentDefaultId);
-  } finally {
-    localTaskTemplateStore.getState().setIsTemplatesLoading(false);
-  }
-}
-
-/** Loads daemon-owned Local Task tag suggestions into store-owned state. */
-export async function loadLocalTaskTagSuggestions(): Promise<void> {
-  const requestId = localTaskStore.getState().beginTagCatalogLoad();
-  try {
-    const catalog = await localTaskClient.listTagCatalog();
-    localTaskStore.getState().setTagCatalog(requestId, catalog);
-  } catch (error) {
-    localTaskStore.getState().setTagCatalogError(requestId, getErrorMessage(error));
-  }
+/** Refetches the daemon-owned tag catalog. */
+export async function refreshLocalTaskTagCatalog(): Promise<void> {
+  await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.tagCatalog(getQueryScope()) });
 }
 
 /** Refreshes only the progressing Local Task count used by app-level indicators. */
@@ -292,16 +265,9 @@ export async function createLocalTask(input: CreateLocalTaskInput): Promise<Loca
 export async function updateLocalTaskTagColor(id: string, color: string | null): Promise<void> {
   await runMutation(async () => {
     const updatedCatalogEntry = await localTaskClient.updateTagColor(id, color);
-    localTaskStore.getState().upsertTagCatalogEntry(updatedCatalogEntry);
-
-    const requestId = localTaskStore.getState().beginTagCatalogLoad();
-    try {
-      const catalog = await localTaskClient.listTagCatalog();
-      localTaskStore.getState().setTagCatalog(requestId, catalog);
-    } catch (error) {
-      // The RPC already succeeded; retain its entry and expose only the best-effort reload failure.
-      localTaskStore.getState().setTagCatalogError(requestId, getErrorMessage(error));
-    }
+    setTagCatalogData((catalog) => upsertTagCatalogEntry(catalog, updatedCatalogEntry));
+    // The RPC already succeeded; the refetch is best effort and keeps the entry if it fails.
+    await refreshLocalTaskTagCatalog();
   });
 }
 
@@ -309,7 +275,7 @@ export async function updateLocalTaskTagColor(id: string, color: string | null):
 export async function createLocalTaskTag(name: string): Promise<LocalTaskTagCatalogEntry> {
   return runMutation(async () => {
     const tag = await localTaskClient.createTag(name);
-    localTaskStore.getState().upsertTagCatalogEntry(tag);
+    setTagCatalogData((catalog) => upsertTagCatalogEntry(catalog, tag));
     return tag;
   });
 }
@@ -319,7 +285,8 @@ export async function renameLocalTaskTag(id: string, name: string): Promise<Loca
   return runMutation(async () => {
     const result = await localTaskClient.renameTag(id, name);
     const removedTagId = result.removedTagId ?? id;
-    localTaskStore.getState().reconcileTagRename(result.tag, result.removedTagId);
+    setTagCatalogData((catalog) => renameTagCatalogEntry(catalog, result.tag, result.removedTagId));
+    localTaskStore.getState().reconcileTaskTagRefs(removedTagId, result.tag);
     await reconcileTaskHubTagFilter(removedTagId, result.tag.id);
     return result;
   });
@@ -329,7 +296,8 @@ export async function renameLocalTaskTag(id: string, name: string): Promise<Loca
 export async function deleteLocalTaskTag(id: string): Promise<void> {
   await runMutation(async () => {
     await localTaskClient.deleteTag(id);
-    localTaskStore.getState().reconcileTagDeletion(id);
+    setTagCatalogData((catalog) => removeTagCatalogEntry(catalog, id));
+    localTaskStore.getState().reconcileTaskTagRefs(id);
     await reconcileTaskHubTagFilter(id);
   });
 }

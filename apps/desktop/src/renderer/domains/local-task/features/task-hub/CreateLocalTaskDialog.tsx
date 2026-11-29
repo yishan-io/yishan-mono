@@ -16,7 +16,9 @@ import {
   TextField,
 } from "@mui/material";
 import { type WorkspaceProjectRecord, projectStore, renderProjectIcon } from "@renderer/domains/project";
+import { getQueryScope } from "@renderer/domains/session";
 import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -28,10 +30,10 @@ import {
   createLocalTask,
   createLocalTaskTag,
   linkLocalTaskWorkspace,
-  loadLocalTaskTagSuggestions,
-  loadLocalTaskTemplates,
 } from "../../commands/localTaskCommands";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import type { LocalTask, LocalTaskPriority } from "../../localTaskTypes";
+import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
@@ -71,7 +73,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
   const workspaces = workspaceStore((state) => state.workspaces);
   const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
   const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
-  const tagCatalog = localTaskStore((state) => state.tagCatalog);
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const [project, setProject] = useState<WorkspaceProjectRecord | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -85,16 +87,17 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
     if (!open) createAttemptIdRef.current = null;
   }, [open]);
   useEffect(() => {
-    if (open) void loadLocalTaskTagSuggestions();
-  }, [open]);
-  useEffect(() => {
     if (!open) return;
     let isCancelled = false;
     const loadTemplateDescription = async () => {
-      await loadLocalTaskTemplates();
+      const { agentDefaultId, templates } = await rendererQueryClient
+        .fetchQuery(localTaskQueries.templates(getQueryScope()))
+        .catch((error: unknown) => {
+          console.error("Failed to load Local Task templates", getErrorMessage(error));
+          return { agentDefaultId: "", templates: [] };
+        });
       if (isCancelled) return;
-      const { agentDefaultId, selectedTemplateId, templates } = localTaskTemplateStore.getState();
-      const templateId = selectedTemplateId || agentDefaultId;
+      const templateId = localTaskTemplateStore.getState().selectedTemplateId || agentDefaultId;
       const template = templates?.find((candidate) => candidate.id === templateId);
       setDescription(template?.content ?? "");
     };

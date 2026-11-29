@@ -18,7 +18,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";
 import {
-  loadLocalTaskTagSuggestions,
   refreshLocalTaskHub,
   setLocalTaskHubSearchQuery,
   updateLocalTaskStatus,
@@ -134,8 +133,6 @@ export function TaskHubView() {
   );
 
   useEffect(() => {
-    // fire-and-forget: Local Task store owns loading and error state.
-    void loadLocalTaskTagSuggestions();
     return startTaskHub(refreshLocalTaskHub);
   }, []);
 

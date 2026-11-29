@@ -11,7 +11,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
     let progressingTaskCountRequestGeneration = 0;
     let hubRequestGeneration = 0;
     let workspaceRequestGeneration = 0;
-    let tagSuggestionsRequestGeneration = 0;
     let linkCandidateRequestGeneration = 0;
     const taskRequestGenerationByTaskId: Record<string, number> = {};
     const taskEntityRevisionByTaskId: Record<string, number> = {};
@@ -78,10 +77,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
       progressingTaskCount: 0,
       hubLoadState: "idle",
       hubError: null,
-      tagCatalog: [],
-      tagSuggestions: [],
-      tagSuggestionsLoadState: "idle",
-      tagSuggestionsError: null,
       selectedWorkspaceId: null,
       selectedWorkspaceTaskId: null,
       workspaceTasks: [],
@@ -119,57 +114,8 @@ export const localTaskStore = create<LocalTaskStoreState>()(
         });
       },
       setHubSearchQuery: (hubSearchQuery) => set({ hubSearchQuery }),
-      beginTagCatalogLoad: () => {
-        const requestId = ++tagSuggestionsRequestGeneration;
-        set({ tagSuggestionsLoadState: "loading", tagSuggestionsError: null });
-        return requestId;
-      },
-      setTagCatalog: (requestId, tagCatalog) => {
-        if (requestId === tagSuggestionsRequestGeneration) {
-          set({
-            tagCatalog,
-            tagSuggestions: tagCatalog.map((tag) => tag.name),
-            tagSuggestionsLoadState: "loaded",
-            tagSuggestionsError: null,
-          });
-        }
-      },
-      setTagCatalogError: (requestId, tagSuggestionsError) => {
-        if (requestId === tagSuggestionsRequestGeneration) {
-          set({ tagSuggestionsLoadState: "error", tagSuggestionsError });
-        }
-      },
-      upsertTagCatalogEntry: (entry) => {
-        set((state) => {
-          const catalogEntryIndex = state.tagCatalog.findIndex((catalogEntry) => catalogEntry.key === entry.key);
-          if (catalogEntryIndex === -1) state.tagCatalog.push(entry);
-          else state.tagCatalog[catalogEntryIndex] = entry;
-          state.tagSuggestions = state.tagCatalog.map((catalogEntry) => catalogEntry.name);
-          state.tagSuggestionsLoadState = "loaded";
-          state.tagSuggestionsError = null;
-        });
-      },
-      reconcileTagRename: (renamedTag, removedTagId) => {
-        set((state) => {
-          const replacedTagId = removedTagId ?? renamedTag.id;
-          state.tagCatalog = state.tagCatalog.filter((catalogEntry) => catalogEntry.id !== replacedTagId);
-          const catalogEntryIndex = state.tagCatalog.findIndex((catalogEntry) => catalogEntry.id === renamedTag.id);
-          if (catalogEntryIndex === -1) state.tagCatalog.push(renamedTag);
-          else state.tagCatalog[catalogEntryIndex] = renamedTag;
-          state.tagSuggestions = state.tagCatalog.map((catalogEntry) => catalogEntry.name);
-          state.tagSuggestionsLoadState = "loaded";
-          state.tagSuggestionsError = null;
-          reconcileCachedTaskTagRefs(state, replacedTagId, renamedTag);
-        });
-      },
-      reconcileTagDeletion: (deletedTagId) => {
-        set((state) => {
-          state.tagCatalog = state.tagCatalog.filter((catalogEntry) => catalogEntry.id !== deletedTagId);
-          state.tagSuggestions = state.tagCatalog.map((catalogEntry) => catalogEntry.name);
-          state.tagSuggestionsLoadState = "loaded";
-          state.tagSuggestionsError = null;
-          reconcileCachedTaskTagRefs(state, deletedTagId);
-        });
+      reconcileTaskTagRefs: (removedTagId, renamedTag) => {
+        set((state) => reconcileCachedTaskTagRefs(state, removedTagId, renamedTag));
       },
       beginProgressingTaskCountLoad: () => ++progressingTaskCountRequestGeneration,
       setProgressingTaskCount: (requestId, progressingTaskCount) => {

@@ -5,13 +5,10 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  deleteLocalTaskTag,
-  loadLocalTaskTagSuggestions,
-  renameLocalTaskTag,
-  updateLocalTaskTagColor,
-} from "../../commands/localTaskCommands";
+import { deleteLocalTaskTag, renameLocalTaskTag, updateLocalTaskTagColor } from "../../commands/localTaskCommands";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
+import { toLoadState } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { LocalTaskTagSettingsRow } from "../../ui/LocalTaskTagSettingsRow";
 import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
@@ -33,9 +30,10 @@ function getFilteredTagCatalog(
 /** Renders searchable, virtualized Local Task tag management rows. */
 export function LocalTaskTagsSettingsView() {
   const { t } = useTranslation();
-  const tagCatalog = localTaskStore((state) => state.tagCatalog);
-  const tagCatalogLoadState = localTaskStore((state) => state.tagSuggestionsLoadState);
-  const tagCatalogError = localTaskStore((state) => state.tagSuggestionsError);
+  const tagCatalogQuery = useLocalTaskTagCatalog();
+  const tagCatalog = tagCatalogQuery.catalog;
+  const tagCatalogLoadState = toLoadState(tagCatalogQuery);
+  const tagCatalogError = tagCatalogQuery.error ? getErrorMessage(tagCatalogQuery.error) : null;
   const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
   const scrollRef = useRef<HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -74,11 +72,6 @@ export function LocalTaskTagsSettingsView() {
   const isMergeTarget = tagCatalog.some(
     (tag) => tag.id !== editingTagId && tag.name.toLocaleLowerCase() === editedName.trim().toLocaleLowerCase(),
   );
-
-  useEffect(() => {
-    // fire-and-forget: load state and errors are owned by the Local Task store.
-    void loadLocalTaskTagSuggestions();
-  }, []);
 
   useEffect(() => {
     if (focusedTagIndex >= filteredTagCatalog.length) setFocusedTagIndex(0);
@@ -211,7 +204,7 @@ export function LocalTaskTagsSettingsView() {
         {tagCatalogLoadState === "error" ? (
           <Alert
             action={
-              <Button color="inherit" size="small" onClick={() => void loadLocalTaskTagSuggestions()}>
+              <Button color="inherit" size="small" onClick={() => void tagCatalogQuery.refetch()}>
                 {t("localTask.actions.retry")}
               </Button>
             }

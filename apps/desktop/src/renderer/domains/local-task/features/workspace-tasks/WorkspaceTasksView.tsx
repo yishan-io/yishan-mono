@@ -19,7 +19,6 @@ import {
   loadLocalTask,
   loadLocalTaskContext,
   loadLocalTaskDetails,
-  loadLocalTaskTagSuggestions,
   navigateToLocalTaskProject,
   navigateToLocalTaskWorkspace,
   openLocalTaskContextFile,
@@ -27,6 +26,7 @@ import {
   selectWorkspaceLocalTask,
   updateLocalTask,
 } from "../../commands/localTaskCommands";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import type { LocalTaskContextFileName, LocalTaskStatus } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "../task-hub/CreateLocalTaskDialog";
@@ -53,7 +53,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   const contextByTaskId = localTaskStore((state) => state.contextByTaskId);
   const contextLoadStateByTaskId = localTaskStore((state) => state.contextLoadStateByTaskId);
   const contextErrorByTaskId = localTaskStore((state) => state.contextErrorByTaskId);
-  const tagCatalog = localTaskStore((state) => state.tagCatalog);
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const detailsByTaskId = localTaskStore((state) => state.detailsByTaskId);
   const detailsLoadStateByTaskId = localTaskStore((state) => state.detailsLoadStateByTaskId);
   const detailsErrorByTaskId = localTaskStore((state) => state.detailsErrorByTaskId);
@@ -65,9 +65,6 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   const detailTaskId = detailNavigation?.workspaceId === workspaceId ? detailNavigation.taskId : null;
   const selectedTask = detailTaskId ? taskById[detailTaskId] : undefined;
 
-  useEffect(() => {
-    void loadLocalTaskTagSuggestions();
-  }, []);
   useEffect(() => {
     setDetailNavigation((currentNavigation) =>
       currentNavigation?.workspaceId === workspaceId ? currentNavigation : null,

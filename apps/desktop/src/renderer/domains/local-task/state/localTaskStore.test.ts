@@ -101,39 +101,6 @@ describe("localTaskStore", () => {
     expect(state.contextLoadStateByTaskId["task-1"]).toBe("loaded");
   });
 
-  it("stores daemon tag suggestions and retains values when a refresh fails", () => {
-    let requestId = localTaskStore.getState().beginTagCatalogLoad();
-    localTaskStore.getState().setTagCatalog(requestId, [
-      { id: "tag-fixture", key: "desktop", name: "desktop", aliases: ["desktop"], color: null },
-      { id: "tag-fixture", key: "cli", name: "cli", aliases: ["cli"], color: null },
-    ]);
-    requestId = localTaskStore.getState().beginTagCatalogLoad();
-    localTaskStore.getState().setTagCatalogError(requestId, "offline");
-
-    expect(localTaskStore.getState()).toMatchObject({
-      tagSuggestions: ["desktop", "cli"],
-      tagSuggestionsLoadState: "error",
-      tagSuggestionsError: "offline",
-    });
-  });
-
-  it("ignores stale tag suggestion responses", () => {
-    const staleRequestId = localTaskStore.getState().beginTagCatalogLoad();
-    const currentRequestId = localTaskStore.getState().beginTagCatalogLoad();
-    localTaskStore
-      .getState()
-      .setTagCatalog(staleRequestId, [
-        { id: "tag-fixture", key: "stale", name: "stale", aliases: ["stale"], color: null },
-      ]);
-    localTaskStore
-      .getState()
-      .setTagCatalog(currentRequestId, [
-        { id: "tag-fixture", key: "current", name: "current", aliases: ["current"], color: null },
-      ]);
-
-    expect(localTaskStore.getState().tagSuggestions).toEqual(["current"]);
-  });
-
   it("stores Local Task detail projections and ignores stale responses", () => {
     const staleRequestId = localTaskStore.getState().beginDetailsLoad("task-1");
     const requestId = localTaskStore.getState().beginDetailsLoad("task-1");
@@ -169,18 +136,4 @@ describe("localTaskStore", () => {
     expect(localTaskStore.getState().hubTasks).toEqual([task]);
     expect(localTaskStore.getState().workspaceTasks).toEqual([task]);
   });
-});
-
-it("stores catalog entries and derives autocomplete names without normalizing daemon keys", () => {
-  const requestId = localTaskStore.getState().beginTagCatalogLoad();
-  localTaskStore.getState().setTagCatalog(requestId, [
-    { id: "tag-fixture", key: "café", name: "Café", aliases: ["Café"], color: "#14B8A6" },
-    { id: "tag-fixture", key: "backend", name: "Backend", aliases: ["Backend"], color: null },
-  ]);
-
-  expect(localTaskStore.getState().tagCatalog).toEqual([
-    { id: "tag-fixture", key: "café", name: "Café", aliases: ["Café"], color: "#14B8A6" },
-    { id: "tag-fixture", key: "backend", name: "Backend", aliases: ["Backend"], color: null },
-  ]);
-  expect(localTaskStore.getState().tagSuggestions).toEqual(["Café", "Backend"]);
 });

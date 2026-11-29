@@ -5,6 +5,7 @@ import {
   loadLocalTaskDetails,
   updateLocalTask,
 } from "../../commands/localTaskCommands";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import type { LocalTask, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 
@@ -13,7 +14,7 @@ export type TaskHubDetailProjection = ReturnType<typeof useTaskHubDetailProjecti
 
 /** Loads and mutates the selected Task Hub task's detail projection. */
 export function useTaskHubDetailProjection(selectedTask: LocalTask | undefined) {
-  const tagCatalog = localTaskStore((state) => state.tagCatalog);
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const contextByTaskId = localTaskStore((state) => state.contextByTaskId);
   const contextLoadStateByTaskId = localTaskStore((state) => state.contextLoadStateByTaskId);
   const contextErrorByTaskId = localTaskStore((state) => state.contextErrorByTaskId);

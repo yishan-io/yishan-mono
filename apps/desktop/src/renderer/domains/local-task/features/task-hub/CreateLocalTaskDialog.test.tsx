@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 
+import { getQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  resetMockLocalTaskCatalogs,
+  saveTemplatesMock,
+  setMockTagCatalog,
+  setMockTemplates,
+} from "../../hooks/localTaskCatalogHooks.testUtils";
+import { localTaskKeys } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { DEFAULT_LOCAL_TASK_TEMPLATE, localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { CreateLocalTaskDialog } from "./CreateLocalTaskDialog";
@@ -11,11 +20,11 @@ const commands = vi.hoisted(() => ({
   createLocalTask: vi.fn(),
   createLocalTaskTag: vi.fn(),
   linkLocalTaskWorkspace: vi.fn(),
-  loadLocalTaskTagSuggestions: vi.fn(),
-  loadLocalTaskTemplates: vi.fn(),
-  saveLocalTaskTemplates: vi.fn(),
 }));
 
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("../../commands/localTaskCommands", () => commands);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -136,23 +145,24 @@ describe("CreateLocalTaskDialog", () => {
     }));
     commands.createAndLinkLocalTask.mockResolvedValue({ status: "linked", task: createdTask });
     commands.linkLocalTaskWorkspace.mockResolvedValue(undefined);
-    localTaskStore.setState({ ...initialState, tagCatalog: [] });
-    localTaskTemplateStore
-      .getState()
-      .setTemplates(
-        [DEFAULT_LOCAL_TASK_TEMPLATE, { id: "bug", name: "Bug", content: "## Reproduction\n\nSteps" }],
-        "default",
-      );
+    setMockTagCatalog([]);
+    localTaskStore.setState({ ...initialState });
+    const templates = {
+      templates: [DEFAULT_LOCAL_TASK_TEMPLATE, { id: "bug", name: "Bug", content: "## Reproduction\n\nSteps" }],
+      agentDefaultId: "default",
+    };
+    // The dialog reads templates with fetchQuery; the template controls use the hooks.
+    rendererQueryClient.setQueryData(localTaskKeys.templates(getQueryScope()), templates);
+    setMockTemplates(templates);
     localTaskTemplateStore.getState().setSelectedTemplateId("");
-    commands.saveLocalTaskTemplates.mockImplementation(async (input) => {
-      localTaskTemplateStore.getState().setTemplates(input.templates, input.agentDefaultId);
-    });
   });
 
   afterEach(() => {
+    resetMockLocalTaskCatalogs();
+    rendererQueryClient.clear();
     cleanup();
     localTaskStore.setState(initialState, true);
-    localTaskTemplateStore.getState().resetTemplates();
+    localTaskTemplateStore.setState({ selectedTemplateId: "" });
     window.localStorage.clear();
   });
 
@@ -193,7 +203,6 @@ describe("CreateLocalTaskDialog", () => {
     await waitFor(() =>
       expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toContain("## Goal"),
     );
-    expect(commands.loadLocalTaskTemplates).toHaveBeenCalled();
   });
 
   it("prefills the editable Markdown description from an explicitly selected template", async () => {
@@ -208,17 +217,15 @@ describe("CreateLocalTaskDialog", () => {
   });
 
   it("renders tag options outside the dialog so they are not clipped by the description editor toolbar", () => {
-    localTaskStore.setState({
-      tagCatalog: [
-        {
-          id: "tag-backend",
-          key: "backend",
-          name: "Backend",
-          aliases: ["Backend", "backend"],
-          color: null,
-        },
-      ],
-    });
+    setMockTagCatalog([
+      {
+        id: "tag-backend",
+        key: "backend",
+        name: "Backend",
+        aliases: ["Backend", "backend"],
+        color: null,
+      },
+    ]);
     renderDialog();
 
     const dialog = screen.getByRole("dialog");
@@ -289,13 +296,13 @@ describe("CreateLocalTaskDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "localTask.templates.delete" }));
 
     expect(screen.getByRole("heading", { name: "localTask.templates.deleteTitle" })).toBeTruthy();
-    expect(commands.saveLocalTaskTemplates).not.toHaveBeenCalled();
+    expect(saveTemplatesMock).not.toHaveBeenCalled();
     expect(commands.createLocalTask).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "localTask.templates.confirmDelete" }));
 
     await waitFor(() =>
-      expect(commands.saveLocalTaskTemplates).toHaveBeenCalledWith({
+      expect(saveTemplatesMock).toHaveBeenCalledWith({
         templates: [DEFAULT_LOCAL_TASK_TEMPLATE],
         agentDefaultId: "default",
       }),
