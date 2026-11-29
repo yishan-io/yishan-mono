@@ -61,12 +61,8 @@ const (
 // recorded state.
 func planStart(lockHeld bool, holderPID int, holderAlive bool, state *RuntimeState, stateHealthy bool) (startDecision, int) {
 	if !lockHeld {
-		// No flock holder. A state-recorded daemon is a pre-lock legacy
-		// process: replace it so it can no longer outlive restarts without a
-		// lock to arbitrate ownership.
-		if state != nil {
-			return startReplace, state.PID
-		}
+		// Every daemon holds the lock, so a live pid in the state file without
+		// a lock holder is a reused pid, not a daemon: never stop it.
 		return startFresh, 0
 	}
 
@@ -334,21 +330,20 @@ func waitForReady(statePath string, timeout time.Duration) (RuntimeState, error)
 
 // resolveStopPID returns the pid of the daemon that currently owns the
 // profile and must be stopped before a restart: the live lock holder when it
-// can be identified from the lock file, otherwise the state-recorded legacy
-// daemon. It returns 0 when no live daemon owns the profile.
+// can be identified from the lock file, otherwise the state-recorded daemon.
+// It returns 0 when no daemon holds the lock.
 func resolveStopPID(lockPath, statePath string) int {
-	lockHeld := isLockHeld(lockPath)
-	holderPID := LockHolderPID(lockPath)
-	if lockHeld && holderPID > 0 && IsProcessRunning(holderPID) {
+	if !isLockHeld(lockPath) {
+		return 0
+	}
+	if holderPID := LockHolderPID(lockPath); holderPID > 0 && IsProcessRunning(holderPID) {
 		return holderPID
 	}
-
+	// The lock is held but the holder is not recorded in the lock file.
 	state, err := LoadState(statePath)
 	if err != nil {
 		return 0
 	}
-	// A state-recorded daemon without a live lock holder is a pre-lock
-	// legacy process.
 	return state.PID
 }
 

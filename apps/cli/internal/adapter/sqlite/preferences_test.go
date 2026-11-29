@@ -102,9 +102,9 @@ func TestMigrate_023PreservesPreferenceBytes(t *testing.T) {
 		if err != nil || stored != "  {malformed legacy bytes}  " {
 			t.Fatalf("migrated = %q, %v", stored, err)
 		}
-		legacy, found, err := getMetadataKey(context.Background(), database, prefix+"org:opaque")
-		if err != nil || !found || legacy != stored {
-			t.Fatalf("legacy changed = %q, %v", legacy, err)
+		// 027 drops the copied legacy rows once the preferences table holds them.
+		if _, found, err := getMetadataKey(context.Background(), database, prefix+"org:opaque"); err != nil || found {
+			t.Fatalf("legacy row %q found=%t err=%v, want removed", prefix, found, err)
 		}
 	}
 	legacy, found, err := getMetadataKey(context.Background(), database, "unrelated")

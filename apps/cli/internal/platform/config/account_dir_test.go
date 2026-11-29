@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -135,5 +136,15 @@ func TestLoadReadsSettingsFromEnvRootWhenUserIDAbsent(t *testing.T) {
 	}
 	if cfg.DefaultOrgID != "org-root" {
 		t.Fatalf("DefaultOrgID = %q, want %q", cfg.DefaultOrgID, "org-root")
+	}
+}
+
+func writeTestFile(t *testing.T, path string, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("MkdirAll(%q): %v", filepath.Dir(path), err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatalf("WriteFile(%q): %v", path, err)
 	}
 }

@@ -9,15 +9,16 @@ import (
 
 const settingsFileName = "settings.yaml"
 
+// KeyDefaultOrgID is the YAML key for the default org in settings.yaml.
+const KeyDefaultOrgID = "default_org_id"
+
 func SettingsFilePath(profileDir string) string {
 	return filepath.Join(profileDir, settingsFileName)
 }
 
-func LoadSettings(settingsPath string, legacyViper *viper.Viper) (SettingsConfig, error) {
-	if err := MigrateSettings(settingsPath, legacyViper); err != nil {
-		return SettingsConfig{}, err
-	}
-
+// LoadSettings reads user preferences from settings.yaml; a missing file means
+// defaults. The file is created on the first UpdateSettings write.
+func LoadSettings(settingsPath string) (SettingsConfig, error) {
 	v := viper.New()
 	v.SetConfigFile(settingsPath)
 	v.SetConfigType("yaml")

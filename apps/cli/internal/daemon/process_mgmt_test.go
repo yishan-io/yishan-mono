@@ -32,24 +32,14 @@ func TestPlanStartDecisions(t *testing.T) {
 			wantPID:      0,
 		},
 		{
-			name:         "no lock with live state record replaces legacy daemon",
+			name:         "no lock with a live state record starts fresh without stopping it",
 			lockHeld:     false,
 			holderPID:    0,
 			holderAlive:  false,
 			state:        liveState,
 			stateHealthy: true,
-			wantDecision: startReplace,
-			wantPID:      200,
-		},
-		{
-			name:         "no lock with unhealthy state record replaces legacy daemon",
-			lockHeld:     false,
-			holderPID:    0,
-			holderAlive:  false,
-			state:        liveState,
-			stateHealthy: false,
-			wantDecision: startReplace,
-			wantPID:      200,
+			wantDecision: startFresh,
+			wantPID:      0,
 		},
 		{
 			name:         "healthy verified lock holder is adopted",
@@ -178,7 +168,9 @@ func TestResolveStopPIDPrefersLiveLockHolder(t *testing.T) {
 	}
 }
 
-func TestResolveStopPIDFallsBackToStateRecordWithoutLock(t *testing.T) {
+// Without a lock holder no daemon owns the profile; a live pid in the state
+// file belongs to some other process and must not be stopped.
+func TestResolveStopPIDIgnoresStateRecordWithoutLock(t *testing.T) {
 	dir := t.TempDir()
 	lockPath := dir + "/" + lockFileName
 	statePath := dir + "/" + StateFileName
@@ -188,8 +180,8 @@ func TestResolveStopPIDFallsBackToStateRecordWithoutLock(t *testing.T) {
 		t.Fatalf("save state: %v", err)
 	}
 
-	if pid := resolveStopPID(lockPath, statePath); pid != os.Getpid() {
-		t.Fatalf("resolveStopPID: got %d, want state-recorded pid %d", pid, os.Getpid())
+	if pid := resolveStopPID(lockPath, statePath); pid != 0 {
+		t.Fatalf("resolveStopPID: got %d, want 0", pid)
 	}
 }
 

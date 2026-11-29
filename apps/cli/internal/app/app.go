@@ -13,7 +13,6 @@ import (
 
 	"database/sql"
 	"fmt"
-	"path/filepath"
 	"sync"
 
 	"yishan/apps/cli/internal/adapter/cloud/session"
@@ -155,11 +154,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	terminals := terminal.NewManager()
 	terminals.SetDaemonWSEndpoint(cfg.DaemonWSEndpoint)
 
-	legacyCleanupPath := filepath.Join(cfg.DataDir, sqlite.PendingCleanupFileName)
-	cleanupStore, err := sqlite.NewWorkspaceCleanupStore(cfg.Database, legacyCleanupPath)
-	if err != nil {
-		return nil, fmt.Errorf("create workspace cleanup store: %w", err)
-	}
+	cleanupStore := sqlite.NewWorkspaceCleanupStore(cfg.Database)
 
 	events := eventbus.NewHub()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{

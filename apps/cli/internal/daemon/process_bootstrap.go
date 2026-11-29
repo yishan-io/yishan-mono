@@ -113,7 +113,7 @@ func buildHandler(cfg RunConfig, statePath string, runtime *session.Session, dae
 		return nil, nil, err
 	}
 
-	database, err := initLocalDatabase(envDir, dataDir)
+	database, err := initLocalDatabase(dataDir)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -141,12 +141,7 @@ func buildHandler(cfg RunConfig, statePath string, runtime *session.Session, dae
 	return app, app.Relay().Status(), nil
 }
 
-func initLocalDatabase(envDir string, dataDir string) (*sql.DB, error) {
-	// Migrate legacy env-root data into the account dir before opening, so the
-	// database handle reflects the account-scoped layout from the start.
-	if err := migrateAccountLayout(envDir, dataDir); err != nil {
-		return nil, fmt.Errorf("migrate account data layout: %w", err)
-	}
+func initLocalDatabase(dataDir string) (*sql.DB, error) {
 	database, err := sqlite.Open(dataDir)
 	if err != nil {
 		return nil, fmt.Errorf("open local database: %w", err)
@@ -154,10 +149,6 @@ func initLocalDatabase(envDir string, dataDir string) (*sql.DB, error) {
 	if err := sqlite.Migrate(database); err != nil {
 		_ = database.Close() // cleanup after failed migration
 		return nil, fmt.Errorf("migrate local database: %w", err)
-	}
-	if err := sqlite.CleanupLegacyProfileFiles(dataDir); err != nil {
-		_ = database.Close() // cleanup after failed legacy-file cleanup
-		return nil, fmt.Errorf("clean up legacy profile files: %w", err)
 	}
 	return database, nil
 }

@@ -27,10 +27,7 @@ func openCleanupStoreTestDB(t *testing.T) *sql.DB {
 
 func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	cleanupStore, err := sqlite.NewWorkspaceCleanupStore(database, filepath.Join(t.TempDir(), sqlite.PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new cleanup store: %v", err)
-	}
+	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
 	workspaceStore := sqlite.NewWorkspaceStore(database)
 	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
@@ -75,10 +72,7 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 
 func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	cleanupStore, err := sqlite.NewWorkspaceCleanupStore(database, filepath.Join(t.TempDir(), sqlite.PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new cleanup store: %v", err)
-	}
+	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
 	workspaceStore := sqlite.NewWorkspaceStore(database)
 	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
@@ -118,10 +112,7 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 
 func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	cleanupStore, err := sqlite.NewWorkspaceCleanupStore(database, filepath.Join(t.TempDir(), sqlite.PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new cleanup store: %v", err)
-	}
+	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
 	workspacePath := createRetryWorktree(t)
 	if err := cleanupStore.Add(sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath}); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
@@ -151,10 +142,7 @@ func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.
 
 func TestRetryPendingWorkspaceCleanups_FailureRetainsPathAndPendingEntry(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	cleanupStore, err := sqlite.NewWorkspaceCleanupStore(database, filepath.Join(t.TempDir(), sqlite.PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new cleanup store: %v", err)
-	}
+	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
 	if err := cleanupStore.Add(sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath}); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)

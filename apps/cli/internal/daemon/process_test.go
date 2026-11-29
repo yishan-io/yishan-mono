@@ -8,7 +8,7 @@ import (
 
 func TestInitLocalDatabase_CreatesMigratedProfileDatabase(t *testing.T) {
 	profileDir := t.TempDir()
-	database, err := initLocalDatabase(profileDir, profileDir)
+	database, err := initLocalDatabase(profileDir)
 	if err != nil {
 		t.Fatalf("initialize local database: %v", err)
 	}
