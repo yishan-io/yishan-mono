@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type {
-  ScheduledJobRecord,
-  ScheduledJobRunRecord,
-} from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
+import { sessionStore } from "../../../../domains/session/state/sessionStore";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
+import type { ScheduledJobRecord, ScheduledJobRunRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobRunsSidebar } from "./ScheduledJobRunsSidebar";
+
+const initialSessionState = sessionStore.getState();
 
 vi.mock("@mui/material", async (importOriginal) => {
   const material = await importOriginal<typeof import("@mui/material")>();
@@ -82,24 +82,22 @@ const run: ScheduledJobRunRecord = {
 };
 
 afterEach(() => {
+  sessionStore.setState(initialSessionState, true);
   cleanup();
   vi.clearAllMocks();
 });
 
 describe("ScheduledJobRunsSidebar", () => {
   it("shows the translated run label beside a 13px icon without a status tooltip", async () => {
+    sessionStore.setState({ selectedOrganizationId: "org-1" });
     mocked.listRuns.mockResolvedValueOnce([run]);
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ScheduledJobRunsSidebar orgId="org-1" job={job} />
-      </QueryClientProvider>,
-    );
+    renderWithQueryClient(<ScheduledJobRunsSidebar job={job} />);
 
     expect(await screen.findByText("scheduledJob.runs.status.failed")).toBeTruthy();
     const icon = screen.getByTestId("scheduled-job-run-status-icon");
     expect(icon.getAttribute("data-size")).toBe("13");
     expect(icon.closest("[data-testid='tooltip']")).toBeNull();
+    expect(mocked.listRuns).toHaveBeenCalledWith("org-1", "job-1", 20);
   });
 });

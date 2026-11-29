@@ -7,16 +7,13 @@
  * runtime conversion is required.
  */
 
-/** Matches ScheduledJobView.status from the api-service. */
+/** Whether a scheduled job runs on its schedule. */
 export type ScheduledJobStatus = "active" | "paused" | "disabled";
 
-/** Matches ScheduledJobView.lastRunStatus from the api-service. */
+/** The outcome of a job's most recent run. */
 export type ScheduledJobLastRunStatus = "succeeded" | "failed" | null;
 
-/**
- * Wire shape of one scheduled job as returned by the api-service.
- * Field names and nullability exactly match ScheduledJobView serialised to JSON.
- */
+/** Wire shape of one scheduled job as returned by the daemon. */
 export type ScheduledJobRecord = {
   id: string;
   organizationId: string;
@@ -45,10 +42,7 @@ export type ScheduledJobRecord = {
 /** The status of one scheduled job run. Matches ScheduledJobRunView.status. */
 export type ScheduledJobRunStatus = "pending" | "running" | "succeeded" | "failed" | "skipped_offline";
 
-/**
- * Wire shape of one scheduled job run as returned by the api-service.
- * Field names and nullability exactly match ScheduledJobRunView serialised to JSON.
- */
+/** Wire shape of one scheduled job run as returned by the daemon. */
 export type ScheduledJobRunRecord = {
   id: string;
   jobId: string;

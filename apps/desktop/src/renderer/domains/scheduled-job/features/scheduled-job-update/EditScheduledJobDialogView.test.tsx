@@ -4,9 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import type { ScheduledJobRecord } from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
 import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
+import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { EditScheduledJobDialogView } from "./EditScheduledJobDialogView";
 
 const mocked = vi.hoisted(() => ({
@@ -23,7 +23,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../commands/scheduledJobCommands", () => ({
+vi.mock("../../daemon/scheduledJobDaemonClient", () => ({
   updateScheduledJob: mocked.updateScheduledJob,
 }));
 
@@ -82,13 +82,14 @@ describe("EditScheduledJobDialogView", () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     workspaceStore.setState({ workspaces: [] });
 
+    mocked.updateScheduledJob.mockResolvedValue(baseJob);
     renderEditScheduledJobDialogView();
     expect(screen.queryByText("scheduledJob.form.node")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "scheduledJob.edit.save" }));
 
     await waitFor(() => {
-      expect(mocked.updateScheduledJob).toHaveBeenCalledWith("job-1", {
+      expect(mocked.updateScheduledJob).toHaveBeenCalledWith("org-1", "job-1", {
         name: "Tuesday digest",
         agentKind: "pi",
         cronExpression: "30 14 * * 2",

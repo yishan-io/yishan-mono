@@ -1,28 +1,18 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import type {
-  ScheduledJobRecord,
-  ScheduledJobRunRecord,
-} from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
-import {
-  deleteScheduledJob,
-  pauseScheduledJob,
-  resumeScheduledJob,
-  runScheduledJobNow,
-} from "../../commands/scheduledJobCommands";
+import { useScheduledJobActions } from "../../hooks/useScheduledJobs";
+import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 
 const RUNS_PANE_MIN_WIDTH = 160;
 const RUNS_PANE_DEFAULT_WIDTH = 220;
 
 type UseScheduledJobDetailStateParams = {
   job: ScheduledJobRecord;
-  orgId: string;
   onBack: () => void;
 };
 
 /** Owns local action and dialog state for the scheduled job detail view. */
-export function useScheduledJobDetailState({ job, orgId, onBack }: UseScheduledJobDetailStateParams) {
-  const queryClient = useQueryClient();
+export function useScheduledJobDetailState({ job, onBack }: UseScheduledJobDetailStateParams) {
+  const { pause, resume, remove, runNow } = useScheduledJobActions(job.id);
   const [runsPaneWidth, setRunsPaneWidth] = useState(RUNS_PANE_DEFAULT_WIDTH);
   const dragRef = useRef({ startX: 0, startWidth: 0 });
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -42,36 +32,27 @@ export function useScheduledJobDetailState({ job, orgId, onBack }: UseScheduledJ
   }, []);
 
   const handlePause = useCallback(() => {
-    void pauseScheduledJob(job.id);
-  }, [job.id, pauseScheduledJob]);
+    pause.mutate();
+  }, [pause.mutate]);
 
   const handleResume = useCallback(() => {
-    void resumeScheduledJob(job.id);
-  }, [job.id, resumeScheduledJob]);
+    resume.mutate();
+  }, [resume.mutate]);
 
   const handleConfirmDelete = useCallback(async () => {
     setIsDeleting(true);
     try {
-      await deleteScheduledJob(job.id);
+      await remove.mutateAsync();
       onBack();
     } finally {
       setIsDeleting(false);
       setIsDeleteOpen(false);
     }
-  }, [deleteScheduledJob, job.id, onBack]);
+  }, [remove.mutateAsync, onBack]);
 
   const handleRunNow = useCallback(async () => {
-    const run = await runScheduledJobNow(job.id);
-    if (!run) {
-      return;
-    }
-    queryClient.setQueryData<ScheduledJobRunRecord[]>(["scheduled-job-runs", orgId, job.id], (previous = []) => {
-      if (previous.some((scheduledRun) => scheduledRun.id === run.id)) {
-        return previous;
-      }
-      return [run, ...previous].slice(0, 20);
-    });
-  }, [job.id, orgId, queryClient, runScheduledJobNow]);
+    await runNow.mutateAsync();
+  }, [runNow.mutateAsync]);
 
   return {
     runsPaneWidth,

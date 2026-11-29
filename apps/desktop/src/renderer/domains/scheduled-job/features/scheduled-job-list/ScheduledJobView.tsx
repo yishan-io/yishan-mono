@@ -3,12 +3,13 @@ import { PaneHeader } from "@renderer/domains/workbench";
 import { PaneToggleButton } from "@renderer/domains/workbench";
 import { useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPanelLeft, LuPlus, LuZap } from "react-icons/lu";
-import { scheduledJobStore } from "../../../../domains/scheduled-job/state/scheduledJobStore";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
-import { loadScheduledJobs } from "../../commands/scheduledJobCommands";
+import { useScheduledJobsQuery } from "../../hooks/useScheduledJobs";
+import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { CreateScheduledJobDialogView } from "../scheduled-job-create/CreateScheduledJobDialogView";
 import { ScheduledJobDetailView } from "../scheduled-job-detail/ScheduledJobDetailView";
 import { ScheduledJobListItemView } from "./ScheduledJobListItemView";
@@ -33,6 +34,8 @@ type ScheduledJobViewProps = {
   onClose?: () => void;
 };
 
+const EMPTY_JOBS: ScheduledJobRecord[] = [];
+
 /** Renders the scheduled job management panel with list and detail views. */
 export function ScheduledJobView({ onClose: _onClose }: ScheduledJobViewProps = {}) {
   const { t } = useTranslation();
@@ -40,28 +43,24 @@ export function ScheduledJobView({ onClose: _onClose }: ScheduledJobViewProps = 
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
   const toggleLeftTooltipLabel = `${t("layout.toggleLeftSidebar")} (${toggleLeftShortcutLabel})`;
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
-  const jobs = scheduledJobStore((state) => state.scheduledJobs);
-  const loadState = scheduledJobStore((state) => state.loadState);
-  const loadError = scheduledJobStore((state) => state.loadError);
+  const jobsQuery = useScheduledJobsQuery();
+  const jobs = jobsQuery.data ?? EMPTY_JOBS;
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
 
-  useEffect(() => {
-    void loadScheduledJobs();
-  }, [loadScheduledJobs]);
-
   const handleRetry = useCallback(() => {
-    void loadScheduledJobs();
-  }, [loadScheduledJobs]);
+    void jobsQuery.refetch();
+  }, [jobsQuery.refetch]);
 
-  const isLoading = loadState === "loading" || loadState === "idle";
-  const hasError = loadState === "error";
-  const isEmpty = loadState === "loaded" && jobs.length === 0;
-  const hasJobs = loadState === "loaded" && jobs.length > 0;
+  const isLoading = jobsQuery.isPending;
+  const hasError = jobsQuery.isError;
+  const loadError = jobsQuery.error ? getErrorMessage(jobsQuery.error) : null;
+  const isEmpty = jobsQuery.isSuccess && jobs.length === 0;
+  const hasJobs = jobsQuery.isSuccess && jobs.length > 0;
 
   const selectedJob = selectedJobId ? (jobs.find((j) => j.id === selectedJobId) ?? null) : null;
 
-  // If the selected job was removed from the store (e.g. after refresh), clear selection.
+  // If the selected job disappeared from the list (e.g. after refresh), clear selection.
   useEffect(() => {
     if (selectedJobId && !jobs.find((j) => j.id === selectedJobId)) {
       setSelectedJobId(null);

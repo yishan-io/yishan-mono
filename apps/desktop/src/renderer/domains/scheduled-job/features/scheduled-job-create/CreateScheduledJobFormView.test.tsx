@@ -23,7 +23,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../commands/scheduledJobCommands", () => ({
+vi.mock("../../daemon/scheduledJobDaemonClient", () => ({
   createScheduledJob: mocked.createScheduledJob,
 }));
 
@@ -55,6 +55,7 @@ describe("CreateScheduledJobFormView", () => {
     });
     workspaceStore.setState({});
     projectStore.setState({});
+    mocked.createScheduledJob.mockResolvedValue({ id: "job-new" });
     renderCreateScheduledJobFormView();
 
     // Jobs always run on this machine, so there is no node picker.
@@ -69,7 +70,7 @@ describe("CreateScheduledJobFormView", () => {
     fireEvent.click(screen.getByRole("button", { name: "scheduledJob.form.submit" }));
 
     await waitFor(() => {
-      expect(mocked.createScheduledJob).toHaveBeenCalledWith({
+      expect(mocked.createScheduledJob).toHaveBeenCalledWith("org-1", {
         name: "Morning summary",
         projectId: "project-2",
         nodeId: "node-daemon",

@@ -66,5 +66,4 @@ export const OVERSIZED_FILE_DEBT: readonly string[] = [
 export const QUERY_KEY_LITERAL_DEBT: readonly string[] = [
   "app/routes/OnboardOrgView.tsx",
   "app/runtime/sessionBootstrap.ts",
-  "domains/scheduled-job/features/scheduled-job-detail/ScheduledJobRunsSidebar.tsx",
 ];

@@ -2,8 +2,8 @@ import { Box, Divider, Stack, Typography } from "@mui/material";
 import { projectStore, renderProjectIcon } from "@renderer/domains/project";
 
 import { useTranslation } from "react-i18next";
-import type { ScheduledJobRecord } from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
 import { describeCronExpression } from "../../schedule/scheduledJobScheduleDisplay";
+import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobStatusIndicator } from "../../ui/ScheduledJobStatusIndicator";
 
 type ScheduledJobDetailFieldsProps = {

@@ -2,14 +2,13 @@ import { Box, Button, CircularProgress, Dialog, DialogContent, DialogTitle, Stac
 
 import { projectStore } from "@renderer/domains/project";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { ScheduledJobRecord } from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
+import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 
 import { useDialogRegistration } from "../../../../domains/workbench";
-import { updateScheduledJob } from "../../commands/scheduledJobCommands";
 import { useScheduledJobFormState } from "../../hooks/useScheduledJobFormState";
+import { useUpdateScheduledJob } from "../../hooks/useScheduledJobs";
 import { SCHEDULED_JOB_AGENT_KIND, inferScheduleFromCron } from "../../schedule/scheduledJobScheduleRules";
 import { ScheduledJobFormFields } from "../../ui/ScheduledJobFormFields";
 
@@ -64,19 +63,19 @@ export function EditScheduledJobDialogView({ job, open, onClose }: EditScheduled
     }
   }, [initialState, open, resetForm]);
 
-  const updateMutation = useMutation({
-    mutationFn: async () => {
-      await updateScheduledJob(job.id, {
+  const updateMutation = useUpdateScheduledJob(job.id);
+  const saveDraft = () =>
+    updateMutation.mutate(
+      {
         name: draft.name.trim(),
         // Only Pi is supported — editing a legacy job rewrites its agent kind to pi deliberately.
         agentKind: SCHEDULED_JOB_AGENT_KIND,
         cronExpression: draft.cronExpression.trim(),
         timezone: draft.timezone.trim() || "UTC",
         prompt: draft.prompt.trim(),
-      });
-    },
-    onSuccess: onClose,
-  });
+      },
+      { onSuccess: onClose },
+    );
 
   const isSaving = updateMutation.isPending;
   const isSubmitDisabled =
@@ -102,7 +101,7 @@ export function EditScheduledJobDialogView({ job, open, onClose }: EditScheduled
           onSubmit={(event) => {
             event.preventDefault();
             if (!isSubmitDisabled) {
-              updateMutation.mutate();
+              saveDraft();
             }
           }}
         >

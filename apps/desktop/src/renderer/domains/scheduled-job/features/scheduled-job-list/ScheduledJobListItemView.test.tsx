@@ -3,9 +3,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import type { ScheduledJobRecord } from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
-import { scheduledJobStore } from "../../../../domains/scheduled-job/state/scheduledJobStore";
 import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
+import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobListItemView } from "./ScheduledJobListItemView";
 
 vi.mock("@mui/material", async (importOriginal) => {
@@ -42,7 +42,6 @@ vi.mock("../../ui/ScheduledJobRunStatusIcon", () => ({
   ),
 }));
 
-const initialScheduledJobState = scheduledJobStore.getState();
 const initialWorkspaceState = workspaceStore.getState();
 
 const job: ScheduledJobRecord = {
@@ -70,7 +69,6 @@ const job: ScheduledJobRecord = {
 };
 
 afterEach(() => {
-  scheduledJobStore.setState(initialScheduledJobState, true);
   workspaceStore.setState(initialWorkspaceState, true);
   cleanup();
   vi.clearAllMocks();
@@ -78,10 +76,9 @@ afterEach(() => {
 
 describe("ScheduledJobListItemView", () => {
   it("wraps a non-null last-run 14px icon in its translated caller-owned tooltip", async () => {
-    scheduledJobStore.setState({ pendingActionIds: [] });
     projectStore.setState({ projects: [] });
 
-    render(
+    renderWithQueryClient(
       <table>
         <tbody>
           <ScheduledJobListItemView job={job} />
