@@ -1,8 +1,8 @@
 import { create } from "zustand";
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import type { WorkspaceItem } from "../workspaceTypes";
 
-export type WorkspaceCreateProgressStatus = RpcFrontendMessagePayload<"workspaceCreateProgress">["status"];
+export type WorkspaceCreateProgressStatus = DaemonEventPayload<"workspaceCreateProgress">["status"];
 
 export type WorkspaceCreateProgressStep = {
   id: string;
@@ -21,7 +21,7 @@ export type WorkspaceCreateProgressEntry = {
 type WorkspaceCreateProgressStoreState = {
   progressByWorkspaceId: Record<string, WorkspaceCreateProgressEntry>;
   startWorkspaceCreateProgress: (workspaceId: string) => void;
-  applyWorkspaceCreateProgressEvent: (event: RpcFrontendMessagePayload<"workspaceCreateProgress">) => void;
+  applyWorkspaceCreateProgressEvent: (event: DaemonEventPayload<"workspaceCreateProgress">) => void;
   clearWorkspaceCreateProgress: (workspaceId: string) => void;
   reconcileHydratedWorkspaceCreateProgress: (
     workspaces: Array<Pick<WorkspaceItem, "id" | "status" | "worktreePath">>,

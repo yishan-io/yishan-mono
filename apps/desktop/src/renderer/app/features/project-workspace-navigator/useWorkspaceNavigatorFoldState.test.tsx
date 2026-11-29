@@ -56,10 +56,6 @@ vi.mock("@renderer/rpc/client", () => ({
   },
 }));
 
-vi.mock("../../../events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
-}));
-
 describe("useWorkspaceNavigatorFoldState", () => {
   beforeEach(() => {
     vi.useFakeTimers();

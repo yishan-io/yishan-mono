@@ -2,7 +2,7 @@ import type { readFile, refreshFileTabFromDisk } from "@renderer/domains/files";
 import type { readBranchComparisonDiff, readCommitDiff, readDiff, refreshDiffTabContent } from "@renderer/domains/git";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 import type { DiffTabSource } from "../../../domains/workbench/tabs";
-import { startBackendEventPipeline, subscribeBackendEvent } from "../../../events";
+import { subscribeDaemonEvent } from "../../../events";
 import { subscribeDaemonConnectionStatus as defaultSubscribeDaemonConnectionStatus } from "../daemon/daemonSubscriptions";
 
 export type RefreshableOpenTab =
@@ -303,16 +303,16 @@ export function createOpenTabAutoRefreshRuntime() {
 
       let disposed = false;
 
-      const unsubscribeWorkspaceFilesChanged = subscribeBackendEvent("workspace.files.changed", (event) => {
-        if (event.source !== "workspaceFilesChanged" || event.payload.workspaceId !== workspaceId) {
+      const unsubscribeWorkspaceFilesChanged = subscribeDaemonEvent("workspaceFilesChanged", (payload) => {
+        if (payload.workspaceId !== workspaceId) {
           return;
         }
 
-        scheduleRefresh(getContext, event.payload.changedRelativePaths);
+        scheduleRefresh(getContext, payload.changedRelativePaths);
       });
 
-      const unsubscribeGitChanged = subscribeBackendEvent("git.changed", (event) => {
-        if (event.source !== "gitChanged" || event.payload.workspaceId !== workspaceId) {
+      const unsubscribeGitChanged = subscribeDaemonEvent("gitChanged", (payload) => {
+        if (payload.workspaceId !== workspaceId) {
           return;
         }
 
@@ -337,11 +337,8 @@ export function createOpenTabAutoRefreshRuntime() {
         scheduleRefresh(getContext, undefined, true);
       });
 
-      const stopPipeline = startBackendEventPipeline();
-
       return () => {
         disposed = true;
-        stopPipeline();
         unsubscribeWorkspaceFilesChanged();
         unsubscribeGitChanged();
         unsubscribeDaemonConnectionStatus();

@@ -6,11 +6,11 @@
  * (`clearTerminalAgentStatus` on tab close), and the Workbench tab commands
  * consume this surface instead of importing Agent event internals.
  */
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import type { WorkspaceAgentStatus } from "../../../domains/agent/state/chatStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 
-type NotificationEventPayload = RpcFrontendMessagePayload<"notificationEvent">;
+type NotificationEventPayload = DaemonEventPayload<"notificationEvent">;
 type ObserverStatusPayload = NonNullable<NotificationEventPayload["observerStatus"]>;
 type AgentSessionLifecycleStatus = "running" | "waiting_input";
 

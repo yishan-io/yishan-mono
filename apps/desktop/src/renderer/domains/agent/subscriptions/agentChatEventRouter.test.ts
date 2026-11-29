@@ -3,49 +3,42 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "./agentChatEventRouter";
 
+type PiPayload = { sessionId: string; tabId: string; workspaceId: string; event: Record<string, unknown> };
+
 const mocks = vi.hoisted(() => ({
-  subscribeDesktopRpcEvent: vi.fn<(listener: (envelope: { method: string; payload: unknown }) => void) => () => void>(),
-  rawListeners: new Set<(envelope: { method: string; payload: unknown }) => void>(),
+  subscribeDaemonEvent: vi.fn<(topic: string, listener: (payload: PiPayload) => void) => () => void>(),
+  rawListeners: new Set<(payload: PiPayload) => void>(),
 }));
 
-vi.mock("@renderer/events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: mocks.subscribeDesktopRpcEvent,
+vi.mock("@renderer/events", () => ({
+  subscribeDaemonEvent: mocks.subscribeDaemonEvent,
 }));
 
 beforeEach(() => {
   mocks.rawListeners.clear();
-  mocks.subscribeDesktopRpcEvent.mockReset();
-  mocks.subscribeDesktopRpcEvent.mockImplementation(
-    (listener: (envelope: { method: string; payload: unknown }) => void) => {
-      mocks.rawListeners.add(listener);
-      return () => {
-        mocks.rawListeners.delete(listener);
-      };
-    },
-  );
+  mocks.subscribeDaemonEvent.mockReset();
+  mocks.subscribeDaemonEvent.mockImplementation((topic: string, listener: (payload: PiPayload) => void) => {
+    if (topic !== "agent.pi.event") throw new Error(`unexpected topic ${topic}`);
+    mocks.rawListeners.add(listener);
+    return () => {
+      mocks.rawListeners.delete(listener);
+    };
+  });
 });
 
 afterEach(() => {
   vi.clearAllMocks();
 });
 
-function emitPiEvent(payload: {
-  sessionId: string;
-  tabId: string;
-  workspaceId: string;
-  event: Record<string, unknown>;
-}) {
+function emitPiEvent(payload: PiPayload) {
   for (const listener of mocks.rawListeners) {
-    listener({
-      method: "agent.pi.event",
-      payload,
-    });
+    listener(payload);
   }
 }
 
 describe("agentChatEventRouter", () => {
   describe("shared subscription", () => {
-    it("uses exactly one subscribeDesktopRpcEvent listener regardless of registration count", () => {
+    it("uses exactly one daemon event listener regardless of registration count", () => {
       const disposeA = registerAgentChatEventRouter({
         tabId: "tab-a",
         sessionId: "session-a",
@@ -57,7 +50,7 @@ describe("agentChatEventRouter", () => {
         onEvent: vi.fn(),
       });
 
-      expect(mocks.subscribeDesktopRpcEvent).toHaveBeenCalledTimes(1);
+      expect(mocks.subscribeDaemonEvent).toHaveBeenCalledTimes(1);
 
       disposeA();
       disposeB();
@@ -71,7 +64,7 @@ describe("agentChatEventRouter", () => {
       });
       disposeA();
 
-      expect(mocks.subscribeDesktopRpcEvent).toHaveBeenCalledTimes(1);
+      expect(mocks.subscribeDaemonEvent).toHaveBeenCalledTimes(1);
       expect(mocks.rawListeners.size).toBe(0);
 
       const disposeB = registerAgentChatEventRouter({
@@ -81,7 +74,7 @@ describe("agentChatEventRouter", () => {
       });
 
       // Should re-create the transport listener
-      expect(mocks.subscribeDesktopRpcEvent).toHaveBeenCalledTimes(2);
+      expect(mocks.subscribeDaemonEvent).toHaveBeenCalledTimes(2);
       disposeB();
     });
   });
@@ -153,50 +146,6 @@ describe("agentChatEventRouter", () => {
         workspaceId: "workspace-1",
         event: { type: "agent_start" },
       });
-
-      expect(onEvent).not.toHaveBeenCalled();
-
-      dispose();
-    });
-
-    it("does not dispatch non-agent.pi.event topics", () => {
-      const onEvent = vi.fn();
-      const dispose = registerAgentChatEventRouter({
-        tabId: "tab-a",
-        sessionId: "session-a",
-        onEvent,
-      });
-
-      for (const listener of mocks.rawListeners) {
-        listener({
-          method: "terminal.output",
-          payload: {
-            sessionId: "session-a",
-            tabId: "tab-a",
-            data: "some output",
-          },
-        });
-      }
-
-      expect(onEvent).not.toHaveBeenCalled();
-
-      dispose();
-    });
-
-    it("ignores events with malformed or missing payload fields", () => {
-      const onEvent = vi.fn();
-      const dispose = registerAgentChatEventRouter({
-        tabId: "tab-a",
-        sessionId: "session-a",
-        onEvent,
-      });
-
-      for (const listener of mocks.rawListeners) {
-        listener({ method: "agent.pi.event", payload: null });
-        listener({ method: "agent.pi.event", payload: {} });
-        listener({ method: "agent.pi.event", payload: { tabId: "tab-a" } });
-        listener({ method: "agent.pi.event", payload: { sessionId: "session-a" } });
-      }
 
       expect(onEvent).not.toHaveBeenCalled();
 
@@ -297,16 +246,14 @@ describe("agentChatEventRouter", () => {
 
   describe("readiness", () => {
     it("resolves ensureAgentChatEventRouterReady only after the transport listener is installed", async () => {
-      let installedListener: ((envelope: { method: string; payload: unknown }) => void) | null = null;
-      mocks.subscribeDesktopRpcEvent.mockImplementation(
-        (listener: (envelope: { method: string; payload: unknown }) => void) => {
-          installedListener = listener;
-          mocks.rawListeners.add(listener);
-          return () => {
-            mocks.rawListeners.delete(listener);
-          };
-        },
-      );
+      let installedListener: ((payload: PiPayload) => void) | null = null;
+      mocks.subscribeDaemonEvent.mockImplementation((_topic: string, listener: (payload: PiPayload) => void) => {
+        installedListener = listener;
+        mocks.rawListeners.add(listener);
+        return () => {
+          mocks.rawListeners.delete(listener);
+        };
+      });
 
       const onEvent = vi.fn();
 

@@ -1,35 +1,14 @@
 /**
- * Root event capability (desktop8 Phase 32: local implementation only).
+ * Root event capability: the renderer's two event sources.
  *
- * Owns the desktop-RPC event bus (bridge + backend frontend stream) and the
- * backend-event pipeline implementation (adapter / router / selectors). App
- * event composition lives in `app/events` and imports this capability;
- * Domains consume events through this facade (R15-safe). Dependency rules:
- * root `events` may import root `rpc`, `platform`, and `shared` only; it
- * must not import App, Domains, API, or UI.
+ * - `subscribeDaemonEvent` — events the daemon pushes over its WebSocket.
+ * - `subscribeHostEvent` — events the main process sends over the preload bridge.
+ *
+ * Each source is subscribed once and fanned out by event name; payloads are
+ * delivered as sent. Root `events` may import root `rpc`, `platform` and
+ * `shared` only; it must not import App, Domains, API or UI.
  */
-export {
-  emitDesktopRpcEventToBus,
-  subscribeDesktopRpcEvent,
-  type DesktopEventEnvelope,
-} from "./desktopRpcEventBus";
-export {
-  BACKEND_EVENT_NAME_BY_SOURCE,
-  normalizeBackendEvent,
-  type BackendEventName,
-  type NormalizedBackendEvent,
-} from "./backendEventAdapter";
-export {
-  createBackendEventPipeline,
-  startBackendEventPipeline,
-  subscribeAllBackendEvents,
-  subscribeBackendEvent,
-} from "./backendEventRouter";
-export {
-  subscribeAppActionEvent,
-  subscribeInAppNotificationEvent,
-  type AppActionEventPayload,
-  type InAppNotificationEventPayload,
-} from "./backendEventRouter.selectors";
+export { subscribeDaemonEvent, type SubscribeDaemonEvent } from "./daemonEvents";
+export { subscribeHostEvent } from "./hostEvents";
 export { ACTIONS, type AppAction, type AppActionPayload } from "../../shared/contracts/actions";
-export type { RpcFrontendMessagePayload } from "../../shared/contracts/rpcSchema";
+export type { DaemonEventPayload, DaemonEventTopic } from "../../shared/contracts/daemonEvents";

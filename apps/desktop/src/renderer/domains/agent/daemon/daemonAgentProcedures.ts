@@ -1,4 +1,3 @@
-import { subscribeDesktopRpcEvent as subscribeDesktopRpcEventFromTransport } from "@renderer/events/desktopRpcEventBus";
 import { request } from "@renderer/rpc";
 import type {
   AgentDefinitionCreateInput,
@@ -127,10 +126,6 @@ export async function ensureAgentGlobalConfigExternalDirectoryPermission(input?:
   agentKind?: string;
 }): Promise<unknown> {
   return request("app.ensureAgentGlobalConfigExternalDirectoryPermission", input ?? {});
-}
-
-export function subscribeDesktopRpcEvent(listener: (event: { method: string; payload?: unknown }) => void): () => void {
-  return subscribeDesktopRpcEventFromTransport(listener);
 }
 
 // ─── memory ──────────────────────────────────────────────────────────────────

@@ -1,4 +1,3 @@
-import { subscribeDesktopRpcEvent as subscribeDesktopRpcEventFromTransport } from "@renderer/events/desktopRpcEventBus";
 import { request, subscribeConnectionStatus as subscribeDaemonConnectionStatusFromTransport } from "@renderer/rpc";
 
 /**
@@ -37,10 +36,6 @@ export function subscribeDaemonConnectionStatus(
   listener: (status: "connected" | "connecting" | "disconnected") => void,
 ): () => void {
   return subscribeDaemonConnectionStatusFromTransport(listener);
-}
-
-export function subscribeDesktopRpcEvent(listener: (event: { method: string; payload?: unknown }) => void): () => void {
-  return subscribeDesktopRpcEventFromTransport(listener);
 }
 
 export async function persistAuthTokens(input: PersistAuthTokensInput): Promise<{ ok: boolean }> {

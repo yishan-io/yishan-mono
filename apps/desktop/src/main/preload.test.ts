@@ -99,8 +99,8 @@ describe("preload bridge", () => {
 
     expect(registeredHandler).toBeDefined();
     expect(mocks.on).toHaveBeenCalledWith(desktopHostEventChannels.event, registeredHandler);
-    (registeredHandler as (event: unknown, envelope: unknown) => void)({}, { method: "desktopUpdate" });
-    expect(listener).toHaveBeenCalledWith({ method: "desktopUpdate" });
+    (registeredHandler as (event: unknown, envelope: unknown) => void)({}, { name: "app.update.changed" });
+    expect(listener).toHaveBeenCalledWith({ name: "app.update.changed" });
 
     unsubscribe();
     expect(mocks.removeListener).toHaveBeenCalledWith(desktopHostEventChannels.event, registeredHandler);

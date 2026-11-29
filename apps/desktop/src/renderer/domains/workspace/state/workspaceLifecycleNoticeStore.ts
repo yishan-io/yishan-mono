@@ -1,7 +1,7 @@
 import { generateId } from "@shared/ids/generateId";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { WorkspaceLifecycleScriptWarning } from "../../../../shared/contracts/rpcSchema";
+import type { WorkspaceLifecycleScriptWarning } from "../../../../shared/contracts/daemonEvents";
 
 export type { WorkspaceLifecycleScriptWarning };
 

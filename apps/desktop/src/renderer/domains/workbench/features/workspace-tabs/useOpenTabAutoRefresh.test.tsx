@@ -6,44 +6,32 @@ import { type RefreshableOpenTab, useOpenTabAutoRefresh } from "./useOpenTabAuto
 
 type DaemonConnectionStatus = "connected" | "connecting" | "disconnected";
 
-type BackendEvent =
-  | {
-      source: "workspaceFilesChanged";
-      payload: { workspaceId?: string; workspaceWorktreePath: string; changedRelativePaths?: string[] };
-    }
-  | {
-      source: "gitChanged";
-      payload: { workspaceId?: string; workspaceWorktreePath: string };
-    };
-
-type BackendEventName = "workspace.files.changed" | "git.changed";
-type BackendEventListener = (event: BackendEvent) => void;
+type EventTopic = "workspaceFilesChanged" | "gitChanged";
+type EventPayload = { workspaceId?: string; workspaceWorktreePath: string; changedRelativePaths?: string[] };
+type EventListener = (payload: EventPayload) => void;
 
 const mocked = vi.hoisted(() => ({
-  listenersByName: new Map<BackendEventName, Set<BackendEventListener>>(),
-  startBackendEventPipeline: vi.fn(() => mocked.stopBackendEventPipeline),
-  stopBackendEventPipeline: vi.fn(),
-  subscribeBackendEvent: vi.fn((name: BackendEventName, listener: BackendEventListener) => {
-    const listeners = mocked.listenersByName.get(name) ?? new Set<BackendEventListener>();
+  listenersByName: new Map<EventTopic, Set<EventListener>>(),
+  subscribeDaemonEvent: vi.fn((topic: EventTopic, listener: EventListener) => {
+    const listeners = mocked.listenersByName.get(topic) ?? new Set<EventListener>();
     listeners.add(listener);
-    mocked.listenersByName.set(name, listeners);
+    mocked.listenersByName.set(topic, listeners);
     return () => {
       listeners.delete(listener);
       if (listeners.size === 0) {
-        mocked.listenersByName.delete(name);
+        mocked.listenersByName.delete(topic);
       }
     };
   }),
 }));
 
 vi.mock("../../../../events", () => ({
-  startBackendEventPipeline: mocked.startBackendEventPipeline,
-  subscribeBackendEvent: mocked.subscribeBackendEvent,
+  subscribeDaemonEvent: mocked.subscribeDaemonEvent,
 }));
 
-function emitBackendEvent(name: BackendEventName, event: BackendEvent) {
-  for (const listener of mocked.listenersByName.get(name) ?? []) {
-    listener(event);
+function emitDaemonEvent(topic: EventTopic, payload: EventPayload) {
+  for (const listener of mocked.listenersByName.get(topic) ?? []) {
+    listener(payload);
   }
 }
 
@@ -113,7 +101,7 @@ describe("useOpenTabAutoRefresh", () => {
         tabs,
         commands: commands,
       }),
-    )
+    );
 
     // Flush the mount-time eager refresh (first call loads existing tabs),
     // then clear so the event assertions below measure only the event path.
@@ -121,15 +109,12 @@ describe("useOpenTabAutoRefresh", () => {
     commands.readFile.mockClear();
     commands.readDiff.mockClear();
     commands.refreshFileTabFromDisk.mockClear();
-    commands.refreshDiffTabContent.mockClear();;
+    commands.refreshDiffTabContent.mockClear();
 
-    emitBackendEvent("workspace.files.changed", {
-      source: "workspaceFilesChanged",
-      payload: {
-        workspaceId: "workspace-1",
-        workspaceWorktreePath: "/repo",
-        changedRelativePaths: ["src/changed.ts", "src/dirty.ts"],
-      },
+    emitDaemonEvent("workspaceFilesChanged", {
+      workspaceId: "workspace-1",
+      workspaceWorktreePath: "/repo",
+      changedRelativePaths: ["src/changed.ts", "src/dirty.ts"],
     });
     await flushRefreshWork();
 
@@ -156,7 +141,7 @@ describe("useOpenTabAutoRefresh", () => {
         tabs,
         commands: commands,
       }),
-    )
+    );
 
     // Flush the mount-time eager refresh (first call loads existing tabs),
     // then clear so the event assertions below measure only the event path.
@@ -164,11 +149,12 @@ describe("useOpenTabAutoRefresh", () => {
     commands.readFile.mockClear();
     commands.readDiff.mockClear();
     commands.refreshFileTabFromDisk.mockClear();
-    commands.refreshDiffTabContent.mockClear();;
+    commands.refreshDiffTabContent.mockClear();
 
-    emitBackendEvent("workspace.files.changed", {
-      source: "workspaceFilesChanged",
-      payload: { workspaceId: "other", workspaceWorktreePath: "/other", changedRelativePaths: ["src/changed.ts"] },
+    emitDaemonEvent("workspaceFilesChanged", {
+      workspaceId: "other",
+      workspaceWorktreePath: "/other",
+      changedRelativePaths: ["src/changed.ts"],
     });
     await flushRefreshWork();
 
@@ -189,7 +175,7 @@ describe("useOpenTabAutoRefresh", () => {
         tabs,
         commands: commands,
       }),
-    )
+    );
 
     // Flush the mount-time eager refresh (first call loads existing tabs),
     // then clear so the event assertions below measure only the event path.
@@ -197,12 +183,9 @@ describe("useOpenTabAutoRefresh", () => {
     commands.readFile.mockClear();
     commands.readDiff.mockClear();
     commands.refreshFileTabFromDisk.mockClear();
-    commands.refreshDiffTabContent.mockClear();;
+    commands.refreshDiffTabContent.mockClear();
 
-    emitBackendEvent("git.changed", {
-      source: "gitChanged",
-      payload: { workspaceId: "workspace-1", workspaceWorktreePath: "/repo" },
-    });
+    emitDaemonEvent("gitChanged", { workspaceId: "workspace-1", workspaceWorktreePath: "/repo" });
     await flushRefreshWork();
 
     expect(commands.readFile).toHaveBeenCalledTimes(1);
@@ -227,14 +210,12 @@ describe("useOpenTabAutoRefresh", () => {
       }),
     );
 
-    expect(mocked.listenersByName.get("workspace.files.changed")?.size).toBe(1);
-    expect(mocked.listenersByName.get("git.changed")?.size).toBe(1);
-    expect(mocked.startBackendEventPipeline).toHaveBeenCalledTimes(1);
+    expect(mocked.listenersByName.get("workspaceFilesChanged")?.size).toBe(1);
+    expect(mocked.listenersByName.get("gitChanged")?.size).toBe(1);
 
     unmount();
 
     expect(mocked.listenersByName.size).toBe(0);
-    expect(mocked.stopBackendEventPipeline).toHaveBeenCalledTimes(1);
   });
 
   describe("daemon reconnect refresh", () => {
@@ -284,15 +265,15 @@ describe("useOpenTabAutoRefresh", () => {
           commands,
           subscribeDaemonConnectionStatus: daemonHarness.subscribe,
         }),
-      )
+      );
 
-    // Flush the mount-time eager refresh (first call loads existing tabs),
-    // then clear so the event assertions below measure only the event path.
-    await flushRefreshWork();
-    commands.readFile.mockClear();
-    commands.readDiff.mockClear();
-    commands.refreshFileTabFromDisk.mockClear();
-    commands.refreshDiffTabContent.mockClear();;
+      // Flush the mount-time eager refresh (first call loads existing tabs),
+      // then clear so the event assertions below measure only the event path.
+      await flushRefreshWork();
+      commands.readFile.mockClear();
+      commands.readDiff.mockClear();
+      commands.refreshFileTabFromDisk.mockClear();
+      commands.refreshDiffTabContent.mockClear();
 
       // Fire "connected" without any prior "disconnected".
       daemonHarness.emit("connected");
@@ -314,15 +295,15 @@ describe("useOpenTabAutoRefresh", () => {
           commands,
           subscribeDaemonConnectionStatus: daemonHarness.subscribe,
         }),
-      )
+      );
 
-    // Flush the mount-time eager refresh (first call loads existing tabs),
-    // then clear so the event assertions below measure only the event path.
-    await flushRefreshWork();
-    commands.readFile.mockClear();
-    commands.readDiff.mockClear();
-    commands.refreshFileTabFromDisk.mockClear();
-    commands.refreshDiffTabContent.mockClear();;
+      // Flush the mount-time eager refresh (first call loads existing tabs),
+      // then clear so the event assertions below measure only the event path.
+      await flushRefreshWork();
+      commands.readFile.mockClear();
+      commands.readDiff.mockClear();
+      commands.refreshFileTabFromDisk.mockClear();
+      commands.refreshDiffTabContent.mockClear();
 
       // First reconnect.
       daemonHarness.emit("disconnected");
@@ -407,15 +388,15 @@ describe("useOpenTabAutoRefresh", () => {
             commands,
           }),
         { initialProps: { tabs: initialTabs } },
-      )
+      );
 
-    // Flush the mount-time eager refresh (first call loads existing tabs),
-    // then clear so the event assertions below measure only the event path.
-    await flushRefreshWork();
-    commands.readFile.mockClear();
-    commands.readDiff.mockClear();
-    commands.refreshFileTabFromDisk.mockClear();
-    commands.refreshDiffTabContent.mockClear();;
+      // Flush the mount-time eager refresh (first call loads existing tabs),
+      // then clear so the event assertions below measure only the event path.
+      await flushRefreshWork();
+      commands.readFile.mockClear();
+      commands.readDiff.mockClear();
+      commands.refreshFileTabFromDisk.mockClear();
+      commands.refreshDiffTabContent.mockClear();
 
       await flushRefreshWork();
       expect(commands.readFile).not.toHaveBeenCalled();
@@ -474,15 +455,15 @@ describe("useOpenTabAutoRefresh", () => {
             commands,
           }),
         { initialProps: { tabs: initialTabs } },
-      )
+      );
 
-    // Flush the mount-time eager refresh (first call loads existing tabs),
-    // then clear so the event assertions below measure only the event path.
-    await flushRefreshWork();
-    commands.readFile.mockClear();
-    commands.readDiff.mockClear();
-    commands.refreshFileTabFromDisk.mockClear();
-    commands.refreshDiffTabContent.mockClear();;
+      // Flush the mount-time eager refresh (first call loads existing tabs),
+      // then clear so the event assertions below measure only the event path.
+      await flushRefreshWork();
+      commands.readFile.mockClear();
+      commands.readDiff.mockClear();
+      commands.refreshFileTabFromDisk.mockClear();
+      commands.refreshDiffTabContent.mockClear();
 
       await flushRefreshWork();
       expect(commands.readFile).not.toHaveBeenCalled();
@@ -515,15 +496,15 @@ describe("useOpenTabAutoRefresh", () => {
             commands,
           }),
         { initialProps: { tabs: initialTabs } },
-      )
+      );
 
-    // Flush the mount-time eager refresh (first call loads existing tabs),
-    // then clear so the event assertions below measure only the event path.
-    await flushRefreshWork();
-    commands.readFile.mockClear();
-    commands.readDiff.mockClear();
-    commands.refreshFileTabFromDisk.mockClear();
-    commands.refreshDiffTabContent.mockClear();;
+      // Flush the mount-time eager refresh (first call loads existing tabs),
+      // then clear so the event assertions below measure only the event path.
+      await flushRefreshWork();
+      commands.readFile.mockClear();
+      commands.readDiff.mockClear();
+      commands.refreshFileTabFromDisk.mockClear();
+      commands.refreshDiffTabContent.mockClear();
 
       await flushRefreshWork();
 

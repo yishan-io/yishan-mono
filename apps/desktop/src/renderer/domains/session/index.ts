@@ -12,8 +12,6 @@ export {
   resetAuthExpiredState,
   subscribeAuthExpired,
   subscribeDaemonConnectionStatus,
-  subscribeDaemonInfoRefresh,
-  subscribeDaemonInfoRefreshed,
 } from "./commands/sessionCommands";
 export { updateLanguagePreference } from "./api/sessionApi";
 export { checkAuthStatus, getAccessToken, logoutFromDaemon, reloadAuthConfig } from "./daemon/daemonSessionProcedures";

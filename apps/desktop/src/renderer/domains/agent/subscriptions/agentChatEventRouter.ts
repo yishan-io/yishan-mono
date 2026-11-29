@@ -1,4 +1,4 @@
-import { subscribeDesktopRpcEvent } from "../daemon/daemonAgentProcedures";
+import { subscribeDaemonEvent } from "@renderer/events";
 import type { PiEventPayload } from "./agentChatPiEventHandler";
 
 type RouterEntry = {
@@ -16,12 +16,7 @@ let readinessPromise: Promise<void> | null = null;
 function ensureTransportListener(): void {
   if (transportUnsubscribe) return;
 
-  transportUnsubscribe = subscribeDesktopRpcEvent((envelope) => {
-    if (envelope.method !== "agent.pi.event") return;
-
-    const payload = envelope.payload;
-    if (!isValidPiEventPayload(payload)) return;
-
+  transportUnsubscribe = subscribeDaemonEvent("agent.pi.event", (payload) => {
     const entry = routerMap.get(payload.tabId);
     if (!entry) return;
     if (entry.sessionId !== payload.sessionId) return;
@@ -42,18 +37,6 @@ function teardownTransportListenerIfEmpty(): void {
   transportUnsubscribe = null;
   readinessResolve = null;
   readinessPromise = null;
-}
-
-function isValidPiEventPayload(payload: unknown): payload is PiEventPayload {
-  if (!payload || typeof payload !== "object") return false;
-  const p = payload as Record<string, unknown>;
-  return (
-    typeof p.sessionId === "string" &&
-    typeof p.tabId === "string" &&
-    typeof p.event === "object" &&
-    p.event !== null &&
-    !Array.isArray(p.event)
-  );
 }
 
 /**

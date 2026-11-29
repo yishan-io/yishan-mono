@@ -1,5 +1,4 @@
 import { resolveWorkspaceId as resolveWorkspaceIdCommand } from "@renderer/domains/workspace";
-import { subscribeDesktopRpcEvent as subscribeDesktopRpcEventFromBus } from "@renderer/events/desktopRpcEventBus";
 import {
   type DaemonNotification,
   type DaemonRequest,
@@ -26,10 +25,6 @@ import type {
   TerminalStreamEvent,
   TerminalWriteInput,
 } from "./terminalWireTypes";
-
-export function subscribeDesktopRpcEvent(listener: (event: { method: string; payload?: unknown }) => void): () => void {
-  return subscribeDesktopRpcEventFromBus(listener);
-}
 
 export function subscribeDaemonConnectionStatus(
   listener: (status: "connected" | "connecting" | "disconnected") => void,

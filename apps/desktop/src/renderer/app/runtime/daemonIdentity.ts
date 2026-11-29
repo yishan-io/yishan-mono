@@ -1,30 +1,20 @@
 import { sessionStore } from "@renderer/domains/session";
-import { emitDesktopRpcEventToBus } from "../../events/desktopRpcEventBus";
-import { getDesktopHostBridge } from "../../platform/hostBridge";
+import { daemonInfoQueries } from "@renderer/domains/settings";
+import { fetchLatestQuery } from "../../queryClient";
 import { subscribeConnectionStatus } from "../../rpc";
 
 /**
- * Daemon identity refresh runtime (desktop8 Phase 31: moved out of root RPC
- * into App Runtime).
- *
- * Refreshes daemon identity (id/version/wsUrl) whenever the daemon
- * WebSocket connects and emits the result into the desktop RPC event bus
- * (`daemon.info.refreshed`), which the Session Domain mirrors into
- * sessionStore.
+ * Daemon identity refresh runtime: whenever the daemon WebSocket connects,
+ * reads the daemon's identity again (through the daemon info query, so the
+ * daemon settings view sees it too) and records its id and version in the
+ * session.
  */
-
 async function refreshDaemonIdentity(): Promise<void> {
   try {
-    const info = await getDesktopHostBridge().getDaemonInfo();
-    emitDesktopRpcEventToBus({
-      method: "daemon.info.refreshed",
-      payload: info,
-    });
+    const info = await fetchLatestQuery(daemonInfoQueries.info());
+    sessionStore.getState().setDaemonInfo({ daemonId: info.daemonId, daemonVersion: info.version });
   } catch (error) {
-    emitDesktopRpcEventToBus({
-      method: "daemon.info.error",
-      payload: { error },
-    });
+    console.error("[daemonIdentity] Failed to read the daemon identity after connecting", error);
   }
 }
 

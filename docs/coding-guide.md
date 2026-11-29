@@ -341,6 +341,11 @@ entry to that list: fix the import.
 - Generic names (`data`, `result`, `item`, `value`, `temp`, `info`, `record`, `obj`) are
   banned as variable names except inside trivial 2-line closures. Name the variable after
   what it represents in the domain.
+- **RPC methods and events use dot namespaces**, the same in Go and TypeScript. A method is
+  `<domain>.<verb>` (`workspace.create`, `terminal.listSessions`). An event is
+  `<domain>.<subject>.<happening>` (`workspace.create.started`, `git.changed`,
+  `terminal.session.changed`). The daemon owns the names; the desktop subscribes with the
+  same string and never renames an event.
 
 ### TypeScript-specific
 - Types and interfaces: `PascalCase`.

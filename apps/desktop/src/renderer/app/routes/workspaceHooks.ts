@@ -27,7 +27,7 @@ import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
 import type { loadWorkspaceSnapshot } from "../../app/commands/workspaceSnapshotFlow";
 import { ACTIONS } from "../../events";
-import { subscribeAppActionEvent } from "../../events";
+import { subscribeHostEvent } from "../../events";
 import { isEditableActiveElement } from "../../shortcuts/editableTarget";
 import { parseWorkspaceSessionNavigationPath } from "./workspaceNavigation";
 
@@ -61,7 +61,7 @@ export function useWorkspaceAppActions(input: {
   isWorkspaceRouteRef.current = location.pathname === "/";
 
   useEffect(() => {
-    return subscribeAppActionEvent((payload) => {
+    return subscribeHostEvent("app.action", (payload) => {
       if (payload.action !== ACTIONS.NAVIGATE && popupStore.getState().isPopupOpen) {
         return;
       }

@@ -1,4 +1,4 @@
-import type { DesktopEventEnvelope } from "../../shared/contracts/desktopEventEnvelope";
+import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
 import type { AuthLoginResult, AuthStatusResult } from "./auth";
 import type { AppendBrowserHistoryInput, LoadBrowserHistoryResult } from "./browser";
 import type { DaemonInfoResult, DaemonLogResult, DaemonLogSource, DaemonRestartResult } from "./daemon";
@@ -56,7 +56,7 @@ export type DesktopHostBridge = {
 };
 
 export type DesktopRpcEventBridge = {
-  subscribe: (listener: (envelope: DesktopEventEnvelope) => void) => () => void;
+  subscribe: (listener: (envelope: HostEventEnvelope) => void) => () => void;
 };
 
 export type DesktopBridge = {

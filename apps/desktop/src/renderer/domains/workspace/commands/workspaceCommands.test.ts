@@ -36,10 +36,6 @@ vi.mock("@renderer/rpc/client", () => ({
     method === "preferences.get" ? { found: false } : { found: true, value: params?.value },
 }));
 
-vi.mock("@renderer/events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
-}));
-
 vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
   subscribeDaemonConnectionStatus: vi.fn(() => vi.fn()),
   getWorkspaceRpc: () =>

@@ -20,7 +20,6 @@ vi.mock("@renderer/rpc/client", () => ({
       : mocks.request(method, ...args),
   subscribeConnectionStatus: vi.fn(() => vi.fn()),
 }));
-vi.mock("@renderer/events/desktopRpcEventBus", () => ({ subscribeDesktopRpcEvent: vi.fn(() => vi.fn()) }));
 const initial = {
   project: projectStore.getState(),
   session: sessionStore.getState(),

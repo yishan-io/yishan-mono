@@ -13,7 +13,7 @@ import { getWorkspace } from "@renderer/domains/workspace";
  * During the transition this factory is consumed by the binding (no
  * self-subscription); at Task 6 its default deps subscribe via the router.
  */
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import type {
   NotificationEventType,
   NotificationPreferences,
@@ -27,15 +27,17 @@ import {
 
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
 import { getProjectOfWorkspace } from "@renderer/domains/project";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
 
 const NOTIFICATION_EFFECT_DEDUPE_WINDOW_MS = 1_500;
 
-export type NotificationEventPayload = RpcFrontendMessagePayload<"notificationEvent">;
+export type NotificationEventPayload = DaemonEventPayload<"notificationEvent">;
 export type NotificationSoundPayload = NonNullable<NotificationEventPayload["soundToPlay"]>;
 export type SystemNotificationInput = { title: string; body?: string; silent?: boolean };
 
 export type NotificationEventDependencies = {
-  subscribeInAppNotification?: (listener: (payload: NotificationEventPayload) => void) => () => void;
+  /** The daemon event source; tests pass a fake one. */
+  subscribe?: SubscribeDaemonEvent;
   setWorkspaceAgentStatusByWorkspaceId: (statusByWorkspaceId: Record<string, WorkspaceAgentStatus>) => void;
   recordWorkspaceUnreadNotification: (workspaceId: string, tone: WorkspaceUnreadTone) => void;
   dispatchSystemNotification: (input: SystemNotificationInput) => Promise<void>;
@@ -300,12 +302,13 @@ export function createNotificationEventHandlers(dependencies: Partial<Notificati
   return function startNotificationEventHandlers() {
     const notificationEffectTimeoutsById = new Map<string, ReturnType<typeof setTimeout>>();
 
-    const unsubscribeInAppNotification = resolvedDependencies.subscribeInAppNotification?.((payload) => {
+    const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
+    const unsubscribeInAppNotification = subscribe("notificationEvent", (payload) => {
       handleInAppNotification(payload, resolvedDependencies, notificationEffectTimeoutsById);
     });
 
     return () => {
-      unsubscribeInAppNotification?.();
+      unsubscribeInAppNotification();
       for (const timeoutId of notificationEffectTimeoutsById.values()) {
         clearTimeout(timeoutId);
       }

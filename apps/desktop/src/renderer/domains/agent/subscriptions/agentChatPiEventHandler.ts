@@ -1,3 +1,4 @@
+import type { DaemonEventPayload } from "@renderer/events";
 import { generateId } from "@shared/ids/generateId";
 import type { AgentQueueState } from "../chat/agentChatTypes";
 import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
@@ -35,12 +36,7 @@ function parseCompactionReason(value: unknown): "manual" | "threshold" | "overfl
 }
 
 /** Payload routed to handleAgentPiEvent for one agent.chat session. */
-export type PiEventPayload = {
-  sessionId: string;
-  tabId: string;
-  workspaceId: string;
-  event: Record<string, unknown>;
-};
+export type PiEventPayload = DaemonEventPayload<"agent.pi.event">;
 
 /**
  * Handles a single agent.pi.event payload from the daemon frontend event stream.

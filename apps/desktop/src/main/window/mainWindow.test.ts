@@ -137,7 +137,7 @@ describe("MainWindow", () => {
     attachHandler?.(null, guestWebContents);
     expect(windowMocks.instance.webContents.send).toHaveBeenCalledWith(
       desktopHostEventChannels.event,
-      expect.objectContaining({ method: "webviewOpenUrl", payload: { url: "https://example.com" } }),
+      expect.objectContaining({ name: "webview.url.open", payload: { url: "https://example.com" } }),
     );
   });
 });

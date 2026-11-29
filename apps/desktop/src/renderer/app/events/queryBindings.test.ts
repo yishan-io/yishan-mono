@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-type TestEvent = { source: string; payload?: { changedRelativePaths?: string[] } };
+type TestPayload = { changedRelativePaths?: string[] };
 
 const mocked = vi.hoisted(() => ({
-  listeners: new Map<string, (event: TestEvent) => void>(),
+  listeners: new Map<string, (payload: TestPayload) => void>(),
   unsubscribe: vi.fn(),
   invalidateLocalTaskQueries: vi.fn(async () => undefined),
   refreshLocalTaskContextsForFileChanges: vi.fn(async () => undefined),
 }));
 
 vi.mock("@renderer/events", () => ({
-  subscribeBackendEvent: (name: string, listener: (event: TestEvent) => void) => {
-    mocked.listeners.set(name, listener);
+  subscribeDaemonEvent: (topic: string, listener: (payload: TestPayload) => void) => {
+    mocked.listeners.set(topic, listener);
     return mocked.unsubscribe;
   },
 }));
@@ -30,11 +30,7 @@ afterEach(() => {
 describe("startQueryBindings", () => {
   it("invalidates Local Task queries on localTaskChanged", () => {
     startQueryBindings();
-    const listener = mocked.listeners.get("localTask.changed");
-
-    listener?.({ source: "appAction" });
-    expect(mocked.invalidateLocalTaskQueries).not.toHaveBeenCalled();
-    listener?.({ source: "localTaskChanged" });
+    mocked.listeners.get("localTaskChanged")?.({});
     expect(mocked.invalidateLocalTaskQueries).toHaveBeenCalledOnce();
   });
 
@@ -42,10 +38,7 @@ describe("startQueryBindings", () => {
     startQueryBindings();
     const paths = [".my-context/task-context/task-1/notes.md"];
 
-    mocked.listeners.get("workspace.files.changed")?.({
-      source: "workspaceFilesChanged",
-      payload: { changedRelativePaths: paths },
-    });
+    mocked.listeners.get("workspaceFilesChanged")?.({ changedRelativePaths: paths });
 
     expect(mocked.refreshLocalTaskContextsForFileChanges).toHaveBeenCalledWith(paths);
   });

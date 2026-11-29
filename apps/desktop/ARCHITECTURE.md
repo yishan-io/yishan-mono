@@ -19,7 +19,7 @@ The detailed Domain specification is
 | `app/` | Renderer composition root | `RendererApplication.tsx`, `routes/`, `commands/`, `events/`, `runtime/`, `features/` (cross-Domain screens such as the project/workspace navigator), `selectors.ts` |
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `api/`, `rpc/` | Transport | REST transport (`restClient`), daemon JSON-RPC transport core |
-| `events/` | Backend-event capability | event adapter, router, selectors, desktop RPC event bus |
+| `events/` | The two event sources | `subscribeDaemonEvent` (daemon WebSocket), `subscribeHostEvent` (main process); payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
 | `ui/` | Domain-free stateless presentation | primitive controls, layout, typography, code themes |
 | `platform/` | Host facilities | clipboard, platform detection, host bridge |
@@ -129,6 +129,24 @@ Data that many Domains read outside React follows `domains/project` and
   each test. Tests that mock a Domain build its lookups with
   `createProjectLookupsMock` / `createWorkspaceLookupsMock`.
 
+## Events
+
+The renderer has two event sources, each subscribed once and fanned out by
+event name:
+
+- **Daemon** — `subscribeDaemonEvent(topic, listener)`: everything the daemon
+  pushes on `events.frontendStream`, including pi session events.
+- **Main process** — `subscribeHostEvent(name, listener)`: menu actions, auto
+  update, webview key presses and new-window requests.
+
+Payloads arrive as sent: no field checks, no second name, no wrapper. Event
+names follow the dot-namespace convention (`docs/coding-guide.md`, section 8);
+the sender owns them. A Domain subscribes to the events it owns in its own
+`subscriptions/`; `app/events/index.ts` only starts and stops them. The
+renderer never sends itself messages through either source — request/response
+data such as the daemon identity is a query. Per-session streams (terminal
+output) are RPC subscriptions in the Domain's `daemon/` client.
+
 ## Stores and Selectors
 
 - Each Domain owns its Zustand Stores in `domains/<domain>/state/`. Stores
@@ -157,7 +175,7 @@ app -> Domain public APIs
 Feature -> own Domain modules -> other Domain public APIs
 Domain ui -> React + props + root ui
 Command -> own State + own boundary adapters + other Domain public APIs
-Subscription -> normalized event + own State or Command
+Subscription -> subscribeDaemonEvent / subscribeHostEvent + own State or Command
 boundary adapter (daemon/, api/, host/, persistence/) -> transport + DTO mapping
 ```
 

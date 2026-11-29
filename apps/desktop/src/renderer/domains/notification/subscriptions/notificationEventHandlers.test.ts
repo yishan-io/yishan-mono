@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
+import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
@@ -12,38 +13,17 @@ import {
 
 import { createNotificationEventHandlers } from "./notificationEventHandlers";
 
-function createGitChangedHarness() {
-  let listener:
-    | ((
-        workspaceId: string | undefined,
-        workspaceWorktreePath: string,
-        affectsBranch: boolean,
-        currentBranch?: string,
-      ) => void)
-    | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeGitChanged = vi.fn(
-    (
-      nextListener: (
-        workspaceId: string | undefined,
-        workspaceWorktreePath: string,
-        affectsBranch: boolean,
-        currentBranch?: string,
-      ) => void,
-    ) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
+let testBus = createDaemonEventTestBus();
+beforeEach(() => {
+  testBus = createDaemonEventTestBus();
+});
 
+function createGitChangedHarness() {
   return {
-    subscribeGitChanged,
-    unsubscribe,
+    subscribeGitChanged: testBus.subscribed("gitChanged"),
+    unsubscribe: testBus.unsubscribed("gitChanged"),
     emit(workspaceId: string | undefined, workspaceWorktreePath: string, affectsBranch = true, currentBranch?: string) {
-      listener?.(workspaceId, workspaceWorktreePath, affectsBranch, currentBranch);
+      testBus.emit("gitChanged", { workspaceId, workspaceWorktreePath, affectsBranch, currentBranch });
     },
   };
 }
@@ -52,31 +32,11 @@ function createGitChangedHarness() {
  * Creates one in-memory workspace.files.changed subscription harness.
  */
 function createWorkspaceFilesChangedHarness() {
-  let listener:
-    | ((workspaceId: string | undefined, workspaceWorktreePath: string, changedRelativePaths?: string[]) => void)
-    | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceFilesChanged = vi.fn(
-    (
-      nextListener: (
-        workspaceId: string | undefined,
-        workspaceWorktreePath: string,
-        changedRelativePaths?: string[],
-      ) => void,
-    ) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceFilesChanged,
-    unsubscribe,
+    subscribeWorkspaceFilesChanged: testBus.subscribed("workspaceFilesChanged"),
+    unsubscribe: testBus.unsubscribed("workspaceFilesChanged"),
     emit(workspaceId: string | undefined, workspaceWorktreePath: string, changedRelativePaths?: string[]) {
-      listener?.(workspaceId, workspaceWorktreePath, changedRelativePaths);
+      testBus.emit("workspaceFilesChanged", { workspaceId, workspaceWorktreePath, changedRelativePaths });
     },
   };
 }
@@ -85,23 +45,11 @@ function createWorkspaceFilesChangedHarness() {
  * Creates one in-memory app.notification subscription harness.
  */
 function createInAppNotificationHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"notificationEvent">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeInAppNotification = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"notificationEvent">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeInAppNotification,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"notificationEvent">) {
-      listener?.(payload);
+    subscribeInAppNotification: testBus.subscribed("notificationEvent"),
+    unsubscribe: testBus.unsubscribed("notificationEvent"),
+    emit(payload: DaemonEventPayload<"notificationEvent">) {
+      testBus.emit("notificationEvent", payload);
     },
   };
 }
@@ -129,133 +77,61 @@ function createDaemonConnectionStatusHarness() {
 }
 
 function createWorkspacePullRequestUpdatedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspacePullRequestUpdated">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspacePullRequestUpdated = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspacePullRequestUpdated">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspacePullRequestUpdated,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspacePullRequestUpdated">) {
-      listener?.(payload);
+    subscribeWorkspacePullRequestUpdated: testBus.subscribed("workspacePullRequestUpdated"),
+    unsubscribe: testBus.unsubscribed("workspacePullRequestUpdated"),
+    emit(payload: DaemonEventPayload<"workspacePullRequestUpdated">) {
+      testBus.emit("workspacePullRequestUpdated", payload);
     },
   };
 }
 
 function createWorkspaceSnapshotChangedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspaceSnapshotChanged">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceSnapshotChanged = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspaceSnapshotChanged">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceSnapshotChanged,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspaceSnapshotChanged">) {
-      listener?.(payload);
+    subscribeWorkspaceSnapshotChanged: testBus.subscribed("workspaceSnapshotChanged"),
+    unsubscribe: testBus.unsubscribed("workspaceSnapshotChanged"),
+    emit(payload: DaemonEventPayload<"workspaceSnapshotChanged">) {
+      testBus.emit("workspaceSnapshotChanged", payload);
     },
   };
 }
 
 function createWorkspaceCreateCompletedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspaceCreateCompleted">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceCreateCompleted = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspaceCreateCompleted">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceCreateCompleted,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspaceCreateCompleted">) {
-      listener?.(payload);
+    subscribeWorkspaceCreateCompleted: testBus.subscribed("workspaceCreateCompleted"),
+    unsubscribe: testBus.unsubscribed("workspaceCreateCompleted"),
+    emit(payload: DaemonEventPayload<"workspaceCreateCompleted">) {
+      testBus.emit("workspaceCreateCompleted", payload);
     },
   };
 }
 
 function createWorkspaceCreateStartedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspaceCreateStarted">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceCreateStarted = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspaceCreateStarted">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceCreateStarted,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspaceCreateStarted">) {
-      listener?.(payload);
+    subscribeWorkspaceCreateStarted: testBus.subscribed("workspaceCreateStarted"),
+    unsubscribe: testBus.unsubscribed("workspaceCreateStarted"),
+    emit(payload: DaemonEventPayload<"workspaceCreateStarted">) {
+      testBus.emit("workspaceCreateStarted", payload);
     },
   };
 }
 
 function createWorkspaceCreateProgressHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspaceCreateProgress">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceCreateProgress = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspaceCreateProgress">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceCreateProgress,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspaceCreateProgress">) {
-      listener?.(payload);
+    subscribeWorkspaceCreateProgress: testBus.subscribed("workspaceCreateProgress"),
+    unsubscribe: testBus.unsubscribed("workspaceCreateProgress"),
+    emit(payload: DaemonEventPayload<"workspaceCreateProgress">) {
+      testBus.emit("workspaceCreateProgress", payload);
     },
   };
 }
 
 function createTerminalSessionChangedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"terminalSessionChanged">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeTerminalSessionChanged = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"terminalSessionChanged">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeTerminalSessionChanged,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"terminalSessionChanged">) {
-      listener?.(payload);
+    subscribeTerminalSessionChanged: testBus.subscribed("terminalSessionChanged"),
+    unsubscribe: testBus.unsubscribed("terminalSessionChanged"),
+    emit(payload: DaemonEventPayload<"terminalSessionChanged">) {
+      testBus.emit("terminalSessionChanged", payload);
     },
   };
 }
@@ -288,7 +164,7 @@ describe("createNotificationEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -401,7 +277,7 @@ describe("createNotificationEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -477,7 +353,7 @@ describe("createNotificationEventHandlers", () => {
     }));
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -546,7 +422,7 @@ describe("createNotificationEventHandlers", () => {
     }));
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -612,7 +488,7 @@ describe("createNotificationEventHandlers", () => {
     }));
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -670,7 +546,7 @@ describe("createNotificationEventHandlers", () => {
     }));
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -729,7 +605,7 @@ describe("createNotificationEventHandlers", () => {
     }));
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -792,7 +668,7 @@ describe("createNotificationEventHandlers", () => {
     }));
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -833,7 +709,7 @@ describe("createNotificationEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,
@@ -872,7 +748,7 @@ describe("createNotificationEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createNotificationEventHandlers({
-      subscribeInAppNotification: inAppNotificationHarness.subscribeInAppNotification,
+      subscribe: testBus.subscribe,
       setWorkspaceAgentStatusByWorkspaceId,
       recordWorkspaceUnreadNotification,
       dispatchSystemNotification,

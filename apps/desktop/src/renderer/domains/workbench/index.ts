@@ -90,5 +90,5 @@ export type { WorkspaceTabPlacement } from "./features/workspace-tabs/useWorkspa
 export { useDialogRegistration } from "./hooks/useDialogRegistration";
 export { popupStore } from "./state/popupStore";
 
-export { createWorkbenchEventHandlers } from "./subscriptions/workbenchEventHandlers";
+export { startWorkbenchEventHandlers } from "./subscriptions/workbenchEventHandlers";
 export { isTerminalTabWithSessionId } from "./tabs";

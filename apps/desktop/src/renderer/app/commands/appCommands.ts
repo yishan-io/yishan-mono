@@ -14,9 +14,10 @@ import {
 import { openTab, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { getDesktopBridge, getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import type { AuthStatusResult } from "../../../main/bridge/auth";
-import type { DesktopUpdateEventPayload } from "../../../main/bridge/updates";
+import type { DesktopUpdateEventPayload } from "../../../shared/contracts/hostEvents";
 import { resetAuthExpiredState } from "../../api/restClient";
 import { sessionStore } from "../../domains/session";
+import { subscribeHostEvent } from "../../events";
 import { rendererQueryClient } from "../../queryClient";
 
 /**
@@ -89,21 +90,9 @@ export async function getPendingDesktopUpdate() {
   return await getDesktopHostBridge().getPendingUpdate();
 }
 
-/** Subscribes one listener to desktopUpdate bridge events. Returns a teardown. */
+/** Subscribes one listener to auto-update progress from the main process. Returns a teardown. */
 export function subscribeDesktopUpdates(listener: (payload: DesktopUpdateEventPayload) => void): () => void {
-  const bridge = getDesktopBridge();
-  if (!bridge) {
-    return () => {};
-  }
-  return bridge.events.subscribe((event: { method?: string; payload?: unknown }) => {
-    if (event.method !== "desktopUpdate") {
-      return;
-    }
-    const payload = event.payload;
-    if (payload && typeof payload === "object" && "status" in payload) {
-      listener(payload as DesktopUpdateEventPayload);
-    }
-  });
+  return subscribeHostEvent("app.update.changed", listener);
 }
 
 /** Asks the Electron host to dismiss the update prompt. */

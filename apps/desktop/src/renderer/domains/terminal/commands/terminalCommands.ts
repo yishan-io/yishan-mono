@@ -9,7 +9,7 @@ import type {
 import type { TerminalDetectedPort } from "../daemon/terminalWireTypes";
 
 export type { TerminalSessionSummary } from "../daemon/terminalWireTypes";
-import { subscribeDesktopRpcEvent } from "../daemon/daemonTerminalClient";
+import { subscribeDaemonEvent } from "@renderer/events";
 import { getTerminalRpc } from "../daemon/daemonTerminalClient";
 import type { DaemonTerminalClient } from "../daemon/daemonTerminalClient";
 
@@ -89,21 +89,9 @@ export async function listDetectedPorts(): Promise<TerminalDetectedPort[]> {
   return await terminalRpc.listDetectedPorts();
 }
 
-/** Subscribes one listener to detected-port change events over websocket. */
-export function subscribeDetectedPorts(
-  onData: (ports: TerminalDetectedPort[]) => void,
-  onError?: (error: unknown) => void,
-): () => void {
-  return subscribeDesktopRpcEvent((event) => {
-    if (event.method !== "terminalDetectedPortsChanged") {
-      return;
-    }
-    try {
-      onData((event.payload as { ports?: TerminalDetectedPort[] } | undefined)?.ports ?? []);
-    } catch (error) {
-      onError?.(error);
-    }
-  });
+/** Subscribes one listener to the daemon's detected-port changes. */
+export function subscribeDetectedPorts(onData: (ports: TerminalDetectedPort[]) => void): () => void {
+  return subscribeDaemonEvent("terminalDetectedPortsChanged", ({ ports }) => onData(ports));
 }
 
 /** Sets daemon active workspace context for background optimizations. */

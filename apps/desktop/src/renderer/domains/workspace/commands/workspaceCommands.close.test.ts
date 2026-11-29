@@ -31,10 +31,6 @@ vi.mock("@renderer/rpc", () => ({
   subscribeConnectionStatus: vi.fn(() => vi.fn()),
 }));
 
-vi.mock("@renderer/events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
-}));
-
 vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
   subscribeDaemonConnectionStatus: vi.fn(() => vi.fn()),
   getWorkspaceRpc: () =>

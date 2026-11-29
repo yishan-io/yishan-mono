@@ -6,7 +6,6 @@ import { listOrganizations } from "@renderer/domains/organization";
  * refresh subscription. UI and hooks call these instead of opening transport
  * (api/restClient, api/sessionApi, rpc) directly.
  */
-import type { DaemonInfoResult } from "../../../../main/bridge/daemon";
 import {
   RestApiError,
   onAuthExpired,
@@ -14,10 +13,7 @@ import {
 } from "../../../api/restClient";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { getCurrentUser } from "../api/sessionApi";
-import {
-  subscribeDaemonConnectionStatus as subscribeDaemonConnectionStatusFromSessionInfra,
-  subscribeDesktopRpcEvent as subscribeDesktopRpcEventFromSessionInfra,
-} from "../daemon/daemonSessionProcedures";
+import { subscribeDaemonConnectionStatus as subscribeDaemonConnectionStatusFromSessionInfra } from "../daemon/daemonSessionProcedures";
 
 /** Loads the session bootstrap payload (user, orgs, preferences). */
 export async function getSessionBootstrapData() {
@@ -41,47 +37,6 @@ export function subscribeAuthExpired(listener: () => void): () => void {
 /** Returns true when the error is a 401 auth-expired REST error. */
 export function isAuthExpiredError(error: unknown): boolean {
   return error instanceof RestApiError && error.status === 401;
-}
-
-function isDaemonInfo(value: unknown): value is DaemonInfoResult {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  const record = value as Record<string, unknown>;
-  return typeof record.daemonId === "string" && typeof record.version === "string" && typeof record.wsUrl === "string";
-}
-
-/**
- * Subscribes to daemon.info.refreshed desktop events and mirrors the daemon
- * identity into sessionStore. Returns a teardown. Owned by the Session feature
- * so hooks never subscribe to transport directly for daemon identity.
- */
-export function subscribeDaemonInfoRefresh(): () => void {
-  return subscribeDesktopRpcEventFromSessionInfra((event) => {
-    if (event.method !== "daemon.info.refreshed" || !isDaemonInfo(event.payload)) {
-      return;
-    }
-    sessionStore.getState().setDaemonInfo({
-      daemonId: event.payload.daemonId,
-      daemonVersion: event.payload.version,
-    });
-  });
-}
-
-/**
- * Subscribes one listener to daemon.info.refreshed desktop events with the full
- * DaemonInfoResult payload. Returns a teardown. Used by daemon settings views
- * that need wsUrl/relay, unlike `subscribeDaemonInfoRefresh` which only mirrors
- * daemonId/version into sessionStore.
- */
-export function subscribeDaemonInfoRefreshed(listener: (info: DaemonInfoResult) => void): () => void {
-  return subscribeDesktopRpcEventFromSessionInfra((event) => {
-    if (event.method !== "daemon.info.refreshed" || !isDaemonInfo(event.payload)) {
-      return;
-    }
-    listener(event.payload);
-  });
 }
 
 /**

@@ -67,14 +67,11 @@ vi.mock("@renderer/rpc", () => ({
   request: vi.fn(async () => ({})),
 }));
 
-vi.mock("../../events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
-}));
-
 vi.mock("../../events", () => ({
   ACTIONS: { NAVIGATE: "navigate", CLOSE_TAB: "tab.close" },
-  subscribeAppActionEvent: vi.fn((listener) => {
-    eventMocks.listener = listener;
+  subscribeDaemonEvent: vi.fn(() => () => undefined),
+  subscribeHostEvent: vi.fn((name: string, listener: never) => {
+    if (name === "app.action") eventMocks.listener = listener;
     return () => undefined;
   }),
 }));

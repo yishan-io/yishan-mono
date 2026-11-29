@@ -2,7 +2,7 @@
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
@@ -10,7 +10,7 @@ import {
 } from "../runtime/terminalCloseTombstones";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
 
-type TerminalSessionChangedPayload = RpcFrontendMessagePayload<"terminalSessionChanged">;
+type TerminalSessionChangedPayload = DaemonEventPayload<"terminalSessionChanged">;
 
 const initialTabState = tabStore.getState();
 

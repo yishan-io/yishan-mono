@@ -10,7 +10,7 @@ import {
 
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import type { WorkbenchTab } from "../../../domains/workbench";
 import {
   consumeExplicitlyClosedTerminalTabId,
@@ -18,7 +18,7 @@ import {
 } from "../runtime/terminalCloseTombstones";
 
 type TerminalTab = Extract<WorkbenchTab, { kind: "terminal" }>;
-type TerminalSessionChangedPayload = RpcFrontendMessagePayload<"terminalSessionChanged">;
+type TerminalSessionChangedPayload = DaemonEventPayload<"terminalSessionChanged">;
 
 type TerminalSessionTabReconcilerDependencies = {
   closeTerminalSession?: (sessionId: string) => Promise<void>;

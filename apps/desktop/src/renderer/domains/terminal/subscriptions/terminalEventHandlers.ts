@@ -2,26 +2,21 @@ import { clearTerminalAgentStatus } from "@renderer/domains/agent";
 import { isDesktopAgentKind } from "@renderer/domains/agent";
 import { setTerminalTabAgentKind } from "@renderer/domains/workbench";
 /**
- * Terminal event handlers — owns terminal.session.changed (tab reconcile via
- * the reconciler) and terminal.agent.changed (agent-kind metadata).
- *
- * Phase 2 split from `backendEventStoreBindings.ts`. During the transition
- * this factory is consumed by the binding (no self-subscription); at Task 6 its
- * default deps subscribe via the router selectors.
+ * Terminal event handlers — owns the terminal session changes (tab reconcile
+ * via the reconciler) and terminal agent changes (agent-kind metadata).
  */
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
 import { getTerminalRpc } from "../daemon/daemonTerminalClient";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
 
 export type TerminalEventDependencies = {
-  subscribeTerminalSessionChanged?: (
-    listener: (payload: RpcFrontendMessagePayload<"terminalSessionChanged">) => void,
-  ) => () => void;
-  subscribeTerminalAgentChanged?: (listener: (payload: { tabId: string; agent: string }) => void) => () => void;
+  /** The daemon event source; tests pass a fake one. */
+  subscribe?: SubscribeDaemonEvent;
   closeTerminalSession?: (sessionId: string) => Promise<void>;
 };
 
 export const DEFAULT_TERMINAL_EVENT_DEPENDENCIES: TerminalEventDependencies = {
+  subscribe: subscribeDaemonEvent,
   closeTerminalSession: async (sessionId) => {
     const terminalRpc = await getTerminalRpc();
     await terminalRpc.closeSession({ sessionId });
@@ -45,22 +40,21 @@ export function createTerminalEventHandlers(dependencies: TerminalEventDependenc
     ...dependencies,
   } satisfies TerminalEventDependencies;
   return function startTerminalEventHandlers() {
-    const unsubscribeTerminalSessionChanged =
-      resolvedDependencies.subscribeTerminalSessionChanged?.((payload) => {
-        reconcileTerminalSessionChanged(payload, {
-          closeTerminalSession: resolvedDependencies.closeTerminalSession,
-          clearTerminalAgentStatus,
-        });
-      }) ?? (() => {});
-    const unsubscribeTerminalAgentChanged =
-      resolvedDependencies.subscribeTerminalAgentChanged?.((payload) => {
-        const tabId = payload.tabId.trim();
-        if (!tabId) {
-          return;
-        }
-        const agentKind = isDesktopAgentKind(payload.agent) ? payload.agent : undefined;
-        setTerminalTabAgentKind(tabId, agentKind);
-      }) ?? (() => {});
+    const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
+    const unsubscribeTerminalSessionChanged = subscribe("terminalSessionChanged", (payload) => {
+      reconcileTerminalSessionChanged(payload, {
+        closeTerminalSession: resolvedDependencies.closeTerminalSession,
+        clearTerminalAgentStatus,
+      });
+    });
+    const unsubscribeTerminalAgentChanged = subscribe("terminalAgentChanged", (payload) => {
+      const tabId = payload.tabId.trim();
+      if (!tabId) {
+        return;
+      }
+      const agentKind = isDesktopAgentKind(payload.agent) ? payload.agent : undefined;
+      setTerminalTabAgentKind(tabId, agentKind);
+    });
 
     return () => {
       unsubscribeTerminalSessionChanged();

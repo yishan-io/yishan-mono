@@ -3,6 +3,7 @@
  */
 
 export { useCodeTheme } from "./hooks/useCodeTheme";
+export { daemonInfoQueries } from "./queries/daemonInfoQueries";
 export { AppThemePreferenceProvider, useThemePreference } from "./hooks/useThemePreference";
 export type { AppThemePreference } from "./state/themePreference";
 

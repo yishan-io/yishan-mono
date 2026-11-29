@@ -1,4 +1,4 @@
-import { subscribeDesktopRpcEvent } from "../../events/desktopRpcEventBus";
+import { subscribeHostEvent } from "../../events";
 import { type compileShortcutDefinitions, processShortcuts } from "../../shortcuts/shortcutRunner";
 import type { ShortContext } from "../../shortcuts/types";
 
@@ -47,31 +47,12 @@ export function startShortcutRuntime(input: ShortcutRuntimeInput): () => void {
 
   window.addEventListener("keydown", handleWindowKeydown, true);
 
-  const unsubscribeWebviewKeydown = subscribeDesktopRpcEvent((desktopEvent) => {
-    if (desktopEvent.method !== "webviewKeydown" || input.isCaptureActive()) {
+  // Keys pressed inside a webview guest reach the app's shortcuts through the main process.
+  const unsubscribeWebviewKeydown = subscribeHostEvent("webview.keydown", (payload) => {
+    if (input.isCaptureActive()) {
       return;
     }
-
-    const payload = desktopEvent.payload as
-      | {
-          key?: string;
-          code?: string;
-          ctrlKey?: boolean;
-          metaKey?: boolean;
-          shiftKey?: boolean;
-          altKey?: boolean;
-        }
-      | undefined;
-
-    const syntheticEvent = new KeyboardEvent("keydown", {
-      key: payload?.key ?? "",
-      code: payload?.code ?? "",
-      ctrlKey: Boolean(payload?.ctrlKey),
-      metaKey: Boolean(payload?.metaKey),
-      shiftKey: Boolean(payload?.shiftKey),
-      altKey: Boolean(payload?.altKey),
-    });
-
+    const syntheticEvent = new KeyboardEvent("keydown", payload);
     processShortcuts(input.getCompiledDefinitions(), input.getContext(), syntheticEvent);
   });
 

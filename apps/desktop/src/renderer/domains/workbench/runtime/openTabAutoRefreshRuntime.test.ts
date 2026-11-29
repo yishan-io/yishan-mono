@@ -10,44 +10,32 @@ import {
 
 type DaemonConnectionStatus = "connected" | "connecting" | "disconnected";
 
-type BackendEvent =
-  | {
-      source: "workspaceFilesChanged";
-      payload: { workspaceId?: string; workspaceWorktreePath: string; changedRelativePaths?: string[] };
-    }
-  | {
-      source: "gitChanged";
-      payload: { workspaceId?: string; workspaceWorktreePath: string };
-    };
-
-type BackendEventName = "workspace.files.changed" | "git.changed";
-type BackendEventListener = (event: BackendEvent) => void;
+type EventTopic = "workspaceFilesChanged" | "gitChanged";
+type EventPayload = { workspaceId?: string; workspaceWorktreePath: string; changedRelativePaths?: string[] };
+type EventListener = (payload: EventPayload) => void;
 
 const mocked = vi.hoisted(() => ({
-  listenersByName: new Map<BackendEventName, Set<BackendEventListener>>(),
-  startBackendEventPipeline: vi.fn(() => mocked.stopBackendEventPipeline),
-  stopBackendEventPipeline: vi.fn(),
-  subscribeBackendEvent: vi.fn((name: BackendEventName, listener: BackendEventListener) => {
-    const listeners = mocked.listenersByName.get(name) ?? new Set<BackendEventListener>();
+  listenersByName: new Map<EventTopic, Set<EventListener>>(),
+  subscribeDaemonEvent: vi.fn((topic: EventTopic, listener: EventListener) => {
+    const listeners = mocked.listenersByName.get(topic) ?? new Set<EventListener>();
     listeners.add(listener);
-    mocked.listenersByName.set(name, listeners);
+    mocked.listenersByName.set(topic, listeners);
     return () => {
       listeners.delete(listener);
       if (listeners.size === 0) {
-        mocked.listenersByName.delete(name);
+        mocked.listenersByName.delete(topic);
       }
     };
   }),
 }));
 
 vi.mock("../../../events", () => ({
-  startBackendEventPipeline: mocked.startBackendEventPipeline,
-  subscribeBackendEvent: mocked.subscribeBackendEvent,
+  subscribeDaemonEvent: mocked.subscribeDaemonEvent,
 }));
 
-function emitBackendEvent(name: BackendEventName, event: BackendEvent) {
-  for (const listener of mocked.listenersByName.get(name) ?? []) {
-    listener(event);
+function emitDaemonEvent(topic: EventTopic, payload: EventPayload) {
+  for (const listener of mocked.listenersByName.get(topic) ?? []) {
+    listener(payload);
   }
 }
 
@@ -93,9 +81,10 @@ describe("openTabAutoRefreshRuntime", () => {
     );
 
     const stop = runtime.start({ workspaceId: "workspace-1", getContext: () => context });
-    emitBackendEvent("workspace.files.changed", {
-      source: "workspaceFilesChanged",
-      payload: { workspaceId: "workspace-1", workspaceWorktreePath: "/repo", changedRelativePaths: ["src/a.ts"] },
+    emitDaemonEvent("workspaceFilesChanged", {
+      workspaceId: "workspace-1",
+      workspaceWorktreePath: "/repo",
+      changedRelativePaths: ["src/a.ts"],
     });
 
     // First refresh is in-flight (readFile pending).
@@ -103,13 +92,15 @@ describe("openTabAutoRefreshRuntime", () => {
     expect(context.commands.readFile).toHaveBeenCalledTimes(1);
 
     // Two more events arrive while in-flight — they must coalesce into ONE queued re-run.
-    emitBackendEvent("workspace.files.changed", {
-      source: "workspaceFilesChanged",
-      payload: { workspaceId: "workspace-1", workspaceWorktreePath: "/repo", changedRelativePaths: ["src/b.ts"] },
+    emitDaemonEvent("workspaceFilesChanged", {
+      workspaceId: "workspace-1",
+      workspaceWorktreePath: "/repo",
+      changedRelativePaths: ["src/b.ts"],
     });
-    emitBackendEvent("workspace.files.changed", {
-      source: "workspaceFilesChanged",
-      payload: { workspaceId: "workspace-1", workspaceWorktreePath: "/repo", changedRelativePaths: ["src/c.ts"] },
+    emitDaemonEvent("workspaceFilesChanged", {
+      workspaceId: "workspace-1",
+      workspaceWorktreePath: "/repo",
+      changedRelativePaths: ["src/c.ts"],
     });
 
     // Release the in-flight refresh; the queued re-run fires exactly once.
@@ -124,8 +115,8 @@ describe("openTabAutoRefreshRuntime", () => {
     const runtime = createOpenTabAutoRefreshRuntime();
     const stop = runtime.start({ workspaceId: "workspace-1", getContext: () => createContext() });
 
-    expect(mocked.listenersByName.get("workspace.files.changed")?.size).toBe(1);
-    expect(mocked.listenersByName.get("git.changed")?.size).toBe(1);
+    expect(mocked.listenersByName.get("workspaceFilesChanged")?.size).toBe(1);
+    expect(mocked.listenersByName.get("gitChanged")?.size).toBe(1);
 
     stop();
 

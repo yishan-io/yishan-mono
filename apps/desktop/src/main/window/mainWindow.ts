@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { BrowserWindow, type WebContents } from "electron";
+import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
 import { desktopHostEventChannels } from "../bridge/channels";
 
 export type MainWindowOptions = {
@@ -89,7 +90,7 @@ function isWorkspaceNavigationShortcut(input: Electron.Input): boolean {
 
 function sendWebviewKeydown(mainWebContents: WebContents, input: Electron.Input): void {
   mainWebContents.send(desktopHostEventChannels.event, {
-    method: "webviewKeydown",
+    name: "webview.keydown",
     payload: {
       key: input.key,
       code: input.code,
@@ -98,7 +99,7 @@ function sendWebviewKeydown(mainWebContents: WebContents, input: Electron.Input)
       shiftKey: input.shift,
       altKey: input.alt,
     },
-  });
+  } satisfies HostEventEnvelope);
 }
 
 /**
@@ -191,9 +192,9 @@ export class MainWindow {
 
       webviewContents.setWindowOpenHandler((details) => {
         mainWindow.webContents.send(desktopHostEventChannels.event, {
-          method: "webviewOpenUrl",
+          name: "webview.url.open",
           payload: { url: details.url },
-        });
+        } satisfies HostEventEnvelope);
         return { action: "deny" };
       });
     });

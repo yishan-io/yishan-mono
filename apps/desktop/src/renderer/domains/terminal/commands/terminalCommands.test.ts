@@ -45,10 +45,6 @@ vi.mock("../../../domains/terminal/daemon/daemonTerminalClient", () => ({
     }),
 }));
 
-vi.mock("@renderer/events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
-}));
-
 describe("terminalCommands", () => {
   it("forwards terminal requests to terminal service", async () => {
     await createTerminalSession({ workspaceId: "workspace-1", cols: 120, rows: 40 });
