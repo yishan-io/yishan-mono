@@ -1,80 +1,74 @@
-import { listOrganizations } from "@renderer/domains/organization";
 import type { ProjectRecord } from "@renderer/domains/project";
-import { captureProjectSnapshotFence, listProjectsByOrg, projectStore } from "@renderer/domains/project";
-
-import { sessionStore } from "@renderer/domains/session";
+import { captureProjectSnapshotFence, projectQueries, projectStore } from "@renderer/domains/project";
+import { type QueryScope, getQueryScope, sessionStore } from "@renderer/domains/session";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import {
   restoreFolderSelectionIfNeeded,
   syncTabStoreWithWorkspace,
   workspaceCreateProgressStore,
+  workspaceQueries,
   workspaceStore,
 } from "@renderer/domains/workspace";
-import { adoptAndListLocalFolders, listLocalFolders } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/queryClient";
+import { CancelledError, type FetchQueryOptions } from "@tanstack/react-query";
 import { reconcileWorkspaceSnapshot } from "./snapshotReconciler";
+
 /**
  * WorkspaceSnapshotFlow — the shared workspace-snapshot load.
  *
- * Owns the full load orchestration: resolve the selected organization, fetch
- * projects + workspaces from the daemon, reconcile them against the pure
- * snapshot reconciler, apply to the feature stores, re-merge local folders,
- * reconcile in-flight create progress and sync tab state. The daemon opens
- * every live workspace and folder itself at start.
+ * Fetches the project list (with workspaces) and the local folders through
+ * their domain queries, reconciles them with the current stores, applies the
+ * result, reconciles in-flight create progress and syncs tab state. The
+ * daemon opens every live workspace and folder itself at start.
  *
- * Two entry types share this Flow (Flow Rule): the Project command surface
- * (`projectCommands.loadWorkspaceSnapshot`, the UI entry) and the Workspace
- * backend event handler (`workspaceEventHandlers`, invoked on snapshot
- * invalidation and daemon reconnect recovery).
+ * Each load cancels a load still in flight, so the latest request wins. A
+ * load is dropped when the scope (user, daemon, organization) changes while
+ * it runs, even if it changes back, and when it overlaps a project write
+ * (captureProjectSnapshotFence): the stores hold the write's result, which the
+ * load's data predates.
  *
- * The Flow calls a few command wrappers (`syncTabStoreWithWorkspace`,
- * `workspaceWarmupCommand`, `localFolderCommands`) for shared coordination;
- * the heavy coordination itself is pure (`snapshotReconciler`/`applySnapshot`).
+ * Callers: startup, the left pane's refresh, and the workspace backend event
+ * handlers (snapshot invalidation, create completion, state change, daemon
+ * reconnect).
  */
 
-let latestWorkspaceSnapshotRequestId = 0;
+let loadCount = 0;
 
-function hasSnapshotOmittedProjectAddedDuringRequest(
-  projectIdsAtRequestStart: Set<string>,
-  snapshotProjects: ProjectRecord[],
-): boolean {
-  const snapshotProjectIds = new Set(snapshotProjects.map((project) => project.id));
-  return projectStore
-    .getState()
-    .projects.some((project) => !projectIdsAtRequestStart.has(project.id) && !snapshotProjectIds.has(project.id));
+/** Fetches fresh data for a query, cancelling a fetch of the same key that is still in flight. */
+async function fetchLatest<T, Key extends readonly unknown[]>(
+  options: FetchQueryOptions<T, Error, T, Key>,
+): Promise<T> {
+  await rendererQueryClient.cancelQueries({ queryKey: options.queryKey });
+  return rendererQueryClient.fetchQuery({ ...options, staleTime: 0 });
 }
+
+const sameScope = (a: QueryScope, b: QueryScope) =>
+  a.userId === b.userId && a.daemonId === b.daemonId && a.organizationId === b.organizationId;
 
 /** Loads the latest snapshot; callers may opt into diagnostics and rethrowing errors (background loads swallow them). */
 export async function loadWorkspaceSnapshot(options?: {
   diagnostics?: boolean;
   throwOnError?: boolean;
 }): Promise<void> {
+  const requestId = ++loadCount;
   const isMutationFenceCurrent = captureProjectSnapshotFence();
-  const requestId = ++latestWorkspaceSnapshotRequestId;
+  const scope = getQueryScope();
   let outcome: "applied" | "error" | "skipped" = "skipped";
-  let stage = "organizations";
-  let reason = "filter-not-hydrated";
+  let stage = "projects";
+  let reason = "not-started";
   // Null distinguishes a stage not reached from an authoritative empty snapshot.
   let fetchedProjectCount: number | null = null;
   let fetchedWorkspaceCount: number | null = null;
   let reconciledProjectCount: number | null = null;
   let reconciledWorkspaceCount: number | null = null;
-  const sessionState = sessionStore.getState();
-  let isCurrentScope = true;
-  const unsubscribe = sessionStore.subscribe((current) => {
-    if (
-      current.currentUserId !== sessionState.currentUserId ||
-      current.daemonId !== sessionState.daemonId ||
-      current.selectedOrganizationId !== sessionState.selectedOrganizationId
-    )
-      isCurrentScope = false;
+  let scopeChanged = false;
+  const unsubscribe = sessionStore.subscribe(() => {
+    if (!sameScope(scope, getQueryScope())) scopeChanged = true;
   });
-  const isCurrentRequest = () => {
-    if (!isCurrentScope) {
+  const isCurrentScope = () => !scopeChanged && sameScope(scope, getQueryScope());
+  const canApply = () => {
+    if (!isCurrentScope()) {
       reason = "scope-changed";
-      return false;
-    }
-    if (requestId !== latestWorkspaceSnapshotRequestId) {
-      reason = "request-superseded";
       return false;
     }
     if (!isMutationFenceCurrent()) {
@@ -83,128 +77,86 @@ export async function loadWorkspaceSnapshot(options?: {
     }
     return true;
   };
-  const projectIdsAtRequestStart = new Set(projectStore.getState().projects.map((project) => project.id));
   const previousWorkspaces = workspaceStore.getState().workspaces;
   const previousSelectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+  const organizationId = scope.organizationId;
 
   try {
-    if (!isCurrentRequest()) return;
-    const organizations =
-      sessionState.organizations.length > 0 ? sessionState.organizations : await listOrganizations();
-    if (!isCurrentRequest()) return;
-    const selectedOrganization =
-      sessionState.selectedOrganizationId &&
-      organizations.some((organization) => organization.id === sessionState.selectedOrganizationId)
-        ? organizations.find((organization) => organization.id === sessionState.selectedOrganizationId)
-        : organizations[0];
-
-    if (!selectedOrganization) {
-      if (!isCurrentRequest()) {
-        return;
-      }
-
-      stage = "apply-empty-workspaces";
-      workspaceStore.getState().load("", []);
-
-      stage = "local-folders";
-      const orphanFolders = await listLocalFolders();
-      if (!isCurrentRequest()) {
-        return;
-      }
-      workspaceStore.getState().loadLocalFolders(orphanFolders);
-      restoreFolderSelectionIfNeeded(previousWorkspaces, previousSelectedWorkspaceId);
-
-      stage = "sync-tabs";
-      await syncTabStoreWithWorkspace(previousWorkspaces);
-      if (!isCurrentRequest()) return;
-      outcome = "applied";
-      stage = "complete";
-      reason = "local-folders-only";
-      return;
-    }
-
-    stage = "projects";
-    const projectsWithWorkspaces = await listProjectsByOrg(selectedOrganization.id, {
-      withWorkspaces: true,
-    });
+    // A load that starts during a project write would only be dropped later.
+    if (!canApply()) return;
+    const [projectsWithWorkspaces, daemonFolders] = await Promise.all([
+      fetchLatest(projectQueries.listWithWorkspaces(scope)),
+      fetchLatest(workspaceQueries.localFolders(scope)),
+    ]);
     const projects: ProjectRecord[] = projectsWithWorkspaces.map(({ workspaces: _, ...project }) => project);
     const workspaces = projectsWithWorkspaces.flatMap((project) => project.workspaces ?? []);
     fetchedProjectCount = projects.length;
     fetchedWorkspaceCount = workspaces.length;
+    if (!canApply()) return;
 
-    if (!isCurrentRequest()) {
-      return;
+    if (organizationId) {
+      stage = "reconcile";
+      const reconciled = reconcileWorkspaceSnapshot({
+        projects,
+        workspacesFromApi: workspaces,
+        organizationId,
+        previousState: {
+          projects: projectStore.getState().projects,
+          workspaces: workspaceStore.getState().workspaces,
+          selectedProjectId: workbenchNavigationStore.getState().activeProjectId,
+          selectedWorkspaceId: workbenchNavigationStore.getState().activeWorkspaceId,
+          displayProjectIds: projectStore.getState().displayProjectIds,
+          lastUsedExternalAppId: projectStore.getState().lastUsedExternalAppId,
+          organizationPreferencesById: projectStore.getState().organizationPreferencesById,
+        },
+      });
+      reconciledProjectCount = reconciled.projects.length;
+      reconciledWorkspaceCount = reconciled.workspaces.length;
+      stage = "apply-stores";
+      projectStore
+        .getState()
+        .loadProjects(
+          organizationId,
+          reconciled.projects,
+          reconciled.displayProjectIds,
+          reconciled.organizationPreferencesById,
+          reconciled.lastUsedExternalAppId,
+        );
+      workspaceStore.getState().load(organizationId, reconciled.workspaces);
+      // The reconciler resolves the active context; it lives in the
+      // Workbench navigation store.
+      workbenchNavigationStore.getState().setActiveProjectId(reconciled.selectedProjectId);
+      workbenchNavigationStore.getState().setActiveWorkspaceId(reconciled.selectedWorkspaceId);
+    } else {
+      stage = "apply-empty-workspaces";
+      workspaceStore.getState().load("", []);
     }
 
-    // A successful local create can update the stores while this request is
-    // pending. Do not let the pre-create response erase that visible project.
-    if (hasSnapshotOmittedProjectAddedDuringRequest(projectIdsAtRequestStart, projects)) {
-      reason = "snapshot-omitted-new-project";
-      return;
-    }
-
-    // Phase 3: project records + preferences live in the project store. The
-    // reconciler is the single owner of snapshot reconciliation; the flow
-    // applies the reconciled result to each owner (projects -> project store,
-    // workspaces -> workspace store view models).
-    stage = "reconcile";
-    const reconciled = reconcileWorkspaceSnapshot({
-      projects,
-      workspacesFromApi: workspaces,
-      organizationId: selectedOrganization.id,
-      previousState: {
-        projects: projectStore.getState().projects,
-        workspaces: workspaceStore.getState().workspaces,
-        selectedProjectId: workbenchNavigationStore.getState().activeProjectId,
-        selectedWorkspaceId: workbenchNavigationStore.getState().activeWorkspaceId,
-        displayProjectIds: projectStore.getState().displayProjectIds,
-        lastUsedExternalAppId: projectStore.getState().lastUsedExternalAppId,
-        organizationPreferencesById: projectStore.getState().organizationPreferencesById,
-      },
-    });
-    reconciledProjectCount = reconciled.projects.length;
-    reconciledWorkspaceCount = reconciled.workspaces.length;
-    stage = "apply-stores";
-    projectStore
-      .getState()
-      .loadProjects(
-        selectedOrganization.id,
-        reconciled.projects,
-        reconciled.displayProjectIds,
-        reconciled.organizationPreferencesById,
-        reconciled.lastUsedExternalAppId,
-      );
-    workspaceStore.getState().load(selectedOrganization.id, reconciled.workspaces);
-
-    // Active Workspace/Project context lives in the Workbench navigation
-    // Store (desktop6-adjust.md W2); the reconciler resolves it, the flow
-    // applies it to the nav Store after the entity stores hydrate.
-    workbenchNavigationStore.getState().setActiveProjectId(reconciled.selectedProjectId);
-    workbenchNavigationStore.getState().setActiveWorkspaceId(reconciled.selectedWorkspaceId);
-
-    // load() retains prior folder items until the authoritative folder snapshot replaces them.
-    // Folders are organization-scoped; legacy unowned folders join the selected organization.
     stage = "local-folders";
-    const daemonFolders = await adoptAndListLocalFolders(selectedOrganization.id);
-
-    if (!isCurrentRequest()) {
-      return;
-    }
     workspaceStore.getState().loadLocalFolders(daemonFolders);
     restoreFolderSelectionIfNeeded(previousWorkspaces, previousSelectedWorkspaceId);
 
-    stage = "create-progress";
-    workspaceCreateProgressStore
-      .getState()
-      .reconcileHydratedWorkspaceCreateProgress(workspaceStore.getState().workspaces);
+    if (organizationId) {
+      stage = "create-progress";
+      workspaceCreateProgressStore
+        .getState()
+        .reconcileHydratedWorkspaceCreateProgress(workspaceStore.getState().workspaces);
+    }
     stage = "sync-tabs";
     await syncTabStoreWithWorkspace(previousWorkspaces);
-    if (!isCurrentRequest()) return;
+    if (!isCurrentScope()) {
+      reason = "scope-changed";
+      return;
+    }
 
     outcome = "applied";
     stage = "complete";
-    reason = "snapshot-applied";
+    reason = organizationId ? "snapshot-applied" : "local-folders-only";
   } catch (error) {
+    if (error instanceof CancelledError) {
+      reason = "request-superseded";
+      return;
+    }
     outcome = "error";
     reason = "exception";
     console.error("Failed to load workspace snapshot", error);

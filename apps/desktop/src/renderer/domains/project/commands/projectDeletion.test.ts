@@ -2,6 +2,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { workspaceStore } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { projectStore } from "../state/projectStore";
 import { deleteProject } from "./projectCommands";
@@ -25,6 +26,7 @@ const initial = {
   navigation: workbenchNavigationStore.getState(),
 };
 beforeEach(() => {
+  rendererQueryClient.clear();
   vi.resetAllMocks();
   sessionStore.setState({ selectedOrganizationId: "org", currentUserId: "actor", daemonId: "host" });
   projectStore.setState({

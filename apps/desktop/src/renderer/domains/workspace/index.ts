@@ -28,9 +28,7 @@ export {
   resolveWorkspaceId,
 } from "./commands/workspaceCommands";
 export {
-  adoptAndListLocalFolders,
   applyLocalFolderImport,
-  listLocalFolders,
   restoreFolderSelectionIfNeeded,
 } from "./commands/localFolderCommands";
 export {
@@ -72,3 +70,4 @@ export { resolveHydratedWorkspaceDisplayMetadata, resolveWorkspaceListDisplayNam
 export { isFolderWorkspace } from "./local-folder";
 
 export { getWorkspaceRpc } from "./daemon/daemonWorkspaceClient";
+export { workspaceQueries } from "./queries/workspaceQueries";

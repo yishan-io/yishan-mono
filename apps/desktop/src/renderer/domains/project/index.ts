@@ -11,7 +11,6 @@ export type { WorkspaceProjectRecord, WorkspaceStoreOrganizationPreference } fro
 export { deleteProject, recordLastUsedExternalApp, updateProjectConfig } from "./commands/projectCommands";
 export {
   getProjectListPreferences,
-  listProjectsByOrg,
   saveWorkspaceOrder,
   setProjectListPreferences,
 } from "./daemon/projectDaemonClient";
@@ -37,3 +36,4 @@ export { setVisibleProjectIds } from "./commands/projectVisibilityCommands";
 export { moveProject } from "./commands/projectOrderCommands";
 
 export { captureProjectSnapshotFence } from "./state/projectMutationStore";
+export { projectQueries } from "./queries/projectQueries";

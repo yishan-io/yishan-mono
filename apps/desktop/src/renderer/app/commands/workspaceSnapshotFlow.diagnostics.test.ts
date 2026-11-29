@@ -2,6 +2,7 @@
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../domains/project/state/projectStore";
 import { sessionStore } from "../../domains/session/state/sessionStore";
@@ -95,6 +96,7 @@ function buildSnapshotProject(name: string) {
 }
 
 beforeEach(() => {
+  rendererQueryClient.clear();
   const filters = new Map<string, { found: true; value: { isInitialized: boolean; displayProjectIds?: string[] } }>();
   rpcMocks.filter.mockReset().mockImplementation(
     (
@@ -174,7 +176,8 @@ describe("manual snapshot diagnostics", () => {
         outcome: "skipped",
         stage: "projects",
         reason: kind === "scope" ? "scope-changed" : "request-superseded",
-        fetchedProjectCount: 1,
+        // A superseded load is cancelled before its data arrives.
+        fetchedProjectCount: kind === "scope" ? 1 : null,
         reconciledProjectCount: null,
       }),
     );
@@ -228,25 +231,6 @@ describe("manual snapshot diagnostics", () => {
         outcome: "applied",
         stage: "complete",
         reason: "local-folders-only",
-      }),
-    );
-  });
-
-  it("reports a snapshot omitted newly added project without applying it", async () => {
-    const pending = createDeferredPromise<ReturnType<typeof buildSnapshotProject>[]>();
-    rpcMocks.listProjects.mockReturnValueOnce(pending.promise);
-    const loading = loadWorkspaceSnapshot({ diagnostics: true, throwOnError: true });
-    await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
-    projectStore.setState({ projects: [{ id: "new", name: "Private new project" }] });
-    pending.resolve([]);
-    await loading;
-    expect(console.info).toHaveBeenCalledExactlyOnceWith(
-      "Workspace snapshot diagnostics",
-      expect.objectContaining({
-        outcome: "skipped",
-        stage: "projects",
-        reason: "snapshot-omitted-new-project",
-        storeProjectCount: 1,
       }),
     );
   });

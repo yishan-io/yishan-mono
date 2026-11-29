@@ -559,7 +559,7 @@ describe("createWorkspaceEventHandlers", () => {
     }
   });
 
-  it("runs a follow-up workspace snapshot refresh when another invalidation arrives before the first refresh runs", async () => {
+  it("coalesces invalidations before a pending refresh starts and refreshes again for later ones", async () => {
     vi.useFakeTimers();
     try {
       const gitHarness = createGitChangedHarness();
@@ -602,11 +602,18 @@ describe("createWorkspaceEventHandlers", () => {
 
       vi.advanceTimersByTime(300);
       await Promise.resolve();
-      await Promise.resolve();
+      expect(loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(300);
       expect(loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
 
+      snapshotHarness.emit({
+        organizationId: "org-1",
+        resource: "workspace",
+        change: "updated",
+        projectId: "project-1",
+        workspaceId: "workspace-1",
+      });
       vi.advanceTimersByTime(300);
-      await Promise.resolve();
       await Promise.resolve();
       expect(loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
       stopBindings();

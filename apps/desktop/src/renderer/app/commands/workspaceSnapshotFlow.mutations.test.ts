@@ -4,6 +4,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { workspaceStore } from "@renderer/domains/workspace";
 import * as workspaceWarmup from "@renderer/domains/workspace/commands/workspaceWarmupCommand";
 import * as workspaceClient from "@renderer/domains/workspace/daemon/daemonWorkspaceClient";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadWorkspaceSnapshot } from "./workspaceSnapshotFlow";
 
@@ -72,6 +73,7 @@ function snapshot(localPath = "/old", name = "Stale") {
 }
 
 beforeEach(() => {
+  rendererQueryClient.clear();
   vi.resetAllMocks();
   mocks.listFolders.mockResolvedValue([]);
   mocks.listProjects.mockResolvedValue([]);

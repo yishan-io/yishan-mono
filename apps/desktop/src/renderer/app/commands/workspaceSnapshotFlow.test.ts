@@ -2,6 +2,7 @@
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createProject } from "../../domains/project/commands/projectCommands";
 import { projectStore } from "../../domains/project/state/projectStore";
@@ -96,6 +97,7 @@ function buildSnapshotProject(name: string) {
 }
 
 beforeEach(() => {
+  rendererQueryClient.clear();
   const filters = new Map<string, { found: true; value: { isInitialized: boolean; displayProjectIds?: string[] } }>();
   rpcMocks.filter.mockReset().mockImplementation(
     (
@@ -222,7 +224,7 @@ describe("workspaceSnapshotFlow", () => {
     expect(projectStore.getState().displayProjectIds).toContain("project-created");
   });
 
-  it("applies a pending snapshot that includes a newly created project", async () => {
+  it("drops a snapshot that overlaps a project create and applies the next one", async () => {
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
@@ -264,6 +266,33 @@ describe("workspaceSnapshotFlow", () => {
     ]);
     await snapshotLoad;
 
+    // The overlapping load is dropped; the store keeps what the create wrote.
+    expect(projectStore.getState().projects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "project-created", name: "Created Project" })]),
+    );
+
+    rpcMocks.listProjects.mockResolvedValueOnce([
+      {
+        ...buildSnapshotProject("Created Project From Snapshot"),
+        workspaces: [
+          {
+            id: "workspace-created",
+            organizationId: "org-1",
+            projectId: "project-created",
+            userId: "user-1",
+            nodeId: "node-1",
+            kind: "primary",
+            status: "active",
+            branch: "main",
+            sourceBranch: "main",
+            localPath: "/tmp/created-project",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-02T00:00:00.000Z",
+          },
+        ],
+      },
+    ]);
+    await loadWorkspaceSnapshot();
     expect(projectStore.getState().projects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "project-created", name: "Created Project From Snapshot" }),
@@ -277,17 +306,18 @@ describe("workspaceSnapshotFlow", () => {
 
 describe("workspaceSnapshotFlow scope", () => {
   it("ignores a snapshot if the account switches away and back while projects load", async () => {
+    const account = (id: string) => ({ currentUser: { id } as never, currentUserId: id });
     sessionStore.setState({
       selectedOrganizationId: "org-1",
-      currentUserId: "account-1",
+      ...account("account-1"),
       organizations: [{ id: "org-1", name: "Org 1" }],
     });
     const pending = createDeferredPromise<ReturnType<typeof buildSnapshotProject>[]>();
     rpcMocks.listProjects.mockReturnValueOnce(pending.promise);
     const loading = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
-    sessionStore.setState({ currentUserId: "account-2" });
-    sessionStore.setState({ currentUserId: "account-1" });
+    sessionStore.setState(account("account-2"));
+    sessionStore.setState(account("account-1"));
     pending.resolve([buildSnapshotProject("Stale")]);
     await loading;
     expect(projectStore.getState().projects).toEqual([]);

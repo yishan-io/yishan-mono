@@ -177,44 +177,17 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
   return function startWorkspaceEventHandlers() {
     const gitRefreshTimersByWorktreePath = new Map<string, ReturnType<typeof setTimeout>>();
     let workspaceSnapshotRefreshTimer: ReturnType<typeof setTimeout> | undefined;
-    let isWorkspaceSnapshotRefreshRunning = false;
-    let shouldRunWorkspaceSnapshotRefreshAgain = false;
 
-    const runWorkspaceSnapshotRefresh = () => {
-      if (isWorkspaceSnapshotRefreshRunning) {
-        shouldRunWorkspaceSnapshotRefreshAgain = true;
-        return;
-      }
-
-      isWorkspaceSnapshotRefreshRunning = true;
-      void dependencies
-        .loadWorkspaceSnapshot?.()
-        .catch((error) => {
-          console.error("[backendEventStoreBindings] Failed to refresh workspace snapshot after invalidation", error);
-        })
-        .finally(() => {
-          isWorkspaceSnapshotRefreshRunning = false;
-          if (!shouldRunWorkspaceSnapshotRefreshAgain) {
-            return;
-          }
-
-          shouldRunWorkspaceSnapshotRefreshAgain = false;
-          workspaceSnapshotRefreshTimer = setTimeout(() => {
-            workspaceSnapshotRefreshTimer = undefined;
-            runWorkspaceSnapshotRefresh();
-          }, WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS);
-        });
-    };
-
+    // A burst of invalidations becomes one load: the pending load starts after
+    // all of them. A load still running when the next one starts is cancelled
+    // by that load (latest request wins).
     const scheduleWorkspaceSnapshotRefresh = () => {
-      if (workspaceSnapshotRefreshTimer) {
-        shouldRunWorkspaceSnapshotRefreshAgain = true;
-        return;
-      }
-
+      if (workspaceSnapshotRefreshTimer) return;
       workspaceSnapshotRefreshTimer = setTimeout(() => {
         workspaceSnapshotRefreshTimer = undefined;
-        runWorkspaceSnapshotRefresh();
+        void dependencies.loadWorkspaceSnapshot?.().catch((error) => {
+          console.error("[backendEventStoreBindings] Failed to refresh workspace snapshot after invalidation", error);
+        });
       }, WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS);
     };
 

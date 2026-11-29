@@ -36,7 +36,7 @@ export function recordLastUsedExternalApp(organizationId: string, appId: Externa
 }
 
 /** Creates one project in the local daemon, then applies it into the local legacy store shape. */
-export async function createProject(input: {
+async function createProjectNow(input: {
   name: string;
   taskPrefix: string;
   sourceTypeHint?: "unknown" | "git-local" | "git";
@@ -270,10 +270,9 @@ export async function copyProjectTaskPrefix(projectId: string): Promise<void> {
 }
 
 /** Deletes one project in the local daemon and then removes it from local store state. */
-export async function deleteProject(projectId: string): Promise<void> {
+async function deleteProjectNow(projectId: string): Promise<void> {
   if (!projectId.trim()) throw new Error("A project ID is required to delete a project");
   const scope = createProjectConfigScope();
-  const finishMutation = beginProjectMutation();
   try {
     const selectedOrganizationId = scope.organizationId;
     if (!selectedOrganizationId) throw new Error("An organization is required to delete a project");
@@ -302,12 +301,11 @@ export async function deleteProject(projectId: string): Promise<void> {
     await syncTabStoreWithWorkspace(previousWorkspaces);
   } finally {
     scope.dispose();
-    finishMutation();
   }
 }
 
 /** Persists project config to the local daemon and updates local config state when successful. */
-export async function updateProjectConfig(
+async function updateProjectConfigNow(
   projectId: string,
   input: {
     name: string;
@@ -329,7 +327,6 @@ export async function updateProjectConfig(
   const { localPath, ...config } = input;
   const previousContextEnabled = project.contextEnabled ?? true;
 
-  const finishMutation = beginProjectMutation();
   const scope = createProjectConfigScope();
   const selectedOrganizationId = scope.organizationId;
   try {
@@ -388,7 +385,6 @@ export async function updateProjectConfig(
     incrementFileTreeRefreshVersion();
   } finally {
     scope.dispose();
-    finishMutation();
   }
 }
 
@@ -459,4 +455,33 @@ async function syncProjectContextLinks(
   } catch (error) {
     console.error("Failed to sync project context links across workspaces", error);
   }
+}
+
+/**
+ * Runs a project write that updates the stores itself. A snapshot that
+ * overlaps it carries data from before the write and is dropped (see
+ * captureProjectSnapshotFence).
+ */
+async function fenced<T>(operation: () => Promise<T>): Promise<T> {
+  const finishMutation = beginProjectMutation();
+  try {
+    return await operation();
+  } finally {
+    finishMutation();
+  }
+}
+
+/** Creates a project; an overlapping snapshot cannot hide it. */
+export function createProject(input: Parameters<typeof createProjectNow>[0]): Promise<void> {
+  return fenced(() => createProjectNow(input));
+}
+
+/** Deletes a project; an overlapping snapshot cannot bring it back. */
+export function deleteProject(projectId: string): Promise<void> {
+  return fenced(() => deleteProjectNow(projectId));
+}
+
+/** Saves project config; an overlapping snapshot cannot undo it. */
+export function updateProjectConfig(...args: Parameters<typeof updateProjectConfigNow>): Promise<void> {
+  return fenced(() => updateProjectConfigNow(...args));
 }
