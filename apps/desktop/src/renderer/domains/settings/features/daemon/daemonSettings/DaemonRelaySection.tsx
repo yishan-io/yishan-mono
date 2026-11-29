@@ -1,8 +1,8 @@
 import { Box, Typography } from "@mui/material";
-import type { DaemonInfoResult } from "@renderer/platform/hostBridge";
 import { CenteredSpinner } from "@renderer/ui/components/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/components/StatusIndicator";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
+import type { DaemonInfoResult } from "@shared/contracts/desktopBridge/daemon";
 import { useTranslation } from "react-i18next";
 import {
   SettingsCard,

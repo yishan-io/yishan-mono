@@ -1,4 +1,4 @@
-import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
+import type { HostEventEnvelope } from "../hostEvents";
 import type { AuthLoginResult, AuthStatusResult } from "./auth";
 import type { AppendBrowserHistoryInput, LoadBrowserHistoryResult } from "./browser";
 import type { DaemonInfoResult, DaemonLogResult, DaemonLogSource, DaemonRestartResult } from "./daemon";

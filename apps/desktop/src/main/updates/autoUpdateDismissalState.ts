@@ -1,4 +1,4 @@
-import type { DesktopUpdateEventPayload } from "../bridge/updates";
+import type { DesktopUpdateEventPayload } from "../../shared/contracts/desktopBridge/updates";
 
 /** Returns the local calendar date in YYYY-MM-DD format. */
 export function resolveLocalCalendarDate(now = new Date()): string {

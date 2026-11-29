@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { desktopHostChannels, desktopHostEventChannels } from "./bridge/channels";
-import type { DesktopBridge, DesktopHostBridge } from "./bridge/desktopBridge";
+import { desktopHostChannels, desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
+import type { DesktopBridge, DesktopHostBridge } from "../shared/contracts/desktopBridge/desktopBridge";
 
 const mocks = vi.hoisted(() => ({
   exposeInMainWorld: vi.fn(),

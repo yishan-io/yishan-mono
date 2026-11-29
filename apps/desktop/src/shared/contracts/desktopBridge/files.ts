@@ -1,5 +1,5 @@
-import type { ExternalAppId, WorkspaceEntryAppId } from "../../shared/contracts/externalApps";
-import type { ExternalClipboardReadOutcome } from "../../shared/contracts/rpcRequestTypes";
+import type { ExternalAppId, WorkspaceEntryAppId } from "../externalApps";
+import type { ExternalClipboardReadOutcome } from "../rpcRequestTypes";
 
 export type OpenEntryInExternalAppInput = {
   workspaceWorktreePath: string;

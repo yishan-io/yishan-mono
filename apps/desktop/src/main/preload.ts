@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
+import { desktopHostChannels, desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
+import type { DesktopBridge } from "../shared/contracts/desktopBridge/desktopBridge";
 import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
-import { desktopHostChannels, desktopHostEventChannels } from "./bridge/channels";
-import type { DesktopBridge } from "./bridge/desktopBridge";
 
 /** Exposes immutable desktop bootstrap values for renderer transport initialization. */
 const bridge: DesktopBridge = {

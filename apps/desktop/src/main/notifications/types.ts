@@ -42,13 +42,10 @@ export type NotificationSoundPlayer = (input: {
   volume: number;
 }) => Promise<void> | void;
 
-export type NotificationDispatchResult =
-  | { sent: true; notificationId?: string }
-  | { sent: false; reason: "notifications-disabled" | "event-disabled" };
-
-export type NotificationSoundPreviewResult =
-  | { played: true }
-  | { played: false; reason: "sound-disabled" | "volume-muted" | "sound-player-unavailable" };
+export type {
+  NotificationDispatchResult,
+  NotificationSoundPreviewResult,
+} from "../../shared/contracts/desktopBridge/notifications";
 
 export type NotificationServiceOptions = {
   onNotificationClickAction?: (

@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { AuthLoginResult, AuthStatusResult } from "../bridge/auth";
+import type { AuthLoginResult, AuthStatusResult } from "../../shared/contracts/desktopBridge/auth";
 import { isDevMode } from "../runtime/environment";
 
 const CLI_WHOAMI_ARGS = ["whoami"];

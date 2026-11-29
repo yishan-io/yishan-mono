@@ -1,5 +1,5 @@
 import { shell } from "electron";
-import type { OpenExternalUrlResult } from "../bridge/files";
+import type { OpenExternalUrlResult } from "../../shared/contracts/desktopBridge/files";
 const allowedProtocols = new Set(["http:", "https:", "mailto:"]);
 /** Opens one validated external URL. */
 export async function openExternalUrl(url: string): Promise<OpenExternalUrlResult> {

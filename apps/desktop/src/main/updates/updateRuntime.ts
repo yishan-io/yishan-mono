@@ -1,10 +1,10 @@
 import type { App, MenuItemConstructorOptions, WebContents } from "electron";
 import { Menu } from "electron";
 import { autoUpdater } from "electron-updater";
+import { desktopHostEventChannels } from "../../shared/contracts/desktopBridge/channels";
+import type { DesktopUpdateEventPayload } from "../../shared/contracts/desktopBridge/updates";
 import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
-import { desktopHostEventChannels } from "../bridge/channels";
-import type { DesktopUpdateEventPayload } from "../bridge/updates";
 import { resolveLocalCalendarDate, shouldSuppressAutoUpdateEvent } from "./autoUpdateDismissalState";
 import { checkForUpdatesManually, downloadUpdate, startAutoUpdates } from "./autoUpdateService";
 

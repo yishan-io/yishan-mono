@@ -1,5 +1,5 @@
-import type { BrowserHistoryGroup } from "@renderer/platform/hostBridge";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export function useBrowserHistory() {

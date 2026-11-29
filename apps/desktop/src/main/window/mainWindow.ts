@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { BrowserWindow, type WebContents } from "electron";
+import { desktopHostEventChannels } from "../../shared/contracts/desktopBridge/channels";
 import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
-import { desktopHostEventChannels } from "../bridge/channels";
 
 export type MainWindowOptions = {
   /** Returns true when the app is in a quit flow (macOS close should destroy). */

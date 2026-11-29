@@ -1,7 +1,7 @@
 import { checkAuthStatus, logoutFromDaemon, reloadAuthConfig } from "@renderer/domains/session";
 import { resetAuthExpiredState } from "@renderer/domains/session";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
-import type { AuthStatusResult } from "../../../main/bridge/auth";
+import type { AuthStatusResult } from "@shared/contracts/desktopBridge/auth";
 import { sessionStore } from "../../domains/session";
 import { rendererQueryClient } from "../../queryClient";
 

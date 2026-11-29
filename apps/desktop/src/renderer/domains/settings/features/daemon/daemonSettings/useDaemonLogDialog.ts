@@ -1,5 +1,5 @@
-import type { DaemonLogSource } from "@renderer/platform/hostBridge";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import type { DaemonLogSource } from "@shared/contracts/desktopBridge/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 

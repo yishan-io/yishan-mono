@@ -11,8 +11,8 @@ import {
   TextField,
   Tooltip,
 } from "@mui/material";
-import type { BrowserHistoryGroup } from "@renderer/platform/hostBridge";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
 import type { FormEvent } from "react";
 import { LuArrowLeft, LuArrowRight, LuGlobe, LuLock, LuLockOpen, LuMousePointer2, LuRefreshCcw } from "react-icons/lu";
 import { RxExternalLink } from "react-icons/rx";

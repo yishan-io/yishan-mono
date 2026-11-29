@@ -24,13 +24,6 @@ const MAIN_ROOT = resolve(RENDERER_ROOT, "../main");
 const MAX_COMPONENT_LINES = 300;
 const MAX_FILE_LINES = 500;
 
-/** Renderer files that may type-import main-process bridge contracts. */
-const ALLOWED_MAIN_CONTRACT_TYPE_IMPORTS = [
-  "app/commands/appCommands.ts:../../../main/bridge/auth",
-  "global.d.ts:@main/bridge/desktopBridge",
-  "platform/hostBridge.ts:../../main/bridge/desktopBridge",
-] as const;
-
 /** Root directories that were removed and must not return. */
 const REMOVED_ROOT_DIRECTORIES = [
   "async",
@@ -48,7 +41,7 @@ const REMOVED_ROOT_DIRECTORIES = [
 const RULES = {
   "R1-ui-transport": "UI (ui/, app/routes/, Domain ui/, features/, hooks/) must not value-import api/ or rpc/",
   "R1-ui-main": "UI must not import electron or main-process code",
-  "R1b-ui-shared-contracts": "UI must not import @shared/contracts DTOs",
+  "R1b-ui-shared-contracts": "UI may type-import @shared/contracts but must not import its runtime code",
   "R4-commands-views": "Commands must not import views (ui/)",
   "R6-state-layer": "State files must not import transport, electron, Commands, Runtime or another Domain's State",
   "R8-infra-ui": "api/ and rpc/ must not import Domain UI, app routes or shared ui",
@@ -169,7 +162,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
 
   if (isUi && !imp.isTypeOnly && isTransport) push("R1-ui-transport");
   if (isUi && isMain) push("R1-ui-main");
-  if (isUi && relS.startsWith("contracts/")) push("R1b-ui-shared-contracts");
+  if (isUi && !imp.isTypeOnly && relS.startsWith("contracts/")) push("R1b-ui-shared-contracts");
   if (/^domains\/[^/]+\/commands\//.test(rel) && (isUnder(relT, "ui") || /^domains\/[^/]+\/ui\//.test(relT))) {
     push("R4-commands-views");
   }
@@ -261,8 +254,7 @@ function checkFile(rel: string, sf: ts.SourceFile, push: (rule: RuleName, target
 
 type Scan = {
   violations: Violation[];
-  mainContractImports: string[];
-  untypedMainImports: string[];
+  mainImports: string[];
   unitEdges: Map<string, Set<string>>;
   oversized: string[];
   literalQueryKeys: string[];
@@ -271,8 +263,7 @@ type Scan = {
 function scan(): Scan {
   const result: Scan = {
     violations: [],
-    mainContractImports: [],
-    untypedMainImports: [],
+    mainImports: [],
     unitEdges: new Map(),
     oversized: [],
     literalQueryKeys: [],
@@ -296,8 +287,7 @@ function scan(): Scan {
         checkImport(rel, imp, relT, relS, (rule) => result.violations.push({ rule, file: rel, target: imp.spec }));
       }
       if (!imp.isDynamic && target && !rel.startsWith("..") && !relative(MAIN_ROOT, target).startsWith("..")) {
-        result.mainContractImports.push(`${rel}:${imp.spec}`);
-        if (!imp.isTypeOnly) result.untypedMainImports.push(`${rel}:${imp.spec}`);
+        result.mainImports.push(`${rel}:${imp.spec}`);
       }
       const targetUnit = target ? unitOf(relT) : null;
       if (source && targetUnit && targetUnit !== source) {
@@ -361,9 +351,8 @@ describe("renderer architecture", () => {
     expect(present, present.join("\n")).toEqual([]);
   });
 
-  it("main-process bridge contracts are type-imported only from the documented files", () => {
-    expect(result.untypedMainImports, result.untypedMainImports.join("\n")).toEqual([]);
-    expect([...new Set(result.mainContractImports)].sort()).toEqual([...ALLOWED_MAIN_CONTRACT_TYPE_IMPORTS].sort());
+  it("renderer and shared code never import main-process code; the bridge contract lives in shared", () => {
+    expect(result.mainImports, result.mainImports.join("\n")).toEqual([]);
   });
 
   it("R29: top-level units do not import each other (no new reciprocal pairs)", () => {

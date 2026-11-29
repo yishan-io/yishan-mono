@@ -1,5 +1,5 @@
 import { systemPreferences } from "electron";
-import type { PlayNotificationSoundInput } from "../bridge/notifications";
+import type { PlayNotificationSoundInput } from "../../shared/contracts/desktopBridge/notifications";
 import { createDesktopNotificationHostAdapter } from "./service";
 /** Handles renderer notification and microphone capability operations. */
 export function createNotificationHost() {

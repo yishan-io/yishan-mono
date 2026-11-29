@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import type { BrowserHistoryGroup } from "@renderer/platform/hostBridge";
+import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
 import { LuGlobe } from "react-icons/lu";
 
 type BlankViewProps = {

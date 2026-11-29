@@ -8,13 +8,13 @@ export { isPermissionAllowed } from "./security/permissionPolicy";
 import { resolve } from "node:path";
 import { app, dialog, session } from "electron";
 import type { AppActionPayload } from "../shared/contracts/actions";
+import { desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
 import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
 import { getErrorMessage } from "../shared/errors/getErrorMessage";
 import { getDesktopAppVersion } from "./app/desktopAppInfo";
 import { configureApplicationMenu } from "./app/menu";
 import { loginAndRestartDaemon } from "./auth/accountSwitch";
 import { getAuthStatus } from "./auth/cliAuth";
-import { desktopHostEventChannels } from "./bridge/channels";
 import { registerDesktopHostIpc } from "./bridge/registerDesktopHostIpc";
 import {
   appendBrowserHistoryEntry,

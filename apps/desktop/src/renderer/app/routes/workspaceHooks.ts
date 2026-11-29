@@ -21,7 +21,7 @@ import {
   type toggleLeftPaneVisibility,
   type toggleRightPaneVisibility,
 } from "@renderer/domains/workspace";
-import type { DesktopHostBridge } from "@renderer/platform/hostBridge";
+import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
 import type { loadWorkspaceSnapshot } from "../../app/commands/workspaceSnapshotFlow";

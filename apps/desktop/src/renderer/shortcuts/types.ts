@@ -7,7 +7,7 @@ import type {
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
 } from "@renderer/domains/workspace";
-import type { DesktopHostBridge } from "@renderer/platform/hostBridge";
+import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 import type { SplitPaneStoreState } from "../domains/workbench/state/splitPaneStore";
 import type { TabStoreState } from "../domains/workbench/state/tabStore";
 

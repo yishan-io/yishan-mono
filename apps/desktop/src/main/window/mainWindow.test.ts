@@ -39,7 +39,7 @@ class BrowserWindowMock {
   }
 }
 
-import { desktopHostEventChannels } from "../bridge/channels";
+import { desktopHostEventChannels } from "../../shared/contracts/desktopBridge/channels";
 // The electron mock above provides a constructable BrowserWindow; use the real
 // import only for the assertion on the constructor call.
 const BrowserWindow = windowMocks.constructorMock;
