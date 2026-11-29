@@ -17,8 +17,8 @@ import { type WorkspaceItem, useWorkspaces } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";
-import { setLocalTaskHubSearchQuery, updateLocalTaskStatus } from "../../commands/localTaskCommands";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
+import { useUpdateLocalTaskStatus } from "../../hooks/useLocalTaskMutations";
 import { useTaskHub } from "../../hooks/useTaskHub";
 import type { LocalTask, LocalTaskProjectDisplay, LocalTaskStatus } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
@@ -94,6 +94,7 @@ export function getTaskHubProjectFilterOptions(
 
 /** Renders the global Local Task Hub with creation, search, filters, and list states. */
 export function TaskHubView() {
+  const { mutateAsync: updateLocalTaskStatus } = useUpdateLocalTaskStatus();
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
   const hub = useTaskHub();
@@ -135,7 +136,7 @@ export function TaskHubView() {
   }, [resolvedCurrentPage]);
 
   const handleSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setLocalTaskHubSearchQuery(event.target.value);
+    localTaskStore.getState().setHubSearchQuery(event.target.value);
   }, []);
   const { refetch: refetchHub } = hub;
   const handleRetry = useCallback(() => void refetchHub(), [refetchHub]);
@@ -144,12 +145,15 @@ export function TaskHubView() {
   const handleOpenCreate = useCallback(() => setIsCreateOpen(true), []);
   const handleCloseCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleSelectTask = useCallback((taskId: string) => setSelectedTaskId(taskId), []);
-  const handleListStatusChange = useCallback((taskId: string, status: LocalTaskStatus) => {
-    // fire-and-forget: Local Task store owns mutation state and error feedback.
-    void updateLocalTaskStatus(taskId, status).catch((statusError) =>
-      console.error("Failed to update Local Task status", statusError),
-    );
-  }, []);
+  const handleListStatusChange = useCallback(
+    (taskId: string, status: LocalTaskStatus) => {
+      // fire-and-forget: Local Task store owns mutation state and error feedback.
+      void updateLocalTaskStatus({ taskId, status }).catch((statusError) =>
+        console.error("Failed to update Local Task status", statusError),
+      );
+    },
+    [updateLocalTaskStatus],
+  );
   const { creatingTaskIds, handleCreateWorkspace, unavailableTaskIds } = useTaskHubWorkspaceCreation(tasks, projects);
   const handlePageChange = useCallback((_event: React.ChangeEvent<unknown>, page: number) => setCurrentPage(page), []);
   const getPaginationItemAriaLabel = useCallback<NonNullable<PaginationProps["getItemAriaLabel"]>>(

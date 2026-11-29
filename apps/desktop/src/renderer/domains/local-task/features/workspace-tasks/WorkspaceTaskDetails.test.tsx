@@ -14,8 +14,8 @@ vi.mock("react-i18next", () => ({
     i18n: { language: translation.language },
   }),
 }));
-vi.mock("../../commands/localTaskCommands", () => ({
-  loadLocalTaskContext: vi.fn(),
+vi.mock("../../hooks/useLocalTaskMutations", () => ({
+  useUpdateLocalTaskTagColor: () => ({ mutateAsync: vi.fn() }),
 }));
 vi.mock("@renderer/domains/files", () => ({
   markdownService: { parse: vi.fn(async (content: string) => `<p>${content}</p>`) },

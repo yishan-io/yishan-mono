@@ -69,6 +69,9 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
 vi.mock("../../commands/localTaskCommands", () => commands);
+vi.mock("../../hooks/useLocalTaskMutations", async () =>
+  (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
+);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: { tag?: string }) => (options?.tag ? `${key} ${options.tag}` : key),

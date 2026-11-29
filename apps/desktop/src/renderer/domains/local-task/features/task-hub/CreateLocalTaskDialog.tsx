@@ -25,14 +25,14 @@ import { generateId } from "@shared/ids/generateId";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  createAndLinkLocalTask,
-  createLocalTask,
-  createLocalTaskTag,
-  linkLocalTaskWorkspace,
-} from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import {
+  useCreateAndLinkLocalTask,
+  useCreateLocalTask,
+  useCreateLocalTaskTag,
+  useLinkLocalTaskWorkspace,
+} from "../../hooks/useLocalTaskMutations";
 import type { LocalTask, LocalTaskPriority } from "../../localTaskTypes";
 import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
@@ -68,6 +68,10 @@ const PRIORITY_VALUE_SX = { display: "flex", alignItems: "center", gap: 0.75 };
 
 /** Collects metadata and creates one Local Task through the command layer. */
 export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLocalTaskDialogProps) {
+  const { mutateAsync: createLocalTask } = useCreateLocalTask();
+  const { mutateAsync: createLocalTaskTag } = useCreateLocalTaskTag();
+  const { mutateAsync: linkLocalTaskWorkspace } = useLinkLocalTaskWorkspace();
+  const createAndLinkLocalTask = useCreateAndLinkLocalTask();
   const { t } = useTranslation();
   const projects = useProjects();
   const workspaces = useWorkspaces();
@@ -173,7 +177,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
       setPartialLinkError(null);
       try {
         if (workspaceId && createdTask) {
-          await linkLocalTaskWorkspace(createdTask.id, workspaceId);
+          await linkLocalTaskWorkspace({ taskId: createdTask.id, workspaceId });
           resetAndClose();
           return;
         }
@@ -212,9 +216,12 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
       }
     },
     [
+      createAndLinkLocalTask,
+      createLocalTask,
       createdTask,
       description,
       isMutationLoading,
+      linkLocalTaskWorkspace,
       priority,
       project?.id,
       project?.organizationId,

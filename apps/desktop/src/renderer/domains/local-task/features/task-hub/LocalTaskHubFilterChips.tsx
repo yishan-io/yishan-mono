@@ -3,7 +3,7 @@ import { type WorkspaceProjectRecord, renderProjectIcon } from "@renderer/domain
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBox, LuCircleDot, LuTag, LuX } from "react-icons/lu";
-import { setLocalTaskHubFilters } from "../../commands/localTaskCommands";
+import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskFilters, LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 
@@ -23,6 +23,7 @@ type LocalTaskHubFilterChipsProps = {
 
 /** Renders compact active Task Hub filters and their removal controls. */
 export function LocalTaskHubFilterChips({ filters, projects, tagCatalog }: LocalTaskHubFilterChipsProps) {
+  const setLocalTaskHubFilters = useSetLocalTaskHubFilters();
   const { t } = useTranslation();
   const filterChips = useMemo(() => {
     const chips: FilterChip[] = [];
@@ -57,14 +58,17 @@ export function LocalTaskHubFilterChips({ filters, projects, tagCatalog }: Local
     }
     return chips;
   }, [filters, projects, t, tagCatalog]);
-  const handleRemove = useCallback((field: keyof LocalTaskFilters) => {
-    void setLocalTaskHubFilters((current) => {
-      const nextFilters = { ...current };
-      delete nextFilters[field];
-      return nextFilters;
-    });
-  }, []);
-  const handleClearAll = useCallback(() => void setLocalTaskHubFilters({}), []);
+  const handleRemove = useCallback(
+    (field: keyof LocalTaskFilters) => {
+      void setLocalTaskHubFilters((current) => {
+        const nextFilters = { ...current };
+        delete nextFilters[field];
+        return nextFilters;
+      });
+    },
+    [setLocalTaskHubFilters],
+  );
+  const handleClearAll = useCallback(() => void setLocalTaskHubFilters({}), [setLocalTaskHubFilters]);
 
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.5 }}>

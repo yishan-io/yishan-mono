@@ -40,12 +40,10 @@ const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
   refreshLocalTaskContext: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
-  navigateToLocalTaskWorkspace: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
   setLocalTaskHubFilters: vi.fn(
-    async (_intent: import("../../commands/taskHubCommands").TaskHubFilterIntent) => undefined,
+    async (_intent: import("../../hooks/useLocalTaskMutations").TaskHubFilterIntent) => undefined,
   ),
-  setLocalTaskHubSearchQuery: vi.fn(async () => undefined),
   updateLocalTask: vi.fn(async () => undefined),
   updateLocalTaskStatus: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
@@ -66,6 +64,9 @@ vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
 vi.mock("../../commands/localTaskCommands", () => commands);
+vi.mock("../../hooks/useLocalTaskMutations", async () =>
+  (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
+);
 const workspaceCommands = vi.hoisted(() => ({
   createWorkspaceForLocalTask: vi.fn((): Promise<string> => Promise.resolve("workspace-1")),
 }));
@@ -248,7 +249,7 @@ describe("TaskHubView", () => {
       searchInput.closest(".MuiOutlinedInput-root")?.querySelector(".MuiInputAdornment-positionStart svg"),
     ).toBeTruthy();
     fireEvent.change(searchInput, { target: { value: "ship" } });
-    expect(commands.setLocalTaskHubSearchQuery).toHaveBeenCalledWith("ship");
+    expect(localTaskStore.getState().hubSearchQuery).toBe("ship");
     const filterButton = screen.getByRole("button", { name: "localTask.actions.filter" });
     expect(filterButton.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(filterButton);

@@ -36,10 +36,8 @@ const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
   refreshLocalTaskContext: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
-  navigateToLocalTaskWorkspace: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
   setLocalTaskHubFilters: vi.fn(async () => undefined),
-  setLocalTaskHubSearchQuery: vi.fn(async () => undefined),
   updateLocalTask: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
@@ -59,6 +57,9 @@ vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
 vi.mock("../../commands/localTaskCommands", () => commands);
+vi.mock("../../hooks/useLocalTaskMutations", async () =>
+  (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
+);
 const workspaceCommands = vi.hoisted(() => ({
   createWorkspaceForLocalTask: vi.fn((): Promise<string> => Promise.resolve("workspace-1")),
 }));

@@ -2,16 +2,13 @@ import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as daemon from "../daemon/localTaskDaemonClient";
+import { localTaskWrites } from "../hooks/useLocalTaskMutations.testUtils";
 import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
-import {
-  deleteLocalTaskTag,
-  linkLocalTaskWorkspace,
-  renameLocalTaskTag,
-  unlinkLocalTaskWorkspace,
-  updateLocalTask,
-} from "./localTaskCommands";
+
+const { deleteLocalTaskTag, linkLocalTaskWorkspace, renameLocalTaskTag, unlinkLocalTaskWorkspace, updateLocalTask } =
+  localTaskWrites;
 
 vi.mock("../daemon/localTaskDaemonClient", () => ({
   localTaskClient: {

@@ -5,9 +5,13 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { deleteLocalTaskTag, renameLocalTaskTag, updateLocalTaskTagColor } from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import {
+  useDeleteLocalTaskTag,
+  useRenameLocalTaskTag,
+  useUpdateLocalTaskTagColor,
+} from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
 import { LocalTaskTagSettingsRow } from "../../ui/LocalTaskTagSettingsRow";
@@ -29,6 +33,9 @@ function getFilteredTagCatalog(
 }
 /** Renders searchable, virtualized Local Task tag management rows. */
 export function LocalTaskTagsSettingsView() {
+  const { mutateAsync: renameLocalTaskTag } = useRenameLocalTaskTag();
+  const { mutateAsync: deleteLocalTaskTag } = useDeleteLocalTaskTag();
+  const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
   const { t } = useTranslation();
   const tagCatalogQuery = useLocalTaskTagCatalog();
   const tagCatalog = tagCatalogQuery.catalog;
@@ -102,7 +109,7 @@ export function LocalTaskTagsSettingsView() {
     setIsRenaming(true);
     setMutationError(null);
     try {
-      await renameLocalTaskTag(editingTagId, name);
+      await renameLocalTaskTag({ id: editingTagId, name });
       setEditingTagId(null);
       setEditedName("");
     } catch (error) {
@@ -110,7 +117,7 @@ export function LocalTaskTagsSettingsView() {
     } finally {
       setIsRenaming(false);
     }
-  }, [editedName, editingTagId, isRenaming, t]);
+  }, [editedName, editingTagId, isRenaming, renameLocalTaskTag, t]);
 
   const handleTagNavigationKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -159,9 +166,12 @@ export function LocalTaskTagsSettingsView() {
     setColorAnchorPosition(null);
     setColorTag(null);
   }, []);
-  const handleTagColorChange = useCallback(async (tagId: string, color: string | null) => {
-    await updateLocalTaskTagColor(tagId, color);
-  }, []);
+  const handleTagColorChange = useCallback(
+    async (tagId: string, color: string | null) => {
+      await updateLocalTaskTagColor({ id: tagId, color });
+    },
+    [updateLocalTaskTagColor],
+  );
   const handleConfirmDelete = useCallback(async () => {
     if (!deletingTag || isDeleting) return;
     setIsDeleting(true);
@@ -174,7 +184,7 @@ export function LocalTaskTagsSettingsView() {
     } finally {
       setIsDeleting(false);
     }
-  }, [deletingTag, isDeleting]);
+  }, [deleteLocalTaskTag, deletingTag, isDeleting]);
 
   return (
     <>

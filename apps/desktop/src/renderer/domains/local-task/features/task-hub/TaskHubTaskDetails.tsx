@@ -1,5 +1,6 @@
 import { Alert, Box } from "@mui/material";
-import { navigateToLocalTaskProject, navigateToLocalTaskWorkspace } from "../../commands/localTaskCommands";
+import { activateWorkspace } from "@renderer/domains/workbench";
+import { navigateToLocalTaskProject } from "../../commands/localTaskCommands";
 import type { LocalTask } from "../../localTaskTypes";
 import { WorkspaceTaskDetails } from "../workspace-tasks/WorkspaceTaskDetails";
 import type { TaskHubDetailProjection } from "./useTaskHubDetailProjection";
@@ -33,7 +34,7 @@ export function TaskHubTaskDetails({ task, detailProjection }: TaskHubTaskDetail
         onTagIdsChange={detailProjection.handleDetailTagIdsChange}
         onCreateTag={detailProjection.createLocalTaskTag}
         onProjectNavigate={navigateToLocalTaskProject}
-        onWorkspaceNavigate={navigateToLocalTaskWorkspace}
+        onWorkspaceNavigate={(workspaceId, projectId) => activateWorkspace({ workspaceId, projectId })}
         tagCatalog={detailProjection.tagCatalog}
       />
     </Box>

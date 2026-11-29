@@ -11,21 +11,16 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { activateWorkspace } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEllipsis, LuLink, LuPlus, LuRefreshCw } from "react-icons/lu";
-import {
-  createLocalTaskTag,
-  navigateToLocalTaskProject,
-  navigateToLocalTaskWorkspace,
-  openLocalTaskContextFile,
-  selectWorkspaceLocalTask,
-  updateLocalTask,
-} from "../../commands/localTaskCommands";
+import { navigateToLocalTaskProject, openLocalTaskContextFile } from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTask, useLocalTaskContext, useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import { useCreateLocalTaskTag, useUpdateLocalTask } from "../../hooks/useLocalTaskMutations";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
 import type { LocalTaskContextFileName, LocalTaskStatus, LocalTaskWorkspaceLink } from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
@@ -42,6 +37,8 @@ const NO_LINKS: LocalTaskWorkspaceLink[] = [];
 
 /** Renders workspace task navigation and the dedicated details pane. */
 export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
+  const { mutateAsync: updateLocalTask } = useUpdateLocalTask();
+  const { mutateAsync: createLocalTaskTag } = useCreateLocalTaskTag();
   const { t } = useTranslation();
   const workspaceQuery = useWorkspaceLocalTasks(workspaceId);
   const links = workspaceQuery.data?.links ?? NO_LINKS;
@@ -95,7 +92,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   }, [handleCloseActionMenu]);
   const handleSelectTask = useCallback(
     (taskId: string) => {
-      selectWorkspaceLocalTask(taskId);
+      localTaskStore.getState().selectWorkspaceTask(taskId);
       setDetailNavigation({ workspaceId, taskId });
     },
     [workspaceId],
@@ -104,22 +101,22 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   const handleDetailStatus = useCallback(
     (status: LocalTaskStatus) => {
       if (detailTaskId) {
-        void updateLocalTask(detailTaskId, { status }).catch((statusError) =>
+        void updateLocalTask({ taskId: detailTaskId, input: { status } }).catch((statusError) =>
           console.error("Failed to update Local Task status", statusError),
         );
       }
     },
-    [detailTaskId],
+    [detailTaskId, updateLocalTask],
   );
   const handleDetailPriority = useCallback(
     (priority: "low" | "medium" | "high") => {
       if (detailTaskId) {
-        void updateLocalTask(detailTaskId, { priority }).catch((priorityError) =>
+        void updateLocalTask({ taskId: detailTaskId, input: { priority } }).catch((priorityError) =>
           console.error("Failed to update Local Task priority", priorityError),
         );
       }
     },
-    [detailTaskId],
+    [detailTaskId, updateLocalTask],
   );
   const handleRetryDetails = useCallback(() => void detailsQuery.refetch(), [detailsQuery.refetch]);
   const handleRetryTask = useCallback(() => void taskQuery.refetch(), [taskQuery.refetch]);
@@ -180,10 +177,10 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
               isMutationLoading={isMutationLoading}
               onStatusChange={handleDetailStatus}
               onPriorityChange={handleDetailPriority}
-              onTagIdsChange={(tagIds) => updateLocalTask(selectedTask.id, { tagIds })}
+              onTagIdsChange={(tagIds) => updateLocalTask({ taskId: selectedTask.id, input: { tagIds } })}
               onCreateTag={createLocalTaskTag}
               onProjectNavigate={navigateToLocalTaskProject}
-              onWorkspaceNavigate={navigateToLocalTaskWorkspace}
+              onWorkspaceNavigate={(workspaceId, projectId) => activateWorkspace({ workspaceId, projectId })}
               onContextFileOpen={handleContextFileOpen}
               tagCatalog={tagCatalog}
             />

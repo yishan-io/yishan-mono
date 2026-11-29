@@ -5,20 +5,20 @@ import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
+import { localTaskWrites } from "../hooks/useLocalTaskMutations.testUtils";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
-import {
+import { refreshLocalTaskContextsForFileChanges, refreshProgressingLocalTaskCount } from "./localTaskCommands";
+
+const {
   createLocalTask,
   linkLocalTaskWorkspace,
-  refreshLocalTaskContextsForFileChanges,
-  refreshProgressingLocalTaskCount,
   setLocalTaskHubFilters,
-  setLocalTaskHubSearchQuery,
   unlinkLocalTaskWorkspace,
   updateLocalTask,
   updateLocalTaskStatus,
   updateLocalTaskTagColor,
-} from "./localTaskCommands";
+} = localTaskWrites;
 
 vi.mock("../daemon/localTaskDaemonClient", () => ({
   localTaskClient: {

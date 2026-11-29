@@ -41,6 +41,9 @@ vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
 vi.mock("../../commands/localTaskCommands", () => commands);
+vi.mock("../../hooks/useLocalTaskMutations", async () =>
+  (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
+);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, values?: { error?: string }) => (values?.error ? `${key} ${values.error}` : key),

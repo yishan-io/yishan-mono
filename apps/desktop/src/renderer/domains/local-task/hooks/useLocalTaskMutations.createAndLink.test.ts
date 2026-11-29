@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as daemon from "../daemon/localTaskDaemonClient";
 import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
@@ -5,9 +7,20 @@ import type { LocalTask, LocalTaskWorkspaceLink } from "../localTaskTypes";
 vi.mock("@shared/ids/generateId", () => ({ generateId: () => "generated-task-id" }));
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { renderHook } from "@testing-library/react";
+import { type ReactNode, createElement } from "react";
+import type { CreateLocalTaskInput } from "../localTaskTypes";
 import { localTaskKeys } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
-import { createAndLinkLocalTask } from "./localTaskCommands";
+import { useCreateAndLinkLocalTask } from "./useLocalTaskMutations";
+
+function createAndLinkLocalTask(input: CreateLocalTaskInput, workspaceId: string) {
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client: rendererQueryClient }, children);
+  const { result } = renderHook(() => useCreateAndLinkLocalTask(), { wrapper });
+  return result.current(input, workspaceId);
+}
 
 const workspaceMocks = vi.hoisted(() => ({ selectFolderInFileTree: vi.fn() }));
 vi.mock("@renderer/domains/workspace", () => workspaceMocks);

@@ -40,7 +40,6 @@ const commands = vi.hoisted(() => ({
   })),
   refreshLocalTaskContext: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
-  navigateToLocalTaskWorkspace: vi.fn(),
   linkLocalTaskWorkspace: vi.fn(),
   createAndLinkLocalTask: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
@@ -67,6 +66,9 @@ vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
 vi.mock("../../commands/localTaskCommands", () => commands);
+vi.mock("../../hooks/useLocalTaskMutations", async () =>
+  (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
+);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, values?: { title?: string; taskId?: string; error?: string }) =>
@@ -135,9 +137,8 @@ describe("WorkspaceTasksView", () => {
     commands.linkLocalTaskWorkspace.mockResolvedValue(undefined);
     commands.unlinkLocalTaskWorkspace.mockResolvedValue(undefined);
     commands.updateLocalTaskLinkStatus.mockResolvedValue(undefined);
-    commands.selectWorkspaceLocalTask.mockImplementation((taskId: string) => {
-      localTaskStore.setState({ selectedWorkspaceTaskId: taskId });
-    });
+    // Selection goes to the real store; the spy keeps its behavior and records the calls.
+    commands.selectWorkspaceLocalTask = vi.spyOn(localTaskStore.getState(), "selectWorkspaceTask") as never;
     setMockTaskDetailsMap({
       [primaryTask.id]: {
         task: primaryTask,

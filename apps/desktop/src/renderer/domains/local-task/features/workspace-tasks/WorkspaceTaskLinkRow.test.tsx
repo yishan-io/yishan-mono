@@ -4,9 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceTaskLinkRow } from "./WorkspaceTaskLinkRow";
 
-vi.mock("../../commands/localTaskCommands", () => ({
-  unlinkLocalTaskWorkspace: vi.fn(),
-  updateLocalTaskLinkStatus: vi.fn(),
+vi.mock("../../hooks/useLocalTaskMutations", () => ({
+  useUnlinkLocalTaskWorkspace: () => ({ mutateAsync: vi.fn() }),
 }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),

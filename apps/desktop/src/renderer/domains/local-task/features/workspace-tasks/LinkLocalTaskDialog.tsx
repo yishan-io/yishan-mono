@@ -16,8 +16,8 @@ import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { linkLocalTaskWorkspace } from "../../commands/localTaskCommands";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import { useLinkLocalTaskWorkspace } from "../../hooks/useLocalTaskMutations";
 import { useLocalTaskLinkCandidates } from "../../hooks/useWorkspaceLocalTasks";
 import type { LocalTask } from "../../localTaskTypes";
 
@@ -31,6 +31,7 @@ type LinkLocalTaskDialogProps = {
 
 /** Links an existing, not-currently-linked Local Task to the selected workspace. */
 export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTaskDialogProps) {
+  const { mutateAsync: linkLocalTaskWorkspace } = useLinkLocalTaskWorkspace();
   const { t } = useTranslation();
   const { isMutationLoading } = useLocalTaskMutationState();
   const candidatesQuery = useLocalTaskLinkCandidates(workspaceId, open);
@@ -76,7 +77,7 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await linkLocalTaskWorkspace(task.id, workspaceId);
+      await linkLocalTaskWorkspace({ taskId: task.id, workspaceId });
       resetAndClose();
     } catch (error) {
       setSubmitError(getErrorMessage(error));
@@ -84,7 +85,7 @@ export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTas
       submissionLockRef.current = false;
       setIsSubmitting(false);
     }
-  }, [busy, resetAndClose, task, workspaceId]);
+  }, [busy, linkLocalTaskWorkspace, resetAndClose, task, workspaceId]);
 
   return (
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">

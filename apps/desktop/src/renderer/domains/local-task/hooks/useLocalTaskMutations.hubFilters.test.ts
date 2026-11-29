@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { localTaskClient } from "../daemon/localTaskDaemonClient";
 import type { LocalTaskFilters } from "../localTaskTypes";
 import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
-import { reconcileTaskHubTagFilter, setLocalTaskHubFilters } from "./taskHubCommands";
+import { localTaskWrites } from "./useLocalTaskMutations.testUtils";
+
+const { setLocalTaskHubFilters } = localTaskWrites;
 
 const preferenceIO = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
 vi.mock("@renderer/rpc/client", () => ({
@@ -18,7 +20,7 @@ vi.mock("@renderer/rpc/client", () => ({
   },
 }));
 vi.mock("../daemon/localTaskDaemonClient", () => ({
-  localTaskClient: { listProjection: vi.fn(), list: vi.fn(), listTagCatalog: vi.fn() },
+  localTaskClient: { listProjection: vi.fn(), list: vi.fn(), listTagCatalog: vi.fn(), deleteTag: vi.fn() },
 }));
 
 function deferred<T>() {
@@ -130,10 +132,10 @@ describe("Task Hub filters", () => {
     expect(cachedFilters()).toEqual({ priority: "high" });
   });
 
-  it("reloads the saved filters after a tag merge or deletion", async () => {
+  it("reloads the saved filters after a tag deletion", async () => {
     rendererQueryClient.setQueryData(filtersKey(), { tagIds: ["source"] });
 
-    await reconcileTaskHubTagFilter();
+    await localTaskWrites.deleteLocalTaskTag("source");
 
     expect(rendererQueryClient.getQueryState(filtersKey())?.isInvalidated).toBe(true);
     expect(preferenceIO.save).not.toHaveBeenCalled();

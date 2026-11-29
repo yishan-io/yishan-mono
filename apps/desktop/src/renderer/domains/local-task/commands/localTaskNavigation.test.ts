@@ -21,11 +21,7 @@ vi.mock("@renderer/domains/workspace", () => ({
     workspaces.find((workspace) => workspace.kind === "local" && workspace.projectId === projectId)?.id ?? "",
 }));
 
-import {
-  navigateToLocalTaskProject,
-  navigateToLocalTaskWorkspace,
-  openLocalTaskContextFile,
-} from "./localTaskCommands";
+import { navigateToLocalTaskProject, openLocalTaskContextFile } from "./localTaskCommands";
 
 describe("Local Task navigation commands", () => {
   beforeEach(() => {
@@ -46,12 +42,6 @@ describe("Local Task navigation commands", () => {
       kind: "file",
       path: ".my-context/task-context/task-1/plan.md",
     });
-  });
-
-  it("activates the selected active workspace through canonical workbench navigation", () => {
-    navigateToLocalTaskWorkspace("workspace-1", "project-1");
-
-    expect(mocked.activateWorkspace).toHaveBeenCalledWith({ workspaceId: "workspace-1", projectId: "project-1" });
   });
 
   it("resolves and activates only the project's local primary workspace", () => {

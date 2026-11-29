@@ -3,7 +3,7 @@ import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEllipsis } from "react-icons/lu";
-import { unlinkLocalTaskWorkspace } from "../../commands/localTaskCommands";
+import { useUnlinkLocalTaskWorkspace } from "../../hooks/useLocalTaskMutations";
 import type { LocalTask, LocalTaskTagCatalogEntry, LocalTaskWorkspaceLink } from "../../localTaskTypes";
 import { LocalTaskKeyDisplay } from "../../ui/LocalTaskKeyDisplay";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
@@ -28,6 +28,7 @@ export function WorkspaceTaskLinkRow({
   onSelect,
   tagCatalog,
 }: WorkspaceTaskLinkRowProps) {
+  const { mutateAsync: unlinkLocalTaskWorkspace } = useUnlinkLocalTaskWorkspace();
   const { t } = useTranslation();
   const [isConfirmingUnlink, setIsConfirmingUnlink] = useState(false);
   const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
@@ -41,7 +42,7 @@ export function WorkspaceTaskLinkRow({
   const handleConfirmUnlink = useCallback(() => {
     runLinkMutation(() => unlinkLocalTaskWorkspace(link.id), "Failed to unlink Local Task");
     setIsConfirmingUnlink(false);
-  }, [link.id, runLinkMutation]);
+  }, [link.id, runLinkMutation, unlinkLocalTaskWorkspace]);
   const handleRequestUnlink = useCallback(() => {
     setActionMenuAnchor(null);
     setIsConfirmingUnlink(true);
