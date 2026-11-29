@@ -7,7 +7,7 @@ import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { projectStore } from "../../project/state/projectStore";
-import { closeWorkspace, createWorkspace, setDisplayRepoIds } from "./workspaceCommands";
+import { closeWorkspace, createWorkspace } from "./workspaceCommands";
 
 const rpcMocks = vi.hoisted(() => ({
   createWorkspace: vi.fn(),
@@ -138,95 +138,6 @@ describe("workspaceCommands", () => {
     );
     expect(resolveTabForWorkspace).not.toHaveBeenCalled();
     expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
-  });
-
-  it("updates the selected organization visibility preference and triggers daemon warmup for newly pinned projects", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          projectId: "repo-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          sourceBranch: "main",
-          branch: "feature-a",
-          summaryId: "summary-1",
-          worktreePath: "/tmp/workspaces/workspace-1",
-        },
-      ],
-    });
-    projectStore.setState({
-      displayProjectIds: [],
-      organizationPreferencesById: { "org-1": { displayProjectIds: [] } },
-      projects: [{ id: "repo-1", name: "Repo 1" }],
-    });
-
-    await setDisplayRepoIds(["repo-1"]);
-
-    expect(projectStore.getState().displayProjectIds).toEqual(["repo-1"]);
-    expect(projectStore.getState().organizationPreferencesById).toEqual({
-      "org-1": { displayProjectIds: ["repo-1"] },
-    });
-    // Warmup fires asynchronously — flush the promise queue.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(rpcMocks.openProject).toHaveBeenCalledTimes(1);
-    expect(rpcMocks.openProject).toHaveBeenCalledWith({
-      workspaces: [
-        expect.objectContaining({ workspaceId: "workspace-1", worktreePath: "/tmp/workspaces/workspace-1" }),
-      ],
-    });
-    expect(rpcMocks.closeProject).not.toHaveBeenCalled();
-  });
-
-  it("does not create an organization preference when no organization is selected", async () => {
-    sessionStore.setState({ selectedOrganizationId: undefined });
-    projectStore.setState({
-      organizationPreferencesById: {
-        "org-1": { displayProjectIds: ["repo-1"], knownProjectIds: ["repo-1"] },
-      },
-    });
-
-    await setDisplayRepoIds(["repo-2"]);
-
-    expect(projectStore.getState().displayProjectIds).toEqual([]);
-    expect(projectStore.getState().organizationPreferencesById).toEqual({
-      "org-1": { displayProjectIds: ["repo-1"], knownProjectIds: ["repo-1"] },
-    });
-  });
-
-  it("triggers daemon close for removed projects when unpinning", async () => {
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-2",
-          repoId: "repo-2",
-          projectId: "repo-2",
-          name: "Workspace 2",
-          title: "Workspace 2",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-2",
-          worktreePath: "/tmp/workspaces/workspace-2",
-        },
-      ],
-    });
-    projectStore.setState({
-      displayProjectIds: ["repo-1", "repo-2"],
-      organizationPreferencesById: { "org-1": { displayProjectIds: ["repo-1", "repo-2"] } },
-    });
-
-    await setDisplayRepoIds(["repo-1"]);
-
-    expect(projectStore.getState().displayProjectIds).toEqual(["repo-1"]);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(rpcMocks.closeProject).toHaveBeenCalledTimes(1);
-    expect(rpcMocks.closeProject).toHaveBeenCalledWith({
-      workspaceIds: ["workspace-2"],
-    });
-    expect(rpcMocks.openProject).not.toHaveBeenCalled();
   });
 
   it("does not call lifecycle warnings from direct create response (warnings come via workspaceCreateCompleted event)", async () => {

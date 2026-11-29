@@ -136,7 +136,6 @@ describe("manual snapshot diagnostics", () => {
   });
 
   it("logs one bounded applied summary with actual displayed projects, not saved IDs", async () => {
-    projectStore.getState().setOrganizationDisplayProjectIds("org-1", ["project-created", "missing"]);
     rpcMocks.listProjects.mockResolvedValueOnce([buildSnapshotProject("Private project")]);
     await loadWorkspaceSnapshot({ diagnostics: true });
     expect(console.info).toHaveBeenCalledExactlyOnceWith("Workspace snapshot diagnostics", {

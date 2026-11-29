@@ -20,6 +20,7 @@ function buildProject(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
     postScript: "",
     contextEnabled: true,
     taskPrefix: "YISH",
+    hidden: false,
     organizationId: "org-1",
     createdByUserId: "user-1",
     createdAt: "2026-01-01T00:00:00Z",
@@ -233,25 +234,32 @@ describe("reconcileWorkspaceSnapshot (moves to app/commands after P30)", () => {
     expect(result.selectedWorkspaceId).toBe("ws-1");
   });
 
-  it("resolves display project ids from org preferences when present", () => {
+  it("shows every project the daemon does not report hidden", () => {
     const previous = emptyPreviousState();
-    previous.organizationPreferencesById = {
-      "org-1": {
-        displayProjectIds: ["repo-1"],
-        knownProjectIds: ["repo-1"],
-        lastUsedExternalAppId: "vscode",
-      },
-    };
+    previous.organizationPreferencesById = { "org-1": { lastUsedExternalAppId: "vscode" } };
 
     const result = reconcile({
-      projects: [buildProject()],
+      projects: [buildProject(), buildProject({ id: "repo-hidden", hidden: true })],
       workspacesFromApi: [buildWorkspace()],
       organizationId: "org-1",
       previousState: previous,
     });
 
     expect(result.displayProjectIds).toEqual(["repo-1"]);
-    expect(result.organizationPreferencesById?.["org-1"]?.lastUsedExternalAppId).toBe("vscode");
+    expect(result.organizationPreferencesById?.["org-1"]).toEqual({ lastUsedExternalAppId: "vscode" });
+  });
+
+  it("keeps the selection off a hidden project", () => {
+    const previous = emptyPreviousState();
+    previous.selectedProjectId = "repo-hidden";
+
+    const result = reconcile({
+      projects: [buildProject({ id: "repo-hidden", hidden: true }), buildProject()],
+      organizationId: "org-1",
+      previousState: previous,
+    });
+
+    expect(result.selectedProjectId).toBe("repo-1");
   });
 
   it("defaults all display ids to mapped projects when no preference exists", () => {
@@ -263,52 +271,6 @@ describe("reconcileWorkspaceSnapshot (moves to app/commands after P30)", () => {
     });
 
     expect(result.displayProjectIds).toEqual(["repo-1"]);
-  });
-
-  it.each([
-    { savedIds: [], snapshotIds: ["repo-1"] },
-    { savedIds: ["repo-1"], snapshotIds: [] },
-    { savedIds: ["repo-missing"], snapshotIds: ["repo-1"] },
-    { savedIds: ["repo-1", "repo-missing"], snapshotIds: ["repo-1", "repo-new"] },
-  ])("preserves explicit filter $savedIds across snapshot $snapshotIds", ({ savedIds, snapshotIds }) => {
-    const previous = emptyPreviousState();
-    previous.selectedProjectId = savedIds[0];
-    previous.organizationPreferencesById = {
-      "org-1": { displayProjectIds: savedIds, knownProjectIds: ["repo-1"] },
-      "org-2": { displayProjectIds: ["other-project"] },
-    };
-
-    const result = reconcile({
-      projects: snapshotIds.map((id) => buildProject({ id })),
-      organizationId: "org-1",
-      previousState: previous,
-    });
-
-    expect(result.displayProjectIds).toEqual(savedIds);
-    expect(result.organizationPreferencesById?.["org-1"]?.displayProjectIds).toEqual(savedIds);
-    expect(result.organizationPreferencesById?.["org-2"]).toEqual({ displayProjectIds: ["other-project"] });
-    expect(result.selectedProjectId).toBe(snapshotIds.find((id) => savedIds.includes(id)) ?? "");
-    expect(result.selectedWorkspaceId).toBe("");
-  });
-
-  it("keeps an absent preference absent through empty and populated snapshots", () => {
-    const empty = reconcile({ organizationId: "org-1", previousState: emptyPreviousState() });
-    expect(empty.organizationPreferencesById?.["org-1"]?.displayProjectIds).toBeUndefined();
-
-    const populated = reconcile({
-      projects: [buildProject()],
-      organizationId: "org-1",
-      previousState: empty,
-    });
-    expect(populated.displayProjectIds).toEqual(["repo-1"]);
-    expect(populated.organizationPreferencesById?.["org-1"]?.displayProjectIds).toBeUndefined();
-
-    const expanded = reconcile({
-      projects: [buildProject(), buildProject({ id: "repo-new" })],
-      organizationId: "org-1",
-      previousState: populated,
-    });
-    expect(expanded.displayProjectIds).toEqual(["repo-1", "repo-new"]);
   });
 
   it("maps a closed-status enum from the transport string", () => {

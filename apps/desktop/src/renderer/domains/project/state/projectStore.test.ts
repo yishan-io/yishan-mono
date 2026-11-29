@@ -2,14 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROJECT_COLOR_PRESETS, PROJECT_ICON_IDS } from "../ui/projectIconPresets";
-import {
-  finalizeLegacyWorkspaceMigration,
-  mergeProjectStorePersistence,
-  pickRandomProjectColor,
-  pickRandomProjectIcon,
-  projectStore,
-  readLegacyWorkspacePrefs,
-} from "./projectStore";
+import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "./projectStore";
 
 const initialProjectStoreState = projectStore.getState();
 
@@ -18,103 +11,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("projectStore storage migration", () => {
-  it("legacy-reads project preferences from yishan-workspace-store into yishan-project-store", () => {
-    // Simulate a pre-refactor client: prefs persisted under the old key.
-    localStorage.setItem(
-      "yishan-workspace-store",
-      JSON.stringify({
-        state: {
-          displayProjectIds: ["repo-1", "repo-2"],
-          lastUsedExternalAppId: "cursor",
-          organizationPreferencesById: {
-            "org-1": { displayProjectIds: ["repo-1"], knownProjectIds: ["repo-1"] },
-          },
-        },
-      }),
-    );
-
-    // Re-import a fresh store instance so the merge runs (module cache is
-    // per-test-file; setState below would otherwise skip the merge).
-    // We simulate the merge by re-running the store creation logic via the
-    // existing instance's merge path is internal, so instead assert the
-    // helper used by the merge returns the legacy prefs.
-    // The migration reads the legacy key and returns the prefs for the merge.
-    const legacy = readLegacyWorkspacePrefs();
-    expect(legacy).toEqual({
-      displayProjectIds: ["repo-1", "repo-2"],
-      lastUsedExternalAppId: "cursor",
-      organizationPreferencesById: {
-        "org-1": { displayProjectIds: ["repo-1"], knownProjectIds: ["repo-1"] },
-      },
-    });
-
-    // The persist merge is `...current, ...legacy, ...persisted` so legacy
-    // values migrate only when the project store has no newer preference.
-    expect(legacy?.displayProjectIds?.length).toBeGreaterThan(0);
-    expect(legacy?.lastUsedExternalAppId).toBe("cursor");
-    // workspaceStore no longer writes the legacy prefs (partialize returns {}).
-    expect(projectStore.getState().displayProjectIds).toEqual([]);
-
-    // Hydration-ordering safety: zustand persist READS the key on rehydrate and
-    // only re-writes on mutation. workspaceStore.partialize returns {} but does
-    // not clobber the legacy key during load — projectStore's merge runs at its
-    // own hydration and reads the preserved legacy key. Verified: the test above
-    // reads the legacy key directly (a clobber would make readLegacyWorkspacePrefs
-    // return undefined here).
-  });
-
-  it("writes migrated preferences before clearing the legacy workspace store", () => {
-    localStorage.setItem("yishan-workspace-store", JSON.stringify({ state: { displayProjectIds: ["repo-1"] } }));
-    const setDisplayProjectIds = vi.fn();
-
-    finalizeLegacyWorkspaceMigration({
-      displayProjectIds: ["repo-1"],
-      setDisplayProjectIds,
-    });
-
-    expect(setDisplayProjectIds).toHaveBeenCalledWith(["repo-1"]);
-    expect(localStorage.getItem("yishan-workspace-store")).toBeNull();
-  });
-
-  it("keeps project-store preferences when stale legacy preferences also exist", () => {
-    localStorage.setItem(
-      "yishan-workspace-store",
-      JSON.stringify({
-        state: {
-          displayProjectIds: ["project-hidden"],
-          organizationPreferencesById: {
-            "org-1": { displayProjectIds: ["project-hidden"], knownProjectIds: ["project-hidden"] },
-          },
-          workspaceListHierarchyMode: "by_node",
-        },
-      }),
-    );
-
-    const merged = mergeProjectStorePersistence(
-      {
-        displayProjectIds: ["project-visible"],
-        organizationPreferencesById: {
-          "org-1": { displayProjectIds: ["project-visible"], knownProjectIds: ["project-hidden", "project-visible"] },
-        },
-        workspaceListHierarchyMode: "by_node",
-      },
-      projectStore.getState(),
-    );
-
-    expect(merged.displayProjectIds).toEqual(["project-visible"]);
-    expect(merged.organizationPreferencesById?.["org-1"]?.displayProjectIds).toEqual(["project-visible"]);
-    expect("workspaceListHierarchyMode" in merged).toBe(false);
-  });
-
-  it("persists project prefs under the yishan-project-store key", () => {
-    projectStore.getState().setDisplayProjectIds(["repo-1"]);
-
-    const raw = localStorage.getItem("yishan-project-store");
-    expect(raw).toBeTruthy();
-    expect(raw).toContain("repo-1");
-  });
-
+describe("projectStore", () => {
   it("creates a project and selects it via the command path", () => {
     projectStore.getState().createProject({
       name: "Repo 1",
@@ -135,36 +32,35 @@ describe("projectStore storage migration", () => {
     expect(state.projects.map((p) => p.id)).toEqual(["repo-1"]);
     expect(state.displayProjectIds).toContain("repo-1");
   });
-});
 
-describe("organization-aware visible-project preferences", () => {
-  it("synchronizes the active organization preference and persisted state", () => {
+  it("recomputes the shown projects from each project's hidden flag", () => {
     projectStore.setState({
       projects: [
-        { id: "repo-1", name: "Repo 1" },
-        { id: "repo-2", name: "Repo 2" },
+        { id: "repo-1", name: "Repo 1", hidden: false },
+        { id: "repo-2", name: "Repo 2", hidden: false },
       ],
-      organizationPreferencesById: {
-        "org-1": { displayProjectIds: ["repo-1", "repo-2"], knownProjectIds: ["repo-1", "repo-2"] },
-        "org-2": { displayProjectIds: ["repo-2"], knownProjectIds: ["repo-2"] },
-      },
     });
 
-    projectStore.getState().setOrganizationDisplayProjectIds("org-1", ["repo-1"]);
+    projectStore.getState().setProjectsHidden({ "repo-1": true });
 
-    expect(projectStore.getState().displayProjectIds).toEqual(["repo-1"]);
-    expect(projectStore.getState().organizationPreferencesById).toEqual({
-      "org-1": { displayProjectIds: ["repo-1"], knownProjectIds: ["repo-1", "repo-2"] },
-      "org-2": { displayProjectIds: ["repo-2"], knownProjectIds: ["repo-2"] },
-    });
-    expect(localStorage.getItem("yishan-project-store")).toContain('"displayProjectIds":["repo-1"]');
-    expect(localStorage.getItem("yishan-project-store")).toContain('"knownProjectIds":["repo-1","repo-2"]');
+    expect(projectStore.getState().displayProjectIds).toEqual(["repo-2"]);
+    expect(projectStore.getState().projects[0]?.hidden).toBe(true);
   });
 
+  it("persists only client preferences, never project data or visibility", () => {
+    projectStore.getState().setProjectsHidden({});
+    projectStore.getState().setLastUsedExternalAppId("org-1", "cursor");
+
+    const persisted = JSON.parse(localStorage.getItem("yishan-project-store") ?? "{}").state;
+    expect(Object.keys(persisted).sort()).toEqual(["lastUsedExternalAppId", "organizationPreferencesById"]);
+  });
+});
+
+describe("organization-scoped client preferences", () => {
   it("stores the last-used external app in its organization preference", () => {
     projectStore.setState({
       organizationPreferencesById: {
-        "org-1": { displayProjectIds: ["repo-1"], knownProjectIds: ["repo-1"] },
+        "org-1": {},
       },
     });
 
@@ -175,21 +71,6 @@ describe("organization-aware visible-project preferences", () => {
 
     expect(projectStore.getState().lastUsedExternalAppId).toBe("cursor");
     expect(projectStore.getState().organizationPreferencesById?.["org-1"]?.lastUsedExternalAppId).toBe("cursor");
-  });
-
-  it("updates only the top-level preference when organization id is missing", () => {
-    projectStore.setState({
-      organizationPreferencesById: {
-        "org-1": { displayProjectIds: ["repo-1"], knownProjectIds: ["repo-1"] },
-      },
-    });
-
-    projectStore.getState().setOrganizationDisplayProjectIds("  ", ["repo-2"]);
-
-    expect(projectStore.getState().displayProjectIds).toEqual(["repo-2"]);
-    expect(projectStore.getState().organizationPreferencesById).toEqual({
-      "org-1": { displayProjectIds: ["repo-1"], knownProjectIds: ["repo-1"] },
-    });
   });
 });
 

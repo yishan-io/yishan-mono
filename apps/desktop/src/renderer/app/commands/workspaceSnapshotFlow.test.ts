@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { hydrateProjectFilter, writeProjectFilter } from "@renderer/domains/project";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -127,36 +126,6 @@ afterEach(() => {
 });
 
 describe("workspaceSnapshotFlow", () => {
-  it.each([
-    { savedIds: [] },
-    { savedIds: ["project-created"] },
-    { savedIds: ["project-created", "project-unavailable"] },
-  ])("preserves saved filter $savedIds through empty, unrelated, and restored snapshots", async ({ savedIds }) => {
-    sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
-      loaded: true,
-    });
-    projectStore.getState().setOrganizationDisplayProjectIds("org-1", savedIds);
-    const snapshots = [
-      [],
-      [{ ...buildSnapshotProject("Unrelated"), id: "project-new" }],
-      [buildSnapshotProject("Restored")],
-    ];
-
-    for (const [index, snapshot] of snapshots.entries()) {
-      rpcMocks.listProjects.mockResolvedValueOnce(snapshot);
-      await loadWorkspaceSnapshot();
-      expect(projectStore.getState().displayProjectIds).toEqual(savedIds);
-      expect(projectStore.getState().organizationPreferencesById?.["org-1"]?.displayProjectIds).toEqual(savedIds);
-      expect(workbenchNavigationStore.getState().activeProjectId).toBe(
-        index === 2 && savedIds.includes("project-created") ? "project-created" : "",
-      );
-      const persisted = JSON.parse(localStorage.getItem("yishan-project-store") ?? "{}");
-      expect(persisted.state.organizationPreferencesById["org-1"].displayProjectIds).toEqual(savedIds);
-    }
-  });
-
   it("does not add a project to display state before its create request resolves", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     const pendingProject = createDeferredPromise<ReturnType<typeof buildCreatedProject>>();
@@ -306,143 +275,12 @@ describe("workspaceSnapshotFlow", () => {
   });
 });
 
-describe("Project filter SQLite authority", () => {
-  function selectOrg() {
-    sessionStore.setState({ selectedOrganizationId: "org-1", currentUserId: "account-1" });
-    projectStore.getState().setOrganizationDisplayProjectIds("org-1", ["legacy"]);
-  }
-
-  it("uses SQLite empty over legacy and does not migrate twice", async () => {
-    selectOrg();
-    rpcMocks.filter.mockResolvedValue({ found: true, value: { isInitialized: true, displayProjectIds: [] } });
-    expect(await hydrateProjectFilter("org-1")).toBe(true);
-    expect(projectStore.getState().displayProjectIds).toEqual([]);
-    expect(rpcMocks.filter).toHaveBeenCalledTimes(1);
-  });
-
-  it("migrates explicit org filters only after the missing read", async () => {
-    selectOrg();
-    rpcMocks.filter
-      .mockResolvedValueOnce({ found: false })
-      .mockResolvedValueOnce({ found: true, value: { isInitialized: true, displayProjectIds: ["legacy"] } });
-    await hydrateProjectFilter("org-1");
-    expect(rpcMocks.filter.mock.calls.map(([method]) => method)).toEqual(["preferences.get", "preferences.set"]);
-    expect(rpcMocks.filter.mock.calls[1]?.[1]).toMatchObject({
-      initializeOnly: true,
-      value: { isInitialized: true, displayProjectIds: ["legacy"] },
-    });
-  });
-
-  it("does not materialize default filters when no org preference exists", async () => {
-    selectOrg();
-    rpcMocks.filter
-      .mockResolvedValueOnce({ found: false })
-      .mockResolvedValueOnce({ found: true, value: { isInitialized: true } });
-    await hydrateProjectFilter("org-2");
-    expect(rpcMocks.filter.mock.calls[1]?.[1]?.value?.displayProjectIds).toBeUndefined();
-    expect(projectStore.getState().organizationPreferencesById?.["org-2"]?.displayProjectIds).toBeUndefined();
-  });
-
-  it("waits for hydration before writing and applies only an acknowledged write", async () => {
-    selectOrg();
-    const pending = createDeferredPromise<{
-      found: boolean;
-      value: { isInitialized: boolean; displayProjectIds: string[] };
-    }>();
-    rpcMocks.filter.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({
-      found: true,
-      value: { isInitialized: true, displayProjectIds: ["next", "unavailable"] },
-    });
-    const writing = writeProjectFilter(["next", "unavailable"]);
-    await vi.waitFor(() => expect(rpcMocks.filter).toHaveBeenCalledTimes(1));
-    expect(projectStore.getState().displayProjectIds).toEqual(["legacy"]);
-    pending.resolve({ found: true, value: { isInitialized: true, displayProjectIds: [] } });
-    expect(await writing).toBe(true);
-    expect(projectStore.getState().displayProjectIds).toEqual(["next", "unavailable"]);
-  });
-
-  it.each(["load", "write"])("does not replace preferences on %s failure", async (stage) => {
-    selectOrg();
-    if (stage === "write")
-      rpcMocks.filter.mockResolvedValueOnce({
-        found: true,
-        value: { isInitialized: true, displayProjectIds: ["saved"] },
-      });
-    rpcMocks.filter.mockRejectedValueOnce(new Error("offline"));
-    await expect(writeProjectFilter([])).rejects.toThrow("offline");
-    expect(projectStore.getState().displayProjectIds).toEqual(stage === "load" ? ["legacy"] : ["saved"]);
-    expect(rpcMocks.filter).toHaveBeenCalledTimes(stage === "load" ? 1 : 2);
-  });
-
-  it.each(["org", "account"])("ignores a pending hydration after an %s switch", async (scope) => {
-    selectOrg();
-    const pending = createDeferredPromise<{ found: boolean }>();
-    rpcMocks.filter.mockReturnValueOnce(pending.promise);
-    const writing = writeProjectFilter([]);
-    await vi.waitFor(() => expect(rpcMocks.filter).toHaveBeenCalledTimes(1));
-    sessionStore.setState(scope === "org" ? { selectedOrganizationId: "org-2" } : { currentUserId: "account-2" });
-    pending.resolve({ found: false });
-    expect(await writing).toBe(false);
-    expect(rpcMocks.filter).toHaveBeenCalledTimes(1);
-    expect(projectStore.getState().displayProjectIds).toEqual(["legacy"]);
-  });
-
-  it("hydrates before fetching snapshots and stops snapshots on filter load failure", async () => {
-    selectOrg();
-    sessionStore.setState({ organizations: [{ id: "org-1", name: "Org 1" }] });
-    const pending = createDeferredPromise<{
-      found: boolean;
-      value: { isInitialized: boolean; displayProjectIds: string[] };
-    }>();
-    rpcMocks.filter.mockReturnValueOnce(pending.promise);
-    rpcMocks.listProjects.mockResolvedValueOnce([]);
-    const loading = loadWorkspaceSnapshot();
-    await vi.waitFor(() => expect(rpcMocks.filter).toHaveBeenCalledTimes(1));
-    expect(rpcMocks.listProjects).not.toHaveBeenCalled();
-    pending.resolve({ found: true, value: { isInitialized: true, displayProjectIds: [] } });
-    await loading;
-    expect(projectStore.getState().displayProjectIds).toEqual([]);
-    rpcMocks.filter.mockRejectedValueOnce(new Error("offline"));
-    await loadWorkspaceSnapshot();
-    expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not write when legacy initialization fails", async () => {
-    selectOrg();
-    rpcMocks.filter.mockResolvedValueOnce({ found: false }).mockRejectedValueOnce(new Error("disk full"));
-    await expect(writeProjectFilter([])).rejects.toThrow("disk full");
-    expect(rpcMocks.filter).toHaveBeenCalledTimes(2);
-    expect(projectStore.getState().displayProjectIds).toEqual(["legacy"]);
-  });
-
-  it("serializes rapid writes and does not publish a pending write after a scope switch", async () => {
-    selectOrg();
-    const pending = createDeferredPromise<{
-      found: boolean;
-      value: { isInitialized: boolean; displayProjectIds: string[] };
-    }>();
-    rpcMocks.filter
-      .mockResolvedValueOnce({ found: true, value: { isInitialized: true, displayProjectIds: ["saved"] } })
-      .mockReturnValueOnce(pending.promise);
-    const first = writeProjectFilter(["first"]);
-    await vi.waitFor(() => expect(rpcMocks.filter).toHaveBeenCalledTimes(2));
-    const second = writeProjectFilter(["second"]);
-    await Promise.resolve();
-    expect(rpcMocks.filter).toHaveBeenCalledTimes(2);
-    sessionStore.setState({ selectedOrganizationId: "org-2" });
-    pending.resolve({ found: true, value: { isInitialized: true, displayProjectIds: ["first"] } });
-    expect(await first).toBe(false);
-    expect(await second).toBe(false);
-    expect(projectStore.getState().displayProjectIds).toEqual(["saved"]);
-    expect(rpcMocks.filter).toHaveBeenCalledTimes(2);
-  });
-
+describe("workspaceSnapshotFlow scope", () => {
   it("ignores a snapshot if the account switches away and back while projects load", async () => {
-    selectOrg();
-    sessionStore.setState({ organizations: [{ id: "org-1", name: "Org 1" }] });
-    rpcMocks.filter.mockResolvedValueOnce({
-      found: true,
-      value: { isInitialized: true, displayProjectIds: ["legacy"] },
+    sessionStore.setState({
+      selectedOrganizationId: "org-1",
+      currentUserId: "account-1",
+      organizations: [{ id: "org-1", name: "Org 1" }],
     });
     const pending = createDeferredPromise<ReturnType<typeof buildSnapshotProject>[]>();
     rpcMocks.listProjects.mockReturnValueOnce(pending.promise);
@@ -453,15 +291,5 @@ describe("Project filter SQLite authority", () => {
     pending.resolve([buildSnapshotProject("Stale")]);
     await loading;
     expect(projectStore.getState().projects).toEqual([]);
-  });
-
-  it("uses SQLite absence over legacy without copying the previous org's default projects", async () => {
-    selectOrg();
-    projectStore.setState({ projects: [{ id: "other-project", name: "Other", organizationId: "org-2" }] });
-    rpcMocks.filter.mockResolvedValueOnce({ found: true, value: { isInitialized: true } });
-    rpcMocks.filter.mockImplementationOnce((_method, params) => ({ found: true, value: params.value }));
-    await writeProjectFilter((ids) => [...ids, "new-project"]);
-    expect(rpcMocks.filter.mock.calls[1]?.[1]?.value?.displayProjectIds).toEqual(["new-project"]);
-    expect(projectStore.getState().organizationPreferencesById?.["org-1"]?.displayProjectIds).toEqual(["new-project"]);
   });
 });

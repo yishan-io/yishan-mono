@@ -5,7 +5,7 @@ import {
   requestUndo,
 } from "@renderer/domains/files";
 import { renameGitBranch } from "@renderer/domains/git";
-import { projectStore, supportsGitFeatures, writeProjectFilter } from "@renderer/domains/project";
+import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 
@@ -22,7 +22,6 @@ import { workspaceStore } from "../../../domains/workspace/state/workspaceStore"
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
-import { closeWorkspacesForProjects, warmupWorkspacesForProjects } from "./workspaceWarmupCommand";
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
@@ -58,36 +57,6 @@ export function subscribeOpenCreateWorkspaceDialog(
   return () => {
     window.removeEventListener(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, handleEvent);
   };
-}
-
-/** Stores visible repo ids for left-pane pinning state and triggers daemon warmup/close. */
-export async function setDisplayRepoIds(repoIds: string[] | ((currentIds: string[]) => string[])) {
-  try {
-    let previousDisplayIds: string[] = [];
-    let nextDisplayIds: string[] = [];
-    const selectedOrganizationId = sessionStore.getState().selectedOrganizationId?.trim() ?? "";
-    const didSave = await writeProjectFilter((currentIds) => {
-      previousDisplayIds = currentIds;
-      nextDisplayIds = typeof repoIds === "function" ? repoIds(currentIds) : repoIds;
-      return nextDisplayIds;
-    }, selectedOrganizationId);
-    if (!didSave) return;
-
-    const repoIdSet = new Set(nextDisplayIds);
-    const prevSet = new Set(previousDisplayIds);
-
-    const addedIds = nextDisplayIds.filter((id) => !prevSet.has(id));
-    const removedIds = previousDisplayIds.filter((id) => !repoIdSet.has(id));
-
-    if (addedIds.length > 0) {
-      void warmupWorkspacesForProjects(addedIds);
-    }
-    if (removedIds.length > 0) {
-      void closeWorkspacesForProjects(removedIds);
-    }
-  } catch (error) {
-    console.error("Failed to save Project filter", error);
-  }
 }
 
 /** Toggles left workspace pane manual visibility state. */

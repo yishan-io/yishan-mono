@@ -47,13 +47,8 @@ function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | 
   return workspace.projectId ?? workspace.repoId;
 }
 
-function resolveNextDisplayProjectIds(input: {
-  mappedProjects: WorkspaceProjectRecord[];
-  orgPreferences: WorkspaceStoreOrganizationPreference | undefined;
-}): string[] {
-  // Saved IDs express user intent, not snapshot availability. In particular,
-  // [] means show none; only an absent preference defaults to all projects.
-  return input.orgPreferences?.displayProjectIds ?? input.mappedProjects.map((project) => project.id);
+function resolveNextDisplayProjectIds(mappedProjects: WorkspaceProjectRecord[]): string[] {
+  return mappedProjects.filter((project) => !project.hidden).map((project) => project.id);
 }
 
 function resolveHydratedSelection(input: {
@@ -245,10 +240,7 @@ export function reconcileWorkspaceSnapshot(input: SnapshotReconcilerInput): Snap
     projects: mappedProjects,
     workspaces: reconciledWorkspaces,
   };
-  const nextDisplayProjectIds = resolveNextDisplayProjectIds({
-    mappedProjects,
-    orgPreferences,
-  });
+  const nextDisplayProjectIds = resolveNextDisplayProjectIds(mappedProjects);
   const nextWorkspaces = nextBaseState.workspaces;
   const nextSelection = resolveHydratedSelection({
     workspaces: nextWorkspaces,
@@ -269,11 +261,7 @@ export function reconcileWorkspaceSnapshot(input: SnapshotReconcilerInput): Snap
       normalizedOrganizationId.length > 0
         ? {
             ...previousState.organizationPreferencesById,
-            [normalizedOrganizationId]: {
-              displayProjectIds: orgPreferences?.displayProjectIds,
-              knownProjectIds: mappedProjects.map((project) => project.id),
-              lastUsedExternalAppId: orgPreferences?.lastUsedExternalAppId,
-            },
+            [normalizedOrganizationId]: { lastUsedExternalAppId: orgPreferences?.lastUsedExternalAppId },
           }
         : previousState.organizationPreferencesById,
   };

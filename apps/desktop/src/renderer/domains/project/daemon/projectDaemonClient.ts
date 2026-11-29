@@ -42,6 +42,7 @@ export type ProjectUpdateInput = {
   postScript?: string;
   commands?: ProjectCommandRecord[];
   contextEnabled?: boolean;
+  hidden?: boolean;
 };
 
 type InvokeFn = (method: string, params?: unknown, timeoutMs?: number) => Promise<unknown>;
@@ -197,6 +198,7 @@ export class DaemonProjectClient {
       repoKey: readOptionalString(record?.repoKey) ?? null,
       contextEnabled: readOptionalBoolean(record?.contextEnabled) ?? true,
       taskPrefix: readOptionalString(record?.taskPrefix) ?? null,
+      hidden: readOptionalBoolean(record?.hidden) ?? false,
       icon: readOptionalString(record?.icon) ?? "folder",
       color: readOptionalString(record?.color) ?? "#1E66F5",
       setupScript: readOptionalString(record?.setupScript) ?? "",
@@ -305,6 +307,7 @@ export async function updateProject(
     postScript?: string;
     commands?: ProjectCommandRecord[];
     contextEnabled?: boolean;
+    hidden?: boolean;
   },
 ): Promise<ProjectRecord> {
   const projectRpc = await getProjectRpc();
@@ -330,45 +333,4 @@ export async function setProjectListPreferences(
 export async function getDefaultWorktreeLocation(): Promise<string> {
   const response = (await request("app.getDefaultWorktreeLocation", {})) as { worktreePath: string };
   return response.worktreePath;
-}
-
-/** SQLite filter state; initialization is distinct from an absent/default list. */
-export type ProjectFilterPreference = { isInitialized: boolean; displayProjectIds?: string[] };
-
-function parseProjectFilterPreference(payload: unknown): ProjectFilterPreference {
-  const record = asRecord(payload);
-  if (
-    typeof record?.isInitialized !== "boolean" ||
-    (record.displayProjectIds !== undefined &&
-      (!Array.isArray(record.displayProjectIds) || !record.displayProjectIds.every((id) => typeof id === "string")))
-  ) {
-    throw new Error("Invalid project filter preference response");
-  }
-  return {
-    isInitialized: record.isInitialized,
-    displayProjectIds: record.displayProjectIds === undefined ? undefined : toStringArray(record.displayProjectIds),
-  };
-}
-
-/** Reads the separate SQLite filter scope, never order/fold state. */
-export async function loadProjectFilterPreference(organizationId: string): Promise<ProjectFilterPreference> {
-  const response = await preferencesClient.get(organizationId, "project.filter");
-  return response.found ? parseProjectFilterPreference(response.value) : { isInitialized: false };
-}
-
-/** Writes or atomically initializes only the SQLite filter scope. */
-export async function saveProjectFilterPreference(
-  organizationId: string,
-  displayProjectIds: string[] | undefined,
-  initializeOnly = false,
-): Promise<ProjectFilterPreference> {
-  const response = await preferencesClient.set(
-    organizationId,
-    "project.filter",
-    { isInitialized: true, ...(displayProjectIds === undefined ? {} : { displayProjectIds }) },
-    initializeOnly,
-  );
-  const preference = parseProjectFilterPreference(response.value);
-  if (!preference.isInitialized) throw new Error("Project filter write was not acknowledged");
-  return preference;
 }

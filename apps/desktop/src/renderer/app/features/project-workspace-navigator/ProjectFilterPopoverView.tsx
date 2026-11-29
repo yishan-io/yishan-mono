@@ -13,8 +13,8 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { projectStore } from "@renderer/domains/project";
-import { setDisplayRepoIds } from "@renderer/domains/workspace";
+import { projectStore, setVisibleProjectIds } from "@renderer/domains/project";
+
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
@@ -38,7 +38,7 @@ export function ProjectFilterPopoverView() {
   const [repoQuickSearch, setRepoQuickSearch] = useState("");
 
   const handleSelectAll = () => {
-    setDisplayRepoIds(repos.map((repo) => repo.id));
+    setVisibleProjectIds(repos.map((repo) => repo.id));
   };
 
   return (
@@ -146,7 +146,7 @@ export function ProjectFilterPopoverView() {
                         if (isLastSelected) {
                           return;
                         }
-                        setDisplayRepoIds((currentIds) => {
+                        setVisibleProjectIds((currentIds) => {
                           if (currentIds.includes(repo.id)) {
                             return currentIds.length === 1 ? currentIds : currentIds.filter((id) => id !== repo.id);
                           }

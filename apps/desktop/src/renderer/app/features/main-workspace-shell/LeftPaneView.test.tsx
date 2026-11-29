@@ -21,10 +21,19 @@ const mocked = vi.hoisted(() => {
   const setOrganizationDisplayProjectIds = vi.fn((_organizationId: string, repoIds: string[]) => {
     stateRef.current.displayProjectIds = repoIds;
   });
+  const setProjectsHidden = vi.fn((hiddenById: Record<string, boolean>) => {
+    for (const project of stateRef.current.projects) {
+      const hidden = hiddenById[project.id];
+      if (hidden !== undefined) project.hidden = hidden;
+    }
+    stateRef.current.displayProjectIds = stateRef.current.projects
+      .filter((project) => !project.hidden)
+      .map((project) => project.id);
+  });
 
   const stateRef: {
     current: {
-      projects: Array<{ id: string; name: string; path: string }>;
+      projects: Array<{ id: string; name: string; path: string; hidden?: boolean }>;
       workspaces: Array<{ id: string; repoId: string; name: string; branch: string }>;
       displayProjectIds: string[];
       setDisplayProjectIds: (repoIds: string[]) => void;
@@ -50,6 +59,7 @@ const mocked = vi.hoisted(() => {
   return {
     setDisplayProjectIds,
     setOrganizationDisplayProjectIds,
+    setProjectsHidden,
     stateRef,
     workspaceStore,
   };
@@ -69,6 +79,7 @@ vi.mock("@renderer/rpc/client", () => ({
       return { found: true, value: params?.value };
     }
     if (method === "workspace.closeProject" || method === "workspace.openProject") return {};
+    if (method === "project.update") return {};
     throw new Error(`Unexpected daemon RPC: ${method}`);
   }),
 }));
@@ -121,6 +132,7 @@ vi.mock("../../../domains/project/state/projectStore", () => {
       setDisplayProjectIds: (ids: string[]) => void;
       setOrganizationDisplayProjectIds: (organizationId: string, ids: string[]) => void;
       hydrateOrganizationProjectFilter: (organizationId: string, ids: string[]) => void;
+      setProjectsHidden: (hiddenById: Record<string, boolean>) => void;
     }) => unknown,
   ) =>
     selector({
@@ -129,6 +141,7 @@ vi.mock("../../../domains/project/state/projectStore", () => {
       setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
       setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
       hydrateOrganizationProjectFilter: mocked.setOrganizationDisplayProjectIds,
+      setProjectsHidden: mocked.setProjectsHidden,
     });
   (
     projectStore as unknown as {
@@ -138,6 +151,7 @@ vi.mock("../../../domains/project/state/projectStore", () => {
         setDisplayProjectIds: (ids: string[]) => void;
         setOrganizationDisplayProjectIds: (organizationId: string, ids: string[]) => void;
         hydrateOrganizationProjectFilter: (organizationId: string, ids: string[]) => void;
+        setProjectsHidden: (hiddenById: Record<string, boolean>) => void;
       };
     }
   ).getState = () => ({
@@ -146,6 +160,7 @@ vi.mock("../../../domains/project/state/projectStore", () => {
     setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
     setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
     hydrateOrganizationProjectFilter: mocked.setOrganizationDisplayProjectIds,
+    setProjectsHidden: mocked.setProjectsHidden,
   });
   return { projectStore };
 });
@@ -307,7 +322,7 @@ describe("LeftPaneView deletion", () => {
       ...mocked.stateRef.current,
       projects: [
         { id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Client Portal", path: "/tmp/client-portal" },
+        { id: "repo-2", name: "Client Portal", path: "/tmp/client-portal", hidden: true },
       ],
       displayProjectIds: ["repo-1"],
     };

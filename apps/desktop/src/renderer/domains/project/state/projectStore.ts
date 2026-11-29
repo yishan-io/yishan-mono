@@ -32,8 +32,6 @@ export function pickRandomProjectColor(): string {
   return preset ?? "#1E66F5";
 }
 
-const LEGACY_WORKSPACE_STORE_KEY = "yishan-workspace-store";
-
 export type ProjectStoreState = {
   projects: WorkspaceProjectRecord[];
   isProjectsLoaded: boolean;
@@ -59,70 +57,15 @@ export type ProjectStoreState = {
   updateProjectConfig: (projectId: string, config: RepoConfigUpdate) => void;
   applyProjectRecord: (project: ProjectRecord) => void;
   setProjectTaskPrefix: (projectId: string, taskPrefix: string) => void;
-  hydrateOrganizationProjectFilter: (organizationId: string, projectIds: string[] | undefined) => void;
-  setDisplayProjectIds: (projectIds: string[]) => void;
-  setOrganizationDisplayProjectIds: (organizationId: string, projectIds: string[]) => void;
+  /** Sets each listed project's hidden flag and recomputes the shown projects. */
+  setProjectsHidden: (hiddenById: Record<string, boolean>) => void;
   setLastUsedExternalAppId: (organizationId: string, appId: ExternalAppId) => void;
 };
 
-/**
- * Legacy migration: reads persisted project preferences from the old
- * `yishan-workspace-store` key and returns them for the project store merge.
- * One-shot — the legacy fields are dropped from workspaceStore.partialize so
- * they stop being written; this reads whatever was already persisted.
- */
-export function readLegacyWorkspacePrefs(): Partial<ProjectStoreState> | undefined {
-  try {
-    const raw = localStorage.getItem(LEGACY_WORKSPACE_STORE_KEY);
-    if (!raw) {
-      return undefined;
-    }
-    const parsed = JSON.parse(raw) as {
-      state?: {
-        displayProjectIds?: string[];
-        lastUsedExternalAppId?: ExternalAppId;
-        organizationPreferencesById?: Record<string, WorkspaceStoreOrganizationPreference>;
-      };
-    };
-    const legacyState = parsed.state;
-    if (!legacyState) {
-      return undefined;
-    }
-    return {
-      displayProjectIds: legacyState.displayProjectIds,
-      lastUsedExternalAppId: legacyState.lastUsedExternalAppId,
-      organizationPreferencesById: legacyState.organizationPreferencesById,
-    };
-  } catch {
-    return undefined;
-  }
-}
-
-/** Writes the migrated project preferences before removing their legacy source. */
-export function finalizeLegacyWorkspaceMigration(
-  state: Pick<ProjectStoreState, "displayProjectIds" | "setDisplayProjectIds">,
-): void {
-  if (!localStorage.getItem(LEGACY_WORKSPACE_STORE_KEY)) {
-    return;
-  }
-  state.setDisplayProjectIds(state.displayProjectIds);
-  localStorage.removeItem(LEGACY_WORKSPACE_STORE_KEY);
-}
-
-/** Merges legacy workspace preferences as a fallback without overriding project-store state. */
+/** Restores only the client preferences; project data and visibility come from the daemon. */
 export function mergeProjectStorePersistence(persisted: unknown, current: ProjectStoreState): ProjectStoreState {
-  const legacy = readLegacyWorkspacePrefs();
-  // Drop the removed `workspaceListHierarchyMode` key (e.g. a stored "by_node")
-  // so stale persisted values never leak into the store state.
-  const { workspaceListHierarchyMode: _legacyMode, ...persistedState } = (persisted ??
-    {}) as Partial<ProjectStoreState> & {
-    workspaceListHierarchyMode?: unknown;
-  };
-  return {
-    ...current,
-    ...legacy,
-    ...persistedState,
-  };
+  const { lastUsedExternalAppId, organizationPreferencesById } = (persisted ?? {}) as Partial<ProjectStoreState>;
+  return { ...current, lastUsedExternalAppId, organizationPreferencesById };
 }
 
 const initialProjectState = {
@@ -222,6 +165,7 @@ function applyCreatedProjectState(
     setupScript: input.backendProject.setupScript ?? "",
     postScript: input.backendProject.postScript ?? "",
     commands: input.backendProject.commands ?? [],
+    hidden: false,
     sourceType: input.backendProject.sourceType ?? (input.source === "local" ? "git-local" : "git"),
     repoProvider: input.backendProject.repoProvider ?? null,
     repoUrl: (input.backendProject.repoUrl ?? (input.source === "remote" ? input.normalizedGitUrl : "")) || null,
@@ -286,18 +230,6 @@ export const projectStore = create<ProjectStoreState>()(
             backendProject,
             organizationId,
           });
-
-          // Persist display preferences into organization-scoped storage.
-          const normalizedOrganizationId = organizationId.trim();
-          if (normalizedOrganizationId) {
-            state.organizationPreferencesById ??= {};
-            state.organizationPreferencesById[normalizedOrganizationId] ??= {};
-            const orgPrefs = state.organizationPreferencesById[normalizedOrganizationId];
-            if (orgPrefs.displayProjectIds !== undefined) {
-              orgPrefs.displayProjectIds = state.displayProjectIds;
-            }
-            orgPrefs.knownProjectIds = state.projects.map((project) => project.id);
-          }
         });
       },
       deleteProject: (projectId) => {
@@ -348,34 +280,13 @@ export const projectStore = create<ProjectStoreState>()(
           }
         });
       },
-      hydrateOrganizationProjectFilter: (organizationId, projectIds) => {
+      setProjectsHidden: (hiddenById) => {
         set((state) => {
-          state.organizationPreferencesById ??= {};
-          state.organizationPreferencesById[organizationId] ??= {};
-          const preferences = state.organizationPreferencesById[organizationId];
-          preferences.displayProjectIds = projectIds;
-          state.displayProjectIds =
-            projectIds ??
-            state.projects.filter((project) => project.organizationId === organizationId).map((project) => project.id);
-        });
-      },
-      setDisplayProjectIds: (displayProjectIds) => {
-        set({ displayProjectIds });
-      },
-      setOrganizationDisplayProjectIds: (organizationId, displayProjectIds) => {
-        set((state) => {
-          state.displayProjectIds = displayProjectIds;
-
-          const normalizedOrganizationId = organizationId.trim();
-          if (!normalizedOrganizationId) {
-            return;
+          for (const project of state.projects) {
+            const hidden = hiddenById[project.id];
+            if (hidden !== undefined) project.hidden = hidden;
           }
-
-          state.organizationPreferencesById ??= {};
-          state.organizationPreferencesById[normalizedOrganizationId] ??= {};
-          const organizationPreferences = state.organizationPreferencesById[normalizedOrganizationId];
-          organizationPreferences.displayProjectIds = displayProjectIds;
-          organizationPreferences.knownProjectIds = state.projects.map((project) => project.id);
+          state.displayProjectIds = state.projects.filter((project) => !project.hidden).map((project) => project.id);
         });
       },
       setLastUsedExternalAppId: (organizationId, lastUsedExternalAppId) => {
@@ -397,17 +308,10 @@ export const projectStore = create<ProjectStoreState>()(
       name: "yishan-project-store",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        displayProjectIds: state.displayProjectIds,
         lastUsedExternalAppId: state.lastUsedExternalAppId,
         organizationPreferencesById: state.organizationPreferencesById,
       }),
       merge: mergeProjectStorePersistence,
-      onRehydrateStorage: () => (state, error) => {
-        if (!state || error) {
-          return;
-        }
-        finalizeLegacyWorkspaceMigration(state);
-      },
     },
   ),
 );

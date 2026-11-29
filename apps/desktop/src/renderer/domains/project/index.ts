@@ -28,6 +28,6 @@ export { renderProjectIcon } from "./ui/projectIcons";
 
 export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
 
-export { hydrateProjectFilter, writeProjectFilter } from "./commands/projectFilterCommands";
+export { setVisibleProjectIds } from "./commands/projectVisibilityCommands";
 
 export { captureProjectSnapshotFence } from "./state/projectMutationStore";

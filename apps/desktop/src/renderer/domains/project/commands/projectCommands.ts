@@ -29,7 +29,6 @@ import {
 import { beginProjectMutation } from "../state/projectMutationStore";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "../state/projectStore";
 import { createProjectConfigScope, prepareProjectPathChange, syncProjectPathChange } from "./projectConfigPath";
-import { writeProjectFilter } from "./projectFilterCommands";
 
 /** Records the last external application used within one organization. */
 export function recordLastUsedExternalApp(organizationId: string, appId: ExternalAppId): void {
@@ -124,14 +123,6 @@ export async function createProject(input: {
   ) {
     return;
   }
-
-  if (
-    !(await writeProjectFilter(
-      (_, explicitIds) => explicitIds && [...new Set([...explicitIds, project.id])],
-      selectedOrganizationId,
-    ))
-  )
-    return;
 
   const workspaces = project.workspaces ?? [];
   const primaryWorkspace = workspaces.find((workspace) => workspace.kind === "primary") ?? workspaces[0];

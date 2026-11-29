@@ -1,11 +1,6 @@
 import { listOrganizations } from "@renderer/domains/organization";
 import type { ProjectRecord } from "@renderer/domains/project";
-import {
-  captureProjectSnapshotFence,
-  hydrateProjectFilter,
-  listProjectsByOrg,
-  projectStore,
-} from "@renderer/domains/project";
+import { captureProjectSnapshotFence, listProjectsByOrg, projectStore } from "@renderer/domains/project";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
@@ -133,8 +128,6 @@ export async function loadWorkspaceSnapshot(options?: {
       return;
     }
 
-    stage = "project-filter";
-    if (!(await hydrateProjectFilter(selectedOrganization.id, isCurrentRequest)) || !isCurrentRequest()) return;
     stage = "projects";
     const projectsWithWorkspaces = await listProjectsByOrg(selectedOrganization.id, {
       withWorkspaces: true,

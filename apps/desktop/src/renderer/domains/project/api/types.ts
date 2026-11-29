@@ -24,6 +24,8 @@ export type ProjectRecord = {
   commands?: ProjectCommandRecord[];
   contextEnabled: boolean;
   taskPrefix: string | null;
+  /** Hidden projects stay in the list but are left out of the navigator. */
+  hidden: boolean;
   organizationId: string;
   createdByUserId: string;
   createdAt: string;

@@ -22,6 +22,8 @@ export type WorkspaceProjectRecord = {
   worktreePath?: string | null;
   contextEnabled?: boolean;
   taskPrefix?: string | null;
+  /** Hidden projects stay in the list but are left out of the navigator. */
+  hidden?: boolean;
   defaultBranch?: string | null;
   icon?: string | null;
   color?: string | null;
@@ -41,7 +43,5 @@ import type { ExternalAppId } from "../../../shared/contracts/externalApps";
  * list but have no real backend project, so they share this sentinel value.
  */
 export type WorkspaceStoreOrganizationPreference = {
-  displayProjectIds?: string[];
-  knownProjectIds?: string[];
   lastUsedExternalAppId?: ExternalAppId;
 };

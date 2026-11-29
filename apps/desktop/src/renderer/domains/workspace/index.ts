@@ -18,7 +18,6 @@ export {
   openCreateWorkspaceDialog,
   openWorkspaceFileSearch,
   reorderWorkspace,
-  setDisplayRepoIds,
   selectFolderInFileTree,
   subscribeOpenCreateWorkspaceDialog,
   toggleLeftPaneVisibility,
