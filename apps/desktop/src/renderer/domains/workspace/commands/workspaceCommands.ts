@@ -21,12 +21,14 @@ import {
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
-import { getWorkspace } from "../state/workspaceLookups";
+import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
 import { syncTabStoreWithWorkspace } from "../../../domains/workspace/commands/workspaceTabSync";
+import type { WorkspaceItem } from "../workspaceTypes";
+import { updateLocalFolders, updateProjectWorkspaces, updateWorkspace } from "./workspaceCaches";
 export { deleteLocalFolder } from "./localFolderCommands";
 
 export const OPEN_CREATE_WORKSPACE_DIALOG_EVENT = "workspace:open-create-workspace-dialog";
@@ -81,7 +83,7 @@ export function activateWorkspacePane(pane: "repo" | WorkspaceRightPaneTab) {
 
   const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
   // Folder workspaces have no git state: never open git tabs for them.
-  const workspace = workspaceStore.getState().workspaces.find((item) => item.id === workspaceId);
+  const workspace = getWorkspaces().find((item) => item.id === workspaceId);
   if ((pane === "changes" || pane === "pr") && isFolderWorkspace(workspace)) {
     return;
   }
@@ -103,10 +105,7 @@ export function openCreateWorkspaceDialog() {
     return;
   }
 
-  const state = workspaceStore.getState();
-  const selectedWorkspace = state.workspaces.find(
-    (workspace) => workspace.id === workbenchNavigationStore.getState().activeWorkspaceId,
-  );
+  const selectedWorkspace = getWorkspace(workbenchNavigationStore.getState().activeWorkspaceId);
   // Folder workspaces have no worktrees: never surface the create dialog.
   if (isFolderWorkspace(selectedWorkspace)) {
     return;
@@ -209,18 +208,17 @@ export async function renameWorkspace(input: {
     return;
   }
   const previous = getWorkspace(input.workspaceId);
-  workspaceStore.getState().renameWorkspace({ repoId: projectId, workspaceId: input.workspaceId, name: input.name });
+  const showName = (name: string) =>
+    updateWorkspace(input.workspaceId, (workspace) => {
+      workspace.name = name;
+      workspace.title = name;
+    });
+  showName(input.name.trim());
   try {
     const workspaceRpc = await getWorkspaceRpc();
     await workspaceRpc.rename(input.workspaceId, input.name.trim());
   } catch (error) {
-    if (previous) {
-      workspaceStore.getState().renameWorkspace({
-        repoId: projectId,
-        workspaceId: input.workspaceId,
-        name: previous.name,
-      });
-    }
+    if (previous) showName(previous.name);
     throw error;
   }
 }
@@ -238,19 +236,33 @@ export async function reorderWorkspace(input: {
   if (!input.draggedWorkspaceId || !input.targetWorkspaceId || input.draggedWorkspaceId === input.targetWorkspaceId) {
     return;
   }
-  const previousWorkspaces = workspaceStore.getState().workspaces;
-  workspaceStore.getState().reorderWorkspace(input);
-  const { workspaces } = workspaceStore.getState();
-  if (workspaces === previousWorkspaces) return;
+  const dragged = getWorkspace(input.draggedWorkspaceId);
+  const target = getWorkspace(input.targetWorkspaceId);
+  const sameGroup =
+    dragged && target && dragged.repoId === target.repoId && (dragged.nodeId ?? "") === (target.nodeId ?? "");
+  if (!dragged || !sameGroup) return;
 
-  const dragged = workspaces.find((workspace) => workspace.id === input.draggedWorkspaceId);
-  const groupIds = workspaces
-    .filter((workspace) => workspace.repoId === dragged?.repoId && workspace.nodeId === dragged?.nodeId)
+  const update = isFolderWorkspace(dragged) ? updateLocalFolders : updateProjectWorkspaces;
+  let previousOrder: string[] = [];
+  update((draft) => {
+    previousOrder = draft.map((workspace) => workspace.id);
+    const from = draft.findIndex((workspace) => workspace.id === input.draggedWorkspaceId);
+    if (from < 0) return;
+    const [moved] = draft.splice(from, 1);
+    const to = draft.findIndex((workspace) => workspace.id === input.targetWorkspaceId);
+    if (!moved || to < 0) return;
+    draft.splice(input.position === "after" ? to + 1 : to, 0, moved);
+  });
+
+  const groupIds = getWorkspaces()
+    .filter((workspace) => workspace.repoId === dragged.repoId && workspace.nodeId === dragged.nodeId)
     .map((workspace) => workspace.id);
   try {
     await saveWorkspaceOrder(groupIds);
   } catch (error) {
-    workspaceStore.setState({ workspaces: previousWorkspaces });
+    update((draft) => {
+      draft.sort((left, right) => previousOrder.indexOf(left.id) - previousOrder.indexOf(right.id));
+    });
     console.error("Failed to save workspace order", error);
   }
 }
@@ -268,8 +280,7 @@ export async function renameWorkspaceBranch(input: {
     return;
   }
 
-  const store = workspaceStore.getState();
-  const workspace = store.workspaces.find(
+  const workspace = getWorkspaces().find(
     (item) => item.id === input.workspaceId && (item.projectId ?? item.repoId) === projectId && item.kind !== "local",
   );
   if (!workspace) {
@@ -286,10 +297,8 @@ export async function renameWorkspaceBranch(input: {
       workspaceId: input.workspaceId,
       nextBranch: normalizedBranch,
     });
-    store.renameWorkspaceBranch({
-      repoId: projectId,
-      workspaceId: input.workspaceId,
-      branch: normalizedBranch,
+    updateWorkspace(input.workspaceId, (draft) => {
+      draft.branch = normalizedBranch;
     });
   } catch (error) {
     console.error("Failed to rename workspace branch", error);

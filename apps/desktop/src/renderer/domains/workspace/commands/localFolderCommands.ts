@@ -1,4 +1,5 @@
 import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
+import { getQueryScope } from "@renderer/domains/session";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { activateWorkspace } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -6,13 +7,16 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { syncTabStoreWithWorkspace } from "../../../domains/workspace/commands/workspaceTabSync";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
+import { toFolderWorkspaceItem } from "../local-folder/folderWorkspaceItems";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import type { DaemonLocalFolder } from "../local-folder/snapshotTypes";
+import { getWorkspaces } from "../state/workspaceLookups";
+import { removeWorkspace, updateLocalFolders } from "./workspaceCaches";
 import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 /**
- * Applies a daemon-created non-git local folder to the workspace store and opens
+ * Adds a daemon-created non-git local folder to the cached folders and opens
  * it like an imported primary workspace. Folders are org-independent.
  */
 export async function applyLocalFolderImport(folder: DaemonLocalFolder): Promise<void> {
@@ -20,11 +24,16 @@ export async function applyLocalFolderImport(folder: DaemonLocalFolder): Promise
     throw new Error("Daemon local folder response is empty");
   }
 
-  workspaceStore.getState().addLocalFolder(folder);
+  const item = toFolderWorkspaceItem(folder, getQueryScope().daemonId);
+  updateLocalFolders((draft) => {
+    const index = draft.findIndex((workspace) => workspace.id === item.id);
+    if (index >= 0) draft[index] = item;
+    else draft.push(item);
+  });
 
   // This pure entry construction is the only synchronous work before the
   // awaited workspace.openProject request below.
-  const folderWorkspace = workspaceStore.getState().workspaces.find((workspace) => workspace.id === folder.id);
+  const folderWorkspace = getWorkspaces().find((workspace) => workspace.id === folder.id);
   const openEntries = buildWorkspaceOpenProjectEntries(folderWorkspace ? [folderWorkspace] : [], "");
   await openWorkspaceEntries(openEntries);
   for (const entry of openEntries) {
@@ -34,10 +43,9 @@ export async function applyLocalFolderImport(folder: DaemonLocalFolder): Promise
 }
 
 /**
- * Restores the previously selected workspace when it was a local folder and
- * the folder still exists after an authoritative local-folder snapshot. `load()`
- * retains existing folder items until `loadLocalFolders()` replaces them; this
- * restores the selection after that replacement when the selected folder remains.
+ * Restores the previously selected workspace when it was a local folder that
+ * still exists after a snapshot load. The snapshot selection only considers
+ * project workspaces, so it would otherwise move off the folder.
  */
 export function restoreFolderSelectionIfNeeded(
   previousWorkspaces: Array<{ id: string; projectId?: string; kind?: string }>,
@@ -45,7 +53,7 @@ export function restoreFolderSelectionIfNeeded(
 ): void {
   const previousSelected = previousWorkspaces.find((w) => w.id === previousSelectedWorkspaceId);
   if (previousSelectedWorkspaceId && isFolderWorkspace(previousSelected)) {
-    if (workspaceStore.getState().workspaces.some((w) => w.id === previousSelectedWorkspaceId)) {
+    if (getWorkspaces().some((w) => w.id === previousSelectedWorkspaceId)) {
       activateWorkspace({ workspaceId: previousSelectedWorkspaceId, projectId: LOCAL_FOLDER_PROJECT_ID });
     }
   }
@@ -74,7 +82,7 @@ export async function deleteLocalFolder(id: string): Promise<void> {
     return;
   }
 
-  const previousWorkspaces = [...workspaceStore.getState().workspaces];
+  const previousWorkspaces = [...getWorkspaces()];
   try {
     const workspaceRpc = await getWorkspaceRpc();
     await workspaceRpc.deleteLocalFolder({ id: folderId });
@@ -83,11 +91,10 @@ export async function deleteLocalFolder(id: string): Promise<void> {
     throw new Error(getErrorMessage(error));
   }
 
-  const currentWorkspaceState = workspaceStore.getState();
-  const currentWorkspaces = [...currentWorkspaceState.workspaces];
-  const orderedWorkspaceIds = [...currentWorkspaceState.orderedWorkspaceIds];
+  const currentWorkspaces = [...getWorkspaces()];
+  const orderedWorkspaceIds = [...workspaceStore.getState().orderedWorkspaceIds];
   const activeWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-  workspaceStore.getState().removeLocalFolder(folderId);
+  removeWorkspace(folderId);
 
   if (activeWorkspaceId === folderId) {
     const replacementWorkspace = resolveWorkspaceAfterClose({

@@ -213,6 +213,11 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   };
 });
 
+vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
+  (await import("@renderer/domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocks.workspaceStore.getState().workspaces as never,
+  ),
+);
 vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
   workspaceStore: mocks.workspaceStore,
 }));
@@ -392,6 +397,5 @@ export function createDeferred<T>() {
 
   return { promise, resolve, reject };
 }
-
 
 export { mocks };

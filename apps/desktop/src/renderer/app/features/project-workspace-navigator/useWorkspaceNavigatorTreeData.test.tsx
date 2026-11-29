@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { toFolderWorkspaceItems } from "@renderer/domains/workspace/local-folder/folderWorkspaceItems";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { useWorkspaceNavigatorTreeData } from "./useWorkspaceNavigatorTreeData";
 import { useVisibleWorkspaceTree } from "./workspace-tree/useVisibleWorkspaceTree";
 
@@ -41,25 +42,22 @@ function loadProjects() {
   ]);
 }
 
-beforeEach(() => {
-  workspaceStore.getState().loadLocalFolders([]);
-});
-
 describe("navigator order", () => {
   it("keeps the daemon's project and workspace order, grouping a project's rows by node", () => {
     loadProjects();
-    workspaceStore
-      .getState()
-      .load("org", [
-        workspace("b2", undefined, "project-b"),
-        workspace("a-node-b", undefined, "project-a", "node-b"),
-        workspace("a2"),
-        workspace("a1"),
-        workspace("b1", undefined, "project-b"),
-      ]);
-    workspaceStore.getState().loadLocalFolders([
-      { id: "z", path: "/z" },
-      { id: "a", path: "/a" },
+    seedWorkspaces([
+      workspace("b2", undefined, "project-b"),
+      workspace("a-node-b", undefined, "project-a", "node-b"),
+      workspace("a2"),
+      workspace("a1"),
+      workspace("b1", undefined, "project-b"),
+      ...toFolderWorkspaceItems(
+        [
+          { id: "z", path: "/z" },
+          { id: "a", path: "/a" },
+        ],
+        undefined,
+      ),
     ]);
 
     const { result } = mountTree();

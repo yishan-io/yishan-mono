@@ -1,8 +1,8 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { fetchLatestQuery, rendererQueryClient } from "@renderer/queryClient";
 import { produce } from "immer";
+import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot } from "../queries/projectKeys";
 import { projectKeys, projectQueries } from "../queries/projectQueries";
-import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot } from "../queries/projectSnapshot";
 
 /** Loads the project snapshot of the current scope from the daemon; the latest call wins. */
 export function refreshProjectSnapshot(): Promise<ProjectSnapshot> {

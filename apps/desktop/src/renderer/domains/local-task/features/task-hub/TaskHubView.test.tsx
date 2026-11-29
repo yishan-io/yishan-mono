@@ -85,7 +85,8 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "en-US" },
   }),
 }));
-vi.mock("@renderer/domains/project", () => ({
+vi.mock("@renderer/domains/project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/project")>()),
   projectStore: (
     selector: (state: { projects: Array<{ id: string; name: string; icon: string; color: string }> }) => unknown,
   ) => selector({ projects: projectMocks.projects }),

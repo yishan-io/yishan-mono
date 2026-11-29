@@ -214,6 +214,11 @@ vi.mock("@renderer/domains/git", async (importOriginal) => {
   };
 });
 
+vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => workspaceStoreState.current.workspaces as never,
+  ),
+);
 vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
   workspaceStore: (selector: (state: Record<string, unknown>) => unknown) => selector(workspaceStoreState.current),
 }));

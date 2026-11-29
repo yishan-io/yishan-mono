@@ -184,19 +184,16 @@ describe("project mutation snapshot fence", () => {
     expectNoOldWarmup();
   });
 
-  it("stops post-await folder writes after a path save", async () => {
+  it("keeps the saved path when a folder load finishes after a path save", async () => {
     const pendingFolders = defer<[]>();
     mocks.listProjects.mockResolvedValueOnce(snapshot());
     mocks.listFolders.mockReturnValueOnce(pendingFolders.promise);
     const loading = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(mocks.listFolders).toHaveBeenCalledTimes(1));
     await savePath();
-    const loadFolders = vi.spyOn(workspaceStore.getState(), "loadLocalFolders");
     pendingFolders.resolve([]);
     await loading;
     expectSavedPath();
-    expect(loadFolders).not.toHaveBeenCalled();
-    loadFolders.mockRestore();
     expectNoOldWarmup();
   });
 

@@ -122,6 +122,10 @@ function createDeferredPromise<T>() {
 // Project data is cached per session scope; seed and read within org-1.
 beforeEach(() => {
   sessionStore.setState({ selectedOrganizationId: "org-1" });
+  // After a create, the daemon lists the projects created so far.
+  rpcMocks.listProjects.mockImplementation(() =>
+    Promise.all(apiMocks.createProject.mock.results.map((result) => result.value)),
+  );
 });
 
 afterEach(() => {
@@ -320,10 +324,9 @@ describe("projectCommands", () => {
     rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
       { id: "folder-1", path: "/tmp/folder-1", name: "Folder 1" },
     ]);
-    // The user is viewing a folder before the snapshot reload. Because
-    // load() rebuilds workspaces[] without folder items, selection would
-    // otherwise fall back to the first org workspace. It must be restored to
-    // the folder after loadLocalFolders re-adds it.
+    // The user is viewing a folder before the snapshot reload. The snapshot
+    // selection only considers project workspaces, so it would otherwise fall
+    // back to the first org workspace; it must stay on the folder.
     workbenchNavigationStore.setState({
       activeWorkspaceId: "folder-1",
       activeProjectId: LOCAL_FOLDER_PROJECT_ID,
@@ -350,8 +353,7 @@ describe("projectCommands", () => {
   });
 
   it("creates a non-git local folder on the daemon instead of the backend project api", async () => {
-    // Keep the real addLocalFolder so the folder lands in the store and the
-    // import-open path can run end to end.
+    // The folder lands in the cached folders, so the import-open path runs end to end.
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({
       kind: "folder",
@@ -653,9 +655,7 @@ describe("projectCommands", () => {
   });
 
   it("creates backend project and then appends store state", async () => {
-    const addWorkspace = vi.fn();
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    workspaceStore.setState({ addWorkspace });
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({
       kind: "git",
       remoteUrl: "https://github.com/test/repo-1.git",
@@ -696,12 +696,11 @@ describe("projectCommands", () => {
       color: "#1E66F5",
     });
     expect(apiMocks.updateProject).not.toHaveBeenCalled();
-    expect(addWorkspace).not.toHaveBeenCalled();
+    expect(getWorkspaces()).toEqual([]);
     expect(rpcMocks.workspaceOpenProject).not.toHaveBeenCalled();
   });
 
   it("creates a git-local project from a plain local git repo via the backend api", async () => {
-    const addWorkspace = vi.fn();
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     seedWorkspaces([
       {
@@ -716,7 +715,6 @@ describe("projectCommands", () => {
         worktreePath: "/tmp/plain-folder",
       },
     ]);
-    workspaceStore.setState({ addWorkspace });
 
     // A git repo without a remote is git-local: still a backend project.
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({ kind: "git" });
@@ -768,15 +766,14 @@ describe("projectCommands", () => {
       name: "Plain Git Repo",
       organizationId: "org-1",
     });
-    expect(addWorkspace).toHaveBeenCalledWith({
-      projectId: "project-plain",
-      workspaceId: "workspace-1",
-      name: "local",
-      sourceBranch: "main",
-      branch: "main",
-      worktreePath: "/tmp/plain-folder",
-      nodeId: "node-1",
-    });
+    expect(getWorkspaces()).toEqual([
+      expect.objectContaining({
+        id: "workspace-1",
+        projectId: "project-plain",
+        worktreePath: "/tmp/plain-folder",
+        nodeId: "node-1",
+      }),
+    ]);
     expect(rpcMocks.workspaceSyncContextLink).toHaveBeenCalledOnce();
     expect(rpcMocks.workspaceSyncContextLink).toHaveBeenCalledWith({
       repoKey: "project-plain",
@@ -789,9 +786,6 @@ describe("projectCommands", () => {
 
   it("adds and opens the primary workspace for a git-local local folder via the backend api", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    // Keep the real addWorkspace so the returned primary workspace lands in
-    // the store and the import-open path can run.
-    // project records live in the project store
     // git-local (no remote) still flows through the backend api.project.create.
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({ kind: "git" });
     apiMocks.createProject.mockResolvedValueOnce({
@@ -832,10 +826,9 @@ describe("projectCommands", () => {
       name: "Plain Git Repo",
       organizationId: "org-1",
     });
-    // The project row + its primary workspace reach the store, and the
+    // The project row + its primary workspace reach the cache, and the
     // workspace is opened on the daemon immediately.
-    const state = workspaceStore.getState();
-    expect(state.workspaces).toEqual(
+    expect(getWorkspaces()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: "workspace-1",
@@ -937,8 +930,6 @@ describe("projectCommands", () => {
   });
 
   it("adds created backend workspace entries for remote projects", async () => {
-    const addWorkspace = vi.fn();
-    workspaceStore.setState({ addWorkspace });
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.createProject.mockResolvedValueOnce({
       id: "project-remote-1",
@@ -971,15 +962,15 @@ describe("projectCommands", () => {
       gitUrl: "https://github.com/test/remote-repo.git",
     });
 
-    expect(addWorkspace).toHaveBeenCalledWith({
-      projectId: "project-remote-1",
-      workspaceId: "workspace-1",
-      name: "local",
-      sourceBranch: "main",
-      branch: "main",
-      worktreePath: "/tmp/remote-repo",
-      nodeId: "node-1",
-    });
+    expect(getWorkspaces()).toEqual([
+      expect.objectContaining({
+        id: "workspace-1",
+        projectId: "project-remote-1",
+        branch: "main",
+        worktreePath: "/tmp/remote-repo",
+        nodeId: "node-1",
+      }),
+    ]);
     expect(rpcMocks.workspaceOpenProject).not.toHaveBeenCalled();
   });
 

@@ -30,10 +30,10 @@ import {
 import {
   WorkspaceLifecycleNoticeView,
   deleteSelectedFileTreeEntry,
+  getWorkspaces,
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
   undoFileTreeOperation,
-  workspaceStore,
 } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,6 +52,9 @@ import {
   useWorkspaceBootstrap,
   useWorkspaceGitRefreshQueue,
 } from "./workspaceHooks";
+
+/** The loaded workspaces, for the tab recovery coordinators. */
+const workspaceListAccess = { getState: () => ({ workspaces: getWorkspaces() }) };
 
 const LEFT_MIN_WIDTH = 240;
 const MAIN_MIN_WIDTH = 520;
@@ -106,8 +109,10 @@ export function WorkspaceView() {
   );
   useAllWorkspacesGitSync();
   useGitLocalProjectPromotion();
-  const [terminalRecoveryCoordinator] = useState(() => new TerminalRecoveryCoordinator(tabStore, workspaceStore));
-  const [agentChatRecoveryCoordinator] = useState(() => new AgentChatRecoveryCoordinator(tabStore, workspaceStore));
+  const [terminalRecoveryCoordinator] = useState(() => new TerminalRecoveryCoordinator(tabStore, workspaceListAccess));
+  const [agentChatRecoveryCoordinator] = useState(
+    () => new AgentChatRecoveryCoordinator(tabStore, workspaceListAccess),
+  );
   const { leftCollapsed, onToggleLeftPane } = paneVisibility;
 
   const handleCloseOverlayPanel = useCallback(() => {

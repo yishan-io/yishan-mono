@@ -10,7 +10,7 @@ import {
   Stack,
 } from "@mui/material";
 import { useDialogRegistration } from "@renderer/domains/workbench";
-import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { isFolderWorkspace, useWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,7 +38,7 @@ type ProjectConfigDialogViewProps = {
 export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfigDialogViewProps) {
   const { t } = useTranslation();
   const projects = useProjects();
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const workspaces = useWorkspaces();
   const { repo, draft, setDraft, iconAnchorEl, setIconAnchorEl, repoGitUrl, repoKey, trimmedRepoLocalPath } =
     useProjectConfigFormState({ open, repoId, projects, getDefaultWorktreeLocation });
   const { isSaving, saveError, handlePickLocalFolder, handlePickWorktreeFolder, handleOpenRepoLocalPath, handleSave } =

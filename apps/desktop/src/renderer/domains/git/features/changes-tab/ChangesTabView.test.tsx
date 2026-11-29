@@ -86,6 +86,11 @@ vi.mock("../../../../domains/project/state/projectStore", () => {
   return { projectStore };
 });
 
+vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocks.workspaceState.workspaces as never,
+  ),
+);
 vi.mock("../../../../domains/workspace/state/workspaceStore", () => ({
   workspaceStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({ ...mocks.workspaceState, openTab: mocks.openTab }),

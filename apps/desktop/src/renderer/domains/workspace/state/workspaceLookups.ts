@@ -1,38 +1,64 @@
+import { getProjectSnapshot, useProjectSnapshot } from "@renderer/domains/project";
+import { getQueryScope, useQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
+import { useQueryCacheData } from "@renderer/useQueryCacheData";
+import { workspaceKeys } from "../queries/workspaceQueries";
 import type { WorkspaceItem } from "../workspaceTypes";
-import { workspaceStore } from "./workspaceStore";
 
 /**
- * Reads of single workspaces for other Domains and App. Callers ask for the
- * workspace they need instead of scanning the whole list, so the data source
- * behind these can change without touching them.
+ * Reads of workspace data for other Domains and App: the project workspaces
+ * of the cached project snapshot followed by the cached local folders, for
+ * the current session scope.
  */
+
+const NO_WORKSPACES: WorkspaceItem[] = [];
+const combined = new WeakMap<WorkspaceItem[], WeakMap<WorkspaceItem[], WorkspaceItem[]>>();
+
+/** One stable list per pair of sources, so subscribers re-render only when either changes. */
+function combine(projectWorkspaces: WorkspaceItem[], folders: WorkspaceItem[]): WorkspaceItem[] {
+  if (folders.length === 0) return projectWorkspaces;
+  let byFolders = combined.get(projectWorkspaces);
+  if (!byFolders) {
+    byFolders = new WeakMap();
+    combined.set(projectWorkspaces, byFolders);
+  }
+  let list = byFolders.get(folders);
+  if (!list) {
+    list = [...projectWorkspaces, ...folders];
+    byFolders.set(folders, list);
+  }
+  return list;
+}
+
+/** All loaded workspaces: each project's in stored order, then the local folders. */
+export function getWorkspaces(): WorkspaceItem[] {
+  const folders =
+    rendererQueryClient.getQueryData<WorkspaceItem[]>(workspaceKeys.localFolders(getQueryScope())) ?? NO_WORKSPACES;
+  return combine(getProjectSnapshot().workspaces, folders);
+}
+
+/** Subscribes to all loaded workspaces. */
+export function useWorkspaces(): WorkspaceItem[] {
+  const { workspaces } = useProjectSnapshot();
+  const folders = useQueryCacheData<WorkspaceItem[]>(workspaceKeys.localFolders(useQueryScope())) ?? NO_WORKSPACES;
+  return combine(workspaces, folders);
+}
 
 /** The workspace with this id, if it is loaded. */
 export function getWorkspace(workspaceId: string | null | undefined): WorkspaceItem | undefined {
   if (!workspaceId) return undefined;
-  return workspaceStore.getState().workspaces.find((workspace) => workspace.id === workspaceId);
+  return getWorkspaces().find((workspace) => workspace.id === workspaceId);
 }
 
 /** The workspace checked out at this worktree path, if it is loaded. */
 export function getWorkspaceByWorktreePath(worktreePath: string | null | undefined): WorkspaceItem | undefined {
   const path = worktreePath?.trim();
   if (!path) return undefined;
-  return workspaceStore.getState().workspaces.find((workspace) => workspace.worktreePath?.trim() === path);
+  return getWorkspaces().find((workspace) => workspace.worktreePath?.trim() === path);
 }
 
 /** Subscribes to the workspace with this id; re-renders when it changes or goes away. */
 export function useWorkspace(workspaceId: string | null | undefined): WorkspaceItem | undefined {
-  return workspaceStore((state) =>
-    workspaceId ? state.workspaces.find((workspace) => workspace.id === workspaceId) : undefined,
-  );
-}
-
-/** All loaded workspaces, in navigator order within each project. */
-export function getWorkspaces(): WorkspaceItem[] {
-  return workspaceStore.getState().workspaces;
-}
-
-/** Subscribes to all loaded workspaces. */
-export function useWorkspaces(): WorkspaceItem[] {
-  return workspaceStore((state) => state.workspaces);
+  const workspaces = useWorkspaces();
+  return workspaceId ? workspaces.find((workspace) => workspace.id === workspaceId) : undefined;
 }

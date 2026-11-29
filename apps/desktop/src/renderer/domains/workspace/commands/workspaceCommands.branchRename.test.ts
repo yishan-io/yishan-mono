@@ -3,6 +3,7 @@
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
+import { getWorkspace } from "../state/workspaceLookups";
 import { renameWorkspaceBranch } from "./workspaceCommands";
 
 const rpcMocks = vi.hoisted(() => ({ renameGitBranch: vi.fn() }));
@@ -20,7 +21,6 @@ afterEach(() => {
 
 describe("workspace branch rename command", () => {
   it("renames one managed workspace branch through backend and store", async () => {
-    const renameWorkspaceBranchState = vi.fn();
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -34,7 +34,6 @@ describe("workspace branch rename command", () => {
         kind: "managed",
       },
     ]);
-    workspaceStore.setState({ renameWorkspaceBranch: renameWorkspaceBranchState });
     rpcMocks.renameGitBranch.mockResolvedValueOnce({ ok: true });
 
     await renameWorkspaceBranch({
@@ -47,15 +46,10 @@ describe("workspace branch rename command", () => {
       workspaceId: "workspace-1",
       nextBranch: "feature-b",
     });
-    expect(renameWorkspaceBranchState).toHaveBeenCalledWith({
-      repoId: "repo-1",
-      workspaceId: "workspace-1",
-      branch: "feature-b",
-    });
+    expect(getWorkspace("workspace-1")?.branch).toBe("feature-b");
   });
 
   it("does not rename branch for local workspaces", async () => {
-    const renameWorkspaceBranchState = vi.fn();
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -69,7 +63,6 @@ describe("workspace branch rename command", () => {
         kind: "local",
       },
     ]);
-    workspaceStore.setState({ renameWorkspaceBranch: renameWorkspaceBranchState });
 
     await renameWorkspaceBranch({
       repoId: "repo-1",
@@ -78,11 +71,10 @@ describe("workspace branch rename command", () => {
     });
 
     expect(rpcMocks.renameGitBranch).not.toHaveBeenCalled();
-    expect(renameWorkspaceBranchState).not.toHaveBeenCalled();
+    expect(getWorkspace("workspace-1")?.branch).toBe("main");
   });
 
   it("throws when backend branch rename fails", async () => {
-    const renameWorkspaceBranchState = vi.fn();
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -96,7 +88,6 @@ describe("workspace branch rename command", () => {
         kind: "managed",
       },
     ]);
-    workspaceStore.setState({ renameWorkspaceBranch: renameWorkspaceBranchState });
     rpcMocks.renameGitBranch.mockRejectedValueOnce(new Error("rename failed"));
 
     await expect(
@@ -106,6 +97,6 @@ describe("workspace branch rename command", () => {
         branch: "feature-b",
       }),
     ).rejects.toThrow("rename failed");
-    expect(renameWorkspaceBranchState).not.toHaveBeenCalled();
+    expect(getWorkspace("workspace-1")?.branch).toBe("feature-a");
   });
 });

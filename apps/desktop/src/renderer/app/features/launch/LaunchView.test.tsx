@@ -89,6 +89,11 @@ vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => (
     selector({ progressByWorkspaceId: mocks.progressByWorkspaceId }),
 }));
 
+vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocks.workspaces as never,
+  ),
+);
 vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
   workspaceStore: (selector: (state: { workspaces: Array<{ id: string; status?: string }> }) => unknown) =>
     selector({ workspaces: mocks.workspaces }),

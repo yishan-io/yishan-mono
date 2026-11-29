@@ -9,6 +9,7 @@ import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { projectStore } from "../../project/state/projectStore";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { closeWorkspace, createWorkspace } from "./workspaceCommands";
 
 const rpcMocks = vi.hoisted(() => ({
@@ -80,12 +81,8 @@ afterEach(() => {
 describe("workspaceCommands", () => {
   it("calls backend service without adding or activating a workspace", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    const addWorkspace = vi.fn();
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ resolveTabForWorkspace });
-    workspaceStore.setState({
-      addWorkspace,
-    });
     seedProjects([
       {
         id: "repo-1",
@@ -115,7 +112,7 @@ describe("workspaceCommands", () => {
     });
 
     expect(createdWorkspaceId).toBe("workspace-2");
-    expect(addWorkspace).not.toHaveBeenCalled();
+    expect(getWorkspaces()).toEqual([]);
     await vi.waitFor(() => {
       expect(rpcMocks.createWorkspace).toHaveBeenCalledWith({
         organizationId: "org-1",
@@ -192,10 +189,6 @@ describe("workspaceCommands", () => {
 
   it("does not add workspace to store when backend create fails", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    const addWorkspace = vi.fn();
-    workspaceStore.setState({
-      addWorkspace,
-    });
     seedProjects([
       {
         id: "repo-1",
@@ -225,7 +218,7 @@ describe("workspaceCommands", () => {
       expect(rpcMocks.createWorkspace).toHaveBeenCalledTimes(1);
     });
     expect(rpcMocks.list).not.toHaveBeenCalled();
-    expect(addWorkspace).not.toHaveBeenCalled();
+    expect(getWorkspaces()).toEqual([]);
     expect(rpcMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
       title: "Failed to create workspace",
       message: "boom",
@@ -233,7 +226,6 @@ describe("workspaceCommands", () => {
   });
 
   it("deletes local workspace immediately and closes backend workspace in background", async () => {
-    const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
     const retainWorkspaceTabs = vi.fn().mockReturnValue(["tab-1"]);
     const resolveTabForWorkspace = vi.fn();
     const removeWorkspaceTaskCounts = vi.fn();
@@ -252,13 +244,12 @@ describe("workspaceCommands", () => {
         worktreePath: "/tmp/worktrees/feature-a",
       },
     ]);
-    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
     await closeWorkspace("workspace-1");
 
-    expect(closeWorkspaceAction).toHaveBeenCalledWith({ repoId: "repo-1", workspaceId: "workspace-1" });
+    expect(getWorkspaces()).toEqual([]);
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
     expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
-    expect(removeWorkspaceTaskCounts).not.toHaveBeenCalled();
+    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
 
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({
@@ -273,7 +264,6 @@ describe("workspaceCommands", () => {
   });
 
   it("shows system notification when close returns lifecycle script warning", async () => {
-    const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -287,7 +277,6 @@ describe("workspaceCommands", () => {
         worktreePath: "/tmp/worktrees/feature-a",
       },
     ]);
-    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
     rpcMocks.closeWorkspace.mockResolvedValueOnce({
       workspace: { id: "workspace-1", status: "archived" },
       workspaceId: "workspace-1",
@@ -329,7 +318,6 @@ describe("workspaceCommands", () => {
   });
 
   it("forwards removeBranch option to backend close", async () => {
-    const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -343,7 +331,6 @@ describe("workspaceCommands", () => {
         worktreePath: "",
       },
     ]);
-    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
     await closeWorkspace("workspace-1", { removeBranch: true });
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({
@@ -354,6 +341,6 @@ describe("workspaceCommands", () => {
         removeBranch: true,
       });
     });
-    expect(closeWorkspaceAction).toHaveBeenCalledWith({ repoId: "repo-1", workspaceId: "workspace-1" });
+    expect(getWorkspaces()).toEqual([]);
   });
 });

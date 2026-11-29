@@ -58,6 +58,11 @@ vi.mock("../../../domains/session/state/sessionStore", () => ({
     selector({ daemonVersion: "1.0.0", appVersion: "1.0.0" }),
 }));
 
+vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocked.workspaceStore((state) => state.workspaces) as never,
+  ),
+);
 vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
   workspaceStore: mocked.workspaceStore,
 }));

@@ -1,12 +1,10 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { queryOptions } from "@tanstack/react-query";
 import { listProjectsByOrg } from "../daemon/projectDaemonClient";
-import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot, toProjectSnapshot } from "./projectSnapshot";
+import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot, projectKeys } from "./projectKeys";
+import { toProjectSnapshot } from "./projectSnapshot";
 
-export const projectKeys = {
-  all: (scope: QueryScope) => [scope, "project"] as const,
-  listWithWorkspaces: (scope: QueryScope) => [...projectKeys.all(scope), "list-with-workspaces"] as const,
-};
+export { projectKeys } from "./projectKeys";
 
 export const projectQueries = {
   /**

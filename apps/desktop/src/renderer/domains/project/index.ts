@@ -20,6 +20,8 @@ export { projectStore } from "./state/projectStore";
 export {
   getProject,
   getProjectOfWorkspace,
+  getProjectSnapshot,
+  useProjectSnapshot,
   getProjects,
   getVisibleProjectIds,
   useIsProjectsLoaded,
@@ -47,3 +49,5 @@ export { moveProject } from "./commands/projectOrderCommands";
 
 export { captureProjectSnapshotFence } from "./state/projectMutationStore";
 export { projectQueries } from "./queries/projectQueries";
+export { refreshProjectSnapshot, updateProjectSnapshot } from "./commands/projectSnapshotCache";
+export type { ProjectSnapshot } from "./queries/projectKeys";

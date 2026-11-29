@@ -38,21 +38,25 @@ beforeEach(() => {
   ]);
   workbenchNavigationStore.getState().setActiveProjectId("project");
   workbenchNavigationStore.getState().setActiveWorkspaceId("primary");
-  seedWorkspaces([]);
-  for (const [workspaceId, projectId] of [
-    ["primary", "project"],
-    ["child", "project"],
-    ["unrelated", "other"],
-  ] as const) {
-    workspaceStore.getState().addWorkspace({
+  seedWorkspaces(
+    (
+      [
+        ["primary", "project"],
+        ["child", "project"],
+        ["unrelated", "other"],
+      ] as const
+    ).map(([workspaceId, projectId]) => ({
+      id: workspaceId,
       projectId,
-      workspaceId,
+      repoId: projectId,
       name: workspaceId,
+      title: workspaceId,
       sourceBranch: "main",
       branch: "main",
+      summaryId: workspaceId,
       worktreePath: "/missing",
-    });
-  }
+    })),
+  );
   tabStore.setState({
     tabs: ["primary", "child", "unrelated"].map((workspaceId) => ({
       id: `tab-${workspaceId}`,

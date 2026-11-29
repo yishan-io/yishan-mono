@@ -1,8 +1,7 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { WorkspaceProjectRecord } from "../projectTypes";
-import { projectKeys } from "../queries/projectQueries";
-import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot } from "../queries/projectSnapshot";
+import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot, projectKeys } from "../queries/projectKeys";
 
 /**
  * Test seeding for project data. Writes the cached project snapshot of the

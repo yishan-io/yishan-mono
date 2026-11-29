@@ -3,11 +3,7 @@ import type { WorkspaceItem, WorkspaceRecord, WorkspaceStatus } from "@renderer/
 import { getFileName } from "@shared/path/paths";
 import type { ProjectWithWorkspacesRecord } from "../api/types";
 import type { WorkspaceProjectRecord } from "../projectTypes";
-
-/** One organization's projects and their live workspaces, as the navigator shows them. */
-export type ProjectSnapshot = { projects: WorkspaceProjectRecord[]; workspaces: WorkspaceItem[] };
-
-export const EMPTY_PROJECT_SNAPSHOT: ProjectSnapshot = { projects: [], workspaces: [] };
+import type { ProjectSnapshot } from "./projectKeys";
 
 /**
  * Maps the daemon's project list into the navigator shape. A project's path

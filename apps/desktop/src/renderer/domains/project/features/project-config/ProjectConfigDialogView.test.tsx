@@ -24,7 +24,20 @@ vi.mock("@renderer/domains/project", async () => {
   // the real values come from the deep ui/projectIcons module inside the
   // async factory (vi.mock factories are hoisted, so no module-scope refs).
   const projectIcons = await import("../../ui/projectIcons");
+  // The snapshot readers the workspace lookups use, built from modules with
+  // no domain imports: importing state/projectLookups here would load the
+  // session -> organization -> workbench -> workspace chain, which waits on
+  // this very mock.
+  const { EMPTY_PROJECT_SNAPSHOT, projectKeys } = await import("../../queries/projectKeys");
+  const { useQueryCacheData } = await import("@renderer/useQueryCacheData");
+  const { rendererQueryClient } = await import("@renderer/queryClient");
+  const { useQueryScope } = await import("../../../session/hooks/useQueryScope");
+  const { getQueryScope } = await import("../../../session/queryScope");
   return {
+    getProjectSnapshot: () =>
+      rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) ?? EMPTY_PROJECT_SNAPSHOT,
+    useProjectSnapshot: () =>
+      useQueryCacheData(projectKeys.listWithWorkspaces(useQueryScope())) ?? EMPTY_PROJECT_SNAPSHOT,
     DEFAULT_PROJECT_ICON_ID: projectIcons.DEFAULT_PROJECT_ICON_ID,
     PROJECT_COLOR_PRESETS: projectIcons.PROJECT_COLOR_PRESETS,
     PROJECT_ICON_OPTIONS: projectIcons.PROJECT_ICON_OPTIONS,

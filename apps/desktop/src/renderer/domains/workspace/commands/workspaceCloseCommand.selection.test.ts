@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
+import { removeWorkspace } from "./workspaceCaches";
 import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
 
 const rpcMocks = vi.hoisted(() => ({
@@ -351,7 +352,7 @@ describe("workspace close selection", () => {
 
     const deletion = deleteLocalFolder("folder-1");
     await vi.waitFor(() => expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" }));
-    workspaceStore.getState().removeWorkspace({ projectId: "project-a", workspaceId: "workspace-a" });
+    removeWorkspace("workspace-a");
     resolveDaemonDelete?.();
     await deletion;
 

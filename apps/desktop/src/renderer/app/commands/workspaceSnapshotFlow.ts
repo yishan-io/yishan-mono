@@ -8,11 +8,11 @@ import {
 import { type QueryScope, getQueryScope, sessionStore } from "@renderer/domains/session";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import {
+  getWorkspaces,
   restoreFolderSelectionIfNeeded,
   syncTabStoreWithWorkspace,
   workspaceCreateProgressStore,
   workspaceQueries,
-  workspaceStore,
 } from "@renderer/domains/workspace";
 import { fetchLatestQuery } from "@renderer/queryClient";
 import { CancelledError } from "@tanstack/react-query";
@@ -72,14 +72,15 @@ export async function loadWorkspaceSnapshot(options?: {
     }
     return true;
   };
-  const previousWorkspaces = workspaceStore.getState().workspaces;
+  const previousWorkspaces = getWorkspaces();
   const previousSelectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
   const organizationId = scope.organizationId;
 
   try {
     // A load that starts during a project write would only be dropped later.
     if (!canApply()) return;
-    const [snapshot, daemonFolders] = await Promise.all([
+    // Both land in the query cache, where the lookups read them.
+    const [snapshot] = await Promise.all([
       fetchLatestQuery(projectQueries.listWithWorkspaces(scope)),
       fetchLatestQuery(workspaceQueries.localFolders(scope)),
     ]);
@@ -90,7 +91,6 @@ export async function loadWorkspaceSnapshot(options?: {
     if (organizationId) {
       stage = "apply-stores";
       projectStore.getState().applyOrganizationPreferences(organizationId);
-      workspaceStore.getState().load(organizationId, snapshot.workspaces);
       // The selection lives in the Workbench navigation store.
       const selection = resolveSnapshotSelection({
         projects: snapshot.projects,
@@ -101,20 +101,14 @@ export async function loadWorkspaceSnapshot(options?: {
       });
       workbenchNavigationStore.getState().setActiveProjectId(selection.selectedProjectId);
       workbenchNavigationStore.getState().setActiveWorkspaceId(selection.selectedWorkspaceId);
-    } else {
-      stage = "apply-empty-workspaces";
-      workspaceStore.getState().load("", []);
     }
 
     stage = "local-folders";
-    workspaceStore.getState().loadLocalFolders(daemonFolders);
     restoreFolderSelectionIfNeeded(previousWorkspaces, previousSelectedWorkspaceId);
 
     if (organizationId) {
       stage = "create-progress";
-      workspaceCreateProgressStore
-        .getState()
-        .reconcileHydratedWorkspaceCreateProgress(workspaceStore.getState().workspaces);
+      workspaceCreateProgressStore.getState().reconcileHydratedWorkspaceCreateProgress(getWorkspaces());
     }
     stage = "sync-tabs";
     await syncTabStoreWithWorkspace(previousWorkspaces);
@@ -148,7 +142,7 @@ export async function loadWorkspaceSnapshot(options?: {
         fetchedProjectCount,
         fetchedWorkspaceCount,
         storeProjectCount: projects.length,
-        storeWorkspaceCount: workspaceStore.getState().workspaces.length,
+        storeWorkspaceCount: getWorkspaces().length,
         displayedProjectCount: projects.filter((project) => displayProjectIds.includes(project.id)).length,
       });
     }

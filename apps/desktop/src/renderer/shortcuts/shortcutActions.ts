@@ -3,6 +3,7 @@ import { reloadWebview } from "@renderer/domains/browser";
 import { projectStore } from "@renderer/domains/project";
 import { activateWorkspace } from "@renderer/domains/workbench";
 import { requestTabFocus } from "@renderer/domains/workbench";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import { ACTIONS } from "../../shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "../../shared/contracts/externalApps";
 import { createNewWhiteboard } from "../domains/files/commands/whiteboardCommands";
@@ -146,7 +147,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
 
   if (target.command === "tabs.openAgentChat") {
     const workspaceId = context.activeWorkspaceId;
-    const workspace = context.workspaceStoreState.workspaces.find((item) => item.id === workspaceId);
+    const workspace = getWorkspaces().find((item) => item.id === workspaceId);
     if (!workspaceId || !workspace?.worktreePath) {
       return false;
     }
@@ -277,7 +278,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    const selectedWorkspace = context.workspaceStoreState.workspaces.find((workspace) => workspace.id === workspaceId);
+    const selectedWorkspace = getWorkspaces().find((workspace) => workspace.id === workspaceId);
     const workspaceWorktreePath = selectedWorkspace?.worktreePath?.trim();
     if (!workspaceWorktreePath) {
       return false;

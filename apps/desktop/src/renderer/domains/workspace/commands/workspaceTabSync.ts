@@ -5,6 +5,7 @@ import {
   tabStore,
   workbenchNavigationStore,
 } from "@renderer/domains/workbench";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceStore } from "../state/workspaceStore";
 import type { WorkspaceItem } from "../workspaceTypes";
 
@@ -12,7 +13,7 @@ import type { WorkspaceItem } from "../workspaceTypes";
 export async function syncTabStoreWithWorkspace(previousWorkspaces: WorkspaceItem[]): Promise<void> {
   // Lazy import: the agent index pulls the chat UI graph; loading it eagerly
   // re-enters the workspace index mid-eval in vite-node test graphs.
-  const nextWorkspaceIds = workspaceStore.getState().workspaces.map((workspace) => workspace.id);
+  const nextWorkspaceIds = getWorkspaces().map((workspace) => workspace.id);
   const removedWorkspaceIds = previousWorkspaces
     .filter((workspace) => !nextWorkspaceIds.includes(workspace.id))
     .map((workspace) => workspace.id);

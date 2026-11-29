@@ -12,9 +12,7 @@ const mocked = vi.hoisted(() => ({
   notifyChatFileWorkspaceUnavailable: vi.fn(),
   selectFolderInFileTree: vi.fn(),
   parse: vi.fn<(content: string) => Promise<string>>(),
-  renderMermaid: vi.fn<
-    (code: string, options: { isDark: boolean; fontFamily: string }) => Promise<string>
-  >(),
+  renderMermaid: vi.fn<(code: string, options: { isDark: boolean; fontFamily: string }) => Promise<string>>(),
   workspaceState: { workspaces: [] as Array<{ id: string; worktreePath?: string | null }>, selectedWorkspaceId: "" },
 }));
 
@@ -40,6 +38,11 @@ vi.mock("../../../../../domains/agent/commands/agentChatCommands", () => ({
   openChatFileTab: mocked.openChatFileTab,
 }));
 
+vi.mock("../../../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocked.workspaceState.workspaces as never,
+  ),
+);
 vi.mock("../../../../../domains/workspace/state/workspaceStore", () => {
   const selectorMock = (selector: (state: typeof mocked.workspaceState) => unknown) => selector(mocked.workspaceState);
   return {
@@ -127,9 +130,7 @@ describe("AgentMarkdownContent", () => {
     );
     mocked.parse.mockResolvedValueOnce('<pre class="mermaid">graph TD\nA--&gt;B</pre>');
 
-    const { container } = renderWithAppTheme(
-      <AgentMarkdownContent content="```mermaid\ngraph TD\nA-->B\n```" />,
-    );
+    const { container } = renderWithAppTheme(<AgentMarkdownContent content="```mermaid\ngraph TD\nA-->B\n```" />);
 
     await waitFor(() => {
       expect(container.querySelector('[data-mermaid-id="mermaid-placeholder-0"]')).not.toBeNull();

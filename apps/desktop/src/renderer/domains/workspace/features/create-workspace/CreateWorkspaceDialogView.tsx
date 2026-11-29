@@ -14,6 +14,7 @@ import { useDialogRegistration } from "../../../../domains/workbench";
 import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
+import { useWorkspaces } from "../../state/workspaceLookups";
 import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";
 import { WorkspaceDialogSubmitButton } from "../../ui/WorkspaceDialogSubmitButton";
 import { ProjectAndSourceBranchSection } from "./createWorkspaceDialog/ProjectAndSourceBranchSection";
@@ -34,7 +35,7 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
   const daemonId = sessionStore((state) => state.daemonId);
   const projects = useProjects();
   const displayProjectIds = useVisibleProjectIds() ?? [];
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const workspaces = useWorkspaces();
   const { prefixMode, customPrefix } = useWorkspaceBranchPrefixSettings();
 
   useDialogRegistration(open);

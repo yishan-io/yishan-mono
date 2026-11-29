@@ -2,8 +2,7 @@ import { getQueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { useQueryCacheData, useQueryCacheLoaded } from "@renderer/useQueryCacheData";
 import type { WorkspaceProjectRecord } from "../projectTypes";
-import { projectKeys } from "../queries/projectQueries";
-import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot } from "../queries/projectSnapshot";
+import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot, projectKeys } from "../queries/projectKeys";
 
 /**
  * Reads of project data for other Domains and App. The data is the cached

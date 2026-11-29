@@ -19,7 +19,9 @@ import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
+import { removeWorkspace } from "../commands/workspaceCaches";
 import { subscribeDaemonConnectionStatus } from "../daemon/daemonWorkspaceClient";
+import { getWorkspaces } from "../state/workspaceLookups";
 
 const GIT_REFRESH_COALESCE_MS = 2_000;
 const WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS = 300;
@@ -84,13 +86,12 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = 
   subscribeDaemonConnectionStatus,
 
   listWorkspaceWorktreePaths: () =>
-    workspaceStore
-      .getState()
-      .workspaces.map((workspace) => workspace.worktreePath?.trim() ?? "")
+    getWorkspaces()
+      .map((workspace) => workspace.worktreePath?.trim() ?? "")
       .filter((workspaceWorktreePath) => workspaceWorktreePath.length > 0),
   resolveWorkspaceIdByWorktreePath: (worktreePath) => {
     const normalized = worktreePath.trim();
-    return workspaceStore.getState().workspaces.find((ws) => ws.worktreePath?.trim() === normalized)?.id;
+    return getWorkspaces().find((ws) => ws.worktreePath?.trim() === normalized)?.id;
   },
   refreshWorkspaceCurrentBranch: async (workspaceId, currentBranch) => {
     if (currentBranch !== undefined) {
@@ -134,15 +135,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = 
   },
   applyWorkspaceCreateFailedEvent: (payload) => {
     workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
-    const store = workspaceStore.getState();
-    const existing = store.workspaces.find((ws) => ws.id === payload.workspaceId);
-    if (existing) {
-      store.removeWorkspace({
-        projectId: existing.projectId,
-        repoId: existing.repoId,
-        workspaceId: payload.workspaceId,
-      });
-    }
+    removeWorkspace(payload.workspaceId);
     enqueueWorkspaceErrorNotice({
       title: "Failed to create workspace",
       message: payload.message,
@@ -152,8 +145,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = 
     setWorkspacePullRequest(workspaceId, pullRequest);
   },
   getSelectedOrganizationId: () => sessionStore.getState().selectedOrganizationId,
-  workspaceExistsLocally: (workspaceId) =>
-    workspaceStore.getState().workspaces.some((workspace) => workspace.id === workspaceId),
+  workspaceExistsLocally: (workspaceId) => getWorkspaces().some((workspace) => workspace.id === workspaceId),
 };
 
 /**

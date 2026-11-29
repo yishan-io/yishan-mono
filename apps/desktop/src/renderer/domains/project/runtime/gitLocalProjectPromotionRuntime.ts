@@ -1,5 +1,5 @@
 import { gitProjectionStore, inspectGitRepositoryPath } from "@renderer/domains/git";
-import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
 
 import { promoteGitLocalProject } from "../commands/projectCommands";
 import { getProjects } from "../state/projectLookups";
@@ -11,7 +11,7 @@ export function createGitLocalProjectPromotionRuntime() {
 
   async function checkGitLocalProjects(changedWorktreePaths?: Set<string>): Promise<void> {
     const workspacePathsByProjectId = new Map<string, Set<string>>();
-    for (const workspace of workspaceStore.getState().workspaces) {
+    for (const workspace of getWorkspaces()) {
       if (isFolderWorkspace(workspace)) {
         continue;
       }

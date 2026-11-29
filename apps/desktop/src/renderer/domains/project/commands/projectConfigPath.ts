@@ -1,7 +1,8 @@
 import { inspectGitRepositoryPath } from "@renderer/domains/git";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaceRpc, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaceRpc, getWorkspaces } from "@renderer/domains/workspace";
 import type { WorkspaceProjectRecord } from "../projectTypes";
+import { updateProjectSnapshot } from "./projectSnapshotCache";
 
 type ProjectPathChange = { localPath: string; workspaceId: string; nodeId: string };
 
@@ -33,14 +34,12 @@ export async function prepareProjectPathChange(
   if (localPath === undefined) return undefined;
   const targetPath = localPath.trim();
   const nodeId = sessionStore.getState().daemonId?.trim();
-  const primary = workspaceStore
-    .getState()
-    .workspaces.find(
-      (workspace) =>
-        (workspace.projectId ?? workspace.repoId) === project.id &&
-        workspace.kind === "local" &&
-        workspace.nodeId === nodeId,
-    );
+  const primary = getWorkspaces().find(
+    (workspace) =>
+      (workspace.projectId ?? workspace.repoId) === project.id &&
+      workspace.kind === "local" &&
+      workspace.nodeId === nodeId,
+  );
   const currentPath = (project.localPath ?? project.path ?? primary?.worktreePath ?? "").trim();
   if (targetPath === currentPath && (!primary || primary.worktreePath?.trim() === targetPath)) return undefined;
   if (!targetPath) throw new Error("Project local path must not be empty");
@@ -86,8 +85,11 @@ export async function syncProjectPathChange(
   if (!opened.opened?.includes(change.workspaceId) && !opened.skipped?.includes(change.workspaceId)) {
     throw new Error("Project path saved, but daemon did not confirm the primary workspace; retry saving");
   }
-  workspaceStore.getState().applyPrimaryWorkspacePath({
-    workspaceId: change.workspaceId,
-    worktreePath: change.localPath,
+  updateProjectSnapshot((draft) => {
+    const workspace = draft.workspaces.find((candidate) => candidate.id === change.workspaceId);
+    if (!workspace || workspace.kind !== "local") return;
+    workspace.worktreePath = change.localPath;
+    workspace.state = "active";
+    workspace.health = undefined;
   });
 }

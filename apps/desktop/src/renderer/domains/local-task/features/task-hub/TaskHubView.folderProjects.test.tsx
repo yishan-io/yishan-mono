@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { updateProjectSnapshot } from "@renderer/domains/project";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -78,7 +79,8 @@ vi.mock("react-i18next", () => ({
     i18n: { language: "en-US" },
   }),
 }));
-vi.mock("@renderer/domains/project", () => ({
+vi.mock("@renderer/domains/project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/project")>()),
   projectStore: (
     selector: (state: { projects: Array<{ id: string; name: string; icon: string; color: string }> }) => unknown,
   ) => selector({ projects: projectMocks.projects }),
@@ -250,13 +252,18 @@ describe("TaskHubView folder projects", () => {
     render(<TaskHubView />);
 
     expect(screen.getByText("My Folder")).toBeTruthy();
-    act(() => workspaceStore.getState().load("org-1", []));
+    // A project snapshot reload without workspaces leaves the folders alone.
+    act(() =>
+      updateProjectSnapshot((draft) => {
+        draft.workspaces = [];
+      }),
+    );
 
     expect(screen.getByText("My Folder")).toBeTruthy();
     expect(screen.queryByText("folder-workspace-1")).toBeNull();
     expect(screen.queryByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" })).toBeNull();
 
-    act(() => workspaceStore.getState().loadLocalFolders([]));
+    act(() => seedWorkspaces([]));
 
     expect(screen.getByText("My Folder")).toBeTruthy();
     expect(screen.queryByText("folder-workspace-1")).toBeNull();

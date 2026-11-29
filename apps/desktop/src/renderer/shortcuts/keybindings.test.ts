@@ -12,6 +12,7 @@ const initialProjectStoreState = projectStore.getState();
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
 });
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { SUPPORTED_KEY_BINDINGS, type ShortContext, getShortcutDefinitions } from "./keybindings";
 
 vi.mock("@renderer/domains/browser", () => ({
@@ -71,43 +72,9 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
     } as TabStoreState,
     activeWorkspaceId: "workspace-1",
     workspaceStoreState: {
-      projects: [],
-      workspaces: [],
-      pullRequestByWorkspaceId: {},
-      currentBranchByWorkspaceId: {},
-      gitChangesCountByWorkspaceId: {},
-      gitChangeTotalsByWorkspaceId: {},
-      gitRefreshVersionByWorktreePath: {},
-      fileTreeChangedRelativePathsByWorktreePath: {},
-      displayProjectIds: [],
-      isProjectsLoaded: true,
-      lastUsedExternalAppId: undefined,
-      organizationPreferencesById: {},
-      fileTreeRefreshVersion: 0,
       orderedWorkspaceIds: [],
-      setDisplayProjectIds: vi.fn(),
-      setLastUsedExternalAppId: vi.fn(),
-      load: vi.fn(),
-      createProject: vi.fn(),
-      deleteProject: vi.fn(),
-      updateProjectConfig: vi.fn(),
-      incrementFileTreeRefreshVersion: vi.fn(),
-      addWorkspace: vi.fn(),
-      removeWorkspace: vi.fn(),
-      renameWorkspace: vi.fn(),
-      renameWorkspaceBranch: vi.fn(),
-      applyPrimaryWorkspacePath: vi.fn(),
-      reorderWorkspace: vi.fn(),
-      setWorkspaceGitChangesCount: vi.fn(),
-      setWorkspaceGitChangeTotals: vi.fn(),
-      setWorkspacePullRequest: vi.fn(),
-      setWorkspaceCurrentBranch: vi.fn(),
-      incrementGitRefreshVersion: vi.fn(),
-      loadLocalFolders: vi.fn(),
-      addLocalFolder: vi.fn(),
-      removeLocalFolder: vi.fn(),
       setOrderedWorkspaceIds: vi.fn(),
-    } as WorkspaceStoreState,
+    } satisfies WorkspaceStoreState,
 
     splitPaneStoreState: {
       layoutByWorkspaceId: {},
@@ -406,27 +373,23 @@ describe("getShortcutDefinitions", () => {
     projectStore.setState({
       lastUsedExternalAppId: "cursor" as never,
     });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        sourceBranch: "main",
+        branch: "feature",
+        summaryId: "summary-1",
+        worktreePath: "/tmp/workspace-1",
+      },
+    ]);
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
         openEntryInExternalApp,
       },
-      workspaceStoreState: {
-        ...createShortcutContext().workspaceStoreState,
-        lastUsedExternalAppId: "cursor",
-        workspaces: [
-          {
-            id: "workspace-1",
-            repoId: "repo-1",
-            name: "Workspace 1",
-            title: "Workspace 1",
-            sourceBranch: "main",
-            branch: "feature",
-            summaryId: "summary-1",
-            worktreePath: "/tmp/workspace-1",
-          },
-        ],
-      } as WorkspaceStoreState,
       tabStoreState: {
         ...createShortcutContext().tabStoreState,
         selectedTabId: "tab-file",
@@ -461,26 +424,23 @@ describe("getShortcutDefinitions", () => {
       (definition) => definition.id === ACTIONS.WORKSPACE_OPEN_SELECTED_IN_EXTERNAL_APP,
     );
     const openEntryInExternalApp = vi.fn(async () => ({ ok: true as const }));
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        sourceBranch: "main",
+        branch: "feature",
+        summaryId: "summary-1",
+        worktreePath: "/tmp/workspace-1",
+      },
+    ]);
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
         openEntryInExternalApp,
       },
-      workspaceStoreState: {
-        ...createShortcutContext().workspaceStoreState,
-        workspaces: [
-          {
-            id: "workspace-1",
-            repoId: "repo-1",
-            name: "Workspace 1",
-            title: "Workspace 1",
-            sourceBranch: "main",
-            branch: "feature",
-            summaryId: "summary-1",
-            worktreePath: "/tmp/workspace-1",
-          },
-        ],
-      } as WorkspaceStoreState,
       tabStoreState: {
         ...createShortcutContext().tabStoreState,
         selectedTabId: "tab-file",

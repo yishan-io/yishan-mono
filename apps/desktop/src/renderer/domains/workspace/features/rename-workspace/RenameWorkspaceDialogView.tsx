@@ -5,6 +5,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 
 import { sessionStore } from "@renderer/domains/session";
+import { useWorkspaces } from "../../state/workspaceLookups";
 import { workspaceStore } from "../../state/workspaceStore";
 import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";
 import { WorkspaceDialogSubmitButton } from "../../ui/WorkspaceDialogSubmitButton";
@@ -21,7 +22,7 @@ type RenameWorkspaceDialogViewProps = {
 export function RenameWorkspaceDialogView({ open, projectId, workspaceId, onClose }: RenameWorkspaceDialogViewProps) {
   const { t } = useTranslation();
   const organizationId = sessionStore((state) => state.selectedOrganizationId);
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const workspaces = useWorkspaces();
 
   useDialogRegistration(open);
 

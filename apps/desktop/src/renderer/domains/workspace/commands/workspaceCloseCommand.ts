@@ -12,7 +12,9 @@ import type { WorkspaceLifecycleScriptWarning } from "../../../domains/workspace
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { deleteLocalFolder } from "./localFolderCommands";
+import { removeWorkspace } from "./workspaceCaches";
 import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
 import { notifyLifecycleScriptWarnings } from "./workspaceCreateCommand";
 
@@ -73,9 +75,8 @@ async function removeWorkspaceInBackground(input: {
 
 /** Closes one workspace immediately in UI and schedules backend cleanup asynchronously. */
 export async function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): Promise<void> {
-  const store = workspaceStore.getState();
-  const previousWorkspaces = [...store.workspaces];
-  const orderedWorkspaceIds = [...store.orderedWorkspaceIds];
+  const previousWorkspaces = [...getWorkspaces()];
+  const orderedWorkspaceIds = [...workspaceStore.getState().orderedWorkspaceIds];
   const activeWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
   const workspace = previousWorkspaces.find((item) => item.id === workspaceId);
 
@@ -104,10 +105,7 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
   const projectId = workspace.projectId ?? workspace.repoId;
   const project = getProjects().find((item) => item.id === projectId);
 
-  store.removeWorkspace({
-    repoId: projectId,
-    workspaceId,
-  });
+  removeWorkspace(workspaceId);
 
   // Cleanup per-workspace right-pane signals to avoid accumulating stale entries.
   removeRightPaneStateForWorkspace(workspaceId);

@@ -13,10 +13,10 @@ import {
   applyLocalFolderImport,
   buildWorkspaceOpenProjectEntries,
   getWorkspaceRpc,
+  getWorkspaces,
   openWorkspaceEntries,
   syncTabStoreWithWorkspace,
   workspaceSettingsStore,
-  workspaceStore,
 } from "@renderer/domains/workspace";
 import type { ExternalAppId } from "@shared/contracts/externalApps";
 import {
@@ -134,37 +134,19 @@ async function createProjectNow(input: {
     : primaryWorkspace?.localPath?.trim() || undefined;
   const resolvedProjectDefaultBranch = primaryWorkspace?.branch ?? inferredDefaultBranch ?? null;
 
-  // The daemon has the project now; load it with its primary workspace.
+  // The daemon has the project now; load it with its workspaces, then
+  // activate it (the active context is Workbench-owned).
   await refreshProjectSnapshot();
-  // The project store appends the project + display id; the command activates
-  // the new project through the Workbench navigation command (active context
-  // is Workbench-owned, never project-store-owned).
   activateProject({ projectId: project.id });
-
-  for (const workspace of workspaces) {
-    const workspaceName = workspace.kind === "primary" ? "local" : workspace.branch?.trim() || "workspace";
-    // Non-git projects have no branches: store an empty branch instead of
-    // fabricating "main" so nothing downstream mistakes the project for git.
-    const isNonGitProject = project.sourceType === "unknown";
-    workspaceStore.getState().addWorkspace({
-      projectId: workspace.projectId ?? project.id,
-      workspaceId: workspace.id,
-      name: workspaceName,
-      sourceBranch: isNonGitProject ? "" : workspace.branch?.trim() || "main",
-      branch: isNonGitProject ? "" : workspace.branch?.trim() || "main",
-      worktreePath: workspace.localPath,
-      nodeId: workspace.nodeId,
-    });
-  }
 
   if (isLocalSource) {
     const importedPrimaryWorkspaceIds = new Set(
       workspaces.filter((workspace) => workspace.kind === "primary").map((workspace) => workspace.id),
     );
     if (importedPrimaryWorkspaceIds.size > 0) {
-      const importedPrimaryWorkspaces = workspaceStore
-        .getState()
-        .workspaces.filter((workspace) => importedPrimaryWorkspaceIds.has(workspace.id));
+      const importedPrimaryWorkspaces = getWorkspaces().filter((workspace) =>
+        importedPrimaryWorkspaceIds.has(workspace.id),
+      );
       const openEntries = buildWorkspaceOpenProjectEntries(importedPrimaryWorkspaces, selectedOrganizationId);
       await openWorkspaceEntries(openEntries);
       for (const entry of openEntries) {
@@ -258,14 +240,12 @@ async function deleteProjectNow(projectId: string): Promise<void> {
     await deleteProjectFromApi(selectedOrganizationId, projectId);
     if (!scope.isCurrent()) return;
 
-    const previousWorkspaces = workspaceStore.getState().workspaces;
-    for (const workspace of previousWorkspaces) {
-      if ((workspace.projectId ?? workspace.repoId) === projectId) {
-        workspaceStore.getState().removeWorkspace({ projectId, workspaceId: workspace.id });
-      }
-    }
+    const previousWorkspaces = getWorkspaces();
     updateProjectSnapshot((draft) => {
       draft.projects = draft.projects.filter((candidate) => candidate.id !== projectId);
+      draft.workspaces = draft.workspaces.filter(
+        (workspace) => (workspace.projectId ?? workspace.repoId) !== projectId,
+      );
     });
     const navigation = workbenchNavigationStore.getState();
     if (navigation.activeProjectId === projectId) {
@@ -393,7 +373,7 @@ async function syncProjectContextLinks(
   }
   const candidatePaths = new Set<string>();
 
-  for (const workspace of workspaceStore.getState().workspaces) {
+  for (const workspace of getWorkspaces()) {
     const ownsProject = (workspace.projectId ?? workspace.repoId) === input.projectId;
     if (!ownsProject) {
       continue;
