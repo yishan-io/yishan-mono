@@ -2,8 +2,7 @@ import type { Theme } from "@mui/material/styles";
 
 /**
  * Returns the MUI `sx` object for a left-pane `ListItemButton`.
- * Applies themed hover/selected rgba overrides consistent across
- * `ProjectRow` and `WorkspaceRow`.
+ * Applies the themed hover/selected rgba overrides used by `WorkspaceRow`.
  */
 export function buildListItemButtonSx(theme: Theme) {
   return {

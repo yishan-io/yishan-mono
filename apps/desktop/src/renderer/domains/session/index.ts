@@ -7,7 +7,6 @@
  */
 export type { SessionOrganization, SessionUser } from "./sessionTypes";
 export {
-  getRemoteHealthStatus,
   getSessionBootstrapData,
   isAuthExpiredError,
   resetAuthExpiredState,

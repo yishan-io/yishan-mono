@@ -65,26 +65,6 @@ export function resolveRefreshDirectoryPaths(
   return [...refreshPaths].sort((left, right) => left.localeCompare(right));
 }
 
-export function shouldEvictChangedEntry(
-  directoryPath: string,
-  normalizedEntryPath: string,
-  normalizedChangedPaths: Set<string> | null,
-  incomingImmediateChildPaths: Set<string>,
-): boolean {
-  if (!normalizedChangedPaths) {
-    return true;
-  }
-
-  const isChangedPath = [...normalizedChangedPaths].some(
-    (changedPath) =>
-      changedPath === directoryPath ||
-      normalizedEntryPath === changedPath ||
-      normalizedEntryPath.startsWith(`${changedPath}/`),
-  );
-
-  return isChangedPath && !incomingImmediateChildPaths.has(normalizedEntryPath);
-}
-
 export function applyDirectoryRefreshes(
   currentEntries: WorkspaceFileEntry[],
   refreshResults: Array<{ directoryPath: string; files: WorkspaceFileEntry[] }>,
@@ -129,7 +109,6 @@ export function applyDirectoryRefreshes(
       // may survive a completed listing (including a dirty interim listing).
       const immediateChildPath = getImmediateChildPath(directoryPath, normalizedEntryPath);
       return immediateChildPath === null || incomingImmediateChildPaths.has(immediateChildPath);
-
     });
     nextEntries = mergeWorkspaceEntries(nextEntries, files);
   }

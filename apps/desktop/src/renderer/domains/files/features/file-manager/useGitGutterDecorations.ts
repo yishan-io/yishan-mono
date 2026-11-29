@@ -59,7 +59,6 @@ export function useGitGutterDecorations({
 }: UseGitGutterDecorationsInput): void {
   const decorationsRef = useRef<MonacoNs.editor.IEditorDecorationsCollection | null>(null);
   const [headContent, setHeadContent] = useState<string | null>(null);
-  const [shouldSkipDecorations, setShouldSkipDecorations] = useState(false);
   const pendingRequestRef = useRef(0);
   const changesRef = useRef<GitLineChange[]>([]);
   const viewZoneRef = useRef<{ zoneId: string; afterLineNumber: number } | null>(null);
@@ -70,13 +69,11 @@ export function useGitGutterDecorations({
   useEffect(() => {
     if (isIgnored) {
       setHeadContent(null);
-      setShouldSkipDecorations(false);
       return;
     }
 
     if (!workspaceId || !worktreePath || !path) {
       setHeadContent(null);
-      setShouldSkipDecorations(false);
       return;
     }
 
@@ -85,12 +82,10 @@ export function useGitGutterDecorations({
     readDiff({ workspaceId, relativePath: path })
       .then((result) => {
         if (pendingRequestRef.current !== requestId) return;
-        setShouldSkipDecorations(Boolean(result.shouldSkipDecorations));
-        setHeadContent(result.shouldSkipDecorations ? null : result.oldContent);
+        setHeadContent(result.oldContent);
       })
       .catch(() => {
         if (pendingRequestRef.current !== requestId) return;
-        setShouldSkipDecorations(false);
         setHeadContent(null);
       });
 
@@ -108,7 +103,7 @@ export function useGitGutterDecorations({
   useEffect(() => {
     if (!editor) return;
 
-    if (headContent === null || shouldSkipDecorations) {
+    if (headContent === null) {
       changesRef.current = [];
       if (decorationsRef.current) {
         decorationsRef.current.clear();
@@ -144,7 +139,7 @@ export function useGitGutterDecorations({
     return () => {
       cancelled = true;
     };
-  }, [editor, currentContent, headContent, isDark, shouldSkipDecorations, shouldThrottleLiveDiff]);
+  }, [editor, currentContent, headContent, isDark, shouldThrottleLiveDiff]);
 
   // Register gutter click handler for showing inline diff.
   // Handlers are registered only after monacoSetup resolves so the runtime

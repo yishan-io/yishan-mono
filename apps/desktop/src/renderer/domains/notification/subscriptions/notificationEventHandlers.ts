@@ -292,13 +292,6 @@ export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependenc
 };
 
 /**
- * Starts notification event handlers with default deps.
- */
-export function startNotificationEventHandlers() {
-  return createNotificationEventHandlers(DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES)();
-}
-
-/**
  * Creates one notification event handler factory. Returns `start()` which
  * subscribes to notification.event and returns a teardown.
  */

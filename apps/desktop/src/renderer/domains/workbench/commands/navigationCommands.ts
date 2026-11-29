@@ -41,11 +41,6 @@ export function activateProject(input: { projectId: string; workspaceId?: string
   resolveTabForWorkspace(workspaceId);
 }
 
-/** Shows one overlay panel in place of the main pane. Pass null to close. */
-export function openOverlayPanel(panel: OverlayPanel | null): void {
-  workbenchNavigationStore.getState().setOverlayPanel(panel);
-}
-
 /** Closes any open overlay panel. */
 export function closeOverlayPanel(): void {
   workbenchNavigationStore.getState().closeOverlayPanel();

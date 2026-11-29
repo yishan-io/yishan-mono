@@ -34,7 +34,6 @@ export {
   reorderTab,
   removeRightPaneStateForWorkspace,
   renameTab,
-  renameTabWithAgentSessionSync,
   renameTabsForEntryRename,
   reorderPaneTab,
   resizeLeftPane,

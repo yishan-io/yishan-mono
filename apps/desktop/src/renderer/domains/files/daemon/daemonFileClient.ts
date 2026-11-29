@@ -107,7 +107,6 @@ export type FileMutationOkResponse = {
 export type FileDiffResponse = {
   oldContent: string;
   newContent: string;
-  shouldSkipDecorations?: boolean;
 };
 
 type InvokeFn = (method: string, params?: unknown) => Promise<unknown>;
@@ -126,16 +125,29 @@ function normalizeDaemonFileEntries(files: DaemonFileEntry[]): DaemonFileEntry[]
 
 function isDaemonFileEntry(value: unknown): value is DaemonFileEntry {
   const entry = asRecord(value);
-  return entry !== null && entry !== undefined && typeof entry.path === "string" &&
-    typeof entry.name === "string" && typeof entry.isDir === "boolean" &&
-    typeof entry.isIgnored === "boolean" && typeof entry.size === "number" && Number.isFinite(entry.size) &&
-    typeof entry.mode === "number" && Number.isFinite(entry.mode) && typeof entry.modifiedAt === "string";
+  return (
+    entry !== null &&
+    entry !== undefined &&
+    typeof entry.path === "string" &&
+    typeof entry.name === "string" &&
+    typeof entry.isDir === "boolean" &&
+    typeof entry.isIgnored === "boolean" &&
+    typeof entry.size === "number" &&
+    Number.isFinite(entry.size) &&
+    typeof entry.mode === "number" &&
+    Number.isFinite(entry.mode) &&
+    typeof entry.modifiedAt === "string"
+  );
 }
 
 function parseListingSnapshot(payload: unknown): FileListResponse {
   const snapshot = asRecord(payload);
-  if (!snapshot || typeof snapshot.isFresh !== "boolean" || !Array.isArray(snapshot.files) ||
-    !snapshot.files.every(isDaemonFileEntry)) {
+  if (
+    !snapshot ||
+    typeof snapshot.isFresh !== "boolean" ||
+    !Array.isArray(snapshot.files) ||
+    !snapshot.files.every(isDaemonFileEntry)
+  ) {
     throw new TypeError("Invalid file.list snapshot");
   }
   return { files: normalizeDaemonFileEntries(snapshot.files), isFresh: snapshot.isFresh };
@@ -159,7 +171,10 @@ export class DaemonFileClient {
     const recursive = readOptionalBoolean(record?.recursive) ?? true;
     const includeFreshness = readOptionalBoolean(record?.includeFreshness) === true;
     const files = await this.invoke("file.list", {
-      workspaceId, path: relativePath, recursive, ...(includeFreshness ? { includeFreshness: true } : {}),
+      workspaceId,
+      path: relativePath,
+      recursive,
+      ...(includeFreshness ? { includeFreshness: true } : {}),
     });
     if (includeFreshness) {
       return parseListingSnapshot(files);
@@ -182,7 +197,10 @@ export class DaemonFileClient {
         const relativePath = readOptionalString(requestRecord.relativePath) || "";
         const recursive = readOptionalBoolean(requestRecord.recursive) ?? false;
         try {
-          const snapshot = await this.listFiles({ workspaceId, relativePath, recursive,
+          const snapshot = await this.listFiles({
+            workspaceId,
+            relativePath,
+            recursive,
             ...(input.includeFreshness ? { includeFreshness: true } : {}),
           });
           return { request: { relativePath, recursive }, ...snapshot };

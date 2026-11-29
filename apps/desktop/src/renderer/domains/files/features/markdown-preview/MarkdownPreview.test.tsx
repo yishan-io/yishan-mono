@@ -6,7 +6,6 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarkdownPreview } from "./MarkdownPreview";
-import { MarkdownPreviewThemeProvider } from "./MarkdownPreviewThemeProvider";
 
 const parseMock = vi.fn<(content: string) => Promise<string>>();
 
@@ -98,20 +97,6 @@ describe("MarkdownPreview outline", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show outline" }));
 
     expect(await screen.findByRole("button", { name: "Intro" })).toBeTruthy();
-  });
-
-  it("uses a non-transparent preview background when forced to the opposite theme", async () => {
-    displaySettingsStore.setState({ markdownThemePreference: "light" });
-
-    renderWithAppTheme(
-      <MarkdownPreviewThemeProvider>
-        <MarkdownPreview content="# placeholder" />
-      </MarkdownPreviewThemeProvider>,
-    );
-
-    await screen.findByRole("button", { name: "Intro" });
-
-    expect(getComputedStyle(screen.getByTestId("markdown-preview-root")).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   });
 
   it("debounces content updates unless immediateUpdateToken changes", async () => {

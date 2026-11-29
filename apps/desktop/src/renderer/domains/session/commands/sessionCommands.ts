@@ -4,7 +4,7 @@ import { listOrganizations } from "@renderer/domains/organization";
  *
  * Owns session bootstrap reads, auth-expiry signaling, and the daemon-info
  * refresh subscription. UI and hooks call these instead of opening transport
- * (api/restClient, api/sessionApi, api/systemApi, rpc) directly.
+ * (api/restClient, api/sessionApi, rpc) directly.
  */
 import type { DaemonInfoResult } from "../../../../main/bridge/daemon";
 import {
@@ -14,7 +14,6 @@ import {
 } from "../../../api/restClient";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { getCurrentUser } from "../api/sessionApi";
-import { getRemoteHealthStatus as getRemoteHealthStatusFromApi } from "../api/systemApi";
 import {
   subscribeDaemonConnectionStatus as subscribeDaemonConnectionStatusFromSessionInfra,
   subscribeDesktopRpcEvent as subscribeDesktopRpcEventFromSessionInfra,
@@ -24,11 +23,6 @@ import {
 export async function getSessionBootstrapData() {
   const [currentUser, organizations] = await Promise.all([getCurrentUser(), listOrganizations()]);
   return { currentUser, organizations };
-}
-
-/** Tracks remote api-service reachability for login-screen diagnostics. */
-export function getRemoteHealthStatus() {
-  return getRemoteHealthStatusFromApi();
 }
 
 /** Clears the expired-auth flag after a successful re-login. */

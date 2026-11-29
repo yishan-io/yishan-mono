@@ -1,5 +1,4 @@
 import type { DesktopAgentKind } from "@renderer/domains/agent";
-import { renameAgentChatSessionByTab } from "@renderer/domains/agent";
 import { createFileTabPlaceholder, seedFileTabContent } from "@renderer/domains/files";
 import { createDiffTabPlaceholder, seedDiffTabContent } from "@renderer/domains/git";
 import {
@@ -417,17 +416,4 @@ export function openTabWithContentSeed(input: OpenTabInput, options?: { activePa
       files: input.files,
     });
   }
-}
-
-/**
- * Renames a tab and syncs the agent chat session title when the tab is an
- * agent-chat tab. Workbench owns tab renaming and coordinates the Agent
- * public API for the pi-session rename side effect
- * (Desktop 11 Phase 46 — moved from the App command facade).
- */
-export function renameTabWithAgentSessionSync(tabId: string, title: string, options?: { userRenamed?: boolean }): void {
-  renameTab(tabId, title, options);
-  void renameAgentChatSessionByTab(tabId, title).catch((error) => {
-    console.error("Failed to rename pi session", error);
-  });
 }

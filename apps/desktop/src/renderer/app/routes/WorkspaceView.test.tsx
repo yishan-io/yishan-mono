@@ -34,7 +34,7 @@ const commandMocks = vi.hoisted(() => ({
 }));
 
 const terminalRecoveryMocks = {
-  restoreTerminalTabsFromDaemon: vi.fn(async () => undefined),
+  restoreTerminalTabsFromDaemon: vi.fn(async (): Promise<string | undefined> => undefined),
   startPersistingTerminalTabs: vi.fn(() => vi.fn()),
 };
 
@@ -208,13 +208,8 @@ describe("WorkspaceView", () => {
       ],
       selectedOrganizationId: "org-1",
     });
-    tabStore.setState({ tabs: [], selectedTabId: null });
-    workspaceStore.setState({
-      displayProjectIds: [],
-      gitRefreshVersionByWorktreePath: {},
-      lastUsedExternalAppId: null,
-      workspaces: [],
-    });
+    tabStore.setState({ tabs: [], selectedTabId: "" });
+    workspaceStore.setState({ workspaces: [] });
     projectStore.setState({ isProjectsLoaded: false, projects: [] });
     workbenchNavigationStore.getState().closeOverlayPanel();
     workbenchNavigationStore.getState().setActiveWorkspaceId("");
