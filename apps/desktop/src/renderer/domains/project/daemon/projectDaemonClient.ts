@@ -5,16 +5,16 @@ import type { ProjectCommandRecord, ProjectRecord, ProjectWithWorkspacesRecord }
 
 /** Left-pane project order/fold state (order hints; missing ids are last). */
 export type ProjectListModePreference = {
-  projectOrderIds: string[];
   foldedProjectIds: string[];
 };
 
-/** One org's persisted left-pane list state, versioned for forward compatibility. */
+/**
+ * One org's persisted left-pane fold state, versioned for forward
+ * compatibility. Project and workspace order live on the daemon rows.
+ */
 export type ProjectListPreference = {
   version: number;
   by_project: ProjectListModePreference;
-  /** Workspace order, keyed by `${projectId}:${nodeId}`. */
-  workspaceOrderByParentId: Record<string, string[]>;
 };
 
 /** `project.create` parameters. */
@@ -89,21 +89,9 @@ function toStringArray(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string");
 }
 
-function toStringArrayMap(value: unknown): Record<string, string[]> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const result: Record<string, string[]> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    result[key] = toStringArray(entry);
-  }
-  return result;
-}
-
 function parseProjectListModePreference(value: unknown): ProjectListModePreference {
   const record = asRecord(value);
-  return {
-    projectOrderIds: toStringArray(record?.projectOrderIds),
-    foldedProjectIds: toStringArray(record?.foldedProjectIds),
-  };
+  return { foldedProjectIds: toStringArray(record?.foldedProjectIds) };
 }
 
 /** Parses current and legacy navigator hints without interpreting unknown versions. */
@@ -111,14 +99,9 @@ export function parseProjectListPreference(value: unknown): ProjectListPreferenc
   const candidate = asRecord(value);
   const record =
     candidate?.version === undefined || candidate.version === 0 || candidate.version === 1 ? candidate : undefined;
-  const legacyProject = asRecord(record?.by_project);
   return {
     version: 1,
     by_project: parseProjectListModePreference(record?.by_project),
-    workspaceOrderByParentId:
-      record?.workspaceOrderByParentId == null
-        ? toStringArrayMap(legacyProject?.workspaceOrderByParentId)
-        : toStringArrayMap(record.workspaceOrderByParentId),
   };
 }
 
@@ -152,6 +135,14 @@ export class DaemonProjectClient {
     if (preferences.version !== 1) throw new TypeError("Unsupported navigator preference version");
     const response = await this.preferences.set(orgId, "project.navigator", preferences);
     return parseProjectListPreference(response.value);
+  }
+
+  async reorder(organizationId: string, projectIds: string[]): Promise<void> {
+    await this.invoke("project.reorder", { organizationId, projectIds });
+  }
+
+  async reorderWorkspaces(workspaceIds: string[]): Promise<void> {
+    await this.invoke("project.reorderWorkspaces", { workspaceIds });
   }
 
   /** Creates one daemon-owned project; a local path also records this host's primary workspace. */
@@ -314,7 +305,19 @@ export async function updateProject(
   return await projectRpc.update({ organizationId, projectId, ...input });
 }
 
-/** Loads one organization's project-list order/fold preferences from the daemon. */
+/** Stores the organization's project order on the daemon. */
+export async function saveProjectOrder(organizationId: string, projectIds: string[]): Promise<void> {
+  const projectRpc = await getProjectRpc();
+  await projectRpc.reorder(organizationId, projectIds);
+}
+
+/** Stores the order of one project's (or the folder group's) workspaces on the daemon. */
+export async function saveWorkspaceOrder(workspaceIds: string[]): Promise<void> {
+  const projectRpc = await getProjectRpc();
+  await projectRpc.reorderWorkspaces(workspaceIds);
+}
+
+/** Loads one organization's project-list fold preferences from the daemon. */
 export async function getProjectListPreferences(organizationId: string): Promise<ProjectListPreference> {
   const projectRpc = await getProjectRpc();
   return projectRpc.getListPreferences(organizationId);

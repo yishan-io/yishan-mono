@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterVisibleProjects, isGitProject, supportsGitFeatures } from "./projectRules";
+import { filterVisibleProjects, isGitProject, moveId, supportsGitFeatures } from "./projectRules";
 
 describe("projectRules", () => {
   it("filters visible projects by display ids while preserving project order", () => {
@@ -32,5 +32,15 @@ describe("projectRules", () => {
     expect(isGitProject({ sourceType: "unknown" })).toBe(false);
     expect(isGitProject(null)).toBe(true);
     expect(isGitProject(undefined)).toBe(true);
+  });
+});
+
+describe("moveId", () => {
+  it("moves an ID before or after another and leaves unknown IDs alone", () => {
+    expect(moveId(["a", "b", "c", "d"], "d", "b", "before")).toEqual(["a", "d", "b", "c"]);
+    expect(moveId(["a", "b", "c", "d"], "a", "c", "after")).toEqual(["b", "c", "a", "d"]);
+    const ids = ["a", "b"];
+    expect(moveId(ids, "missing", "a", "after")).toBe(ids);
+    expect(moveId(ids, "a", "a", "after")).toBe(ids);
   });
 });

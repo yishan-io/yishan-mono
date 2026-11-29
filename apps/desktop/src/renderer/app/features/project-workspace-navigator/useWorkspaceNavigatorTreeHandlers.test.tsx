@@ -8,8 +8,7 @@ import { useWorkspaceNavigatorTreeHandlers } from "./useWorkspaceNavigatorTreeHa
 function makeSetters() {
   const setters = {
     setFoldedProjectIds: vi.fn(),
-    setProjectOrderIds: vi.fn(),
-    setWorkspaceOrderByParentId: vi.fn(),
+    moveProject: vi.fn(),
     activateProject: vi.fn(),
     activateWorkspace: vi.fn(),
     reorderWorkspace: vi.fn(),
@@ -30,11 +29,7 @@ function makeSetters() {
 
 function buildInput(overrides: Partial<Parameters<typeof useWorkspaceNavigatorTreeHandlers>[0]> = {}) {
   return {
-    treeWorkspaces: [],
     filteredProjects: [],
-    projectOrderIds: [],
-    workspaceOrderByParentId: {},
-    foldedProjectIds: [] as string[],
     ...makeSetters(),
     ...overrides,
   };
@@ -46,9 +41,6 @@ describe("useWorkspaceNavigatorTreeHandlers onExpandedItemsChange", () => {
     const { result } = renderHook(() =>
       useWorkspaceNavigatorTreeHandlers(
         buildInput({
-          treeWorkspaces: [
-            { id: "folder-1", projectId: LOCAL_FOLDER_PROJECT_ID, nodeId: "node-1", isLocalFolder: true },
-          ],
           filteredProjects: [{ id: "repo-1" }],
           ...setters,
         }),
@@ -72,9 +64,6 @@ describe("useWorkspaceNavigatorTreeHandlers onExpandedItemsChange", () => {
     const { result } = renderHook(() =>
       useWorkspaceNavigatorTreeHandlers(
         buildInput({
-          treeWorkspaces: [
-            { id: "folder-1", projectId: LOCAL_FOLDER_PROJECT_ID, nodeId: "node-1", isLocalFolder: true },
-          ],
           filteredProjects: [{ id: "repo-1" }],
           ...setters,
         }),
@@ -90,31 +79,33 @@ describe("useWorkspaceNavigatorTreeHandlers onExpandedItemsChange", () => {
   });
 });
 
-describe("full sibling drag order", () => {
-  it.each(["repo-1", LOCAL_FOLDER_PROJECT_ID])(
-    "persists the entire %s/node group, not just dragged rows",
-    (projectId) => {
-      let order: Record<string, string[]> = { [`${projectId}:node-1`]: ["c", "deleted"], other: ["untouched"] };
-      const { result } = renderHook(() =>
-        useWorkspaceNavigatorTreeHandlers(
-          buildInput({
-            treeWorkspaces: ["c", "a", "b", "d"].map((id) => ({ id, projectId, nodeId: "node-1" })),
-            workspaceOrderByParentId: order,
-            setWorkspaceOrderByParentId: (updater) => {
-              order = updater(order);
-            },
-          }),
-        ),
-      );
-      act(() =>
-        result.current.onRowReorder({
-          draggedRowId: "workspace:d",
-          targetRowId: "workspace:a",
-          rowKind: "workspace",
-          position: "before",
-        }),
-      );
-      expect(order).toEqual({ [`${projectId}:node-1`]: ["c", "d", "a", "b"], other: ["untouched"] });
-    },
-  );
+describe("useWorkspaceNavigatorTreeHandlers onRowReorder", () => {
+  it("moves a dragged workspace and a dragged project through their commands", () => {
+    const input = buildInput();
+    const { result } = renderHook(() => useWorkspaceNavigatorTreeHandlers(input));
+
+    act(() =>
+      result.current.onRowReorder({
+        draggedRowId: "workspace:d",
+        targetRowId: "workspace:a",
+        rowKind: "workspace",
+        position: "before",
+      }),
+    );
+    act(() =>
+      result.current.onRowReorder({
+        draggedRowId: "project:p2",
+        targetRowId: "project:p1",
+        rowKind: "project",
+        position: "after",
+      }),
+    );
+
+    expect(input.reorderWorkspace).toHaveBeenCalledWith({
+      draggedWorkspaceId: "d",
+      targetWorkspaceId: "a",
+      position: "before",
+    });
+    expect(input.moveProject).toHaveBeenCalledWith("p2", "p1", "after");
+  });
 });

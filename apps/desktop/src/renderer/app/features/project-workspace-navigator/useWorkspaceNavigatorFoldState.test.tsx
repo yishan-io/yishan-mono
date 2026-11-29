@@ -4,15 +4,9 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWorkspaceNavigatorFoldState } from "./useWorkspaceNavigatorFoldState";
 
-const EMPTY_MODE = {
-  projectOrderIds: [] as string[],
-  foldedProjectIds: [] as string[],
-};
-
 const EMPTY_PREFERENCES = {
   version: 1,
-  by_project: { ...EMPTY_MODE },
-  workspaceOrderByParentId: {} as Record<string, string[]>,
+  by_project: { foldedProjectIds: [] as string[] },
 };
 
 const mocked = vi.hoisted(() => {
@@ -86,14 +80,10 @@ describe("useWorkspaceNavigatorFoldState", () => {
     vi.useRealTimers();
   });
 
-  it("seeds order state from persisted daemon preferences", async () => {
+  it("seeds the fold state from persisted daemon preferences", async () => {
     mocked.getPreference.mockResolvedValueOnce({
       version: 1,
-      by_project: {
-        projectOrderIds: ["project-2", "project-1"],
-        foldedProjectIds: ["project-2"],
-      },
-      workspaceOrderByParentId: { "project-1:node-a": ["workspace-2", "workspace-1"] },
+      by_project: { foldedProjectIds: ["project-2"] },
     });
 
     const { result } = renderHook(() => useWorkspaceNavigatorFoldState());
@@ -102,19 +92,13 @@ describe("useWorkspaceNavigatorFoldState", () => {
     });
 
     expect(mocked.getPreference).toHaveBeenCalledWith({ scope: "org-1", key: "project.navigator" });
-    expect(result.current.projectOrderIds).toEqual(["project-2", "project-1"]);
     expect(result.current.foldedProjectIds).toEqual(["project-2"]);
-    expect(result.current.workspaceOrderByParentId["project-1:node-a"]).toEqual(["workspace-2", "workspace-1"]);
   });
 
   it("does not push the seeded state straight back after load", async () => {
     mocked.getPreference.mockResolvedValueOnce({
       version: 1,
-      by_project: {
-        projectOrderIds: ["project-2", "project-1"],
-        foldedProjectIds: [],
-      },
-      workspaceOrderByParentId: {},
+      by_project: { foldedProjectIds: ["project-2", "project-1"] },
     });
 
     renderHook(() => useWorkspaceNavigatorFoldState());
@@ -133,7 +117,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
     mocked.setPreference.mockClear();
 
     act(() => {
-      result.current.setProjectOrderIds(["project-2", "project-1"]);
+      result.current.setFoldedProjectIds(["project-2", "project-1"]);
     });
 
     await act(async () => {
@@ -145,7 +129,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
       scope: "org-1",
       key: "project.navigator",
       value: expect.objectContaining({
-        by_project: expect.objectContaining({ projectOrderIds: ["project-2", "project-1"] }),
+        by_project: expect.objectContaining({ foldedProjectIds: ["project-2", "project-1"] }),
       }),
     });
   });
@@ -153,18 +137,14 @@ describe("useWorkspaceNavigatorFoldState", () => {
   it("refetches and resets state when the organization switches", async () => {
     mocked.getPreference.mockResolvedValueOnce({
       version: 1,
-      by_project: {
-        projectOrderIds: ["project-1"],
-        foldedProjectIds: [],
-      },
-      workspaceOrderByParentId: {},
+      by_project: { foldedProjectIds: ["project-1"] },
     });
 
     const { result, rerender } = renderHook(() => useWorkspaceNavigatorFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
-    expect(result.current.projectOrderIds).toEqual(["project-1"]);
+    expect(result.current.foldedProjectIds).toEqual(["project-1"]);
 
     mocked.sessionState.selectedOrganizationId = "org-2";
     mocked.getPreference.mockResolvedValueOnce(EMPTY_PREFERENCES);
@@ -174,7 +154,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
     });
 
     expect(mocked.getPreference).toHaveBeenLastCalledWith({ scope: "org-2", key: "project.navigator" });
-    expect(result.current.projectOrderIds).toEqual([]);
+    expect(result.current.foldedProjectIds).toEqual([]);
   });
 
   it("does not push while the daemon is unreachable, and retries the fetch until it succeeds", async () => {
@@ -186,11 +166,11 @@ describe("useWorkspaceNavigatorFoldState", () => {
     });
     // First fetch failed; the retry (1s backoff) then succeeded and seeded.
     expect(mocked.getPreference).toHaveBeenCalledTimes(2);
-    expect(result.current.projectOrderIds).toEqual([]);
+    expect(result.current.foldedProjectIds).toEqual([]);
 
     // Changes are still pushed once hydration completed via the retry.
     act(() => {
-      result.current.setProjectOrderIds(["project-3"]);
+      result.current.setFoldedProjectIds(["project-3"]);
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
@@ -201,7 +181,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
       key: "project.navigator",
       value: expect.objectContaining({
         version: 1,
-        by_project: expect.objectContaining({ projectOrderIds: ["project-3"] }),
+        by_project: expect.objectContaining({ foldedProjectIds: ["project-3"] }),
       }),
     });
   });
@@ -215,7 +195,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
     });
 
     act(() => {
-      result.current.setProjectOrderIds(["project-3"]);
+      result.current.setFoldedProjectIds(["project-3"]);
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
@@ -234,10 +214,10 @@ describe("useWorkspaceNavigatorFoldState", () => {
     mocked.setPreference.mockClear();
 
     act(() => {
-      result.current.setProjectOrderIds(["project-1"]);
+      result.current.setFoldedProjectIds(["project-1"]);
     });
     act(() => {
-      result.current.setProjectOrderIds(["project-1", "project-2"]);
+      result.current.setFoldedProjectIds(["project-1", "project-2"]);
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
@@ -248,7 +228,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
       scope: "org-1",
       key: "project.navigator",
       value: expect.objectContaining({
-        by_project: expect.objectContaining({ projectOrderIds: ["project-1", "project-2"] }),
+        by_project: expect.objectContaining({ foldedProjectIds: ["project-1", "project-2"] }),
       }),
     });
   });
@@ -261,7 +241,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
     mocked.setPreference.mockClear();
 
     act(() => {
-      result.current.setProjectOrderIds(["project-1"]);
+      result.current.setFoldedProjectIds(["project-1"]);
     });
     expect(mocked.setPreference).not.toHaveBeenCalled();
 
@@ -273,10 +253,10 @@ describe("useWorkspaceNavigatorFoldState", () => {
 
     // The org-1 push must have been cancelled, and org-2 is empty.
     expect(mocked.setPreference).not.toHaveBeenCalled();
-    expect(result.current.projectOrderIds).toEqual([]);
+    expect(result.current.foldedProjectIds).toEqual([]);
   });
 
-  it("flushes a pending push on unmount so the last reorder survives a restart", async () => {
+  it("flushes a pending push on unmount so the last fold change survives a restart", async () => {
     const { result, unmount } = renderHook(() => useWorkspaceNavigatorFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
@@ -284,7 +264,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
     mocked.setPreference.mockClear();
 
     act(() => {
-      result.current.setProjectOrderIds(["project-1"]);
+      result.current.setFoldedProjectIds(["project-1"]);
     });
     expect(mocked.setPreference).not.toHaveBeenCalled();
 
@@ -296,7 +276,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
       scope: "org-1",
       key: "project.navigator",
       value: expect.objectContaining({
-        by_project: expect.objectContaining({ projectOrderIds: ["project-1"] }),
+        by_project: expect.objectContaining({ foldedProjectIds: ["project-1"] }),
       }),
     });
   });

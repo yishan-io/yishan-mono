@@ -1,17 +1,11 @@
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useCallback } from "react";
-import { parseProjectRowProjectId, reconcileOrder, reorderIds } from "./workspaceNavigatorOrder";
-
-type TreeWorkspace = { id: string; projectId: string; nodeId: string; isLocalFolder?: boolean };
+import { parseProjectRowProjectId } from "./workspaceNavigatorOrder";
 
 type UseWorkspaceNavigatorTreeHandlersInput = {
-  treeWorkspaces: TreeWorkspace[];
   filteredProjects: Array<{ id: string }>;
-  projectOrderIds: string[];
-  workspaceOrderByParentId: Record<string, string[]>;
   setFoldedProjectIds: (updater: string[] | ((prev: string[]) => string[])) => void;
-  setProjectOrderIds: (next: string[]) => void;
-  setWorkspaceOrderByParentId: (updater: (prev: Record<string, string[]>) => Record<string, string[]>) => void;
+  moveProject: (draggedId: string, targetId: string, position: "before" | "after") => void;
   activateProject: (input: { projectId: string; workspaceId?: string }) => void;
   activateWorkspace: (input: { workspaceId: string; projectId?: string }) => void;
   reorderWorkspace: (input: {
@@ -34,13 +28,9 @@ type UseWorkspaceNavigatorTreeHandlersInput = {
 
 export function useWorkspaceNavigatorTreeHandlers(input: UseWorkspaceNavigatorTreeHandlersInput) {
   const {
-    treeWorkspaces,
     filteredProjects,
-    projectOrderIds,
-    workspaceOrderByParentId,
     setFoldedProjectIds,
-    setProjectOrderIds,
-    setWorkspaceOrderByParentId,
+    moveProject,
     activateProject,
     activateWorkspace,
     reorderWorkspace,
@@ -155,63 +145,16 @@ export function useWorkspaceNavigatorTreeHandlers(input: UseWorkspaceNavigatorTr
       position: "before" | "after";
     }) => {
       if (rowKind === "workspace") {
-        const draggedId = draggedRowId.replace(/^workspace:/, "");
-        const targetId = targetRowId.replace(/^workspace:/, "");
-        reorderWorkspace({ draggedWorkspaceId: draggedId, targetWorkspaceId: targetId, position });
-        // Record the intra-project workspace order in the persisted order bucket
-        // (keyed projectId:nodeId, nodeId being the current daemon node) so the reorder survives snapshot reloads
-        // and app restarts. Mirrors the same-project same-node guard of the
-        // store-level reorderWorkspace action.
-        const draggedWorkspace = treeWorkspaces.find((workspace) => workspace.id === draggedId);
-        const targetWorkspace = treeWorkspaces.find((workspace) => workspace.id === targetId);
-        if (
-          draggedWorkspace &&
-          targetWorkspace &&
-          draggedWorkspace.projectId === targetWorkspace.projectId &&
-          draggedWorkspace.nodeId === targetWorkspace.nodeId
-        ) {
-          const parentKey = `${draggedWorkspace.projectId}:${draggedWorkspace.nodeId}`;
-          const liveWorkspaceIds = treeWorkspaces
-            .filter(
-              (workspace) =>
-                workspace.projectId === draggedWorkspace.projectId && workspace.nodeId === draggedWorkspace.nodeId,
-            )
-            .map((workspace) => workspace.id);
-          const currentOrder = reconcileOrder(workspaceOrderByParentId[parentKey] ?? [], liveWorkspaceIds);
-          const nextOrder = reorderIds({
-            ids: currentOrder,
-            draggedId,
-            targetId,
-            position,
-          });
-          setWorkspaceOrderByParentId((current) => ({ ...current, [parentKey]: nextOrder }));
-        }
-        return;
-      }
-
-      if (rowKind === "project") {
-        const draggedProjectId = parseProjectRowProjectId(draggedRowId);
-        const targetProjectId = parseProjectRowProjectId(targetRowId);
-        const liveProjectIds = filteredProjects.map((project) => project.id);
-        const nextProjectIds = reorderIds({
-          ids: reconcileOrder(projectOrderIds, liveProjectIds),
-          draggedId: draggedProjectId,
-          targetId: targetProjectId,
+        reorderWorkspace({
+          draggedWorkspaceId: draggedRowId.replace(/^workspace:/, ""),
+          targetWorkspaceId: targetRowId.replace(/^workspace:/, ""),
           position,
         });
-        setProjectOrderIds(nextProjectIds);
         return;
       }
+      moveProject(parseProjectRowProjectId(draggedRowId), parseProjectRowProjectId(targetRowId), position);
     },
-    [
-      filteredProjects,
-      projectOrderIds,
-      reorderWorkspace,
-      setProjectOrderIds,
-      setWorkspaceOrderByParentId,
-      treeWorkspaces,
-      workspaceOrderByParentId,
-    ],
+    [moveProject, reorderWorkspace],
   );
 
   return {

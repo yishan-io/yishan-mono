@@ -59,6 +59,8 @@ export type ProjectStoreState = {
   setProjectTaskPrefix: (projectId: string, taskPrefix: string) => void;
   /** Sets each listed project's hidden flag and recomputes the shown projects. */
   setProjectsHidden: (hiddenById: Record<string, boolean>) => void;
+  /** Reorders the projects to projectIds; unlisted projects keep their place after them. */
+  setProjectOrder: (projectIds: string[]) => void;
   setLastUsedExternalAppId: (organizationId: string, appId: ExternalAppId) => void;
 };
 
@@ -286,6 +288,15 @@ export const projectStore = create<ProjectStoreState>()(
             const hidden = hiddenById[project.id];
             if (hidden !== undefined) project.hidden = hidden;
           }
+          state.displayProjectIds = state.projects.filter((project) => !project.hidden).map((project) => project.id);
+        });
+      },
+      setProjectOrder: (projectIds) => {
+        set((state) => {
+          const rank = new Map(projectIds.map((id, index) => [id, index]));
+          state.projects.sort(
+            (a, b) => (rank.get(a.id) ?? Number.POSITIVE_INFINITY) - (rank.get(b.id) ?? Number.POSITIVE_INFINITY),
+          );
           state.displayProjectIds = state.projects.filter((project) => !project.hidden).map((project) => project.id);
         });
       },

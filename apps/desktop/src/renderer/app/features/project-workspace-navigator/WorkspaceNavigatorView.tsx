@@ -4,6 +4,7 @@ import { openEntryInExternalApp } from "@renderer/domains/files";
 import { useDetectedExternalAppIds } from "@renderer/domains/files";
 import {
   deleteProject,
+  moveProject,
   projectStore,
   recordLastUsedExternalApp,
   useProjectDeletionFlow,
@@ -119,15 +120,7 @@ export function WorkspaceNavigatorView() {
   const [projectActionsAnchorEl, setProjectActionsAnchorEl] = useState<HTMLElement | null>(null);
   const [projectActionsProjectId, setProjectActionsProjectId] = useState("");
 
-  const {
-    projectOrderIds,
-    workspaceOrderByParentId,
-    foldedProjectIds,
-    setProjectOrderIds,
-    setWorkspaceOrderByParentId,
-    setFoldedProjectIds,
-    toggleProjectFold,
-  } = useWorkspaceNavigatorFoldState();
+  const { foldedProjectIds, setFoldedProjectIds, toggleProjectFold } = useWorkspaceNavigatorFoldState();
 
   const {
     filteredProjects,
@@ -136,11 +129,7 @@ export function WorkspaceNavigatorView() {
     expandedTreeItems,
     displayWorkspaceIdByProjectId,
     workspaceByProjectId,
-  } = useWorkspaceNavigatorTreeData({
-    projectOrderIds,
-    workspaceOrderByParentId,
-    foldedProjectIds,
-  });
+  } = useWorkspaceNavigatorTreeData({ foldedProjectIds });
 
   const [isAppFocused, setIsAppFocused] = useState(() => document.hasFocus());
   const rendererPlatform = getRendererPlatform();
@@ -336,13 +325,9 @@ export function WorkspaceNavigatorView() {
     [workspaceContextMenu],
   );
   const treeHandlers = useWorkspaceNavigatorTreeHandlers({
-    treeWorkspaces,
     filteredProjects,
-    projectOrderIds,
-    workspaceOrderByParentId,
     setFoldedProjectIds,
-    setProjectOrderIds,
-    setWorkspaceOrderByParentId,
+    moveProject,
     activateProject,
     activateWorkspace,
     reorderWorkspace,

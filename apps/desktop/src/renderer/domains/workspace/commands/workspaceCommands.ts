@@ -5,7 +5,7 @@ import {
   requestUndo,
 } from "@renderer/domains/files";
 import { renameGitBranch } from "@renderer/domains/git";
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { projectStore, saveWorkspaceOrder, supportsGitFeatures } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 
@@ -219,17 +219,34 @@ export function renameWorkspace(input: { projectId?: string; repoId?: string; wo
   });
 }
 
-/** Reorders one workspace in the left-pane workspace list. */
-export function reorderWorkspace(input: {
+/**
+ * Moves a workspace before or after another one of the same project (or the
+ * folder group). The list updates at once; the group's new order is then
+ * stored on the daemon, and a failed write restores the previous order.
+ */
+export async function reorderWorkspace(input: {
   draggedWorkspaceId: string;
   targetWorkspaceId: string;
   position: "before" | "after";
-}) {
+}): Promise<void> {
   if (!input.draggedWorkspaceId || !input.targetWorkspaceId || input.draggedWorkspaceId === input.targetWorkspaceId) {
     return;
   }
-
+  const previousWorkspaces = workspaceStore.getState().workspaces;
   workspaceStore.getState().reorderWorkspace(input);
+  const { workspaces } = workspaceStore.getState();
+  if (workspaces === previousWorkspaces) return;
+
+  const dragged = workspaces.find((workspace) => workspace.id === input.draggedWorkspaceId);
+  const groupIds = workspaces
+    .filter((workspace) => workspace.repoId === dragged?.repoId && workspace.nodeId === dragged?.nodeId)
+    .map((workspace) => workspace.id);
+  try {
+    await saveWorkspaceOrder(groupIds);
+  } catch (error) {
+    workspaceStore.setState({ workspaces: previousWorkspaces });
+    console.error("Failed to save workspace order", error);
+  }
 }
 
 /** Renames one managed workspace branch in git and mirrors the new branch in renderer store state. */

@@ -28,3 +28,12 @@ export function isGitProject(project: { sourceType?: string | null } | null | un
 export function filterVisibleProjects<T extends { id: string }>(projects: T[], displayProjectIds: string[]): T[] {
   return projects.filter((project) => displayProjectIds.includes(project.id));
 }
+
+/** Moves draggedId to just before or after targetId; unknown IDs leave the list unchanged. */
+export function moveId(ids: string[], draggedId: string, targetId: string, position: "before" | "after"): string[] {
+  if (draggedId === targetId || !ids.includes(draggedId) || !ids.includes(targetId)) return ids;
+  const remaining = ids.filter((id) => id !== draggedId);
+  const targetIndex = remaining.indexOf(targetId);
+  remaining.splice(position === "after" ? targetIndex + 1 : targetIndex, 0, draggedId);
+  return remaining;
+}

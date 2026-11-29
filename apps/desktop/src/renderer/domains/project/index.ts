@@ -9,7 +9,12 @@
 export { filterVisibleProjects, supportsGitFeatures } from "./projectRules";
 export type { WorkspaceProjectRecord, WorkspaceStoreOrganizationPreference } from "./projectTypes";
 export { deleteProject, recordLastUsedExternalApp, updateProjectConfig } from "./commands/projectCommands";
-export { getProjectListPreferences, listProjectsByOrg, setProjectListPreferences } from "./daemon/projectDaemonClient";
+export {
+  getProjectListPreferences,
+  listProjectsByOrg,
+  saveWorkspaceOrder,
+  setProjectListPreferences,
+} from "./daemon/projectDaemonClient";
 export type { ProjectListPreference } from "./daemon/projectDaemonClient";
 export type { ProjectRecord } from "./api/types";
 export { projectStore } from "./state/projectStore";
@@ -29,5 +34,6 @@ export { renderProjectIcon } from "./ui/projectIcons";
 export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
 
 export { setVisibleProjectIds } from "./commands/projectVisibilityCommands";
+export { moveProject } from "./commands/projectOrderCommands";
 
 export { captureProjectSnapshotFence } from "./state/projectMutationStore";

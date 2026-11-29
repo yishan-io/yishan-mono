@@ -20,6 +20,7 @@ const mocked = vi.hoisted(() => {
   const listDetectedExternalAppIds = vi.fn();
   const deleteLocalFolder = vi.fn();
   const reorderWorkspace = vi.fn();
+  const moveProject = vi.fn();
   let rendererPlatform = "darwin";
 
   const stateRef: {
@@ -140,6 +141,7 @@ const mocked = vi.hoisted(() => {
     stateRef,
     deleteLocalFolder,
     reorderWorkspace,
+    moveProject,
     workspaceStore,
   };
 });
@@ -256,6 +258,7 @@ vi.mock("@renderer/domains/project", async () => {
   });
   return {
     deleteProject: mocked.deleteProject,
+    moveProject: mocked.moveProject,
     LOCAL_FOLDER_PROJECT_ID: sharedWorkspace.LOCAL_FOLDER_PROJECT_ID,
     projectStore,
     recordLastUsedExternalApp: mocked.setLastUsedExternalAppId,

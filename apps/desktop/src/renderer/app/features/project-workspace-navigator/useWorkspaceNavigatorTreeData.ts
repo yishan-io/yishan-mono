@@ -11,7 +11,6 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { useEffect, useMemo } from "react";
 import type { WorkspaceTreeWorkspace } from "./workspace-tree";
 import type { WorkspaceTreeProject } from "./workspace-tree/types";
-import { createNavigatorOrderComparator } from "./workspaceNavigatorOrder";
 
 type TreeProject = WorkspaceTreeProject;
 
@@ -36,12 +35,8 @@ export type ProjectListTreeDataResult = {
  * Derives the tree data structures (projects, workspaces, expanded items)
  * consumed by the WorkspaceTree component. All derivations are memoized.
  */
-export function useWorkspaceNavigatorTreeData(input: {
-  projectOrderIds: string[];
-  workspaceOrderByParentId: Record<string, string[]>;
-  foldedProjectIds: string[];
-}): ProjectListTreeDataResult {
-  const { projectOrderIds, workspaceOrderByParentId, foldedProjectIds } = input;
+export function useWorkspaceNavigatorTreeData(input: { foldedProjectIds: string[] }): ProjectListTreeDataResult {
+  const { foldedProjectIds } = input;
 
   const projects = projectStore((state) => state.projects);
   const workspaces = workspaceStore((state) => state.workspaces) ?? [];
@@ -60,9 +55,11 @@ export function useWorkspaceNavigatorTreeData(input: {
     return acc;
   }, {});
 
-  const filteredProjects = useMemo(() => {
-    return filterVisibleProjects(projects, displayProjectIds).sort(createNavigatorOrderComparator(projectOrderIds));
-  }, [displayProjectIds, projectOrderIds, projects]);
+  // Projects and workspaces arrive in the daemon's stored order.
+  const filteredProjects = useMemo(
+    () => filterVisibleProjects(projects, displayProjectIds),
+    [displayProjectIds, projects],
+  );
 
   const treeProjects = filteredProjects.map((project) => ({
     id: project.id,
@@ -129,40 +126,14 @@ export function useWorkspaceNavigatorTreeData(input: {
       });
     }
 
-    const workspaceById = new Map(workspaces.map((workspace) => [workspace.id, workspace]));
-    const projectById = new Map(filteredProjects.map((project) => [project.id, project]));
-    const comparatorByParent = new Map<string, ReturnType<typeof createNavigatorOrderComparator>>();
-    const getComparator = (parentKey: string, order: string[]) => {
-      let comparator = comparatorByParent.get(parentKey);
-      if (!comparator) {
-        comparator = createNavigatorOrderComparator(order);
-        comparatorByParent.set(parentKey, comparator);
-      }
-      return comparator;
-    };
-    return rows.sort((a, b) => {
-      if (a.projectId !== b.projectId) {
-        return getComparator("root:project", projectOrderIds)(
-          projectById.get(a.projectId) ?? { id: a.projectId },
-          projectById.get(b.projectId) ?? { id: b.projectId },
-        );
-      }
-      if (a.nodeId !== b.nodeId) {
-        return a.nodeId < b.nodeId ? -1 : 1;
-      }
-      // Workspace order is persisted per `${projectId}:${nodeId}` bucket, where
-      // nodeId is the current daemon's node.
-      const parentKey = `${a.projectId}:${a.nodeId}`;
-      return getComparator(parentKey, workspaceOrderByParentId[parentKey] ?? [])(
-        workspaceById.get(a.id) ?? a,
-        workspaceById.get(b.id) ?? b,
-      );
-    });
+    // Rows are built in project order with folders last; group each project's
+    // rows by node, keeping the daemon's order within a node (sort is stable).
+    return rows.sort((a, b) =>
+      a.projectId === b.projectId && a.nodeId !== b.nodeId ? (a.nodeId < b.nodeId ? -1 : 1) : 0,
+    );
   }, [
     filteredProjects,
     gitChangeTotalsByWorkspaceId,
-    projectOrderIds,
-    workspaceOrderByParentId,
     workspaceAgentStatusByWorkspaceId,
     workspaceByProjectId,
     workspaceUnreadToneByWorkspaceId,

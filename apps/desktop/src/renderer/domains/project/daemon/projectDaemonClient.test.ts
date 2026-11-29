@@ -120,11 +120,7 @@ describe("DaemonProjectClient", () => {
       found: true,
       value: {
         version: 1,
-        by_project: {
-          projectOrderIds: ["project-2", "project-1"],
-          foldedProjectIds: ["project-2"],
-        },
-        workspaceOrderByParentId: { "project-1:node-a": ["workspace-1"] },
+        by_project: { foldedProjectIds: ["project-2"] },
       },
     }));
 
@@ -132,9 +128,7 @@ describe("DaemonProjectClient", () => {
     const preferences = await client.getListPreferences("org-1");
 
     expect(invoke).toHaveBeenCalledWith("preferences.get", { scope: "org-1", key: "project.navigator" });
-    expect(preferences.by_project.projectOrderIds).toEqual(["project-2", "project-1"]);
     expect(preferences.by_project.foldedProjectIds).toEqual(["project-2"]);
-    expect(preferences.workspaceOrderByParentId["project-1:node-a"]).toEqual(["workspace-1"]);
   });
 
   it("normalizes malformed list preference payloads to safe defaults", async () => {
@@ -142,7 +136,7 @@ describe("DaemonProjectClient", () => {
       found: true,
       value: {
         version: "latest",
-        by_project: { projectOrderIds: "not-an-array", foldedProjectIds: [1, 2] },
+        by_project: { foldedProjectIds: [1, 2] },
       },
     }));
 
@@ -150,9 +144,7 @@ describe("DaemonProjectClient", () => {
     const preferences = await client.getListPreferences("org-1");
 
     expect(preferences.version).toBe(1);
-    expect(preferences.by_project.projectOrderIds).toEqual([]);
     expect(preferences.by_project.foldedProjectIds).toEqual([]);
-    expect(preferences.workspaceOrderByParentId).toEqual({});
   });
 
   it("persists list preferences with the org id", async () => {
@@ -164,40 +156,28 @@ describe("DaemonProjectClient", () => {
 
     const result = await client.setListPreferences("org-1", {
       version: 1,
-      by_project: {
-        projectOrderIds: ["project-1"],
-        foldedProjectIds: [],
-      },
-      workspaceOrderByParentId: { "project-1:node-a": ["workspace-1"] },
+      by_project: { foldedProjectIds: ["project-1"] },
     });
 
     expect(invoke).toHaveBeenCalledWith("preferences.set", {
       scope: "org-1",
       key: "project.navigator",
-      value: {
-        version: 1,
-        by_project: {
-          projectOrderIds: ["project-1"],
-          foldedProjectIds: [],
-        },
-        workspaceOrderByParentId: { "project-1:node-a": ["workspace-1"] },
-      },
+      value: { version: 1, by_project: { foldedProjectIds: ["project-1"] } },
     });
-    expect(result.by_project.projectOrderIds).toEqual(["project-1"]);
+    expect(result.by_project.foldedProjectIds).toEqual(["project-1"]);
   });
-  it("reads legacy workspace buckets from by_project, unless a shared bucket exists", () => {
-    const legacy = {
-      version: 0,
-      by_project: { workspaceOrderByParentId: { shared: ["project"], project: ["p"] } },
-    };
-    expect(parseProjectListPreference(legacy).workspaceOrderByParentId).toEqual({
-      shared: ["project"],
-      project: ["p"],
+  it("stores project and workspace order through the reorder RPCs", async () => {
+    const invoke = vi.fn(async () => ({ ok: true }));
+    const client = new DaemonProjectClient(invoke);
+
+    await client.reorder("org-1", ["project-2", "project-1"]);
+    await client.reorderWorkspaces(["workspace-2", "workspace-1"]);
+
+    expect(invoke).toHaveBeenCalledWith("project.reorder", {
+      organizationId: "org-1",
+      projectIds: ["project-2", "project-1"],
     });
-    expect(parseProjectListPreference({ ...legacy, workspaceOrderByParentId: {} }).workspaceOrderByParentId).toEqual(
-      {},
-    );
-    expect(parseProjectListPreference({ ...legacy, version: 2 }).workspaceOrderByParentId).toEqual({});
+    expect(invoke).toHaveBeenCalledWith("project.reorderWorkspaces", { workspaceIds: ["workspace-2", "workspace-1"] });
   });
   it("does not hydrate future versions into a writable default snapshot", async () => {
     const client = new DaemonProjectClient(vi.fn().mockResolvedValue({ found: true, value: { version: 2 } }));
