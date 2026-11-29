@@ -1,8 +1,9 @@
 import { MAX_SUBAGENT_MESSAGES_PER_CHILD } from "../chat/agentChatBudget";
 import type { AgentMessage } from "../chat/agentChatTypes";
+import { isRecord } from "../chat/piPayload";
 import { removeIncompleteAssociations } from "../chat/transcript/associations";
 import type { SubagentLiveTranscript, SubagentSnapshotCoverage } from "../chat/transcript/subagentSnapshots.types";
-import { isRecord, normalizeIncomingAgentMessage } from "./agentChatInboundMessage";
+import { normalizeIncomingAgentMessage } from "./agentChatInboundMessage";
 
 /** Selects a safe raw suffix using identity headers before normalizing retained payloads. */
 export function parseSubagentSnapshotMessages(

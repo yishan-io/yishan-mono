@@ -1,29 +1,32 @@
+import { generateId } from "@shared/ids/generateId";
+import type { AgentQueueState } from "../chat/agentChatTypes";
+import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
+import { agentChatStore } from "../state/agentChatStore";
 import {
-  type AgentQueueState,
   PER_MESSAGE_UTF8_BYTES,
-  agentChatStore,
-  applyStreamDelta,
-  applySubagentLifecycleWidget,
-  applySubagentLiveTranscripts,
-  cloneAgentMessage,
+  normalizeIncomingAgentMessage,
+  truncateMessageContent,
+  truncateUtf8Bytes,
+} from "./agentChatInboundMessage";
+import {
   cloneIncomingAgentMessage,
-  flushAgentChatStreamBuffer,
-  generateId,
   getLatestStreamingMessage,
   handlePiResponse,
   invalidateAgentSessionStats,
-  normalizeIncomingAgentMessage,
   parseAgentStreamEvent,
-  parsePendingUiRequest,
+  queueStreamingMessageUpdate,
+  refreshAgentSessionStats,
+} from "./agentChatPiEventShared";
+import { applyStreamDelta, cloneAgentMessage } from "./agentChatStreamMessages";
+import {
+  applySubagentLifecycleWidget,
+  applySubagentLiveTranscripts,
   parseSubagentLifecycleWidget,
   parseSubagentLiveTranscripts,
   parseSubagentProgressTargets,
-  queueStreamingMessageUpdate,
-  refreshAgentSessionStats,
-  truncateMessageContent,
-  truncateUtf8Bytes,
-} from "./agentChatPiEventShared";
+} from "./agentChatSubagentEvents";
 import { parseToolExecution } from "./agentChatToolExecution";
+import { parsePendingUiRequest } from "./agentChatUiRequestParser";
 
 // ─── Pi event handler ─────────────────────────────────────────────────────────
 

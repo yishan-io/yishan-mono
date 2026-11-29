@@ -6,6 +6,7 @@ import type {
   AgentSessionStats,
   AgentStreamEvent,
 } from "../chat/agentChatTypes";
+import { isRecord } from "../chat/piPayload";
 import { sendPiCommand } from "../daemon/daemonAgentProcedures";
 import {
   flushAgentChatStreamBuffer,
@@ -17,7 +18,6 @@ import { agentChatStore } from "../state/agentChatStore";
 import { matchesHistoryRequest } from "../state/agentChatStoreHistory";
 import {
   PER_MESSAGE_UTF8_BYTES,
-  isRecord,
   normalizeBoundedDetails,
   normalizeIncomingAgentMessage,
   truncateMessageContent,
@@ -31,9 +31,6 @@ import {
   parseSubagentLiveTranscripts,
   parseSubagentProgressTargets,
 } from "./agentChatSubagentEvents";
-
-// Re-export so callers that import parsePendingUiRequest from here still work.
-export { parsePendingUiRequest } from "./agentChatUiRequestParser";
 
 // ─── Streaming message helpers ────────────────────────────────────────────────
 
@@ -352,24 +349,3 @@ export async function setAgentThinkingLevel(opts: {
   });
   agentChatStore.getState().setThinkingLevel(opts.tabId, opts.level);
 }
-
-// ─── Handler-facing re-exports ─────────────────────────────────────────────────
-// agentChatPiEventHandler.ts imports exclusively from this module so the
-// dependency graph stays one-way: handler → shared → (underlying modules).
-export {
-  PER_MESSAGE_UTF8_BYTES,
-  applyStreamDelta,
-  applySubagentLiveTranscripts,
-  applySubagentLifecycleWidget,
-  agentChatStore,
-  cloneAgentMessage,
-  flushAgentChatStreamBuffer,
-  generateId,
-  normalizeIncomingAgentMessage,
-  parseSubagentLiveTranscripts,
-  parseSubagentLifecycleWidget,
-  parseSubagentProgressTargets,
-  truncateMessageContent,
-  truncateUtf8Bytes,
-};
-export type { AgentQueueState };

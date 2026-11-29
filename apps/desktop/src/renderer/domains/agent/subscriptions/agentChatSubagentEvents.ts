@@ -1,9 +1,9 @@
 import { tabStore } from "@renderer/domains/workbench";
 import { MAX_SUBAGENT_CHILDREN } from "../chat/agentChatBudget";
 import type { AgentModel } from "../chat/agentChatTypes";
+import { isRecord } from "../chat/piPayload";
 import type { SubagentLiveTranscript } from "../chat/transcript/subagentSnapshots.types";
 import { agentChatStore } from "../state/agentChatStore";
-import { isRecord } from "./agentChatInboundMessage";
 import { parseSubagentSnapshotMessages } from "./agentChatSubagentSnapshot";
 
 // ─── Subagent event parsers ───────────────────────────────────────────────────
