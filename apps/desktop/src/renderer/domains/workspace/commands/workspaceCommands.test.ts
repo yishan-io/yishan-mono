@@ -50,10 +50,9 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
 }));
 
 vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  getGitRpc: () =>
-    Promise.resolve({
-      renameBranch: rpcMocks.renameGitBranch,
-    }),
+  gitRpc: () => ({
+    renameBranch: rpcMocks.renameGitBranch,
+  }),
 }));
 
 const initialProjectStoreState = projectStore.getState();

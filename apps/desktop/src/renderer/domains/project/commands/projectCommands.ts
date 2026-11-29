@@ -1,4 +1,3 @@
-import { incrementGitRefreshVersion } from "@renderer/domains/git";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { activateProject } from "@renderer/domains/workbench";
 import { resolveTabForWorkspace } from "@renderer/domains/workbench";
@@ -8,6 +7,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { ProjectWithWorkspacesRecord } from "../api/types";
 
 import { fileTreeStore } from "@renderer/domains/files";
+import { gitProjectionStore } from "@renderer/domains/git";
 import { sessionStore } from "@renderer/domains/session";
 import {
   applyLocalFolderImport,
@@ -150,7 +150,7 @@ export async function createProject(input: {
       await openWorkspaceEntries(openEntries);
       for (const entry of openEntries) {
         fileTreeStore.getState().incrementFileTreeRefreshVersion(entry.worktreePath, []);
-        incrementGitRefreshVersion(entry.worktreePath);
+        gitProjectionStore.getState().incrementGitRefreshVersion(entry.worktreePath);
       }
     }
   }

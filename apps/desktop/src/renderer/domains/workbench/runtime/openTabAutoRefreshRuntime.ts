@@ -1,5 +1,5 @@
 import type { DaemonFileClient, fileTabContentStore } from "@renderer/domains/files";
-import type { readBranchComparisonDiff, readCommitDiff, readDiff, refreshDiffTabContent } from "@renderer/domains/git";
+import type { DaemonGitClient, diffTabContentStore } from "@renderer/domains/git";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 import type { DiffTabSource } from "../../../domains/workbench/tabs";
 import { subscribeDaemonEvent } from "../../../events";
@@ -20,11 +20,11 @@ export type RefreshableOpenTab =
 
 export type OpenTabAutoRefreshCommands = {
   readFile: DaemonFileClient["readFile"];
-  readDiff: typeof readDiff;
-  readCommitDiff: typeof readCommitDiff;
-  readBranchComparisonDiff: typeof readBranchComparisonDiff;
+  readDiff: DaemonFileClient["readDiff"];
+  readCommitDiff: DaemonGitClient["readCommitDiff"];
+  readBranchComparisonDiff: DaemonGitClient["readBranchComparisonDiff"];
   refreshFileTabFromDisk: ReturnType<typeof fileTabContentStore.getState>["refreshFromDisk"];
-  refreshDiffTabContent: typeof refreshDiffTabContent;
+  refreshDiffTabContent: ReturnType<typeof diffTabContentStore.getState>["update"];
 };
 
 export type SubscribeDaemonConnectionStatus = typeof defaultSubscribeDaemonConnectionStatus;

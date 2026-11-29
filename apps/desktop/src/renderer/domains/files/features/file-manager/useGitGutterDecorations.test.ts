@@ -7,8 +7,8 @@ import { useGitGutterDecorations } from "./useGitGutterDecorations";
 
 // Mock the readDiff command
 const mockReadDiff = vi.fn();
-vi.mock("../../../git/commands/gitCommands", () => ({
-  readDiff: (...args: unknown[]) => mockReadDiff(...args),
+vi.mock("../../daemon/daemonFileClient", () => ({
+  fileRpc: () => ({ readDiff: (...args: unknown[]) => mockReadDiff(...args) }),
 }));
 
 // Mock monaco-editor setup module; computeGitLineChanges stays real (pure diff logic).

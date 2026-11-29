@@ -223,7 +223,7 @@ let cachedGitRpc: DaemonGitClient | null = null;
  * Lazily resolves the git Domain RPC adapter over the root transport
  * (dependency direction: Domain RPC adapter → root RPC transport).
  */
-export async function getGitRpc(): Promise<DaemonGitClient> {
+export function gitRpc(): DaemonGitClient {
   if (!cachedGitRpc) {
     cachedGitRpc = new DaemonGitClient(request);
   }

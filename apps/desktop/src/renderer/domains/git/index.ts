@@ -4,24 +4,10 @@
 export type { GitPullRequest } from "./pull-request";
 export { diffTabContentStore } from "./state/diffTabContentStore";
 export { createDiffTabPlaceholder } from "./commands/diffTabPlaceholder";
-export { refreshDiffTabContent, removeDiffTabContent, seedDiffTabContent } from "./commands/diffTabContentCommands";
-export {
-  inspectGitRepository,
-  inspectGitRepositoryPath,
-  listGitBranches,
-  listGitChanges,
-  readBranchComparisonDiff,
-  readCommitDiff,
-  readDiff,
-  renameGitBranch,
-} from "./commands/gitCommands";
+export { type DaemonGitClient, gitRpc } from "./daemon/daemonGitClient";
+export { inspectGitRepository, listGitBranches, listGitChanges } from "./commands/gitCommands";
 export { useGitAuthorName } from "./hooks/useGitAuthorName";
-export {
-  incrementGitRefreshVersion,
-  refreshWorkspaceGitChanges,
-  setWorkspaceCurrentBranch,
-  setWorkspacePullRequest,
-} from "./commands/gitProjectionCommands";
+export { refreshWorkspaceGitChanges } from "./commands/gitProjectionCommands";
 export { gitProjectionStore } from "./state/gitProjectionStore";
 
 export { useAllWorkspacesGitSync } from "./hooks/useAllWorkspacesGitSync";

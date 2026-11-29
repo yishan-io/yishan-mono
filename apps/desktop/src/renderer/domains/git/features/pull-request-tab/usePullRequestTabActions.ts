@@ -1,8 +1,8 @@
-import { closePullRequest, mergePullRequest } from "@renderer/domains/git/commands/gitCommands";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { type MouseEvent, useCallback, useState } from "react";
-import { setWorkspacePullRequest } from "../../commands/gitProjectionCommands";
+import { gitRpc } from "../../daemon/daemonGitClient";
 import type { GitPullRequest } from "../../pull-request/gitPullRequestTypes";
+import { gitProjectionStore } from "../../state/gitProjectionStore";
 import type { MergeMethod } from "./pullRequestTabState";
 
 type PullRequestActionStatus = "closed" | "merged";
@@ -61,7 +61,7 @@ export function usePullRequestTabActions(params: UsePullRequestTabActionsParams)
 
   const updateWorkspacePullRequest = useCallback(
     (status: PullRequestActionStatus) => {
-      setWorkspacePullRequest(
+      gitProjectionStore.getState().setWorkspacePullRequest(
         params.selectedWorkspaceId,
         params.hasLivePr && params.pullRequest
           ? {
@@ -86,7 +86,7 @@ export function usePullRequestTabActions(params: UsePullRequestTabActionsParams)
     setIsMerging(true);
     setActionError(null);
     try {
-      await mergePullRequest({
+      await gitRpc().mergePullRequest({
         workspaceId: params.selectedWorkspaceId,
         prNumber: params.prNumber,
         method: params.mergeMethod,
@@ -106,7 +106,7 @@ export function usePullRequestTabActions(params: UsePullRequestTabActionsParams)
     setIsClosing(true);
     setActionError(null);
     try {
-      await closePullRequest({ workspaceId: params.selectedWorkspaceId, prNumber: params.prNumber });
+      await gitRpc().closePullRequest({ workspaceId: params.selectedWorkspaceId, prNumber: params.prNumber });
       updateWorkspacePullRequest("closed");
     } catch (error: unknown) {
       console.error("[PullRequestTabView] close failed", error);

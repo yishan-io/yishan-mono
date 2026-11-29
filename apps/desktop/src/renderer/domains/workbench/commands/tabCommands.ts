@@ -1,6 +1,6 @@
 import type { DesktopAgentKind } from "@renderer/domains/agent";
 import { createFileTabPlaceholder, fileTabContentStore } from "@renderer/domains/files";
-import { createDiffTabPlaceholder, seedDiffTabContent } from "@renderer/domains/git";
+import { createDiffTabPlaceholder, diffTabContentStore } from "@renderer/domains/git";
 import {
   collectLeaves,
   findOppositePaneId,
@@ -393,7 +393,7 @@ export function openTabWithContentSeed(input: OpenTabInput, options?: { activePa
       additions: input.additions,
       deletions: input.deletions,
     });
-    seedDiffTabContent({
+    diffTabContentStore.getState().seed({
       tabId: openedTabId,
       path: input.path,
       oldContent: input.oldContent ?? placeholder.oldContent,

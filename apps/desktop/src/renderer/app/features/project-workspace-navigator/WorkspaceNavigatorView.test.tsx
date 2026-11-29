@@ -390,17 +390,8 @@ vi.mock("../../../domains/git/commands/gitCommands", () => ({
   // create-workspace -> git index and leaks the real inspectGitRepository (D10).
   inspectGitRepository: vi.fn(() => Promise.resolve({ isGitRepository: true, currentBranch: "feature/live-branch" })),
   listGitBranches: vi.fn(async () => ({ branches: [] })),
-  readDiff: vi.fn(),
-  readCommitDiff: vi.fn(),
-  readBranchComparisonDiff: vi.fn(),
   listGitChanges: vi.fn(),
-  listGitCommitsToTarget: vi.fn(),
   getGitAuthorName: vi.fn(),
-  revertGitChanges: vi.fn(),
-  trackGitChanges: vi.fn(),
-  unstageGitChanges: vi.fn(),
-  mergePullRequest: vi.fn(),
-  closePullRequest: vi.fn(),
 }));
 
 vi.mock("@renderer/platform/platform", () => ({

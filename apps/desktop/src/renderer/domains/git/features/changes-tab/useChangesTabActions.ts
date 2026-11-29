@@ -1,16 +1,9 @@
-import { resolveWorkspaceAbsolutePath } from "@renderer/domains/files";
+import { fileRpc, resolveWorkspaceAbsolutePath } from "@renderer/domains/files";
 import { openTabWithContentSeed } from "@renderer/domains/workbench";
 import type { DiffFileChangeKind, FileDiffEntry } from "@renderer/domains/workbench";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { useCallback } from "react";
-import {
-  readBranchComparisonDiff,
-  readCommitDiff,
-  readDiff,
-  revertGitChanges,
-  trackGitChanges,
-  unstageGitChanges,
-} from "../../commands/gitCommands";
+import { gitRpc } from "../../daemon/daemonGitClient";
 import type { ProjectGitChangeItem } from "../project-git-changes/ProjectGitChangesList";
 import { normalizeWorkspaceRelativePath } from "./useChangesTabState";
 
@@ -30,10 +23,10 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await trackGitChanges({ workspaceId: selectedWorkspaceId, relativePaths });
+      await gitRpc().trackChanges({ workspaceId: selectedWorkspaceId, relativePaths });
       await refreshChanges();
     },
-    [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath, trackGitChanges],
+    [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const revertPaths = useCallback(
@@ -41,10 +34,10 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await revertGitChanges({ workspaceId: selectedWorkspaceId, relativePaths });
+      await gitRpc().revertChanges({ workspaceId: selectedWorkspaceId, relativePaths });
       await refreshChanges();
     },
-    [refreshChanges, revertGitChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const unstagePaths = useCallback(
@@ -52,10 +45,10 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await unstageGitChanges({ workspaceId: selectedWorkspaceId, relativePaths });
+      await gitRpc().unstageChanges({ workspaceId: selectedWorkspaceId, relativePaths });
       await refreshChanges();
     },
-    [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath, unstageGitChanges],
+    [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const selectCommitChangedFile = useCallback(
@@ -70,18 +63,18 @@ export function useChangesTabActions({
 
       try {
         const response = commitHash
-          ? await readCommitDiff({
+          ? await gitRpc().readCommitDiff({
               workspaceId: selectedWorkspaceId,
               commitHash,
               relativePath: normalizedRelativePath,
             })
           : targetBranch
-            ? await readBranchComparisonDiff({
+            ? await gitRpc().readBranchComparisonDiff({
                 workspaceId: selectedWorkspaceId,
                 targetBranch,
                 relativePath: normalizedRelativePath,
               })
-            : await readDiff({
+            : await fileRpc().readDiff({
                 workspaceId: selectedWorkspaceId,
                 relativePath: normalizedRelativePath,
               });
@@ -92,9 +85,9 @@ export function useChangesTabActions({
         // the workspace diff so the user sees the actual modifications.
         const effectiveResponse =
           targetBranch && response.oldContent === response.newContent
-            ? await readDiff({ workspaceId: selectedWorkspaceId, relativePath: normalizedRelativePath }).catch(
-                () => response,
-              )
+            ? await fileRpc()
+                .readDiff({ workspaceId: selectedWorkspaceId, relativePath: normalizedRelativePath })
+                .catch(() => response)
             : response;
 
         openTabWithContentSeed({
@@ -118,7 +111,7 @@ export function useChangesTabActions({
 
         if (targetBranch) {
           try {
-            const fallbackResponse = await readDiff({
+            const fallbackResponse = await fileRpc().readDiff({
               workspaceId: selectedWorkspaceId,
               relativePath: normalizedRelativePath,
             });
@@ -151,7 +144,7 @@ export function useChangesTabActions({
         });
       }
     },
-    [openTabWithContentSeed, readBranchComparisonDiff, readCommitDiff, readDiff, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const selectWorkspaceFile = useCallback(
@@ -170,7 +163,7 @@ export function useChangesTabActions({
       }
       const changeKind: DiffFileChangeKind = file.kind === "untracked" ? "added" : file.kind;
       try {
-        const response = await readDiff({
+        const response = await fileRpc().readDiff({
           workspaceId: selectedWorkspaceId,
           relativePath: normalizedPath,
         });
@@ -199,7 +192,7 @@ export function useChangesTabActions({
         });
       }
     },
-    [openTabWithContentSeed, readDiff, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const copyFilePath = useCallback(
@@ -240,19 +233,19 @@ export function useChangesTabActions({
         try {
           let response: { oldContent: string; newContent: string };
           if (isCommitMode && commitHash) {
-            response = await readCommitDiff({
+            response = await gitRpc().readCommitDiff({
               workspaceId: selectedWorkspaceId,
               commitHash,
               relativePath: normalizedPath,
             });
           } else if (isCommitMode && targetBranch) {
-            response = await readBranchComparisonDiff({
+            response = await gitRpc().readBranchComparisonDiff({
               workspaceId: selectedWorkspaceId,
               targetBranch,
               relativePath: normalizedPath,
             });
           } else {
-            response = await readDiff({
+            response = await fileRpc().readDiff({
               workspaceId: selectedWorkspaceId,
               relativePath: normalizedPath,
             });
@@ -269,7 +262,7 @@ export function useChangesTabActions({
         } catch (error) {
           if (targetBranch) {
             try {
-              const fallbackResponse = await readDiff({
+              const fallbackResponse = await fileRpc().readDiff({
                 workspaceId: selectedWorkspaceId,
                 relativePath: normalizedPath,
               });
@@ -313,7 +306,7 @@ export function useChangesTabActions({
         files: diffFiles,
       });
     },
-    [openTabWithContentSeed, readBranchComparisonDiff, readCommitDiff, readDiff, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   return {

@@ -5,7 +5,8 @@ import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listGitChanges, listGitCommitsToTarget } from "../../commands/gitCommands";
+import { listGitChanges } from "../../commands/gitCommands";
+import { gitRpc } from "../../daemon/daemonGitClient";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 import type {
   ProjectCommitComparisonCommit,
@@ -94,7 +95,7 @@ export function useChangesTabState() {
       const requestId = commitComparisonRequestIdRef.current + 1;
       commitComparisonRequestIdRef.current = requestId;
       try {
-        const commitComparison = await listGitCommitsToTarget({
+        const commitComparison = await gitRpc().listCommitsToTarget({
           workspaceId: selectedWorkspaceId,
           targetBranch,
         });

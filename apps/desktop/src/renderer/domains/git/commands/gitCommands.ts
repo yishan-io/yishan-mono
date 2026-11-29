@@ -3,7 +3,7 @@ import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/pr
 
 import { getWorkspace, getWorkspaceByWorktreePath, isFolderWorkspace } from "@renderer/domains/workspace";
 import type { GitChangesBySection } from "../daemon/daemonGitClient";
-import { getGitRpc } from "../daemon/daemonGitClient";
+import { gitRpc } from "../daemon/daemonGitClient";
 
 const inFlightListGitChangesByWorkspaceId = new Map<string, Promise<GitChangesBySection>>();
 const inFlightGitAuthorNameByWorkspaceId = new Map<string, Promise<string | null>>();
@@ -16,39 +16,6 @@ function resolveWorkspaceIdFromPath(workspaceWorktreePath: string): string {
     throw new Error(`workspaceId is required for worktree path: ${workspaceWorktreePath}`);
   }
   return workspace.id;
-}
-
-/** Reads old/new file content for one workspace diff view. */
-export async function readDiff(params: { workspaceId: string; relativePath: string }) {
-  return fileRpc().readDiff(params);
-}
-
-/** Reads old/new file content for one specific commit file diff view. */
-export async function readCommitDiff(params: {
-  workspaceId: string;
-  commitHash: string;
-  relativePath: string;
-}) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.readCommitDiff({
-    workspaceId: params.workspaceId,
-    commitHash: params.commitHash,
-    relativePath: params.relativePath,
-  });
-}
-
-/** Reads old/new file content for one target-branch-to-head file diff view. */
-export async function readBranchComparisonDiff(params: {
-  workspaceId: string;
-  targetBranch: string;
-  relativePath: string;
-}) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.readBranchComparisonDiff({
-    workspaceId: params.workspaceId,
-    targetBranch: params.targetBranch,
-    relativePath: params.relativePath,
-  });
 }
 
 /** Lists git changes grouped by section for one workspace. */
@@ -70,8 +37,7 @@ export async function listGitChanges(params: { workspaceId: string }) {
   }
 
   const request = (async () => {
-    const gitRpc = await getGitRpc();
-    return await gitRpc.listChanges({ workspaceId });
+    return await gitRpc().listChanges({ workspaceId });
   })();
 
   inFlightListGitChangesByWorkspaceId.set(workspaceId, request);
@@ -80,45 +46,6 @@ export async function listGitChanges(params: { workspaceId: string }) {
   } finally {
     inFlightListGitChangesByWorkspaceId.delete(workspaceId);
   }
-}
-
-/** Stages one or more changed paths for one workspace. */
-export async function trackGitChanges(params: { workspaceId: string; relativePaths: string[] }) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.trackChanges({
-    workspaceId: params.workspaceId,
-    relativePaths: params.relativePaths,
-  });
-}
-
-/** Unstages one or more changed paths for one workspace. */
-export async function unstageGitChanges(params: { workspaceId: string; relativePaths: string[] }) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.unstageChanges({
-    workspaceId: params.workspaceId,
-    relativePaths: params.relativePaths,
-  });
-}
-
-/** Reverts one or more changed paths for one workspace. */
-export async function revertGitChanges(params: { workspaceId: string; relativePaths: string[] }) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.revertChanges({
-    workspaceId: params.workspaceId,
-    relativePaths: params.relativePaths,
-  });
-}
-
-/** Lists commits from current branch to one target branch. */
-export async function listGitCommitsToTarget(params: {
-  workspaceId: string;
-  targetBranch: string;
-}) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.listCommitsToTarget({
-    workspaceId: params.workspaceId,
-    targetBranch: params.targetBranch,
-  });
 }
 
 /** Inspects a workspace for git repository metadata including the current branch. */
@@ -135,25 +62,7 @@ export async function inspectGitRepository(params: { workspaceId: string }): Pro
     return { isGitRepository: false };
   }
 
-  const gitRpc = await getGitRpc();
-  return gitRpc.inspect({ workspaceId: params.workspaceId });
-}
-
-/** Inspects a local path (not a workspace) for git repository metadata. */
-export async function inspectGitRepositoryPath(params: { path: string }): Promise<{
-  isGitRepository: boolean;
-  repositoryRoot?: string;
-  remoteUrl?: string;
-  currentBranch?: string;
-}> {
-  const gitRpc = await getGitRpc();
-  return gitRpc.inspectPath({ path: params.path });
-}
-
-/** Renames the current branch of one workspace (workspace domain consumes this). */
-export async function renameGitBranch(params: { workspaceId: string; nextBranch: string }) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.renameBranch(params);
+  return gitRpc().inspect({ workspaceId: params.workspaceId });
 }
 
 /** Lists available branch names for one workspace. */
@@ -164,8 +73,7 @@ export async function listGitBranches(params: { workspaceId?: string; workspaceW
   if (!workspaceId) {
     throw new Error("workspaceId or workspaceWorktreePath is required");
   }
-  const gitRpc = await getGitRpc();
-  return gitRpc.listBranches({ workspaceId });
+  return gitRpc().listBranches({ workspaceId });
 }
 
 /** Reads one repository's resolved git `user.name` value for branch-prefix `Git author` usage. */
@@ -181,8 +89,7 @@ export async function getGitAuthorName(params: { workspaceId: string }) {
   }
 
   const request = (async () => {
-    const gitRpc = await getGitRpc();
-    return await gitRpc.getAuthorName({ workspaceId });
+    return await gitRpc().getAuthorName({ workspaceId });
   })();
 
   inFlightGitAuthorNameByWorkspaceId.set(workspaceId, request);
@@ -195,32 +102,4 @@ export async function getGitAuthorName(params: { workspaceId: string }) {
   } finally {
     inFlightGitAuthorNameByWorkspaceId.delete(workspaceId);
   }
-}
-
-/** Merges one pull request for one workspace through the daemon gh CLI. */
-export async function mergePullRequest(params: {
-  workspaceId: string;
-  prNumber: number;
-  method?: "merge" | "squash" | "rebase";
-  deleteBranch?: boolean;
-}): Promise<{ output: string }> {
-  const gitRpc = await getGitRpc();
-  return gitRpc.mergePullRequest({
-    workspaceId: params.workspaceId,
-    prNumber: params.prNumber,
-    method: params.method,
-    deleteBranch: params.deleteBranch,
-  });
-}
-
-/** Closes one pull request for one workspace through the daemon gh CLI. */
-export async function closePullRequest(params: {
-  workspaceId: string;
-  prNumber: number;
-}): Promise<{ output: string }> {
-  const gitRpc = await getGitRpc();
-  return gitRpc.closePullRequest({
-    workspaceId: params.workspaceId,
-    prNumber: params.prNumber,
-  });
 }

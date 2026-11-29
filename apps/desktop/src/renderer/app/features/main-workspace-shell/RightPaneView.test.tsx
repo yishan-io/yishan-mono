@@ -153,21 +153,9 @@ vi.mock("../../../domains/files/host/fileHost", async (importOriginal) => ({
 }));
 
 vi.mock("../../../domains/git/commands/gitCommands", () => ({
-  readDiff: (...args: unknown[]) => readWorkspaceDiff(...args),
-  readCommitDiff: vi.fn(),
-  readBranchComparisonDiff: vi.fn(),
   listGitChanges: (...args: unknown[]) => listWorkspaceGitChanges(...args),
-  trackGitChanges: vi.fn(),
-  unstageGitChanges: vi.fn(),
-  revertGitChanges: vi.fn(),
-  commitGitChanges: vi.fn(),
-  getGitBranchStatus: vi.fn(),
-  listGitCommitsToTarget: vi.fn(),
   listGitBranches: vi.fn(),
   getGitAuthorName: vi.fn(),
-  pushGitBranch: vi.fn(),
-  publishGitBranch: vi.fn(),
-  subscribeWorkspaceGitChanged: () => () => {},
 }));
 
 vi.mock("@renderer/platform/platform", () => ({

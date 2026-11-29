@@ -23,7 +23,7 @@ export type DiffTabContentStoreState = {
 
   seed: (input: SeedDiffTabContentInput) => void;
   /** Syncs one open diff tab content after external changes. */
-  update: (tabId: string, input: { path?: string; oldContent: string; newContent: string }) => void;
+  update: (input: { tabId: string; path?: string; oldContent: string; newContent: string }) => void;
   removeTabData: (tabIds: string[]) => void;
 };
 
@@ -43,7 +43,8 @@ export const diffTabContentStore = create<DiffTabContentStoreState>()(
       });
     },
 
-    update: (tabId, input: { path?: string; oldContent: string; newContent: string }) => {
+    update: (input) => {
+      const { tabId } = input;
       const entry = get().byTabId[tabId];
       if (!entry) {
         // Never seeded (changes-tab / diff-view open paths do not seed): create

@@ -22,7 +22,7 @@ import {
  * through the Workspace public API (`workspaceStore`) and writes the
  * projections to its own Store.
  */
-import { getGitRpc } from "../daemon/daemonGitClient";
+import { gitRpc } from "../daemon/daemonGitClient";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
 /**
@@ -83,13 +83,12 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
   }
 
   try {
-    const gitRpc = await getGitRpc();
     const targetBranch = resolveWorkspaceTargetBranch(workspaceId);
 
     // Fetch uncommitted changes and (optionally) branch diff summary in parallel.
     const [sections, branchSummary] = await Promise.all([
-      gitRpc.listChanges({ workspaceId }),
-      targetBranch ? gitRpc.getBranchDiffSummary({ workspaceId, targetBranch }) : Promise.resolve(null),
+      gitRpc().listChanges({ workspaceId }),
+      targetBranch ? gitRpc().getBranchDiffSummary({ workspaceId, targetBranch }) : Promise.resolve(null),
     ]);
 
     const uncommittedCount = countWorkspaceGitChanges(sections);
@@ -144,27 +143,4 @@ export async function refreshWorkspacePullRequest(workspaceId: string): Promise<
     console.error("Failed to refresh workspace pull request", error);
     throw error;
   }
-}
-
-/** Lists historical pull request records for one workspace from the local daemon. */
-export async function listPullRequestHistory(workspaceId: string): Promise<WorkspacePullRequestRecord[]> {
-  return listWorkspacePullRequestHistory(workspaceId);
-}
-
-/** Stores one workspace pull request in the git projection store. */
-export function setWorkspacePullRequest(
-  workspaceId: string,
-  pullRequest: Parameters<ReturnType<typeof gitProjectionStore.getState>["setWorkspacePullRequest"]>[1],
-): void {
-  gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, pullRequest);
-}
-
-/** Stores the current branch for one workspace in the git projection store. */
-export function setWorkspaceCurrentBranch(workspaceId: string, branch: string): void {
-  gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, branch);
-}
-
-/** Bumps the git refresh version for one worktree path. */
-export function incrementGitRefreshVersion(workspaceWorktreePath: string): void {
-  gitProjectionStore.getState().incrementGitRefreshVersion(workspaceWorktreePath);
 }

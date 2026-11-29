@@ -51,16 +51,22 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../../../domains/git/commands/gitCommands", () => ({
   listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  readBranchComparisonDiff: (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
-  readDiff: (...args: unknown[]) => mocks.readDiff(...args),
-  readCommitDiff: (...args: unknown[]) => mocks.readCommitDiff(...args),
-  listGitCommitsToTarget: (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
   getGitAuthorName: vi.fn(),
-  trackGitChanges: (...args: unknown[]) => mocks.trackGitChanges(...args),
-  revertGitChanges: (...args: unknown[]) => mocks.revertGitChanges(...args),
-  unstageGitChanges: (...args: unknown[]) => mocks.unstageGitChanges(...args),
-  subscribeWorkspaceGitChanged: (listener: (payload: { workspaceId: string; workspaceWorktreePath: string }) => void) =>
-    mocks.subscribeWorkspaceGitChanged(listener),
+}));
+
+vi.mock("../../daemon/daemonGitClient", () => ({
+  gitRpc: () => ({
+    readBranchComparisonDiff: (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
+    readCommitDiff: (...args: unknown[]) => mocks.readCommitDiff(...args),
+    listCommitsToTarget: (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
+    trackChanges: (...args: unknown[]) => mocks.trackGitChanges(...args),
+    revertChanges: (...args: unknown[]) => mocks.revertGitChanges(...args),
+    unstageChanges: (...args: unknown[]) => mocks.unstageGitChanges(...args),
+  }),
+}));
+
+vi.mock("../../../files/daemon/daemonFileClient", () => ({
+  fileRpc: () => ({ readDiff: (...args: unknown[]) => mocks.readDiff(...args) }),
 }));
 
 vi.mock("@renderer/domains/git", async (importOriginal) => {

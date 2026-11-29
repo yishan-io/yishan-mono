@@ -1,4 +1,3 @@
-import { renameGitBranch } from "@renderer/domains/git";
 import { getProjects, getVisibleProjectIds, saveWorkspaceOrder, supportsGitFeatures } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
@@ -20,6 +19,7 @@ import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations"
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
 import { fileTreeStore } from "@renderer/domains/files";
+import { gitRpc } from "@renderer/domains/git";
 import type { WorkspaceItem } from "../workspaceTypes";
 import { updateLocalFolders, updateProjectWorkspaces, updateWorkspace } from "./workspaceCaches";
 export { deleteLocalFolder } from "./localFolderCommands";
@@ -286,7 +286,7 @@ export async function renameWorkspaceBranch(input: {
   }
 
   try {
-    await renameGitBranch({
+    await gitRpc().renameBranch({
       workspaceId: input.workspaceId,
       nextBranch: normalizedBranch,
     });

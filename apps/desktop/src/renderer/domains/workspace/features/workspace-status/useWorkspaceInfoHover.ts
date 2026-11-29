@@ -1,4 +1,3 @@
-import { setWorkspaceCurrentBranch } from "@renderer/domains/git";
 import { gitProjectionStore } from "@renderer/domains/git";
 import { inspectGitRepository } from "@renderer/domains/git";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -90,7 +89,7 @@ export function useWorkspaceInfoHover({
           return;
         }
 
-        setWorkspaceCurrentBranch(hoveredWorkspaceId, result.currentBranch ?? "");
+        gitProjectionStore.getState().setWorkspaceCurrentBranch(hoveredWorkspaceId, result.currentBranch ?? "");
       })
       .catch(() => {});
 

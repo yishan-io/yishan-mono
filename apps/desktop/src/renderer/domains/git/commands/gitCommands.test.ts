@@ -4,19 +4,7 @@ import { seedProjects } from "@renderer/domains/project/state/projectStore.testU
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../domains/project/state/projectStore";
-import {
-  getGitAuthorName,
-  inspectGitRepository,
-  listGitBranches,
-  listGitChanges,
-  listGitCommitsToTarget,
-  readBranchComparisonDiff,
-  readCommitDiff,
-  readDiff,
-  revertGitChanges,
-  trackGitChanges,
-  unstageGitChanges,
-} from "./gitCommands";
+import { getGitAuthorName, inspectGitRepository, listGitBranches, listGitChanges } from "./gitCommands";
 
 const mocks = vi.hoisted(() => ({
   commitGitChanges: vi.fn(),
@@ -39,32 +27,30 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../domains/files/daemon/daemonFileClient", () => ({
-  getFileRpc: () =>
-    Promise.resolve({
-      readDiff: mocks.readDiff,
-    }),
+  fileRpc: () => ({
+    readDiff: mocks.readDiff,
+  }),
 }));
 
 vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  getGitRpc: () =>
-    Promise.resolve({
-      commitChanges: mocks.commitGitChanges,
-      getBranchStatus: mocks.getGitBranchStatus,
-      getAuthorName: mocks.getGitAuthorName,
-      inspect: mocks.gitInspect,
-      inspectPath: mocks.gitInspectPath,
-      listBranches: mocks.listGitBranches,
-      listChanges: mocks.listGitChanges,
-      listCommitsToTarget: mocks.listGitCommitsToTarget,
-      publishBranch: mocks.publishGitBranch,
-      pushBranch: mocks.pushGitBranch,
-      readBranchComparisonDiff: mocks.readBranchComparisonDiff,
-      readCommitDiff: mocks.readCommitDiff,
-      renameBranch: mocks.renameGitBranch,
-      revertChanges: mocks.revertGitChanges,
-      trackChanges: mocks.trackGitChanges,
-      unstageChanges: mocks.unstageGitChanges,
-    }),
+  gitRpc: () => ({
+    commitChanges: mocks.commitGitChanges,
+    getBranchStatus: mocks.getGitBranchStatus,
+    getAuthorName: mocks.getGitAuthorName,
+    inspect: mocks.gitInspect,
+    inspectPath: mocks.gitInspectPath,
+    listBranches: mocks.listGitBranches,
+    listChanges: mocks.listGitChanges,
+    listCommitsToTarget: mocks.listGitCommitsToTarget,
+    publishBranch: mocks.publishGitBranch,
+    pushBranch: mocks.pushGitBranch,
+    readBranchComparisonDiff: mocks.readBranchComparisonDiff,
+    readCommitDiff: mocks.readCommitDiff,
+    renameBranch: mocks.renameGitBranch,
+    revertChanges: mocks.revertGitChanges,
+    trackChanges: mocks.trackGitChanges,
+    unstageChanges: mocks.unstageGitChanges,
+  }),
 }));
 
 describe("gitCommands", () => {

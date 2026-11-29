@@ -17,7 +17,7 @@ import {
   openEntryInExternalApp,
   updateFileTabContent,
 } from "@renderer/domains/files";
-import { readBranchComparisonDiff, readCommitDiff, readDiff, refreshDiffTabContent } from "@renderer/domains/git";
+import { diffTabContentStore, gitRpc } from "@renderer/domains/git";
 
 import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
 import {
@@ -215,10 +215,10 @@ export function MainPaneView() {
                     openTabRefreshCommands={{
                       readFile: (input) => fileRpc().readFile(input),
                       refreshFileTabFromDisk: fileTabContentStore.getState().refreshFromDisk,
-                      readDiff,
-                      readCommitDiff,
-                      readBranchComparisonDiff,
-                      refreshDiffTabContent,
+                      readDiff: (input) => fileRpc().readDiff(input),
+                      readCommitDiff: (input) => gitRpc().readCommitDiff(input),
+                      readBranchComparisonDiff: (input) => gitRpc().readBranchComparisonDiff(input),
+                      refreshDiffTabContent: diffTabContentStore.getState().update,
                     }}
                     fetchAgentSessionFilePath={fetchAgentSessionFilePath}
                     renderAgentIcon={(agentKind, label) => (

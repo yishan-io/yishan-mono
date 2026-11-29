@@ -6,8 +6,7 @@
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
-import { incrementGitRefreshVersion, setWorkspaceCurrentBranch, setWorkspacePullRequest } from "@renderer/domains/git";
-import { inspectGitRepository } from "@renderer/domains/git";
+import { gitProjectionStore, inspectGitRepository } from "@renderer/domains/git";
 import { openTab } from "@renderer/domains/workbench";
 import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
 
@@ -73,12 +72,12 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
   },
   refreshWorkspaceCurrentBranch: async (workspaceId, currentBranch) => {
     if (currentBranch !== undefined) {
-      setWorkspaceCurrentBranch(workspaceId, currentBranch);
+      gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, currentBranch);
       return;
     }
     try {
       const result = await inspectGitRepository({ workspaceId });
-      setWorkspaceCurrentBranch(workspaceId, result.currentBranch ?? "");
+      gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, result.currentBranch ?? "");
     } catch {
       // Non-fatal: cache stays stale until the next gitChanged event.
     }
@@ -87,7 +86,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
     fileTreeStore.getState().incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
   },
   incrementGitRefreshVersion: (workspaceWorktreePath) => {
-    incrementGitRefreshVersion(workspaceWorktreePath);
+    gitProjectionStore.getState().incrementGitRefreshVersion(workspaceWorktreePath);
   },
   applyWorkspaceCreateStartedEvent: (payload) => {
     workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(payload.workspaceId);
@@ -121,7 +120,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
     });
   },
   setWorkspacePullRequest: (workspaceId, pullRequest) => {
-    setWorkspacePullRequest(workspaceId, pullRequest);
+    gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, pullRequest);
   },
   getSelectedOrganizationId: () => sessionStore.getState().selectedOrganizationId,
   workspaceExistsLocally: (workspaceId) => getWorkspaces().some((workspace) => workspace.id === workspaceId),

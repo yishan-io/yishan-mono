@@ -50,10 +50,8 @@ vi.mock("@renderer/domains/files", () => ({
 }));
 
 vi.mock("@renderer/domains/git", () => ({
-  readBranchComparisonDiff: vi.fn(),
-  readCommitDiff: vi.fn(),
-  readDiff: vi.fn(),
-  refreshDiffTabContent: vi.fn(),
+  diffTabContentStore: { getState: () => ({ update: vi.fn() }) },
+  gitRpc: () => ({ readBranchComparisonDiff: vi.fn(), readCommitDiff: vi.fn() }),
 }));
 
 vi.mock("@renderer/domains/project", () => ({

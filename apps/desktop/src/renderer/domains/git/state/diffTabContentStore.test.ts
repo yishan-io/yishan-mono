@@ -21,7 +21,7 @@ describe("diffTabContentStore", () => {
   it("updates diff content in place", () => {
     diffTabContentStore.getState().seed({ tabId: "tab-1", path: "src/a.ts", oldContent: "old", newContent: "new" });
 
-    diffTabContentStore.getState().update("tab-1", { oldContent: "old-next", newContent: "new-next" });
+    diffTabContentStore.getState().update({ tabId: "tab-1", oldContent: "old-next", newContent: "new-next" });
 
     expect(diffTabContentStore.getState().byTabId["tab-1"]).toMatchObject({
       oldContent: "old-next",

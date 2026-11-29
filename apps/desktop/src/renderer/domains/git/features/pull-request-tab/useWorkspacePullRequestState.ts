@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { WorkspacePullRequestRecord } from "../../api/types";
-import { listPullRequestHistory, refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
+import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
 import type { GitPullRequest } from "../../pull-request/gitPullRequestTypes";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { useWorkspaces } from "@renderer/domains/workspace";
+import { listWorkspacePullRequestHistory, useWorkspaces } from "@renderer/domains/workspace";
 
 export type WorkspacePullRequestState = {
   selectedWorkspaceId: string;
@@ -40,7 +40,7 @@ export function useWorkspacePullRequestState(enabled = true): WorkspacePullReque
     let cancelled = false;
     setIsLoading(true);
 
-    listPullRequestHistory(selectedWorkspaceId)
+    listWorkspacePullRequestHistory(selectedWorkspaceId)
       .then((records) => {
         if (!cancelled) {
           setHistoricalPullRequests(records);

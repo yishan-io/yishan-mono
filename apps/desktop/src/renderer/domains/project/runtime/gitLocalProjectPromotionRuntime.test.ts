@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@renderer/domains/git", () => ({
-  inspectGitRepositoryPath: mocks.inspectGitRepositoryPath,
+  gitRpc: () => ({ inspectPath: mocks.inspectGitRepositoryPath }),
   gitProjectionStore: {
     subscribe: mocks.subscribe,
   },

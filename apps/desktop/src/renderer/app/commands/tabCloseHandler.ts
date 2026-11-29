@@ -1,6 +1,6 @@
 import { clearTerminalAgentStatus, stopPiSession } from "@renderer/domains/agent";
 import { fileTabContentStore } from "@renderer/domains/files";
-import { removeDiffTabContent } from "@renderer/domains/git";
+import { diffTabContentStore } from "@renderer/domains/git";
 import { terminalRpc } from "@renderer/domains/terminal";
 import { recordExplicitlyClosedTerminalTabId } from "@renderer/domains/terminal";
 import { closeAllTabs, closeOtherTabs, closeTab, tabStore } from "@renderer/domains/workbench";
@@ -62,7 +62,7 @@ function removeTabContentStores(tabIds: string[]): void {
     return;
   }
   fileTabContentStore.getState().removeTabData(tabIds);
-  removeDiffTabContent(tabIds);
+  diffTabContentStore.getState().removeTabData(tabIds);
 }
 
 /** Releases product resources for one tab, then removes it via Workbench. */
