@@ -6,51 +6,16 @@ import {
   updateAgentSkill,
   updateAllAgentSkills,
 } from "../daemon/daemonAgentProcedures";
-import type { SkillDetail, SkillInfo, SkillSourceKind } from "../daemon/daemonAgentTypes";
-
-const SKILL_SOURCE_KINDS: SkillSourceKind[] = ["official", "url", "global", "project", "package", "settings"];
-
-function parseSkillInfo(entry: Record<string, unknown>): SkillInfo {
-  const sourceKind = typeof entry.sourceKind === "string" ? entry.sourceKind : "";
-  return {
-    name: typeof entry.name === "string" ? entry.name : "",
-    description: typeof entry.description === "string" ? entry.description : "",
-    version: typeof entry.version === "string" ? entry.version : "",
-    source: typeof entry.source === "string" ? entry.source : "",
-    sourceKind: SKILL_SOURCE_KINDS.includes(sourceKind as SkillSourceKind)
-      ? (sourceKind as SkillSourceKind)
-      : "settings",
-    installed: Boolean(entry.installed),
-    installedForAgents: Array.isArray(entry.installedForAgents)
-      ? entry.installedForAgents.filter((value): value is string => typeof value === "string")
-      : [],
-    official: Boolean(entry.official),
-    canUpdate: Boolean(entry.canUpdate),
-    hasUpdate: Boolean(entry.hasUpdate),
-  };
-}
+import type { SkillDetail, SkillInfo } from "../daemon/daemonAgentTypes";
 
 /** Lists all catalog and installed skills with their current status. */
 export async function listSkills(): Promise<SkillInfo[]> {
-  const payload = await listAgentSkills();
-  if (!Array.isArray(payload.skills)) {
-    return [];
-  }
-  return payload.skills.map((s) => {
-    return parseSkillInfo(s as Record<string, unknown>);
-  });
+  return (await listAgentSkills()).skills;
 }
 
 /** Fetches detailed skill info including file contents. */
-export async function getSkillDetail(name: string): Promise<SkillDetail> {
-  const entry = (await getAgentSkillDetail({ name })) as unknown as Record<string, unknown>;
-  return {
-    ...parseSkillInfo(entry),
-    files:
-      typeof entry.files === "object" && entry.files !== null
-        ? Object.fromEntries(Object.entries(entry.files as Record<string, unknown>).map(([k, v]) => [k, String(v)]))
-        : {},
-  };
+export function getSkillDetail(name: string): Promise<SkillDetail> {
+  return getAgentSkillDetail({ name });
 }
 
 /** Installs a skill package globally (~/.agents/skills) via the skills CLI. */

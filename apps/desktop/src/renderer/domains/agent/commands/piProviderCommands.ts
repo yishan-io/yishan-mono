@@ -32,41 +32,9 @@ export type PiProviderListResult = {
 };
 
 /** Normalizes one unknown RPC payload into ordered provider statuses. */
-function normalizePiProviderList(payload: unknown): PiProviderStatus[] {
-  if (!payload || typeof payload !== "object") {
-    return [];
-  }
-  const rawProviders = (payload as { providers?: unknown }).providers;
-  if (!Array.isArray(rawProviders)) {
-    return [];
-  }
-  const providers: PiProviderStatus[] = [];
-  for (const entry of rawProviders) {
-    if (!entry || typeof entry !== "object") {
-      continue;
-    }
-    const record = entry as { provider?: unknown; type?: unknown; source?: unknown; envVars?: unknown };
-    const provider = typeof record.provider === "string" ? record.provider.trim() : "";
-    if (!provider) {
-      continue;
-    }
-    const envVars = Array.isArray(record.envVars)
-      ? record.envVars.filter((name): name is string => typeof name === "string" && name.trim().length > 0)
-      : undefined;
-    providers.push({
-      provider,
-      type: typeof record.type === "string" ? record.type : "",
-      source: typeof record.source === "string" && record.source.trim().length > 0 ? record.source.trim() : undefined,
-      envVars: envVars && envVars.length > 0 ? envVars : undefined,
-    });
-  }
-  return providers;
-}
-
 /** Lists providers registered in the yishan pi agent (credential type only). */
 export async function listPiProviders(): Promise<PiProviderStatus[]> {
-  const payload = await listPiProvidersProcedure();
-  return normalizePiProviderList(payload);
+  return (await listPiProvidersProcedure()).providers;
 }
 
 /** Saves (adds or replaces) one api_key credential for a pi agent provider. */
