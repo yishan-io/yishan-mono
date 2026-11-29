@@ -47,7 +47,6 @@ describe("BACKEND_EVENT_NAME_BY_SOURCE", () => {
       openBrowserUrl: "open.browser.url",
       terminalSessionChanged: "terminal.session.changed",
       terminalAgentChanged: "terminal.agent.changed",
-      agentPiEvent: "agent.pi.event",
       localTaskChanged: "localTask.changed",
     });
   });
@@ -194,27 +193,6 @@ describe("normalizeBackendEvent", () => {
     );
 
     expect(normalized).toBeNull();
-  });
-
-  it("normalizes agent pi events", () => {
-    const normalized = assertNormalized(
-      normalizeBackendEvent(
-        createEnvelope({
-          method: "agentPiEvent",
-          payload: {
-            sessionId: "session-1",
-            tabId: "tab-1",
-            workspaceId: "workspace-1",
-            event: {
-              type: "agent_end",
-            },
-          },
-        }),
-      ),
-    );
-
-    expect(normalized.name).toBe("agent.pi.event");
-    expect(normalized.source).toBe("agentPiEvent");
   });
 
   it("returns null when notification observer status payload is invalid", () => {

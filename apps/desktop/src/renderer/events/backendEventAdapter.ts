@@ -28,7 +28,6 @@ export type BackendEventName =
   | "open.browser.url"
   | "terminal.session.changed"
   | "terminal.agent.changed"
-  | "agent.pi.event"
   | "localTask.changed";
 
 export type NormalizedBackendEvent =
@@ -108,11 +107,6 @@ export type NormalizedBackendEvent =
       payload: RpcFrontendMessagePayload<"terminalAgentChanged">;
     }
   | {
-      source: "agentPiEvent";
-      name: "agent.pi.event";
-      payload: RpcFrontendMessagePayload<"agentPiEvent">;
-    }
-  | {
       source: "localTaskChanged";
       name: "localTask.changed";
       payload: RpcFrontendMessagePayload<"localTaskChanged">;
@@ -137,7 +131,6 @@ export const BACKEND_EVENT_NAME_BY_SOURCE = {
   openBrowserUrl: "open.browser.url",
   terminalSessionChanged: "terminal.session.changed",
   terminalAgentChanged: "terminal.agent.changed",
-  agentPiEvent: "agent.pi.event",
   localTaskChanged: "localTask.changed",
 } as const satisfies Record<RpcFrontendMessageKey, BackendEventName>;
 
@@ -370,23 +363,6 @@ export function normalizeBackendEvent(envelope: DesktopEventEnvelope): Normalize
       source: "terminalAgentChanged",
       name: BACKEND_EVENT_NAME_BY_SOURCE.terminalAgentChanged,
       payload: payload as RpcFrontendMessagePayload<"terminalAgentChanged">,
-    };
-  }
-
-  if (envelope.method === "agentPiEvent") {
-    if (
-      typeof payload.sessionId !== "string" ||
-      typeof payload.tabId !== "string" ||
-      typeof payload.workspaceId !== "string" ||
-      !isRecord(payload.event)
-    ) {
-      return null;
-    }
-
-    return {
-      source: "agentPiEvent",
-      name: BACKEND_EVENT_NAME_BY_SOURCE.agentPiEvent,
-      payload: payload as RpcFrontendMessagePayload<"agentPiEvent">,
     };
   }
 
