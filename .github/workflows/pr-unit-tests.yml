@@ -223,3 +223,36 @@ jobs:
         if: ${{ needs.detect-changes.outputs.run_relay == 'true' }}
         working-directory: apps/relay
         run: go test ./...
+
+  go-lint:
+    name: Go lint
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.run_cli == 'true' || needs.detect-changes.outputs.run_relay == 'true' }}
+    env:
+      # golangci-lint v2.15.0 needs Go >= 1.26 to build, newer than either
+      # module's go directive, so lint pins its own toolchain.
+      GOLANGCI_LINT: github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: |
+            apps/cli/go.sum
+            apps/relay/go.sum
+
+      - name: Lint CLI
+        if: ${{ needs.detect-changes.outputs.run_cli == 'true' }}
+        working-directory: apps/cli
+        env:
+          CGO_ENABLED: '0'
+        run: go run "$GOLANGCI_LINT" run ./...
+
+      - name: Lint relay
+        if: ${{ needs.detect-changes.outputs.run_relay == 'true' }}
+        working-directory: apps/relay
+        run: go run "$GOLANGCI_LINT" run ./...
