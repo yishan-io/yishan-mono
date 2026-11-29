@@ -88,17 +88,6 @@ export type TerminalDetectedPort = {
   processName: string;
 };
 
-export type TerminalResourceUsageSnapshot = {
-  processes: Array<{
-    sessionId: string;
-    workspaceId: string;
-    pid: number;
-    processName: string;
-    cpuPercent: number;
-    memoryBytes: number;
-  }>;
-};
-
 export type TerminalSessionSummary = {
   sessionId: string;
   workspaceId: string;

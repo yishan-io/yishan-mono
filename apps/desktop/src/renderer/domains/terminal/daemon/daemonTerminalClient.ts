@@ -27,7 +27,6 @@ import type {
   TerminalReadOutputInput,
   TerminalReadOutputResponse,
   TerminalResizeInput,
-  TerminalResourceUsageSnapshot,
   TerminalSessionSummary,
   TerminalStreamEvent,
   TerminalWriteInput,
@@ -213,10 +212,6 @@ export class DaemonTerminalClient {
     return (await this.invoke("workspace.setActive", {
       workspaceId: readOptionalString(record?.workspaceId),
     })) as SetActiveWorkspaceResponse;
-  }
-
-  async getResourceUsage(): Promise<TerminalResourceUsageSnapshot> {
-    return { processes: [] };
   }
 
   async listSessions(input?: TerminalListSessionsInput): Promise<TerminalSessionSummary[]> {

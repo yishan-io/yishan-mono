@@ -186,10 +186,6 @@ vi.mock("@renderer/app/features/project-workspace-navigator/WorkspaceNavigatorVi
   ),
 }));
 
-vi.mock("./LeftPaneResourceUsageControl", () => ({
-  LeftPaneResourceUsageControl: () => <div data-testid="left-pane-resource-usage-control" />,
-}));
-
 describe("LeftPaneView deletion", () => {
   beforeEach(() => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });

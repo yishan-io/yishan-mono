@@ -34,12 +34,6 @@ const mocked = vi.hoisted(() => {
     getMainWindowFullscreenState: vi.fn(async () => ({ isFullscreen: false })),
     activateProject: vi.fn(),
     activateWorkspace: vi.fn(),
-    getTerminalResourceUsage: vi.fn().mockResolvedValue({
-      totalCpuPercent: 0,
-      totalMemoryBytes: 0,
-      collectedAt: 0,
-      processes: [],
-    }),
     subscribeDetectedPorts: vi.fn(() => () => {}),
   };
 });

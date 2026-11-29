@@ -2,7 +2,6 @@ import { terminalFocusStore } from "../../../domains/terminal/state/terminalFocu
 import type {
   TerminalCreateSessionInput,
   TerminalListSessionsInput,
-  TerminalResourceUsageSnapshot,
   TerminalSessionLifecycleEvent,
   TerminalSessionSummary,
   TerminalStreamEvent,
@@ -113,12 +112,6 @@ export async function setActiveWorkspace(params: { workspaceId?: string }): Prom
   return await terminalRpc.setActiveWorkspace({ workspaceId: params.workspaceId });
 }
 
-/** Returns one snapshot of terminal CPU/memory usage and subprocess metrics. */
-export async function getTerminalResourceUsage(): Promise<TerminalResourceUsageSnapshot> {
-  const terminalRpc = await getTerminalRpc();
-  return await terminalRpc.getResourceUsage();
-}
-
 /** Lists current terminal sessions for global session management UI. */
 export async function listTerminalSessions(params?: TerminalListSessionsInput): Promise<TerminalSessionSummary[]> {
   const terminalRpc = await getTerminalRpc();
@@ -152,5 +145,3 @@ export async function subscribeTerminalSessions(params: {
     onError: params.onError,
   });
 }
-
-export type { TerminalResourceUsageSnapshot } from "../daemon/terminalWireTypes";
