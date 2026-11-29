@@ -2,7 +2,7 @@ import { chatStore } from "@renderer/domains/agent";
 
 import { tabStore } from "@renderer/domains/workbench";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspace, workspaceStore } from "@renderer/domains/workspace";
 /**
  * Notification event handlers — owns notification.event effects: preference-
  * backed delivery, suppression policy, effect dedupe, system notification copy
@@ -26,7 +26,7 @@ import {
 } from "../../../domains/notification/commands/notificationCommands";
 
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
-import { projectStore } from "@renderer/domains/project";
+import { getProjectOfWorkspace } from "@renderer/domains/project";
 
 const NOTIFICATION_EFFECT_DEDUPE_WINDOW_MS = 1_500;
 
@@ -277,16 +277,13 @@ export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependenc
   getNotificationPreferences,
   isRelevantTerminalFocused: isRelevantTerminalFocusedForNotification,
   resolveWorkspaceLabel: (workspaceId) => {
-    const workspace = workspaceStore.getState().workspaces.find((candidate) => candidate.id === workspaceId);
+    const workspace = getWorkspace(workspaceId);
     const workspaceName = workspace?.name?.trim();
     if (!workspaceName) {
       return undefined;
     }
 
-    const projectName = projectStore
-      .getState()
-      .projects.find((item) => item.id === (workspace?.projectId ?? ""))
-      ?.name?.trim();
+    const projectName = getProjectOfWorkspace(workspace)?.name?.trim();
     return projectName ? `${projectName} / ${workspaceName}` : workspaceName;
   },
 };

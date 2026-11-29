@@ -17,6 +17,7 @@ export {
 export type { ProjectListPreference } from "./daemon/projectDaemonClient";
 export type { ProjectRecord } from "./api/types";
 export { projectStore } from "./state/projectStore";
+export { getProject, getProjectOfWorkspace, useProject } from "./state/projectLookups";
 
 // Stable UI entry points for cross-feature composition.
 // The combined Project/Node/Workspace navigator moved to

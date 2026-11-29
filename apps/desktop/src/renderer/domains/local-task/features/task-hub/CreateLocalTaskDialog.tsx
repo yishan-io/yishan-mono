@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import { type WorkspaceProjectRecord, projectStore, renderProjectIcon } from "@renderer/domains/project";
 import { getQueryScope } from "@renderer/domains/session";
-import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspace, isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -179,9 +179,8 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
         }
         const createAttemptId = createAttemptIdRef.current ?? generateId();
         createAttemptIdRef.current = createAttemptId;
-        const folderWorkspace = workspaces.find(
-          (workspace) => isFolderWorkspace(workspace) && workspace.id === project?.id,
-        );
+        const projectWorkspace = getWorkspace(project?.id);
+        const folderWorkspace = projectWorkspace && isFolderWorkspace(projectWorkspace) ? projectWorkspace : undefined;
         const input = {
           id: createAttemptId,
           projectId: project?.id,
@@ -223,7 +222,6 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
       tagIds,
       title,
       workspaceId,
-      workspaces,
     ],
   );
   const handleDialogClose = useCallback(() => {

@@ -1,6 +1,6 @@
 import { createNewWhiteboard } from "@renderer/domains/files";
 import { openTabWithContentSeed } from "@renderer/domains/workbench";
-import { openWorkspaceFileSearch, workspaceCreateProgressStore, workspaceStore } from "@renderer/domains/workspace";
+import { openWorkspaceFileSearch, useWorkspace, workspaceCreateProgressStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useTranslation } from "react-i18next";
 import { LuGlobe, LuPencil, LuSearch, LuSparkles, LuSquareTerminal } from "react-icons/lu";
@@ -15,8 +15,7 @@ export type LaunchViewProps = {
 /** Renders quick actions when no tab is open in the selected workspace. */
 export function LaunchView({ workspaceId }: LaunchViewProps) {
   const { t } = useTranslation();
-  const workspaces = workspaceStore((state) => state.workspaces);
-  const workspace = workspaces.find((item) => item.id === workspaceId);
+  const workspace = useWorkspace(workspaceId);
   const workspaceCreateProgress = workspaceCreateProgressStore((state) => state.progressByWorkspaceId[workspaceId]);
   const platform = getRendererPlatform();
   const isPreparingWorkspace = workspace?.status === "provisioning" && Boolean(workspaceCreateProgress);

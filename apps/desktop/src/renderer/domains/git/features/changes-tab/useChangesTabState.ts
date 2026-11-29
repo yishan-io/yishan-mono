@@ -1,6 +1,6 @@
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { supportsGitFeatures, useProject } from "@renderer/domains/project";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspace } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -52,11 +52,8 @@ export function useChangesTabState() {
   // Selected workspace/project context: Workbench navigation + entity stores
   // (replaces the former app/selectors hook; Domains plan D10).
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
-  const selectedWorkspace = workspaceStore((state) => state.workspaces.find((w) => w.id === selectedWorkspaceId));
-  const projects = projectStore((state) => state.projects);
-  const selectedProject = selectedWorkspace
-    ? projects.find((p) => p.id === (selectedWorkspace.projectId ?? selectedWorkspace.repoId))
-    : undefined;
+  const selectedWorkspace = useWorkspace(selectedWorkspaceId);
+  const selectedProject = useProject(selectedWorkspace?.projectId ?? selectedWorkspace?.repoId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath;
   const hasActiveWorkspace = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
   const selectedWorkspaceSourceBranch = useMemo(() => {

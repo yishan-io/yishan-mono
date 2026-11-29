@@ -212,6 +212,8 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
     useSelectedProjectId: () => mocked.stateRef.current.selectedProjectId ?? "",
     useSelectedWorkspaceId: () => mocked.stateRef.current.selectedWorkspaceId ?? "",
     useWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
+    getWorkspace: (id?: string) =>
+      (mocked.stateRef.current.workspaces ?? []).find((workspace: { id: string }) => workspace.id === id),
     useSelectedWorkspaceWorktreePath: () => "",
     setOrderedWorkspaceIds: vi.fn(),
     closeWorkspace: mocked.closeWorkspace,
@@ -259,6 +261,8 @@ vi.mock("@renderer/domains/project", async () => {
   return {
     deleteProject: mocked.deleteProject,
     moveProject: mocked.moveProject,
+    getProject: (id?: string) =>
+      (mocked.stateRef.current.projects ?? []).find((project: { id: string }) => project.id === id),
     LOCAL_FOLDER_PROJECT_ID: sharedWorkspace.LOCAL_FOLDER_PROJECT_ID,
     projectStore,
     recordLastUsedExternalApp: mocked.setLastUsedExternalAppId,

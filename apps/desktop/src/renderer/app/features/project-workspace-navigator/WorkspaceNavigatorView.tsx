@@ -13,7 +13,7 @@ import { sessionStore } from "@renderer/domains/session";
 
 import { activateProject, activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
 
-import { WorkspaceDeleteDialogView, workspaceStore } from "@renderer/domains/workspace";
+import { WorkspaceDeleteDialogView, getWorkspace, workspaceStore } from "@renderer/domains/workspace";
 import { WorkspaceInfoPopperView } from "@renderer/domains/workspace";
 import { useWorkspaceDeletionFlow } from "@renderer/domains/workspace";
 import { useWorkspaceInfoHover } from "@renderer/domains/workspace";
@@ -250,7 +250,7 @@ export function WorkspaceNavigatorView() {
       return;
     }
 
-    const targetWorkspace = workspaces.find((workspace) => workspace.id === targetWorkspaceId);
+    const targetWorkspace = getWorkspace(targetWorkspaceId);
     const targetWorktreePath = targetWorkspace?.worktreePath?.trim();
     if (!targetWorktreePath) {
       closeWorkspaceMenus();
@@ -279,7 +279,7 @@ export function WorkspaceNavigatorView() {
       return;
     }
 
-    const targetWorkspace = workspaces.find((workspace) => workspace.id === targetWorkspaceId);
+    const targetWorkspace = getWorkspace(targetWorkspaceId);
     const targetWorktreePath = targetWorkspace?.worktreePath?.trim();
     if (!targetWorktreePath) {
       closeWorkspaceMenus();

@@ -1,6 +1,7 @@
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
 
 import {
+  getWorkspace,
   isFolderWorkspace,
   listWorkspacePullRequestHistory,
   refreshWorkspacePullRequest as refreshWorkspacePullRequestRpc,
@@ -30,7 +31,7 @@ import { gitProjectionStore } from "../state/gitProjectionStore";
  * matching the convention used by the Changes tab comparison.
  */
 function resolveWorkspaceTargetBranch(workspaceId: string): string | undefined {
-  const workspace = workspaceStore.getState().workspaces.find((ws) => ws.id === workspaceId);
+  const workspace = getWorkspace(workspaceId);
   const sourceBranch = workspace?.sourceBranch?.trim();
   if (!sourceBranch) {
     return undefined;
@@ -58,7 +59,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
     return;
   }
 
-  const workspace = workspaceStore.getState().workspaces.find((workspace) => workspace.id === workspaceId);
+  const workspace = getWorkspace(workspaceId);
   if (!workspace) {
     return;
   }
@@ -68,9 +69,7 @@ export async function refreshWorkspaceGitChanges(workspaceId: string): Promise<v
   if (isFolderWorkspace(workspace)) {
     return;
   }
-  const project = projectStore
-    .getState()
-    .projects.find((item) => item.id === (workspace.projectId ?? workspace.repoId));
+  const project = getProjectOfWorkspace(workspace);
   if (!supportsGitFeatures(project?.sourceType)) {
     return;
   }
@@ -126,7 +125,7 @@ export async function refreshWorkspacePullRequest(workspaceId: string): Promise<
     return;
   }
 
-  const workspace = workspaceStore.getState().workspaces.find((candidate) => candidate.id === workspaceId);
+  const workspace = getWorkspace(workspaceId);
   if (!workspace) {
     return;
   }

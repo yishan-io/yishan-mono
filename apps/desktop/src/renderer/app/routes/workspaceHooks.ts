@@ -17,6 +17,7 @@ import {
 } from "@renderer/domains/workbench";
 import {
   type deleteSelectedFileTreeEntry,
+  getWorkspace,
   resolveWorkspaceProjectId,
   type toggleLeftPaneVisibility,
   type toggleRightPaneVisibility,
@@ -126,7 +127,7 @@ export function useWorkspaceAppActions(input: {
 
       if (payload.action === ACTIONS.OPEN_AGENT_CHAT_TAB) {
         const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-        const selectedWorkspace = workspaceStore.getState().workspaces.find((w) => w.id === workspaceId);
+        const selectedWorkspace = getWorkspace(workspaceId);
         if (!workspaceId) {
           return;
         }
@@ -155,9 +156,7 @@ export function useWorkspaceAppActions(input: {
         if (!selectedWorkspaceId) {
           return;
         }
-        const selectedWorkspace = workspaceStore
-          .getState()
-          .workspaces.find((workspace) => workspace.id === selectedWorkspaceId);
+        const selectedWorkspace = getWorkspace(selectedWorkspaceId);
         if (!selectedWorkspace?.worktreePath) {
           return;
         }

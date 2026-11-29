@@ -11,11 +11,11 @@ import type { WorkspaceProjectRecord } from "@renderer/domains/project";
  * derived value; callers wrap in useMemo when subscribing.
  */
 
-import { projectStore } from "@renderer/domains/project";
+import { getProjectOfWorkspace, projectStore, useProject } from "@renderer/domains/project";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { layoutStore } from "@renderer/domains/workbench";
 import type { WorkspaceItem } from "@renderer/domains/workspace";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspace, useWorkspace, workspaceStore } from "@renderer/domains/workspace";
 
 /** Resolves a workspace's owning project id (folder workspaces use their repo id). */
 function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
@@ -51,13 +51,8 @@ export function selectSelectedWorkspaceWithProject(): {
   selectedProjectId: string;
   selectedWorkspaceId: string;
 } {
-  const workspaceState = workspaceStore.getState();
-  const selectedWorkspace = workspaceState.workspaces.find(
-    (w) => w.id === workbenchNavigationStore.getState().activeWorkspaceId,
-  );
-  const selectedProject = selectedWorkspace
-    ? projectStore.getState().projects.find((p) => p.id === resolveWorkspaceProjectId(selectedWorkspace))
-    : undefined;
+  const selectedWorkspace = getWorkspace(workbenchNavigationStore.getState().activeWorkspaceId);
+  const selectedProject = getProjectOfWorkspace(selectedWorkspace);
   return {
     selectedWorkspace,
     selectedProject,
@@ -86,11 +81,8 @@ export function selectWorkspaceProjection(workspaceId: string): {
 export function useSelectedWorkspaceWithProject(): ReturnType<typeof selectSelectedWorkspaceWithProject> {
   const selectedWorkspaceId = useWorkspaceSelectedId();
   const selectedProjectId = useProjectStoreSelectedProjectId();
-  const selectedWorkspace = workspaceStore((s) => s.workspaces.find((w) => w.id === selectedWorkspaceId));
-  const projects = projectStore((state) => state.projects);
-  const selectedProject = selectedWorkspace
-    ? projects.find((p) => p.id === resolveWorkspaceProjectId(selectedWorkspace))
-    : undefined;
+  const selectedWorkspace = useWorkspace(selectedWorkspaceId);
+  const selectedProject = useProject(selectedWorkspace ? resolveWorkspaceProjectId(selectedWorkspace) : undefined);
   return { selectedWorkspace, selectedProject, selectedProjectId, selectedWorkspaceId };
 }
 

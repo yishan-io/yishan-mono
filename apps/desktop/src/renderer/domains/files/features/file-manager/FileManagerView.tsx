@@ -12,7 +12,7 @@ import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
 import { projectStore } from "@renderer/domains/project";
 
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspace } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setExpandedFileTreeItems, setSelectedEntryPath } from "../../commands/fileTreeCommands";
@@ -42,9 +42,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const canOpenInExternalApp = isExternalAppPlatformSupported(rendererPlatform);
   const lastUsedExternalAppId = projectStore((state) => state.lastUsedExternalAppId);
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
-  const selectedWorkspace = workspaceStore((state) =>
-    state.workspaces.find((workspace) => workspace.id === selectedWorkspaceId),
-  );
+  const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath?.trim() ?? "";
   const isSelectedWorkspaceActive = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
   const workspaceGitRefreshVersion = gitProjectionStore((state) => {

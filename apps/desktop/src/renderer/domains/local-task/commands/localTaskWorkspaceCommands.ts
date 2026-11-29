@@ -1,4 +1,4 @@
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { getProject, supportsGitFeatures } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 import { createWorkspace } from "@renderer/domains/workspace";
 import type { LocalTask } from "../localTaskTypes";
@@ -23,9 +23,7 @@ async function launchWorkspaceForLocalTask(task: LocalTask): Promise<string | un
   if (task.key === null) return undefined;
 
   const projectId = task.projectId?.trim();
-  const project = projectId
-    ? projectStore.getState().projects.find((candidate) => candidate.id === projectId)
-    : undefined;
+  const project = getProject(projectId);
   if (!projectId || !project || !supportsGitFeatures(project.sourceType)) return undefined;
 
   const { name, branch } = deriveLocalTaskWorkspaceNames(task.key, task.title);
