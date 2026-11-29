@@ -2,6 +2,7 @@ package process
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -208,4 +209,14 @@ func assertSummaryLineMatchesLegacy(t *testing.T, line string, shouldReadPreview
 	if got != want || getString(selected, "parentSession") != getString(legacy, "parentSession") {
 		t.Fatalf("preview=%t got=%+v want=%+v: %s", shouldReadPreview, got, want, line)
 	}
+}
+
+// parseSessionLine is the plain encoding/json reference decoder that the
+// selective session-summary decoder is checked against.
+func parseSessionLine(line string) (map[string]any, bool) {
+	var top map[string]any
+	if err := json.Unmarshal([]byte(line), &top); err != nil {
+		return nil, false
+	}
+	return top, true
 }
