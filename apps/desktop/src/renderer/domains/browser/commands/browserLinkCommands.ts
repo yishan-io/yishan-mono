@@ -1,6 +1,6 @@
 import { displaySettingsStore } from "@renderer/domains/settings";
 import { openTab, workbenchNavigationStore } from "@renderer/domains/workbench";
-import { openExternalUrl } from "../host/browserHost";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 
 /**
  * Browser link commands — open a URL per the user's link-target preference
@@ -51,7 +51,7 @@ export async function openLink(options: OpenLinkOptions): Promise<OpenLinkResult
   }
 
   try {
-    const result = await openExternalUrl(url);
+    const result = await getDesktopHostBridge().openExternalUrl({ url: url });
     if (result.opened) {
       return { opened: true };
     }

@@ -1,7 +1,7 @@
+import type { DaemonLogSource } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { getDaemonLog } from "../../../host/daemonHost";
-import type { DaemonLogSource } from "../../../host/daemonHost";
 
 const INITIAL_VISIBLE_ENTRY_COUNT = 100;
 const ENTRY_COUNT_INCREMENT = 100;
@@ -53,7 +53,7 @@ export function useDaemonLogDialog() {
     prevScrollHeightRef.current = 0;
 
     try {
-      const result = await getDaemonLog(logSource);
+      const result = await getDesktopHostBridge().readDaemonLog(logSource);
       if (requestId !== loadRequestIdRef.current) return;
       if (result.ok) {
         setLogContent(result.content);

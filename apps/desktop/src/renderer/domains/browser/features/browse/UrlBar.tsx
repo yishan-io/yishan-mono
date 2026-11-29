@@ -11,11 +11,11 @@ import {
   TextField,
   Tooltip,
 } from "@mui/material";
+import type { BrowserHistoryGroup } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import type { FormEvent } from "react";
 import { LuArrowLeft, LuArrowRight, LuGlobe, LuLock, LuLockOpen, LuMousePointer2, LuRefreshCcw } from "react-icons/lu";
 import { RxExternalLink } from "react-icons/rx";
-import type { BrowserHistoryGroup } from "../../host/browserHost";
-import { openExternalUrl } from "../../host/browserHost";
 
 type UrlBarProps = {
   displayUrl: string;
@@ -236,7 +236,7 @@ export function UrlBar({
           aria-label="Open in system default browser"
           disabled={!resolvedUrl}
           onClick={() => {
-            void openExternalUrl(resolvedUrl);
+            void getDesktopHostBridge().openExternalUrl({ url: resolvedUrl });
           }}
         >
           <RxExternalLink size={14} />

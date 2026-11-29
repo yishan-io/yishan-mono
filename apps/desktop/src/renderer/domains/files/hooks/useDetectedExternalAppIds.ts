@@ -1,6 +1,6 @@
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useEffect, useState } from "react";
 import type { ExternalAppId } from "../externalApps";
-import { listDetectedExternalAppIds } from "../host/fileHost";
 
 /** Resolves detected external-app ids from the desktop host bridge. */
 export function useDetectedExternalAppIds(): readonly ExternalAppId[] | null | undefined {
@@ -11,7 +11,7 @@ export function useDetectedExternalAppIds(): readonly ExternalAppId[] | null | u
 
     void (async () => {
       try {
-        const detectedAppIds = await listDetectedExternalAppIds();
+        const detectedAppIds = await getDesktopHostBridge().listDetectedExternalAppIds();
         if (isCancelled) {
           return;
         }

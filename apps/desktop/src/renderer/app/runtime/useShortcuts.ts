@@ -1,5 +1,5 @@
 import { closeTabWithCleanup } from "@renderer/app/commands/tabCloseHandler";
-import { fileTreeStore, openEntryInExternalApp } from "@renderer/domains/files";
+import { fileTreeStore } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
 import { openTab, setSelectedTab, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { popupStore } from "@renderer/domains/workbench";
@@ -12,6 +12,7 @@ import {
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
 } from "@renderer/domains/workspace";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -34,7 +35,7 @@ const shortcutActions: ShortcutActionRegistry = {
   deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
   focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
-  openEntryInExternalApp,
+  openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
   openTab,
   openWorkspaceFileSearch: () => fileTreeStore.getState().requestFileSearch(),
   selectTab: setSelectedTab,

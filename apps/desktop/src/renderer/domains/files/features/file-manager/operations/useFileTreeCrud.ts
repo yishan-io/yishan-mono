@@ -2,10 +2,11 @@ import { projectStore } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 import type { OpenTabInput, WorkbenchTab } from "@renderer/domains/workbench";
 import { writeClipboardText } from "@renderer/platform/clipboard";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useRef } from "react";
 import { fileRpc } from "../../../daemon/daemonFileClient";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID, type WorkspaceFileEntry } from "../../../externalApps";
-import { buildWorkspaceFileUrl, openEntryInExternalApp } from "../../../host/fileHost";
+import { buildWorkspaceFileUrl } from "../../../workspaceFileUrl";
 import {
   isAudioFile,
   isExcalidrawFile,
@@ -362,7 +363,7 @@ export function useFileTreeCrud({
       }
 
       try {
-        await openEntryInExternalApp({
+        await getDesktopHostBridge().openEntryInExternalApp({
           workspaceWorktreePath: selectedWorkspaceWorktreePath,
           appId: SYSTEM_FILE_MANAGER_APP_ID,
           relativePath: path,
@@ -383,7 +384,7 @@ export function useFileTreeCrud({
       const selectedOrganizationId = sessionStore.getState().selectedOrganizationId ?? "";
 
       try {
-        await openEntryInExternalApp({
+        await getDesktopHostBridge().openEntryInExternalApp({
           workspaceWorktreePath: selectedWorkspaceWorktreePath,
           appId: input.appId,
           relativePath: input.path?.trim() || undefined,

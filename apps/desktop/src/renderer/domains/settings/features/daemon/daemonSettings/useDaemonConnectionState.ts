@@ -1,8 +1,8 @@
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { restartDaemon as restartDaemonCommand } from "../../../host/daemonHost";
 import { daemonInfoKeys, daemonInfoQueries } from "../../../queries/daemonInfoQueries";
 import { closeTerminalTabsForDaemonRestart } from "./closeTerminalTabsForDaemonRestart";
 
@@ -33,7 +33,7 @@ export function useDaemonConnectionState() {
         return;
       }
 
-      const result = await restartDaemonCommand();
+      const result = await getDesktopHostBridge().restartDaemon();
       if (result.success) {
         queryClient.setQueryData(daemonInfoKeys.info(), result.daemonInfo);
         setIsInfoHidden(false);

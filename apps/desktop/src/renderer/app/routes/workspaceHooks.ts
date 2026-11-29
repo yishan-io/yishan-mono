@@ -1,6 +1,6 @@
 import type { listActivePiSessions } from "@renderer/domains/agent";
 import type { AgentChatRecoveryCoordinator } from "@renderer/domains/agent";
-import { SYSTEM_FILE_MANAGER_APP_ID, type openEntryInExternalApp } from "@renderer/domains/files";
+import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { projectStore } from "@renderer/domains/project";
@@ -21,6 +21,7 @@ import {
   type toggleLeftPaneVisibility,
   type toggleRightPaneVisibility,
 } from "@renderer/domains/workspace";
+import type { DesktopHostBridge } from "@renderer/platform/hostBridge";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
 import type { loadWorkspaceSnapshot } from "../../app/commands/workspaceSnapshotFlow";
@@ -42,7 +43,7 @@ export type WorkspaceViewCommands = {
   listActivePiSessions: typeof listActivePiSessions;
   listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
   setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;
-  openEntryInExternalApp: typeof openEntryInExternalApp;
+  openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
   refreshWorkspaceGitChanges: typeof refreshWorkspaceGitChanges;
   refreshProgressingLocalTaskCount: typeof refreshProgressingLocalTaskCount;
   loadWorkspaceSnapshot: typeof loadWorkspaceSnapshot;

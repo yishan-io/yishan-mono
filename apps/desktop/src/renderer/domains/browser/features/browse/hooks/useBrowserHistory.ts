@@ -1,12 +1,12 @@
+import type { BrowserHistoryGroup } from "@renderer/platform/hostBridge";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { appendBrowserHistory, loadBrowserHistory } from "../../../host/browserHost";
-import type { BrowserHistoryGroup } from "../../../host/browserHost";
 
 export function useBrowserHistory() {
   const [historyGroups, setHistoryGroups] = useState<BrowserHistoryGroup[]>([]);
 
   useEffect(() => {
-    void loadBrowserHistory().then(setHistoryGroups);
+    void getDesktopHostBridge().loadBrowserHistory().then(setHistoryGroups);
   }, []);
 
   const addHistoryEntry = useCallback((url: string, title: string, faviconUrl?: string) => {
@@ -14,7 +14,7 @@ export function useBrowserHistory() {
       return;
     }
     const entry = { url, title: title || url, faviconUrl, visitedAt: new Date().toISOString() };
-    void appendBrowserHistory({ entry });
+    void getDesktopHostBridge().appendBrowserHistory({ entry });
     setHistoryGroups((prev) => {
       let host: string;
       try {

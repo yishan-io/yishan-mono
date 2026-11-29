@@ -14,7 +14,6 @@ import {
   fileRpc,
   fileTabContentStore,
   markFileTabSaved,
-  openEntryInExternalApp,
   updateFileTabContent,
 } from "@renderer/domains/files";
 import { diffTabContentStore, gitRpc } from "@renderer/domains/git";
@@ -31,6 +30,7 @@ import { TabPanel } from "@renderer/domains/workbench";
 import { openTabWithContentSeed, retainOpenTabFocus } from "@renderer/domains/workbench";
 import { useWorkspaces } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
+import { type DesktopHostBridge, getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -64,9 +64,9 @@ export function MainPaneView() {
     ),
   );
   const mergedCmd = useMemo(
-    (): TabContentRendererCommands & { openEntryInExternalApp: typeof openEntryInExternalApp } => ({
+    (): TabContentRendererCommands & { openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"] } => ({
       openTab: openTabWithContentSeed,
-      openEntryInExternalApp,
+      openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
       markFileTabSaved,
       updateFileTabContent,
       writeFile: (input) => fileRpc().writeFile(input),

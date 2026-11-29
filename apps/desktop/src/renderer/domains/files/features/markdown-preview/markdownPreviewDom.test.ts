@@ -13,8 +13,8 @@ vi.mock("@renderer/domains/browser", () => ({
   openLink: (options: { url: string }) => openLinkMock(options),
 }));
 
-vi.mock("@renderer/domains/files/host/fileHost", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/files/host/fileHost")>()),
+vi.mock("@renderer/domains/files/workspaceFileUrl", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/workspaceFileUrl")>()),
   buildWorkspaceFileUrl: (options: { workspaceWorktreePath: string; relativePath: string }) =>
     buildWorkspaceFileUrlMock(options),
 }));

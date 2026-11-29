@@ -22,13 +22,3 @@ export async function previewNotification(input: {
     silent: true,
   });
 }
-
-/** Plays one notification sound effect payload through main-process IPC. */
-export async function playNotificationSound(input: { soundId: NotificationSoundId; volume: number }) {
-  return await getDesktopHostBridge().playNotificationSound(input);
-}
-
-/** Dispatches one desktop notification effect payload through main-process IPC. */
-export async function dispatchNotification(input: { title: string; body?: string; silent?: boolean }) {
-  return await getDesktopHostBridge().dispatchNotification(input);
-}

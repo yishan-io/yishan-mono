@@ -1,4 +1,3 @@
-import type { openEntryInExternalApp } from "@renderer/domains/files";
 import type { closeTab, openTab, setSelectedTab } from "@renderer/domains/workbench";
 import type {
   activateWorkspacePane,
@@ -8,6 +7,7 @@ import type {
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
 } from "@renderer/domains/workspace";
+import type { DesktopHostBridge } from "@renderer/platform/hostBridge";
 import type { SplitPaneStoreState } from "../domains/workbench/state/splitPaneStore";
 import type { TabStoreState } from "../domains/workbench/state/tabStore";
 
@@ -24,7 +24,7 @@ export type ShortcutActionRegistry = {
   deleteSelectedFileTreeEntry: () => void;
   focusWorkspaceFileTree: typeof focusWorkspaceFileTree;
   openCreateWorkspaceDialog: typeof openCreateWorkspaceDialog;
-  openEntryInExternalApp: typeof openEntryInExternalApp;
+  openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
   openTab: typeof openTab;
   openWorkspaceFileSearch: () => void;
   selectTab: typeof setSelectedTab;

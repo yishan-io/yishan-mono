@@ -167,6 +167,17 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    openEntryInExternalApp: (input: unknown) => mocks.openEntryInExternalApp(input),
+    listDetectedExternalAppIds: () => mocks.listDetectedExternalAppIds(),
+    readExternalClipboardSourcePaths: () => mocks.readExternalClipboardSourcePaths(),
+    copyFiles: (input: unknown) => mocks.copyFiles(input),
+    writeFileBase64: (input: unknown) => mocks.writeFileBase64(input),
+  }),
+}));
+
 vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
   fileRpc: () => ({
@@ -179,15 +190,6 @@ vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal
     renameEntry: (input: unknown) => mocks.renameEntry(input),
     deleteEntry: (input: unknown) => mocks.deleteEntry(input),
   }),
-}));
-
-vi.mock("@renderer/domains/files/host/fileHost", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/files/host/fileHost")>()),
-  openEntryInExternalApp: (input: unknown) => mocks.openEntryInExternalApp(input),
-  listDetectedExternalAppIds: () => mocks.listDetectedExternalAppIds(),
-  readExternalClipboardSourcePaths: () => mocks.readExternalClipboardSourcePaths(),
-  copyFiles: (input: unknown) => mocks.copyFiles(input),
-  writeFileBase64: (input: unknown) => mocks.writeFileBase64(input),
 }));
 
 vi.mock("@renderer/domains/git/commands/gitCommands", () => ({

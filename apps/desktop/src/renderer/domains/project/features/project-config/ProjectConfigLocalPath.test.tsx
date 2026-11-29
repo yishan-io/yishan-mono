@@ -16,12 +16,20 @@ const mocked = vi.hoisted(() => ({
 }));
 
 // Isolate command and host I/O; render the real form, hooks and sections.
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    openLocalFolderDialog: (input?: { startingFolder?: unknown }) =>
+      mocked.openLocalFolderDialog(input?.startingFolder),
+  }),
+}));
+
 vi.mock("../../commands/projectCommands", () => ({
   updateProjectConfig: mocked.updateProjectConfig,
   ensureProjectTaskPrefix: vi.fn(),
   copyProjectTaskPrefix: vi.fn(),
 }));
-vi.mock("../../host/folderPicker", () => ({ openLocalFolderDialog: mocked.openLocalFolderDialog }));
+
 vi.mock("../../daemon/projectDaemonClient", () => ({
   getDefaultWorktreeLocation: vi.fn(async () => "/tmp/worktrees"),
 }));

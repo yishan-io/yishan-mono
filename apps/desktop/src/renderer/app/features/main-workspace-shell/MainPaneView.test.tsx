@@ -38,6 +38,14 @@ const mocked = vi.hoisted(() => {
   };
 });
 
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    getMainWindowFullscreenState: () => mocked.getMainWindowFullscreenState(),
+    listDetectedExternalAppIds: vi.fn(async () => []),
+  }),
+}));
+
 vi.mock("react-i18next", () => ({
   initReactI18next: {
     type: "3rdParty",
@@ -169,20 +177,11 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));
 
-vi.mock("../../../app/host/appHost", () => ({
-  getMainWindowFullscreenState: () => mocked.getMainWindowFullscreenState(),
-}));
-
 vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
   fileRpc: () => ({
     writeFile: vi.fn(),
   }),
-}));
-
-vi.mock("../../../domains/files/host/fileHost", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../domains/files/host/fileHost")>()),
-  listDetectedExternalAppIds: vi.fn(async () => []),
 }));
 
 vi.mock("../../../domains/workbench/features/workspace-tabs/pane/TabBar", () => ({

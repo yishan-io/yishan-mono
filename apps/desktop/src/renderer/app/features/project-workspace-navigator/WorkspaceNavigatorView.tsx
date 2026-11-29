@@ -1,6 +1,5 @@
 import { Box } from "@mui/material";
 import { chatStore } from "@renderer/domains/agent";
-import { openEntryInExternalApp } from "@renderer/domains/files";
 import { useDetectedExternalAppIds } from "@renderer/domains/files";
 import {
   deleteProject,
@@ -21,6 +20,7 @@ import { closeWorkspace, deleteLocalFolder, reorderWorkspace } from "@renderer/d
 import { subscribeOpenCreateWorkspaceDialog } from "@renderer/domains/workspace";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -260,7 +260,7 @@ export function WorkspaceNavigatorView() {
     const selectedOrganizationId = sessionStore.getState().selectedOrganizationId ?? "";
 
     try {
-      await openEntryInExternalApp({
+      await getDesktopHostBridge().openEntryInExternalApp({
         workspaceWorktreePath: targetWorktreePath,
         appId,
       });
@@ -287,7 +287,7 @@ export function WorkspaceNavigatorView() {
     }
 
     try {
-      await openEntryInExternalApp({
+      await getDesktopHostBridge().openEntryInExternalApp({
         workspaceWorktreePath: targetWorktreePath,
         appId: SYSTEM_FILE_MANAGER_APP_ID,
       });

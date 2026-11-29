@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { AgentChatRecoveryCoordinator, listActivePiSessions } from "@renderer/domains/agent";
-import { fileTreeStore, openEntryInExternalApp } from "@renderer/domains/files";
+import { fileTreeStore } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
 import { TaskHubView, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { OverviewView } from "@renderer/domains/overview";
@@ -32,6 +32,7 @@ import {
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
 } from "@renderer/domains/workspace";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -98,7 +99,7 @@ export function WorkspaceView() {
       listActivePiSessions,
       listTerminalSessions: (params) => terminalRpc().listSessions(params),
       setActiveWorkspace: (params) => terminalRpc().setActiveWorkspace(params),
-      openEntryInExternalApp,
+      openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
       refreshWorkspaceGitChanges,
       refreshProgressingLocalTaskCount,
       loadWorkspaceSnapshot,

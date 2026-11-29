@@ -1,11 +1,10 @@
-import { getDaemonInfo } from "@renderer/domains/settings";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useEffect, useState } from "react";
 import { isAuthExpiredError, sessionQueries } from "../../domains/session";
 import { sessionStore } from "../../domains/session";
 import { setAppLanguage } from "../../i18n";
 import { rendererQueryClient } from "../../queryClient";
 import { getAuthStatus } from "../commands/appCommands";
-import { getDesktopAppVersion } from "../host/appHost";
 
 /**
  * Application session bootstrap — the single owner for daemon identity, auth
@@ -29,14 +28,14 @@ export function useSessionBootstrap() {
     let disposed = false;
     const loadDaemonIdentity = async () => {
       try {
-        const appVersion = await getDesktopAppVersion();
+        const appVersion = await getDesktopHostBridge().getDesktopAppVersion();
         if (disposed) {
           return;
         }
 
         sessionStore.getState().setAppVersion(appVersion);
 
-        const daemonInfo = await getDaemonInfo();
+        const daemonInfo = await getDesktopHostBridge().getDaemonInfo();
         if (disposed) {
           return;
         }

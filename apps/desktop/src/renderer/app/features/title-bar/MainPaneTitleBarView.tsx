@@ -13,13 +13,13 @@ import { PaneHeader } from "@renderer/domains/workbench";
 import { PaneToggleButton } from "@renderer/domains/workbench";
 import { resolveWorkspaceIdForProject, resolveWorkspaceProjectId, useWorkspaces } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuPanelLeft, LuPlay } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
-import { getMainWindowFullscreenState } from "../../host/appHost";
 import { DaemonVersionWarningControl } from "../launch/DaemonVersionWarningControl";
 import { WorkspacePortsMenuControl } from "../main-workspace-shell/WorkspacePortsMenuControl";
 import { renderWorkspaceKindIcon, resolvePrimaryWorkspaceId } from "./mainPaneTitleBar";
@@ -103,7 +103,7 @@ export function MainPaneTitleBarView() {
     /** Syncs one fullscreen snapshot from the host window state. */
     const syncFullscreenState = async () => {
       try {
-        const fullscreenState = await getMainWindowFullscreenState();
+        const fullscreenState = await getDesktopHostBridge().getMainWindowFullscreenState();
         if (!isDisposed) {
           setIsFullscreenDisplayMode(fullscreenState.isFullscreen);
         }

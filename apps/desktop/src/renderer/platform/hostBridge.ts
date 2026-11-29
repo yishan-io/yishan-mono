@@ -27,3 +27,10 @@ export function getDesktopHostBridge(): DesktopHostBridge {
 
   return host;
 }
+
+export type {
+  BrowserHistoryGroup,
+  DaemonInfoResult,
+  DaemonLogSource,
+  DesktopHostBridge,
+} from "../../main/bridge/desktopBridge";

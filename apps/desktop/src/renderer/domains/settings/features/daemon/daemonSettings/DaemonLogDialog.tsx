@@ -1,9 +1,9 @@
 import { Alert, Box, Chip, Dialog, DialogContent, DialogTitle, IconButton, Tab, Tabs, Typography } from "@mui/material";
+import type { DaemonLogSource } from "@renderer/platform/hostBridge";
 import { CenteredSpinner } from "@renderer/ui/components/CenteredSpinner";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { LuX } from "react-icons/lu";
-import type { DaemonLogSource } from "../../../host/daemonHost";
 
 type LogEntry = Record<string, unknown> & {
   _raw?: string;

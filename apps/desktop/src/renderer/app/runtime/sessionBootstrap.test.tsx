@@ -1,24 +1,25 @@
 // @vitest-environment jsdom
 
-import { getDaemonInfo } from "@renderer/domains/settings";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RestApiError } from "../../api/restClient";
 import { getAuthStatus } from "../../app/commands/appCommands";
-import { getDesktopAppVersion } from "../../app/host/appHost";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { rendererQueryClient } from "../../queryClient";
 import { useSessionBootstrap } from "./sessionBootstrap";
 
+const hostBridge = vi.hoisted(() => ({
+  getDesktopAppVersion: vi.fn(async () => "0.0.0"),
+  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
+}));
+
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => hostBridge,
+}));
+
 vi.mock("../../app/commands/appCommands", () => ({
   getAuthStatus: vi.fn(async () => ({ authenticated: false })),
-}));
-vi.mock("../../app/host/appHost", () => ({
-  getDesktopAppVersion: vi.fn(async () => "0.0.0"),
-}));
-vi.mock("@renderer/domains/settings", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@renderer/domains/settings")>()),
-  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
 }));
 
 const { getSessionBootstrapData } = vi.hoisted(() => ({
@@ -71,8 +72,8 @@ describe("useSessionBootstrap", () => {
     sessionStore.setState({ isAuthenticated: false, authStatusResolved: true });
     sessionStore.getState().clearSessionData();
     vi.mocked(getAuthStatus).mockResolvedValue({ authenticated: false });
-    vi.mocked(getDaemonInfo).mockResolvedValue({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" });
-    vi.mocked(getDesktopAppVersion).mockResolvedValue("0.0.0");
+    hostBridge.getDaemonInfo.mockResolvedValue({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" });
+    hostBridge.getDesktopAppVersion.mockResolvedValue("0.0.0");
     vi.mocked(getSessionBootstrapData).mockResolvedValue({
       currentUser: {
         id: "user-1",

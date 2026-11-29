@@ -27,7 +27,6 @@ const MAX_FILE_LINES = 500;
 /** Renderer files that may type-import main-process bridge contracts. */
 const ALLOWED_MAIN_CONTRACT_TYPE_IMPORTS = [
   "app/commands/appCommands.ts:../../../main/bridge/auth",
-  "domains/browser/host/browserHost.ts:../../../../main/bridge/browser",
   "global.d.ts:@main/bridge/desktopBridge",
   "platform/hostBridge.ts:../../main/bridge/desktopBridge",
 ] as const;

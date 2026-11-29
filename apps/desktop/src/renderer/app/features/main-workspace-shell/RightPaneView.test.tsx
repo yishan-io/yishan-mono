@@ -89,6 +89,17 @@ function asEntries(paths: string[]) {
   return paths.map((path) => ({ path, isIgnored: false }));
 }
 
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    openEntryInExternalApp: (...args: unknown[]) => openEntryInExternalApp(...args),
+    listDetectedExternalAppIds: () => listDetectedExternalAppIds(),
+    readExternalClipboardSourcePaths: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
+    copyFiles: (...args: unknown[]) => copyFiles(...args),
+    writeFileBase64: (...args: unknown[]) => writeFileBase64(...args),
+  }),
+}));
+
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getTotalSize: () => count * 28,
@@ -141,15 +152,6 @@ vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal)
     renameEntry: (...args: unknown[]) => renameEntry(...args),
     deleteEntry: (...args: unknown[]) => deleteEntry(...args),
   }),
-}));
-
-vi.mock("../../../domains/files/host/fileHost", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../domains/files/host/fileHost")>()),
-  openEntryInExternalApp: (...args: unknown[]) => openEntryInExternalApp(...args),
-  listDetectedExternalAppIds: () => listDetectedExternalAppIds(),
-  readExternalClipboardSourcePaths: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
-  copyFiles: (...args: unknown[]) => copyFiles(...args),
-  writeFileBase64: (...args: unknown[]) => writeFileBase64(...args),
 }));
 
 vi.mock("../../../domains/git/commands/gitCommands", () => ({

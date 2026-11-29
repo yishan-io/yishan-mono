@@ -1,5 +1,5 @@
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getDaemonQuitOnExit, setDaemonQuitOnExit } from "../../../host/daemonHost";
 
 /** Manages loading and saving the daemon quit-on-exit setting. */
 export function useQuitOnExitSetting() {
@@ -10,7 +10,7 @@ export function useQuitOnExitSetting() {
 
   const loadQuitOnExit = useCallback(async () => {
     try {
-      const value = await getDaemonQuitOnExit();
+      const value = await getDesktopHostBridge().getDaemonQuitOnExit();
       if (!isMountedRef.current) {
         return;
       }
@@ -37,7 +37,7 @@ export function useQuitOnExitSetting() {
     setQuitOnExitValue(nextChecked);
     setIsSaving(true);
     try {
-      await setDaemonQuitOnExit(nextChecked);
+      await getDesktopHostBridge().setDaemonQuitOnExit(nextChecked);
     } catch (error) {
       console.error("[DaemonSettingsView] Failed to save quit-on-exit setting", error);
       if (isMountedRef.current) {

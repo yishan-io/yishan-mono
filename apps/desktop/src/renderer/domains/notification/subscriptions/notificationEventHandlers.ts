@@ -20,11 +20,11 @@ import type {
 } from "../../../../shared/notifications/notificationPreferences";
 import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "../../../domains/agent";
 import { getNotificationPreferences } from "../commands/notificationCommands";
-import { dispatchNotification, playNotificationSound } from "../host/notificationHost";
 
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
 import { getProjectOfWorkspace } from "@renderer/domains/project";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 
 const NOTIFICATION_EFFECT_DEDUPE_WINDOW_MS = 1_500;
 
@@ -268,10 +268,10 @@ export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependenc
     chatStore.getState().recordWorkspaceUnreadNotification(workspaceId, tone);
   },
   dispatchSystemNotification: async (input) => {
-    await dispatchNotification(input);
+    await getDesktopHostBridge().dispatchNotification(input);
   },
   playNotificationSound: async (input) => {
-    await playNotificationSound(input);
+    await getDesktopHostBridge().playNotificationSound(input);
   },
   getNotificationPreferences,
   isRelevantTerminalFocused: isRelevantTerminalFocusedForNotification,

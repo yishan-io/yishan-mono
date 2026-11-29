@@ -8,7 +8,6 @@ export {
   type VditorEditorHandle,
 } from "./features/file-editor/vditor/vditorEditorFacade";
 export { type DaemonFileClient, fileRpc } from "./daemon/daemonFileClient";
-export { openEntryInExternalApp } from "./host/fileHost";
 export { resolveChatFilePath } from "./commands/fileCommands";
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
 export { useDetectedExternalAppIds } from "./hooks/useDetectedExternalAppIds";

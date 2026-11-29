@@ -9,5 +9,4 @@
  */
 export { BrowserView } from "./features/browse/BrowserView";
 export { reloadWebview, removeWebviewsForClosedTabs } from "./runtime/webviewRegistry";
-export { openExternalUrl } from "./host/browserHost";
 export { openLink } from "./commands/browserLinkCommands";

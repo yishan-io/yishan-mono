@@ -5,8 +5,8 @@ import { useWorkspace } from "@renderer/domains/workspace";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fileRpc } from "../../daemon/daemonFileClient";
-import { buildWorkspaceFileUrl } from "../../host/fileHost";
 import { fileTreeStore } from "../../state/fileTreeStore";
+import { buildWorkspaceFileUrl } from "../../workspaceFileUrl";
 import {
   isAudioFile,
   isExcalidrawFile,

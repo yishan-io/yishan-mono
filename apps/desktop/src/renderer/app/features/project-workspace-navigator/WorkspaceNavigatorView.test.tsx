@@ -144,6 +144,14 @@ const mocked = vi.hoisted(() => {
 
 // The imported terminal runtime subscribes at module load. Do not start a
 // real socket/reconnect loop while hover tests drain fake timers.
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    openEntryInExternalApp: (...args: unknown[]) => mocked.openEntryInExternalApp(...args),
+    listDetectedExternalAppIds: (...args: unknown[]) => mocked.listDetectedExternalAppIds(...args),
+  }),
+}));
+
 vi.mock("@renderer/rpc", () => ({
   subscribeConnectionStatus: vi.fn(() => () => {}),
   request: vi.fn(async (method: string) => {
@@ -377,12 +385,6 @@ vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => (
     (selector: (state: { progressByWorkspaceId: Record<string, { isComplete: boolean }> }) => unknown) =>
       selector({ progressByWorkspaceId: mocked.stateRef.current.progressByWorkspaceId }),
   ),
-}));
-
-vi.mock("../../../domains/files/host/fileHost", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../domains/files/host/fileHost")>()),
-  openEntryInExternalApp: (...args: unknown[]) => mocked.openEntryInExternalApp(...args),
-  listDetectedExternalAppIds: (...args: unknown[]) => mocked.listDetectedExternalAppIds(...args),
 }));
 
 vi.mock("../../../domains/git/commands/gitCommands", () => ({

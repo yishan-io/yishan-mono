@@ -80,6 +80,13 @@ const mocked = vi.hoisted(() => {
   return { stateRef };
 });
 
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    getMainWindowFullscreenState: () => Promise.resolve({ isFullscreen: false }),
+  }),
+}));
+
 vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
   useInRouterContext: () => true,
@@ -155,10 +162,6 @@ vi.mock("../../../domains/agent/state/chatStore", () => ({
       workspaceUnreadToneByWorkspaceId: Record<string, unknown>;
     }) => unknown,
   ) => selector({ workspaceAgentStatusByWorkspaceId: {}, workspaceUnreadToneByWorkspaceId: {} }),
-}));
-
-vi.mock("../../../app/host/appHost", () => ({
-  getMainWindowFullscreenState: () => Promise.resolve({ isFullscreen: false }),
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
