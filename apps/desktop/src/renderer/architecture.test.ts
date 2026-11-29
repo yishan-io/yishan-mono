@@ -28,7 +28,6 @@ const MAX_FILE_LINES = 500;
 const ALLOWED_MAIN_CONTRACT_TYPE_IMPORTS = [
   "app/commands/appCommands.ts:../../../main/bridge/auth",
   "domains/browser/host/browserHost.ts:../../../../main/bridge/browser",
-  "domains/settings/commands/settingsCommands.ts:../../../../main/bridge/daemon",
   "global.d.ts:@main/bridge/desktopBridge",
   "platform/hostBridge.ts:../../main/bridge/desktopBridge",
 ] as const;

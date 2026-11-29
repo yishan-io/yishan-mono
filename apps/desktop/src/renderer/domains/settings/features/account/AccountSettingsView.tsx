@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionUser } from "../../../../domains/session";
 
+import { getVoiceTranscriptionUsage } from "@renderer/domains/agent";
 import { sessionStore } from "@renderer/domains/session";
-import { getVoiceUsage } from "../../../../domains/settings/commands/settingsCommands";
 import {
   SettingsCard,
   SettingsControlRow,
@@ -79,7 +79,7 @@ export function AccountSettingsView() {
     }
 
     let isActive = true;
-    getVoiceUsage(selectedOrganization.id)
+    getVoiceTranscriptionUsage(selectedOrganization.id)
       .then((usage) => {
         if (isActive) {
           sessionStore.getState().setOrganizationVoiceUsage(selectedOrganization.id, usage);

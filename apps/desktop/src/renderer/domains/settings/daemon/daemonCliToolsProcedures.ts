@@ -1,13 +1,12 @@
 import { request } from "@renderer/rpc";
 
 /**
- * CLI-tools procedure adapters (desktop7 Phase 26). The settings Domain owns
- * the `cliTools` namespace over the root transport's path-based invoke.
- * Install/uninstall run in the daemon and can take minutes (npm installs);
- * the default RPC timeout is 30s, so these calls get an explicit long budget.
+ * The daemon's `cliTools` namespace. Install/uninstall run in the daemon and
+ * can take minutes (npm installs); the default RPC timeout is 30s, so these
+ * calls get an explicit long budget.
  */
 
-export type DaemonCliToolStatus = {
+export type CLIToolStatus = {
   toolId: string;
   category: string;
   label: string;
@@ -22,20 +21,32 @@ export type DaemonCliToolStatus = {
   latestVersion?: string;
 };
 
+/** The managed CLI tools the daemon can install and uninstall. */
+export type ManagedCliToolId = "yishan" | "pi";
+
 const CLI_TOOL_INSTALL_RPC_TIMEOUT_MS = 6 * 60_000;
 
-export async function listDaemonCliTools(input?: { refresh?: boolean }): Promise<DaemonCliToolStatus[]> {
-  return (await request("cliTools.listStatuses", input ?? {})) as DaemonCliToolStatus[];
+/** Lists the CLI tools' statuses; `forceRefresh` makes the daemon detect them again. */
+export function listCLIToolStatuses(forceRefresh = false): Promise<CLIToolStatus[]> {
+  return request("cliTools.listStatuses", forceRefresh ? { refresh: true } : {});
 }
 
-export async function installDaemonCliTool(input: { toolId: string }): Promise<{ status?: DaemonCliToolStatus }> {
-  return (await request("cliTools.install", input, CLI_TOOL_INSTALL_RPC_TIMEOUT_MS)) as {
-    status?: DaemonCliToolStatus;
-  };
+/** Installs one managed CLI tool and returns its fresh status. */
+export async function installCliTool(toolId: ManagedCliToolId): Promise<CLIToolStatus | undefined> {
+  const { status } = await request<{ status?: CLIToolStatus }>(
+    "cliTools.install",
+    { toolId },
+    CLI_TOOL_INSTALL_RPC_TIMEOUT_MS,
+  );
+  return status;
 }
 
-export async function uninstallDaemonCliTool(input: { toolId: string }): Promise<{ status?: DaemonCliToolStatus }> {
-  return (await request("cliTools.uninstall", input, CLI_TOOL_INSTALL_RPC_TIMEOUT_MS)) as {
-    status?: DaemonCliToolStatus;
-  };
+/** Uninstalls one managed CLI tool and returns its fresh status. */
+export async function uninstallCliTool(toolId: ManagedCliToolId): Promise<CLIToolStatus | undefined> {
+  const { status } = await request<{ status?: CLIToolStatus }>(
+    "cliTools.uninstall",
+    { toolId },
+    CLI_TOOL_INSTALL_RPC_TIMEOUT_MS,
+  );
+  return status;
 }

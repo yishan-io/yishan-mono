@@ -4,6 +4,7 @@ import {
 } from "@renderer/domains/agent";
 import { openExternalUrl } from "@renderer/domains/browser";
 import { checkAuthStatus, logoutFromDaemon, reloadAuthConfig } from "@renderer/domains/session";
+import { resetAuthExpiredState } from "@renderer/domains/session";
 import {
   getDaemonInfo,
   getDaemonLog,
@@ -15,7 +16,6 @@ import { openTab, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { getDesktopBridge, getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import type { AuthStatusResult } from "../../../main/bridge/auth";
 import type { DesktopUpdateEventPayload } from "../../../shared/contracts/hostEvents";
-import { resetAuthExpiredState } from "../../api/restClient";
 import { sessionStore } from "../../domains/session";
 import { subscribeHostEvent } from "../../events";
 import { rendererQueryClient } from "../../queryClient";

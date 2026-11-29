@@ -4,7 +4,6 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RestApiError } from "../../api/restClient";
 import { getAuthStatus, getDaemonInfo, getDesktopAppVersion } from "../../app/commands/appCommands";
-import { getSessionBootstrapData } from "../../domains/session/commands/sessionCommands";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { rendererQueryClient } from "../../queryClient";
 import { useSessionBootstrap } from "./sessionBootstrap";
@@ -15,8 +14,7 @@ vi.mock("../../app/commands/appCommands", () => ({
   getDesktopAppVersion: vi.fn(async () => "0.0.0"),
 }));
 
-vi.mock("../../domains/session/commands/sessionCommands", () => ({
-  isAuthExpiredError: (error: unknown) => error instanceof RestApiError && error.status === 401,
+const { getSessionBootstrapData } = vi.hoisted(() => ({
   getSessionBootstrapData: vi.fn(async () => ({
     currentUser: {
       id: "user-1",
@@ -45,6 +43,17 @@ vi.mock("../../domains/session/commands/sessionCommands", () => ({
       },
     ],
   })),
+}));
+
+vi.mock("../../domains/session/queries/sessionQueries", () => ({
+  sessionQueries: {
+    bootstrap: () => ({
+      queryKey: ["session-bootstrap"],
+      queryFn: () => getSessionBootstrapData(),
+      staleTime: 30_000,
+      retry: false,
+    }),
+  },
 }));
 
 describe("useSessionBootstrap", () => {

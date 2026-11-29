@@ -6,12 +6,8 @@
  * hooks. Cross-Domain code imports session through this file only.
  */
 export type { SessionUser } from "./sessionTypes";
-export {
-  getSessionBootstrapData,
-  isAuthExpiredError,
-  resetAuthExpiredState,
-  subscribeAuthExpired,
-} from "./commands/sessionCommands";
+export { isAuthExpiredError, resetAuthExpiredState, subscribeAuthExpired } from "./api/authExpiry";
+export { sessionQueries } from "./queries/sessionQueries";
 export { updateLanguagePreference } from "./api/sessionApi";
 export { checkAuthStatus, getAccessToken, logoutFromDaemon, reloadAuthConfig } from "./daemon/daemonSessionProcedures";
 export { sessionStore } from "./state/sessionStore";

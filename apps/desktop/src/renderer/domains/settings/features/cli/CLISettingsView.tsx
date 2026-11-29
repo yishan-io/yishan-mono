@@ -7,18 +7,18 @@ import { useTranslation } from "react-i18next";
 import { BiLogoGithub } from "react-icons/bi";
 import { LuRefreshCw } from "react-icons/lu";
 import {
-  type CLIToolStatus,
-  type ManagedCliToolId,
-  installCliTool,
-  listCLIToolStatuses,
-  uninstallCliTool,
-} from "../../../../domains/settings/commands/cliToolCommands";
-import {
   SettingsCard,
   SettingsControlRow,
   SettingsRows,
   SettingsSectionHeader,
 } from "../../../../ui/components/SettingsPrimitives";
+import {
+  type CLIToolStatus,
+  type ManagedCliToolId,
+  installCliTool,
+  listCLIToolStatuses,
+  uninstallCliTool,
+} from "../../daemon/daemonCliToolsProcedures";
 import { AgentCLISettingsCard } from "./AgentCLISettingsCard";
 import { DaemonCliInstallCard } from "./DaemonCliInstallCard";
 import { PiCliInstallCard } from "./PiCliInstallCard";

@@ -1,6 +1,6 @@
-import { getDaemonLog } from "@renderer/domains/settings/commands/settingsCommands";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { getDaemonLog } from "../../../host/daemonHost";
 import type { DaemonLogSource } from "../../../host/daemonHost";
 
 const INITIAL_VISIBLE_ENTRY_COUNT = 100;

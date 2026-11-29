@@ -26,7 +26,6 @@ export const DOMAIN_CYCLE_DEBT: readonly string[] = [
   "domains/git <-> domains/project",
   "domains/git <-> domains/workbench",
   "domains/git <-> domains/workspace",
-  "domains/organization <-> domains/session",
   "domains/project <-> domains/workspace",
   "domains/workbench <-> shortcuts",
 ];
@@ -62,7 +61,4 @@ export const OVERSIZED_FILE_DEBT: readonly string[] = [
  * Files that build react-query keys as literal arrays instead of using a
  * Domain queries/ key factory. Each goes away as its data migrates.
  */
-export const QUERY_KEY_LITERAL_DEBT: readonly string[] = [
-  "app/routes/OnboardOrgView.tsx",
-  "app/runtime/sessionBootstrap.ts",
-];
+export const QUERY_KEY_LITERAL_DEBT: readonly string[] = ["app/routes/OnboardOrgView.tsx"];

@@ -1,7 +1,5 @@
 /**
  * Organization Domain public API (Domains plan D4).
- *
- * Exports the stable command surface for organization administration.
  * Cross-Domain code imports organization through this file only.
  */
-export { createOrganization, listOrganizations } from "./commands/orgCommands";
+export { createOrganization, listOrganizations } from "./api/orgApi";

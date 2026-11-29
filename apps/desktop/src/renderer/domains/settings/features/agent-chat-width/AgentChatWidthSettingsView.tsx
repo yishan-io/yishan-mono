@@ -2,7 +2,6 @@ import { MenuItem, type SelectChangeEvent } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { SettingsCompactSelect } from "../../../../ui/components/SettingsCompactControls";
 import { SettingsCard, SettingsControlRow, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
-import { setAgentChatWidth } from "../../commands/settingsCommands";
 import type { AgentChatWidth } from "../../state/displaySettingsStore";
 import { displaySettingsStore } from "../../state/displaySettingsStore";
 
@@ -13,7 +12,7 @@ function isAgentChatWidth(value: string): value is AgentChatWidth {
 function handleAgentChatWidthChange(event: SelectChangeEvent<string>) {
   const nextWidth = event.target.value;
   if (isAgentChatWidth(nextWidth)) {
-    setAgentChatWidth(nextWidth);
+    displaySettingsStore.getState().setAgentChatWidth(nextWidth);
   }
 }
 
