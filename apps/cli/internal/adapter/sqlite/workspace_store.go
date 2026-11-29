@@ -263,6 +263,10 @@ func buildWorkspaceUpdate(update WorkspaceUpdate) (string, []any) {
 		assignments = append(assignments, "branch = ?")
 		arguments = append(arguments, *update.Branch)
 	}
+	if update.Name != nil {
+		assignments = append(assignments, "name = ?")
+		arguments = append(arguments, *update.Name)
+	}
 	if len(assignments) == 0 {
 		return "", nil
 	}

@@ -2,6 +2,8 @@ package workspace
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/rs/zerolog/log"
@@ -79,6 +81,24 @@ func (s *Service) RefreshPullRequest(ctx context.Context, req workspace.RefreshP
 
 func (s *Service) SetActive(ctx context.Context, req terminal.SetActiveWorkspaceRequest) (any, error) {
 	return s.deps.Terminals.SetActiveWorkspace(req)
+}
+
+// Rename stores a workspace's display name; the list returns it as name.
+func (s *Service) Rename(ctx context.Context, req rpc.WorkspaceRenameParams) (any, error) {
+	name := strings.TrimSpace(req.Name)
+	if strings.TrimSpace(req.WorkspaceID) == "" || name == "" {
+		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId and name are required")
+	}
+	if s.deps.Store == nil {
+		return nil, notFound()
+	}
+	if err := s.deps.Store.Update(ctx, req.WorkspaceID, workspace.StoredWorkspaceUpdate{Name: &name}); err != nil {
+		if errors.Is(err, workspace.ErrWorkspaceNotFound) {
+			return nil, notFound()
+		}
+		return nil, fmt.Errorf("rename workspace: %w", err)
+	}
+	return map[string]bool{"renamed": true}, nil
 }
 
 func (s *Service) SyncContextLink(ctx context.Context, req workspace.SyncContextLinkRequest) (any, error) {

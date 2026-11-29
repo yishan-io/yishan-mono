@@ -44,6 +44,17 @@ describe("workspaceDisplayNames", () => {
     });
   });
 
+  it("prefers the name the user chose over the branch and path", () => {
+    expect(
+      resolveHydratedWorkspaceDisplayMetadata({
+        kind: "worktree",
+        branch: "feature/x",
+        localPath: "/tmp/x",
+        name: " Checkout flow ",
+      }),
+    ).toEqual({ name: "Checkout flow", title: "Checkout flow" });
+  });
+
   it("uses explicit names for optimistic workspace rows", () => {
     expect(resolveExplicitWorkspaceDisplayMetadata("  abcss  ")).toEqual({
       name: "abcss",

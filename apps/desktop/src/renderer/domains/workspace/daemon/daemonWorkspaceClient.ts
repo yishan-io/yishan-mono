@@ -250,6 +250,10 @@ export class DaemonWorkspaceClient {
     };
   }
 
+  async rename(workspaceId: string, name: string): Promise<void> {
+    await this.invoke("workspace.rename", { workspaceId, name });
+  }
+
   async syncContextLink(input: WorkspaceSyncContextLinkInput): Promise<WorkspaceSyncContextLinkResponse> {
     const record = asRecord(input);
     const repoKey = readOptionalString(record?.repoKey);

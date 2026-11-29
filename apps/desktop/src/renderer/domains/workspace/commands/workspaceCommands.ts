@@ -21,6 +21,7 @@ import {
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
+import { getWorkspace } from "../state/workspaceLookups";
 import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
 
 export { createWorkspace } from "./workspaceCreateCommand";
@@ -196,27 +197,35 @@ export function undoFileTreeOperation() {
   requestUndo();
 }
 
-/** Renames one workspace in renderer store state. */
-export function renameWorkspace(input: { projectId?: string; repoId?: string; workspaceId: string; name: string }) {
+/**
+ * Renames one workspace: the list shows the new name at once and the daemon
+ * stores it; a failed write restores the previous name.
+ */
+export async function renameWorkspace(input: {
+  projectId?: string;
+  repoId?: string;
+  workspaceId: string;
+  name: string;
+}): Promise<void> {
   const projectId = input.projectId ?? input.repoId ?? "";
   if (!projectId) {
     return;
   }
-
-  if (input.projectId) {
-    workspaceStore.getState().renameWorkspace({
-      ...input,
-      projectId,
-      repoId: projectId,
-    });
-    return;
+  const previous = getWorkspace(input.workspaceId);
+  workspaceStore.getState().renameWorkspace({ repoId: projectId, workspaceId: input.workspaceId, name: input.name });
+  try {
+    const workspaceRpc = await getWorkspaceRpc();
+    await workspaceRpc.rename(input.workspaceId, input.name.trim());
+  } catch (error) {
+    if (previous) {
+      workspaceStore.getState().renameWorkspace({
+        repoId: projectId,
+        workspaceId: input.workspaceId,
+        name: previous.name,
+      });
+    }
+    throw error;
   }
-
-  workspaceStore.getState().renameWorkspace({
-    repoId: projectId,
-    workspaceId: input.workspaceId,
-    name: input.name,
-  });
 }
 
 /**

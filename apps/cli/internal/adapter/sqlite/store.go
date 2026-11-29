@@ -86,6 +86,7 @@ func storedUpdateFromDomain(update workspace.StoredWorkspaceUpdate) WorkspaceUpd
 		Health:    update.Health,
 		LocalPath: update.LocalPath,
 		Branch:    update.Branch,
+		Name:      update.Name,
 	}
 }
 

@@ -24,6 +24,7 @@ type WorkspaceService interface {
 	RefreshPullRequest(ctx context.Context, req workspace.RefreshPullRequestRequest) (any, error)
 	ListPullRequests(ctx context.Context, req WorkspaceListPullRequestsParams) (any, error)
 	SetActive(ctx context.Context, req terminal.SetActiveWorkspaceRequest) (any, error)
+	Rename(ctx context.Context, req WorkspaceRenameParams) (any, error)
 	SyncContextLink(ctx context.Context, req workspace.SyncContextLinkRequest) (any, error)
 	Health(ctx context.Context, req WorkspaceHealthParams) (any, error)
 	OpenProject(ctx context.Context, req WorkspaceOpenProjectParams) (any, error)

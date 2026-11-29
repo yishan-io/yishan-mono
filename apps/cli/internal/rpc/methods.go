@@ -11,6 +11,7 @@ const (
 	MethodWorkspaceRefreshPullRequest = "workspace.refreshPullRequest"
 	MethodWorkspaceListPullRequests   = "workspace.listPullRequests"
 	MethodWorkspaceSetActive          = "workspace.setActive"
+	MethodWorkspaceRename             = "workspace.rename"
 	MethodWorkspaceSyncContextLink    = "workspace.syncContextLink"
 	MethodWorkspaceHealth             = "workspace.health"
 	MethodWorkspaceOpenProject        = "workspace.openProject"

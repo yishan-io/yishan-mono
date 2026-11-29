@@ -16,6 +16,8 @@ export type WorkspaceRecord = {
   health?: "path-missing" | "not-worktree";
   branch: string | null;
   sourceBranch: string | null;
+  /** The display name the user chose; null shows the branch. */
+  name?: string | null;
   localPath: string;
   createdAt: string;
   updatedAt: string;

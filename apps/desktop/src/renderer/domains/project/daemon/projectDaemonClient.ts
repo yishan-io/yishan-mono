@@ -215,6 +215,7 @@ export class DaemonProjectClient {
       health: toWorkspaceHealth(readOptionalString(record?.health)),
       branch: readOptionalString(record?.branch) ?? null,
       sourceBranch: readOptionalString(record?.sourceBranch) ?? null,
+      name: readOptionalString(record?.name) ?? null,
       localPath: readOptionalString(record?.localPath) ?? "",
       userId: "",
       createdAt: readOptionalString(record?.createdAt) ?? "",

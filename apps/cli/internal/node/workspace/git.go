@@ -2,8 +2,10 @@ package workspace
 
 import (
 	"context"
+	"fmt"
 
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/workspace"
 )
 
 // GitService implementation: each method resolves the workspace handle and
@@ -157,6 +159,12 @@ func (s *Service) RenameBranch(ctx context.Context, req rpc.GitRenameBranchParam
 	}
 	if err := handle.GitRenameBranch(ctx, req.NextBranch); err != nil {
 		return nil, err
+	}
+	// Keep the stored row in step so the next list shows the new branch.
+	if s.deps.Store != nil {
+		if err := s.deps.Store.Update(ctx, req.WorkspaceID, workspace.StoredWorkspaceUpdate{Branch: &req.NextBranch}); err != nil {
+			return nil, fmt.Errorf("record renamed branch: %w", err)
+		}
 	}
 	return map[string]bool{"renamed": true}, nil
 }

@@ -72,7 +72,7 @@ export function useRenameWorkspaceDialogState({
     setIsSaving(true);
     try {
       if (hasNameChanged) {
-        renameWorkspace({
+        await renameWorkspace({
           repoId: projectId,
           workspaceId: selectedWorkspace.id,
           name: normalizedName,

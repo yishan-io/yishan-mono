@@ -7,8 +7,10 @@ const DEFAULT_MANAGED_WORKSPACE_DISPLAY_NAME = "workspace";
 
 /** Resolves stable store/display names for a hydrated API workspace record. */
 export function resolveHydratedWorkspaceDisplayMetadata(
-  workspace: Pick<WorkspaceRecord, "kind" | "branch" | "localPath">,
+  workspace: Pick<WorkspaceRecord, "kind" | "branch" | "localPath" | "name">,
 ): Pick<WorkspaceItem, "name" | "title"> {
+  const chosenName = workspace.name?.trim();
+  if (chosenName) return { name: chosenName, title: chosenName };
   if (workspace.kind === "primary") {
     return {
       name: LOCAL_WORKSPACE_DISPLAY_NAME,

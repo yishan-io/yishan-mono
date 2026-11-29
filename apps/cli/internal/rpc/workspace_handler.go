@@ -44,6 +44,12 @@ func (h *WorkspaceHandler) Call(ctx context.Context, connection *Connection, met
 			return nil, err
 		}
 		return h.Services.ListPullRequests(ctx, req)
+	case MethodWorkspaceRename:
+		var req WorkspaceRenameParams
+		if err := DecodeParams(params, &req); err != nil {
+			return nil, err
+		}
+		return h.Services.Rename(ctx, req)
 	case MethodWorkspaceSyncContextLink:
 		var req workspace.SyncContextLinkRequest
 		if err := DecodeParams(params, &req); err != nil {

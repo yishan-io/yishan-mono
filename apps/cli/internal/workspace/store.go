@@ -36,6 +36,8 @@ type StoredWorkspaceUpdate struct {
 	Health    *string
 	LocalPath *string
 	Branch    *string
+	// Name is the user-chosen display name; nil leaves it unchanged.
+	Name *string
 }
 
 // StoredPullRequest is the domain view of a persisted workspace pull request.

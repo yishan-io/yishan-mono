@@ -25,6 +25,7 @@ type WorkspaceUpdate struct {
 	Health    *string
 	LocalPath *string
 	Branch    *string
+	Name      *string
 }
 
 // WorkspacePullRequest is a pull request observed for a local workspace.

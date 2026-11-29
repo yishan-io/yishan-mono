@@ -450,3 +450,9 @@ type SystemCLIToolInstallParams struct {
 type SystemCLIToolUninstallParams struct {
 	ToolID string `json:"toolId"`
 }
+
+// WorkspaceRenameParams sets one workspace's display name.
+type WorkspaceRenameParams struct {
+	WorkspaceID string `json:"workspaceId"`
+	Name        string `json:"name"`
+}
