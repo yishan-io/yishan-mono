@@ -50,7 +50,7 @@ func (s *Service) publishTaskChanged() {
 		return
 	}
 	s.deps.Events.Publish(eventbus.Event{
-		Topic:   "localTaskChanged",
+		Topic:   eventbus.TopicLocalTaskChanged,
 		Payload: map[string]any{},
 	})
 }

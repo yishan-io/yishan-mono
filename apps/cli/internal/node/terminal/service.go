@@ -48,7 +48,7 @@ func WireTerminalListeners(terminals *term.Manager, events *eventbus.Hub) {
 	}
 	terminals.SetPortsChangedListener(func(ports []term.DetectedPort) {
 		events.Publish(eventbus.Event{
-			Topic: "terminalDetectedPortsChanged",
+			Topic: eventbus.TopicTerminalDetectedPortsChange,
 			Payload: map[string]any{
 				"ports": ports,
 			},
@@ -56,7 +56,7 @@ func WireTerminalListeners(terminals *term.Manager, events *eventbus.Hub) {
 	})
 	terminals.SetSessionsChangedListener(func(event term.SessionLifecycleEvent) {
 		events.Publish(eventbus.Event{
-			Topic: "terminalSessionChanged",
+			Topic: eventbus.TopicTerminalSessionChanged,
 			Payload: map[string]any{
 				"action":      event.Action,
 				"sessionId":   event.SessionID,

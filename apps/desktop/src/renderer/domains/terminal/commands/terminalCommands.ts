@@ -91,7 +91,7 @@ export async function listDetectedPorts(): Promise<TerminalDetectedPort[]> {
 
 /** Subscribes one listener to the daemon's detected-port changes. */
 export function subscribeDetectedPorts(onData: (ports: TerminalDetectedPort[]) => void): () => void {
-  return subscribeDaemonEvent("terminalDetectedPortsChanged", ({ ports }) => onData(ports));
+  return subscribeDaemonEvent("terminal.detectedPorts.changed", ({ ports }) => onData(ports));
 }
 
 /** Sets daemon active workspace context for background optimizations. */

@@ -60,8 +60,8 @@ func TestPublishWorkspaceSnapshotChanged_PublishesLocalInvalidationEvent(t *test
 
 	select {
 	case event := <-events:
-		if event.Topic != "workspaceSnapshotChanged" {
-			t.Fatalf("event topic = %q, want %q", event.Topic, "workspaceSnapshotChanged")
+		if event.Topic != "workspace.snapshot.changed" {
+			t.Fatalf("event topic = %q, want %q", event.Topic, "workspace.snapshot.changed")
 		}
 		payload, ok := event.Payload.(map[string]any)
 		if !ok {

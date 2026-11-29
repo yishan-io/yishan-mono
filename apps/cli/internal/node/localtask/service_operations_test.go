@@ -114,7 +114,7 @@ func assertLocalTaskChangedEvent(t *testing.T, events <-chan eventbus.Event) {
 	t.Helper()
 	select {
 	case event := <-events:
-		if event.Topic != "localTaskChanged" {
+		if event.Topic != eventbus.TopicLocalTaskChanged {
 			t.Fatalf("event topic = %q, want localTaskChanged", event.Topic)
 		}
 	default:

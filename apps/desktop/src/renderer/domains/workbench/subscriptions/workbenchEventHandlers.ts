@@ -6,7 +6,7 @@ import { tabStore } from "../../../domains/workbench/state/tabStore";
 
 /** Starts the workbench daemon event handlers; returns one teardown. `subscribe` is faked in tests. */
 export function startWorkbenchEventHandlers(subscribe: SubscribeDaemonEvent = subscribeDaemonEvent): () => void {
-  return subscribe("openBrowserUrl", (payload) => {
+  return subscribe("browser.url.open", (payload) => {
     tabStore
       .getState()
       .openTab(

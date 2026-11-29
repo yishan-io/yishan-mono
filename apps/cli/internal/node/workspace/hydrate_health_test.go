@@ -123,7 +123,7 @@ func TestHealthTransition_NotWorktree(t *testing.T) {
 	}
 	stateEvents := []eventbus.Event{}
 	for _, event := range collectFor(t, eventCh, 200*time.Millisecond) {
-		if event.Topic == "workspaceStateChanged" {
+		if event.Topic == eventbus.TopicWorkspaceStateChanged {
 			stateEvents = append(stateEvents, event)
 		}
 	}

@@ -10,7 +10,7 @@ import {
 } from "../runtime/terminalCloseTombstones";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
 
-type TerminalSessionChangedPayload = DaemonEventPayload<"terminalSessionChanged">;
+type TerminalSessionChangedPayload = DaemonEventPayload<"terminal.session.changed">;
 
 const initialTabState = tabStore.getState();
 

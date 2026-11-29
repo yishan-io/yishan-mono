@@ -7,6 +7,7 @@ import (
 	"net"
 	"strconv"
 	"time"
+	eventbus "yishan/apps/cli/internal/events"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rs/zerolog"
@@ -254,7 +255,7 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 					if err := json.Unmarshal(params, &event); err != nil {
 						return
 					}
-					if event.Topic != "workspaceCreateProgress" {
+					if event.Topic != eventbus.TopicWorkspaceCreateProgress {
 						return
 					}
 					var progress daemonProgressEvent

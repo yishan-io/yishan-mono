@@ -29,7 +29,7 @@ export type WorkspaceLifecycleScriptWarning = {
  * the renderer subscribes with `subscribeDaemonEvent` and does not check them.
  */
 export type DaemonEvents = {
-  notificationEvent: {
+  "notification.event": {
     id: string;
     title: string;
     body?: string;
@@ -52,7 +52,7 @@ export type DaemonEvents = {
       sessionKey: string;
     };
   };
-  gitChanged: {
+  "git.changed": {
     workspaceId?: string;
     workspaceWorktreePath: string;
     /** True when the change is branch-relevant (HEAD or refs/heads). False for index/FETCH_HEAD/etc. */
@@ -60,12 +60,12 @@ export type DaemonEvents = {
     /** Current branch name, pushed by the daemon when affectsBranch is true. */
     currentBranch?: string;
   };
-  workspaceFilesChanged: {
+  "workspace.files.changed": {
     workspaceId?: string;
     workspaceWorktreePath: string;
     changedRelativePaths?: string[];
   };
-  workspaceCreateStarted: {
+  "workspace.create.started": {
     workspaceId: string;
     organizationId: string;
     projectId: string;
@@ -74,7 +74,7 @@ export type DaemonEvents = {
     branch: string;
     nodeId?: string;
   };
-  workspaceCreateProgress: {
+  "workspace.create.progress": {
     workspaceId: string;
     stepId: string;
     label: string;
@@ -82,7 +82,7 @@ export type DaemonEvents = {
     message?: string;
     createdAt: string;
   };
-  workspaceCreateCompleted: {
+  "workspace.create.completed": {
     workspaceId: string;
     worktreePath: string;
     /** Setup script problems; the daemon builds these in `hookResultToWarning`. */
@@ -92,11 +92,11 @@ export type DaemonEvents = {
     taskRunSessionId?: string;
     taskRunTitle?: string;
   };
-  workspaceCreateFailed: {
+  "workspace.create.failed": {
     workspaceId: string;
     message: string;
   };
-  workspacePullRequestUpdated: {
+  "workspace.pullRequest.updated": {
     workspaceId: string;
     workspaceWorktreePath: string;
     pullRequest?: {
@@ -130,26 +130,26 @@ export type DaemonEvents = {
       }>;
     };
   };
-  workspaceSnapshotChanged: {
+  "workspace.snapshot.changed": {
     organizationId: string;
     resource: "project" | "workspace";
     change: "created" | "updated" | "deleted" | "closed";
     projectId?: string;
     workspaceId?: string;
   };
-  openBrowserUrl: {
+  "browser.url.open": {
     url: string;
     workspaceId: string;
     tabId: string;
     paneId: string;
   };
-  workspaceStateChanged: {
+  "workspace.state.changed": {
     workspaceId: string;
     state: string;
     health?: string;
     removed: boolean;
   };
-  terminalSessionChanged: {
+  "terminal.session.changed": {
     action: "created" | "destroyed";
     sessionId: string;
     workspaceId: string;
@@ -161,15 +161,15 @@ export type DaemonEvents = {
     status: string;
     startedAt?: string;
   };
-  terminalAgentChanged: {
+  "terminal.agent.changed": {
     tabId: string;
     agent: string;
   };
-  localTaskChanged: {
+  "localTask.changed": {
     taskId?: string;
     change?: "created" | "updated";
   };
-  terminalDetectedPortsChanged: {
+  "terminal.detectedPorts.changed": {
     ports: TerminalDetectedPort[];
   };
   /** One pi session event, sent only to the connection that owns the session. */

@@ -46,7 +46,7 @@ func TestWorktreeWatcher_DetectsGitChangesInResolvedDir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	event := expectEventTopic(t, events, "gitChanged")
+	event := expectEventTopic(t, events, "git.changed")
 	payload, ok := event.Payload.(map[string]any)
 	if !ok {
 		t.Fatal("expected map payload")
@@ -86,7 +86,7 @@ func TestWorktreeWatcher_DetectsGitChangesInStandardRepo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	expectEventTopic(t, events, "gitChanged")
+	expectEventTopic(t, events, "git.changed")
 }
 
 func TestWorktreeWatcher_InvokesGitChangedCallback(t *testing.T) {
@@ -153,7 +153,7 @@ func TestWorktreeWatcher_DetectsFileChangesInWorktree(t *testing.T) {
 	}
 	stopWrites := make(chan struct{})
 	go writeUntilEvent(filePath, "hello", 250*time.Millisecond, stopWrites)
-	event := expectEventTopic(t, events, "workspaceFilesChanged")
+	event := expectEventTopic(t, events, "workspace.files.changed")
 	close(stopWrites)
 	expectChangedPathInSet(t, event, []string{"tracked.txt", ""})
 }
@@ -184,7 +184,7 @@ func TestWorktreeWatcher_DetectsFileChangesInSubdirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	expectChangedPathInSet(t, expectEventTopic(t, events, "workspaceFilesChanged"), []string{"nested/deep/child.txt", "nested/deep", "nested"})
+	expectChangedPathInSet(t, expectEventTopic(t, events, "workspace.files.changed"), []string{"nested/deep/child.txt", "nested/deep", "nested"})
 }
 
 func TestWorktreeWatcher_DetectsFileChangesInNewDirectories(t *testing.T) {
@@ -214,11 +214,11 @@ func TestWorktreeWatcher_DetectsFileChangesInNewDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	expectChangedPath(t, expectEventTopic(t, events, "workspaceFilesChanged"), "created/sub/file.txt")
+	expectChangedPath(t, expectEventTopic(t, events, "workspace.files.changed"), "created/sub/file.txt")
 
 	if err := os.RemoveAll(filepath.Join(root, "created")); err != nil {
 		t.Fatal(err)
 	}
 
-	expectEventTopic(t, events, "workspaceFilesChanged")
+	expectEventTopic(t, events, "workspace.files.changed")
 }

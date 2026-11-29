@@ -1,0 +1,25 @@
+package eventbus
+
+// Frontend event topics. Names follow the event convention
+// `<domain>.<subject>.<happening>` (docs/coding-guide.md, section 8); the
+// desktop subscribes with the same strings (src/shared/contracts/daemonEvents.ts).
+const (
+	TopicGitChanged                  = "git.changed"
+	TopicLocalTaskChanged            = "localTask.changed"
+	TopicNotificationEvent           = "notification.event"
+	TopicBrowserURLOpen              = "browser.url.open"
+	TopicTerminalAgentChanged        = "terminal.agent.changed"
+	TopicTerminalDetectedPortsChange = "terminal.detectedPorts.changed"
+	TopicTerminalSessionChanged      = "terminal.session.changed"
+	TopicWorkspaceCreateStarted      = "workspace.create.started"
+	TopicWorkspaceCreateProgress     = "workspace.create.progress"
+	TopicWorkspaceCreateCompleted    = "workspace.create.completed"
+	TopicWorkspaceCreateFailed       = "workspace.create.failed"
+	TopicWorkspaceFilesChanged       = "workspace.files.changed"
+	TopicWorkspacePullRequestUpdated = "workspace.pullRequest.updated"
+	TopicWorkspaceSnapshotChanged    = "workspace.snapshot.changed"
+	TopicWorkspaceStateChanged       = "workspace.state.changed"
+	// TopicAgentPiEvent is sent only to the connection that owns the pi
+	// session, not through the hub.
+	TopicAgentPiEvent = "agent.pi.event"
+)

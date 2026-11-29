@@ -250,15 +250,15 @@ func (d *appDeps) SnapshotChanged(organizationID string, projectID string, works
 }
 
 func (d *appDeps) CreateStarted(event application.StartedEvent) {
-	d.s.deps.Events.Publish(eventbus.Event{Topic: "workspaceCreateStarted", Payload: event})
+	d.s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateStarted, Payload: event})
 }
 
 func (d *appDeps) CreateProgress(plan application.CreatePlan, event workspace.CreateProgressEvent) {
-	d.s.deps.Events.Publish(eventbus.Event{Topic: "workspaceCreateProgress", Payload: event})
+	d.s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateProgress, Payload: event})
 }
 
 func (d *appDeps) CreateFailed(plan application.CreatePlan, failed application.FailedEvent) {
-	d.s.deps.Events.Publish(eventbus.Event{Topic: "workspaceCreateFailed", Payload: failed})
+	d.s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateFailed, Payload: failed})
 }
 
 func (d *appDeps) CreateCompleted(plan application.CreatePlan, created workspace.Workspace, warnings []any) {

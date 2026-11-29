@@ -63,7 +63,7 @@ func TestServeAgentHookPublishesStartNotificationEvent(t *testing.T) {
 	}
 
 	event := readPublishedEvent(t, events)
-	if event.Topic != "notificationEvent" {
+	if event.Topic != eventbus.TopicNotificationEvent {
 		t.Fatalf("expected notificationEvent topic, got %q", event.Topic)
 	}
 	payload, ok := event.Payload.(map[string]any)
@@ -292,7 +292,7 @@ func TestServeAgentHookPublishesTerminalAgentChangedOnStart(t *testing.T) {
 	published := drainHookEvents(t, events)
 	var agentEvent *eventbus.Event
 	for i := range published {
-		if published[i].Topic == "terminalAgentChanged" {
+		if published[i].Topic == eventbus.TopicTerminalAgentChanged {
 			agentEvent = &published[i]
 			break
 		}
@@ -333,7 +333,7 @@ func TestServeAgentHookPublishesTerminalAgentChangedOnStop(t *testing.T) {
 	published := drainHookEvents(t, events)
 	var agentEvent *eventbus.Event
 	for i := range published {
-		if published[i].Topic == "terminalAgentChanged" {
+		if published[i].Topic == eventbus.TopicTerminalAgentChanged {
 			agentEvent = &published[i]
 			break
 		}
@@ -398,10 +398,10 @@ func TestServeAgentHookLaunchedPublishesTerminalAgentChangedButNoNotification(t 
 	var agentEvent *eventbus.Event
 	var notificationEvent *eventbus.Event
 	for i := range published {
-		if published[i].Topic == "terminalAgentChanged" {
+		if published[i].Topic == eventbus.TopicTerminalAgentChanged {
 			agentEvent = &published[i]
 		}
-		if published[i].Topic == "notificationEvent" {
+		if published[i].Topic == eventbus.TopicNotificationEvent {
 			notificationEvent = &published[i]
 		}
 	}
@@ -447,7 +447,7 @@ func TestServeAgentHookResumesRunningAfterPostToolUseWhileWaiting(t *testing.T) 
 	for len(types) < 2 {
 		select {
 		case event := <-events:
-			if event.Topic != "notificationEvent" {
+			if event.Topic != eventbus.TopicNotificationEvent {
 				continue
 			}
 			payload := event.Payload.(map[string]any)
@@ -461,7 +461,7 @@ func TestServeAgentHookResumesRunningAfterPostToolUseWhileWaiting(t *testing.T) 
 	}
 	select {
 	case event := <-events:
-		if event.Topic == "notificationEvent" {
+		if event.Topic == eventbus.TopicNotificationEvent {
 			t.Fatalf("second PostToolUse should be silent, got %#v", event)
 		}
 	case <-time.After(50 * time.Millisecond):

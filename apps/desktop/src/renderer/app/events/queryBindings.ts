@@ -9,11 +9,11 @@ import { subscribeDaemonEvent } from "@renderer/events";
  */
 export function startQueryBindings(): () => void {
   const unsubscribers = [
-    subscribeDaemonEvent("localTaskChanged", () => {
+    subscribeDaemonEvent("localTask.changed", () => {
       void invalidateLocalTaskQueries();
     }),
     // Task Context documents live in the workspace's .my-context tree.
-    subscribeDaemonEvent("workspaceFilesChanged", (payload) => {
+    subscribeDaemonEvent("workspace.files.changed", (payload) => {
       void refreshLocalTaskContextsForFileChanges(payload.changedRelativePaths);
     }),
   ];

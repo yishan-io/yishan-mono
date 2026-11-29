@@ -96,7 +96,7 @@ func (s *Service) emitStateChanged(workspaceID string, state string, health stri
 		return
 	}
 	s.deps.Events.Publish(eventbus.Event{
-		Topic: "workspaceStateChanged",
+		Topic: eventbus.TopicWorkspaceStateChanged,
 		Payload: map[string]any{
 			"workspaceId": workspaceID,
 			"state":       state,

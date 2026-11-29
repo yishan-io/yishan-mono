@@ -53,7 +53,7 @@ func TestWorktreeWatcher_FileBurstOverflowSendsFullRefreshSignal(t *testing.T) {
 		watcher.scheduleFileEmit("src/file-" + strconv.Itoa(index))
 	}
 
-	event := expectEventTopic(t, hub.events, "workspaceFilesChanged")
+	event := expectEventTopic(t, hub.events, "workspace.files.changed")
 	payload := event.Payload.(map[string]any)
 	changedPaths := payload["changedRelativePaths"].([]string)
 	if changedPaths == nil || len(changedPaths) != 0 {

@@ -10,7 +10,7 @@ import {
 
 type DaemonConnectionStatus = "connected" | "connecting" | "disconnected";
 
-type EventTopic = "workspaceFilesChanged" | "gitChanged";
+type EventTopic = "workspace.files.changed" | "git.changed";
 type EventPayload = { workspaceId?: string; workspaceWorktreePath: string; changedRelativePaths?: string[] };
 type EventListener = (payload: EventPayload) => void;
 
@@ -81,7 +81,7 @@ describe("openTabAutoRefreshRuntime", () => {
     );
 
     const stop = runtime.start({ workspaceId: "workspace-1", getContext: () => context });
-    emitDaemonEvent("workspaceFilesChanged", {
+    emitDaemonEvent("workspace.files.changed", {
       workspaceId: "workspace-1",
       workspaceWorktreePath: "/repo",
       changedRelativePaths: ["src/a.ts"],
@@ -92,12 +92,12 @@ describe("openTabAutoRefreshRuntime", () => {
     expect(context.commands.readFile).toHaveBeenCalledTimes(1);
 
     // Two more events arrive while in-flight — they must coalesce into ONE queued re-run.
-    emitDaemonEvent("workspaceFilesChanged", {
+    emitDaemonEvent("workspace.files.changed", {
       workspaceId: "workspace-1",
       workspaceWorktreePath: "/repo",
       changedRelativePaths: ["src/b.ts"],
     });
-    emitDaemonEvent("workspaceFilesChanged", {
+    emitDaemonEvent("workspace.files.changed", {
       workspaceId: "workspace-1",
       workspaceWorktreePath: "/repo",
       changedRelativePaths: ["src/c.ts"],
@@ -115,8 +115,8 @@ describe("openTabAutoRefreshRuntime", () => {
     const runtime = createOpenTabAutoRefreshRuntime();
     const stop = runtime.start({ workspaceId: "workspace-1", getContext: () => createContext() });
 
-    expect(mocked.listenersByName.get("workspaceFilesChanged")?.size).toBe(1);
-    expect(mocked.listenersByName.get("gitChanged")?.size).toBe(1);
+    expect(mocked.listenersByName.get("workspace.files.changed")?.size).toBe(1);
+    expect(mocked.listenersByName.get("git.changed")?.size).toBe(1);
 
     stop();
 

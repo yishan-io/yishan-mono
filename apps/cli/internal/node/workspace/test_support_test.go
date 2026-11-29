@@ -221,10 +221,10 @@ func expectNoEvent(t *testing.T, events <-chan eventbus.Event, wait time.Duratio
 }
 
 var lifecycleEventTopics = map[string]bool{
-	"workspaceSnapshotChanged": true,
-	"workspaceCreateStarted":   true,
-	"workspaceCreateProgress":  true,
-	"workspaceCreateCompleted": true,
-	"workspaceCreateFailed":    true,
-	"workspaceStateChanged":    true,
+	"workspace.snapshot.changed": true,
+	"workspace.create.started":   true,
+	"workspace.create.progress":  true,
+	"workspace.create.completed": true,
+	"workspace.create.failed":    true,
+	"workspace.state.changed":    true,
 }

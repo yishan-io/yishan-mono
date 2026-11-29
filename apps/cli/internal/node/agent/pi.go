@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	eventbus "yishan/apps/cli/internal/events"
 
 	"yishan/apps/cli/internal/agent/process"
 	"yishan/apps/cli/internal/rpc"
@@ -149,7 +150,7 @@ func (s *Service) makePiEventCallback(sessionID string) func(string, string, str
 
 		// Forward as a frontend event notification.
 		_ = state.Conn.Notify(rpc.MethodFrontendEventsStream, map[string]any{
-			"topic": "agent.pi.event",
+			"topic": eventbus.TopicAgentPiEvent,
 			"payload": map[string]any{
 				"sessionId":   sessionID,
 				"tabId":       resolvedTabID,
@@ -186,7 +187,7 @@ func (s *Service) handlePiSessionExit(exited *process.Session) {
 	}
 
 	_ = connState.Notify(rpc.MethodFrontendEventsStream, map[string]any{
-		"topic": "agent.pi.event",
+		"topic": eventbus.TopicAgentPiEvent,
 		"payload": map[string]any{
 			"sessionId":   exited.ID(),
 			"tabId":       state.TabID,

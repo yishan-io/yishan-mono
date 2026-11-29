@@ -18,7 +18,7 @@ import {
 } from "../runtime/terminalCloseTombstones";
 
 type TerminalTab = Extract<WorkbenchTab, { kind: "terminal" }>;
-type TerminalSessionChangedPayload = DaemonEventPayload<"terminalSessionChanged">;
+type TerminalSessionChangedPayload = DaemonEventPayload<"terminal.session.changed">;
 
 type TerminalSessionTabReconcilerDependencies = {
   closeTerminalSession?: (sessionId: string) => Promise<void>;

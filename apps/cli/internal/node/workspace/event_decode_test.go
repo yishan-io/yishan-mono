@@ -20,7 +20,7 @@ func decodeProgressEvents(t *testing.T, events []eventbus.Event) []workspace.Cre
 	t.Helper()
 	var progress []workspace.CreateProgressEvent
 	for _, event := range events {
-		if event.Topic != "workspaceCreateProgress" {
+		if event.Topic != eventbus.TopicWorkspaceCreateProgress {
 			continue
 		}
 		progressEvent, ok := event.Payload.(workspace.CreateProgressEvent)

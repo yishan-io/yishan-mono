@@ -60,14 +60,14 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 	if first["workspaceName"] != "ship-release" || first["branch"] != "task/ship-release" {
 		t.Fatalf("first acceptance = %#v, want unsuffixed name and branch", first)
 	}
-	collectUntil(t, eventCh, "workspaceCreateCompleted", 30*time.Second)
+	collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)
 
 	second := createTaskWorkspace("ws-task-title-2")
 	if second["workspaceName"] != "ship-release-2" || second["branch"] != "task/ship-release-2" {
 		t.Fatalf("second acceptance = %#v, want suffixed name and branch", second)
 	}
-	events := collectUntil(t, eventCh, "workspaceCreateCompleted", 30*time.Second)
-	started := decodeCreateStartedEvent(t, findTopic(events, "workspaceCreateStarted"))
+	events := collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)
+	started := decodeCreateStartedEvent(t, findTopic(events, "workspace.create.started"))
 	if started.WorkspaceName != "ship-release-2" || started.Branch != "task/ship-release-2" {
 		t.Fatalf("started event = %#v, want resolved name and branch", started)
 	}

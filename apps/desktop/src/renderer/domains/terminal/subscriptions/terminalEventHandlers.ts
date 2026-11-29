@@ -41,13 +41,13 @@ export function createTerminalEventHandlers(dependencies: TerminalEventDependenc
   } satisfies TerminalEventDependencies;
   return function startTerminalEventHandlers() {
     const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
-    const unsubscribeTerminalSessionChanged = subscribe("terminalSessionChanged", (payload) => {
+    const unsubscribeTerminalSessionChanged = subscribe("terminal.session.changed", (payload) => {
       reconcileTerminalSessionChanged(payload, {
         closeTerminalSession: resolvedDependencies.closeTerminalSession,
         clearTerminalAgentStatus,
       });
     });
-    const unsubscribeTerminalAgentChanged = subscribe("terminalAgentChanged", (payload) => {
+    const unsubscribeTerminalAgentChanged = subscribe("terminal.agent.changed", (payload) => {
       const tabId = payload.tabId.trim();
       if (!tabId) {
         return;

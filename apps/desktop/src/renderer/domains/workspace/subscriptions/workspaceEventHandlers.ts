@@ -23,13 +23,13 @@ import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 const GIT_REFRESH_COALESCE_MS = 2_000;
 const WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS = 300;
 
-type WorkspaceCreateStartedPayload = DaemonEventPayload<"workspaceCreateStarted">;
-type WorkspaceCreateProgressPayload = DaemonEventPayload<"workspaceCreateProgress">;
-type WorkspaceCreateCompletedPayload = DaemonEventPayload<"workspaceCreateCompleted">;
-type WorkspaceCreateFailedPayload = DaemonEventPayload<"workspaceCreateFailed">;
-type WorkspacePullRequestUpdatedPayload = DaemonEventPayload<"workspacePullRequestUpdated">;
-type WorkspaceSnapshotChangedPayload = DaemonEventPayload<"workspaceSnapshotChanged">;
-type WorkspaceStateChangedPayload = DaemonEventPayload<"workspaceStateChanged">;
+type WorkspaceCreateStartedPayload = DaemonEventPayload<"workspace.create.started">;
+type WorkspaceCreateProgressPayload = DaemonEventPayload<"workspace.create.progress">;
+type WorkspaceCreateCompletedPayload = DaemonEventPayload<"workspace.create.completed">;
+type WorkspaceCreateFailedPayload = DaemonEventPayload<"workspace.create.failed">;
+type WorkspacePullRequestUpdatedPayload = DaemonEventPayload<"workspace.pullRequest.updated">;
+type WorkspaceSnapshotChangedPayload = DaemonEventPayload<"workspace.snapshot.changed">;
+type WorkspaceStateChangedPayload = DaemonEventPayload<"workspace.state.changed">;
 
 export type WorkspaceEventDependencies = {
   subscribeDaemonConnectionStatus?: (
@@ -181,7 +181,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
     };
 
     const unsubscribeGitChanged = subscribe(
-      "gitChanged",
+      "git.changed",
       ({ workspaceId, workspaceWorktreePath, affectsBranch = true, currentBranch }) => {
         scheduleGitRefresh(workspaceWorktreePath);
 
@@ -234,19 +234,19 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       })();
     });
     const unsubscribeWorkspaceFilesChanged = subscribe(
-      "workspaceFilesChanged",
+      "workspace.files.changed",
       ({ workspaceWorktreePath, changedRelativePaths }) => {
         resolvedDependencies.incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
         scheduleGitRefresh(workspaceWorktreePath);
       },
     );
-    const unsubscribeWorkspaceCreateStarted = subscribe("workspaceCreateStarted", (payload) => {
+    const unsubscribeWorkspaceCreateStarted = subscribe("workspace.create.started", (payload) => {
       resolvedDependencies.applyWorkspaceCreateStartedEvent?.(payload);
     });
-    const unsubscribeWorkspaceCreateProgress = subscribe("workspaceCreateProgress", (payload) => {
+    const unsubscribeWorkspaceCreateProgress = subscribe("workspace.create.progress", (payload) => {
       resolvedDependencies.applyWorkspaceCreateProgressEvent?.(payload);
     });
-    const unsubscribeWorkspaceCreateCompleted = subscribe("workspaceCreateCompleted", (payload) => {
+    const unsubscribeWorkspaceCreateCompleted = subscribe("workspace.create.completed", (payload) => {
       resolvedDependencies.applyWorkspaceCreateCompletedEvent?.(payload);
 
       // Always reload the snapshot after completion so the desktop picks up
@@ -259,13 +259,13 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
         );
       });
     });
-    const unsubscribeWorkspaceCreateFailed = subscribe("workspaceCreateFailed", (payload) => {
+    const unsubscribeWorkspaceCreateFailed = subscribe("workspace.create.failed", (payload) => {
       resolvedDependencies.applyWorkspaceCreateFailedEvent?.(payload);
     });
-    const unsubscribeWorkspacePullRequestUpdated = subscribe("workspacePullRequestUpdated", (payload) => {
+    const unsubscribeWorkspacePullRequestUpdated = subscribe("workspace.pullRequest.updated", (payload) => {
       resolvedDependencies.setWorkspacePullRequest?.(payload.workspaceId, payload.pullRequest);
     });
-    const unsubscribeWorkspaceSnapshotChanged = subscribe("workspaceSnapshotChanged", (payload) => {
+    const unsubscribeWorkspaceSnapshotChanged = subscribe("workspace.snapshot.changed", (payload) => {
       const selectedOrganizationId = resolvedDependencies.getSelectedOrganizationId?.()?.trim();
       const payloadOrganizationId = payload.organizationId.trim();
       if (selectedOrganizationId && selectedOrganizationId !== payloadOrganizationId) {
@@ -312,7 +312,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
 
       scheduleWorkspaceSnapshotRefresh();
     });
-    const unsubscribeWorkspaceStateChanged = subscribe("workspaceStateChanged", (_payload) => {
+    const unsubscribeWorkspaceStateChanged = subscribe("workspace.state.changed", (_payload) => {
       if (import.meta.env.DEV) {
         console.debug("[backendEventStoreBindings] workspace state changed", _payload);
       }

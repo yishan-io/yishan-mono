@@ -32,7 +32,7 @@ func (s *Service) PublishWorkspaceCreateCompleted(prepared application.CreatePla
 		completionPayload["taskRunSessionId"] = taskRunSession.sessionID
 		completionPayload["taskRunTitle"] = taskRunSession.title
 	}
-	s.deps.Events.Publish(eventbus.Event{Topic: "workspaceCreateCompleted", Payload: completionPayload})
+	s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateCompleted, Payload: completionPayload})
 }
 
 // maybeStartTaskRun starts the task run attached to a workspace create.

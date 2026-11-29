@@ -35,7 +35,7 @@ func (i *Ingress) handleBrowserURLEvent(w http.ResponseWriter, payload hookIngre
 	}
 
 	i.events.Publish(eventbus.Event{
-		Topic: "openBrowserUrl",
+		Topic: eventbus.TopicBrowserURLOpen,
 		Payload: map[string]any{
 			"url":         urlVal,
 			"workspaceId": workspaceID,

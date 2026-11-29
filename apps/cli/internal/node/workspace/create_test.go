@@ -56,24 +56,24 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 		t.Fatalf("create result = %#v, want {id: ws-seq-1, status: pending}", result)
 	}
 
-	events := collectUntil(t, eventCh, "workspaceCreateCompleted", 30*time.Second)
+	events := collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)
 
 	// Documented sequence (see file header): created → started → steps → updated → complete → completed.
 	assertTopicSequence(t, events, []string{
-		"workspaceSnapshotChanged", // change:"created"
-		"workspaceCreateStarted",
-		"workspaceCreateProgress",  // worktree running
-		"workspaceCreateProgress",  // worktree completed
-		"workspaceCreateProgress",  // context running
-		"workspaceCreateProgress",  // context skipped
-		"workspaceCreateProgress",  // setup running
-		"workspaceCreateProgress",  // setup skipped
-		"workspaceSnapshotChanged", // change:"updated" (finalize)
-		"workspaceCreateProgress",  // complete completed
-		"workspaceCreateCompleted",
+		"workspace.snapshot.changed", // change:"created"
+		"workspace.create.started",
+		"workspace.create.progress",  // worktree running
+		"workspace.create.progress",  // worktree completed
+		"workspace.create.progress",  // context running
+		"workspace.create.progress",  // context skipped
+		"workspace.create.progress",  // setup running
+		"workspace.create.progress",  // setup skipped
+		"workspace.snapshot.changed", // change:"updated" (finalize)
+		"workspace.create.progress",  // complete completed
+		"workspace.create.completed",
 	})
 
-	started := decodeCreateStartedEvent(t, findTopic(events, "workspaceCreateStarted"))
+	started := decodeCreateStartedEvent(t, findTopic(events, "workspace.create.started"))
 	if started.WorkspaceID != "ws-seq-1" || started.NodeID != "node-1" {
 		t.Fatalf("createStarted = %#v, want workspaceId ws-seq-1 nodeId node-1", started)
 	}
@@ -88,7 +88,7 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 		t.Fatalf("progress steps = %v, want %v", progressStepSequence(progress), want)
 	}
 
-	completed := findTopic(events, "workspaceCreateCompleted")
+	completed := findTopic(events, "workspace.create.completed")
 	completedPayload, ok := completed.Payload.(map[string]any)
 	if !ok || completedPayload["workspaceId"] != "ws-seq-1" {
 		t.Fatalf("workspaceCreateCompleted payload = %#v, want workspaceId ws-seq-1", completed.Payload)
@@ -156,15 +156,15 @@ func TestCreateLocalNode_WorktreeStepFailureRollsBack(t *testing.T) {
 		t.Fatalf("handleWorkspaceCreate: %v", err)
 	}
 
-	events := collectUntil(t, eventCh, "workspaceCreateFailed", 20*time.Second)
+	events := collectUntil(t, eventCh, "workspace.create.failed", 20*time.Second)
 
 	assertTopicSequence(t, events, []string{
-		"workspaceSnapshotChanged", // change:"created"
-		"workspaceCreateStarted",
-		"workspaceCreateProgress", // worktree running
-		"workspaceCreateProgress", // worktree failed
-		"workspaceCreateProgress", // complete failed
-		"workspaceCreateFailed",
+		"workspace.snapshot.changed", // change:"created"
+		"workspace.create.started",
+		"workspace.create.progress", // worktree running
+		"workspace.create.progress", // worktree failed
+		"workspace.create.progress", // complete failed
+		"workspace.create.failed",
 	})
 
 	// No api-service record to close (records are local only).
@@ -237,17 +237,17 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 		t.Fatalf("handleWorkspaceCreate: %v", err)
 	}
 
-	events := collectUntil(t, eventCh, "workspaceCreateFailed", 30*time.Second)
+	events := collectUntil(t, eventCh, "workspace.create.failed", 30*time.Second)
 
 	assertTopicSequence(t, events, []string{
-		"workspaceSnapshotChanged", // change:"created"
-		"workspaceCreateStarted",
-		"workspaceCreateProgress", // worktree running
-		"workspaceCreateProgress", // worktree completed
-		"workspaceCreateProgress", // context running
-		"workspaceCreateProgress", // context failed
-		"workspaceCreateProgress", // complete failed
-		"workspaceCreateFailed",
+		"workspace.snapshot.changed", // change:"created"
+		"workspace.create.started",
+		"workspace.create.progress", // worktree running
+		"workspace.create.progress", // worktree completed
+		"workspace.create.progress", // context running
+		"workspace.create.progress", // context failed
+		"workspace.create.progress", // complete failed
+		"workspace.create.failed",
 	})
 
 	// The partially created worktree and its branch are removed on rollback.
@@ -299,7 +299,7 @@ func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 		t.Fatalf("handleWorkspaceCreate: %v", err)
 	}
 
-	events := collectUntil(t, eventCh, "workspaceCreateCompleted", 30*time.Second)
+	events := collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)
 
 	progress := decodeProgressEvents(t, events)
 	if want := []string{
@@ -310,7 +310,7 @@ func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 	}; !reflect.DeepEqual(progressStepSequence(progress), want) {
 		t.Fatalf("progress steps = %v, want %v", progressStepSequence(progress), want)
 	}
-	if lifecycle := lifecycleTopicNames(events); containsString(lifecycle, "workspaceCreateFailed") {
+	if lifecycle := lifecycleTopicNames(events); containsString(lifecycle, "workspace.create.failed") {
 		t.Fatalf("setup hook failure must not publish workspaceCreateFailed: %v", lifecycle)
 	}
 	if _, statErr := os.Stat(worktreePath); statErr != nil {
@@ -354,8 +354,8 @@ func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 		t.Fatalf("handleWorkspaceCreate: %v", err)
 	}
 
-	events := collectUntil(t, eventCh, "workspaceCreateCompleted", 30*time.Second)
-	if lifecycle := lifecycleTopicNames(events); containsString(lifecycle, "workspaceCreateFailed") {
+	events := collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)
+	if lifecycle := lifecycleTopicNames(events); containsString(lifecycle, "workspace.create.failed") {
 		t.Fatalf("cloud write failures must not fail the create: %v", lifecycle)
 	}
 	if _, statErr := os.Stat(worktreePath); statErr != nil {
@@ -420,7 +420,7 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceCreate, raw); err != nil {
 		t.Fatalf("workspace create: %v", err)
 	}
-	collectUntil(t, eventCh, "workspaceCreateFailed", 20*time.Second)
+	collectUntil(t, eventCh, "workspace.create.failed", 20*time.Second)
 	failedTask, err := taskRepository.Get(context.Background(), "task-1")
 	if err != nil {
 		t.Fatalf("get local task: %v", err)

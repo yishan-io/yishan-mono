@@ -52,7 +52,7 @@ func publishTaskRunStatus(t *testing.T, s *Service, created workspace.Workspace)
 	for {
 		select {
 		case event := <-events:
-			if event.Topic == "workspaceCreateCompleted" {
+			if event.Topic == "workspace.create.completed" {
 				payload := event.Payload.(map[string]any)
 				if payload["taskRunStatus"] == "failed" && payload["taskRunSessionId"] != nil {
 					t.Fatal("failed run advertised a chat session")

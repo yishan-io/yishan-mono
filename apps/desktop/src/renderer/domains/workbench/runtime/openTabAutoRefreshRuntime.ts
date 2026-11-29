@@ -303,7 +303,7 @@ export function createOpenTabAutoRefreshRuntime() {
 
       let disposed = false;
 
-      const unsubscribeWorkspaceFilesChanged = subscribeDaemonEvent("workspaceFilesChanged", (payload) => {
+      const unsubscribeWorkspaceFilesChanged = subscribeDaemonEvent("workspace.files.changed", (payload) => {
         if (payload.workspaceId !== workspaceId) {
           return;
         }
@@ -311,7 +311,7 @@ export function createOpenTabAutoRefreshRuntime() {
         scheduleRefresh(getContext, payload.changedRelativePaths);
       });
 
-      const unsubscribeGitChanged = subscribeDaemonEvent("gitChanged", (payload) => {
+      const unsubscribeGitChanged = subscribeDaemonEvent("git.changed", (payload) => {
         if (payload.workspaceId !== workspaceId) {
           return;
         }

@@ -10,7 +10,7 @@ import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEven
 import type { WorkspaceAgentStatus } from "../../../domains/agent/state/chatStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 
-type NotificationEventPayload = DaemonEventPayload<"notificationEvent">;
+type NotificationEventPayload = DaemonEventPayload<"notification.event">;
 type ObserverStatusPayload = NonNullable<NotificationEventPayload["observerStatus"]>;
 type AgentSessionLifecycleStatus = "running" | "waiting_input";
 

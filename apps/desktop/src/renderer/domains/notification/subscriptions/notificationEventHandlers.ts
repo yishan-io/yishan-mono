@@ -31,7 +31,7 @@ import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/event
 
 const NOTIFICATION_EFFECT_DEDUPE_WINDOW_MS = 1_500;
 
-export type NotificationEventPayload = DaemonEventPayload<"notificationEvent">;
+export type NotificationEventPayload = DaemonEventPayload<"notification.event">;
 export type NotificationSoundPayload = NonNullable<NotificationEventPayload["soundToPlay"]>;
 export type SystemNotificationInput = { title: string; body?: string; silent?: boolean };
 
@@ -303,7 +303,7 @@ export function createNotificationEventHandlers(dependencies: Partial<Notificati
     const notificationEffectTimeoutsById = new Map<string, ReturnType<typeof setTimeout>>();
 
     const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
-    const unsubscribeInAppNotification = subscribe("notificationEvent", (payload) => {
+    const unsubscribeInAppNotification = subscribe("notification.event", (payload) => {
       handleInAppNotification(payload, resolvedDependencies, notificationEffectTimeoutsById);
     });
 

@@ -104,13 +104,13 @@ func TestWorkspaceCreateWatcher_ReplaysBufferedProgressAfterWorkspaceIDKnown(t *
 	var out bytes.Buffer
 	watcher := newWorkspaceCreateWatcher(&out)
 
-	watcher.handleNotification("events.frontendStream", mustMarshalFrontendEvent(t, "workspaceCreateProgress", workspace.CreateProgressEvent{
+	watcher.handleNotification("events.frontendStream", mustMarshalFrontendEvent(t, "workspace.create.progress", workspace.CreateProgressEvent{
 		WorkspaceID: "ws-1",
 		StepID:      "worktree",
 		Status:      workspace.CreateProgressCompleted,
 		Message:     "/tmp/repo/.worktrees/feature-test",
 	}))
-	watcher.handleNotification("events.frontendStream", mustMarshalFrontendEvent(t, "workspaceCreateProgress", workspace.CreateProgressEvent{
+	watcher.handleNotification("events.frontendStream", mustMarshalFrontendEvent(t, "workspace.create.progress", workspace.CreateProgressEvent{
 		WorkspaceID: "ws-2",
 		StepID:      "worktree",
 		Status:      workspace.CreateProgressCompleted,
@@ -118,7 +118,7 @@ func TestWorkspaceCreateWatcher_ReplaysBufferedProgressAfterWorkspaceIDKnown(t *
 	}))
 
 	watcher.setWorkspaceID("ws-1")
-	watcher.handleNotification("events.frontendStream", mustMarshalFrontendEvent(t, "workspaceCreateCompleted", workspaceCreateCompletedEvent{
+	watcher.handleNotification("events.frontendStream", mustMarshalFrontendEvent(t, "workspace.create.completed", workspaceCreateCompletedEvent{
 		WorkspaceID:  "ws-1",
 		WorktreePath: "/tmp/repo/.worktrees/feature-test",
 	}))
@@ -146,7 +146,7 @@ func TestWorkspaceCreateWatcher_ReplaysBufferedProgressAfterWorkspaceIDKnown(t *
 func TestWorkspaceCreateWatcher_ReportsFailure(t *testing.T) {
 	watcher := newWorkspaceCreateWatcher(&bytes.Buffer{})
 	watcher.setWorkspaceID("ws-1")
-	watcher.handleNotification("events.frontendStream", mustMarshalFrontendEvent(t, "workspaceCreateFailed", workspaceCreateFailedEvent{
+	watcher.handleNotification("events.frontendStream", mustMarshalFrontendEvent(t, "workspace.create.failed", workspaceCreateFailedEvent{
 		WorkspaceID: "ws-1",
 		Message:     "branch already exists",
 	}))
@@ -311,7 +311,7 @@ func TestWorkspaceCreateCompletion_CommandKeepsCreatedOnRunFailure(t *testing.T)
 			cmd := newWorkspaceCreateTestCommand()
 			cmd.SetContext(context.Background())
 			cmd.SetOut(&out)
-			client := &workspaceCreateFlowClient{payload: mustMarshalFrontendEvent(t, "workspaceCreateCompleted", map[string]string{
+			client := &workspaceCreateFlowClient{payload: mustMarshalFrontendEvent(t, "workspace.create.completed", map[string]string{
 				"workspaceId": "ws-flow", "taskRunStatus": status,
 			})}
 			if err := createWorkspaceWithDaemonClient(cmd, client, workspaceCreateRPCRequest{}); err != nil {

@@ -23,7 +23,7 @@ func (s *Service) PublishSnapshotChanged(organizationID string, projectID string
 	}
 
 	s.deps.Events.Publish(eventbus.Event{
-		Topic: "workspaceSnapshotChanged",
+		Topic: eventbus.TopicWorkspaceSnapshotChanged,
 		Payload: map[string]any{
 			"organizationId": organizationID,
 			"resource":       "workspace",

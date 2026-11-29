@@ -171,7 +171,7 @@ func assertWorkloadArrivals(t *testing.T, hub *eventHub) {
 	t.Helper()
 	seen := make(map[string]bool)
 	for len(seen) < 2 {
-		event := expectEventTopic(t, hub.events, "workspaceFilesChanged")
+		event := expectEventTopic(t, hub.events, "workspace.files.changed")
 		paths := event.Payload.(map[string]any)["changedRelativePaths"].([]string)
 		if len(paths) == 0 {
 			t.Fatal("unexpected full refresh instead of exact arrivals")

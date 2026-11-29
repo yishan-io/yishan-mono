@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import type { WorkspaceItem } from "../workspaceTypes";
 
-export type WorkspaceCreateProgressStatus = DaemonEventPayload<"workspaceCreateProgress">["status"];
+export type WorkspaceCreateProgressStatus = DaemonEventPayload<"workspace.create.progress">["status"];
 
 export type WorkspaceCreateProgressStep = {
   id: string;
@@ -21,7 +21,7 @@ export type WorkspaceCreateProgressEntry = {
 type WorkspaceCreateProgressStoreState = {
   progressByWorkspaceId: Record<string, WorkspaceCreateProgressEntry>;
   startWorkspaceCreateProgress: (workspaceId: string) => void;
-  applyWorkspaceCreateProgressEvent: (event: DaemonEventPayload<"workspaceCreateProgress">) => void;
+  applyWorkspaceCreateProgressEvent: (event: DaemonEventPayload<"workspace.create.progress">) => void;
   clearWorkspaceCreateProgress: (workspaceId: string) => void;
   reconcileHydratedWorkspaceCreateProgress: (
     workspaces: Array<Pick<WorkspaceItem, "id" | "status" | "worktreePath">>,

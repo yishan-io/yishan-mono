@@ -20,10 +20,10 @@ beforeEach(() => {
 
 function createGitChangedHarness() {
   return {
-    subscribeGitChanged: testBus.subscribed("gitChanged"),
-    unsubscribe: testBus.unsubscribed("gitChanged"),
+    subscribeGitChanged: testBus.subscribed("git.changed"),
+    unsubscribe: testBus.unsubscribed("git.changed"),
     emit(workspaceId: string | undefined, workspaceWorktreePath: string, affectsBranch = true, currentBranch?: string) {
-      testBus.emit("gitChanged", { workspaceId, workspaceWorktreePath, affectsBranch, currentBranch });
+      testBus.emit("git.changed", { workspaceId, workspaceWorktreePath, affectsBranch, currentBranch });
     },
   };
 }
@@ -33,10 +33,10 @@ function createGitChangedHarness() {
  */
 function createWorkspaceFilesChangedHarness() {
   return {
-    subscribeWorkspaceFilesChanged: testBus.subscribed("workspaceFilesChanged"),
-    unsubscribe: testBus.unsubscribed("workspaceFilesChanged"),
+    subscribeWorkspaceFilesChanged: testBus.subscribed("workspace.files.changed"),
+    unsubscribe: testBus.unsubscribed("workspace.files.changed"),
     emit(workspaceId: string | undefined, workspaceWorktreePath: string, changedRelativePaths?: string[]) {
-      testBus.emit("workspaceFilesChanged", { workspaceId, workspaceWorktreePath, changedRelativePaths });
+      testBus.emit("workspace.files.changed", { workspaceId, workspaceWorktreePath, changedRelativePaths });
     },
   };
 }
@@ -46,10 +46,10 @@ function createWorkspaceFilesChangedHarness() {
  */
 function createInAppNotificationHarness() {
   return {
-    subscribeInAppNotification: testBus.subscribed("notificationEvent"),
-    unsubscribe: testBus.unsubscribed("notificationEvent"),
-    emit(payload: DaemonEventPayload<"notificationEvent">) {
-      testBus.emit("notificationEvent", payload);
+    subscribeInAppNotification: testBus.subscribed("notification.event"),
+    unsubscribe: testBus.unsubscribed("notification.event"),
+    emit(payload: DaemonEventPayload<"notification.event">) {
+      testBus.emit("notification.event", payload);
     },
   };
 }
@@ -78,60 +78,60 @@ function createDaemonConnectionStatusHarness() {
 
 function createWorkspacePullRequestUpdatedHarness() {
   return {
-    subscribeWorkspacePullRequestUpdated: testBus.subscribed("workspacePullRequestUpdated"),
-    unsubscribe: testBus.unsubscribed("workspacePullRequestUpdated"),
-    emit(payload: DaemonEventPayload<"workspacePullRequestUpdated">) {
-      testBus.emit("workspacePullRequestUpdated", payload);
+    subscribeWorkspacePullRequestUpdated: testBus.subscribed("workspace.pullRequest.updated"),
+    unsubscribe: testBus.unsubscribed("workspace.pullRequest.updated"),
+    emit(payload: DaemonEventPayload<"workspace.pullRequest.updated">) {
+      testBus.emit("workspace.pullRequest.updated", payload);
     },
   };
 }
 
 function createWorkspaceSnapshotChangedHarness() {
   return {
-    subscribeWorkspaceSnapshotChanged: testBus.subscribed("workspaceSnapshotChanged"),
-    unsubscribe: testBus.unsubscribed("workspaceSnapshotChanged"),
-    emit(payload: DaemonEventPayload<"workspaceSnapshotChanged">) {
-      testBus.emit("workspaceSnapshotChanged", payload);
+    subscribeWorkspaceSnapshotChanged: testBus.subscribed("workspace.snapshot.changed"),
+    unsubscribe: testBus.unsubscribed("workspace.snapshot.changed"),
+    emit(payload: DaemonEventPayload<"workspace.snapshot.changed">) {
+      testBus.emit("workspace.snapshot.changed", payload);
     },
   };
 }
 
 function createWorkspaceCreateCompletedHarness() {
   return {
-    subscribeWorkspaceCreateCompleted: testBus.subscribed("workspaceCreateCompleted"),
-    unsubscribe: testBus.unsubscribed("workspaceCreateCompleted"),
-    emit(payload: DaemonEventPayload<"workspaceCreateCompleted">) {
-      testBus.emit("workspaceCreateCompleted", payload);
+    subscribeWorkspaceCreateCompleted: testBus.subscribed("workspace.create.completed"),
+    unsubscribe: testBus.unsubscribed("workspace.create.completed"),
+    emit(payload: DaemonEventPayload<"workspace.create.completed">) {
+      testBus.emit("workspace.create.completed", payload);
     },
   };
 }
 
 function createWorkspaceCreateStartedHarness() {
   return {
-    subscribeWorkspaceCreateStarted: testBus.subscribed("workspaceCreateStarted"),
-    unsubscribe: testBus.unsubscribed("workspaceCreateStarted"),
-    emit(payload: DaemonEventPayload<"workspaceCreateStarted">) {
-      testBus.emit("workspaceCreateStarted", payload);
+    subscribeWorkspaceCreateStarted: testBus.subscribed("workspace.create.started"),
+    unsubscribe: testBus.unsubscribed("workspace.create.started"),
+    emit(payload: DaemonEventPayload<"workspace.create.started">) {
+      testBus.emit("workspace.create.started", payload);
     },
   };
 }
 
 function createWorkspaceCreateProgressHarness() {
   return {
-    subscribeWorkspaceCreateProgress: testBus.subscribed("workspaceCreateProgress"),
-    unsubscribe: testBus.unsubscribed("workspaceCreateProgress"),
-    emit(payload: DaemonEventPayload<"workspaceCreateProgress">) {
-      testBus.emit("workspaceCreateProgress", payload);
+    subscribeWorkspaceCreateProgress: testBus.subscribed("workspace.create.progress"),
+    unsubscribe: testBus.unsubscribed("workspace.create.progress"),
+    emit(payload: DaemonEventPayload<"workspace.create.progress">) {
+      testBus.emit("workspace.create.progress", payload);
     },
   };
 }
 
 function createTerminalSessionChangedHarness() {
   return {
-    subscribeTerminalSessionChanged: testBus.subscribed("terminalSessionChanged"),
-    unsubscribe: testBus.unsubscribed("terminalSessionChanged"),
-    emit(payload: DaemonEventPayload<"terminalSessionChanged">) {
-      testBus.emit("terminalSessionChanged", payload);
+    subscribeTerminalSessionChanged: testBus.subscribed("terminal.session.changed"),
+    unsubscribe: testBus.unsubscribed("terminal.session.changed"),
+    emit(payload: DaemonEventPayload<"terminal.session.changed">) {
+      testBus.emit("terminal.session.changed", payload);
     },
   };
 }

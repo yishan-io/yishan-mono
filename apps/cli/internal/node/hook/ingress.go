@@ -150,7 +150,7 @@ func (i *Ingress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if notification := buildHookNotificationPayload(event); notification != nil {
-		i.events.Publish(eventbus.Event{Topic: "notificationEvent", Payload: notification})
+		i.events.Publish(eventbus.Event{Topic: eventbus.TopicNotificationEvent, Payload: notification})
 	}
 
 	if event.tabID != "" && (event.eventType == "start" || event.eventType == "stop" || event.eventType == "launched") {
@@ -159,7 +159,7 @@ func (i *Ingress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			agentForEvent = ""
 		}
 		i.events.Publish(eventbus.Event{
-			Topic: "terminalAgentChanged",
+			Topic: eventbus.TopicTerminalAgentChanged,
 			Payload: map[string]any{
 				"tabId": event.tabID,
 				"agent": agentForEvent,

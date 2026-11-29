@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	eventbus "yishan/apps/cli/internal/events"
 
 	"yishan/apps/cli/internal/daemon"
 	daemonclient "yishan/apps/cli/internal/daemon/client"
@@ -270,7 +271,7 @@ func (w *workspaceCreateWatcher) wait(ctx context.Context) (workspaceCreateWaitR
 
 func (w *workspaceCreateWatcher) processEvent(workspaceID string, event daemonFrontendEvent) {
 	switch event.Topic {
-	case "workspaceCreateProgress":
+	case eventbus.TopicWorkspaceCreateProgress:
 		var progress workspace.CreateProgressEvent
 		if err := json.Unmarshal(event.Payload, &progress); err != nil {
 			return
@@ -279,7 +280,7 @@ func (w *workspaceCreateWatcher) processEvent(workspaceID string, event daemonFr
 			return
 		}
 		fmt.Fprintln(w.out, renderWorkspaceCreateProgress(progress))
-	case "workspaceCreateCompleted":
+	case eventbus.TopicWorkspaceCreateCompleted:
 		var completed workspaceCreateCompletedEvent
 		if err := json.Unmarshal(event.Payload, &completed); err != nil {
 			return
@@ -288,7 +289,7 @@ func (w *workspaceCreateWatcher) processEvent(workspaceID string, event daemonFr
 			return
 		}
 		w.publishResult(workspaceCreateWaitResult{completed: &completed})
-	case "workspaceCreateFailed":
+	case eventbus.TopicWorkspaceCreateFailed:
 		var failed workspaceCreateFailedEvent
 		if err := json.Unmarshal(event.Payload, &failed); err != nil {
 			return

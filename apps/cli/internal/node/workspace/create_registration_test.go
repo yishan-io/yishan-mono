@@ -87,12 +87,12 @@ func TestWorkspaceCreate_UsesAuthoritativeAPIWorkspaceID(t *testing.T) {
 	}
 
 	snapshotEvent := <-events
-	if snapshotEvent.Topic != "workspaceSnapshotChanged" {
-		t.Fatalf("expected first event topic %q, got %q", "workspaceSnapshotChanged", snapshotEvent.Topic)
+	if snapshotEvent.Topic != "workspace.snapshot.changed" {
+		t.Fatalf("expected first event topic %q, got %q", "workspace.snapshot.changed", snapshotEvent.Topic)
 	}
 	startedEvent := <-events
-	if startedEvent.Topic != "workspaceCreateStarted" {
-		t.Fatalf("expected second event topic %q, got %q", "workspaceCreateStarted", startedEvent.Topic)
+	if startedEvent.Topic != "workspace.create.started" {
+		t.Fatalf("expected second event topic %q, got %q", "workspace.create.started", startedEvent.Topic)
 	}
 	payload, ok := startedEvent.Payload.(workspaceCreateStartedEvent)
 	if !ok {

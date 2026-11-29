@@ -6,7 +6,7 @@ import { type RefreshableOpenTab, useOpenTabAutoRefresh } from "./useOpenTabAuto
 
 type DaemonConnectionStatus = "connected" | "connecting" | "disconnected";
 
-type EventTopic = "workspaceFilesChanged" | "gitChanged";
+type EventTopic = "workspace.files.changed" | "git.changed";
 type EventPayload = { workspaceId?: string; workspaceWorktreePath: string; changedRelativePaths?: string[] };
 type EventListener = (payload: EventPayload) => void;
 
@@ -111,7 +111,7 @@ describe("useOpenTabAutoRefresh", () => {
     commands.refreshFileTabFromDisk.mockClear();
     commands.refreshDiffTabContent.mockClear();
 
-    emitDaemonEvent("workspaceFilesChanged", {
+    emitDaemonEvent("workspace.files.changed", {
       workspaceId: "workspace-1",
       workspaceWorktreePath: "/repo",
       changedRelativePaths: ["src/changed.ts", "src/dirty.ts"],
@@ -151,7 +151,7 @@ describe("useOpenTabAutoRefresh", () => {
     commands.refreshFileTabFromDisk.mockClear();
     commands.refreshDiffTabContent.mockClear();
 
-    emitDaemonEvent("workspaceFilesChanged", {
+    emitDaemonEvent("workspace.files.changed", {
       workspaceId: "other",
       workspaceWorktreePath: "/other",
       changedRelativePaths: ["src/changed.ts"],
@@ -185,7 +185,7 @@ describe("useOpenTabAutoRefresh", () => {
     commands.refreshFileTabFromDisk.mockClear();
     commands.refreshDiffTabContent.mockClear();
 
-    emitDaemonEvent("gitChanged", { workspaceId: "workspace-1", workspaceWorktreePath: "/repo" });
+    emitDaemonEvent("git.changed", { workspaceId: "workspace-1", workspaceWorktreePath: "/repo" });
     await flushRefreshWork();
 
     expect(commands.readFile).toHaveBeenCalledTimes(1);
@@ -210,8 +210,8 @@ describe("useOpenTabAutoRefresh", () => {
       }),
     );
 
-    expect(mocked.listenersByName.get("workspaceFilesChanged")?.size).toBe(1);
-    expect(mocked.listenersByName.get("gitChanged")?.size).toBe(1);
+    expect(mocked.listenersByName.get("workspace.files.changed")?.size).toBe(1);
+    expect(mocked.listenersByName.get("git.changed")?.size).toBe(1);
 
     unmount();
 

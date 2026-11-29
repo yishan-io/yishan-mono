@@ -30,7 +30,7 @@ afterEach(() => {
 describe("startQueryBindings", () => {
   it("invalidates Local Task queries on localTaskChanged", () => {
     startQueryBindings();
-    mocked.listeners.get("localTaskChanged")?.({});
+    mocked.listeners.get("localTask.changed")?.({});
     expect(mocked.invalidateLocalTaskQueries).toHaveBeenCalledOnce();
   });
 
@@ -38,7 +38,7 @@ describe("startQueryBindings", () => {
     startQueryBindings();
     const paths = [".my-context/task-context/task-1/notes.md"];
 
-    mocked.listeners.get("workspaceFilesChanged")?.({ changedRelativePaths: paths });
+    mocked.listeners.get("workspace.files.changed")?.({ changedRelativePaths: paths });
 
     expect(mocked.refreshLocalTaskContextsForFileChanges).toHaveBeenCalledWith(paths);
   });

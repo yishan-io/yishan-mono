@@ -199,7 +199,7 @@ func publishTaskRunChatSession(t *testing.T, s *Service) map[string]any {
 	for completionPayload == nil {
 		select {
 		case event := <-events:
-			if event.Topic == "workspaceCreateCompleted" {
+			if event.Topic == "workspace.create.completed" {
 				completionPayload, _ = event.Payload.(map[string]any)
 			}
 		case <-deadline:

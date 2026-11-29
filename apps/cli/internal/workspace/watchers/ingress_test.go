@@ -57,7 +57,7 @@ func TestIngress_DeduplicatesPendingAndInflightRetainsArrivals(t *testing.T) {
 	release <- struct{}{}
 	seen := map[string]bool{}
 	for len(seen) < 2 {
-		event := expectEventTopic(t, hub.events, "workspaceFilesChanged")
+		event := expectEventTopic(t, hub.events, "workspace.files.changed")
 		for _, path := range event.Payload.(map[string]any)["changedRelativePaths"].([]string) {
 			seen[path] = true
 		}
@@ -88,7 +88,7 @@ func TestIngress_InvalidationRevalidatesInflightAndCache(t *testing.T) {
 	awaitIngress(t, ingressBurst(w, ".gitignore", 1))
 	release <- struct{}{}
 	for {
-		event := expectEventTopic(t, hub.events, "workspaceFilesChanged")
+		event := expectEventTopic(t, hub.events, "workspace.files.changed")
 		paths := event.Payload.(map[string]any)["changedRelativePaths"].([]string)
 		if len(paths) == 0 || containsPath(paths, "hidden") {
 			break
@@ -113,7 +113,7 @@ func TestIngress_ContinuousInputPublishesBeforeInputStops(t *testing.T) {
 		}
 	}()
 	for i := 0; i < 3; i++ {
-		expectEventTopic(t, hub.events, "workspaceFilesChanged")
+		expectEventTopic(t, hub.events, "workspace.files.changed")
 	}
 }
 
