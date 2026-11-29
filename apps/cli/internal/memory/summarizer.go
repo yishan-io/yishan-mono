@@ -239,27 +239,15 @@ func parseExtractedJSON(text string) (extractedKnowledge, error) {
 	var raw struct {
 		LockedDecisions    []string `json:"lockedDecisions"`
 		DurableDiscoveries []string `json:"durableDiscoveries"`
-
-		// Transition fallback for older prompts.
-		Decisions []string `json:"decisions"`
-		Learned   []string `json:"learned"`
-		Errors    []string `json:"errors"`
 	}
 	if err := json.Unmarshal([]byte(text), &raw); err != nil {
 		return extractedKnowledge{}, fmt.Errorf("parse extracted json: %w (%s)", err, truncate(text, 200))
 	}
 
 	return extractedKnowledge{
-		LockedDecisions:    firstNonEmptySlice(raw.LockedDecisions, raw.Decisions),
-		DurableDiscoveries: firstNonEmptySlice(raw.DurableDiscoveries, append(raw.Learned, raw.Errors...)),
+		LockedDecisions:    raw.LockedDecisions,
+		DurableDiscoveries: raw.DurableDiscoveries,
 	}, nil
-}
-
-func firstNonEmptySlice(preferred []string, fallback []string) []string {
-	if len(preferred) > 0 {
-		return preferred
-	}
-	return fallback
 }
 
 func truncate(s string, maxLen int) string {

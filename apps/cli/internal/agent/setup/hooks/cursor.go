@@ -14,9 +14,8 @@ import (
 var cursorHookScriptTemplate string
 
 const (
-	cursorManagedCommandMarker       = "YISHAN_MANAGED_HOOK=cursor"
-	cursorLegacyManagedCommandMarker = "yishan-managed-hook=cursor"
-	cursorHookScriptFileName         = "cursor-hook.sh"
+	cursorManagedCommandMarker = "YISHAN_MANAGED_HOOK=cursor"
+	cursorHookScriptFileName   = "cursor-hook.sh"
 )
 
 type cursorHookInstaller struct{}
@@ -92,7 +91,7 @@ func ensureCursorHookSettings(cursorHookScriptPath string, homeDir string, goos 
 				continue
 			}
 			command, _ := entryMap["command"].(string)
-			if strings.Contains(command, cursorManagedCommandMarker) || strings.Contains(command, cursorLegacyManagedCommandMarker) {
+			if strings.Contains(command, cursorManagedCommandMarker) {
 				continue
 			}
 			filtered = append(filtered, entry)
@@ -136,7 +135,7 @@ func (cursorHookInstaller) Remove(ctx hookSetupContext) error {
 				continue
 			}
 			command, _ := entryMap["command"].(string)
-			if strings.Contains(command, cursorManagedCommandMarker) || strings.Contains(command, cursorLegacyManagedCommandMarker) {
+			if strings.Contains(command, cursorManagedCommandMarker) {
 				continue
 			}
 			filtered = append(filtered, entry)

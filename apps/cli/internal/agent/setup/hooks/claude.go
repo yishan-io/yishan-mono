@@ -6,8 +6,7 @@ import (
 )
 
 const (
-	claudeManagedCommandMarker       = "YISHAN_MANAGED_HOOK=claude"
-	claudeLegacyManagedCommandMarker = "yishan-managed-hook=claude"
+	claudeManagedCommandMarker = "YISHAN_MANAGED_HOOK=claude"
 )
 
 type claudeHookCommand struct {
@@ -44,11 +43,7 @@ func ensureClaudeHookSettings(notifyScriptPath string, homeDir string, goos stri
 		currentDefinitions, _ := hooksValue[event.name].([]any)
 		filteredDefinitions := make([]any, 0, len(currentDefinitions)+1)
 		for _, definition := range currentDefinitions {
-			cleaned, keep := removeManagedHookCommands(definition, claudeLegacyManagedCommandMarker)
-			if !keep {
-				continue
-			}
-			cleaned, keep = removeManagedHookCommands(cleaned, claudeManagedCommandMarker)
+			cleaned, keep := removeManagedHookCommands(definition, claudeManagedCommandMarker)
 			if keep {
 				filteredDefinitions = append(filteredDefinitions, cleaned)
 			}
@@ -87,6 +82,6 @@ func (claudeHookInstaller) Remove(ctx hookSetupContext) error {
 	return removeManagedCommandsFromConfig(
 		filepath.Join(ctx.homeDir, ".claude", "settings.json"),
 		[]string{"UserPromptSubmit", "Stop", "PostToolUse", "PostToolUseFailure", "PermissionRequest"},
-		claudeLegacyManagedCommandMarker, claudeManagedCommandMarker,
+		claudeManagedCommandMarker,
 	)
 }

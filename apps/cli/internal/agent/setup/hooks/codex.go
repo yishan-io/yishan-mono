@@ -6,8 +6,7 @@ import (
 )
 
 const (
-	codexManagedCommandMarker       = "YISHAN_MANAGED_HOOK=codex"
-	codexLegacyManagedCommandMarker = "yishan-managed-hook=codex"
+	codexManagedCommandMarker = "YISHAN_MANAGED_HOOK=codex"
 )
 
 type codexHookCommand struct {
@@ -44,11 +43,7 @@ func ensureCodexHookSettings(notifyScriptPath string, homeDir string, goos strin
 		currentDefinitions, _ := hooksValue[event.name].([]any)
 		filteredDefinitions := make([]any, 0, len(currentDefinitions)+1)
 		for _, definition := range currentDefinitions {
-			cleaned, keep := removeManagedHookCommands(definition, codexLegacyManagedCommandMarker)
-			if !keep {
-				continue
-			}
-			cleaned, keep = removeManagedHookCommands(cleaned, codexManagedCommandMarker)
+			cleaned, keep := removeManagedHookCommands(definition, codexManagedCommandMarker)
 			if keep {
 				filteredDefinitions = append(filteredDefinitions, cleaned)
 			}
@@ -86,6 +81,6 @@ func (codexHookInstaller) Remove(ctx hookSetupContext) error {
 	return removeManagedCommandsFromConfig(
 		filepath.Join(ctx.homeDir, ".codex", "hooks.json"),
 		[]string{"SessionStart", "UserPromptSubmit", "Stop", "Notification"},
-		codexLegacyManagedCommandMarker, codexManagedCommandMarker,
+		codexManagedCommandMarker,
 	)
 }

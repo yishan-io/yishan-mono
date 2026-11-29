@@ -23,7 +23,6 @@ var managedPiAppendSystemContent string
 var managedPiKeybindingsContent string
 
 var managedPiAgentFileNames = []string{"general.md", "explore.md", "builder.md", "code-reviewer.md", "plan-reviewer.md"}
-var staleManagedPiAgentFileNames = []string{"Planner.md", "Reviewer.md"}
 var managedPiRootFiles = []managedPiRootFile{
 	{name: "APPEND_SYSTEM.md", content: managedPiAppendSystemContent, mode: 0o644},
 	{name: "keybindings.json", content: managedPiKeybindingsContent, mode: 0o644},
@@ -151,7 +150,7 @@ func syncManagedPiAgentFiles(sourceDir string, targetDir string) error {
 			return err
 		}
 	}
-	return removeStaleManagedPiAgentFiles(targetDir)
+	return nil
 }
 
 // removeManagedPiAgentFiles removes the managed agent files, skipping any
@@ -167,7 +166,7 @@ func removeManagedPiAgentFiles(targetDir string) error {
 			return fmt.Errorf("remove managed pi agent %s: %w", fileName, err)
 		}
 	}
-	return removeStaleManagedPiAgentFiles(targetDir)
+	return nil
 }
 
 // managedAgentRemoveAllowed reports whether a managed agent file may be
@@ -184,15 +183,6 @@ func managedAgentRemoveAllowed(targetDir string, fileName string, manifest manag
 		return false
 	}
 	return fileSHA256Bytes(content) == lastManagedHash
-}
-
-func removeStaleManagedPiAgentFiles(targetDir string) error {
-	for _, fileName := range staleManagedPiAgentFileNames {
-		if err := os.Remove(filepath.Join(targetDir, fileName)); err != nil && !os.IsNotExist(err) {
-			return fmt.Errorf("remove stale managed pi agent %s: %w", fileName, err)
-		}
-	}
-	return nil
 }
 
 // syncManagedPiAgentFile writes the official content only when the target is

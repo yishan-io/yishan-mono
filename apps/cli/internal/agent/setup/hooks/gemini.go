@@ -6,8 +6,7 @@ import (
 )
 
 const (
-	geminiManagedCommandMarker       = "YISHAN_MANAGED_HOOK=gemini"
-	geminiLegacyManagedCommandMarker = "yishan-managed-hook=gemini"
+	geminiManagedCommandMarker = "YISHAN_MANAGED_HOOK=gemini"
 )
 
 type geminiHookCommand struct {
@@ -43,11 +42,7 @@ func ensureGeminiHookSettings(notifyScriptPath string, homeDir string, goos stri
 		currentDefinitions, _ := hooksValue[event.name].([]any)
 		filteredDefinitions := make([]any, 0, len(currentDefinitions)+1)
 		for _, definition := range currentDefinitions {
-			cleaned, keep := removeManagedHookCommands(definition, geminiLegacyManagedCommandMarker)
-			if !keep {
-				continue
-			}
-			cleaned, keep = removeManagedHookCommands(cleaned, geminiManagedCommandMarker)
+			cleaned, keep := removeManagedHookCommands(definition, geminiManagedCommandMarker)
 			if keep {
 				filteredDefinitions = append(filteredDefinitions, cleaned)
 			}
@@ -84,6 +79,6 @@ func (geminiHookInstaller) Remove(ctx hookSetupContext) error {
 	return removeManagedCommandsFromConfig(
 		filepath.Join(ctx.homeDir, ".gemini", "settings.json"),
 		[]string{"BeforeAgent", "AfterAgent", "Notification"},
-		geminiLegacyManagedCommandMarker, geminiManagedCommandMarker,
+		geminiManagedCommandMarker,
 	)
 }

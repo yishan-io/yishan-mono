@@ -128,19 +128,6 @@ func TestParseExtractedJSON_Valid(t *testing.T) {
 	}
 }
 
-func TestParseExtractedJSON_LegacyFallback(t *testing.T) {
-	knowledge, err := parseExtractedJSON(`{"decisions":["decision"],"learned":["learned"],"errors":["error"],"openQuestions":[]}`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(knowledge.LockedDecisions) != 1 {
-		t.Errorf("expected 1 locked decision, got %d", len(knowledge.LockedDecisions))
-	}
-	if len(knowledge.DurableDiscoveries) != 2 {
-		t.Errorf("expected learned+errors fallback, got %d", len(knowledge.DurableDiscoveries))
-	}
-}
-
 func TestParseExtractedJSON_StrippedFences(t *testing.T) {
 	raw := "```json\n{\"lockedDecisions\":[],\"durableDiscoveries\":[],\"openQuestions\":[]}\n```"
 	_, err := parseExtractedJSON(raw)

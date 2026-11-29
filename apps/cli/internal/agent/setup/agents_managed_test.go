@@ -26,11 +26,6 @@ func TestSyncManagedPiAgentFilesCopiesApprovedAgentsAndRemovesStaleOnes(t *testi
 			t.Fatalf("write source file %s: %v", fileName, err)
 		}
 	}
-	for _, staleFileName := range staleManagedPiAgentFileNames {
-		if err := os.WriteFile(filepath.Join(targetDir, staleFileName), []byte("stale\n"), 0o644); err != nil {
-			t.Fatalf("write stale file %s: %v", staleFileName, err)
-		}
-	}
 
 	if err := syncManagedPiAgentFiles(sourceDir, targetDir); err != nil {
 		t.Fatalf("sync managed pi agent files: %v", err)
@@ -49,11 +44,6 @@ func TestSyncManagedPiAgentFilesCopiesApprovedAgentsAndRemovesStaleOnes(t *testi
 		}
 		if string(content) != expectedContent {
 			t.Fatalf("expected %s content %q, got %q", fileName, expectedContent, string(content))
-		}
-	}
-	for _, staleFileName := range staleManagedPiAgentFileNames {
-		if _, err := os.Stat(filepath.Join(targetDir, staleFileName)); !os.IsNotExist(err) {
-			t.Fatalf("expected stale file %s to be removed, err=%v", staleFileName, err)
 		}
 	}
 }
@@ -232,7 +222,7 @@ func TestRemoveDefaultPiExtensionSetupRemovesExtensionsAndManagedPiFiles(t *test
 			t.Fatalf("write managed pi root file %s: %v", file.name, err)
 		}
 	}
-	for _, fileName := range append(append([]string{}, managedPiAgentFileNames...), staleManagedPiAgentFileNames...) {
+	for _, fileName := range managedPiAgentFileNames {
 		if err := os.WriteFile(filepath.Join(managedPiAgentsDir, fileName), []byte("managed\n"), 0o644); err != nil {
 			t.Fatalf("write managed pi agent file %s: %v", fileName, err)
 		}
@@ -289,7 +279,7 @@ func TestRemoveDefaultPiExtensionSetupRemovesExtensionsAndManagedPiFiles(t *test
 			t.Fatalf("expected managed pi root file %s removed, err=%v", file.name, err)
 		}
 	}
-	for _, fileName := range append(append([]string{}, managedPiAgentFileNames...), staleManagedPiAgentFileNames...) {
+	for _, fileName := range managedPiAgentFileNames {
 		if fileName == "general.md" {
 			// general.md was user-modified: teardown must preserve it.
 			if _, err := os.Stat(filepath.Join(managedPiAgentsDir, fileName)); os.IsNotExist(err) {
