@@ -34,5 +34,5 @@
 cd apps/desktop
 bunx vitest run src/renderer/architecture.test.ts   # dependency rules
 bun run check                                       # tsc
-bunx biome check src/renderer/architecture.test.ts src/renderer/architecture.knownViolations.ts
+bunx biome check src/renderer/architecture.test.ts src/renderer/architecture.debt.ts
 ```
