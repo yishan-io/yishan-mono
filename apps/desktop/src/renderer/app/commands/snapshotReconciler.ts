@@ -1,73 +1,35 @@
 /**
- * Pure workspace snapshot reconciler (desktop8 Phase 30: moved beside its App
- * workflow in app/commands; the Project+Workspace projection is app-owned).
- *
- * Takes backend records + previous store state, returns a pure result (no
- * store mutation). The coordinator (`workspaceSnapshotFlow.ts`) applies the
- * result to the feature stores synchronously in one call stack.
+ * Pure snapshot selection (app-owned: it joins project and workspace data
+ * with the Workbench navigation selection).
  */
-import type { ProjectRecord } from "@renderer/domains/project";
-import type { WorkspaceProjectRecord, WorkspaceStoreOrganizationPreference } from "@renderer/domains/project";
-import { resolveHydratedWorkspaceDisplayMetadata } from "@renderer/domains/workspace";
-import type { WorkspaceItem, WorkspaceRecord, WorkspaceStatus } from "@renderer/domains/workspace";
-import { getFileName } from "@shared/path/paths";
-import type { ExternalAppId } from "../../../shared/contracts/externalApps";
-
-type ProjectStoreSlice = {
-  projects: WorkspaceProjectRecord[];
-  workspaces: WorkspaceItem[];
-  // Active context lives in the Workbench navigation Store (W2); previous
-  // values are supplied by the flow, not read from the Workspace Store.
-  // Git projections are owned by the Git feature (desktop6-adjust.md W4).
-  selectedProjectId?: string;
-  selectedWorkspaceId?: string;
-  displayProjectIds?: string[];
-  lastUsedExternalAppId?: ExternalAppId;
-  organizationPreferencesById?: Record<string, WorkspaceStoreOrganizationPreference>;
-};
-
-export type SnapshotReconcilerInput = {
-  projects: ProjectRecord[];
-  workspacesFromApi: WorkspaceRecord[];
-  organizationId: string;
-  previousState: ProjectStoreSlice;
-};
-
-export type SnapshotReconcilerResult = {
-  projects: WorkspaceProjectRecord[];
-  workspaces: WorkspaceItem[];
-  selectedProjectId: string;
-  selectedWorkspaceId: string;
-  displayProjectIds: string[];
-  lastUsedExternalAppId?: ExternalAppId;
-  organizationPreferencesById?: Record<string, WorkspaceStoreOrganizationPreference>;
-};
+import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import type { WorkspaceItem } from "@renderer/domains/workspace";
 
 function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
   return workspace.projectId ?? workspace.repoId;
 }
 
-function resolveNextDisplayProjectIds(mappedProjects: WorkspaceProjectRecord[]): string[] {
-  return mappedProjects.filter((project) => !project.hidden).map((project) => project.id);
-}
-
-function resolveHydratedSelection(input: {
+/**
+ * Keeps the previous selection when its workspace or project is still shown,
+ * otherwise falls back to the first shown project and its first workspace.
+ */
+export function resolveSnapshotSelection(input: {
+  projects: WorkspaceProjectRecord[];
   workspaces: WorkspaceItem[];
-  previousSelectedProjectId: string | undefined;
-  previousSelectedWorkspaceId: string | undefined;
-  mappedProjects: WorkspaceProjectRecord[];
-  displayProjectIds: string[];
+  visibleProjectIds: string[];
+  previousSelectedProjectId?: string;
+  previousSelectedWorkspaceId?: string;
 }): { selectedProjectId: string; selectedWorkspaceId: string } {
   const previousSelectedProjectId = input.previousSelectedProjectId ?? "";
   const previousSelectedWorkspaceId = input.previousSelectedWorkspaceId ?? "";
-  const availableProjectIdSet = new Set(input.mappedProjects.map((project) => project.id));
-  const displayedProjectIdSet = new Set(input.displayProjectIds.filter((id) => availableProjectIdSet.has(id)));
+  const availableProjectIdSet = new Set(input.projects.map((project) => project.id));
+  const displayedProjectIdSet = new Set(input.visibleProjectIds.filter((id) => availableProjectIdSet.has(id)));
   const fallbackSelectedWorkspace = input.workspaces.find((workspace) =>
     displayedProjectIdSet.has(resolveWorkspaceProjectId(workspace)),
   );
   const fallbackSelectedProjectId =
     (fallbackSelectedWorkspace ? resolveWorkspaceProjectId(fallbackSelectedWorkspace) : undefined) ??
-    input.mappedProjects.find((project) => displayedProjectIdSet.has(project.id))?.id ??
+    input.projects.find((project) => displayedProjectIdSet.has(project.id))?.id ??
     "";
   const preservedSelectedWorkspace = input.workspaces.find(
     (workspace) =>
@@ -82,189 +44,5 @@ function resolveHydratedSelection(input: {
     preservedSelectedWorkspace?.id ??
     input.workspaces.find((workspace) => resolveWorkspaceProjectId(workspace) === selectedProjectId)?.id ??
     "";
-
-  return {
-    selectedProjectId,
-    selectedWorkspaceId,
-  };
+  return { selectedProjectId, selectedWorkspaceId };
 }
-
-function preservePendingWorkspaceDisplayMetadata(
-  workspaces: WorkspaceItem[],
-  previousWorkspaces: WorkspaceItem[],
-): WorkspaceItem[] {
-  const previousWorkspaceById = new Map(previousWorkspaces.map((workspace) => [workspace.id, workspace]));
-
-  return workspaces.map((workspace) => {
-    const previousWorkspace = previousWorkspaceById.get(workspace.id);
-    if (!previousWorkspace) {
-      return workspace;
-    }
-
-    const previousPath = previousWorkspace.worktreePath?.trim() ?? "";
-    const hydratedPath = workspace.worktreePath?.trim() ?? "";
-    const hasPreviousPlaceholderPath = !previousPath;
-    const hasHydratedPath = Boolean(hydratedPath);
-    const isProvisioning = workspace.status === "provisioning" || previousWorkspace.status === "provisioning";
-    // A workspace that already completed locally (active + real worktree path)
-    // must never be downgraded back to provisioning by a weaker same-id
-    // snapshot. The daemon overlays the host-local runtime path onto the remote
-    // record, so a stale remote status (PATCH failed / never ran) arrives as
-    // `provisioning` WITH a real localPath — the path check alone is not enough.
-    const previousWorkspaceCompleted = previousWorkspace.status === "active" && Boolean(previousPath);
-    const snapshotPathMatchesCompleted = hasHydratedPath && hydratedPath === previousPath;
-    if (
-      previousWorkspaceCompleted &&
-      workspace.status === "provisioning" &&
-      (!hasHydratedPath || snapshotPathMatchesCompleted)
-    ) {
-      return {
-        ...workspace,
-        name: previousWorkspace.name,
-        title: previousWorkspace.title,
-        status: previousWorkspace.status,
-        worktreePath: previousWorkspace.worktreePath,
-      };
-    }
-
-    if (!hasPreviousPlaceholderPath || hasHydratedPath || !isProvisioning) {
-      return workspace;
-    }
-
-    return {
-      ...workspace,
-      name: previousWorkspace.name,
-      title: previousWorkspace.title,
-    };
-  });
-}
-
-/** Maps backend API data into workspace projects and open workspaces. */
-function mapApiData(
-  projects: ProjectRecord[],
-  workspacesFromApi: WorkspaceRecord[],
-): {
-  projects: WorkspaceProjectRecord[];
-  workspaces: WorkspaceItem[];
-} {
-  const preferredWorkspaceByProjectId = new Map<string, WorkspaceRecord>();
-  for (const workspace of workspacesFromApi) {
-    const projectId = workspace.projectId?.trim();
-    if (!projectId) {
-      continue;
-    }
-
-    const existing = preferredWorkspaceByProjectId.get(projectId);
-    if (!existing || (workspace.kind === "primary" && existing.kind !== "primary")) {
-      preferredWorkspaceByProjectId.set(projectId, workspace);
-    }
-  }
-
-  const mappedProjects = projects.map((repo) => {
-    const preferredWorkspace = preferredWorkspaceByProjectId.get(repo.id);
-    const path = preferredWorkspace?.localPath?.trim() ?? "";
-    const displayName = repo.name?.trim() || (path ? getFileName(path) : repo.id);
-    return {
-      ...repo,
-      key: repo.repoKey ?? repo.id,
-      name: displayName,
-      path,
-      missing: !path,
-      gitUrl: repo.repoUrl ?? "",
-      localPath: path,
-      worktreePath: path,
-      contextEnabled: repo.contextEnabled,
-      taskPrefix: repo.taskPrefix,
-      defaultBranch: preferredWorkspace?.branch ?? "",
-      icon: repo.icon,
-      color: repo.color,
-      setupScript: repo.setupScript,
-      postScript: repo.postScript,
-      commands: repo.commands,
-    } satisfies WorkspaceProjectRecord;
-  });
-
-  const projectIdSet = new Set(mappedProjects.map((project) => project.id));
-  const managedWorkspaces = workspacesFromApi
-    .filter((workspace) => {
-      const parentId = workspace.projectId ?? "";
-      return projectIdSet.has(parentId);
-    })
-    // Closed rows are tombstones, not live workspaces: the remote list already
-    // excludes them, and the only way one reaches the renderer is the daemon's
-    // local-status overlay (a workspace closed on this host whose remote record
-    // is still stale-active because the close PATCH failed or lagged). Re-adding
-    // it resurrects a workspace the user just deleted.
-    .filter((workspace) => workspace.status !== "closed")
-    .map((workspace) => {
-      const displayMetadata = resolveHydratedWorkspaceDisplayMetadata(workspace);
-      return {
-        id: workspace.id,
-        createdAt: workspace.createdAt,
-        organizationId: workspace.organizationId,
-        projectId: workspace.projectId,
-        repoId: workspace.projectId,
-        name: displayMetadata.name,
-        title: displayMetadata.title,
-        sourceBranch: workspace.sourceBranch ?? "",
-        branch: workspace.branch ?? "",
-        summaryId: workspace.id,
-        worktreePath: workspace.localPath,
-        nodeId: workspace.nodeId,
-        kind: workspace.kind === "primary" ? "local" : "managed",
-        status: workspace.status as WorkspaceStatus,
-        state: workspace.state,
-        health: workspace.health,
-      } satisfies WorkspaceItem;
-    });
-
-  return {
-    projects: mappedProjects,
-    workspaces: managedWorkspaces,
-  };
-}
-
-/** Reconciles current state with backend snapshot while preserving compatible UI-only state. */
-export function reconcileWorkspaceSnapshot(input: SnapshotReconcilerInput): SnapshotReconcilerResult {
-  const { projects, workspacesFromApi, organizationId, previousState } = input;
-  const normalizedOrganizationId = organizationId.trim();
-  const orgPreferences =
-    normalizedOrganizationId.length > 0
-      ? previousState.organizationPreferencesById?.[normalizedOrganizationId]
-      : undefined;
-  const previousSelectedProjectId = previousState.selectedProjectId ?? "";
-  const previousSelectedWorkspaceId = previousState.selectedWorkspaceId ?? "";
-  const { projects: mappedProjects, workspaces } = mapApiData(projects, workspacesFromApi);
-  const reconciledWorkspaces = preservePendingWorkspaceDisplayMetadata(workspaces, previousState.workspaces);
-  const nextBaseState = {
-    projects: mappedProjects,
-    workspaces: reconciledWorkspaces,
-  };
-  const nextDisplayProjectIds = resolveNextDisplayProjectIds(mappedProjects);
-  const nextWorkspaces = nextBaseState.workspaces;
-  const nextSelection = resolveHydratedSelection({
-    workspaces: nextWorkspaces,
-    previousSelectedProjectId,
-    previousSelectedWorkspaceId,
-    mappedProjects,
-    displayProjectIds: nextDisplayProjectIds,
-  });
-
-  return {
-    projects: nextBaseState.projects,
-    workspaces: nextWorkspaces,
-    selectedProjectId: nextSelection.selectedProjectId,
-    selectedWorkspaceId: nextSelection.selectedWorkspaceId,
-    displayProjectIds: nextDisplayProjectIds,
-    lastUsedExternalAppId: orgPreferences?.lastUsedExternalAppId,
-    organizationPreferencesById:
-      normalizedOrganizationId.length > 0
-        ? {
-            ...previousState.organizationPreferencesById,
-            [normalizedOrganizationId]: { lastUsedExternalAppId: orgPreferences?.lastUsedExternalAppId },
-          }
-        : previousState.organizationPreferencesById,
-  };
-}
-
-export type { ProjectStoreSlice };

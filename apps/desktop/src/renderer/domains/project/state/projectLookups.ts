@@ -1,16 +1,46 @@
+import { getQueryScope, useQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
+import { useQueryCacheData, useQueryCacheLoaded } from "@renderer/useQueryCacheData";
 import type { WorkspaceProjectRecord } from "../projectTypes";
-import { projectStore } from "./projectStore";
+import { projectKeys } from "../queries/projectQueries";
+import { EMPTY_PROJECT_SNAPSHOT, type ProjectSnapshot } from "../queries/projectSnapshot";
 
 /**
- * Reads of single projects for other Domains and App. Callers ask for the
- * project they need instead of scanning the whole list, so the data source
- * behind these can change without touching them.
+ * Reads of project data for other Domains and App. The data is the cached
+ * project snapshot of the current session scope (projectQueries), loaded by
+ * the workspace snapshot flow; callers ask for what they need, so they do not
+ * depend on where it is kept.
  */
+
+const visibleIdsByProjects = new WeakMap<WorkspaceProjectRecord[], string[]>();
+
+/** The ids of the projects that are not hidden, kept stable per project list. */
+function visibleIdsOf(projects: WorkspaceProjectRecord[]): string[] {
+  let ids = visibleIdsByProjects.get(projects);
+  if (!ids) {
+    ids = projects.filter((project) => !project.hidden).map((project) => project.id);
+    visibleIdsByProjects.set(projects, ids);
+  }
+  return ids;
+}
+
+/** The cached project snapshot of the current scope. */
+export function getProjectSnapshot(): ProjectSnapshot {
+  return (
+    rendererQueryClient.getQueryData<ProjectSnapshot>(projectKeys.listWithWorkspaces(getQueryScope())) ??
+    EMPTY_PROJECT_SNAPSHOT
+  );
+}
+
+/** Subscribes to the cached project snapshot of the current scope. */
+export function useProjectSnapshot(): ProjectSnapshot {
+  return useQueryCacheData<ProjectSnapshot>(projectKeys.listWithWorkspaces(useQueryScope())) ?? EMPTY_PROJECT_SNAPSHOT;
+}
 
 /** The project with this id, if it is loaded. */
 export function getProject(projectId: string | null | undefined): WorkspaceProjectRecord | undefined {
   if (!projectId) return undefined;
-  return projectStore.getState().projects.find((project) => project.id === projectId);
+  return getProjects().find((project) => project.id === projectId);
 }
 
 /** The project a workspace belongs to (folder workspaces carry it as repoId). */
@@ -22,30 +52,31 @@ export function getProjectOfWorkspace(
 
 /** Subscribes to the project with this id; re-renders when it changes or goes away. */
 export function useProject(projectId: string | null | undefined): WorkspaceProjectRecord | undefined {
-  return projectStore((state) => (projectId ? state.projects.find((project) => project.id === projectId) : undefined));
+  const { projects } = useProjectSnapshot();
+  return projectId ? projects.find((project) => project.id === projectId) : undefined;
 }
 
 /** All projects of the organization, hidden ones included, in stored order. */
 export function getProjects(): WorkspaceProjectRecord[] {
-  return projectStore.getState().projects;
+  return getProjectSnapshot().projects;
 }
 
 /** Subscribes to all projects of the organization, hidden ones included. */
 export function useProjects(): WorkspaceProjectRecord[] {
-  return projectStore((state) => state.projects);
+  return useProjectSnapshot().projects;
 }
 
 /** The ids of the projects the navigator shows. */
 export function getVisibleProjectIds(): string[] {
-  return projectStore.getState().displayProjectIds;
+  return visibleIdsOf(getProjects());
 }
 
 /** Subscribes to the ids of the projects the navigator shows. */
 export function useVisibleProjectIds(): string[] {
-  return projectStore((state) => state.displayProjectIds);
+  return visibleIdsOf(useProjects());
 }
 
 /** Subscribes to whether the first project list has loaded. */
 export function useIsProjectsLoaded(): boolean {
-  return projectStore((state) => state.isProjectsLoaded);
+  return useQueryCacheLoaded(projectKeys.listWithWorkspaces(useQueryScope()));
 }

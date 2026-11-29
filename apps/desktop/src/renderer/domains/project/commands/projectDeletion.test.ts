@@ -134,9 +134,11 @@ it.each(["", "   "])("rejects blank ID %j without local success", async (id) => 
   expect(getProjects()).toHaveLength(2);
 });
 it("rejects a missing organization", async () => {
+  const organizationId = sessionStore.getState().selectedOrganizationId;
   sessionStore.setState({ selectedOrganizationId: "" });
   await expect(deleteProject("project")).rejects.toThrow();
   expect(mocks.projectRpc).not.toHaveBeenCalled();
+  sessionStore.setState({ selectedOrganizationId: organizationId });
   expect(getProjects()).toHaveLength(2);
 });
 it.each(["currentUserId", "selectedOrganizationId", "daemonId"] as const)(

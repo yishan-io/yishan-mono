@@ -133,6 +133,12 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   };
 });
 
+vi.mock("../../../domains/project/state/projectLookups", async () =>
+  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+    () => mocked.stateRef.current.projects as never,
+    () => mocked.stateRef.current.displayProjectIds,
+  ),
+);
 vi.mock("../../../domains/project/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[] }) => unknown) =>
     selector({ projects: mocked.stateRef.current.projects ?? [] });

@@ -217,11 +217,18 @@ describe("WorkspaceView", () => {
 
   afterEach(() => {
     cleanup();
+    commandMocks.loadWorkspaceSnapshot.mockImplementation(async () => undefined);
     vi.unstubAllGlobals();
   });
 
   function setWorkspaceProjectsLoaded() {
-    seedProjects([{ id: "project-1", name: "Project 1" }], { loaded: true });
+    const load = async () => {
+      seedProjects([{ id: "project-1", name: "Project 1" }], { loaded: true });
+      return undefined;
+    };
+    void load();
+    // A snapshot load, as for an organization switch, loads that scope's projects.
+    commandMocks.loadWorkspaceSnapshot.mockImplementation(load);
   }
 
   it("refreshes the progressing-task count once on mount", async () => {

@@ -200,6 +200,8 @@ describe("project config primary path", () => {
           if (shouldReturn) sessionStore.setState({ [field]: original });
           finish();
           await saving;
+          // Read the project cache of the scope the save started in.
+          sessionStore.setState({ [field]: original });
           if (stage === "inspection") expect(mocks.projectRpc).not.toHaveBeenCalled();
           if (stage !== "reconcile")
             expect(mocks.request.mock.calls.map(([method]) => method)).toEqual(
@@ -286,11 +288,14 @@ describe("project config primary path", () => {
   it.each(["no-org", "no-primary", "managed", "no-node", "foreign-node", "blank"])(
     "rejects %s without a save",
     async (scenario) => {
+      const projects = getProjects();
       if (scenario === "no-org") sessionStore.setState({ selectedOrganizationId: undefined });
       if (scenario === "no-primary") seedWorkspaces([]);
       if (scenario === "managed") seedWorkspaces(getWorkspaces().map((ws) => ({ ...ws, kind: "managed" })));
       if (scenario === "no-node") sessionStore.setState({ daemonId: undefined });
       if (scenario === "foreign-node") sessionStore.setState({ daemonId: "another-host" });
+      // The project is cached per scope; keep it visible in the changed one.
+      seedProjects(projects);
       await expect(savePath(scenario === "blank" ? "  " : "/new")).rejects.toThrow();
       expect(mocks.projectRpc).not.toHaveBeenCalled();
       expect(getProjects()[0]?.localPath).toBe("/old");

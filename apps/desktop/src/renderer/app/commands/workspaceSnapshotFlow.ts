@@ -1,5 +1,10 @@
-import type { ProjectRecord } from "@renderer/domains/project";
-import { captureProjectSnapshotFence, projectQueries, projectStore } from "@renderer/domains/project";
+import {
+  captureProjectSnapshotFence,
+  getProjects,
+  getVisibleProjectIds,
+  projectQueries,
+  projectStore,
+} from "@renderer/domains/project";
 import { type QueryScope, getQueryScope, sessionStore } from "@renderer/domains/session";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import {
@@ -9,9 +14,9 @@ import {
   workspaceQueries,
   workspaceStore,
 } from "@renderer/domains/workspace";
-import { rendererQueryClient } from "@renderer/queryClient";
-import { CancelledError, type FetchQueryOptions } from "@tanstack/react-query";
-import { reconcileWorkspaceSnapshot } from "./snapshotReconciler";
+import { fetchLatestQuery } from "@renderer/queryClient";
+import { CancelledError } from "@tanstack/react-query";
+import { resolveSnapshotSelection } from "./snapshotReconciler";
 
 /**
  * WorkspaceSnapshotFlow — the shared workspace-snapshot load.
@@ -34,14 +39,6 @@ import { reconcileWorkspaceSnapshot } from "./snapshotReconciler";
 
 let loadCount = 0;
 
-/** Fetches fresh data for a query, cancelling a fetch of the same key that is still in flight. */
-async function fetchLatest<T, Key extends readonly unknown[]>(
-  options: FetchQueryOptions<T, Error, T, Key>,
-): Promise<T> {
-  await rendererQueryClient.cancelQueries({ queryKey: options.queryKey });
-  return rendererQueryClient.fetchQuery({ ...options, staleTime: 0 });
-}
-
 const sameScope = (a: QueryScope, b: QueryScope) =>
   a.userId === b.userId && a.daemonId === b.daemonId && a.organizationId === b.organizationId;
 
@@ -59,8 +56,6 @@ export async function loadWorkspaceSnapshot(options?: {
   // Null distinguishes a stage not reached from an authoritative empty snapshot.
   let fetchedProjectCount: number | null = null;
   let fetchedWorkspaceCount: number | null = null;
-  let reconciledProjectCount: number | null = null;
-  let reconciledWorkspaceCount: number | null = null;
   let scopeChanged = false;
   const unsubscribe = sessionStore.subscribe(() => {
     if (!sameScope(scope, getQueryScope())) scopeChanged = true;
@@ -84,49 +79,28 @@ export async function loadWorkspaceSnapshot(options?: {
   try {
     // A load that starts during a project write would only be dropped later.
     if (!canApply()) return;
-    const [projectsWithWorkspaces, daemonFolders] = await Promise.all([
-      fetchLatest(projectQueries.listWithWorkspaces(scope)),
-      fetchLatest(workspaceQueries.localFolders(scope)),
+    const [snapshot, daemonFolders] = await Promise.all([
+      fetchLatestQuery(projectQueries.listWithWorkspaces(scope)),
+      fetchLatestQuery(workspaceQueries.localFolders(scope)),
     ]);
-    const projects: ProjectRecord[] = projectsWithWorkspaces.map(({ workspaces: _, ...project }) => project);
-    const workspaces = projectsWithWorkspaces.flatMap((project) => project.workspaces ?? []);
-    fetchedProjectCount = projects.length;
-    fetchedWorkspaceCount = workspaces.length;
+    fetchedProjectCount = snapshot.projects.length;
+    fetchedWorkspaceCount = snapshot.workspaces.length;
     if (!canApply()) return;
 
     if (organizationId) {
-      stage = "reconcile";
-      const reconciled = reconcileWorkspaceSnapshot({
-        projects,
-        workspacesFromApi: workspaces,
-        organizationId,
-        previousState: {
-          projects: projectStore.getState().projects,
-          workspaces: workspaceStore.getState().workspaces,
-          selectedProjectId: workbenchNavigationStore.getState().activeProjectId,
-          selectedWorkspaceId: workbenchNavigationStore.getState().activeWorkspaceId,
-          displayProjectIds: projectStore.getState().displayProjectIds,
-          lastUsedExternalAppId: projectStore.getState().lastUsedExternalAppId,
-          organizationPreferencesById: projectStore.getState().organizationPreferencesById,
-        },
-      });
-      reconciledProjectCount = reconciled.projects.length;
-      reconciledWorkspaceCount = reconciled.workspaces.length;
       stage = "apply-stores";
-      projectStore
-        .getState()
-        .loadProjects(
-          organizationId,
-          reconciled.projects,
-          reconciled.displayProjectIds,
-          reconciled.organizationPreferencesById,
-          reconciled.lastUsedExternalAppId,
-        );
-      workspaceStore.getState().load(organizationId, reconciled.workspaces);
-      // The reconciler resolves the active context; it lives in the
-      // Workbench navigation store.
-      workbenchNavigationStore.getState().setActiveProjectId(reconciled.selectedProjectId);
-      workbenchNavigationStore.getState().setActiveWorkspaceId(reconciled.selectedWorkspaceId);
+      projectStore.getState().applyOrganizationPreferences(organizationId);
+      workspaceStore.getState().load(organizationId, snapshot.workspaces);
+      // The selection lives in the Workbench navigation store.
+      const selection = resolveSnapshotSelection({
+        projects: snapshot.projects,
+        workspaces: snapshot.workspaces,
+        visibleProjectIds: getVisibleProjectIds(),
+        previousSelectedProjectId: workbenchNavigationStore.getState().activeProjectId,
+        previousSelectedWorkspaceId: workbenchNavigationStore.getState().activeWorkspaceId,
+      });
+      workbenchNavigationStore.getState().setActiveProjectId(selection.selectedProjectId);
+      workbenchNavigationStore.getState().setActiveWorkspaceId(selection.selectedWorkspaceId);
     } else {
       stage = "apply-empty-workspaces";
       workspaceStore.getState().load("", []);
@@ -164,7 +138,8 @@ export async function loadWorkspaceSnapshot(options?: {
   } finally {
     unsubscribe();
     if (options?.diagnostics) {
-      const { projects, displayProjectIds } = projectStore.getState();
+      const projects = getProjects();
+      const displayProjectIds = getVisibleProjectIds();
       console.info("Workspace snapshot diagnostics", {
         requestId,
         outcome,
@@ -172,8 +147,6 @@ export async function loadWorkspaceSnapshot(options?: {
         reason,
         fetchedProjectCount,
         fetchedWorkspaceCount,
-        reconciledProjectCount,
-        reconciledWorkspaceCount,
         storeProjectCount: projects.length,
         storeWorkspaceCount: workspaceStore.getState().workspaces.length,
         displayedProjectCount: projects.filter((project) => displayProjectIds.includes(project.id)).length,

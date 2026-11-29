@@ -2,7 +2,7 @@ import { gitProjectionStore, inspectGitRepositoryPath } from "@renderer/domains/
 import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
 
 import { promoteGitLocalProject } from "../commands/projectCommands";
-import { projectStore } from "../state/projectStore";
+import { getProjects } from "../state/projectLookups";
 
 /** Rechecks git-local projects when Git watcher projections report a path change. */
 export function createGitLocalProjectPromotionRuntime() {
@@ -26,9 +26,8 @@ export function createGitLocalProjectPromotionRuntime() {
     }
 
     await Promise.all(
-      projectStore
-        .getState()
-        .projects.filter((project) => project.sourceType === "git-local")
+      getProjects()
+        .filter((project) => project.sourceType === "git-local")
         .map(async (project) => {
           if (promotionProjectIds.has(project.id)) {
             return;

@@ -145,6 +145,8 @@ describe("workspaceSnapshotFlow", () => {
     expect(getProjects()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: "project-created" })]));
     expect(getVisibleProjectIds()).not.toContain("project-created");
 
+    // The reload after the create returns the new project.
+    rpcMocks.listProjects.mockResolvedValue([buildCreatedProject("Created Project")]);
     pendingProject.resolve(buildCreatedProject("Created Project"));
     await creation;
 
@@ -165,9 +167,7 @@ describe("workspaceSnapshotFlow", () => {
       contextEnabled: boolean;
       workspaces: [];
     }>();
-    const appendProject = vi.fn();
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    projectStore.setState({ createProject: appendProject });
     apiMocks.createProject.mockReturnValueOnce(createdProject.promise);
 
     const creation = createProject({
@@ -191,7 +191,7 @@ describe("workspaceSnapshotFlow", () => {
     });
     await creation;
 
-    expect(appendProject).not.toHaveBeenCalled();
+    expect(rpcMocks.listProjects).not.toHaveBeenCalled();
     expect(workbenchNavigationStore.getState().activeProjectId).not.toBe("project-1");
   });
 
@@ -206,6 +206,9 @@ describe("workspaceSnapshotFlow", () => {
     apiMocks.createProject.mockResolvedValueOnce(buildCreatedProject("Created Project"));
 
     const snapshotLoad = loadWorkspaceSnapshot();
+    await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
+    // The reload after the create cancels that request and returns the new project.
+    rpcMocks.listProjects.mockResolvedValue([buildCreatedProject("Created Project")]);
 
     await createProject({
       name: "Created Project",
@@ -234,6 +237,9 @@ describe("workspaceSnapshotFlow", () => {
     apiMocks.createProject.mockResolvedValueOnce(buildCreatedProject("Created Project"));
 
     const snapshotLoad = loadWorkspaceSnapshot();
+    await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
+    // The reload after the create cancels that request and returns the new project.
+    rpcMocks.listProjects.mockResolvedValue([buildCreatedProject("Created Project")]);
 
     await createProject({
       name: "Created Project",
@@ -265,7 +271,7 @@ describe("workspaceSnapshotFlow", () => {
     ]);
     await snapshotLoad;
 
-    // The overlapping load is dropped; the store keeps what the create wrote.
+    // The overlapping load was cancelled; the cache keeps the reload's result.
     expect(getProjects()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "project-created", name: "Created Project" })]),
     );
@@ -319,6 +325,8 @@ describe("workspaceSnapshotFlow scope", () => {
     sessionStore.setState(account("account-1"));
     pending.resolve([buildSnapshotProject("Stale")]);
     await loading;
-    expect(getProjects()).toEqual([]);
+    // Nothing is applied: no workspaces and no selection from the stale load.
+    expect(getWorkspaces()).toEqual([]);
+    expect(workbenchNavigationStore.getState().activeProjectId).toBe("");
   });
 });

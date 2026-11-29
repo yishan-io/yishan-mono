@@ -16,7 +16,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../commands/projectCommands";
 import { getDefaultWorktreeLocation } from "../../daemon/projectDaemonClient";
-import { projectStore } from "../../state/projectStore";
+import { useProjects } from "../../state/projectLookups";
 import { ProjectConfigCommandsSection } from "./projectConfigDialog/ProjectConfigCommandsSection";
 import { ProjectConfigGeneralSection } from "./projectConfigDialog/ProjectConfigGeneralSection";
 import { ProjectConfigIconPickerPopover } from "./projectConfigDialog/ProjectConfigIconPickerPopover";
@@ -37,7 +37,7 @@ type ProjectConfigDialogViewProps = {
 
 export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfigDialogViewProps) {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
+  const projects = useProjects();
   const workspaces = workspaceStore((state) => state.workspaces);
   const { repo, draft, setDraft, iconAnchorEl, setIconAnchorEl, repoGitUrl, repoKey, trimmedRepoLocalPath } =
     useProjectConfigFormState({ open, repoId, projects, getDefaultWorktreeLocation });

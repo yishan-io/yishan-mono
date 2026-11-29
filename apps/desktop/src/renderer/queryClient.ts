@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { type FetchQueryOptions, QueryClient } from "@tanstack/react-query";
 
 /**
  * Shared renderer query client. Daemon request/response data lives here (see
@@ -14,3 +14,15 @@ export const rendererQueryClient = new QueryClient({
     },
   },
 });
+
+/**
+ * Fetches fresh data for a query, cancelling a fetch of the same key still in
+ * flight, so the latest request wins. A cancelled caller's promise rejects
+ * with CancelledError.
+ */
+export async function fetchLatestQuery<T, Key extends readonly unknown[]>(
+  options: FetchQueryOptions<T, Error, T, Key>,
+): Promise<T> {
+  await rendererQueryClient.cancelQueries({ queryKey: options.queryKey });
+  return rendererQueryClient.fetchQuery({ ...options, staleTime: 0 });
+}

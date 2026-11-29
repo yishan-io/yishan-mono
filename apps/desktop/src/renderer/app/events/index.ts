@@ -13,6 +13,7 @@ import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
 import { incrementGitRefreshVersion } from "@renderer/domains/git";
 import { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
+import { getQueryScope, sessionStore } from "@renderer/domains/session";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
 import { createWorkbenchEventHandlers } from "@renderer/domains/workbench";
 import { createWorkspaceEventHandlers } from "@renderer/domains/workspace";
@@ -20,6 +21,7 @@ import { subscribeBackendEvent } from "@renderer/events";
 import { subscribeDesktopRpcEvent } from "../../events/desktopRpcEventBus";
 import { loadWorkspaceSnapshot } from "../commands/workspaceSnapshotFlow";
 import { startQueryBindings } from "./queryBindings";
+import { reloadSnapshotOnIdentityChange } from "./snapshotScopeReload";
 
 async function loadWorkspaceSnapshotAndLocalTasks(): Promise<void> {
   await loadWorkspaceSnapshot();
@@ -158,11 +160,17 @@ export function startBackendEventHandlers() {
   })();
 
   const stopQueryBindings = startQueryBindings();
+  const stopScopeReload = reloadSnapshotOnIdentityChange({
+    getScope: getQueryScope,
+    subscribe: (listener) => sessionStore.subscribe(listener),
+    loadSnapshot: () => loadWorkspaceSnapshot(),
+  });
 
   const stopWebviewOpenUrl = subscribeWebviewOpenUrlHandler();
   return () => {
     stopWebviewOpenUrl();
     stopQueryBindings();
+    stopScopeReload();
     stopWorkspaceEventHandlers();
     stopNotificationEventHandlers();
     stopTerminalEventHandlers();

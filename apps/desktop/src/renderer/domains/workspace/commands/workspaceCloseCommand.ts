@@ -1,4 +1,4 @@
-import { projectStore } from "@renderer/domains/project";
+import { getProjects } from "@renderer/domains/project";
 import {
   activateWorkspace,
   removeRightPaneStateForWorkspace,
@@ -102,7 +102,7 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
   }
 
   const projectId = workspace.projectId ?? workspace.repoId;
-  const project = projectStore.getState().projects.find((item) => item.id === projectId);
+  const project = getProjects().find((item) => item.id === projectId);
 
   store.removeWorkspace({
     repoId: projectId,

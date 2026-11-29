@@ -38,8 +38,8 @@ afterEach(() => {
 describe("Local Task workspace commands", () => {
   it("creates a daemon-owned linked workspace and starts Pi for a git project task", async () => {
     const projectTask = { ...task, projectId: "project-1", title: "Ship Task Hub", description: "Desktop UX" };
-    seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "develop", sourceType: "git" }]);
     sessionStore.setState({ daemonId: "node-local" });
+    seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "develop", sourceType: "git" }]);
     workspaceMocks.createWorkspace.mockResolvedValue("workspace-created");
 
     await createWorkspaceForLocalTask(projectTask);

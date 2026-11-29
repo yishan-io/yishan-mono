@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
 import { listAgentModels } from "@renderer/domains/agent";
 import { listGitBranches } from "@renderer/domains/git";
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { supportsGitFeatures, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -32,8 +32,8 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
   const { t } = useTranslation();
   const navigate = useNavigate();
   const daemonId = sessionStore((state) => state.daemonId);
-  const projects = projectStore((state) => state.projects);
-  const displayProjectIds = projectStore((state) => state.displayProjectIds) ?? [];
+  const projects = useProjects();
+  const displayProjectIds = useVisibleProjectIds() ?? [];
   const workspaces = workspaceStore((state) => state.workspaces);
   const { prefixMode, customPrefix } = useWorkspaceBranchPrefixSettings();
 

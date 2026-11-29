@@ -5,6 +5,9 @@
  * only) because vitest's transform cannot resolve the ESM-only package. No
  * module-level mock is needed here.
  */
+import { rendererQueryClient } from "@renderer/queryClient";
+import { afterEach } from "vitest";
+
 // Several ESM-only packages (xterm addons, monaco) carry UMD wrappers that
 // reference `self`. Node-environment tests have no `self`; provide it.
 if (typeof globalThis.self === "undefined") {
@@ -12,4 +15,8 @@ if (typeof globalThis.self === "undefined") {
   globalThis.self = globalThis;
 }
 
-export {};
+// Daemon data lives in the shared query client; start every test with an
+// empty cache, as tests once started with reset stores.
+afterEach(() => {
+  rendererQueryClient.clear();
+});

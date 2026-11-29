@@ -30,8 +30,8 @@ vi.mock("@renderer/domains/workspace", () => ({
   isFolderWorkspace: () => false,
   workspaceStore: { getState: () => mocks.workspaceState },
 }));
-vi.mock("../state/projectStore", () => ({
-  projectStore: { getState: () => mocks.projectState },
+vi.mock("../state/projectLookups", () => ({
+  getProjects: () => mocks.projectState.projects,
 }));
 vi.mock("../commands/projectCommands", () => ({
   promoteGitLocalProject: mocks.promoteGitLocalProject,

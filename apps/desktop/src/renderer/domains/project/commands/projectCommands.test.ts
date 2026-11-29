@@ -7,7 +7,7 @@ import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadWorkspaceSnapshot } from "../../../app/commands/workspaceSnapshotFlow";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
@@ -118,6 +118,11 @@ function createDeferredPromise<T>() {
     reject,
   };
 }
+
+// Project data is cached per session scope; seed and read within org-1.
+beforeEach(() => {
+  sessionStore.setState({ selectedOrganizationId: "org-1" });
+});
 
 afterEach(() => {
   localStorage.clear();
@@ -246,8 +251,7 @@ describe("projectCommands", () => {
     expect(getVisibleProjectIds()).toEqual(["project-1", "project-2"]);
     await loadWorkspaceSnapshot();
 
-    const state = projectStore.getState();
-    expect(state.displayProjectIds).toEqual(["project-1"]);
+    expect(getVisibleProjectIds()).toEqual(["project-1"]);
     expect(getWorkspaces()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "workspace-new", projectId: "project-2" })]),
     );
@@ -649,11 +653,9 @@ describe("projectCommands", () => {
   });
 
   it("creates backend project and then appends store state", async () => {
-    const appendRepo = vi.fn();
     const addWorkspace = vi.fn();
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     workspaceStore.setState({ addWorkspace });
-    projectStore.setState({ createProject: appendRepo });
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({
       kind: "git",
       remoteUrl: "https://github.com/test/repo-1.git",
@@ -694,25 +696,11 @@ describe("projectCommands", () => {
       color: "#1E66F5",
     });
     expect(apiMocks.updateProject).not.toHaveBeenCalled();
-    expect(appendRepo).toHaveBeenCalledWith(
-      expect.objectContaining({
-        backendProject: expect.objectContaining({ icon: "atom", color: "#123456" }),
-      }),
-    );
-    expect(appendRepo).toHaveBeenCalledTimes(1);
     expect(addWorkspace).not.toHaveBeenCalled();
     expect(rpcMocks.workspaceOpenProject).not.toHaveBeenCalled();
-    expect(appendRepo.mock.calls[0]?.[0]).toEqual(
-      expect.objectContaining({
-        backendProject: expect.objectContaining({
-          defaultBranch: "main",
-        }),
-      }),
-    );
   });
 
   it("creates a git-local project from a plain local git repo via the backend api", async () => {
-    const appendRepo = vi.fn();
     const addWorkspace = vi.fn();
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     seedWorkspaces([
@@ -730,7 +718,6 @@ describe("projectCommands", () => {
     ]);
     workspaceStore.setState({ addWorkspace });
 
-    projectStore.setState({ createProject: appendRepo });
     // A git repo without a remote is git-local: still a backend project.
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({ kind: "git" });
     apiMocks.createProject.mockResolvedValueOnce({
@@ -781,15 +768,6 @@ describe("projectCommands", () => {
       name: "Plain Git Repo",
       organizationId: "org-1",
     });
-    expect(appendRepo).toHaveBeenCalledTimes(1);
-    expect(appendRepo.mock.calls[0]?.[0]).toEqual(
-      expect.objectContaining({
-        backendProject: expect.objectContaining({
-          sourceType: "git-local",
-          defaultBranch: null,
-        }),
-      }),
-    );
     expect(addWorkspace).toHaveBeenCalledWith({
       projectId: "project-plain",
       workspaceId: "workspace-1",
@@ -810,12 +788,10 @@ describe("projectCommands", () => {
   });
 
   it("adds and opens the primary workspace for a git-local local folder via the backend api", async () => {
-    const appendRepo = vi.fn();
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     // Keep the real addWorkspace so the returned primary workspace lands in
     // the store and the import-open path can run.
     // project records live in the project store
-    projectStore.setState({ createProject: appendRepo });
     // git-local (no remote) still flows through the backend api.project.create.
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({ kind: "git" });
     apiMocks.createProject.mockResolvedValueOnce({
@@ -858,7 +834,6 @@ describe("projectCommands", () => {
     });
     // The project row + its primary workspace reach the store, and the
     // workspace is opened on the daemon immediately.
-    expect(appendRepo).toHaveBeenCalledTimes(1);
     const state = workspaceStore.getState();
     expect(state.workspaces).toEqual(
       expect.arrayContaining([
@@ -962,10 +937,8 @@ describe("projectCommands", () => {
   });
 
   it("adds created backend workspace entries for remote projects", async () => {
-    const appendRepo = vi.fn();
     const addWorkspace = vi.fn();
     workspaceStore.setState({ addWorkspace });
-    projectStore.setState({ createProject: appendRepo });
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.createProject.mockResolvedValueOnce({
       id: "project-remote-1",
@@ -998,7 +971,6 @@ describe("projectCommands", () => {
       gitUrl: "https://github.com/test/remote-repo.git",
     });
 
-    expect(appendRepo).toHaveBeenCalledTimes(1);
     expect(addWorkspace).toHaveBeenCalledWith({
       projectId: "project-remote-1",
       workspaceId: "workspace-1",
@@ -1012,7 +984,6 @@ describe("projectCommands", () => {
   });
 
   it("deletes backend project and then removes project from store", async () => {
-    const removeRepo = vi.fn();
     const retainWorkspaceTabs = vi.fn().mockReturnValue(["tab-1"]);
     const resolveTabForWorkspace = vi.fn();
     const removeWorkspaceTaskCounts = vi.fn();
@@ -1020,21 +991,22 @@ describe("projectCommands", () => {
     tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
     chatStore.setState({ removeWorkspaceTaskCounts });
 
-    projectStore.setState({ deleteProject: removeRepo });
-    sessionStore.setState({ selectedOrganizationId: "org-1" });
+    seedProjects([
+      { id: "repo-1", name: "Repo 1" },
+      { id: "repo-2", name: "Repo 2" },
+    ]);
     apiMocks.deleteProject.mockResolvedValueOnce(undefined);
 
     await deleteProject("repo-1");
 
     expect(apiMocks.deleteProject).toHaveBeenCalledWith("org-1", "repo-1");
-    expect(removeRepo).toHaveBeenCalledWith("repo-1");
+    expect(getProjects().map((project) => project.id)).toEqual(["repo-2"]);
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
     expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
     expect(removeWorkspaceTaskCounts).not.toHaveBeenCalled();
   });
 
   it("persists config and updates local store fields", async () => {
-    const applyProjectConfig = vi.fn();
     const bumpRefreshVersion = vi.fn();
     seedProjects([
       {
@@ -1048,7 +1020,6 @@ describe("projectCommands", () => {
         worktreePath: "/tmp/repo-1",
       },
     ]);
-    projectStore.setState({ updateProjectConfig: applyProjectConfig });
     const incrementFileTreeRefreshVersionSpy = vi
       .spyOn(fileTreeStore.getState(), "incrementFileTreeRefreshVersion")
       .mockImplementation(bumpRefreshVersion);
@@ -1088,13 +1059,12 @@ describe("projectCommands", () => {
       postScript: "rm -rf node_modules",
       contextEnabled: true,
     });
-    expect(applyProjectConfig).toHaveBeenCalledTimes(1);
+    expect(getProjects()[0]).toMatchObject({ setupScript: "npm ci", postScript: "rm -rf node_modules" });
     expect(bumpRefreshVersion).toHaveBeenCalledTimes(1);
     expect(rpcMocks.workspaceSyncContextLink).not.toHaveBeenCalled();
   });
 
   it("syncs context links across all project workspaces when contextEnabled changes", async () => {
-    const applyRepoConfig = vi.fn();
     const bumpRefreshVersion = vi.fn();
     seedProjects([
       {
@@ -1145,7 +1115,6 @@ describe("projectCommands", () => {
         worktreePath: "/tmp/other-repo",
       },
     ]);
-    projectStore.setState({ updateProjectConfig: applyRepoConfig });
     const incrementFileTreeRefreshVersionSpy = vi
       .spyOn(fileTreeStore.getState(), "incrementFileTreeRefreshVersion")
       .mockImplementation(bumpRefreshVersion);
@@ -1188,10 +1157,8 @@ describe("projectCommands", () => {
   });
 
   it("does not sync context links when contextEnabled value is unchanged", async () => {
-    const applyRepoConfig = vi.fn();
     const bumpRefreshVersion = vi.fn();
     seedWorkspaces([]);
-    projectStore.setState({ updateProjectConfig: applyRepoConfig });
     seedProjects([
       {
         id: "repo-1",
@@ -1305,7 +1272,7 @@ describe("projectCommands", () => {
         repoProvider: null,
       },
     ]);
-    apiMocks.promoteGitLocalProject.mockResolvedValue({
+    const promoted = {
       id: "project-1",
       name: "Project 1",
       sourceType: "git",
@@ -1323,7 +1290,10 @@ describe("projectCommands", () => {
       createdByUserId: "user-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-02T00:00:00.000Z",
-    });
+    };
+    apiMocks.promoteGitLocalProject.mockResolvedValue(promoted);
+    // The daemon list returns the promoted record on the reload that follows.
+    rpcMocks.listProjects.mockResolvedValueOnce([{ ...promoted, workspaces: [] }]);
 
     await promoteGitLocalProject("project-1", "https://github.com/acme/project-1.git");
 

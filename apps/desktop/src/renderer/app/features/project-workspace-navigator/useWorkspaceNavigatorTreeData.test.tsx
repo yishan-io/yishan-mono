@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { projectStore } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workspaceStore } from "@renderer/domains/workspace";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -35,16 +35,10 @@ function mountTree() {
 }
 
 function loadProjects() {
-  projectStore.getState().loadProjects(
-    "org",
-    [
-      { id: "project-b", name: "B", key: "b" },
-      { id: "project-a", name: "A", key: "a" },
-    ],
-    ["project-a", "project-b"],
-    undefined,
-    undefined,
-  );
+  seedProjects([
+    { id: "project-b", name: "B", key: "b" },
+    { id: "project-a", name: "A", key: "a" },
+  ]);
 }
 
 beforeEach(() => {

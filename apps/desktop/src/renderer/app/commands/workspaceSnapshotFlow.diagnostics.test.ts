@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 
-import { getProjects } from "@renderer/domains/project";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../domains/project/state/projectStore";
@@ -148,8 +147,6 @@ describe("manual snapshot diagnostics", () => {
       reason: "snapshot-applied",
       fetchedProjectCount: 1,
       fetchedWorkspaceCount: 0,
-      reconciledProjectCount: 1,
-      reconciledWorkspaceCount: 0,
       storeProjectCount: 1,
       storeWorkspaceCount: 0,
       displayedProjectCount: 1,
@@ -179,10 +176,11 @@ describe("manual snapshot diagnostics", () => {
         reason: kind === "scope" ? "scope-changed" : "request-superseded",
         // A superseded load is cancelled before its data arrives.
         fetchedProjectCount: kind === "scope" ? 1 : null,
-        reconciledProjectCount: null,
       }),
     );
-    expect(getProjects()).toEqual([]);
+    // The skipped load applies nothing: no workspaces, no selection. The
+    // project cache holds whatever the latest fetch of this scope returned.
+    expect(getWorkspaces()).toEqual([]);
   });
 
   it("reports the error stage without error contents and preserves error logging", async () => {

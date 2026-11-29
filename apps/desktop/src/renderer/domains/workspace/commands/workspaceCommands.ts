@@ -5,7 +5,7 @@ import {
   requestUndo,
 } from "@renderer/domains/files";
 import { renameGitBranch } from "@renderer/domains/git";
-import { projectStore, saveWorkspaceOrder, supportsGitFeatures } from "@renderer/domains/project";
+import { getProjects, getVisibleProjectIds, saveWorkspaceOrder, supportsGitFeatures } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 
@@ -114,10 +114,7 @@ export function openCreateWorkspaceDialog() {
   const selectedProjectId = workbenchNavigationStore.getState().activeProjectId.trim();
   const selectedWorkspaceProjectId = selectedWorkspace?.projectId;
   const selectedWorkspaceRepoId = selectedWorkspace?.repoId;
-  const fallbackProjectId = filterVisibleProjects(
-    projectStore.getState().projects,
-    projectStore.getState().displayProjectIds,
-  )[0]?.id;
+  const fallbackProjectId = filterVisibleProjects(getProjects(), getVisibleProjectIds())[0]?.id;
   const projectId = selectedProjectId || selectedWorkspaceProjectId || selectedWorkspaceRepoId || fallbackProjectId;
 
   if (!projectId) {
@@ -125,7 +122,7 @@ export function openCreateWorkspaceDialog() {
   }
 
   // Non-git projects have no worktrees: never surface the create dialog.
-  const project = projectStore.getState().projects.find((item) => item.id === projectId);
+  const project = getProjects().find((item) => item.id === projectId);
   if (!supportsGitFeatures(project?.sourceType)) {
     return;
   }

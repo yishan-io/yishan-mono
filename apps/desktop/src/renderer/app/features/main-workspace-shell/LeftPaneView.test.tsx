@@ -124,6 +124,28 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+vi.mock("../../../domains/project/state/projectLookups", async () =>
+  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+    () => mocked.stateRef.current.projects as never,
+    () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
+  ),
+);
+vi.mock("../../../domains/project/commands/projectSnapshotCache", () => ({
+  refreshProjectSnapshot: vi.fn(),
+  updateProjectSnapshot: (
+    recipe: (draft: { projects: Array<{ id: string; hidden?: boolean }>; workspaces: [] }) => void,
+  ) => {
+    const draft = {
+      projects: mocked.stateRef.current.projects.map((project) => ({ ...project })),
+      workspaces: [] as [],
+    };
+    recipe(draft);
+    mocked.stateRef.current.projects = draft.projects as typeof mocked.stateRef.current.projects;
+    mocked.stateRef.current.displayProjectIds = draft.projects
+      .filter((project) => !project.hidden)
+      .map((project) => project.id);
+  },
+}));
 vi.mock("../../../domains/project/state/projectStore", () => {
   const projectStore = (
     selector: (state: {

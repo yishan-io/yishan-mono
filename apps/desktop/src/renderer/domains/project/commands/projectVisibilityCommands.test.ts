@@ -57,6 +57,7 @@ describe("setVisibleProjectIds", () => {
     await setVisibleProjectIds(["a"]);
 
     expect(daemon.updateProject).not.toHaveBeenCalled();
+    sessionStore.setState({ selectedOrganizationId: "org-1" });
     expect(getVisibleProjectIds()).toEqual(["a", "b"]);
   });
 });
