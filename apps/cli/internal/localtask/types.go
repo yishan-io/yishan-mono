@@ -187,8 +187,6 @@ type Repository interface {
 	List(context.Context, TaskFilter) ([]Task, error)
 	Update(context.Context, string, TaskUpdate) (Task, error)
 	Search(context.Context, string, TaskFilter) ([]SearchResult, error)
-	ListWithoutTaskKey(context.Context) ([]Task, error)
-	SetTaskKeyIfEmpty(context.Context, string, string) (bool, error)
 	ListTags(context.Context) ([]Tag, error)
 	CreateTag(context.Context, TagCreate) (Tag, error)
 	RenameTag(context.Context, string, string) (Tag, error)

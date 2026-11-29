@@ -114,36 +114,6 @@ func (store *LocalTaskStore) List(ctx context.Context, filter localtask.TaskFilt
 	return store.hydrateTasks(ctx, tasks)
 }
 
-// ListWithoutTaskKey loads legacy tasks that still need a cloud-reserved key.
-func (store *LocalTaskStore) ListWithoutTaskKey(ctx context.Context) ([]localtask.Task, error) {
-	rows, err := store.database.QueryContext(ctx, `SELECT `+localTaskSelectColumns("local_tasks")+` FROM local_tasks WHERE task_key IS NULL ORDER BY id`)
-	if err != nil {
-		return nil, fmt.Errorf("list local tasks without key: %w", err)
-	}
-	tasks, err := scanLocalTasks(rows)
-	if err != nil {
-		_ = rows.Close() // best-effort cleanup; the scan error is authoritative
-		return nil, err
-	}
-	if err := rows.Close(); err != nil {
-		return nil, fmt.Errorf("close local task key rows: %w", err)
-	}
-	return store.hydrateTasks(ctx, tasks)
-}
-
-// SetTaskKeyIfEmpty persists a cloud-reserved key only while the row is unkeyed.
-func (store *LocalTaskStore) SetTaskKeyIfEmpty(ctx context.Context, taskID string, taskKey string) (bool, error) {
-	result, err := store.database.ExecContext(ctx, `UPDATE local_tasks SET task_key = ? WHERE id = ? AND task_key IS NULL`, taskKey, taskID)
-	if err != nil {
-		return false, fmt.Errorf("set local task key: %w", err)
-	}
-	updated, err := result.RowsAffected()
-	if err != nil {
-		return false, fmt.Errorf("read updated local task key rows: %w", err)
-	}
-	return updated == 1, nil
-}
-
 // Update applies supplied Local Task metadata and lifecycle updates.
 func (store *LocalTaskStore) Update(ctx context.Context, taskID string, update localtask.TaskUpdate) (localtask.Task, error) {
 	if err := localtask.ValidateTaskUpdate(update); err != nil {

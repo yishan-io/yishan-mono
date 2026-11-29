@@ -60,7 +60,7 @@ func TestLocalTaskStore_CreateDefaultsToNew(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_SearchMatchesTaskKeysIncludingBackfilledKeys(t *testing.T) {
+func TestLocalTaskStore_SearchMatchesTaskKeys(t *testing.T) {
 	ctx := context.Background()
 	store, _ := openTestLocalTaskStore(t)
 	keyed := "TASK-438"
@@ -68,11 +68,12 @@ func TestLocalTaskStore_SearchMatchesTaskKeysIncludingBackfilledKeys(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	legacy := createTestLocalTask(t, store, "Legacy task")
-	if updated, err := store.SetTaskKeyIfEmpty(ctx, legacy.ID, "TASK-439"); err != nil || !updated {
-		t.Fatalf("SetTaskKeyIfEmpty = %t, %v", updated, err)
+	otherKey := "TASK-439"
+	other, err := store.Create(ctx, localtask.Task{TaskKey: &otherKey, Title: "Other task", Status: localtask.StatusNew, Priority: localtask.PriorityMedium})
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, test := range []struct{ query, wantID string }{{"438", created.ID}, {"439", legacy.ID}, {"Title", created.ID}} {
+	for _, test := range []struct{ query, wantID string }{{"438", created.ID}, {"439", other.ID}, {"Title", created.ID}} {
 		results, err := store.Search(ctx, test.query, localtask.TaskFilter{})
 		if err != nil || len(results) != 1 || results[0].ID != test.wantID {
 			t.Fatalf("Search(%q) = %#v, %v", test.query, results, err)

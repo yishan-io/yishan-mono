@@ -82,75 +82,6 @@ func TestService_CreateDoesNotPersistTaskWhenAllocationFails(t *testing.T) {
 	}
 }
 
-func TestService_BackfillRetriesStableRemoteReservationAfterLocalWriteFailure(t *testing.T) {
-	service, _, repository := newTestService(t)
-	legacy := createLegacyTask(t, repository, "legacy")
-	allocator := &recordingKeyAllocator{}
-	service.deps.KeyAllocator = allocator
-	failingRepository := &failingKeyRepository{Repository: repository, failures: 1}
-	service.deps.Repository = failingRepository
-	if err := service.BackfillTaskKeys(context.Background()); err == nil {
-		t.Fatal("expected local key write failure")
-	}
-	if err := service.BackfillTaskKeys(context.Background()); err != nil {
-		t.Fatalf("retry backfill: %v", err)
-	}
-	assertBackfilledTask(t, repository, legacy.ID)
-	if len(allocator.requests) != 2 || allocator.requests[0].TaskID != allocator.requests[1].TaskID {
-		t.Fatalf("allocation retries = %#v", allocator.requests)
-	}
-}
-
-func TestService_BackfillTaskKeysContinuesAfterPerTaskFailure(t *testing.T) {
-	service, _, repository := newTestService(t)
-	failed := createLegacyTask(t, repository, "a-failed")
-	continued := createLegacyTask(t, repository, "b-continued")
-	service.deps.KeyAllocator = &recordingKeyAllocator{}
-	service.deps.Repository = &failingKeyRepository{Repository: repository, failures: 1}
-
-	if err := service.BackfillTaskKeys(context.Background()); err == nil {
-		t.Fatal("expected a per-task backfill error")
-	}
-	assertTaskKey(t, repository, continued.ID, "TASK-"+continued.ID)
-	remaining, err := repository.ListWithoutTaskKey(context.Background())
-	if err != nil || len(remaining) != 1 || remaining[0].ID != failed.ID {
-		t.Fatalf("remaining key backfills = %#v, %v", remaining, err)
-	}
-}
-
-func TestService_BackfillTaskKeysRetriesAllocationFailuresWithoutBlockingOtherTasks(t *testing.T) {
-	service, _, repository := newTestService(t)
-	failed := createLegacyTask(t, repository, "a-offline")
-	continued := createLegacyTask(t, repository, "b-online")
-	allocator := &selectiveFailingKeyAllocator{failedTaskID: failed.ID, err: errors.New("offline")}
-	service.deps.KeyAllocator = allocator
-
-	if err := service.BackfillTaskKeys(context.Background()); err == nil {
-		t.Fatal("expected an allocation failure")
-	}
-	assertTaskKey(t, repository, continued.ID, "TASK-"+continued.ID)
-	allocator.err = nil
-	if err := service.BackfillTaskKeys(context.Background()); err != nil {
-		t.Fatalf("retry allocation: %v", err)
-	}
-	assertTaskKey(t, repository, failed.ID, "TASK-"+failed.ID)
-	if len(allocator.requests) != 3 || allocator.requests[0].TaskID != failed.ID || allocator.requests[2].TaskID != failed.ID {
-		t.Fatalf("allocation attempts = %#v", allocator.requests)
-	}
-}
-
-func TestLocalTaskStore_SetTaskKeyIfEmptyPreservesConcurrentKey(t *testing.T) {
-	_, _, repository := newTestService(t)
-	legacy := createLegacyTask(t, repository, "legacy")
-	if updated, err := repository.SetTaskKeyIfEmpty(context.Background(), legacy.ID, "TASK-1"); err != nil || !updated {
-		t.Fatalf("initial key update = %t, %v", updated, err)
-	}
-	if updated, err := repository.SetTaskKeyIfEmpty(context.Background(), legacy.ID, "TASK-2"); err != nil || updated {
-		t.Fatalf("conditional key update = %t, %v; want false, nil", updated, err)
-	}
-	assertTaskKey(t, repository, legacy.ID, "TASK-1")
-}
-
 type recordingKeyAllocator struct {
 	requests []KeyAllocationRequest
 	err      error
@@ -171,32 +102,6 @@ func createTaskWithKey(t *testing.T, service *Service, request rpc.LocalTaskCrea
 		t.Fatalf("create task: %v", err)
 	}
 	return created.(domain.Task)
-}
-
-func createLegacyTask(t *testing.T, repository domain.Repository, id string) domain.Task {
-	t.Helper()
-	task, err := repository.Create(context.Background(), domain.Task{ID: id, Title: id, Status: domain.StatusNew, Priority: domain.PriorityMedium})
-	if err != nil {
-		t.Fatalf("create legacy task: %v", err)
-	}
-	return task
-}
-
-type failingKeyRepository struct {
-	domain.Repository
-	failures int
-}
-
-func (repository *failingKeyRepository) SetTaskKeyIfEmpty(ctx context.Context, taskID string, taskKey string) (bool, error) {
-	if repository.failures > 0 {
-		repository.failures--
-		return false, errors.New("local write failed")
-	}
-	return repository.Repository.SetTaskKeyIfEmpty(ctx, taskID, taskKey)
-}
-
-func assertBackfilledTask(t *testing.T, repository domain.Repository, taskID string) {
-	assertTaskKey(t, repository, taskID, "TASK-"+taskID)
 }
 
 func assertTaskKey(t *testing.T, repository domain.Repository, taskID string, wantKey string) {
@@ -246,20 +151,6 @@ func (repository *failingCreateRepository) Create(ctx context.Context, task doma
 		return domain.Task{}, errors.New("local create failed")
 	}
 	return repository.Repository.Create(ctx, task)
-}
-
-type selectiveFailingKeyAllocator struct {
-	requests     []KeyAllocationRequest
-	failedTaskID string
-	err          error
-}
-
-func (allocator *selectiveFailingKeyAllocator) AllocateTaskKey(_ context.Context, request KeyAllocationRequest) (string, error) {
-	allocator.requests = append(allocator.requests, request)
-	if request.TaskID == allocator.failedTaskID && allocator.err != nil {
-		return "", allocator.err
-	}
-	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }
 
 func TestService_CreateReturnsExistingTaskWhenConcurrentCreatesShareID(t *testing.T) {

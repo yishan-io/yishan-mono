@@ -13,7 +13,6 @@ import (
 
 	"database/sql"
 	"fmt"
-	"sync"
 
 	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/relay"
@@ -128,11 +127,9 @@ type App struct {
 	// scheduledJobs owns the local scheduler and background runs.
 	scheduledJobs *scheduledJobsRuntime
 
-	cleanupCtx            context.Context
-	cancelCleanup         context.CancelFunc
-	fileCacheSubID        uint64
-	localTaskBackfillOnce sync.Once
-	localTaskBackfillWG   sync.WaitGroup
+	cleanupCtx     context.Context
+	cancelCleanup  context.CancelFunc
+	fileCacheSubID uint64
 }
 
 func resolveLocalTaskKeyAllocator(cfg Config, projects taskPrefixes) nodelocaltask.KeyAllocator {
