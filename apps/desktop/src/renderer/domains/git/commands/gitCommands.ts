@@ -1,4 +1,4 @@
-import { readDiff as readWorkspaceFileDiff } from "@renderer/domains/files";
+import { fileRpc } from "@renderer/domains/files";
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
 
 import { getWorkspace, getWorkspaceByWorktreePath, isFolderWorkspace } from "@renderer/domains/workspace";
@@ -20,7 +20,7 @@ function resolveWorkspaceIdFromPath(workspaceWorktreePath: string): string {
 
 /** Reads old/new file content for one workspace diff view. */
 export async function readDiff(params: { workspaceId: string; relativePath: string }) {
-  return readWorkspaceFileDiff(params);
+  return fileRpc().readDiff(params);
 }
 
 /** Reads old/new file content for one specific commit file diff view. */

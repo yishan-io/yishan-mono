@@ -1,5 +1,5 @@
 import { clearTerminalAgentStatus, stopPiSession } from "@renderer/domains/agent";
-import { removeFileTabContent } from "@renderer/domains/files";
+import { fileTabContentStore } from "@renderer/domains/files";
 import { removeDiffTabContent } from "@renderer/domains/git";
 import { terminalRpc } from "@renderer/domains/terminal";
 import { recordExplicitlyClosedTerminalTabId } from "@renderer/domains/terminal";
@@ -61,7 +61,7 @@ function removeTabContentStores(tabIds: string[]): void {
   if (tabIds.length === 0) {
     return;
   }
-  removeFileTabContent(tabIds);
+  fileTabContentStore.getState().removeTabData(tabIds);
   removeDiffTabContent(tabIds);
 }
 

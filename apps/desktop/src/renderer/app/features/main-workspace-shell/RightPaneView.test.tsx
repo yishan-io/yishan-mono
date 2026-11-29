@@ -114,31 +114,37 @@ vi.mock("@renderer/platform/clipboard", () => ({
   writeClipboardText: (...args: unknown[]) => writeClipboardText(...args),
 }));
 
-vi.mock("../../../domains/files/commands/fileCommands", () => ({
-  listFiles: (...args: unknown[]) => listFiles(...args),
-  listFilesBatch: async (input: {
-    workspaceId: string;
-    requests: Array<{ relativePath?: string; recursive?: boolean }>;
-  }) => {
-    const results = await Promise.all(
-      input.requests.map(async (request) => {
-        const response = await listFiles({
-          workspaceId: input.workspaceId,
-          relativePath: request.relativePath,
-          recursive: request.recursive,
-        });
-        return { request, files: (response as { files: unknown[] }).files };
-      }),
-    );
-    return { results };
-  },
-  searchFiles: vi.fn(async () => ({ files: [] })),
-  readFile: (...args: unknown[]) => readFile(...args),
-  writeFile: vi.fn(),
-  createFile: (...args: unknown[]) => createFile(...args),
-  createFolder: (...args: unknown[]) => createFolder(...args),
-  renameEntry: (...args: unknown[]) => renameEntry(...args),
-  deleteEntry: (...args: unknown[]) => deleteEntry(...args),
+vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
+  fileRpc: () => ({
+    listFiles: (...args: unknown[]) => listFiles(...args),
+    listFilesBatch: async (input: {
+      workspaceId: string;
+      requests: Array<{ relativePath?: string; recursive?: boolean }>;
+    }) => {
+      const results = await Promise.all(
+        input.requests.map(async (request) => {
+          const response = await listFiles({
+            workspaceId: input.workspaceId,
+            relativePath: request.relativePath,
+            recursive: request.recursive,
+          });
+          return { request, files: (response as { files: unknown[] }).files };
+        }),
+      );
+      return { results };
+    },
+    searchFiles: vi.fn(async () => ({ files: [] })),
+    readFile: (...args: unknown[]) => readFile(...args),
+    writeFile: (...args: unknown[]) => createFile(...args),
+    createFolder: (...args: unknown[]) => createFolder(...args),
+    renameEntry: (...args: unknown[]) => renameEntry(...args),
+    deleteEntry: (...args: unknown[]) => deleteEntry(...args),
+  }),
+}));
+
+vi.mock("../../../domains/files/host/fileHost", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/files/host/fileHost")>()),
   openEntryInExternalApp: (...args: unknown[]) => openEntryInExternalApp(...args),
   listDetectedExternalAppIds: () => listDetectedExternalAppIds(),
   readExternalClipboardSourcePaths: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),

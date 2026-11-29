@@ -8,8 +8,6 @@
  */
 import { resetAgentLifecycleState } from "@renderer/domains/agent";
 import { openLink } from "@renderer/domains/browser";
-import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
-import { incrementGitRefreshVersion } from "@renderer/domains/git";
 import { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { getQueryScope, sessionStore } from "@renderer/domains/session";
@@ -29,8 +27,6 @@ async function loadWorkspaceSnapshotAndLocalTasks(): Promise<void> {
 /** Starts all event handlers and returns one teardown function. */
 export function startBackendEventHandlers() {
   const stopWorkspaceEventHandlers = createWorkspaceEventHandlers({
-    incrementFileTreeRefreshVersion,
-    incrementGitRefreshVersion,
     loadWorkspaceSnapshot: loadWorkspaceSnapshotAndLocalTasks,
   })();
   const stopNotificationEventHandlers = createNotificationEventHandlers({})();

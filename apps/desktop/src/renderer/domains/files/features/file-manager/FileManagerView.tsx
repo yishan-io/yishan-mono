@@ -15,7 +15,6 @@ import { projectStore } from "@renderer/domains/project";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { setExpandedFileTreeItems, setSelectedEntryPath } from "../../commands/fileTreeCommands";
 import {
   findExternalAppPreset,
   getExternalAppMenuEntries,
@@ -136,14 +135,14 @@ export function FileManagerView(_props: FileManagerViewProps) {
         return;
       }
 
-      setExpandedFileTreeItems(selectedWorkspaceId, items);
+      fileTreeStore.getState().setExpandedFileTreeItems(selectedWorkspaceId, items);
     },
     [selectedWorkspaceId],
   );
 
   useEffect(() => {
     return () => {
-      setSelectedEntryPath("");
+      fileTreeStore.getState().setSelectedEntryPath("");
     };
   }, []);
 
@@ -163,7 +162,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
       return;
     }
 
-    setSelectedEntryPath(ops.fileTreeSelectionRequest.path);
+    fileTreeStore.getState().setSelectedEntryPath(ops.fileTreeSelectionRequest.path);
   }, [ops.fileTreeSelectionRequest]);
 
   useEffect(() => {
@@ -314,7 +313,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
         onExpandedItemsChange={handleExpandedItemsChange}
         onEnsurePathLoaded={ops.ensurePathLoaded}
         onSelectEntry={({ path, isDirectory, isMultiSelectOperation }) => {
-          setSelectedEntryPath(path);
+          fileTreeStore.getState().setSelectedEntryPath(path);
           if (isDirectory || isMultiSelectOperation) {
             return;
           }

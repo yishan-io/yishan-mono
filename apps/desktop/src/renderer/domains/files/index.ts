@@ -7,32 +7,16 @@ export {
   resolveVditorLang,
   type VditorEditorHandle,
 } from "./features/file-editor/vditor/vditorEditorFacade";
-export {
-  openEntryInExternalApp,
-  readDiff,
-  readFile,
-  renameEntry,
-  resolveChatFilePath,
-  searchFiles,
-  writeFile,
-} from "./commands/fileCommands";
+export { type DaemonFileClient, fileRpc } from "./daemon/daemonFileClient";
+export { openEntryInExternalApp } from "./host/fileHost";
+export { resolveChatFilePath } from "./commands/fileCommands";
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
 export { useDetectedExternalAppIds } from "./hooks/useDetectedExternalAppIds";
-export {
-  incrementFileTreeRefreshVersion,
-  requestDeleteSelection,
-  requestFileSearch,
-  requestSelectFolderInFileTree,
-  requestUndo,
-} from "./commands/fileTreeCommands";
 export { fileTreeStore } from "./state/fileTreeStore";
 export { fileTabContentStore } from "./state/fileTabContentStore";
 export { createNewWhiteboard } from "./commands/whiteboardCommands";
 export {
   markFileTabSaved,
-  refreshFileTabFromDisk,
-  removeFileTabContent,
-  seedFileTabContent,
   updateFileTabContent,
 } from "./commands/fileTabContentCommands";
 

@@ -6,12 +6,12 @@
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
-import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
 import { incrementGitRefreshVersion, setWorkspaceCurrentBranch, setWorkspacePullRequest } from "@renderer/domains/git";
 import { inspectGitRepository } from "@renderer/domains/git";
 import { openTab } from "@renderer/domains/workbench";
 import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
 
+import { fileTreeStore } from "@renderer/domains/files";
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
@@ -39,8 +39,8 @@ export type WorkspaceEventDependencies = {
   listWorkspaceWorktreePaths?: () => string[];
   resolveWorkspaceIdByWorktreePath?: (worktreePath: string) => string | undefined;
   refreshWorkspaceCurrentBranch?: (workspaceId: string, currentBranch?: string) => Promise<void>;
-  incrementFileTreeRefreshVersion: (workspaceWorktreePath?: string, changedRelativePaths?: string[]) => void;
-  incrementGitRefreshVersion: (workspaceWorktreePath: string) => void;
+  incrementFileTreeRefreshVersion?: (workspaceWorktreePath?: string, changedRelativePaths?: string[]) => void;
+  incrementGitRefreshVersion?: (workspaceWorktreePath: string) => void;
   applyWorkspaceCreateStartedEvent?: (payload: WorkspaceCreateStartedPayload) => void;
   applyWorkspaceCreateProgressEvent?: (payload: WorkspaceCreateProgressPayload) => void;
   applyWorkspaceCreateCompletedEvent?: (payload: WorkspaceCreateCompletedPayload) => boolean;
@@ -59,7 +59,7 @@ export type WorkspaceEventDependencies = {
  * workspace-snapshot flow is App-composed: app/events/index.ts passes
  * `loadWorkspaceSnapshot` in so Workspace never imports app (Domains plan D8).
  */
-export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = {
+export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
   subscribe: subscribeDaemonEvent,
   subscribeDaemonConnectionStatus,
 
@@ -84,7 +84,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = 
     }
   },
   incrementFileTreeRefreshVersion: (workspaceWorktreePath, changedRelativePaths) => {
-    incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
+    fileTreeStore.getState().incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
   },
   incrementGitRefreshVersion: (workspaceWorktreePath) => {
     incrementGitRefreshVersion(workspaceWorktreePath);
@@ -125,7 +125,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = 
   },
   getSelectedOrganizationId: () => sessionStore.getState().selectedOrganizationId,
   workspaceExistsLocally: (workspaceId) => getWorkspaces().some((workspace) => workspace.id === workspaceId),
-};
+} satisfies WorkspaceEventDependencies;
 
 /**
  * Starts workspace event handlers with default deps.

@@ -1,18 +1,11 @@
-import {
-  buildWorkspaceFileUrl,
-  createFile,
-  createFolder,
-  deleteEntry,
-  openEntryInExternalApp,
-  readFile,
-  renameEntry,
-} from "@renderer/domains/files/commands/fileCommands";
 import { recordLastUsedExternalApp } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 import type { OpenTabInput, WorkbenchTab } from "@renderer/domains/workbench";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { useCallback, useRef } from "react";
+import { fileRpc } from "../../../daemon/daemonFileClient";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID, type WorkspaceFileEntry } from "../../../externalApps";
+import { buildWorkspaceFileUrl, openEntryInExternalApp } from "../../../host/fileHost";
 import {
   isAudioFile,
   isExcalidrawFile,
@@ -128,7 +121,7 @@ export function useFileTreeCrud({
           return;
         }
 
-        const response = await readFile({
+        const response = await fileRpc().readFile({
           workspaceId: selectedWorkspaceId ?? "",
           relativePath: path,
         });
@@ -162,7 +155,14 @@ export function useFileTreeCrud({
         console.error("Failed to load workspace workspace file", error);
       }
     },
-    [isCurrentListing, openTab, repoEntries, requestFileTreeSelection, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [
+      isCurrentListing,
+      openTab,
+      repoEntries,
+      requestFileTreeSelection,
+      selectedWorkspaceId,
+      selectedWorkspaceWorktreePath,
+    ],
   );
 
   const handleDeleteEntry = useCallback(
@@ -178,7 +178,7 @@ export function useFileTreeCrud({
         let deleteUndoAction: FileTreeUndoAction | null = null;
         if (!targetIsDirectory) {
           try {
-            const response = await readFile({
+            const response = await fileRpc().readFile({
               workspaceId: selectedWorkspaceId ?? "",
               relativePath: targetPath,
             });
@@ -194,7 +194,7 @@ export function useFileTreeCrud({
           }
         }
 
-        await deleteEntry({
+        await fileRpc().deleteEntry({
           workspaceId: selectedWorkspaceId ?? "",
           relativePath: targetPath,
         });
@@ -216,7 +216,16 @@ export function useFileTreeCrud({
         isDeletingEntryRef.current = false;
       }
     },
-    [isCurrentListing, closeTab, loadAllRepoFiles, pushUndoAction, repoFiles, selectedWorkspaceId, selectedWorkspaceWorktreePath, tabs],
+    [
+      isCurrentListing,
+      closeTab,
+      loadAllRepoFiles,
+      pushUndoAction,
+      repoFiles,
+      selectedWorkspaceId,
+      selectedWorkspaceWorktreePath,
+      tabs,
+    ],
   );
 
   const onCreateFile = useCallback(
@@ -226,7 +235,7 @@ export function useFileTreeCrud({
       }
 
       try {
-        await createFile({
+        await fileRpc().writeFile({
           workspaceId: selectedWorkspaceId ?? "",
           relativePath: path,
           content: "",
@@ -260,7 +269,7 @@ export function useFileTreeCrud({
       }
 
       try {
-        await createFolder({
+        await fileRpc().createFolder({
           workspaceId: selectedWorkspaceId ?? "",
           relativePath: path,
         });
@@ -293,7 +302,7 @@ export function useFileTreeCrud({
       const targetPath = parentPath ? `${parentPath}/${nextName}` : nextName;
 
       try {
-        await renameEntry({
+        await fileRpc().renameEntry({
           workspaceId: selectedWorkspaceId ?? "",
           fromRelativePath: path,
           toRelativePath: targetPath,
@@ -312,7 +321,14 @@ export function useFileTreeCrud({
         console.error("Failed to rename workspace entry", error);
       }
     },
-    [isCurrentListing, pushUndoAction, loadAllRepoFiles, renameTabsForEntryRename, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [
+      isCurrentListing,
+      pushUndoAction,
+      loadAllRepoFiles,
+      renameTabsForEntryRename,
+      selectedWorkspaceId,
+      selectedWorkspaceWorktreePath,
+    ],
   );
 
   const onCopyPath = useCallback(

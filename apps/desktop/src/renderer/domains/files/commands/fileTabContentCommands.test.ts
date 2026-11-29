@@ -1,7 +1,7 @@
 import { tabStore } from "@renderer/domains/workbench";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fileTabContentStore } from "../state/fileTabContentStore";
-import { seedFileTabContent, updateFileTabContent } from "./fileTabContentCommands";
+import { updateFileTabContent } from "./fileTabContentCommands";
 
 const initialFileTabContentState = fileTabContentStore.getState();
 const initialTabState = tabStore.getState();
@@ -20,7 +20,7 @@ function setTemporaryFileTab(): void {
     ],
     selectedTabId: "file-1",
   });
-  seedFileTabContent({ tabId: "file-1", path: "src/a.ts", content: "a1" });
+  fileTabContentStore.getState().seed({ tabId: "file-1", path: "src/a.ts", content: "a1" });
 }
 
 describe("fileTabContentCommands", () => {

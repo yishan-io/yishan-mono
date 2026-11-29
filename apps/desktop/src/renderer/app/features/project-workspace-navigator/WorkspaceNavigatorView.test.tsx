@@ -379,14 +379,11 @@ vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => (
   ),
 }));
 
-vi.mock("../../../domains/files/commands/fileCommands", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../domains/files/commands/fileCommands")>();
-  return {
-    ...actual,
-    openEntryInExternalApp: (...args: unknown[]) => mocked.openEntryInExternalApp(...args),
-    listDetectedExternalAppIds: (...args: unknown[]) => mocked.listDetectedExternalAppIds(...args),
-  };
-});
+vi.mock("../../../domains/files/host/fileHost", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/files/host/fileHost")>()),
+  openEntryInExternalApp: (...args: unknown[]) => mocked.openEntryInExternalApp(...args),
+  listDetectedExternalAppIds: (...args: unknown[]) => mocked.listDetectedExternalAppIds(...args),
+}));
 
 vi.mock("../../../domains/git/commands/gitCommands", () => ({
   // Full mock (no importOriginal) — importOriginal recurses through workspace ->

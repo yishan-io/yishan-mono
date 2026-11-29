@@ -1,4 +1,4 @@
-import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
+import { fileTreeStore } from "@renderer/domains/files";
 import { getQueryScope } from "@renderer/domains/session";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { activateWorkspace } from "@renderer/domains/workbench";
@@ -36,7 +36,7 @@ export async function applyLocalFolderImport(folder: DaemonLocalFolder): Promise
   const openEntries = buildWorkspaceOpenProjectEntries(folderWorkspace ? [folderWorkspace] : [], "");
   await openWorkspaceEntries(openEntries);
   for (const entry of openEntries) {
-    incrementFileTreeRefreshVersion(entry.worktreePath, []);
+    fileTreeStore.getState().incrementFileTreeRefreshVersion(entry.worktreePath, []);
   }
   activateWorkspace({ workspaceId: folder.id, projectId: LOCAL_FOLDER_PROJECT_ID });
 }

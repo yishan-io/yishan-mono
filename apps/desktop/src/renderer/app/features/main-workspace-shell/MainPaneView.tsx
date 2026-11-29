@@ -11,13 +11,11 @@ import { removeWebviewsForClosedTabs } from "@renderer/domains/browser";
 import { FileSearchOverlay, getFileTreeIcon } from "@renderer/domains/files";
 import {
   createNewWhiteboard,
+  fileRpc,
+  fileTabContentStore,
   markFileTabSaved,
   openEntryInExternalApp,
-  readFile,
-  refreshFileTabFromDisk,
-  renameEntry,
   updateFileTabContent,
-  writeFile,
 } from "@renderer/domains/files";
 import { readBranchComparisonDiff, readCommitDiff, readDiff, refreshDiffTabContent } from "@renderer/domains/git";
 
@@ -44,7 +42,7 @@ import {
 } from "../../commands/tabCloseHandler";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
 import { LaunchView } from "../launch/LaunchView";
-import { useTabContentRenderer } from "../tab-content/useTabContentRenderer";
+import { type TabContentRendererCommands, useTabContentRenderer } from "../tab-content/useTabContentRenderer";
 import { MainPaneTitleBarView } from "../title-bar/MainPaneTitleBarView";
 import { MainPaneRightArea } from "./MainPaneRightArea";
 import { WorkspaceErrorPaneView } from "./WorkspaceErrorPaneView";
@@ -66,16 +64,13 @@ export function MainPaneView() {
     ),
   );
   const mergedCmd = useMemo(
-    () => ({
+    (): TabContentRendererCommands & { openEntryInExternalApp: typeof openEntryInExternalApp } => ({
       openTab: openTabWithContentSeed,
       openEntryInExternalApp,
       markFileTabSaved,
       updateFileTabContent,
-      writeFile,
-      createNewWhiteboard,
-      renameEntry,
-      readFile,
-      refreshFileTabFromDisk,
+      writeFile: (input) => fileRpc().writeFile(input),
+      readFile: (input) => fileRpc().readFile(input),
     }),
     [],
   );
@@ -215,11 +210,11 @@ export function MainPaneView() {
                     agentChatTabIsRunningByTabId={agentChatTabIsRunningByTabId}
                     tabFileCommands={{
                       createNewWhiteboard,
-                      renameEntry,
+                      renameEntry: (input) => fileRpc().renameEntry(input),
                     }}
                     openTabRefreshCommands={{
-                      readFile,
-                      refreshFileTabFromDisk,
+                      readFile: (input) => fileRpc().readFile(input),
+                      refreshFileTabFromDisk: fileTabContentStore.getState().refreshFromDisk,
                       readDiff,
                       readCommitDiff,
                       readBranchComparisonDiff,

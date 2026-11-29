@@ -171,22 +171,27 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/domains/files/commands/fileCommands", () => ({
-  listFiles: (input: unknown) => mocks.listFiles(input),
-  listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
-  searchFiles: (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
-  readFile: (input: unknown) => mocks.readFile(input),
-  writeFile: vi.fn(),
-  createFile: (input: unknown) => mocks.createFile(input),
-  createFolder: (input: unknown) => mocks.createFolder(input),
-  renameEntry: (input: unknown) => mocks.renameEntry(input),
-  deleteEntry: (input: unknown) => mocks.deleteEntry(input),
+vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+  fileRpc: () => ({
+    listFiles: (input: unknown) => mocks.listFiles(input),
+    listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
+    searchFiles: (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
+    readFile: (input: unknown) => mocks.readFile(input),
+    writeFile: (input: unknown) => mocks.createFile(input),
+    createFolder: (input: unknown) => mocks.createFolder(input),
+    renameEntry: (input: unknown) => mocks.renameEntry(input),
+    deleteEntry: (input: unknown) => mocks.deleteEntry(input),
+  }),
+}));
+
+vi.mock("@renderer/domains/files/host/fileHost", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/host/fileHost")>()),
   openEntryInExternalApp: (input: unknown) => mocks.openEntryInExternalApp(input),
   listDetectedExternalAppIds: () => mocks.listDetectedExternalAppIds(),
   readExternalClipboardSourcePaths: () => mocks.readExternalClipboardSourcePaths(),
   copyFiles: (input: unknown) => mocks.copyFiles(input),
   writeFileBase64: (input: unknown) => mocks.writeFileBase64(input),
-  writeClipboardText: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@renderer/domains/git/commands/gitCommands", () => ({

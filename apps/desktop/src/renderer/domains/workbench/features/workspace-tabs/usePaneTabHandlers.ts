@@ -1,4 +1,4 @@
-import type { createNewWhiteboard, renameEntry } from "@renderer/domains/files";
+import type { DaemonFileClient, createNewWhiteboard } from "@renderer/domains/files";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkbenchTab } from "../../../../domains/workbench/tabs";
@@ -24,7 +24,7 @@ export type PaneTabHandlersCommands = {
   renameTab: typeof renameTab;
   renameTabsForEntryRename: typeof renameTabsForEntryRename;
   createNewWhiteboard: typeof createNewWhiteboard;
-  renameEntry: typeof renameEntry;
+  renameEntry: DaemonFileClient["renameEntry"];
 };
 
 export type UsePaneTabHandlersOptions = {

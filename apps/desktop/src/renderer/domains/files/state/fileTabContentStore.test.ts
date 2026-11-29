@@ -42,10 +42,9 @@ describe("fileTabContentStore", () => {
   it("refreshes a clean tab from disk", () => {
     fileTabContentStore.getState().seed({ tabId: "tab-1", path: "src/a.ts", content: "a1" });
 
-    const changed = fileTabContentStore.getState().refreshFromDisk("tab-1", {
-      content: "from-disk",
-      deleted: false,
-    });
+    const changed = fileTabContentStore
+      .getState()
+      .refreshFromDisk({ tabId: "tab-1", content: "from-disk", deleted: false });
 
     expect(changed).toBe(true);
     expect(fileTabContentStore.getState().byTabId["tab-1"]!.content).toBe("from-disk");
@@ -55,7 +54,7 @@ describe("fileTabContentStore", () => {
   it("marks a missing file deleted", () => {
     fileTabContentStore.getState().seed({ tabId: "tab-1", path: "src/a.ts", content: "a1" });
 
-    fileTabContentStore.getState().refreshFromDisk("tab-1", { content: "", deleted: true });
+    fileTabContentStore.getState().refreshFromDisk({ tabId: "tab-1", content: "", deleted: true });
 
     expect(fileTabContentStore.getState().byTabId["tab-1"]!.isDeleted).toBe(true);
     expect(fileTabContentStore.getState().byTabId["tab-1"]!.content).toBe("");
@@ -65,10 +64,9 @@ describe("fileTabContentStore", () => {
     fileTabContentStore.getState().seed({ tabId: "tab-1", path: "src/a.ts", content: "a1" });
     fileTabContentStore.getState().updateContent("tab-1", "local-edits");
 
-    const changed = fileTabContentStore.getState().refreshFromDisk("tab-1", {
-      content: "from-disk",
-      deleted: false,
-    });
+    const changed = fileTabContentStore
+      .getState()
+      .refreshFromDisk({ tabId: "tab-1", content: "from-disk", deleted: false });
 
     expect(changed).toBe(false);
     expect(fileTabContentStore.getState().byTabId["tab-1"]!.content).toBe("local-edits");

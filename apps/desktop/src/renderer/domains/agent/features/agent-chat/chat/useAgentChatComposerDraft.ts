@@ -1,4 +1,4 @@
-import { searchFiles } from "@renderer/domains/files";
+import { fileRpc } from "@renderer/domains/files";
 import { renameTab } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -114,7 +114,8 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
   );
 
   const handleMentionFileSearch = useCallback(
-    (query: string) => searchFiles({ workspaceId, query, limit: MAX_FILE_MENTION_RESULTS, includeDirectories: true }),
+    (query: string) =>
+      fileRpc().searchFiles({ workspaceId, query, limit: MAX_FILE_MENTION_RESULTS, includeDirectories: true }),
     [workspaceId],
   );
 
@@ -133,7 +134,9 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
         const finish = (data?: string, readError?: string) => {
           if (pendingImageReads.current.get(id) !== reader) return;
           pendingImageReads.current.delete(id);
-          const error = data ? undefined : (readError ?? `Could not read image: ${file.name}. Remove it and paste it again.`);
+          const error = data
+            ? undefined
+            : (readError ?? `Could not read image: ${file.name}. Remove it and paste it again.`);
           setAttachments((prev) => prev.map((a) => (a.id === id ? { ...a, data, error } : a)));
           if (error) agentChatStore.getState().setTurnError(tabId, error);
         };

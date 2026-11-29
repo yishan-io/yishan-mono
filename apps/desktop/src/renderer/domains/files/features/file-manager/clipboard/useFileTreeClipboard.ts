@@ -1,7 +1,8 @@
-import { copyFiles, renameEntry, writeFileBase64 } from "@renderer/domains/files/commands/fileCommands";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { fileRpc } from "../../../daemon/daemonFileClient";
 import type { WorkspaceFileEntry } from "../../../externalApps";
+import { copyFiles, writeFileBase64 } from "../../../host/fileHost";
 import {
   DEFAULT_CLIPBOARD_SOURCE_RESOLVERS,
   type FileTreeClipboardState,
@@ -233,7 +234,7 @@ export function useFileTreeClipboard({
             }
 
             const toRelativePath = destinationPath ? `${destinationPath}/${fileName}` : fileName;
-            await renameEntry({
+            await fileRpc().renameEntry({
               workspaceId: selectedWorkspaceId,
               fromRelativePath: sourcePath,
               toRelativePath,
@@ -389,7 +390,7 @@ export function useFileTreeClipboard({
           }
 
           const toRelativePath = destinationPath ? `${destinationPath}/${fileName}` : fileName;
-          await renameEntry({
+          await fileRpc().renameEntry({
             workspaceId: selectedWorkspaceId,
             fromRelativePath: sourcePath,
             toRelativePath,

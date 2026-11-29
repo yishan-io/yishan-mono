@@ -173,9 +173,16 @@ vi.mock("../../../app/commands/appCommands", () => ({
   getMainWindowFullscreenState: () => mocked.getMainWindowFullscreenState(),
 }));
 
-vi.mock("../../../domains/files/commands/fileCommands", () => ({
+vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
+  fileRpc: () => ({
+    writeFile: vi.fn(),
+  }),
+}));
+
+vi.mock("../../../domains/files/host/fileHost", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/files/host/fileHost")>()),
   listDetectedExternalAppIds: vi.fn(async () => []),
-  writeFile: vi.fn(),
 }));
 
 vi.mock("../../../domains/workbench/features/workspace-tabs/pane/TabBar", () => ({

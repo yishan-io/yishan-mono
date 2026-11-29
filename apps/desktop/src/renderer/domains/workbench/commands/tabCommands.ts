@@ -1,5 +1,5 @@
 import type { DesktopAgentKind } from "@renderer/domains/agent";
-import { createFileTabPlaceholder, seedFileTabContent } from "@renderer/domains/files";
+import { createFileTabPlaceholder, fileTabContentStore } from "@renderer/domains/files";
 import { createDiffTabPlaceholder, seedDiffTabContent } from "@renderer/domains/git";
 import {
   collectLeaves,
@@ -378,7 +378,7 @@ export function openTabWithContentSeed(input: OpenTabInput, options?: { activePa
   openTab(input, options);
   const openedTabId = tabStore.getState().selectedTabId;
   if (input.kind === "file") {
-    seedFileTabContent({
+    fileTabContentStore.getState().seed({
       tabId: openedTabId,
       path: input.path,
       content: input.content ?? createFileTabPlaceholder(input.path),

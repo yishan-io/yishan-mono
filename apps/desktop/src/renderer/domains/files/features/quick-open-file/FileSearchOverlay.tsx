@@ -4,8 +4,8 @@ import { openTab } from "@renderer/domains/workbench";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { buildWorkspaceFileUrl, readFile } from "../../commands/fileCommands";
-import { setExpandedFileTreeItems, setSelectedEntryPath } from "../../commands/fileTreeCommands";
+import { fileRpc } from "../../daemon/daemonFileClient";
+import { buildWorkspaceFileUrl } from "../../host/fileHost";
 import { fileTreeStore } from "../../state/fileTreeStore";
 import {
   isAudioFile,
@@ -39,9 +39,9 @@ export function FileSearchOverlay() {
         const directoryPath = path.replace(/\/+$/, "");
         const items = expandedItemsByWorkspaceId[selectedWorkspaceId] ?? [];
         if (!items.includes(directoryPath)) {
-          setExpandedFileTreeItems(selectedWorkspaceId, [...items, directoryPath]);
+          fileTreeStore.getState().setExpandedFileTreeItems(selectedWorkspaceId, [...items, directoryPath]);
         }
-        setSelectedEntryPath(directoryPath);
+        fileTreeStore.getState().setSelectedEntryPath(directoryPath);
         return;
       }
 
@@ -60,7 +60,7 @@ export function FileSearchOverlay() {
             isUnsupported: true,
             unsupportedReason: "type",
           });
-          setSelectedEntryPath(path);
+          fileTreeStore.getState().setSelectedEntryPath(path);
           return;
         }
 
@@ -75,7 +75,7 @@ export function FileSearchOverlay() {
             }),
             temporary: true,
           });
-          setSelectedEntryPath(path);
+          fileTreeStore.getState().setSelectedEntryPath(path);
           return;
         }
 
@@ -90,7 +90,7 @@ export function FileSearchOverlay() {
             }),
             temporary: true,
           });
-          setSelectedEntryPath(path);
+          fileTreeStore.getState().setSelectedEntryPath(path);
           return;
         }
 
@@ -105,11 +105,11 @@ export function FileSearchOverlay() {
             }),
             temporary: true,
           });
-          setSelectedEntryPath(path);
+          fileTreeStore.getState().setSelectedEntryPath(path);
           return;
         }
 
-        const response = await readFile({ workspaceId: selectedWorkspaceId, relativePath: path });
+        const response = await fileRpc().readFile({ workspaceId: selectedWorkspaceId, relativePath: path });
 
         if (!isExcalidrawFile(path) && getUtf8ByteLength(response.content) > LARGE_FILE_OPEN_THRESHOLD_BYTES) {
           openTab({
@@ -121,7 +121,7 @@ export function FileSearchOverlay() {
             isUnsupported: true,
             unsupportedReason: "size",
           });
-          setSelectedEntryPath(path);
+          fileTreeStore.getState().setSelectedEntryPath(path);
           return;
         }
 
@@ -132,7 +132,7 @@ export function FileSearchOverlay() {
           content: response.content,
           temporary: true,
         });
-        setSelectedEntryPath(path);
+        fileTreeStore.getState().setSelectedEntryPath(path);
       } catch (error) {
         console.error("Failed to open workspace file via quick-open", error);
       }

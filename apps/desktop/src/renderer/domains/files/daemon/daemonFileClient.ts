@@ -202,7 +202,7 @@ let cachedFileRpc: DaemonFileClient | null = null;
  * Lazily resolves the files Domain RPC adapter over the root transport
  * (dependency direction: Domain RPC adapter → root RPC transport).
  */
-export async function getFileRpc(): Promise<DaemonFileClient> {
+export function fileRpc(): DaemonFileClient {
   if (!cachedFileRpc) {
     cachedFileRpc = new DaemonFileClient(request);
   }

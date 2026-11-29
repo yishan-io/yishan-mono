@@ -43,12 +43,10 @@ vi.mock("@renderer/domains/files", () => ({
   createNewWhiteboard: vi.fn(),
   getFileTreeIcon: vi.fn(),
   markFileTabSaved: vi.fn(),
+  fileRpc: () => ({ readFile: vi.fn(), renameEntry: vi.fn(), writeFile: vi.fn() }),
+  fileTabContentStore: { getState: () => ({ refreshFromDisk: vi.fn() }) },
   openEntryInExternalApp: vi.fn(),
-  readFile: vi.fn(),
-  refreshFileTabFromDisk: vi.fn(),
-  renameEntry: vi.fn(),
   updateFileTabContent: vi.fn(),
-  writeFile: vi.fn(),
 }));
 
 vi.mock("@renderer/domains/git", () => ({

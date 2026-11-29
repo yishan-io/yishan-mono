@@ -21,13 +21,15 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   open: vi.fn(),
 }));
-vi.mock("@renderer/domains/files/commands/fileCommands", async (original) => ({
-  ...(await original<typeof import("../../../commands/fileCommands")>()),
-  createFile: (...args: unknown[]) => mocks.create(...args),
-  renameEntry: (...args: unknown[]) => mocks.rename(...args),
-  deleteEntry: (...args: unknown[]) => mocks.remove(...args),
-  listFilesBatch: (...args: unknown[]) => mocks.batch(...args),
-  listFiles: (...args: unknown[]) => mocks.lazy(...args),
+vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (original) => ({
+  ...(await original<typeof import("../../../daemon/daemonFileClient")>()),
+  fileRpc: () => ({
+    writeFile: (...args: unknown[]) => mocks.create(...args),
+    renameEntry: (...args: unknown[]) => mocks.rename(...args),
+    deleteEntry: (...args: unknown[]) => mocks.remove(...args),
+    listFilesBatch: (...args: unknown[]) => mocks.batch(...args),
+    listFiles: (...args: unknown[]) => mocks.lazy(...args),
+  }),
 }));
 vi.mock("@renderer/domains/workspace", async (original) => ({
   ...(await original<typeof import("@renderer/domains/workspace")>()),
@@ -686,10 +688,9 @@ describe("ordinary file-tree queue through operations", () => {
     expect(mocks.batch).toHaveBeenCalledTimes(4);
   });
 
-  it("passes opt-in through the actual commands adapter and preserves mixed per-directory freshness", async () => {
-    const daemon = await import("../../../daemon/daemonFileClient");
-    const commands = await vi.importActual<typeof import("../../../commands/fileCommands")>(
-      "../../../commands/fileCommands",
+  it("passes opt-in through the file client and preserves mixed per-directory freshness", async () => {
+    const daemon = await vi.importActual<typeof import("../../../daemon/daemonFileClient")>(
+      "../../../daemon/daemonFileClient",
     );
     const invoke = vi.fn(async (_method: string, params: unknown) => {
       const request = params as { path: string; includeFreshness?: boolean };
@@ -697,8 +698,8 @@ describe("ordinary file-tree queue through operations", () => {
         ? { files: entries([request.path || "root.ts"]), isFresh: request.path !== "" }
         : entries(["legacy.ts"]);
     });
-    vi.spyOn(daemon, "getFileRpc").mockResolvedValue(new daemon.DaemonFileClient(invoke as DaemonRequest));
-    const snapshots = await commands.listFilesBatch({
+    const client = new daemon.DaemonFileClient(invoke as DaemonRequest);
+    const snapshots = await client.listFilesBatch({
       workspaceId: "a",
       includeFreshness: true,
       requests: [{ recursive: true }, { relativePath: "src", recursive: false }],
@@ -710,7 +711,7 @@ describe("ordinary file-tree queue through operations", () => {
       recursive: false,
       includeFreshness: true,
     });
-    const legacy = await commands.listFilesBatch({ workspaceId: "a", requests: [{ recursive: true }] });
+    const legacy = await client.listFilesBatch({ workspaceId: "a", requests: [{ recursive: true }] });
     expect(legacy.results[0]?.files[0]?.path).toBe("legacy.ts");
     expect(legacy.results[0]?.isFresh).toBeUndefined();
   });

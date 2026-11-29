@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { listDetectedExternalAppIds } from "../commands/fileCommands";
 import type { ExternalAppId } from "../externalApps";
+import { listDetectedExternalAppIds } from "../host/fileHost";
 
 /** Resolves detected external-app ids from the desktop host bridge. */
 export function useDetectedExternalAppIds(): readonly ExternalAppId[] | null | undefined {
@@ -27,7 +27,7 @@ export function useDetectedExternalAppIds(): readonly ExternalAppId[] | null | u
     return () => {
       isCancelled = true;
     };
-  }, [listDetectedExternalAppIds]);
+  }, []);
 
   return detectedExternalAppIds;
 }

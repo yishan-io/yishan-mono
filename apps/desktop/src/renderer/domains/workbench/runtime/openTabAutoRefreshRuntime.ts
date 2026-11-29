@@ -1,4 +1,4 @@
-import type { readFile, refreshFileTabFromDisk } from "@renderer/domains/files";
+import type { DaemonFileClient, fileTabContentStore } from "@renderer/domains/files";
 import type { readBranchComparisonDiff, readCommitDiff, readDiff, refreshDiffTabContent } from "@renderer/domains/git";
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 import type { DiffTabSource } from "../../../domains/workbench/tabs";
@@ -19,11 +19,11 @@ export type RefreshableOpenTab =
     };
 
 export type OpenTabAutoRefreshCommands = {
-  readFile: typeof readFile;
+  readFile: DaemonFileClient["readFile"];
   readDiff: typeof readDiff;
   readCommitDiff: typeof readCommitDiff;
   readBranchComparisonDiff: typeof readBranchComparisonDiff;
-  refreshFileTabFromDisk: typeof refreshFileTabFromDisk;
+  refreshFileTabFromDisk: ReturnType<typeof fileTabContentStore.getState>["refreshFromDisk"];
   refreshDiffTabContent: typeof refreshDiffTabContent;
 };
 
@@ -118,7 +118,7 @@ export function createOpenTabAutoRefreshRuntime() {
           }
 
           if (tab.kind === "file") {
-            // Dirty/unsupported gating happens inside refreshFileTabFromDisk
+            // Dirty/unsupported gating happens inside the file tab content store
             // (the Files store owns file tab content).
             try {
               const response = await commands.readFile({

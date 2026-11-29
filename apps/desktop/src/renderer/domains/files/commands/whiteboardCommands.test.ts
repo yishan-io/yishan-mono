@@ -8,9 +8,8 @@ const mocks = vi.hoisted(() => ({
   openTab: vi.fn(),
 }));
 
-vi.mock("./fileCommands", () => ({
-  listFiles: mocks.listFiles,
-  createFile: mocks.createFile,
+vi.mock("../daemon/daemonFileClient", () => ({
+  fileRpc: () => ({ listFiles: mocks.listFiles, writeFile: mocks.createFile }),
 }));
 
 vi.mock("@renderer/domains/workbench", async (importOriginal) => {

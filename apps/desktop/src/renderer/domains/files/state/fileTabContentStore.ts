@@ -35,7 +35,7 @@ export type FileTabContentStoreState = {
    * do not seed placeholder content), creates the entry from disk state so
    * real content still loads. Returns true when the tab content changed.
    */
-  refreshFromDisk: (tabId: string, input: { path?: string; content: string; deleted: boolean }) => boolean;
+  refreshFromDisk: (input: { tabId: string; path?: string; content: string; deleted: boolean }) => boolean;
   removeTabData: (tabIds: string[]) => void;
 };
 
@@ -92,7 +92,8 @@ export const fileTabContentStore = create<FileTabContentStoreState>()(
       return false;
     },
 
-    refreshFromDisk: (tabId, input) => {
+    refreshFromDisk: (input) => {
+      const { tabId } = input;
       const entry = get().byTabId[tabId];
       if (!entry) {
         // Never seeded (file tree / diff open paths do not seed): create the

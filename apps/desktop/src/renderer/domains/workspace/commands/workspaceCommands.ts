@@ -1,9 +1,3 @@
-import {
-  requestDeleteSelection,
-  requestFileSearch,
-  requestSelectFolderInFileTree,
-  requestUndo,
-} from "@renderer/domains/files";
 import { renameGitBranch } from "@renderer/domains/git";
 import { getProjects, getVisibleProjectIds, saveWorkspaceOrder, supportsGitFeatures } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
@@ -25,6 +19,7 @@ import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations"
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
+import { fileTreeStore } from "@renderer/domains/files";
 import type { WorkspaceItem } from "../workspaceTypes";
 import { updateLocalFolders, updateProjectWorkspaces, updateWorkspace } from "./workspaceCaches";
 export { deleteLocalFolder } from "./localFolderCommands";
@@ -170,7 +165,7 @@ export function focusWorkspaceFileTree() {
 
 /** Opens workspace file search without changing file-tree pane visibility state. */
 export function openWorkspaceFileSearch() {
-  requestFileSearch();
+  fileTreeStore.getState().requestFileSearch();
 }
 
 /** Requests selecting a folder path in the file tree and ensures the files tab is visible. */
@@ -178,17 +173,17 @@ export function selectFolderInFileTree(path: string) {
   const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
   setIsRightPaneHidden(workspaceId, false);
   setRightPaneTab(workspaceId, "files");
-  requestSelectFolderInFileTree(path);
+  fileTreeStore.getState().requestSelectFolderInFileTree(path);
 }
 
 /** Requests deletion of the currently selected file-tree entry. */
 export function deleteSelectedFileTreeEntry() {
-  requestDeleteSelection();
+  fileTreeStore.getState().requestDeleteSelection();
 }
 
 /** Requests undo of the latest file-tree operation. */
 export function undoFileTreeOperation() {
-  requestUndo();
+  fileTreeStore.getState().requestUndo();
 }
 
 /**

@@ -11,7 +11,7 @@ import {
   UnsupportedFileView,
   VideoPreview,
 } from "@renderer/domains/files";
-import type { markFileTabSaved, readFile, updateFileTabContent, writeFile } from "@renderer/domains/files";
+import type { DaemonFileClient, markFileTabSaved, updateFileTabContent } from "@renderer/domains/files";
 import { diffTabContentStore } from "@renderer/domains/git";
 import { TerminalView } from "@renderer/domains/terminal";
 import { TabPanel, type openTabWithContentSeed } from "@renderer/domains/workbench";
@@ -22,11 +22,11 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 /** The narrow command surface the tab-content renderer needs from its parent. */
-type TabContentRendererCommands = {
+export type TabContentRendererCommands = {
   openTab: typeof openTabWithContentSeed;
-  readFile: typeof readFile;
+  readFile: DaemonFileClient["readFile"];
   updateFileTabContent: typeof updateFileTabContent;
-  writeFile: typeof writeFile;
+  writeFile: DaemonFileClient["writeFile"];
   markFileTabSaved: typeof markFileTabSaved;
 };
 

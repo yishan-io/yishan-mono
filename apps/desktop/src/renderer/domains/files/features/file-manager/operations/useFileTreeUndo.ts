@@ -1,6 +1,6 @@
-import { createFile, deleteEntry, renameEntry } from "@renderer/domains/files/commands/fileCommands";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { useCallback, useRef } from "react";
+import { fileRpc } from "../../../daemon/daemonFileClient";
 import { resolveTabIdsToCloseAfterDelete } from "../rightPaneDelete";
 
 type FileTreeUndoAction =
@@ -70,7 +70,7 @@ export function useFileTreeUndo({
 
       switch (latestUndoAction.kind) {
         case "create-file": {
-          await deleteEntry({
+          await fileRpc().deleteEntry({
             workspaceId: selectedWorkspaceId ?? "",
             relativePath: latestUndoAction.path,
           });
@@ -83,7 +83,7 @@ export function useFileTreeUndo({
           break;
         }
         case "create-folder": {
-          await deleteEntry({
+          await fileRpc().deleteEntry({
             workspaceId: selectedWorkspaceId ?? "",
             relativePath: latestUndoAction.path,
           });
@@ -96,7 +96,7 @@ export function useFileTreeUndo({
           break;
         }
         case "rename": {
-          await renameEntry({
+          await fileRpc().renameEntry({
             workspaceId: selectedWorkspaceId ?? "",
             fromRelativePath: latestUndoAction.toPath,
             toRelativePath: latestUndoAction.fromPath,
@@ -111,7 +111,7 @@ export function useFileTreeUndo({
           );
 
           for (const reverseEntry of reverseEntries) {
-            await renameEntry({
+            await fileRpc().renameEntry({
               workspaceId: selectedWorkspaceId ?? "",
               fromRelativePath: reverseEntry.toPath,
               toRelativePath: reverseEntry.fromPath,
@@ -121,7 +121,7 @@ export function useFileTreeUndo({
           break;
         }
         case "delete-file": {
-          await createFile({
+          await fileRpc().writeFile({
             workspaceId: selectedWorkspaceId ?? "",
             relativePath: latestUndoAction.path,
             content: latestUndoAction.content,

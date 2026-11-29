@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { searchFiles } from "../../../../domains/files/commands/fileCommands";
-import type { FileSearchResult } from "../../../../domains/files/commands/fileCommands";
+import type { FileSearchResult } from "../../daemon/daemonFileClient";
+import { fileRpc } from "../../daemon/daemonFileClient";
 
 const MAX_FILE_SEARCH_RESULTS = 100;
 
@@ -60,11 +60,12 @@ export function useFileSearchController({
 
     searchRequestIdRef.current += 1;
     const requestId = searchRequestIdRef.current;
-    void searchFiles({
-      workspaceId,
-      query: deferredFileSearchQuery,
-      limit: MAX_FILE_SEARCH_RESULTS,
-    })
+    void fileRpc()
+      .searchFiles({
+        workspaceId,
+        query: deferredFileSearchQuery,
+        limit: MAX_FILE_SEARCH_RESULTS,
+      })
       .then((results) => {
         if (requestId !== searchRequestIdRef.current) {
           return;

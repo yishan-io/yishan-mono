@@ -1,4 +1,3 @@
-import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
 import { incrementGitRefreshVersion } from "@renderer/domains/git";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { activateProject } from "@renderer/domains/workbench";
@@ -8,6 +7,7 @@ import { writeClipboardText } from "@renderer/platform/clipboard";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { ProjectWithWorkspacesRecord } from "../api/types";
 
+import { fileTreeStore } from "@renderer/domains/files";
 import { sessionStore } from "@renderer/domains/session";
 import {
   applyLocalFolderImport,
@@ -149,7 +149,7 @@ export async function createProject(input: {
       const openEntries = buildWorkspaceOpenProjectEntries(importedPrimaryWorkspaces, selectedOrganizationId);
       await openWorkspaceEntries(openEntries);
       for (const entry of openEntries) {
-        incrementFileTreeRefreshVersion(entry.worktreePath, []);
+        fileTreeStore.getState().incrementFileTreeRefreshVersion(entry.worktreePath, []);
         incrementGitRefreshVersion(entry.worktreePath);
       }
     }
@@ -317,7 +317,7 @@ export async function updateProjectConfig(
         };
 
         updateProjectSnapshot((draft) => applyProjectConfig(draft.projects, projectId, persistedConfig));
-        incrementFileTreeRefreshVersion();
+        fileTreeStore.getState().incrementFileTreeRefreshVersion();
 
         if (config.contextEnabled !== undefined && updatedProject.contextEnabled !== previousContextEnabled) {
           await syncProjectContextLinks(
