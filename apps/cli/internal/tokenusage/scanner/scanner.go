@@ -77,7 +77,6 @@ func DefaultRegistry() *Registry {
 	r.Register(agentkind.Claude, ScannerFunc(ScanClaudeHourlyUsage))
 	r.Register(agentkind.Codex, ScannerFunc(ScanCodexHourlyUsage))
 	r.Register(agentkind.OpenCode, ScannerFunc(ScanOpenCodeHourlyUsage))
-	r.Register(agentkind.Gemini, ScannerFunc(ScanGeminiHourlyUsage))
 	r.Register(agentkind.Pi, ScannerFunc(ScanPiHourlyUsage))
 	return r
 }

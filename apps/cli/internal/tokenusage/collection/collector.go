@@ -14,7 +14,7 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
-var tokenUsageScannableAgentKinds = agentkind.WithActiveTokenScanners
+var tokenUsageScannableAgentKinds = agentkind.WithTokenTracking
 
 // Collector owns the token-usage collection lifecycle: it starts the
 // background loops, accepts scan triggers, and shuts every loop down in
