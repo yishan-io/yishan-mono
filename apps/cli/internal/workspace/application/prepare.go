@@ -35,7 +35,7 @@ func (s *Service) prepare(ctx context.Context, command CreateCommand) (CreatePla
 	}
 	normalized.NodeID = s.deps.NodeID
 	if isDirectCreate(normalized) {
-		return s.reserveAvailableCreate(ctx, prepareDirectCreate(normalized, s.deps.NodeID))
+		return s.reserveAvailableCreate(ctx, prepareDirectCreate(normalized))
 	}
 	prepared, err := s.prepareWorktreeCreate(ctx, normalized)
 	if err != nil {
@@ -92,7 +92,7 @@ func isDirectCreate(command CreateCommand) bool {
 	return command.SourcePath != "" || command.RepoKey != "" || command.TargetBranch != ""
 }
 
-func prepareDirectCreate(command CreateCommand, sourceNodeID string) CreatePlan {
+func prepareDirectCreate(command CreateCommand) CreatePlan {
 	createReq := workspace.CreateRequest{
 		ID:             command.ID,
 		OrganizationID: command.OrganizationID,
@@ -112,7 +112,6 @@ func prepareDirectCreate(command CreateCommand, sourceNodeID string) CreatePlan 
 		registration = &Registration{
 			ID:             command.ID,
 			NodeID:         command.NodeID,
-			SourceNodeID:   sourceNodeID,
 			OrganizationID: command.OrganizationID,
 			ProjectID:      command.ProjectID,
 			Kind:           workspace.Kind(command.Kind),
@@ -148,7 +147,7 @@ func (s *Service) prepareWorktreeCreate(ctx context.Context, command CreateComma
 		return CreatePlan{}, err
 	}
 	createReq := workspace.CreateRequest{ID: command.ID, OrganizationID: command.OrganizationID, NodeID: nodeID, ProjectID: command.ProjectID, RepoKey: project.RepoKey, WorkspaceName: command.WorkspaceName, SourcePath: sourcePath, TargetBranch: command.Branch, SourceBranch: command.SourceBranch, ContextEnabled: project.ContextEnabled, SetupHook: project.SetupScript, TaskRun: command.TaskRun}
-	registration := Registration{ID: command.ID, NodeID: nodeID, SourceNodeID: s.deps.NodeID, OrganizationID: command.OrganizationID, ProjectID: command.ProjectID, Kind: workspace.KindWorktree, Branch: command.Branch, SourceBranch: command.SourceBranch}
+	registration := Registration{ID: command.ID, NodeID: nodeID, OrganizationID: command.OrganizationID, ProjectID: command.ProjectID, Kind: workspace.KindWorktree, Branch: command.Branch, SourceBranch: command.SourceBranch}
 	return CreatePlan{WorkspaceID: command.ID, LocalTaskID: command.LocalTaskID, OrganizationID: command.OrganizationID, ProjectID: command.ProjectID, StartedEvent: buildStartedEvent(command, nodeID, command.Branch), LocalCreate: &createReq, Registration: &registration}, nil
 }
 
