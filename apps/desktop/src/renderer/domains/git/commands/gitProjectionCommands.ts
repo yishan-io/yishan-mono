@@ -1,11 +1,6 @@
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
 
-import {
-  getWorkspace,
-  isFolderWorkspace,
-  listWorkspacePullRequestHistory,
-  refreshWorkspacePullRequest as refreshWorkspacePullRequestRpc,
-} from "@renderer/domains/workspace";
+import { getWorkspace, getWorkspaceRpc, isFolderWorkspace } from "@renderer/domains/workspace";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import type { WorkspacePullRequestRecord } from "../api/types";
 import {
@@ -134,7 +129,7 @@ export async function refreshWorkspacePullRequest(workspaceId: string): Promise<
   }
 
   try {
-    const refreshedWorkspace = await refreshWorkspacePullRequestRpc({
+    const refreshedWorkspace = await (await getWorkspaceRpc()).refreshPullRequest({
       workspaceId,
     });
 

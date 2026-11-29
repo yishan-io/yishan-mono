@@ -1,6 +1,6 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { queryOptions } from "@tanstack/react-query";
-import { adoptAndListLocalFolders, listLocalFolders } from "../commands/localFolderCommands";
+import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { toFolderWorkspaceItems } from "../local-folder/folderWorkspaceItems";
 import type { WorkspaceItem } from "../workspaceTypes";
 
@@ -18,10 +18,11 @@ export const workspaceQueries = {
   localFolders: (scope: QueryScope) =>
     queryOptions({
       queryKey: workspaceKeys.localFolders(scope),
-      queryFn: async (): Promise<WorkspaceItem[]> =>
-        toFolderWorkspaceItems(
-          scope.organizationId ? await adoptAndListLocalFolders(scope.organizationId) : await listLocalFolders(),
-          scope.daemonId,
-        ),
+      queryFn: async (): Promise<WorkspaceItem[]> => {
+        const workspaceRpc = await getWorkspaceRpc();
+        if (scope.organizationId) await workspaceRpc.adoptLocalFolders(scope.organizationId);
+        const folders = await workspaceRpc.listLocalFolders(scope.organizationId || undefined);
+        return toFolderWorkspaceItems(folders, scope.daemonId);
+      },
     }),
 };

@@ -16,12 +16,10 @@ import {
   workbenchNavigationStore,
 } from "@renderer/domains/workbench";
 import {
-  type deleteSelectedFileTreeEntry,
   getWorkspace,
   resolveWorkspaceProjectId,
   type toggleLeftPaneVisibility,
   type toggleRightPaneVisibility,
-  type undoFileTreeOperation,
 } from "@renderer/domains/workspace";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
@@ -36,8 +34,8 @@ export type WorkspaceViewCommands = {
   activateWorkspace: typeof activateWorkspace;
   toggleLeftPaneVisibility: typeof toggleLeftPaneVisibility;
   toggleRightPaneVisibility: typeof toggleRightPaneVisibility;
-  deleteSelectedFileTreeEntry: typeof deleteSelectedFileTreeEntry;
-  undoFileTreeOperation: typeof undoFileTreeOperation;
+  deleteSelectedFileTreeEntry: () => void;
+  undoFileTreeOperation: () => void;
   selectTab: typeof setSelectedTab;
   closeTab: typeof closeTab;
   openTab: typeof openTab;

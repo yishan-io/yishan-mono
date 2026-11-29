@@ -21,19 +21,13 @@ export {
   closeWorkspace,
   createWorkspace,
   deleteLocalFolder,
-  deleteSelectedFileTreeEntry,
   focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
-  openWorkspaceFileSearch,
   reorderWorkspace,
   selectFolderInFileTree,
   subscribeOpenCreateWorkspaceDialog,
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
-  undoFileTreeOperation,
-  listWorkspacePullRequestHistory,
-  refreshWorkspacePullRequest,
-  resolveWorkspaceId,
 } from "./commands/workspaceCommands";
 export { applyLocalFolderImport } from "./commands/localFolderCommands";
 export {

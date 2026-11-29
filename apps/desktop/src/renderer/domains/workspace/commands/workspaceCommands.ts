@@ -160,27 +160,12 @@ export function focusWorkspaceFileTree() {
   }, 16);
 }
 
-/** Opens workspace file search without changing file-tree pane visibility state. */
-export function openWorkspaceFileSearch() {
-  fileTreeStore.getState().requestFileSearch();
-}
-
 /** Requests selecting a folder path in the file tree and ensures the files tab is visible. */
 export function selectFolderInFileTree(path: string) {
   const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
   layoutStore.getState().setIsRightPaneHidden(workspaceId, false);
   layoutStore.getState().setRightPaneTab(workspaceId, "files");
   fileTreeStore.getState().requestSelectFolderInFileTree(path);
-}
-
-/** Requests deletion of the currently selected file-tree entry. */
-export function deleteSelectedFileTreeEntry() {
-  fileTreeStore.getState().requestDeleteSelection();
-}
-
-/** Requests undo of the latest file-tree operation. */
-export function undoFileTreeOperation() {
-  fileTreeStore.getState().requestUndo();
 }
 
 /**
@@ -294,26 +279,4 @@ export async function renameWorkspaceBranch(input: {
     console.error("Failed to rename workspace branch", error);
     throw error;
   }
-}
-
-/** Refreshes one workspace's pull request projection (git domain consumes this). */
-export async function refreshWorkspacePullRequest(input: { workspaceId: string }) {
-  const workspaceRpc = await getWorkspaceRpc();
-  return await workspaceRpc.refreshPullRequest(input);
-}
-
-/** Lists one workspace's recorded pull request history from the daemon (git domain consumes this). */
-export async function listWorkspacePullRequestHistory(workspaceId: string) {
-  const workspaceRpc = await getWorkspaceRpc();
-  return await workspaceRpc.listPullRequests(workspaceId);
-}
-
-/** Resolves one workspace id from a worktree path / cwd / id (terminal domain consumes this). */
-export async function resolveWorkspaceId(input: {
-  workspaceId?: string;
-  workspaceWorktreePath?: string;
-  cwd?: string;
-}): Promise<string> {
-  const workspaceRpc = await getWorkspaceRpc();
-  return workspaceRpc.resolveId(input);
 }

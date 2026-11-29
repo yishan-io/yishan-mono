@@ -4,7 +4,7 @@ import { fileTreeStore } from "@renderer/domains/files";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { afterEach, describe, expect, it } from "vitest";
 import { layoutStore } from "../../../domains/workbench/state/layoutStore";
-import { focusWorkspaceFileTree, openWorkspaceFileSearch } from "./workspaceCommands";
+import { focusWorkspaceFileTree } from "./workspaceCommands";
 
 const initialFileTreeStoreState = fileTreeStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
@@ -43,22 +43,5 @@ describe("workspace file navigation commands", () => {
     expect(document.activeElement).toBe(treeItem);
 
     treeArea.remove();
-  });
-
-  it("opens file search without forcing the file tree pane open", () => {
-    workbenchNavigationStore.setState({
-      activeWorkspaceId: "ws-test",
-    });
-    layoutStore.setState({
-      isRightPaneHiddenByWorkspaceId: { "ws-test": true },
-      rightPaneTabByWorkspaceId: { "ws-test": "changes" },
-    });
-    fileTreeStore.setState({ fileSearchRequestKey: 4 });
-
-    openWorkspaceFileSearch();
-
-    expect(layoutStore.getState().isRightPaneHiddenByWorkspaceId["ws-test"]).toBe(true);
-    expect(layoutStore.getState().rightPaneTabByWorkspaceId["ws-test"]).toBe("changes");
-    expect(fileTreeStore.getState().fileSearchRequestKey).toBe(5);
   });
 });

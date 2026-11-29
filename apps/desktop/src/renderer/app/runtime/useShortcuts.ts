@@ -1,5 +1,5 @@
 import { closeTabWithCleanup } from "@renderer/app/commands/tabCloseHandler";
-import { openEntryInExternalApp } from "@renderer/domains/files";
+import { fileTreeStore, openEntryInExternalApp } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
 import { openTab, setSelectedTab, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { popupStore } from "@renderer/domains/workbench";
@@ -7,13 +7,10 @@ import { splitPaneStore, tabStore } from "@renderer/domains/workbench";
 import {
   activateWorkspacePane,
   closeWorkspace,
-  deleteSelectedFileTreeEntry,
   focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
-  openWorkspaceFileSearch,
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
-  undoFileTreeOperation,
 } from "@renderer/domains/workspace";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,16 +31,16 @@ const shortcutActions: ShortcutActionRegistry = {
   activateWorkspacePane,
   closeTab: closeTabWithCleanup,
   closeWorkspace,
-  deleteSelectedFileTreeEntry,
+  deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
   focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
   openEntryInExternalApp,
   openTab,
-  openWorkspaceFileSearch,
+  openWorkspaceFileSearch: () => fileTreeStore.getState().requestFileSearch(),
   selectTab: setSelectedTab,
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
-  undoFileTreeOperation,
+  undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
 };
 
 /** Registers centralized workspace shortcuts and keeps handlers in sync with latest context. */

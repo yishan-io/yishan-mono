@@ -3,13 +3,10 @@ import type { closeTab, openTab, setSelectedTab } from "@renderer/domains/workbe
 import type {
   activateWorkspacePane,
   closeWorkspace,
-  deleteSelectedFileTreeEntry,
   focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
-  openWorkspaceFileSearch,
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
-  undoFileTreeOperation,
 } from "@renderer/domains/workspace";
 import type { SplitPaneStoreState } from "../domains/workbench/state/splitPaneStore";
 import type { TabStoreState } from "../domains/workbench/state/tabStore";
@@ -24,16 +21,16 @@ export type ShortcutActionRegistry = {
   activateWorkspacePane: typeof activateWorkspacePane;
   closeTab: typeof closeTab;
   closeWorkspace: typeof closeWorkspace;
-  deleteSelectedFileTreeEntry: typeof deleteSelectedFileTreeEntry;
+  deleteSelectedFileTreeEntry: () => void;
   focusWorkspaceFileTree: typeof focusWorkspaceFileTree;
   openCreateWorkspaceDialog: typeof openCreateWorkspaceDialog;
   openEntryInExternalApp: typeof openEntryInExternalApp;
   openTab: typeof openTab;
-  openWorkspaceFileSearch: typeof openWorkspaceFileSearch;
+  openWorkspaceFileSearch: () => void;
   selectTab: typeof setSelectedTab;
   toggleLeftPaneVisibility: typeof toggleLeftPaneVisibility;
   toggleRightPaneVisibility: typeof toggleRightPaneVisibility;
-  undoFileTreeOperation: typeof undoFileTreeOperation;
+  undoFileTreeOperation: () => void;
 };
 
 export type KeyBindingScope = "global" | "workspace";

@@ -1,6 +1,6 @@
-import { createNewWhiteboard } from "@renderer/domains/files";
+import { createNewWhiteboard, fileTreeStore } from "@renderer/domains/files";
 import { openTabWithContentSeed } from "@renderer/domains/workbench";
-import { openWorkspaceFileSearch, useWorkspace, workspaceCreateProgressStore } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceCreateProgressStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useTranslation } from "react-i18next";
 import { LuGlobe, LuPencil, LuSearch, LuSparkles, LuSquareTerminal } from "react-icons/lu";
@@ -68,7 +68,7 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       label: t("launch.actions.searchFiles"),
       shortcutLabel: getShortcutDisplayLabelById("open-file-search", platform),
       icon: <LuSearch size={16} />,
-      onClick: openWorkspaceFileSearch,
+      onClick: () => fileTreeStore.getState().requestFileSearch(),
     },
   ];
 

@@ -50,17 +50,13 @@ vi.mock("../../../domains/agent/commands/agentChatSessionHistory", () => ({
 
 vi.mock("@renderer/domains/files", () => ({
   createNewWhiteboard: mocks.createNewWhiteboard,
-  requestDeleteSelection: vi.fn(),
-  requestFileSearch: vi.fn(),
-  requestSelectFolderInFileTree: vi.fn(),
-  requestUndo: vi.fn(),
+  fileTreeStore: { getState: () => ({ requestFileSearch: mocks.openWorkspaceFileSearch }) },
 }));
 
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
     ...actual,
-    openWorkspaceFileSearch: mocks.openWorkspaceFileSearch,
   };
 });
 

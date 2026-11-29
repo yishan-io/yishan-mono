@@ -1,4 +1,4 @@
-import { resolveWorkspaceId as resolveWorkspaceIdCommand } from "@renderer/domains/workspace";
+import { getWorkspaceRpc } from "@renderer/domains/workspace";
 import {
   type DaemonNotification,
   type DaemonRequest,
@@ -381,7 +381,7 @@ export function terminalRpc(): DaemonTerminalClient {
   if (!cachedTerminalRpc) {
     cachedTerminalRpc = new DaemonTerminalClient({
       invoke: request,
-      resolveWorkspaceId: resolveWorkspaceIdCommand,
+      resolveWorkspaceId: async (input) => (await getWorkspaceRpc()).resolveId(input),
       subscribeTransport: subscribeTransport,
       sendBinary: sendRawBinary,
       subscribeBinary: subscribeTransportBinary,

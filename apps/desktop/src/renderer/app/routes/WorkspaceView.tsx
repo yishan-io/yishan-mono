@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { AgentChatRecoveryCoordinator, listActivePiSessions } from "@renderer/domains/agent";
-import { openEntryInExternalApp } from "@renderer/domains/files";
+import { fileTreeStore, openEntryInExternalApp } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
 import { TaskHubView, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { OverviewView } from "@renderer/domains/overview";
@@ -28,11 +28,9 @@ import {
 } from "@renderer/domains/workbench";
 import {
   WorkspaceLifecycleNoticeView,
-  deleteSelectedFileTreeEntry,
   getWorkspaces,
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
-  undoFileTreeOperation,
 } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -92,8 +90,8 @@ export function WorkspaceView() {
       activateWorkspace,
       toggleLeftPaneVisibility,
       toggleRightPaneVisibility,
-      deleteSelectedFileTreeEntry,
-      undoFileTreeOperation,
+      deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
+      undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
       selectTab: setSelectedTab,
       closeTab: closeTabWithCleanup,
       openTab,
