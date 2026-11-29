@@ -1,12 +1,34 @@
+import { type WorkspaceProjectRecord, getProjects, getVisibleProjectIds } from "@renderer/domains/project";
+import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { syncTabStoreWithWorkspace } from "../commands/workspaceTabSync";
+import { resolveNavigationSelection } from "../navigationSelection";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
 import type { WorkspaceItem } from "../workspaceTypes";
 
+/** Keeps the navigation selection on a project and workspace that are still shown. */
+function reconcileNavigationSelection(projects: WorkspaceProjectRecord[], workspaces: WorkspaceItem[]): void {
+  const navigation = workbenchNavigationStore.getState();
+  const selection = resolveNavigationSelection({
+    projects,
+    workspaces,
+    visibleProjectIds: getVisibleProjectIds(),
+    previousSelectedProjectId: navigation.activeProjectId,
+    previousSelectedWorkspaceId: navigation.activeWorkspaceId,
+  });
+  if (selection.selectedProjectId !== navigation.activeProjectId) {
+    navigation.setActiveProjectId(selection.selectedProjectId);
+  }
+  if (selection.selectedWorkspaceId !== navigation.activeWorkspaceId) {
+    navigation.setActiveWorkspaceId(selection.selectedWorkspaceId);
+  }
+}
+
 /**
- * Follows the loaded workspace list, whatever changed it (a snapshot load, a
- * close, a deletion, a daemon event): the tabs and agent sessions of
+ * Follows the loaded workspace list, whatever changed it (a refetch, a close,
+ * a deletion, a daemon event): the navigation selection moves off projects
+ * and workspaces that are no longer shown, the tabs and agent sessions of
  * workspaces that are gone are cleaned up, and the create progress of
  * workspaces that are now ready is cleared. Nothing runs until the list is
  * loaded, so tabs restored at start survive until the first load.
@@ -14,12 +36,19 @@ import type { WorkspaceItem } from "../workspaceTypes";
 export function startWorkspaceListSync(): () => void {
   // A list already loaded is the baseline; at app start nothing is loaded yet.
   let previous: WorkspaceItem[] | undefined = isWorkspaceListLoaded() ? getWorkspaces() : undefined;
+  let previousProjects: WorkspaceProjectRecord[] | undefined = previous ? getProjects() : undefined;
   return rendererQueryClient.getQueryCache().subscribe(() => {
     if (!isWorkspaceListLoaded()) return;
     const workspaces = getWorkspaces();
-    if (workspaces === previous) return;
+    const projects = getProjects();
+    const workspacesChanged = workspaces !== previous;
+    if (!workspacesChanged && projects === previousProjects) return;
     const removedFrom = previous ?? [];
     previous = workspaces;
+    previousProjects = projects;
+    // Select a replacement before removing the tabs of a closed workspace.
+    reconcileNavigationSelection(projects, workspaces);
+    if (!workspacesChanged) return;
     workspaceCreateProgressStore.getState().reconcileHydratedWorkspaceCreateProgress(workspaces);
     void syncTabStoreWithWorkspace(removedFrom);
   });

@@ -137,8 +137,8 @@ vi.mock("@renderer/domains/terminal", async (importOriginal) => {
   };
 });
 
-vi.mock("../../app/commands/workspaceSnapshotFlow", () => ({
-  loadWorkspaceSnapshot: commandMocks.loadWorkspaceSnapshot,
+vi.mock("@renderer/domains/workspace/queries/workspaceListRefresh", () => ({
+  refreshWorkspaceLists: commandMocks.loadWorkspaceSnapshot,
 }));
 
 vi.mock("@renderer/domains/overview", () => ({

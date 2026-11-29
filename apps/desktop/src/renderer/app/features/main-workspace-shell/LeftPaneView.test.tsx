@@ -12,7 +12,7 @@ vi.mock("@renderer/domains/local-task", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/local-task")>()),
   useProgressingLocalTaskCount: () => progressingCount.value,
 }));
-vi.mock("../../../app/commands/workspaceSnapshotFlow", () => ({ loadWorkspaceSnapshot: snapshotMock }));
+vi.mock("@renderer/domains/workspace/queries/workspaceListRefresh", () => ({ refreshWorkspaceLists: snapshotMock }));
 
 const mocked = vi.hoisted(() => {
   const setDisplayProjectIds = vi.fn((repoIds: string[]) => {
@@ -239,13 +239,13 @@ describe("LeftPaneView deletion", () => {
     vi.clearAllMocks();
   });
 
-  it("opts into diagnostics only when manual refresh is clicked", async () => {
+  it("refreshes the workspace lists when manual refresh is clicked", async () => {
     render(<LeftPaneView />);
     expect(snapshotMock).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "project.actions.refresh" }));
     });
-    expect(snapshotMock).toHaveBeenCalledExactlyOnceWith({ diagnostics: true, throwOnError: true });
+    expect(snapshotMock).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 

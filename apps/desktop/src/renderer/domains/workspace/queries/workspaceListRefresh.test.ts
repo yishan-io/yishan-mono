@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
 import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
+import { createProject } from "@renderer/domains/project/commands/projectCommands";
+import { projectStore } from "@renderer/domains/project/state/projectStore";
+import { sessionStore } from "@renderer/domains/session/state/sessionStore";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createProject } from "../../domains/project/commands/projectCommands";
-import { projectStore } from "../../domains/project/state/projectStore";
-import { sessionStore } from "../../domains/session/state/sessionStore";
-import { loadWorkspaceSnapshot } from "./workspaceSnapshotFlow";
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
 
 const apiMocks = vi.hoisted(() => ({
   createProject: vi.fn(),

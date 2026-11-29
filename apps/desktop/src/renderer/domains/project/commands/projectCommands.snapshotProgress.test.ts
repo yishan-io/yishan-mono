@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "@renderer/domains/workspace/queries/workspaceListRefresh";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadWorkspaceSnapshot } from "../../../app/commands/workspaceSnapshotFlow";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";

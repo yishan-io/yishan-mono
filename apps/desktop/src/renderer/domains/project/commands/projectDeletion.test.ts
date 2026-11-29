@@ -98,11 +98,13 @@ it("deletes stable IDs without a directory/RPC prerequisite, then removes only o
   expect(tabStore.getState().tabs.map((tab) => tab.workspaceId)).toEqual(["unrelated"]);
   expect(mocks.request).not.toHaveBeenCalled();
 });
+// Whatever was selected, the selection moves to the first shown project and
+// its workspace once the deleted project's records are gone.
 it.each([
-  ["project", "primary", "", ""],
+  ["project", "primary", "other", "unrelated"],
   ["other", "unrelated", "other", "unrelated"],
-  ["project", "unrelated", "", "unrelated"],
-  ["other", "child", "other", ""],
+  ["project", "unrelated", "other", "unrelated"],
+  ["other", "child", "other", "unrelated"],
 ])(
   "deletion reconciles active selection %s / %s without creating orphan tabs",
   async (activeProjectId, activeWorkspaceId, expectedProjectId, expectedWorkspaceId) => {

@@ -213,7 +213,7 @@ describe("createWorkspaceEventHandlers", () => {
         subscribe: testBus.subscribe,
         subscribeDaemonConnectionStatus: daemonConnectionHarness.subscribeDaemonConnectionStatus,
         listWorkspaceWorktreePaths: () => ["/tmp/repo/.worktrees/task-1"],
-        loadWorkspaceSnapshot,
+        refreshWorkspaceLists: loadWorkspaceSnapshot,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
       });
@@ -258,7 +258,7 @@ describe("createWorkspaceEventHandlers", () => {
       },
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -361,7 +361,7 @@ describe("createWorkspaceEventHandlers", () => {
         subscribe: testBus.subscribe,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
-        loadWorkspaceSnapshot,
+        refreshWorkspaceLists: loadWorkspaceSnapshot,
         getSelectedOrganizationId: () => "org-1",
       });
 
@@ -402,7 +402,7 @@ describe("createWorkspaceEventHandlers", () => {
         subscribe: testBus.subscribe,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
-        loadWorkspaceSnapshot,
+        refreshWorkspaceLists: loadWorkspaceSnapshot,
         getSelectedOrganizationId: () => undefined,
       });
 
@@ -443,7 +443,7 @@ describe("createWorkspaceEventHandlers", () => {
         subscribe: testBus.subscribe,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
-        loadWorkspaceSnapshot,
+        refreshWorkspaceLists: loadWorkspaceSnapshot,
         getSelectedOrganizationId: () => "org-1",
       });
 
@@ -502,7 +502,7 @@ describe("createWorkspaceEventHandlers", () => {
       subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -534,7 +534,7 @@ describe("createWorkspaceEventHandlers", () => {
       subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion: vi.fn(),
       incrementGitRefreshVersion: vi.fn(),
-      loadWorkspaceSnapshot: vi.fn(async () => undefined),
+      refreshWorkspaceLists: vi.fn(async () => undefined),
     })();
 
     createCompletedHarness.emit({
@@ -598,7 +598,7 @@ describe("createWorkspaceEventHandlers", () => {
       subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -661,7 +661,7 @@ describe("createWorkspaceEventHandlers", () => {
       subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -702,7 +702,7 @@ describe("createWorkspaceEventHandlers", () => {
       subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();

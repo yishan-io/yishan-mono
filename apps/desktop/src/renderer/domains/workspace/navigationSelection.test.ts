@@ -1,7 +1,7 @@
 import type { WorkspaceProjectRecord } from "@renderer/domains/project";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
 import { describe, expect, it } from "vitest";
-import { resolveSnapshotSelection } from "./snapshotReconciler";
+import { resolveNavigationSelection } from "./navigationSelection";
+import type { WorkspaceItem } from "./workspaceTypes";
 
 const project = (id: string): WorkspaceProjectRecord => ({ id, name: id });
 const workspace = (id: string, projectId: string): WorkspaceItem => ({
@@ -16,9 +16,9 @@ const workspace = (id: string, projectId: string): WorkspaceItem => ({
 });
 const folder = (id: string): WorkspaceItem => ({ ...workspace(id, "local-folder"), repoId: id, kind: "folder" });
 
-describe("resolveSnapshotSelection", () => {
+describe("resolveNavigationSelection", () => {
   it("keeps the previous selection when its workspace is still shown", () => {
-    const result = resolveSnapshotSelection({
+    const result = resolveNavigationSelection({
       projects: [project("repo-1"), project("repo-2")],
       workspaces: [workspace("ws-1", "repo-1"), workspace("ws-2", "repo-2")],
       visibleProjectIds: ["repo-1", "repo-2"],
@@ -30,7 +30,7 @@ describe("resolveSnapshotSelection", () => {
   });
 
   it("moves the selection off a hidden project to the first shown one", () => {
-    const result = resolveSnapshotSelection({
+    const result = resolveNavigationSelection({
       projects: [project("repo-hidden"), project("repo-1")],
       workspaces: [workspace("ws-hidden", "repo-hidden"), workspace("ws-1", "repo-1")],
       visibleProjectIds: ["repo-1"],
@@ -42,7 +42,7 @@ describe("resolveSnapshotSelection", () => {
   });
 
   it("keeps a shown project selected when its workspace disappeared", () => {
-    const result = resolveSnapshotSelection({
+    const result = resolveNavigationSelection({
       projects: [project("repo-1")],
       workspaces: [workspace("ws-other", "repo-1")],
       visibleProjectIds: ["repo-1"],
@@ -54,7 +54,7 @@ describe("resolveSnapshotSelection", () => {
   });
 
   it("selects nothing when no project is shown", () => {
-    const result = resolveSnapshotSelection({
+    const result = resolveNavigationSelection({
       projects: [project("repo-1")],
       workspaces: [workspace("ws-1", "repo-1")],
       visibleProjectIds: [],
@@ -64,7 +64,7 @@ describe("resolveSnapshotSelection", () => {
   });
 
   it("keeps a selected local folder that is still loaded", () => {
-    const result = resolveSnapshotSelection({
+    const result = resolveNavigationSelection({
       projects: [project("repo-1")],
       workspaces: [workspace("ws-1", "repo-1"), folder("folder-1")],
       visibleProjectIds: ["repo-1"],
@@ -76,7 +76,7 @@ describe("resolveSnapshotSelection", () => {
   });
 
   it("never falls back to a local folder", () => {
-    const result = resolveSnapshotSelection({
+    const result = resolveNavigationSelection({
       projects: [],
       workspaces: [folder("folder-1")],
       visibleProjectIds: [],

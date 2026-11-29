@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { removeWorkspace } from "./workspaceCaches";
@@ -36,6 +37,22 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
 const initialTabStoreState = tabStore.getState();
 const initialChatStoreState = chatStore.getState();
 const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
+
+// The workspaces' projects are shown, so the selection may stay on them.
+beforeEach(() => {
+  seedProjects(
+    [
+      "project-1",
+      "project-a",
+      "project-active",
+      "project-b",
+      "project-closing",
+      "project-managed",
+      "project-other",
+      "project-replacement",
+    ].map((id) => ({ id, name: id })),
+  );
+});
 
 afterEach(() => {
   tabStore.setState(initialTabStoreState, true);

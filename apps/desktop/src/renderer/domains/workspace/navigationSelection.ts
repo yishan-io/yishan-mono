@@ -1,9 +1,10 @@
 /**
- * Pure snapshot selection (app-owned: it joins project and workspace data
- * with the Workbench navigation selection).
+ * Which project and workspace stay selected after the lists change: the
+ * previous selection when it is still shown, otherwise the first shown one.
  */
 import type { WorkspaceProjectRecord } from "@renderer/domains/project";
-import { type WorkspaceItem, isFolderWorkspace } from "@renderer/domains/workspace";
+import { isFolderWorkspace } from "./local-folder/localFolder";
+import type { WorkspaceItem } from "./workspaceTypes";
 
 function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
   return workspace.projectId ?? workspace.repoId;
@@ -14,7 +15,7 @@ function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | 
  * project is still shown, otherwise falls back to the first shown project and
  * its first workspace. A folder is kept but never chosen as the fallback.
  */
-export function resolveSnapshotSelection(input: {
+export function resolveNavigationSelection(input: {
   projects: WorkspaceProjectRecord[];
   workspaces: WorkspaceItem[];
   visibleProjectIds: string[];

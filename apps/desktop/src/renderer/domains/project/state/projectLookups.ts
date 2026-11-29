@@ -9,7 +9,7 @@ import { type ProjectStoreState, projectStore } from "./projectStore";
 /**
  * Reads of project data for other Domains and App. The data is the cached
  * project snapshot of the current session scope (projectQueries), loaded by
- * the workspace snapshot flow; callers ask for what they need, so they do not
+ * refreshWorkspaceLists; callers ask for what they need, so they do not
  * depend on where it is kept.
  */
 

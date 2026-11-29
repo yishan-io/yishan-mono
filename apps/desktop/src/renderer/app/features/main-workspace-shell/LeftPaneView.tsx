@@ -10,12 +10,12 @@ import {
 } from "@renderer/domains/workbench";
 import { PaneHeader } from "@renderer/domains/workbench";
 import { PaneToggleButton } from "@renderer/domains/workbench";
+import { refreshWorkspaceLists } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar, LuClock3, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
-import { loadWorkspaceSnapshot } from "../../../app/commands/workspaceSnapshotFlow";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
 import { AppMenuView } from "../app-menu/AppMenuView";
 import { ProjectFilterPopoverView } from "../project-workspace-navigator/ProjectFilterPopoverView";
@@ -55,7 +55,7 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
     setRefreshError(null);
     setIsRefreshing(true);
     try {
-      await loadWorkspaceSnapshot({ diagnostics: true, throwOnError: true });
+      await refreshWorkspaceLists();
     } catch (error) {
       setRefreshError(getErrorMessage(error));
     } finally {

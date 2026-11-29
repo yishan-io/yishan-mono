@@ -8,7 +8,7 @@ import * as workspaceClient from "@renderer/domains/workspace/daemon/daemonWorks
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadWorkspaceSnapshot } from "./workspaceSnapshotFlow";
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
 
 const mocks = vi.hoisted(() => ({
   projectRpc: vi.fn(),

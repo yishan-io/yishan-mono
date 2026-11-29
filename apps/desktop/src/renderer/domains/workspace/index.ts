@@ -13,6 +13,7 @@ export {
   getWorkspace,
   getWorkspaceByWorktreePath,
   getWorkspaces,
+  isWorkspaceListLoaded,
   useWorkspace,
   useWorkspaces,
 } from "./state/workspaceLookups";
@@ -35,6 +36,8 @@ export {
   openWorkspaceEntries,
 } from "./commands/workspaceWarmupCommand";
 export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
+export { startWorkspaceListReloadOnIdentityChange } from "./subscriptions/workspaceScopeReload";
+export { refreshWorkspaceLists } from "./queries/workspaceListRefresh";
 export {
   resolveLocalWorkspaceIdForProject,
   resolveWorkspaceIdForProject,
@@ -61,7 +64,7 @@ export { useWorkspaceInfoHover } from "./features/workspace-status/useWorkspaceI
 export { enqueueWorkspaceErrorNotice } from "./state/workspaceLifecycleNoticeStore";
 export { WorkspaceErrorStateView } from "./features/workspace-status/WorkspaceErrorStateView";
 export { WorkspaceLifecycleNoticeView } from "./features/workspace-status/WorkspaceLifecycleNoticeView";
-export { createWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
+export { createWorkspaceEventHandlers, startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
 // Workspace preferences + branch-naming settings (desktop7 Phase 23 — moved from Settings).
 export { WorkspaceSettingsView } from "./features/workspace-preferences/WorkspaceSettingsView";
 // Workspace display + local-folder model helpers (desktop7 Phase 24 — moved from root helpers).

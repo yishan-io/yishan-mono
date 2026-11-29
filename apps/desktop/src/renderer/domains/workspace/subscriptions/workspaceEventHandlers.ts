@@ -16,6 +16,7 @@ import { workspaceCreateProgressStore } from "../../../domains/workspace/state/w
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { notifyLifecycleScriptWarnings } from "../commands/workspaceCreateCommand";
+import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
 const GIT_REFRESH_COALESCE_MS = 2_000;
@@ -48,18 +49,18 @@ export type WorkspaceEventDependencies = {
     workspaceId: string,
     pullRequest: WorkspacePullRequestUpdatedPayload["pullRequest"],
   ) => void;
-  loadWorkspaceSnapshot?: () => Promise<void>;
+  /** Refetches the workspace lists; tests pass a fake. */
+  refreshWorkspaceLists?: () => Promise<void>;
   getSelectedOrganizationId?: () => string | undefined;
   workspaceExistsLocally?: (workspaceId: string) => boolean;
 };
 
 /**
- * Default dependencies: the real daemon events and store actions. Only the
- * workspace-snapshot flow is App-composed: app/events/index.ts passes
- * `loadWorkspaceSnapshot` in so Workspace never imports app (Domains plan D8).
+ * Default dependencies: the real daemon events, list refresh and store actions.
  */
 export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
   subscribe: subscribeDaemonEvent,
+  refreshWorkspaceLists,
   subscribeDaemonConnectionStatus,
 
   listWorkspaceWorktreePaths: () =>
@@ -156,8 +157,8 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       if (workspaceSnapshotRefreshTimer) return;
       workspaceSnapshotRefreshTimer = setTimeout(() => {
         workspaceSnapshotRefreshTimer = undefined;
-        void dependencies.loadWorkspaceSnapshot?.().catch((error) => {
-          console.error("[backendEventStoreBindings] Failed to refresh workspace snapshot after invalidation", error);
+        void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
+          console.error("[backendEventStoreBindings] Failed to refresh the workspace lists after invalidation", error);
         });
       }, WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS);
     };
@@ -219,7 +220,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
 
       void (async () => {
         try {
-          await resolvedDependencies.loadWorkspaceSnapshot?.();
+          await resolvedDependencies.refreshWorkspaceLists();
 
           const workspaceWorktreePaths = resolvedDependencies.listWorkspaceWorktreePaths?.() ?? [];
           for (const workspaceWorktreePath of workspaceWorktreePaths) {
@@ -250,9 +251,9 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       // Always reload the snapshot after completion so the desktop picks up
       // the authoritative API status (clears the provisioning spinner even
       // when the daemon PATCH event was dropped or arrived late).
-      void resolvedDependencies.loadWorkspaceSnapshot?.().catch((error) => {
+      void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
         console.error(
-          "[backendEventStoreBindings] Failed to refresh workspace snapshot after create completion",
+          "[backendEventStoreBindings] Failed to refresh the workspace lists after create completion",
           error,
         );
       });
@@ -314,8 +315,8 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       if (import.meta.env.DEV) {
         console.debug("[backendEventStoreBindings] workspace state changed", _payload);
       }
-      void resolvedDependencies.loadWorkspaceSnapshot?.().catch((error) => {
-        console.error("[backendEventStoreBindings] Failed to refresh workspace snapshot after state change", error);
+      void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
+        console.error("[backendEventStoreBindings] Failed to refresh the workspace lists after state change", error);
       });
     });
 

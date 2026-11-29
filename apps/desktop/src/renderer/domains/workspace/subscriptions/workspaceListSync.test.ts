@@ -1,6 +1,7 @@
 import { chatStore } from "@renderer/domains/agent/state/chatStore";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { tabStore } from "@renderer/domains/workbench/state/tabStore";
+import { workbenchNavigationStore } from "@renderer/domains/workbench/state/workbenchNavigationStore";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
@@ -23,6 +24,7 @@ const workspace = (id: string, extra: Partial<WorkspaceItem> = {}): WorkspaceIte
 const initialTabs = tabStore.getState();
 const initialChat = chatStore.getState();
 const initialProgress = workspaceCreateProgressStore.getState();
+const initialNavigation = workbenchNavigationStore.getState();
 let stop = () => {};
 
 afterEach(() => {
@@ -30,6 +32,7 @@ afterEach(() => {
   tabStore.setState(initialTabs, true);
   chatStore.setState(initialChat, true);
   workspaceCreateProgressStore.setState(initialProgress, true);
+  workbenchNavigationStore.setState(initialNavigation, true);
 });
 
 function spyOnCleanup() {
@@ -86,5 +89,53 @@ describe("startWorkspaceListSync", () => {
     seedWorkspaces([workspace("workspace-1", { status: "active", worktreePath: "/tmp/workspace-1" })]);
 
     expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-1"]).toBeUndefined();
+  });
+
+  it("moves the selection off a workspace that disappears, before its tabs are cleaned up", () => {
+    seedProjects([{ id: "project-1", name: "One" }]);
+    seedWorkspaces([workspace("workspace-1"), workspace("workspace-2")]);
+    workbenchNavigationStore.setState({ activeProjectId: "project-1", activeWorkspaceId: "workspace-2" });
+    const { retainWorkspaceTabs } = spyOnCleanup();
+    retainWorkspaceTabs.mockImplementation(() => {
+      expect(workbenchNavigationStore.getState().activeWorkspaceId).toBe("workspace-1");
+      return [];
+    });
+    stop = startWorkspaceListSync();
+
+    removeWorkspace("workspace-2");
+
+    expect(retainWorkspaceTabs).toHaveBeenCalledOnce();
+    expect(workbenchNavigationStore.getState()).toMatchObject({
+      activeProjectId: "project-1",
+      activeWorkspaceId: "workspace-1",
+    });
+  });
+
+  it("moves the selection off a project that is hidden, though no workspace changed", () => {
+    seedProjects([
+      { id: "project-1", name: "One" },
+      { id: "project-2", name: "Two" },
+    ]);
+    seedWorkspaces([
+      workspace("workspace-1"),
+      workspace("workspace-2", { projectId: "project-2", repoId: "project-2" }),
+    ]);
+    workbenchNavigationStore.setState({ activeProjectId: "project-2", activeWorkspaceId: "workspace-2" });
+    const { retainWorkspaceTabs } = spyOnCleanup();
+    stop = startWorkspaceListSync();
+
+    seedProjects(
+      [
+        { id: "project-1", name: "One" },
+        { id: "project-2", name: "Two" },
+      ],
+      { visibleProjectIds: ["project-1"] },
+    );
+
+    expect(workbenchNavigationStore.getState()).toMatchObject({
+      activeProjectId: "project-1",
+      activeWorkspaceId: "workspace-1",
+    });
+    expect(retainWorkspaceTabs).not.toHaveBeenCalled();
   });
 });

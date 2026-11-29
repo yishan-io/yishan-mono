@@ -1,21 +1,21 @@
 import type { QueryScope } from "@renderer/domains/session";
 import { describe, expect, it, vi } from "vitest";
-import { reloadSnapshotOnIdentityChange } from "./snapshotScopeReload";
+import { reloadListsOnIdentityChange } from "./workspaceScopeReload";
 
 function harness(initial: QueryScope) {
   let scope = initial;
   let listener = () => {};
-  const loadSnapshot = vi.fn(async () => undefined);
-  reloadSnapshotOnIdentityChange({
+  const reload = vi.fn(async () => undefined);
+  reloadListsOnIdentityChange({
     getScope: () => scope,
     subscribe: (next) => {
       listener = next;
       return () => {};
     },
-    loadSnapshot,
+    reload,
   });
   return {
-    loadSnapshot,
+    reload,
     change: (next: Partial<QueryScope>) => {
       scope = { ...scope, ...next };
       listener();
@@ -23,29 +23,29 @@ function harness(initial: QueryScope) {
   };
 }
 
-describe("reloadSnapshotOnIdentityChange", () => {
+describe("reloadListsOnIdentityChange", () => {
   it("reloads when the daemon identity arrives after the first load", () => {
-    const { loadSnapshot, change } = harness({ userId: "u", daemonId: null, organizationId: "org" });
+    const { reload, change } = harness({ userId: "u", daemonId: null, organizationId: "org" });
 
     change({ daemonId: "node" });
 
-    expect(loadSnapshot).toHaveBeenCalledOnce();
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it("leaves organization switches and unrelated session changes to their own reloads", () => {
-    const { loadSnapshot, change } = harness({ userId: "u", daemonId: "node", organizationId: "org" });
+    const { reload, change } = harness({ userId: "u", daemonId: "node", organizationId: "org" });
 
     change({ organizationId: "org-2" });
     change({});
 
-    expect(loadSnapshot).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it("does not load without an organization", () => {
-    const { loadSnapshot, change } = harness({ userId: "u", daemonId: null, organizationId: null });
+    const { reload, change } = harness({ userId: "u", daemonId: null, organizationId: null });
 
     change({ daemonId: "node" });
 
-    expect(loadSnapshot).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
   });
 });

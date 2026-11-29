@@ -24,7 +24,6 @@ import {
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
-import type { loadWorkspaceSnapshot } from "../../app/commands/workspaceSnapshotFlow";
 import { ACTIONS } from "../../events";
 import { subscribeHostEvent } from "../../events";
 import { isEditableActiveElement } from "../../shortcuts/editableTarget";
@@ -46,7 +45,7 @@ export type WorkspaceViewCommands = {
   openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
   refreshWorkspaceGitChanges: typeof refreshWorkspaceGitChanges;
   refreshProgressingLocalTaskCount: typeof refreshProgressingLocalTaskCount;
-  loadWorkspaceSnapshot: typeof loadWorkspaceSnapshot;
+  refreshWorkspaceLists: () => Promise<void>;
 };
 
 /** Subscribes global app actions and routes them to workspace-level commands. */
@@ -201,7 +200,7 @@ export function useWorkspaceBootstrap(input: {
     let unsubscribeAgentChatPersist: (() => void) | undefined;
 
     const loadWorkspaceData = async () => {
-      await cmd.loadWorkspaceSnapshot();
+      await cmd.refreshWorkspaceLists();
       if (disposed) {
         return;
       }
