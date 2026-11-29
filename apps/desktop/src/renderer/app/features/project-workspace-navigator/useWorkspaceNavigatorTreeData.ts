@@ -1,11 +1,16 @@
 import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
 
-import { filterVisibleProjects, projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import {
+  filterVisibleProjects,
+  supportsGitFeatures,
+  useProjects,
+  useVisibleProjectIds,
+} from "@renderer/domains/project";
 
 import { chatStore } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
 import type { WorkspaceItem } from "@renderer/domains/workspace";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import { resolveWorkspaceListDisplayName } from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useEffect, useMemo } from "react";
@@ -38,9 +43,9 @@ export type ProjectListTreeDataResult = {
 export function useWorkspaceNavigatorTreeData(input: { foldedProjectIds: string[] }): ProjectListTreeDataResult {
   const { foldedProjectIds } = input;
 
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces) ?? [];
-  const displayProjectIds = projectStore((state) => state.displayProjectIds) ?? [];
+  const projects = useProjects();
+  const workspaces = useWorkspaces() ?? [];
+  const displayProjectIds = useVisibleProjectIds() ?? [];
   const gitChangeTotalsByWorkspaceId = gitProjectionStore((state) => state.gitChangeTotalsByWorkspaceId);
   const workspaceAgentStatusByWorkspaceId = chatStore((state) => state.workspaceAgentStatusByWorkspaceId);
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);

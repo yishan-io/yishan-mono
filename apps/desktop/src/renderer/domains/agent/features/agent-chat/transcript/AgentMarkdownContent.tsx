@@ -12,7 +12,7 @@ import {
 import { editorSettingsStore } from "@renderer/domains/settings";
 import { useCodeTheme } from "@renderer/domains/settings";
 import { openTabInOppositePane } from "@renderer/domains/workbench";
-import { selectFolderInFileTree, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, selectFolderInFileTree } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -43,7 +43,7 @@ function getFileLineRangeSuffix(href: string): string {
  * Returns undefined when no workspace owns the transcript.
  */
 function resolveChatWorkspace(workspacePath: string): { workspaceId: string; workspaceRoot: string } | undefined {
-  const { workspaces } = workspaceStore.getState();
+  const workspaces = getWorkspaces();
   let best: { workspaceId: string; workspaceRoot: string } | undefined;
   for (const workspace of workspaces) {
     const root = workspace.worktreePath;

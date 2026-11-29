@@ -1,6 +1,6 @@
 import { Button, CircularProgress, Stack, Typography } from "@mui/material";
 
-import { projectStore } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/project";
 
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useMemo } from "react";
@@ -27,7 +27,7 @@ export function CreateScheduledJobFormView({ onCreated, onCancel, onBusyChange }
   const { t } = useTranslation();
   const daemonId = sessionStore((state) => state.daemonId);
   const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
-  const projects = projectStore((state) => state.projects);
+  const projects = useProjects();
   const initialState = useMemo(
     () => ({ draft: { ...DEFAULT_FORM_DRAFT, projectId: selectedProjectId ?? "" }, ...createScheduleState }),
     [selectedProjectId],

@@ -1,7 +1,7 @@
 import { Alert, Box, Button, CircularProgress, IconButton, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
 
 import { useProgressingLocalTaskCount } from "@renderer/domains/local-task";
-import { projectStore } from "@renderer/domains/project";
+import { useIsProjectsLoaded, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import {
   activateProject,
   activateWorkspace,
@@ -29,9 +29,9 @@ type LeftPaneViewProps = {
 /** Renders repo/workspace navigation and top-level left pane chrome. */
 export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneViewProps = {}) {
   const { t } = useTranslation();
-  const repos = projectStore((state) => state.projects);
-  const displayRepoIds = projectStore((state) => state.displayProjectIds) ?? [];
-  const isProjectsLoaded = projectStore((state) => state.isProjectsLoaded);
+  const repos = useProjects();
+  const displayRepoIds = useVisibleProjectIds() ?? [];
+  const isProjectsLoaded = useIsProjectsLoaded();
   const filteredRepos = repos.filter((repo) => displayRepoIds.includes(repo.id));
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
   const toggleLeftTooltipLabel = toggleLeftShortcutLabel

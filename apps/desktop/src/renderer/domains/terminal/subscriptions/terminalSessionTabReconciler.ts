@@ -8,7 +8,7 @@ import {
   setTerminalTabAgentKind,
 } from "@renderer/domains/workbench";
 
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
 import type { WorkbenchTab } from "../../../domains/workbench";
@@ -65,7 +65,7 @@ export function reconcileTerminalSessionChanged(
       }
     }
 
-    const workspaces = workspaceStore.getState().workspaces;
+    const workspaces = getWorkspaces();
     if (!workspaces.some((workspace) => workspace.id === payload.workspaceId)) {
       return;
     }

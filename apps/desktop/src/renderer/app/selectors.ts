@@ -11,11 +11,11 @@ import type { WorkspaceProjectRecord } from "@renderer/domains/project";
  * derived value; callers wrap in useMemo when subscribing.
  */
 
-import { getProjectOfWorkspace, projectStore, useProject } from "@renderer/domains/project";
+import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/project";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { layoutStore } from "@renderer/domains/workbench";
 import type { WorkspaceItem } from "@renderer/domains/workspace";
-import { getWorkspace, useWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspace, getWorkspaces, useWorkspace } from "@renderer/domains/workspace";
 
 /** Resolves a workspace's owning project id (folder workspaces use their repo id). */
 function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
@@ -28,8 +28,8 @@ export function selectProjectTree(): {
   workspaces: WorkspaceItem[];
 } {
   return {
-    projects: projectStore.getState().projects,
-    workspaces: workspaceStore.getState().workspaces,
+    projects: getProjects(),
+    workspaces: getWorkspaces(),
   };
 }
 
@@ -39,8 +39,8 @@ export function selectWorkspaceList(): {
   displayProjectIds: string[];
 } {
   return {
-    workspaces: workspaceStore.getState().workspaces,
-    displayProjectIds: projectStore.getState().displayProjectIds,
+    workspaces: getWorkspaces(),
+    displayProjectIds: getVisibleProjectIds(),
   };
 }
 

@@ -1,6 +1,6 @@
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
 
-import { projectStore } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/project";
 import { useQueryScope } from "@renderer/domains/session";
 import { PaneHeader } from "@renderer/domains/workbench";
 import { PaneToggleButton } from "@renderer/domains/workbench";
@@ -43,7 +43,7 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const toggleLeftTooltipLabel = `Toggle left sidebar (${toggleLeftShortcutLabel})`;
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
 
-  const projects = projectStore((state) => state.projects);
+  const projects = useProjects();
   const queryClient = useQueryClient();
   const scope = useQueryScope();
   const queries = [useOverviewTokenUsage(), useOverviewModelBreakdown(), useOverviewWorkspaceInsights()];

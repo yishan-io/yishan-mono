@@ -1,4 +1,4 @@
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { getProjects, supportsGitFeatures } from "@renderer/domains/project";
 
 /**
  * All-workspaces git sync runtime (desktop6-adjust.md W4).
@@ -12,7 +12,7 @@ import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
  */
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 
-import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, isFolderWorkspace } from "@renderer/domains/workspace";
 import { refreshWorkspaceGitChanges } from "../commands/gitProjectionCommands";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
@@ -98,11 +98,11 @@ export function createAllWorkspacesGitSyncRuntime() {
     }
     lastVersionMap = versionByWorktreePath;
 
-    const workspaces = workspaceStore.getState().workspaces;
+    const workspaces = getWorkspaces();
     const selectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
     const lastSeen = lastSeenVersionByWorktreePath;
     const activeWorkspaceIds = new Set(workspaces.map((workspace) => workspace.id));
-    const projectByProjectId = new Map(projectStore.getState().projects.map((project) => [project.id, project]));
+    const projectByProjectId = new Map(getProjects().map((project) => [project.id, project]));
 
     for (const workspaceId of refreshStateByWorkspaceId.keys()) {
       if (!activeWorkspaceIds.has(workspaceId)) {

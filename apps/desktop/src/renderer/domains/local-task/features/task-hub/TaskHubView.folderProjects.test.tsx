@@ -81,6 +81,7 @@ vi.mock("@renderer/domains/project", () => ({
   projectStore: (
     selector: (state: { projects: Array<{ id: string; name: string; icon: string; color: string }> }) => unknown,
   ) => selector({ projects: projectMocks.projects }),
+  useProjects: () => projectMocks.projects,
   renderProjectIcon: (iconId: string | undefined) => `project-icon-${iconId}`,
   supportsGitFeatures: (sourceType?: string) => sourceType !== "unknown",
 }));

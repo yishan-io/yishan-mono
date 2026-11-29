@@ -12,9 +12,9 @@ import {
   sortTerminalSessions,
 } from "./terminalSessionListModel";
 
-import { projectStore } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/project";
 
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspaces } from "@renderer/domains/workspace";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
@@ -26,8 +26,8 @@ import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTyp
 /** Renders one settings panel for globally listing and managing terminal sessions. */
 export function TerminalSettingsView() {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const projects = useProjects();
+  const workspaces = useWorkspaces();
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadError, setHasLoadError] = useState(false);
   const [sessions, setSessions] = useState<TerminalSessionSummary[]>([]);
@@ -82,7 +82,7 @@ export function TerminalSettingsView() {
       subscriptionRef.current?.unsubscribe();
       subscriptionRef.current = null;
     };
-  }, [listTerminalSessions, subscribeTerminalSessions]);
+  }, []);
 
   const repoNameById = useMemo(() => {
     return new Map(projects.map((repo) => [repo.id, repo.name]));

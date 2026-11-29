@@ -1,7 +1,7 @@
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { openTab } from "@renderer/domains/workbench";
 
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspace } from "@renderer/domains/workspace";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { buildWorkspaceFileUrl, readFile } from "../../commands/fileCommands";
@@ -20,13 +20,8 @@ import { useFileSearchController } from "./useFileSearchController";
 
 export function FileSearchOverlay() {
   const { t } = useTranslation();
-  const selectedWorkspaceWorktreePath = workspaceStore(
-    (state) =>
-      state.workspaces
-        .find((workspace) => workspace.id === workbenchNavigationStore.getState().activeWorkspaceId)
-        ?.worktreePath?.trim() ?? "",
-  );
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceWorktreePath = useWorkspace(selectedWorkspaceId)?.worktreePath?.trim() ?? "";
   const openFileSearchRequestKey = fileTreeStore((state) => state.fileSearchRequestKey);
   const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
 

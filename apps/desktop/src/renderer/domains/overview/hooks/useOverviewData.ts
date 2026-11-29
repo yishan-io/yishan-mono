@@ -1,4 +1,4 @@
-import { projectStore } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/project";
 import { useQueryScope } from "@renderer/domains/session";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -24,7 +24,7 @@ export function useOverviewModelBreakdown() {
 /** Workspace insights with project names resolved from the project list. */
 export function useOverviewWorkspaceInsights() {
   const query = useQuery(overviewQueries.workspaceInsights(useQueryScope(), useOverviewFilters()));
-  const projects = projectStore((state) => state.projects);
+  const projects = useProjects();
   const data = useMemo(() => (query.data ? withProjectNames(query.data, projects) : undefined), [query.data, projects]);
   return { ...query, data };
 }

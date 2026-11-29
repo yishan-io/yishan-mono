@@ -16,6 +16,7 @@ vi.mock("@renderer/domains/workbench", () => ({
 vi.mock("@renderer/domains/workspace", () => ({
   selectFolderInFileTree: vi.fn(),
   workspaceStore: { getState: () => ({ workspaces: mocked.workspaces }) },
+  getWorkspaces: () => mocked.workspaces,
   resolveLocalWorkspaceIdForProject: (workspaces: typeof mocked.workspaces, projectId: string) =>
     workspaces.find((workspace) => workspace.kind === "local" && workspace.projectId === projectId)?.id ?? "",
 }));

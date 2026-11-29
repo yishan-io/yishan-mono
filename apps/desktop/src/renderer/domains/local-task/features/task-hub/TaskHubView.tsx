@@ -11,9 +11,9 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { type WorkspaceProjectRecord, projectStore } from "@renderer/domains/project";
+import { type WorkspaceProjectRecord, useProjects } from "@renderer/domains/project";
 import { PaneHeader, PaneToggleButton, useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
-import { type WorkspaceItem, workspaceStore } from "@renderer/domains/workspace";
+import { type WorkspaceItem, useWorkspaces } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";
@@ -98,8 +98,8 @@ export function TaskHubView() {
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
   const hub = useTaskHub();
   const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const projects = useProjects();
+  const workspaces = useWorkspaces();
   const taskHubProjectDisplays = useMemo(
     () => resolveTaskHubProjectDisplays(projectDisplayById, tasks, workspaces),
     [projectDisplayById, tasks, workspaces],

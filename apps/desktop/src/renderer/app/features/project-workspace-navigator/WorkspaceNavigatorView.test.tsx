@@ -212,6 +212,7 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
     useSelectedProjectId: () => mocked.stateRef.current.selectedProjectId ?? "",
     useSelectedWorkspaceId: () => mocked.stateRef.current.selectedWorkspaceId ?? "",
     useWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
+    getWorkspaces: () => mocked.stateRef.current.workspaces ?? [],
     getWorkspace: (id?: string) =>
       (mocked.stateRef.current.workspaces ?? []).find((workspace: { id: string }) => workspace.id === id),
     useSelectedWorkspaceWorktreePath: () => "",
@@ -261,6 +262,10 @@ vi.mock("@renderer/domains/project", async () => {
   return {
     deleteProject: mocked.deleteProject,
     moveProject: mocked.moveProject,
+    useProjects: () => mocked.stateRef.current.projects ?? [],
+    getProjects: () => mocked.stateRef.current.projects ?? [],
+    useVisibleProjectIds: () => mocked.stateRef.current.displayProjectIds ?? [],
+    getVisibleProjectIds: () => mocked.stateRef.current.displayProjectIds ?? [],
     getProject: (id?: string) =>
       (mocked.stateRef.current.projects ?? []).find((project: { id: string }) => project.id === id),
     LOCAL_FOLDER_PROJECT_ID: sharedWorkspace.LOCAL_FOLDER_PROJECT_ID,

@@ -31,7 +31,7 @@ import { WorkspaceSplitPane, tabStore, workbenchNavigationStore } from "@rendere
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { TabPanel } from "@renderer/domains/workbench";
 import { openTabWithContentSeed, retainOpenTabFocus } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspaces } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -52,7 +52,7 @@ import { WorkspaceErrorPaneView } from "./WorkspaceErrorPaneView";
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPaneView() {
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
-  const workspaces = workspaceStore((state) => state.workspaces) ?? [];
+  const workspaces = useWorkspaces() ?? [];
   const selectedWorkspace = workspaces.find((workspace) => workspace.id === selectedWorkspaceId);
   const { selectedProject } = useSelectedWorkspaceWithProject();
   const isErrorWorkspace = selectedWorkspace?.state === "error";

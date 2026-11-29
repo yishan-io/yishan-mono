@@ -4,14 +4,14 @@ import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
 import { resolveWorkspaceNotificationColor } from "@renderer/domains/notification";
 
 import { chatStore } from "@renderer/domains/agent";
-import { projectStore, renderProjectIcon, updateProjectConfig } from "@renderer/domains/project";
+import { renderProjectIcon, updateProjectConfig, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
 import { activateProject, activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { openTabWithContentSeed } from "@renderer/domains/workbench";
 import { useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
 import { PaneHeader } from "@renderer/domains/workbench";
 import { PaneToggleButton } from "@renderer/domains/workbench";
-import { resolveWorkspaceIdForProject, resolveWorkspaceProjectId, workspaceStore } from "@renderer/domains/workspace";
+import { resolveWorkspaceIdForProject, resolveWorkspaceProjectId, useWorkspaces } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
@@ -34,9 +34,9 @@ import {
 export function MainPaneTitleBarView() {
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
-  const projects = projectStore((state) => state.projects);
-  const displayProjectIds = projectStore((state) => state.displayProjectIds) ?? [];
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const projects = useProjects();
+  const displayProjectIds = useVisibleProjectIds() ?? [];
+  const workspaces = useWorkspaces();
   const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
   const workspaceAgentStatusByWorkspaceId = chatStore((state) => state.workspaceAgentStatusByWorkspaceId);

@@ -4,7 +4,12 @@ import { openEntryInExternalApp } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
 import { TaskHubView, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { OverviewView } from "@renderer/domains/overview";
-import { CreateProjectDialogView, projectStore, useGitLocalProjectPromotion } from "@renderer/domains/project";
+import {
+  CreateProjectDialogView,
+  useGitLocalProjectPromotion,
+  useIsProjectsLoaded,
+  useProjects,
+} from "@renderer/domains/project";
 
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
@@ -65,8 +70,8 @@ export function WorkspaceView() {
   const [isCreateRepoOpen, setIsCreateRepoOpen] = useState(false);
   const paneVisibility = useWorkspacePaneVisibility();
   const leftWidth = layoutStore((state) => state.leftWidth);
-  const projects = projectStore((state) => state.projects);
-  const isProjectsLoaded = projectStore((state) => state.isProjectsLoaded);
+  const projects = useProjects();
+  const isProjectsLoaded = useIsProjectsLoaded();
   const { selectedWorkspaceId, selectedWorkspace } = useSelectedWorkspaceWithProject();
   const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath;
   const workspaceGitRefreshVersion = gitProjectionStore((state) =>

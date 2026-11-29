@@ -88,6 +88,7 @@ vi.mock("@renderer/domains/workspace", () => ({
   isFolderWorkspace: () => false,
   workspaceStore: (selector: (state: { workspaces: (typeof workspace)[] }) => unknown) =>
     selector({ workspaces: [workspace] }),
+  useWorkspaces: () => [workspace],
   WorkspaceErrorStateView: () => null,
 }));
 

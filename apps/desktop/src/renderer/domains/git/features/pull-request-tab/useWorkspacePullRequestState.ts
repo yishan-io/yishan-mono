@@ -5,7 +5,7 @@ import type { GitPullRequest } from "../../pull-request/gitPullRequestTypes";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspaces } from "@renderer/domains/workspace";
 
 export type WorkspacePullRequestState = {
   selectedWorkspaceId: string;
@@ -20,7 +20,7 @@ export type WorkspacePullRequestState = {
 export function useWorkspacePullRequestState(enabled = true): WorkspacePullRequestState {
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
   const pullRequest = gitProjectionStore((state) => state.pullRequestByWorkspaceId)[selectedWorkspaceId];
-  const workspace = workspaceStore((state) => state.workspaces).find((w) => w.id === selectedWorkspaceId);
+  const workspace = useWorkspaces().find((w) => w.id === selectedWorkspaceId);
 
   const [historicalPullRequests, setHistoricalPullRequests] = useState<WorkspacePullRequestRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);

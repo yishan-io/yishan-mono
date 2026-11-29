@@ -1,5 +1,5 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
-import { projectStore, renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon, useProjects } from "@renderer/domains/project";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";
@@ -41,7 +41,7 @@ export function ScheduledJobListItemView({ job, onOpenDetails }: ScheduledJobLis
   const { t } = useTranslation();
   const isPending = useIsScheduledJobBusy(job.id);
   const { pause, resume } = useScheduledJobActions(job.id);
-  const project = projectStore((state) => state.projects).find((p) => p.id === job.projectId);
+  const project = useProjects().find((p) => p.id === job.projectId);
 
   const handlePause = useCallback(() => {
     pause.mutate();

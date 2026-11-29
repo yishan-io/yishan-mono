@@ -26,3 +26,13 @@ export function useWorkspace(workspaceId: string | null | undefined): WorkspaceI
     workspaceId ? state.workspaces.find((workspace) => workspace.id === workspaceId) : undefined,
   );
 }
+
+/** All loaded workspaces, in navigator order within each project. */
+export function getWorkspaces(): WorkspaceItem[] {
+  return workspaceStore.getState().workspaces;
+}
+
+/** Subscribes to all loaded workspaces. */
+export function useWorkspaces(): WorkspaceItem[] {
+  return workspaceStore((state) => state.workspaces);
+}

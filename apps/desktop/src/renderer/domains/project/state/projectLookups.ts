@@ -24,3 +24,28 @@ export function getProjectOfWorkspace(
 export function useProject(projectId: string | null | undefined): WorkspaceProjectRecord | undefined {
   return projectStore((state) => (projectId ? state.projects.find((project) => project.id === projectId) : undefined));
 }
+
+/** All projects of the organization, hidden ones included, in stored order. */
+export function getProjects(): WorkspaceProjectRecord[] {
+  return projectStore.getState().projects;
+}
+
+/** Subscribes to all projects of the organization, hidden ones included. */
+export function useProjects(): WorkspaceProjectRecord[] {
+  return projectStore((state) => state.projects);
+}
+
+/** The ids of the projects the navigator shows. */
+export function getVisibleProjectIds(): string[] {
+  return projectStore.getState().displayProjectIds;
+}
+
+/** Subscribes to the ids of the projects the navigator shows. */
+export function useVisibleProjectIds(): string[] {
+  return projectStore((state) => state.displayProjectIds);
+}
+
+/** Subscribes to whether the first project list has loaded. */
+export function useIsProjectsLoaded(): boolean {
+  return projectStore((state) => state.isProjectsLoaded);
+}

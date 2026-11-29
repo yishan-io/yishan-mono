@@ -13,7 +13,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { projectStore, setVisibleProjectIds } from "@renderer/domains/project";
+import { setVisibleProjectIds, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,8 +32,8 @@ function repoMatchesQuickSearch(repoName: string, repoPath: string, keyword: str
 /** Renders the repo filter trigger and popover with select-all control and quick search. */
 export function ProjectFilterPopoverView() {
   const { t } = useTranslation();
-  const repos = projectStore((state) => state.projects);
-  const displayRepoIds = projectStore((state) => state.displayProjectIds) ?? [];
+  const repos = useProjects();
+  const displayRepoIds = useVisibleProjectIds() ?? [];
   const [repoFilterAnchor, setRepoFilterAnchor] = useState<HTMLElement | null>(null);
   const [repoQuickSearch, setRepoQuickSearch] = useState("");
 

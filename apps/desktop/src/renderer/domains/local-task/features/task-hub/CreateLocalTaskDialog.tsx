@@ -15,9 +15,9 @@ import {
   type SelectChangeEvent,
   TextField,
 } from "@mui/material";
-import { type WorkspaceProjectRecord, projectStore, renderProjectIcon } from "@renderer/domains/project";
+import { type WorkspaceProjectRecord, renderProjectIcon, useProjects } from "@renderer/domains/project";
 import { getQueryScope } from "@renderer/domains/session";
-import { getWorkspace, isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspace, isFolderWorkspace, useWorkspaces } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -69,8 +69,8 @@ const PRIORITY_VALUE_SX = { display: "flex", alignItems: "center", gap: 0.75 };
 /** Collects metadata and creates one Local Task through the command layer. */
 export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLocalTaskDialogProps) {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const projects = useProjects();
+  const workspaces = useWorkspaces();
   const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
   const { isMutationLoading } = useLocalTaskMutationState();
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();

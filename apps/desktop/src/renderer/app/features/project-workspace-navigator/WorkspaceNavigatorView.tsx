@@ -8,12 +8,13 @@ import {
   projectStore,
   recordLastUsedExternalApp,
   useProjectDeletionFlow,
+  useProjects,
 } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 
 import { activateProject, activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
 
-import { WorkspaceDeleteDialogView, getWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { WorkspaceDeleteDialogView, getWorkspace, useWorkspaces } from "@renderer/domains/workspace";
 import { WorkspaceInfoPopperView } from "@renderer/domains/workspace";
 import { useWorkspaceDeletionFlow } from "@renderer/domains/workspace";
 import { useWorkspaceInfoHover } from "@renderer/domains/workspace";
@@ -54,8 +55,8 @@ import type { WorkspaceTreeRow } from "./workspace-tree/types";
  */
 export function WorkspaceNavigatorView() {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces) ?? [];
+  const projects = useProjects();
+  const workspaces = useWorkspaces() ?? [];
   const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
   const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
   const lastUsedExternalAppId = projectStore((state) => state.lastUsedExternalAppId);

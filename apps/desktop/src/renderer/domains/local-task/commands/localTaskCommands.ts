@@ -1,6 +1,6 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { activateWorkspace, openTab } from "@renderer/domains/workbench";
-import { resolveLocalWorkspaceIdForProject, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, resolveLocalWorkspaceIdForProject } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -230,6 +230,6 @@ export function navigateToLocalTaskWorkspace(workspaceId: string, projectId: str
 
 /** Activates a project's hydrated local primary workspace from Local Task details. */
 export function navigateToLocalTaskProject(projectId: string): void {
-  const workspaceId = resolveLocalWorkspaceIdForProject(workspaceStore.getState().workspaces, projectId);
+  const workspaceId = resolveLocalWorkspaceIdForProject(getWorkspaces(), projectId);
   if (workspaceId) activateWorkspace({ workspaceId, projectId });
 }

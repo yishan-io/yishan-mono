@@ -48,22 +48,15 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 vi.mock("@renderer/domains/project", () => ({
-  projectStore: (
-    selector: (state: {
-      projects: Array<{ id: string; name: string; organizationId: string; icon: string; color: string }>;
-    }) => unknown,
-  ) =>
-    selector({
-      projects: [
-        {
-          id: "project-1",
-          name: "Renderer Project",
-          organizationId: "organization-1",
-          icon: "bug",
-          color: "error.main",
-        },
-      ],
-    }),
+  useProjects: () => [
+    {
+      id: "project-1",
+      name: "Renderer Project",
+      organizationId: "organization-1",
+      icon: "bug",
+      color: "error.main",
+    },
+  ],
   renderProjectIcon: (icon: string | undefined) => <span data-testid="project-icon" data-icon={icon} />,
 }));
 const workspaceMocks = vi.hoisted(() => ({
@@ -86,6 +79,7 @@ vi.mock("@renderer/domains/workspace", () => ({
     selector({ workspaces: workspaceMocks.workspaces }),
   isFolderWorkspace: (workspace: { kind: string }) => workspace.kind === "folder",
   getWorkspace: (id?: string) => workspaceMocks.workspaces.find((workspace) => workspace.id === id),
+  useWorkspaces: () => workspaceMocks.workspaces,
 }));
 vi.mock("@renderer/ui/components/VirtualizedListbox", () => ({
   VirtualizedListbox: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (

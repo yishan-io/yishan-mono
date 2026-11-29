@@ -8,7 +8,13 @@ export type { WorkspaceGitChangeTotals, WorkspaceItem, WorkspaceStatus } from ".
 export type { WorkspaceRecord } from "./api/types";
 
 export { workspaceStore } from "./state/workspaceStore";
-export { getWorkspace, getWorkspaceByWorktreePath, useWorkspace } from "./state/workspaceLookups";
+export {
+  getWorkspace,
+  getWorkspaceByWorktreePath,
+  getWorkspaces,
+  useWorkspace,
+  useWorkspaces,
+} from "./state/workspaceLookups";
 export {
   activateWorkspacePane,
   closeWorkspace,

@@ -22,7 +22,6 @@ import {
   type toggleLeftPaneVisibility,
   type toggleRightPaneVisibility,
   type undoFileTreeOperation,
-  workspaceStore,
 } from "@renderer/domains/workspace";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
@@ -78,8 +77,7 @@ export function useWorkspaceAppActions(input: {
         }
         const { workspaceId, sessionId, tabId } = parseWorkspaceSessionNavigationPath(targetPath);
         if (workspaceId) {
-          const storeState = workspaceStore.getState();
-          const workspace = storeState.workspaces.find((item) => item.id === workspaceId);
+          const workspace = getWorkspace(workspaceId);
           cmd.activateWorkspace({
             workspaceId,
             projectId: workspace ? resolveWorkspaceProjectId(workspace) : undefined,

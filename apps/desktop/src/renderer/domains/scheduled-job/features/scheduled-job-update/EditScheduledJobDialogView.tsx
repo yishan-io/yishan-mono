@@ -1,6 +1,6 @@
 import { Box, Button, CircularProgress, Dialog, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
 
-import { projectStore } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/project";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,7 +23,7 @@ const editCustomCronDescriptionSx = { mt: -0.5 };
 /** Dialog for editing an existing scheduled job's mutable fields. */
 export function EditScheduledJobDialogView({ job, open, onClose }: EditScheduledJobDialogViewProps) {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
+  const projects = useProjects();
   useDialogRegistration(open);
 
   const initialState = useMemo(() => {
