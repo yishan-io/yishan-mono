@@ -100,7 +100,7 @@ func (c *Connection) writeWithDeadline(write func() error) error {
 	if err := c.conn.SetWriteDeadline(time.Now().Add(websocketWriteTimeout)); err != nil {
 		return err
 	}
-	defer c.conn.SetWriteDeadline(time.Time{})
+	defer func() { _ = c.conn.SetWriteDeadline(time.Time{}) }()
 	return write()
 }
 

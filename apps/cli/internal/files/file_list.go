@@ -20,14 +20,13 @@ func (s *FileService) List(ctx context.Context, root string, path string, recurs
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	dir, err := safeJoinOptional(root, path, false)
-	if err != nil {
+	if _, err := safeJoinOptional(root, path, false); err != nil {
 		return nil, err
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return s.listDirectory(ctx, root, path, dir)
+	return s.listDirectory(ctx, root, path)
 }
 
 func (s *FileService) listRecursiveFiles(ctx context.Context, root, path, dir string) ([]FileEntry, error) {
@@ -51,12 +50,12 @@ func (s *FileService) listRecursiveFiles(ctx context.Context, root, path, dir st
 	return entries, nil
 }
 
-func (s *FileService) listDirectory(ctx context.Context, root, path, dir string) ([]FileEntry, error) {
+func (s *FileService) listDirectory(ctx context.Context, root, path string) ([]FileEntry, error) {
 	key, identity, err := identifyRecursiveScan(root, path)
 	if err != nil {
 		return nil, err
 	}
-	dir, err = safeJoinOptional(key.root, path, false)
+	dir, err := safeJoinOptional(key.root, path, false)
 	if err != nil {
 		return nil, err
 	}

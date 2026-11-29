@@ -73,7 +73,9 @@ func closeRequest(command CloseCommand) workspace.CloseRequest {
 }
 
 func (s *Service) prepareClose(ctx context.Context, command CloseCommand, closeReq workspace.CloseRequest) (workspace.Workspace, error, error) {
-	s.deps.Instances.SetState(command.WorkspaceID, instance.StateClosing, instance.HealthOK)
+	if err := s.deps.Instances.SetState(command.WorkspaceID, instance.StateClosing, instance.HealthOK); err != nil {
+		log.Warn().Err(err).Str("workspaceId", command.WorkspaceID).Msg("failed to mark workspace closing")
+	}
 	if s.deps.SyncUsage != nil {
 		s.deps.SyncUsage("close")
 	}

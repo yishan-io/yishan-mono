@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"yishan/apps/cli/internal/workspace"
+
+	"github.com/rs/zerolog/log"
 )
 
 // executePlan runs the create engine for a prepared plan and applies the
@@ -38,7 +40,9 @@ func (s *Service) executeLocalCreate(ctx context.Context, prepared CreatePlan, r
 			s.rollbackRegistration(ctx, prepared)
 		},
 		FinalizeLocalCreate: func(ctx context.Context, created workspace.Workspace) error {
-			s.deps.Instances.WatchAndTrack(created)
+			if err := s.deps.Instances.WatchAndTrack(created); err != nil {
+				log.Warn().Err(err).Str("workspaceId", created.ID).Msg("failed to watch created workspace")
+			}
 			if err := s.deps.Records.FinalizePersisted(ctx, prepared, created); err != nil {
 				s.rollbackCreateFailure(ctx, prepared, created)
 				return err

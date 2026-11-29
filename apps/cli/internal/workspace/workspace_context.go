@@ -293,7 +293,7 @@ func appendExcludePattern(excludePath string, pattern string) {
 		line = "\n" + line
 	}
 
-	f.WriteString(line)
+	_, _ = f.WriteString(line) // best-effort, like the early returns above
 }
 
 // removeContextLink removes `<worktreePath>/.my-context` only if it is a

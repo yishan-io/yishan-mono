@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/rs/zerolog/log"
 )
 
 // LockPolicy controls lock retry behavior. Defaults mirror pi's
@@ -153,4 +155,12 @@ func releaseAuthLock(lockPath string, owner string) error {
 		return fmt.Errorf("remove pi auth lock: %w", err)
 	}
 	return nil
+}
+
+// releaseAuthLockLogged runs a deferred lock release and logs a failure: a
+// lock file left behind blocks other writers until it goes stale.
+func releaseAuthLockLogged(release func() error) {
+	if err := release(); err != nil {
+		log.Warn().Err(err).Msg("failed to release pi auth lock")
+	}
 }

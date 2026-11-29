@@ -23,7 +23,8 @@ func TestWorkspaceOpenProject_ChangedPathRejectsOwnershipConflict(t *testing.T) 
 				} else {
 					entry.OrgID = "other-org"
 				}
-				if source == "runtime" {
+				switch source {
+				case "runtime":
 					row, _ := store.Get(context.Background(), before.ID)
 					row.ProjectID, row.OrganizationID = entry.ProjectID, entry.OrgID
 					if err := store.Delete(context.Background(), before.ID); err != nil {
@@ -32,10 +33,10 @@ func TestWorkspaceOpenProject_ChangedPathRejectsOwnershipConflict(t *testing.T) 
 					if err := store.Create(context.Background(), &row); err != nil {
 						t.Fatal(err)
 					}
-				} else if source == "sqlite" {
+				case "sqlite":
 					s.deps.Registry.Open(workspace.Workspace{ID: before.ID, Path: before.Path,
 						ProjectID: entry.ProjectID, OrgID: entry.OrgID, Kind: before.Kind, State: before.State})
-				} else {
+				default:
 					s.deps.Registry.Remove(before.ID)
 				}
 				assertRejectedOpenPreservesPaths(t, s, store, entry)

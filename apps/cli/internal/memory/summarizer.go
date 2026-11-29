@@ -198,7 +198,7 @@ func buildConversationText(messages []sessionMessage) string {
 		recentMessages = messages[len(messages)-40:]
 	}
 	for _, msg := range recentMessages {
-		buf.WriteString(fmt.Sprintf("**%s**: %s\n\n", msg.Role, msg.Content))
+		fmt.Fprintf(&buf, "**%s**: %s\n\n", msg.Role, msg.Content)
 	}
 	return buf.String()
 }

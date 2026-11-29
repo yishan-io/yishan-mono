@@ -206,7 +206,7 @@ func (s *Store) List() ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer release()
+	defer releaseAuthLockLogged(release)
 
 	entries, err := readAuthFile(s.authPath())
 	if err != nil {
@@ -257,7 +257,7 @@ func (s *Store) Save(provider string, credential CredentialInput) error {
 	if err != nil {
 		return err
 	}
-	defer release()
+	defer releaseAuthLockLogged(release)
 
 	entries, err := readAuthFile(s.authPath())
 	if err != nil {
@@ -288,7 +288,7 @@ func (s *Store) Remove(provider string) error {
 	if err != nil {
 		return err
 	}
-	defer release()
+	defer releaseAuthLockLogged(release)
 
 	entries, err := readAuthFile(s.authPath())
 	if err != nil {

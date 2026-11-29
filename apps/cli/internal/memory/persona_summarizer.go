@@ -159,7 +159,7 @@ func buildCombinedTranscript(sessions []*sessionMessages) string {
 			if strings.TrimSpace(content) == "" {
 				continue
 			}
-			buf.WriteString(fmt.Sprintf("**%s**: %s\n\n", msg.Role, content))
+			fmt.Fprintf(&buf, "**%s**: %s\n\n", msg.Role, content)
 		}
 	}
 	return buf.String()

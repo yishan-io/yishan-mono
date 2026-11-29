@@ -177,7 +177,7 @@ func (s *LoginShell) Close() error {
 	s.mu.Unlock()
 
 	if err := s.stdin.Close(); err != nil {
-		s.cmd.Process.Kill()
+		_ = s.cmd.Process.Kill()
 		return err
 	}
 
@@ -189,7 +189,7 @@ func (s *LoginShell) Close() error {
 	case err := <-done:
 		return err
 	case <-time.After(3 * time.Second):
-		s.cmd.Process.Kill()
+		_ = s.cmd.Process.Kill()
 		return <-done
 	}
 }

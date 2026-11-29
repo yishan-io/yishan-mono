@@ -127,8 +127,8 @@ func parseNumstat(raw string) map[string][2]int {
 			continue
 		}
 		var add, del int
-		fmt.Sscanf(parts[0], "%d", &add)
-		fmt.Sscanf(parts[1], "%d", &del)
+		_, _ = fmt.Sscanf(parts[0], "%d", &add) // "-" (binary) leaves 0
+		_, _ = fmt.Sscanf(parts[1], "%d", &del)
 		out[parts[2]] = [2]int{add, del}
 	}
 	return out
@@ -176,16 +176,4 @@ func coalesceNonEmpty(values ...string) string {
 
 func splitNonEmptyLines(input string) []string {
 	return gitexec.SplitNonEmptyLines(input)
-}
-
-// isNotGitRepositoryError reports whether err is an RPC error carrying git's
-// "not a git repository" diagnostic. A worktree directory that still exists
-// but has lost its git registration (no .git file/dir) can never be resolved
-// by retrying, so callers treat it as an already-gone state.
-func isNotGitRepositoryError(err error) bool {
-	var gitErr *Error
-	if !errors.As(err, &gitErr) {
-		return false
-	}
-	return strings.Contains(gitErr.Message, "not a git repository")
 }

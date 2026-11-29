@@ -117,9 +117,10 @@ func (s *Session) Close() error {
 
 	// Reap the process now that nothing reads from the pipe. Kill it if it
 	// closed stdout but keeps running.
-	waitDone := make(chan error, 1)
+	waitDone := make(chan struct{})
 	go func() {
-		waitDone <- s.cmd.Wait()
+		_ = s.cmd.Wait() // the session is already aborted; only reaping matters
+		close(waitDone)
 	}()
 
 	select {

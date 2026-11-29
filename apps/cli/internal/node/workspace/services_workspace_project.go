@@ -8,6 +8,8 @@ import (
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+
+	"github.com/rs/zerolog/log"
 )
 
 func normalizeWorkspaceOpenProjectPath(path string) string {
@@ -75,7 +77,9 @@ func (s *Service) reconcileProjectWorkspace(ctx context.Context, entry rpc.Works
 		didOpen = err == nil
 	}
 	if err == nil && opened.State == workspace.StateActive && strings.TrimSpace(opened.Path) != "" {
-		s.WatchAndTrack(opened)
+		if err := s.WatchAndTrack(opened); err != nil {
+			log.Warn().Err(err).Str("workspaceId", opened.ID).Msg("failed to watch opened workspace")
+		}
 	}
 	return opened, didOpen, err
 }

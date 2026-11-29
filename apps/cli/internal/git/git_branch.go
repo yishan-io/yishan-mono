@@ -26,7 +26,7 @@ func (s *GitService) BranchStatus(ctx context.Context, root string) (GitBranchSt
 			hasUpstream = true
 			fields := strings.Fields(line)
 			if len(fields) >= 3 {
-				fmt.Sscanf(fields[2], "+%d", &ahead)
+				_, _ = fmt.Sscanf(fields[2], "+%d", &ahead)
 			}
 		}
 		// # branch.upstream <remote>/<branch>  (only present when tracking branch exists)

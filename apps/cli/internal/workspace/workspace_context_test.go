@@ -6,8 +6,6 @@ import (
 
 func splitLines(s string) []string {
 	var lines []string
-	for _, line := range gitexec.SplitNonEmptyLines(s) {
-		lines = append(lines, line)
-	}
+	lines = append(lines, gitexec.SplitNonEmptyLines(s)...)
 	return lines
 }

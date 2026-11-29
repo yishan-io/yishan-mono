@@ -380,8 +380,8 @@ _Last updated: 2026-07-10_
 
 func TestOverflowEntries_RewritesExistingFileWithoutDuplicateHeadings(t *testing.T) {
 	ctxDir := t.TempDir()
-	path := overflowEntries(ctxDir, "durable-discoveries", []string{"first batch"})
-	path = overflowEntries(ctxDir, "durable-discoveries", []string{"second batch", "first batch"})
+	overflowEntries(ctxDir, "durable-discoveries", []string{"first batch"})
+	path := overflowEntries(ctxDir, "durable-discoveries", []string{"second batch", "first batch"})
 
 	data, err := os.ReadFile(path)
 	if err != nil {
