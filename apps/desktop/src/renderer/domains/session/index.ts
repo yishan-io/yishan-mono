@@ -5,7 +5,7 @@
  * surfaces (selectors + actions), the read Store, and the read-only React
  * hooks. Cross-Domain code imports session through this file only.
  */
-export type { SessionOrganization, SessionUser } from "./sessionTypes";
+export type { SessionUser } from "./sessionTypes";
 export {
   getSessionBootstrapData,
   isAuthExpiredError,
@@ -16,15 +16,5 @@ export {
   subscribeDaemonInfoRefreshed,
 } from "./commands/sessionCommands";
 export { updateLanguagePreference } from "./api/sessionApi";
-export {
-  checkAuthStatus,
-  getAccessToken,
-  logoutFromDaemon,
-  reloadAuthConfig,
-  type CheckAuthStatusOutput,
-  type GetAccessTokenOutput,
-  type LogoutOutput,
-  type PersistAuthTokensInput,
-  type ReloadAuthConfigOutput,
-} from "./daemon/daemonSessionProcedures";
+export { checkAuthStatus, getAccessToken, logoutFromDaemon, reloadAuthConfig } from "./daemon/daemonSessionProcedures";
 export { sessionStore } from "./state/sessionStore";

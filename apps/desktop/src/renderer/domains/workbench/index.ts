@@ -31,7 +31,6 @@ export {
   paneSelectTab,
   promoteTemporaryTab,
   registerTabInPane,
-  reorderTab,
   removeRightPaneStateForWorkspace,
   renameTab,
   renameTabsForEntryRename,
@@ -43,7 +42,6 @@ export {
   setActivePane,
   setAgentChatTabSubagentControl,
   setBrowserTabFaviconUrl,
-  setBrowserTabUrl,
   setLeftPaneHidden,
   setIsRightPaneHidden,
   setRightPaneTab,
@@ -51,44 +49,23 @@ export {
   setSelectedTab,
   setTerminalTabAgentKind,
   splitWorkspacePane,
-  toggleTabPinned,
   unregisterTabFromPane,
 } from "./commands/tabCommands";
-export type {
-  AgentChatSessionView,
-  DiffFileChangeKind,
-  FileDiffEntry,
-  OpenTabInput,
-  WorkbenchTab,
-} from "./tabs";
-export {
-  workbenchNavigationStore,
-  type OverlayPanel,
-  type WorkbenchNavigationState,
-} from "./state/workbenchNavigationStore";
+export type { AgentChatSessionView, DiffFileChangeKind, FileDiffEntry, OpenTabInput, WorkbenchTab } from "./tabs";
+export { workbenchNavigationStore } from "./state/workbenchNavigationStore";
 export {
   TAB_FOCUS_REQUEST_EVENT,
-  __resetTabFocusIntentForTests,
   clearTabFocus,
   consumeTabFocus,
   getTabFocusRequest,
   requestTabFocus,
   retainOpenTabFocus,
-  type TabFocusKind,
-  type TabFocusRequest,
-  type TabFocusTarget,
 } from "./runtime/tabFocusIntent";
-export { splitPaneStore, type SplitPaneStoreState } from "./state/splitPaneStore";
+export { splitPaneStore } from "./state/splitPaneStore";
 export { findOppositePaneId } from "./split-pane";
-export type { ExternalAppId } from "@shared/contracts/externalApps";
 
 export { tabStore, type CloseTabOptions, type TabStoreState } from "./state/tabStore";
-export {
-  layoutStore,
-  type WorkspaceRightPaneTab,
-  DEFAULT_RIGHT_PANE_TAB,
-  type LayoutStoreState,
-} from "./state/layoutStore";
+export { layoutStore, type WorkspaceRightPaneTab, DEFAULT_RIGHT_PANE_TAB } from "./state/layoutStore";
 
 // Stable UI entry points for cross-feature composition.
 export { WorkspaceSplitPane } from "./features/workspace-tabs/WorkspaceSplitPaneView";
@@ -99,24 +76,19 @@ export {
   PaneHeader,
   PaneLoadingBar,
   PaneToggleButton,
-  SplitDropZone,
-  SplitPaneContainer,
-  SplitPaneGroup,
   SplitPaneLayout,
   TabPanel,
 } from "./features/workspace-tabs/pane";
-export { TabBar, type TabBarCreateOption } from "./features/workspace-tabs/pane/TabBar";
 
 export {
   WorkspacePaneVisibilityProvider,
-  type WorkspacePaneVisibilityValue,
   useWorkspacePaneVisibility,
   useWorkspacePaneVisibilityContext,
 } from "./hooks/useWorkspacePaneVisibility";
 export type { WorkspaceTabPlacement } from "./features/workspace-tabs/useWorkspaceTabPlacements";
 
 export { useDialogRegistration } from "./hooks/useDialogRegistration";
-export { popupStore, type PopupStoreState } from "./state/popupStore";
+export { popupStore } from "./state/popupStore";
 
 export { createWorkbenchEventHandlers } from "./subscriptions/workbenchEventHandlers";
 export { isTerminalTabWithSessionId } from "./tabs";

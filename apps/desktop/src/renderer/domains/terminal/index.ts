@@ -4,33 +4,23 @@
 // Leaf command + read-surface exports first: cross-domain imports (e.g. the
 // agent pi provider commands) re-enter this index while the Runtime section
 // below is still evaluating, so the leaf bindings must already be available.
-export type { TerminalSessionLifecycleEvent, TerminalStreamEvent } from "./daemon/terminalWireTypes";
+export type { TerminalSessionLifecycleEvent } from "./daemon/terminalWireTypes";
 export {
   closeTerminalSession,
-  consumeTerminalTabFocus,
-  createTerminalSession,
   killTerminalProcess,
   listDetectedPorts,
   listTerminalSessions,
-  readTerminalOutput,
-  resizeTerminal,
   retainOpenTerminalTabFocus,
   setActiveWorkspace,
   subscribeDetectedPorts,
-  subscribeTerminalOutput,
-  subscribeTerminalSessions,
   writeTerminalInput,
 } from "./commands/terminalCommands";
-export type { TerminalDetectedPort, TerminalSessionSummary } from "./commands/terminalCommands";
+export type { TerminalDetectedPort } from "./commands/terminalCommands";
 export { useTerminalTabLookups } from "./hooks/useTerminalTabLookups";
 // Terminal Runtime entry points required by cross-feature composition. These
 // are function entry points into the Terminal Runtime; the Runtime instance
 // itself stays internal.
-export {
-  disposeTerminalRuntimesForClosedTabs,
-  forceFitTerminalRuntimes,
-  requestTerminalRuntimeFocus,
-} from "./runtime/terminalRuntimeRegistry";
+export { disposeTerminalRuntimesForClosedTabs, forceFitTerminalRuntimes } from "./runtime/terminalRuntimeRegistry";
 
 export { TerminalRecoveryCoordinator } from "./runtime/terminalRecovery";
 

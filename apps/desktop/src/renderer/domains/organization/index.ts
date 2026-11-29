@@ -4,10 +4,4 @@
  * Exports the stable command surface for organization administration.
  * Cross-Domain code imports organization through this file only.
  */
-export {
-  createOrganization,
-  listOrganizations,
-  switchOrganization,
-} from "./commands/orgCommands";
-
-export type { OrganizationMemberRecord, OrganizationRecord } from "./api/types";
+export { createOrganization, listOrganizations } from "./commands/orgCommands";

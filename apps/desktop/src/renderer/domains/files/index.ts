@@ -8,14 +8,8 @@ export {
   type VditorEditorHandle,
 } from "./features/file-editor/vditor/vditorEditorFacade";
 export {
-  createFile,
-  createFolder,
-  deleteEntry,
-  listDetectedExternalAppIds,
-  listFiles,
   openEntryInExternalApp,
   readDiff,
-  readExternalClipboardSourcePaths,
   readFile,
   renameEntry,
   resolveChatFilePath,
@@ -31,9 +25,9 @@ export {
   requestSelectFolderInFileTree,
   requestUndo,
 } from "./commands/fileTreeCommands";
-export { fileTreeStore, type FileTreeStoreState } from "./state/fileTreeStore";
-export { fileTabContentStore, type FileTabContentStoreState } from "./state/fileTabContentStore";
-export { createNewWhiteboard, resolveNextWhiteboardPath } from "./commands/whiteboardCommands";
+export { fileTreeStore } from "./state/fileTreeStore";
+export { fileTabContentStore } from "./state/fileTabContentStore";
+export { createNewWhiteboard } from "./commands/whiteboardCommands";
 export {
   markFileTabSaved,
   refreshFileTabFromDisk,
@@ -56,13 +50,8 @@ export {
   type FileTreeDragEntry,
 } from "./features/file-manager/file-tree/dataTransfer";
 export { getFileTreeIcon } from "./ui/fileTreeIcons";
-export { FileTree, type FileTreeProps } from "./features/file-manager/file-tree";
-export {
-  buildHighlightedPathSegments,
-  splitFilePathForDisplay,
-  type FilePathDisplayParts,
-  type HighlightedPathSegment,
-} from "./ui/filePathDisplay";
+export { FileTree } from "./features/file-manager/file-tree";
+export { buildHighlightedPathSegments, splitFilePathForDisplay } from "./ui/filePathDisplay";
 export { FileEditor } from "./features/file-editor/FileEditor";
 export { AudioPreview } from "./features/file-editor/AudioPreview";
 export { ImagePreview } from "./features/file-editor/ImagePreview";
@@ -74,19 +63,7 @@ export { MultiFileDiffViewer } from "./features/diff-viewer/MultiFileDiffViewer"
 
 export { getDiffCssVariablesForPalette } from "./ui/diffTheme";
 
-export {
-  SYSTEM_DEFAULT_APP_ID,
-  SYSTEM_FILE_MANAGER_APP_ID,
-  findExternalAppPreset,
-  getExternalAppMenuEntries,
-  isExternalAppPlatformSupported,
-  isExternalAppPresetReliablyDetectableOnPlatform,
-  isExternalAppPresetSupportedOnPlatform,
-  type ExternalAppId,
-  type ExternalAppMenuEntry,
-  type ExternalAppPreset,
-} from "./externalApps";
-export type { ExternalClipboardReadOutcome, WorkspaceFileEntry } from "./externalApps";
+export { SYSTEM_FILE_MANAGER_APP_ID, type ExternalAppId } from "./externalApps";
 
 export {
   isAbsoluteUrl,
@@ -100,5 +77,3 @@ export { MarkdownPreview } from "./features/markdown-preview/MarkdownPreview";
 export { MermaidPortal } from "./features/markdown-preview/MermaidPortal";
 export { extractMermaidBlocks } from "./features/markdown-preview/markdownPreviewDom";
 export { createFileTabPlaceholder } from "./features/file-editor/fileTabPlaceholder";
-export { getFileExtension } from "./features/file-editor/monaco/editorLanguage";
-export type { GitLineChange, GitLineChangeKind } from "./features/file-editor/git-gutter/gitGutterDiff";
