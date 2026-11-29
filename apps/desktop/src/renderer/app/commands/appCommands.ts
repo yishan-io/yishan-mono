@@ -26,11 +26,6 @@ import { rendererQueryClient } from "../../queryClient";
  * public API; all agent-global-config procedures from the Agent Domain.
  */
 
-/** Toggles the main desktop window maximized state. */
-export async function toggleMainWindowMaximized() {
-  return await getDesktopHostBridge().toggleMainWindowMaximized();
-}
-
 /** Returns whether the main desktop window currently runs in fullscreen mode. */
 export async function getMainWindowFullscreenState() {
   return await getDesktopHostBridge().getMainWindowFullscreenState();

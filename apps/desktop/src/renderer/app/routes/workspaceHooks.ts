@@ -241,6 +241,19 @@ export function useWorkspaceBootstrap(input: {
   }, [cmd, selectedOrganizationId, terminalRecoveryCoordinator, agentChatRecoveryCoordinator]);
 }
 
+/** Returns to the workspace pane when the selected organization changes to another one. */
+export function useCloseOverlayOnOrganizationChange(
+  selectedOrganizationId: string | undefined,
+  closeOverlay: () => void,
+) {
+  const previousOrganizationIdRef = useRef(selectedOrganizationId);
+  useEffect(() => {
+    const previous = previousOrganizationIdRef.current;
+    previousOrganizationIdRef.current = selectedOrganizationId;
+    if (previous && previous !== selectedOrganizationId) closeOverlay();
+  }, [closeOverlay, selectedOrganizationId]);
+}
+
 /** Observes one container element and reports its width whenever it changes. */
 export function useElementWidthObserver(input: {
   elementRef: RefObject<HTMLDivElement | null>;

@@ -215,11 +215,6 @@ export function promoteTemporaryTab(tabId: string) {
   readTabStoreState().promoteTemporaryTab(tabId);
 }
 
-/** Reorders one tab relative to one target tab position. */
-export function reorderTab(draggedTabId: string, targetTabId: string, position: "before" | "after") {
-  readTabStoreState().reorderTab(draggedTabId, targetTabId, position);
-}
-
 /** Renames one tab title. */
 export function renameTab(tabId: string, title: string, options?: { userRenamed?: boolean }) {
   readTabStoreState().renameTab(tabId, title, options);
@@ -228,11 +223,6 @@ export function renameTab(tabId: string, title: string, options?: { userRenamed?
 /** Stores one browser tab favicon URL. */
 export function setBrowserTabFaviconUrl(tabId: string, faviconUrl: string | undefined) {
   readTabStoreState().setBrowserTabFaviconUrl(tabId, faviconUrl);
-}
-
-/** Persists the current navigated URL on a browser tab. */
-export function setBrowserTabUrl(tabId: string, url: string) {
-  readTabStoreState().setBrowserTabUrl(tabId, url);
 }
 
 /** Applies a file-tree rename mapping to related open tabs. */
@@ -333,11 +323,6 @@ export function reorderPaneTab(
 /** Sets the active pane of one workspace layout. */
 export function setActivePane(workspaceId: string, paneId: string): void {
   splitPaneStore.getState().setActivePane(workspaceId, paneId);
-}
-
-/** Updates the split ratio of one pane branch in a workspace layout. */
-export function updateSplitRatio(workspaceId: string, branchId: string, ratio: number): void {
-  splitPaneStore.getState().updateSplitRatio(workspaceId, branchId, ratio);
 }
 
 /** Creates one adjacent pane with one tab in a workspace layout. */

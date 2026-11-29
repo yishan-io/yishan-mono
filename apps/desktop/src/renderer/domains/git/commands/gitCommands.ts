@@ -109,28 +109,6 @@ export async function revertGitChanges(params: { workspaceId: string; relativePa
   });
 }
 
-/** Creates one git commit in one workspace. */
-export async function commitGitChanges(params: {
-  workspaceId: string;
-  message: string;
-  amend?: boolean;
-  signoff?: boolean;
-}) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.commitChanges({
-    workspaceId: params.workspaceId,
-    message: params.message,
-    amend: params.amend,
-    signoff: params.signoff,
-  });
-}
-
-/** Reads upstream and ahead/behind status for one workspace branch. */
-export async function getGitBranchStatus(params: { workspaceId: string }) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.getBranchStatus({ workspaceId: params.workspaceId });
-}
-
 /** Lists commits from current branch to one target branch. */
 export async function listGitCommitsToTarget(params: {
   workspaceId: string;
@@ -188,18 +166,6 @@ export async function listGitBranches(params: { workspaceId?: string; workspaceW
   }
   const gitRpc = await getGitRpc();
   return gitRpc.listBranches({ workspaceId });
-}
-
-/** Pushes one workspace branch to its upstream. */
-export async function pushGitBranch(params: { workspaceId: string }) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.pushBranch({ workspaceId: params.workspaceId });
-}
-
-/** Publishes one workspace branch and configures upstream tracking. */
-export async function publishGitBranch(params: { workspaceId: string }) {
-  const gitRpc = await getGitRpc();
-  return gitRpc.publishBranch({ workspaceId: params.workspaceId });
 }
 
 /** Reads one repository's resolved git `user.name` value for branch-prefix `Git author` usage. */

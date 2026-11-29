@@ -20,7 +20,6 @@ import {
   closeTab,
   openTab,
   renameTab,
-  reorderTab,
   setSelectedTab,
   toggleTabPinned,
 } from "./tabCommands";
@@ -122,36 +121,6 @@ describe("tabCommands", () => {
     });
 
     expect(rpcMocks.requestNewAgentChatComposerFocus).not.toHaveBeenCalled();
-  });
-
-  it("delegates tab state updates to tab store", () => {
-    const selectTab = vi.fn();
-    const openTabState = vi.fn();
-    const toggleTabPinnedState = vi.fn();
-    const reorderTabState = vi.fn();
-    const renameTabState = vi.fn();
-    tabStore.setState({
-      selectTab,
-      openTab: openTabState,
-      toggleTabPinned: toggleTabPinnedState,
-      reorderTab: reorderTabState,
-      renameTab: renameTabState,
-    });
-
-    setSelectedTab("tab-1");
-    openTab({ workspaceId: "workspace-1", kind: "file", path: "a.ts", content: "x" });
-    toggleTabPinned("tab-1");
-    reorderTab("tab-1", "tab-2", "after");
-    renameTab("tab-1", "Renamed");
-
-    expect(selectTab).toHaveBeenCalledWith("tab-1");
-    expect(openTabState).toHaveBeenCalledWith(
-      { workspaceId: "workspace-1", kind: "file", path: "a.ts", content: "x" },
-      { workspaceId: "workspace-1", activePaneTabIds: undefined },
-    );
-    expect(toggleTabPinnedState).toHaveBeenCalledWith("tab-1");
-    expect(reorderTabState).toHaveBeenCalledWith("tab-1", "tab-2", "after");
-    expect(renameTabState).toHaveBeenCalledWith("tab-1", "Renamed", undefined);
   });
 
   it("keeps the remaining pane's selected tab when closing a selected subagent tab in a split layout", () => {

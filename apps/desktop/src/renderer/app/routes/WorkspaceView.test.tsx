@@ -7,7 +7,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { switchOrganization } from "../../domains/organization/commands/orgCommands";
 import { projectStore } from "../../domains/project/state/projectStore";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { layoutStore } from "../../domains/workbench/state/layoutStore";
@@ -363,7 +362,7 @@ describe("WorkspaceView", () => {
     });
 
     await act(async () => {
-      await switchOrganization("org-2");
+      sessionStore.getState().setSelectedOrganizationId("org-2");
     });
 
     await waitFor(() => {
@@ -391,7 +390,7 @@ describe("WorkspaceView", () => {
     });
 
     await act(async () => {
-      await switchOrganization("org-2");
+      sessionStore.getState().setSelectedOrganizationId("org-2");
     });
 
     await waitFor(() => {
@@ -419,7 +418,7 @@ describe("WorkspaceView", () => {
     });
 
     await act(async () => {
-      await switchOrganization("org-2");
+      sessionStore.getState().setSelectedOrganizationId("org-2");
     });
 
     await waitFor(() => {

@@ -316,18 +316,6 @@ export async function listWorkspacePullRequestHistory(workspaceId: string) {
   return await workspaceRpc.listPullRequests(workspaceId);
 }
 
-/** Syncs project context links across the given worktree paths (project domain consumes this). */
-export async function syncWorkspaceContextLinks(input: {
-  repoKey: string;
-  projectId?: string;
-  nonGit?: boolean;
-  enabled: boolean;
-  worktreePaths: string[];
-}) {
-  const workspaceRpc = await getWorkspaceRpc();
-  return await workspaceRpc.syncContextLink(input);
-}
-
 /** Resolves one workspace id from a worktree path / cwd / id (terminal domain consumes this). */
 export async function resolveWorkspaceId(input: {
   workspaceId?: string;

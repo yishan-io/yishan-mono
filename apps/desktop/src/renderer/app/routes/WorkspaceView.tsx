@@ -47,6 +47,7 @@ import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
 import {
   type WorkspaceViewCommands,
+  useCloseOverlayOnOrganizationChange,
   useElementWidthObserver,
   useWorkspaceAppActions,
   useWorkspaceBootstrap,
@@ -121,6 +122,7 @@ export function WorkspaceView() {
 
   useWorkspaceAppActions({ cmd, navigate });
   useWorkspaceBootstrap({ cmd, terminalRecoveryCoordinator, agentChatRecoveryCoordinator, selectedOrganizationId });
+  useCloseOverlayOnOrganizationChange(selectedOrganizationId, closeOverlayPanel);
   useElementWidthObserver({
     elementRef: layoutRef,
     onWidthChange: setContainerWidth,

@@ -24,11 +24,6 @@ export function consumeTerminalTabFocus(tabId: string): boolean {
   return terminalFocusStore.getState().consumeFocus(tabId);
 }
 
-/** Records one pending auto-focus request for a new terminal tab. */
-export function requestTerminalFocus(tabId: string): void {
-  terminalFocusStore.getState().requestFocus(tabId);
-}
-
 /** Removes pending auto-focus requests for terminal tabs that are no longer open. */
 export function retainOpenTerminalTabFocus(openTabIds: ReadonlySet<string>): void {
   terminalFocusStore.getState().retainOpenTabs(openTabIds);

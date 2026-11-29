@@ -8,9 +8,8 @@ import { agentChatStore } from "../state/agentChatStore";
 import {
   notifyChatFileWorkspaceUnavailable,
   openChatFileTab,
-  renameAgentChatSessionByTab,
-  startAgentChatSession,
   sendAgentPrompt,
+  startAgentChatSession,
 } from "./agentChatCommands";
 
 const initialAgentChatStoreState = agentChatStore.getState();
@@ -224,68 +223,6 @@ describe("agentChatCommands.startAgentChatSession", () => {
   });
 });
 
-describe("renameAgentChatSessionByTab", () => {
-  it("renames the pi session that backs an agent-chat tab", async () => {
-    vi.mocked(renamePiSession).mockResolvedValue({ ok: true });
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-chat",
-          workspaceId: "ws-1",
-          title: "Old Chat",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp", sessionId: "sess-123" },
-        },
-      ],
-    });
-
-    await renameAgentChatSessionByTab("tab-chat", "New Chat Name");
-
-    expect(renamePiSession).toHaveBeenCalledWith({ sessionId: "sess-123", title: "New Chat Name" });
-  });
-
-  it("does nothing for non-agent-chat tabs", async () => {
-    vi.mocked(renamePiSession).mockResolvedValue({ ok: true });
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-term",
-          workspaceId: "ws-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal", sessionId: "sess-456" },
-        },
-      ],
-    });
-
-    await renameAgentChatSessionByTab("tab-term", "New Terminal");
-
-    expect(renamePiSession).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when the agent-chat tab has no session id", async () => {
-    vi.mocked(renamePiSession).mockResolvedValue({ ok: true });
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-chat",
-          workspaceId: "ws-1",
-          title: "No Session",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp" },
-        },
-      ],
-    });
-
-    await renameAgentChatSessionByTab("tab-chat", "New Name");
-
-    expect(renamePiSession).not.toHaveBeenCalled();
-  });
-});
-
 it("sends inline raw base64 images for an empty-text prompt, including when busy", async () => {
   const images = [{ type: "image" as const, data: "aW1hZ2U=", mimeType: "image/png" }];
   agentChatStore.getState().initSession("image-tab", "image-session");
@@ -299,16 +236,24 @@ it("sends inline raw base64 images for an empty-text prompt, including when busy
   }
 });
 
-
 it("rejects aggregate encoded images over 4 MiB before sending to Pi", async () => {
-  const images = [1, 2].map(() => ({ type: "image" as const, data: "a".repeat(2 * 1024 * 1024 + 4), mimeType: "image/png" }));
-  await expect(sendAgentPrompt({ tabId: "image-tab", sessionId: "session", message: "hello", images }))
-    .rejects.toThrow(/4 MiB.*remove.*smaller/i);
+  const images = [1, 2].map(() => ({
+    type: "image" as const,
+    data: "a".repeat(2 * 1024 * 1024 + 4),
+    mimeType: "image/png",
+  }));
+  await expect(sendAgentPrompt({ tabId: "image-tab", sessionId: "session", message: "hello", images })).rejects.toThrow(
+    /4 MiB.*remove.*smaller/i,
+  );
   expect(mocks.send).not.toHaveBeenCalled();
 });
 
 it("allows the aggregate encoded image boundary", async () => {
-  const images = [1, 2].map(() => ({ type: "image" as const, data: "a".repeat(2 * 1024 * 1024), mimeType: "image/png" }));
+  const images = [1, 2].map(() => ({
+    type: "image" as const,
+    data: "a".repeat(2 * 1024 * 1024),
+    mimeType: "image/png",
+  }));
   await sendAgentPrompt({ tabId: "image-tab", sessionId: "session", message: "", images });
   expect(mocks.send).toHaveBeenCalled();
 });

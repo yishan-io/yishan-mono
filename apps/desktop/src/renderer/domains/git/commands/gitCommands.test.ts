@@ -5,15 +5,11 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../domains/project/state/projectStore";
 import {
-  commitGitChanges,
   getGitAuthorName,
-  getGitBranchStatus,
   inspectGitRepository,
   listGitBranches,
   listGitChanges,
   listGitCommitsToTarget,
-  publishGitBranch,
-  pushGitBranch,
   readBranchComparisonDiff,
   readCommitDiff,
   readDiff,
@@ -114,55 +110,6 @@ describe("gitCommands", () => {
 
     expect(mocks.listGitChanges).toHaveBeenCalledTimes(1);
     expect(mocks.listGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-  });
-
-  it("forwards git command requests to git service", async () => {
-    await readDiff({ workspaceId: "workspace-1", relativePath: "a.ts" });
-    await readCommitDiff({ workspaceId: "workspace-1", commitHash: "abc123", relativePath: "a.ts" });
-    await readBranchComparisonDiff({ workspaceId: "workspace-1", targetBranch: "main", relativePath: "a.ts" });
-    await listGitChanges({ workspaceId: "workspace-1" });
-    await trackGitChanges({ workspaceId: "workspace-1", relativePaths: ["a.ts"] });
-    await unstageGitChanges({ workspaceId: "workspace-1", relativePaths: ["a.ts"] });
-    await revertGitChanges({ workspaceId: "workspace-1", relativePaths: ["a.ts"] });
-    await commitGitChanges({ workspaceId: "workspace-1", message: "test" });
-    await getGitBranchStatus({ workspaceId: "workspace-1" });
-    await listGitCommitsToTarget({ workspaceId: "workspace-1", targetBranch: "main" });
-    await listGitBranches({ workspaceId: "workspace-1" });
-    await getGitAuthorName({ workspaceId: "workspace-author-forward" });
-    await pushGitBranch({ workspaceId: "workspace-1" });
-    await publishGitBranch({ workspaceId: "workspace-1" });
-
-    expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "workspace-1", relativePath: "a.ts" });
-    expect(mocks.readCommitDiff).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      commitHash: "abc123",
-      relativePath: "a.ts",
-    });
-    expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      targetBranch: "main",
-      relativePath: "a.ts",
-    });
-    expect(mocks.listGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(mocks.trackGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1", relativePaths: ["a.ts"] });
-    expect(mocks.unstageGitChanges).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      relativePaths: ["a.ts"],
-    });
-    expect(mocks.revertGitChanges).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      relativePaths: ["a.ts"],
-    });
-    expect(mocks.commitGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1", message: "test" });
-    expect(mocks.getGitBranchStatus).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(mocks.listGitCommitsToTarget).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      targetBranch: "main",
-    });
-    expect(mocks.listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(mocks.getGitAuthorName).toHaveBeenCalledWith({ workspaceId: "workspace-author-forward" });
-    expect(mocks.pushGitBranch).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(mocks.publishGitBranch).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
   });
 
   it("returns empty git sections for a folder workspace without calling the daemon", async () => {
