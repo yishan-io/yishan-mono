@@ -1,5 +1,5 @@
 import type { HostEventEnvelope, HostEventName, HostEvents } from "../../shared/contracts/hostEvents";
-import { getDesktopBridge } from "../platform/hostBridge";
+import { getDesktopEventBridge } from "../platform/hostBridge";
 
 /**
  * Main-process events, by name. Holds one subscription to the preload event
@@ -30,7 +30,7 @@ export function subscribeHostEvent<Name extends HostEventName>(
     listenersByName.set(name, listeners);
   }
   listeners.add(listener);
-  stopChannel ??= getDesktopBridge()?.events.subscribe(dispatch) ?? null;
+  stopChannel ??= getDesktopEventBridge()?.subscribe(dispatch) ?? null;
 
   return () => {
     listeners.delete(listener);

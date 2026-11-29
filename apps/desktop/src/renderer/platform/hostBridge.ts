@@ -9,8 +9,8 @@ import type { DesktopBridge, DesktopHostBridge } from "../../main/bridge/desktop
  * module may import `main/bridge/desktopBridge` types only.
  */
 
-/** Returns one preload-provided desktop bridge object when available. */
-export function getDesktopBridge(): DesktopBridge | undefined {
+/** The preload-provided bridge; absent outside Electron (tests, plain browser). */
+function readPreloadBridge(): DesktopBridge | undefined {
   if (typeof window === "undefined") {
     return undefined;
   }
@@ -18,9 +18,14 @@ export function getDesktopBridge(): DesktopBridge | undefined {
   return (window as typeof window & { __YISHAN__?: DesktopBridge }).__YISHAN__;
 }
 
-/** Returns one preload-provided desktop host bridge for shell-only capabilities. */
+/** Returns the main-process event channel, or undefined when there is no bridge (events are then never delivered). */
+export function getDesktopEventBridge(): DesktopBridge["events"] | undefined {
+  return readPreloadBridge()?.events;
+}
+
+/** Returns the main-process command surface; throws when there is no bridge. */
 export function getDesktopHostBridge(): DesktopHostBridge {
-  const host = getDesktopBridge()?.host;
+  const host = readPreloadBridge()?.host;
   if (!host) {
     throw new Error("Desktop host bridge is unavailable.");
   }
