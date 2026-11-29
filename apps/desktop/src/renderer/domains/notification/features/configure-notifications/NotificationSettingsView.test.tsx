@@ -24,6 +24,8 @@ vi.mock("react-i18next", () => ({
 vi.mock("@renderer/domains/notification/commands/notificationCommands", () => ({
   getNotificationPreferences: mocked.getNotificationPreferencesMock,
   updateNotificationPreferences: mocked.updateNotificationPreferencesMock,
+}));
+vi.mock("@renderer/domains/notification/host/notificationHost", () => ({
   previewNotification: mocked.previewNotificationMock,
   playNotificationSound: mocked.playNotificationSoundMock,
 }));

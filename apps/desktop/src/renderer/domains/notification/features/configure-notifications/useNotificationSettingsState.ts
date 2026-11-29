@@ -1,10 +1,6 @@
 import { useState } from "react";
-import {
-  getNotificationPreferences,
-  playNotificationSound,
-  previewNotification,
-  updateNotificationPreferences,
-} from "../../commands/notificationCommands";
+import { getNotificationPreferences, updateNotificationPreferences } from "../../commands/notificationCommands";
+import { playNotificationSound, previewNotification } from "../../host/notificationHost";
 import type { NotificationPreviewStatus, NotificationSettingsErrorKey } from "./notificationSettingsState.types";
 import { useNotificationSettingsMutations } from "./useNotificationSettingsMutations";
 import { useNotificationSettingsPersistence } from "./useNotificationSettingsPersistence";

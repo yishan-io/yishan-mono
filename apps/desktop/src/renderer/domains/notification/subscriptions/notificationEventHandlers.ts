@@ -19,11 +19,8 @@ import type {
   NotificationPreferences,
 } from "../../../../shared/notifications/notificationPreferences";
 import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "../../../domains/agent";
-import {
-  dispatchNotification,
-  getNotificationPreferences,
-  playNotificationSound,
-} from "../../../domains/notification/commands/notificationCommands";
+import { getNotificationPreferences } from "../commands/notificationCommands";
+import { dispatchNotification, playNotificationSound } from "../host/notificationHost";
 
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
 import { getProjectOfWorkspace } from "@renderer/domains/project";

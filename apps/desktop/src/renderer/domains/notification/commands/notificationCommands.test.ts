@@ -2,13 +2,8 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "../../../domains/session/sessionTypes";
-import {
-  dispatchNotification,
-  getNotificationPreferences,
-  playNotificationSound,
-  previewNotification,
-  updateNotificationPreferences,
-} from "./notificationCommands";
+import { dispatchNotification, playNotificationSound, previewNotification } from "../host/notificationHost";
+import { getNotificationPreferences, updateNotificationPreferences } from "./notificationCommands";
 
 const mocks = vi.hoisted(() => ({
   dispatchNotification: vi.fn(),

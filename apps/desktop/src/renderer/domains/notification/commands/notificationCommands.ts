@@ -1,11 +1,6 @@
 import { sessionStore } from "@renderer/domains/session";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { NOTIFICATION_PREFERENCES_STORAGE_KEY } from "../../../../shared/notifications/notificationConstants";
-import type {
-  NotificationEventType,
-  NotificationPreferences,
-  NotificationSoundId,
-} from "../../../../shared/notifications/notificationPreferences";
+import type { NotificationPreferences } from "../../../../shared/notifications/notificationPreferences";
 import {
   CURRENT_NOTIFICATION_PREFERENCES_SCHEMA_VERSION,
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -47,33 +42,6 @@ export async function updateNotificationPreferences(patch: Partial<NotificationP
     });
   }
   return normalized;
-}
-
-/** Triggers one OS notification preview with current or provided preferences. */
-export async function previewNotification(input: {
-  eventType: NotificationEventType;
-}) {
-  const previewTitle =
-    input.eventType === "pending-question"
-      ? "Input required"
-      : input.eventType === "run-failed"
-        ? "Run needs attention"
-        : "Run finished";
-  return await getDesktopHostBridge().dispatchNotification({
-    title: previewTitle,
-    body: "Notification preview",
-    silent: true,
-  });
-}
-
-/** Plays one notification sound effect payload through main-process IPC. */
-export async function playNotificationSound(input: { soundId: NotificationSoundId; volume: number }) {
-  return await getDesktopHostBridge().playNotificationSound(input);
-}
-
-/** Dispatches one desktop notification effect payload through main-process IPC. */
-export async function dispatchNotification(input: { title: string; body?: string; silent?: boolean }) {
-  return await getDesktopHostBridge().dispatchNotification(input);
 }
 
 /** Resolves one storage target for notification preferences when browser storage is available. */
