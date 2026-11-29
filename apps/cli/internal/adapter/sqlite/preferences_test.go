@@ -90,12 +90,9 @@ func TestMigrate_023PreservesPreferenceBytes(t *testing.T) {
 	if err := setMetadataKey(context.Background(), database, "unrelated", "untouched"); err != nil {
 		t.Fatal(err)
 	}
-	if err := Migrate(database); err != nil {
-		t.Fatal(err)
-	}
-	if err := Migrate(database); err != nil {
-		t.Fatal(err)
-	}
+	// Through 027 only: 028 moves the project filter onto the projects table.
+	applyMigrationsBefore(t, database, "028")
+	applyMigrationsBefore(t, database, "028")
 	for prefix, key := range mappings {
 		var stored string
 		err := database.QueryRow(`SELECT value FROM preferences WHERE scope=? AND key=?`, "org:opaque", key).Scan(&stored)

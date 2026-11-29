@@ -284,22 +284,28 @@ func TestHydrate_SkipsClosedWorkspaces(t *testing.T) {
 	}
 }
 
-func TestHydrate_SkipsFolderWorkspaces(t *testing.T) {
+func TestHydrate_OpensFolderWorkspaces(t *testing.T) {
 	svc, store := openTestManagerStore(t)
 	folderPath := t.TempDir()
-	if _, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{
+	folder, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{
 		LocalPath: folderPath, NodeID: "node-1",
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("create folder workspace: %v", err)
 	}
 
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("hydrate manager: %v", err)
 	}
-	// Folder workspaces must never be auto-opened at boot; the desktop opens
-	// them on demand, so the manager must have no workspace for the folder.
-	if folders := svc.deps.Registry.List(); len(folders) != 0 {
-		t.Fatalf("expected no hydrated folder workspace, got %#v", folders)
+	// Folders are opened at boot like every other live workspace, so file
+	// and terminal requests work after a daemon restart without the desktop
+	// reopening them.
+	opened, ok := svc.deps.Registry.Get(folder.ID)
+	if !ok {
+		t.Fatal("expected the folder workspace to be opened")
+	}
+	if opened.Kind != workspace.KindFolder || opened.State != workspace.StateActive {
+		t.Fatalf("opened folder = kind %q state %q, want folder/active", opened.Kind, opened.State)
 	}
 }
 

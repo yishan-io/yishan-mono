@@ -29,6 +29,12 @@ func (h *ProjectHandler) Call(ctx context.Context, connection *Connection, metho
 		return decodeAndCall(params, func(req ProjectPromoteGitParams) (any, error) { return h.Services.PromoteGit(ctx, req) })
 	case MethodProjectEnsureTaskPrefix:
 		return decodeAndCall(params, func(req ProjectRefParams) (any, error) { return h.Services.EnsureTaskPrefix(ctx, req) })
+	case MethodProjectReorder:
+		return decodeAndCall(params, func(req ProjectReorderParams) (any, error) { return h.Services.Reorder(ctx, req) })
+	case MethodProjectReorderWkspaces:
+		return decodeAndCall(params, func(req ProjectReorderWorkspacesParams) (any, error) {
+			return h.Services.ReorderWorkspaces(ctx, req)
+		})
 	default:
 		return nil, NewRPCError(CodeMethodNotFound, "unknown project method: "+method)
 	}

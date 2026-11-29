@@ -32,6 +32,8 @@ const (
 	MethodProjectDelete           = "project.delete"
 	MethodProjectPromoteGit       = "project.promoteGit"
 	MethodProjectEnsureTaskPrefix = "project.ensureTaskPrefix"
+	MethodProjectReorder          = "project.reorder"
+	MethodProjectReorderWkspaces  = "project.reorderWorkspaces"
 
 	MethodScheduledJobList     = "scheduledJob.list"
 	MethodScheduledJobCreate   = "scheduledJob.create"

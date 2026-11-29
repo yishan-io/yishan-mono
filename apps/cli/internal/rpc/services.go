@@ -152,6 +152,8 @@ type projectService interface {
 	Delete(ctx context.Context, req ProjectRefParams) (any, error)
 	PromoteGit(ctx context.Context, req ProjectPromoteGitParams) (any, error)
 	EnsureTaskPrefix(ctx context.Context, req ProjectRefParams) (any, error)
+	Reorder(ctx context.Context, req ProjectReorderParams) (any, error)
+	ReorderWorkspaces(ctx context.Context, req ProjectReorderWorkspacesParams) (any, error)
 }
 
 // SystemService backs the daemon./app./agent./tokenUsage./node. RPC methods.

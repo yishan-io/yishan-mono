@@ -10,8 +10,12 @@ import (
 )
 
 const projectColumns = `id, organization_id, name, source_type, repo_provider, repo_url, repo_key,
-	icon, color, setup_script, post_script, commands, context_enabled, task_prefix,
+	icon, color, setup_script, post_script, commands, context_enabled, task_prefix, hidden,
 	created_by_user_id, created_at, updated_at`
+
+// sortOrderClause orders rows by their stored position; rows without one
+// follow in creation order.
+const sortOrderClause = `sort_order IS NULL, sort_order, created_at, id`
 
 // ProjectStore persists daemon-owned projects and their host-local primary
 // workspace rows.
@@ -51,10 +55,41 @@ func (store *ProjectStore) Get(ctx context.Context, projectID string) (Project, 
 	return project, nil
 }
 
-// ListByOrganization returns the organization's projects in creation order.
+// ListByOrganization returns the organization's projects in their stored
+// order; projects without a position follow in creation order.
 func (store *ProjectStore) ListByOrganization(ctx context.Context, organizationID string) ([]Project, error) {
 	return store.list(ctx, `SELECT `+projectColumns+` FROM projects
-		WHERE organization_id = ? ORDER BY created_at, id`, organizationID)
+		WHERE organization_id = ? ORDER BY `+sortOrderClause, organizationID)
+}
+
+// Reorder stores projectIDs as the organization's project order. Projects of
+// the organization that are not listed lose their position and sort last.
+func (store *ProjectStore) Reorder(ctx context.Context, organizationID string, projectIDs []string) error {
+	return store.withTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE projects SET sort_order = NULL WHERE organization_id = ?`, organizationID); err != nil {
+			return fmt.Errorf("clear project order: %w", err)
+		}
+		for position, projectID := range projectIDs {
+			if _, err := tx.ExecContext(ctx, `UPDATE projects SET sort_order = ? WHERE id = ? AND organization_id = ?`,
+				position, projectID, organizationID); err != nil {
+				return fmt.Errorf("set project order: %w", err)
+			}
+		}
+		return nil
+	})
+}
+
+// ReorderWorkspaces stores workspaceIDs, in order, as the position of each
+// workspace within its project or folder group.
+func (store *ProjectStore) ReorderWorkspaces(ctx context.Context, workspaceIDs []string) error {
+	return store.withTx(ctx, func(tx *sql.Tx) error {
+		for position, workspaceID := range workspaceIDs {
+			if _, err := tx.ExecContext(ctx, `UPDATE workspaces SET sort_order = ? WHERE id = ?`, position, workspaceID); err != nil {
+				return fmt.Errorf("set workspace order: %w", err)
+			}
+		}
+		return nil
+	})
 }
 
 // Update applies update to a project.
@@ -166,13 +201,14 @@ func insertProject(ctx context.Context, tx *sql.Tx, project Project, ignoreExist
 		verb = "INSERT OR IGNORE"
 	}
 	_, err = tx.ExecContext(ctx, verb+` INTO projects (`+projectColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))`,
 		project.ID, project.OrganizationID, project.Name, defaultString(project.SourceType, "unknown"),
 		project.RepoProvider, project.RepoURL, project.RepoKey, defaultString(project.Icon, "folder"),
 		defaultString(project.Color, "#1E66F5"), project.SetupScript, project.PostScript, commands,
-		project.ContextEnabled, project.TaskPrefix, project.CreatedByUserID, project.CreatedAt, project.UpdatedAt)
+		project.ContextEnabled, project.TaskPrefix, project.Hidden, project.CreatedByUserID, project.CreatedAt,
+		project.UpdatedAt)
 	return wrapProjectWriteError("insert project", err)
 }
 
@@ -223,6 +259,9 @@ func projectUpdateAssignments(update ProjectUpdate) ([]string, []any, error) {
 	if update.ContextEnabled != nil {
 		add("context_enabled", *update.ContextEnabled)
 	}
+	if update.Hidden != nil {
+		add("hidden", *update.Hidden)
+	}
 	if update.Commands != nil {
 		commands, err := encodeProjectCommands(*update.Commands)
 		if err != nil {
@@ -239,7 +278,7 @@ func scanProject(scanner interface{ Scan(...any) error }) (Project, error) {
 	err := scanner.Scan(&project.ID, &project.OrganizationID, &project.Name, &project.SourceType,
 		&project.RepoProvider, &project.RepoURL, &project.RepoKey, &project.Icon, &project.Color,
 		&project.SetupScript, &project.PostScript, &commands, &project.ContextEnabled, &project.TaskPrefix,
-		&project.CreatedByUserID, &project.CreatedAt, &project.UpdatedAt)
+		&project.Hidden, &project.CreatedByUserID, &project.CreatedAt, &project.UpdatedAt)
 	if err != nil {
 		return Project{}, err
 	}

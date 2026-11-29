@@ -81,14 +81,14 @@ func (store *WorkspaceStore) CreateFolder(ctx context.Context, input FolderWorks
 // ListFolders returns all local-only folder workspaces in creation order.
 func (store *WorkspaceStore) ListFolders(ctx context.Context) ([]Workspace, error) {
 	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces
-		WHERE project_id IS NULL AND kind = 'folder' ORDER BY created_at, id`)
+		WHERE project_id IS NULL AND kind = 'folder' ORDER BY `+sortOrderClause)
 }
 
 // ListFoldersByOrganization returns the folder workspaces scoped to
 // organizationID in creation order.
 func (store *WorkspaceStore) ListFoldersByOrganization(ctx context.Context, organizationID string) ([]Workspace, error) {
 	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces
-		WHERE project_id IS NULL AND kind = 'folder' AND organization_id = ? ORDER BY created_at, id`, organizationID)
+		WHERE project_id IS NULL AND kind = 'folder' AND organization_id = ? ORDER BY `+sortOrderClause, organizationID)
 }
 
 // List returns all local workspaces in creation order.
@@ -98,7 +98,7 @@ func (store *WorkspaceStore) List(ctx context.Context) ([]Workspace, error) {
 
 // ListLiveByProject returns local workspaces for projectID with live statuses.
 func (store *WorkspaceStore) ListLiveByProject(ctx context.Context, projectID string) ([]Workspace, error) {
-	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? AND status IN ('active', 'provisioning') ORDER BY created_at, id`, projectID)
+	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? AND status IN ('active', 'provisioning') ORDER BY `+sortOrderClause, projectID)
 }
 
 // ListByProject returns local workspaces for projectID.

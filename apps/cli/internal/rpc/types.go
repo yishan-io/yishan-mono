@@ -322,6 +322,19 @@ type ProjectUpdateParams struct {
 	PostScript     *string                `json:"postScript,omitempty"`
 	Commands       *[]ProjectCommandParam `json:"commands,omitempty"`
 	ContextEnabled *bool                  `json:"contextEnabled,omitempty"`
+	Hidden         *bool                  `json:"hidden,omitempty"`
+}
+
+// ProjectReorderParams sets the organization's project order.
+type ProjectReorderParams struct {
+	OrganizationID string   `json:"organizationId"`
+	ProjectIDs     []string `json:"projectIds"`
+}
+
+// ProjectReorderWorkspacesParams sets the order of the listed workspaces
+// within their project or folder group.
+type ProjectReorderWorkspacesParams struct {
+	WorkspaceIDs []string `json:"workspaceIds"`
 }
 
 // ProjectRefParams identifies one project (delete, ensureTaskPrefix).

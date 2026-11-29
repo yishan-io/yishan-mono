@@ -102,7 +102,7 @@ func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (any,
 func buildProjectUpdate(req rpc.ProjectUpdateParams) (sqlite.ProjectUpdate, error) {
 	update := sqlite.ProjectUpdate{
 		Icon: req.Icon, Color: req.Color, SetupScript: req.SetupScript, PostScript: req.PostScript,
-		ContextEnabled: req.ContextEnabled,
+		ContextEnabled: req.ContextEnabled, Hidden: req.Hidden,
 	}
 	if req.Name != nil {
 		name := strings.TrimSpace(*req.Name)
@@ -203,4 +203,28 @@ func (s *Service) loadWithWorkspaces(ctx context.Context, projectID string) (any
 		return nil, toRPCError(err, projectID)
 	}
 	return s.withWorkspaces(ctx, project)
+}
+
+// Reorder stores the organization's project order.
+func (s *Service) Reorder(ctx context.Context, req rpc.ProjectReorderParams) (any, error) {
+	organizationID := strings.TrimSpace(req.OrganizationID)
+	if organizationID == "" || s.deps.Database == nil {
+		return nil, invalidParams("organizationId is required")
+	}
+	if err := s.store().Reorder(ctx, organizationID, req.ProjectIDs); err != nil {
+		return nil, fmt.Errorf("reorder projects: %w", err)
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
+// ReorderWorkspaces stores the order of the listed workspaces within their
+// project or folder group.
+func (s *Service) ReorderWorkspaces(ctx context.Context, req rpc.ProjectReorderWorkspacesParams) (any, error) {
+	if s.deps.Database == nil {
+		return nil, invalidParams("no local database")
+	}
+	if err := s.store().ReorderWorkspaces(ctx, req.WorkspaceIDs); err != nil {
+		return nil, fmt.Errorf("reorder workspaces: %w", err)
+	}
+	return map[string]bool{"ok": true}, nil
 }

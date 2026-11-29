@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -131,5 +132,90 @@ func TestProjectStoreSetPrimaryWorkspaceMovesExistingRow(t *testing.T) {
 	primary, _, _ := store.PrimaryWorkspace(ctx, "p1", "node-1")
 	if primary.ID != "ws-1" || primary.LocalPath != "/new" {
 		t.Fatalf("expected the existing row to move, got %#v", primary)
+	}
+}
+
+func TestProjectStoreListsInStoredOrderThenCreationOrder(t *testing.T) {
+	ctx := context.Background()
+	_, store := openProjectTestStore(t)
+	for index, id := range []string{"a", "b", "c", "d"} {
+		project := testProject(id, "P"+id)
+		project.CreatedAt = "2026-01-0" + string(rune('1'+index))
+		if err := store.Create(ctx, project, nil); err != nil {
+			t.Fatalf("create %s: %v", id, err)
+		}
+	}
+
+	if err := store.Reorder(ctx, "org-1", []string{"c", "a"}); err != nil {
+		t.Fatalf("reorder: %v", err)
+	}
+	assertProjectIDs(t, store, "c", "a", "b", "d")
+
+	// A later order replaces the earlier one completely.
+	if err := store.Reorder(ctx, "org-1", []string{"d"}); err != nil {
+		t.Fatalf("reorder again: %v", err)
+	}
+	assertProjectIDs(t, store, "d", "a", "b", "c")
+}
+
+func TestProjectStoreUpdatesHidden(t *testing.T) {
+	ctx := context.Background()
+	_, store := openProjectTestStore(t)
+	if err := store.Create(ctx, testProject("a", "PA"), nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	hidden := true
+	project, err := store.Update(ctx, "a", ProjectUpdate{Hidden: &hidden})
+	if err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if !project.Hidden {
+		t.Fatal("project not hidden after update")
+	}
+}
+
+func TestProjectStoreReordersWorkspacesWithinTheirProject(t *testing.T) {
+	ctx := context.Background()
+	database, store := openProjectTestStore(t)
+	if err := store.Create(ctx, testProject("a", "PA"), nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	workspaces := NewWorkspaceStore(database)
+	for _, id := range []string{"w1", "w2", "w3"} {
+		branch := "branch-" + id
+		if err := workspaces.Create(ctx, &Workspace{ID: id, OrganizationID: "org-1", ProjectID: "a", NodeID: "node",
+			Kind: "worktree", Status: "active", Branch: &branch, LocalPath: "/" + id}); err != nil {
+			t.Fatalf("create workspace %s: %v", id, err)
+		}
+	}
+
+	if err := store.ReorderWorkspaces(ctx, []string{"w3", "w1"}); err != nil {
+		t.Fatalf("reorder workspaces: %v", err)
+	}
+	listed, err := workspaces.ListLiveByProject(ctx, "a")
+	if err != nil {
+		t.Fatalf("list workspaces: %v", err)
+	}
+	got := make([]string, 0, len(listed))
+	for _, workspace := range listed {
+		got = append(got, workspace.ID)
+	}
+	if strings.Join(got, ",") != "w3,w1,w2" {
+		t.Fatalf("workspace order = %v, want w3,w1,w2", got)
+	}
+}
+
+func assertProjectIDs(t *testing.T, store *ProjectStore, want ...string) {
+	t.Helper()
+	projects, err := store.ListByOrganization(context.Background(), "org-1")
+	if err != nil {
+		t.Fatalf("list projects: %v", err)
+	}
+	got := make([]string, 0, len(projects))
+	for _, project := range projects {
+		got = append(got, project.ID)
+	}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("project order = %v, want %v", got, want)
 	}
 }
