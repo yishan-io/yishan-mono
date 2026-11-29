@@ -2,12 +2,12 @@
 
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { projectStore } from "../../project/state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { closeWorkspace, createWorkspace } from "./workspaceCommands";
@@ -61,7 +61,6 @@ vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
     }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialTabStoreState = tabStore.getState();
@@ -70,7 +69,6 @@ const initialChatStoreState = chatStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   tabStore.setState(initialTabStoreState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
@@ -244,8 +242,8 @@ describe("workspaceCommands", () => {
         worktreePath: "/tmp/worktrees/feature-a",
       },
     ]);
+    followWorkspaceListChanges();
     await closeWorkspace("workspace-1");
-
     expect(getWorkspaces()).toEqual([]);
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
     expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);

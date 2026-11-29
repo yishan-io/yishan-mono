@@ -8,7 +8,6 @@ import { getWorkspaces } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
-import { workspaceStore } from "../state/workspaceStore";
 import { createWorkspace } from "./workspaceCreateCommand";
 
 const daemonMocks = vi.hoisted(() => ({
@@ -41,7 +40,6 @@ const initialSessionStoreState = sessionStore.getState();
 const initialTabStoreState = tabStore.getState();
 const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
-const initialWorkspaceStoreState = workspaceStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
@@ -49,7 +47,6 @@ afterEach(() => {
   tabStore.setState(initialTabStoreState, true);
   workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   vi.clearAllMocks();
 });
 

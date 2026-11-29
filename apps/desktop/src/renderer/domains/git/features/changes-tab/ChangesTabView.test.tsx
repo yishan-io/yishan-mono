@@ -91,11 +91,6 @@ vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocks.workspaceState.workspaces as never,
   ),
 );
-vi.mock("../../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ ...mocks.workspaceState, openTab: mocks.openTab }),
-}));
-
 vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   const navState = () => ({

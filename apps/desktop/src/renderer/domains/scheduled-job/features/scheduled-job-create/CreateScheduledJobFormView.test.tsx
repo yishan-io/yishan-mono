@@ -6,7 +6,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { CreateScheduledJobFormView } from "./CreateScheduledJobFormView";
 
 const mocked = vi.hoisted(() => ({
@@ -28,7 +27,6 @@ vi.mock("../../daemon/scheduledJobDaemonClient", () => ({
 }));
 
 const initialSessionState = sessionStore.getState();
-const initialWorkspaceState = workspaceStore.getState();
 
 function renderCreateScheduledJobFormView() {
   const queryClient = new QueryClient();
@@ -43,7 +41,6 @@ function renderCreateScheduledJobFormView() {
 describe("CreateScheduledJobFormView", () => {
   afterEach(() => {
     sessionStore.setState(initialSessionState, true);
-    workspaceStore.setState(initialWorkspaceState, true);
     cleanup();
     vi.clearAllMocks();
   });

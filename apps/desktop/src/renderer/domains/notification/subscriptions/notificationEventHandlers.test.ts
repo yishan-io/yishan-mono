@@ -5,7 +5,6 @@ import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpc
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
@@ -262,20 +261,17 @@ function createTerminalSessionChangedHarness() {
 }
 
 const initialTabStoreState = tabStore.getState();
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
 
 describe("createNotificationEventHandlers", () => {
   beforeEach(() => {
     tabStore.setState(initialTabStoreState, true);
-    workspaceStore.setState(initialWorkspaceStoreState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
   afterEach(() => {
     tabStore.setState(initialTabStoreState, true);
-    workspaceStore.setState(initialWorkspaceStoreState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });

@@ -2,7 +2,6 @@
 
 import { getProjects } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,7 +27,6 @@ vi.mock("../../daemon/projectDaemonClient", () => ({
 }));
 
 const initialProjects = projectStore.getState();
-const initialWorkspaces = workspaceStore.getState();
 
 function setProject(localPath: string | undefined = "/tmp/current", path = "/tmp/fallback") {
   seedProjects([{ id: "project-1", name: "Core", localPath, path, worktreePath: "/tmp/worktrees", missing: false }]);
@@ -59,7 +57,6 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   projectStore.setState(initialProjects, true);
-  workspaceStore.setState(initialWorkspaces, true);
 });
 
 describe("Project config local path", () => {

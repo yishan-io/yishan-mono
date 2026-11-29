@@ -2,7 +2,7 @@ import { chatStore } from "@renderer/domains/agent";
 
 import { tabStore } from "@renderer/domains/workbench";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { getWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspace } from "@renderer/domains/workspace";
 /**
  * Notification event handlers — owns notification.event effects: preference-
  * backed delivery, suppression policy, effect dedupe, system notification copy

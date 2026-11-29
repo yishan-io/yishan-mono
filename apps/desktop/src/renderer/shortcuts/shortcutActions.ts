@@ -3,7 +3,7 @@ import { reloadWebview } from "@renderer/domains/browser";
 import { projectStore } from "@renderer/domains/project";
 import { activateWorkspace } from "@renderer/domains/workbench";
 import { requestTabFocus } from "@renderer/domains/workbench";
-import { getWorkspaces } from "@renderer/domains/workspace";
+import { getNavigatorWorkspaceIds, getWorkspaces } from "@renderer/domains/workspace";
 import { ACTIONS } from "../../shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "../../shared/contracts/externalApps";
 import { createNewWhiteboard } from "../domains/files/commands/whiteboardCommands";
@@ -244,7 +244,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
 
   if (target.command === "workspace.selectPreviousWorkspace" || target.command === "workspace.selectNextWorkspace") {
     const direction = target.command === "workspace.selectNextWorkspace" ? 1 : -1;
-    const orderedIds = context.workspaceStoreState.orderedWorkspaceIds;
+    const orderedIds = getNavigatorWorkspaceIds();
     if (orderedIds.length === 0) {
       return false;
     }

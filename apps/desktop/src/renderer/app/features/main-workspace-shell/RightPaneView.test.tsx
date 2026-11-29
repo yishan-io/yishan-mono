@@ -219,10 +219,6 @@ vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
     () => workspaceStoreState.current.workspaces as never,
   ),
 );
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: Record<string, unknown>) => unknown) => selector(workspaceStoreState.current),
-}));
-
 vi.mock("../../../domains/workbench/state/workbenchNavigationStore", () => ({
   workbenchNavigationStore: Object.assign(
     vi.fn((selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>

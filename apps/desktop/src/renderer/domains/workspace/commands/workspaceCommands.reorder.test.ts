@@ -2,7 +2,6 @@ import { getWorkspaces } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { workspaceStore } from "../state/workspaceStore";
 import type { WorkspaceItem } from "../workspaceTypes";
 import { reorderWorkspace } from "./workspaceCommands";
 
@@ -11,8 +10,6 @@ vi.mock("@renderer/domains/project", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/project")>()),
   saveWorkspaceOrder: project.saveWorkspaceOrder,
 }));
-
-const initialWorkspaceState = workspaceStore.getState();
 
 function workspace(id: string, repoId: string): WorkspaceItem {
   return {
@@ -36,7 +33,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceState, true);
   vi.clearAllMocks();
 });
 

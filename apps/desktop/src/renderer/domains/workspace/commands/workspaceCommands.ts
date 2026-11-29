@@ -18,7 +18,6 @@ import {
   setRightPaneTab,
   workbenchNavigationStore,
 } from "@renderer/domains/workbench";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
@@ -26,7 +25,6 @@ import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations"
 
 export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
-import { syncTabStoreWithWorkspace } from "../../../domains/workspace/commands/workspaceTabSync";
 import type { WorkspaceItem } from "../workspaceTypes";
 import { updateLocalFolders, updateProjectWorkspaces, updateWorkspace } from "./workspaceCaches";
 export { deleteLocalFolder } from "./localFolderCommands";

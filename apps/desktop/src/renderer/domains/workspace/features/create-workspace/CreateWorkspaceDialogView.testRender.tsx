@@ -8,7 +8,6 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 
 import { getProjects } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
@@ -29,7 +28,6 @@ const defaultAgentSettingsState = {
   },
 };
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialProjectStoreState = projectStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 const initialSessionStoreState = sessionStore.getState();
@@ -85,12 +83,6 @@ export function seedRenameWorkspace() {
 
 export function setupCreateWorkspaceDialogViewTests() {
   beforeEach(() => {
-    workspaceStore.setState(
-      {
-        ...initialWorkspaceStoreState,
-      },
-      true,
-    );
     seedProjects(getProjects(), { visibleProjectIds: ["repo-1", "repo-2"] });
     seedProjects([
       {
@@ -142,7 +134,6 @@ export function setupCreateWorkspaceDialogViewTests() {
 
   afterEach(() => {
     projectStore.setState(initialProjectStoreState, true);
-    workspaceStore.setState(initialWorkspaceStoreState, true);
     workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
     sessionStore.setState(initialSessionStoreState, true);
     agentSettingsStore.setState(defaultAgentSettingsState);

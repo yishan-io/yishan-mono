@@ -38,7 +38,6 @@ const mocked = vi.hoisted(() => {
       displayProjectIds: string[];
       setDisplayProjectIds: (repoIds: string[]) => void;
       setOrganizationDisplayProjectIds: (organizationId: string, repoIds: string[]) => void;
-      setOrderedWorkspaceIds: (ids: string[]) => void;
     };
   } = {
     current: {
@@ -47,7 +46,6 @@ const mocked = vi.hoisted(() => {
       displayProjectIds: [],
       setDisplayProjectIds,
       setOrganizationDisplayProjectIds,
-      setOrderedWorkspaceIds: () => {},
     },
   };
 
@@ -187,10 +185,6 @@ vi.mock("../../../domains/project/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocked.workspaceStore,
-}));
-
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));
@@ -236,7 +230,6 @@ describe("LeftPaneView deletion", () => {
       displayProjectIds: ["repo-1"],
       setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
       setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
-      setOrderedWorkspaceIds: () => {},
     };
   });
 

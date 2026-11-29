@@ -10,7 +10,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 
 const createWorkspace = vi.fn();
@@ -111,14 +110,12 @@ vi.mock("./useCreateWorkspaceDialogState", () => ({
   }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialAgentSettingsStoreState = agentSettingsStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 
 describe("CreateWorkspaceDialogView node payload", () => {
   beforeEach(() => {
-    workspaceStore.setState(initialWorkspaceStoreState, true);
     seedWorkspaces([]);
     seedProjects(getProjects(), { visibleProjectIds: ["repo-1"] });
     agentSettingsStore.setState(
@@ -150,7 +147,6 @@ describe("CreateWorkspaceDialogView node payload", () => {
   });
 
   afterEach(() => {
-    workspaceStore.setState(initialWorkspaceStoreState, true);
     agentSettingsStore.setState(initialAgentSettingsStoreState, true);
     workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
     sessionStore.setState(initialSessionStoreState, true);

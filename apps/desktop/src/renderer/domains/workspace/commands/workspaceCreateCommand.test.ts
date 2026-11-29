@@ -33,9 +33,6 @@ vi.mock("../daemon/daemonWorkspaceClient", () => ({ getWorkspaceRpc: mocks.getWo
 vi.mock("../state/workspaceSettingsStore", () => ({
   workspaceSettingsStore: { getState: () => ({ isDefaultContextEnabled: true }) },
 }));
-vi.mock("../state/workspaceStore", () => ({
-  workspaceStore: { getState: () => ({ addWorkspace: mocks.addWorkspace }) },
-}));
 vi.mock("../state/workspaceStoreMutations", () => ({
   normalizeCreateWorkspaceInput: (input: { name: string }) => ({ normalizedName: input.name.trim() }),
 }));

@@ -1,5 +1,5 @@
 import { gitProjectionStore, inspectGitRepositoryPath } from "@renderer/domains/git";
-import { getWorkspaces, isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, isFolderWorkspace } from "@renderer/domains/workspace";
 
 import { promoteGitLocalProject } from "../commands/projectCommands";
 import { getProjects } from "../state/projectLookups";

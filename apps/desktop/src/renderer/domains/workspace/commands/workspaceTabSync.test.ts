@@ -15,14 +15,12 @@ vi.mock("../../../domains/agent/commands/agentChatCommands", async (importOrigin
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 let syncTabStoreWithWorkspace: typeof import("./workspaceTabSync").syncTabStoreWithWorkspace;
 
 beforeAll(async () => {
   ({ syncTabStoreWithWorkspace } = await import("./workspaceTabSync"));
 });
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialTabStoreState = tabStore.getState();
 const initialChatStoreState = chatStore.getState();
 
@@ -49,7 +47,6 @@ const retainedWorkspace = {
 };
 
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   tabStore.setState(initialTabStoreState, true);
   chatStore.setState(initialChatStoreState, true);
   vi.clearAllMocks();

@@ -14,6 +14,7 @@ const workspace = (id: string, projectId: string): WorkspaceItem => ({
   branch: "main",
   summaryId: id,
 });
+const folder = (id: string): WorkspaceItem => ({ ...workspace(id, "local-folder"), repoId: id, kind: "folder" });
 
 describe("resolveSnapshotSelection", () => {
   it("keeps the previous selection when its workspace is still shown", () => {
@@ -57,6 +58,29 @@ describe("resolveSnapshotSelection", () => {
       projects: [project("repo-1")],
       workspaces: [workspace("ws-1", "repo-1")],
       visibleProjectIds: [],
+    });
+
+    expect(result).toEqual({ selectedProjectId: "", selectedWorkspaceId: "" });
+  });
+
+  it("keeps a selected local folder that is still loaded", () => {
+    const result = resolveSnapshotSelection({
+      projects: [project("repo-1")],
+      workspaces: [workspace("ws-1", "repo-1"), folder("folder-1")],
+      visibleProjectIds: ["repo-1"],
+      previousSelectedProjectId: "local-folder",
+      previousSelectedWorkspaceId: "folder-1",
+    });
+
+    expect(result).toEqual({ selectedProjectId: "local-folder", selectedWorkspaceId: "folder-1" });
+  });
+
+  it("never falls back to a local folder", () => {
+    const result = resolveSnapshotSelection({
+      projects: [],
+      workspaces: [folder("folder-1")],
+      visibleProjectIds: [],
+      previousSelectedWorkspaceId: "folder-gone",
     });
 
     expect(result).toEqual({ selectedProjectId: "", selectedWorkspaceId: "" });

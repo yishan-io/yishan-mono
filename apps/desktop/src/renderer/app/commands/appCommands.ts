@@ -12,7 +12,6 @@ import {
   setDaemonQuitOnExit,
 } from "@renderer/domains/settings";
 import { openTab, workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
 import { getDesktopBridge, getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import type { AuthStatusResult } from "../../../main/bridge/auth";
 import type { DesktopUpdateEventPayload } from "../../../main/bridge/updates";

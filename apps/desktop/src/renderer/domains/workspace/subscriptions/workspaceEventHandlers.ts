@@ -18,7 +18,6 @@ import { openTab } from "@renderer/domains/workbench";
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { subscribeDaemonConnectionStatus } from "../daemon/daemonWorkspaceClient";
 import { getWorkspaces } from "../state/workspaceLookups";

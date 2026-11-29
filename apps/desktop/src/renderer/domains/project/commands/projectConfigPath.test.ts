@@ -2,7 +2,7 @@ import { getProjects } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 // @vitest-environment jsdom
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../state/projectStore";

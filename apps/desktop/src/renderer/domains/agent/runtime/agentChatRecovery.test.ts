@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TabStoreState } from "../../../domains/workbench/state/tabStore";
-import type { WorkspaceStoreState } from "../../../domains/workspace/state/workspaceStoreTypes";
 import { AgentChatRecoveryCoordinator } from "./agentChatRecovery";
 
 function createMemoryStorage(): Storage {
@@ -78,7 +77,7 @@ function createWorkspaceStoreAccess(workspaceId: string, worktreePath: string) {
         worktreePath,
       },
     ],
-  } as unknown as WorkspaceStoreState;
+  } as unknown as { workspaces: Array<{ id: string }> };
 
   return {
     getState: () => state,

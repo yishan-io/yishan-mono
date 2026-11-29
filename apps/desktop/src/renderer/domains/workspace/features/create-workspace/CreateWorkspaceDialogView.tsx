@@ -11,7 +11,6 @@ import { useNavigate } from "react-router-dom";
 
 import { sessionStore } from "@renderer/domains/session";
 import { useDialogRegistration } from "../../../../domains/workbench";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
 import { useWorkspaces } from "../../state/workspaceLookups";

@@ -43,15 +43,6 @@ vi.mock("../../../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocked.workspaceState.workspaces as never,
   ),
 );
-vi.mock("../../../../../domains/workspace/state/workspaceStore", () => {
-  const selectorMock = (selector: (state: typeof mocked.workspaceState) => unknown) => selector(mocked.workspaceState);
-  return {
-    workspaceStore: Object.assign(selectorMock, {
-      getState: () => mocked.workspaceState,
-    }),
-  };
-});
-
 vi.mock("../../../../../domains/workspace/commands/workspaceCommands", () => ({
   selectFolderInFileTree: mocked.selectFolderInFileTree,
 }));

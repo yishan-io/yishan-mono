@@ -16,7 +16,7 @@ import { createNotificationEventHandlers } from "@renderer/domains/notification"
 import { getQueryScope, sessionStore } from "@renderer/domains/session";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
 import { createWorkbenchEventHandlers } from "@renderer/domains/workbench";
-import { createWorkspaceEventHandlers } from "@renderer/domains/workspace";
+import { createWorkspaceEventHandlers, startWorkspaceListSync } from "@renderer/domains/workspace";
 import { subscribeBackendEvent } from "@renderer/events";
 import { subscribeDesktopRpcEvent } from "../../events/desktopRpcEventBus";
 import { loadWorkspaceSnapshot } from "../commands/workspaceSnapshotFlow";
@@ -160,6 +160,7 @@ export function startBackendEventHandlers() {
   })();
 
   const stopQueryBindings = startQueryBindings();
+  const stopWorkspaceListSync = startWorkspaceListSync();
   const stopScopeReload = reloadSnapshotOnIdentityChange({
     getScope: getQueryScope,
     subscribe: (listener) => sessionStore.subscribe(listener),
@@ -170,6 +171,7 @@ export function startBackendEventHandlers() {
   return () => {
     stopWebviewOpenUrl();
     stopQueryBindings();
+    stopWorkspaceListSync();
     stopScopeReload();
     stopWorkspaceEventHandlers();
     stopNotificationEventHandlers();

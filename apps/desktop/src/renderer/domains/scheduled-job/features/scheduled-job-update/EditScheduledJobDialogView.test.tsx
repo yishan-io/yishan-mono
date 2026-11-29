@@ -6,7 +6,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { EditScheduledJobDialogView } from "./EditScheduledJobDialogView";
 
@@ -33,7 +32,6 @@ vi.mock("../../../domains/workbench", () => ({
 }));
 
 const initialSessionState = sessionStore.getState();
-const initialWorkspaceState = workspaceStore.getState();
 
 const baseJob: ScheduledJobRecord = {
   id: "job-1",
@@ -72,7 +70,6 @@ function renderEditScheduledJobDialogView(job: ScheduledJobRecord = baseJob) {
 describe("EditScheduledJobDialogView", () => {
   afterEach(() => {
     sessionStore.setState(initialSessionState, true);
-    workspaceStore.setState(initialWorkspaceState, true);
     cleanup();
     vi.clearAllMocks();
   });

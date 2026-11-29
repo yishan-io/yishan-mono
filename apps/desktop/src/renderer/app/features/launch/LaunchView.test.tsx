@@ -94,11 +94,6 @@ vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocks.workspaces as never,
   ),
 );
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: { workspaces: Array<{ id: string; status?: string }> }) => unknown) =>
-    selector({ workspaces: mocks.workspaces }),
-}));
-
 vi.mock("@renderer/domains/agent/state/agentSettingsStore", () => ({
   agentSettingsStore: (selector: (state: { customCommandByAgentKind: Record<string, unknown> }) => unknown) =>
     selector({ customCommandByAgentKind: {} }),

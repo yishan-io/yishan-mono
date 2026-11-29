@@ -1,4 +1,4 @@
-import { getProjectSnapshot, useProjectSnapshot } from "@renderer/domains/project";
+import { getProjectSnapshot, isProjectSnapshotLoaded, useProjectSnapshot } from "@renderer/domains/project";
 import { getQueryScope, useQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { useQueryCacheData } from "@renderer/useQueryCacheData";
@@ -35,6 +35,14 @@ export function getWorkspaces(): WorkspaceItem[] {
   const folders =
     rendererQueryClient.getQueryData<WorkspaceItem[]>(workspaceKeys.localFolders(getQueryScope())) ?? NO_WORKSPACES;
   return combine(getProjectSnapshot().workspaces, folders);
+}
+
+/** True once both workspace sources of the current scope have loaded. */
+export function isWorkspaceListLoaded(): boolean {
+  return (
+    isProjectSnapshotLoaded() &&
+    rendererQueryClient.getQueryData(workspaceKeys.localFolders(getQueryScope())) !== undefined
+  );
 }
 
 /** Subscribes to all loaded workspaces. */

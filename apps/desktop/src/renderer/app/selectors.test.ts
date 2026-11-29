@@ -6,7 +6,6 @@ import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { describe, expect, it } from "vitest";
 import { projectStore } from "../domains/project/state/projectStore";
-import { workspaceStore } from "../domains/workspace/state/workspaceStore";
 import {
   resolveWorkspaceNotificationTone,
   selectProjectTree,

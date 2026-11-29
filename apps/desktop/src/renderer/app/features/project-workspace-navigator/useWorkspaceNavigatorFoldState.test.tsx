@@ -42,12 +42,6 @@ vi.mock("../../../domains/project/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: vi.fn((selector: (state: typeof mocked.workspaceState) => unknown) =>
-    selector(mocked.workspaceState),
-  ),
-}));
-
 vi.mock("@renderer/rpc/client", () => ({
   subscribeConnectionStatus: vi.fn(() => vi.fn()),
   request: async (method: string, params?: { scope?: string; value?: unknown }) => {

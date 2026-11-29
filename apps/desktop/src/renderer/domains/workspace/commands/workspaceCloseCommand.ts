@@ -6,16 +6,14 @@ import {
 } from "@renderer/domains/workbench";
 
 import { sessionStore } from "@renderer/domains/session";
-import { syncTabStoreWithWorkspace } from "../../../domains/workspace/commands/workspaceTabSync";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import type { WorkspaceLifecycleScriptWarning } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getWorkspace } from "../state/workspaceLookups";
 import { deleteLocalFolder } from "./localFolderCommands";
+import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace } from "./workspaceCaches";
-import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
 import { notifyLifecycleScriptWarnings } from "./workspaceCreateCommand";
 
 type CloseWorkspaceResponse = {
@@ -75,10 +73,7 @@ async function removeWorkspaceInBackground(input: {
 
 /** Closes one workspace immediately in UI and schedules backend cleanup asynchronously. */
 export async function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): Promise<void> {
-  const previousWorkspaces = [...getWorkspaces()];
-  const orderedWorkspaceIds = [...workspaceStore.getState().orderedWorkspaceIds];
-  const activeWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-  const workspace = previousWorkspaces.find((item) => item.id === workspaceId);
+  const workspace = getWorkspace(workspaceId);
 
   if (!workspace) {
     return;
@@ -105,28 +100,11 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
   const projectId = workspace.projectId ?? workspace.repoId;
   const project = getProjects().find((item) => item.id === projectId);
 
+  selectAfterClose(workspaceId);
   removeWorkspace(workspaceId);
 
   // Cleanup per-workspace right-pane signals to avoid accumulating stale entries.
   removeRightPaneStateForWorkspace(workspaceId);
-
-  if (activeWorkspaceId === workspaceId) {
-    const replacementWorkspace = resolveWorkspaceAfterClose({
-      closingWorkspaceId: workspaceId,
-      orderedWorkspaceIds,
-      preCloseWorkspaces: previousWorkspaces,
-    });
-    if (replacementWorkspace) {
-      activateWorkspace({
-        workspaceId: replacementWorkspace.id,
-        projectId: replacementWorkspace.projectId ?? replacementWorkspace.repoId,
-      });
-    } else {
-      workbenchNavigationStore.getState().setActiveWorkspaceId("");
-    }
-  }
-
-  await syncTabStoreWithWorkspace(previousWorkspaces);
 
   void removeWorkspaceInBackground({
     workspaceId,

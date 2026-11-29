@@ -1,0 +1,23 @@
+import { activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { getWorkspaces } from "../state/workspaceLookups";
+import { getNavigatorWorkspaceIds } from "../state/workspaceOrder";
+import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
+
+/**
+ * Moves the selection off a workspace about to be removed, to its navigator
+ * neighbour (or to none). Call it before removing the workspace from the
+ * cache, so the cleanup that follows the removal sees the new selection.
+ */
+export function selectAfterClose(workspaceId: string): void {
+  if (workbenchNavigationStore.getState().activeWorkspaceId !== workspaceId) return;
+  const replacement = resolveWorkspaceAfterClose({
+    closingWorkspaceId: workspaceId,
+    orderedWorkspaceIds: getNavigatorWorkspaceIds(),
+    preCloseWorkspaces: getWorkspaces(),
+  });
+  if (replacement) {
+    activateWorkspace({ workspaceId: replacement.id, projectId: replacement.projectId ?? replacement.repoId });
+  } else {
+    workbenchNavigationStore.getState().setActiveWorkspaceId("");
+  }
+}

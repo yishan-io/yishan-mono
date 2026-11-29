@@ -113,11 +113,6 @@ vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocked.stateRef.current.workspaces as never,
   ),
 );
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: (typeof mocked.stateRef)["current"]) => unknown) =>
-    selector(mocked.stateRef.current),
-}));
-
 vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   return {

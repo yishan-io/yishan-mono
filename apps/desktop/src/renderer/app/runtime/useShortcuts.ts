@@ -14,7 +14,6 @@ import {
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
   undoFileTreeOperation,
-  workspaceStore,
 } from "@renderer/domains/workspace";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,7 +52,6 @@ export function useShortcuts(): void {
   const location = useLocation();
   const navigate = useNavigate();
   const tabStoreState = tabStore((state) => state);
-  const workspaceStoreState = workspaceStore((state) => state);
   const activeWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
   const splitPaneStoreState = splitPaneStore((state) => state);
   const isPopupOpen = popupStore((state) => state.isPopupOpen);
@@ -68,7 +66,6 @@ export function useShortcuts(): void {
       isWorkspaceRoute,
       isPopupOpen,
       tabStoreState,
-      workspaceStoreState,
       activeWorkspaceId,
       splitPaneStoreState,
       terminalTabTitle: t("terminal.title"),
@@ -84,7 +81,6 @@ export function useShortcuts(): void {
       tabStoreState,
       t,
       activeWorkspaceId,
-      workspaceStoreState,
     ],
   );
 

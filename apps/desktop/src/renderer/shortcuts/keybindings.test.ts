@@ -5,7 +5,6 @@ import { ACTIONS } from "../../shared/contracts/actions";
 import { projectStore } from "../domains/project/state/projectStore";
 import type { SplitPaneStoreState } from "../domains/workbench/state/splitPaneStore";
 import type { TabStoreState } from "../domains/workbench/state/tabStore";
-import type { WorkspaceStoreState } from "../domains/workspace/state/workspaceStore";
 
 const initialProjectStoreState = projectStore.getState();
 
@@ -71,10 +70,6 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
       refreshFileTabFromDisk: vi.fn(),
     } as TabStoreState,
     activeWorkspaceId: "workspace-1",
-    workspaceStoreState: {
-      orderedWorkspaceIds: [],
-      setOrderedWorkspaceIds: vi.fn(),
-    } satisfies WorkspaceStoreState,
 
     splitPaneStoreState: {
       layoutByWorkspaceId: {},

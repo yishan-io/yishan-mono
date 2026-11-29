@@ -156,10 +156,6 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocked.workspaceStore,
-}));
-
 vi.mock("../../../../domains/workbench/state/tabStore", () => ({
   tabStore: mocked.tabStore,
 }));

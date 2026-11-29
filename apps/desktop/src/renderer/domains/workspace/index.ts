@@ -7,7 +7,8 @@
 export type { WorkspaceGitChangeTotals, WorkspaceItem, WorkspaceStatus } from "./workspaceTypes";
 export type { WorkspaceRecord } from "./api/types";
 
-export { workspaceStore } from "./state/workspaceStore";
+export { orderNavigatorWorkspaces, type NavigatorWorkspaceEntry } from "./navigatorOrder";
+export { getNavigatorWorkspaceIds } from "./state/workspaceOrder";
 export {
   getWorkspace,
   getWorkspaceByWorktreePath,
@@ -34,15 +35,12 @@ export {
   refreshWorkspacePullRequest,
   resolveWorkspaceId,
 } from "./commands/workspaceCommands";
-export {
-  applyLocalFolderImport,
-  restoreFolderSelectionIfNeeded,
-} from "./commands/localFolderCommands";
+export { applyLocalFolderImport } from "./commands/localFolderCommands";
 export {
   buildWorkspaceOpenProjectEntries,
   openWorkspaceEntries,
 } from "./commands/workspaceWarmupCommand";
-export { syncTabStoreWithWorkspace } from "./commands/workspaceTabSync";
+export { startWorkspaceListSync } from "./subscriptions/workspaceListSync";
 export {
   resolveLocalWorkspaceIdForProject,
   resolveWorkspaceIdForProject,

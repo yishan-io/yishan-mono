@@ -4,7 +4,6 @@ import { seedProjects } from "@renderer/domains/project/state/projectStore.testU
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import {
   commitGitChanges,
   getGitAuthorName,

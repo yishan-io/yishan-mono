@@ -3,7 +3,7 @@ import { seedProjects } from "@renderer/domains/project/state/projectStore.testU
 // @vitest-environment jsdom
 import { sessionStore } from "@renderer/domains/session";
 import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
-import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, startWorkspaceListSync } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -23,11 +23,11 @@ vi.mock("@renderer/rpc/client", () => ({
 vi.mock("@renderer/events/desktopRpcEventBus", () => ({ subscribeDesktopRpcEvent: vi.fn(() => vi.fn()) }));
 const initial = {
   project: projectStore.getState(),
-  workspace: workspaceStore.getState(),
   session: sessionStore.getState(),
   tabs: tabStore.getState(),
   navigation: workbenchNavigationStore.getState(),
 };
+let stopListSync = () => {};
 beforeEach(() => {
   rendererQueryClient.clear();
   vi.resetAllMocks();
@@ -69,10 +69,11 @@ beforeEach(() => {
     selectedTabId: "",
     selectedTabIdByWorkspaceId: {},
   });
+  stopListSync = startWorkspaceListSync();
 });
 afterEach(() => {
+  stopListSync();
   projectStore.setState(initial.project, true);
-  workspaceStore.setState(initial.workspace, true);
   sessionStore.setState(initial.session, true);
   tabStore.setState(initial.tabs, true);
   workbenchNavigationStore.setState(initial.navigation, true);

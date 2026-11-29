@@ -4,16 +4,13 @@ import { seedProjects } from "@renderer/domains/project/state/projectStore.testU
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { projectStore } from "../../project/state/projectStore";
 import { OPEN_CREATE_WORKSPACE_DIALOG_EVENT, openCreateWorkspaceDialog } from "./workspaceCommands";
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialProjectStoreState = projectStore.getState();
 const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
 
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   projectStore.setState(initialProjectStoreState, true);
   workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
   vi.clearAllMocks();

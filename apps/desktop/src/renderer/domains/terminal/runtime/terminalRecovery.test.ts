@@ -8,7 +8,6 @@ vi.mock("@renderer/domains/agent", () => ({
     ["opencode", "codex", "claude", "gemini", "pi", "copilot", "cursor"].includes(value),
 }));
 import type { TabStoreState } from "../../../domains/workbench/state/tabStore";
-import type { WorkspaceStoreState } from "../../../domains/workspace/state/workspaceStoreTypes";
 import { TerminalRecoveryCoordinator } from "./terminalRecovery";
 
 /** Builds an in-memory Storage mock. */
@@ -102,7 +101,7 @@ function createWorkspaceStoreAccess(workspaceId: string, worktreePath: string) {
         worktreePath,
       },
     ],
-  } as unknown as WorkspaceStoreState;
+  } as unknown as { workspaces: Array<{ id: string }> };
 
   return {
     getState: () => state,
@@ -126,7 +125,7 @@ function createWorkspaceStoreAccessForWorkspaces(
       summaryId: `summary-${workspace.id}`,
       worktreePath: workspace.worktreePath,
     })),
-  } as unknown as WorkspaceStoreState;
+  } as unknown as { workspaces: Array<{ id: string }> };
 
   return {
     getState: () => state,

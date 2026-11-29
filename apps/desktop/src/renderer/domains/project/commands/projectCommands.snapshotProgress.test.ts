@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
+import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadWorkspaceSnapshot } from "../../../app/commands/workspaceSnapshotFlow";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 
 const apiMocks = vi.hoisted(() => ({
   listOrganizations: vi.fn(),
@@ -49,14 +49,12 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
     }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialTabStoreState = tabStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceCreateProgressState = workspaceCreateProgressStore.getState();
 
 afterEach(() => {
   localStorage.clear();
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   tabStore.setState(initialTabStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressState, true);
@@ -65,6 +63,7 @@ afterEach(() => {
 
 describe("loadWorkspaceSnapshot progress reconciliation", () => {
   it("clears stale create progress for hydrated active workspaces", async () => {
+    followWorkspaceListChanges();
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
@@ -107,6 +106,7 @@ describe("loadWorkspaceSnapshot progress reconciliation", () => {
   });
 
   it("keeps create progress incomplete for provisioning or pathless hydrated workspaces", async () => {
+    followWorkspaceListChanges();
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",

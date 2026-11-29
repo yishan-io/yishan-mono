@@ -4,7 +4,6 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
@@ -14,7 +13,6 @@ import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler"
 type TerminalSessionChangedPayload = RpcFrontendMessagePayload<"terminalSessionChanged">;
 
 const initialTabState = tabStore.getState();
-const initialWorkspaceState = workspaceStore.getState();
 
 function seededWorkspace(workspaceId = "workspace-1") {
   seedWorkspaces([
@@ -45,7 +43,6 @@ function createPayload(overrides: Partial<TerminalSessionChangedPayload> = {}): 
 
 afterEach(() => {
   tabStore.setState(initialTabState, true);
-  workspaceStore.setState(initialWorkspaceState, true);
   __resetExplicitlyClosedTerminalTabIdsForTests();
 });
 

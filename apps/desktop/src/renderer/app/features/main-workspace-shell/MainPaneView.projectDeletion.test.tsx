@@ -3,7 +3,7 @@
 import { projectStore } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
-import { type WorkspaceItem, workspaceStore } from "@renderer/domains/workspace";
+import type { WorkspaceItem } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";

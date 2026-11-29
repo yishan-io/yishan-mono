@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
 
 const mocked = vi.hoisted(() => ({
@@ -64,8 +63,6 @@ vi.mock("@renderer/domains/files", async (importOriginal) => {
   };
 });
 
-const initialWorkspaceStoreState = workspaceStore.getState();
-
 function renderProjectConfigDialog(repoId = "repo-1") {
   const queryClient = new QueryClient();
 
@@ -77,7 +74,6 @@ function renderProjectConfigDialog(repoId = "repo-1") {
 }
 
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   cleanup();
   vi.clearAllMocks();
 });

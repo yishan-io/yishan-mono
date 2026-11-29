@@ -2,7 +2,7 @@
 import { deleteProject, getProjects, projectStore, updateProjectConfig } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import * as workspaceWarmup from "@renderer/domains/workspace/commands/workspaceWarmupCommand";
 import * as workspaceClient from "@renderer/domains/workspace/daemon/daemonWorkspaceClient";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
@@ -30,12 +30,10 @@ vi.mock("@renderer/events/desktopRpcEventBus", () => ({
 }));
 
 const initialProjectState = projectStore.getState();
-const initialWorkspaceState = workspaceStore.getState();
 const initialSessionState = sessionStore.getState();
 afterEach(() => {
   vi.restoreAllMocks();
   projectStore.setState(initialProjectState, true);
-  workspaceStore.setState(initialWorkspaceState, true);
   sessionStore.setState(initialSessionState, true);
   localStorage.clear();
 });
@@ -138,7 +136,7 @@ const expectNoOldWarmup = () => {
   });
 };
 
-describe("project mutation snapshot fence", () => {
+describe("project writes and snapshot loads", () => {
   it("rejects a list started before path save, then accepts a fresh authoritative load", async () => {
     const pending = defer<ReturnType<typeof snapshot>>();
     mocks.listProjects.mockReturnValueOnce(pending.promise);
@@ -170,14 +168,13 @@ describe("project mutation snapshot fence", () => {
     expect(getWorkspaces()).toEqual([]);
   });
 
-  it("skips snapshots started during an in-flight mutation", async () => {
+  it("keeps a save that finishes after a snapshot loaded during it", async () => {
     const pendingSave = defer<{ name: string; contextEnabled: boolean }>();
     mocks.projectRpc.mockReturnValueOnce(pendingSave.promise);
     const saving = savePath();
     await vi.waitFor(() => expect(mocks.projectRpc).toHaveBeenCalledTimes(1));
     mocks.listProjects.mockResolvedValueOnce(snapshot());
     await loadWorkspaceSnapshot();
-    expect(mocks.listProjects).not.toHaveBeenCalled();
     pendingSave.resolve({ name: "Saved", contextEnabled: false });
     await saving;
     expectSavedPath();

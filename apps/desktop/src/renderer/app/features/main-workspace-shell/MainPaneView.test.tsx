@@ -63,10 +63,6 @@ vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocked.workspaceStore((state) => state.workspaces) as never,
   ),
 );
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocked.workspaceStore,
-}));
-
 vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   const navStore = vi.fn((selector: (state: Record<string, unknown>) => unknown) =>

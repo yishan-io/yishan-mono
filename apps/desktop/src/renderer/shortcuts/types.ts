@@ -13,7 +13,6 @@ import type {
 } from "@renderer/domains/workspace";
 import type { SplitPaneStoreState } from "../domains/workbench/state/splitPaneStore";
 import type { TabStoreState } from "../domains/workbench/state/tabStore";
-import type { WorkspaceStoreState } from "../domains/workspace/state/workspaceStore";
 
 /**
  * Narrow action registry for the shortcut runtime (Desktop 11 Phase 46).
@@ -52,7 +51,6 @@ export type ShortContext = {
   isWorkspaceRoute: boolean;
   isPopupOpen: boolean;
   tabStoreState: TabStoreState;
-  workspaceStoreState: WorkspaceStoreState;
   activeWorkspaceId: string;
   splitPaneStoreState: SplitPaneStoreState;
   terminalTabTitle: string;

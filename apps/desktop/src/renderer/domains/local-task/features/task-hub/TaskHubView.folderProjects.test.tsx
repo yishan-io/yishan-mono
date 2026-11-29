@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { updateProjectSnapshot } from "@renderer/domains/project";
-import { workspaceStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

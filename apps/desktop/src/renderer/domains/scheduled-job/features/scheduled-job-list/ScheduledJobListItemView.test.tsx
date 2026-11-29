@@ -4,7 +4,6 @@ import { seedProjects } from "@renderer/domains/project/state/projectStore.testU
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobListItemView } from "./ScheduledJobListItemView";
@@ -43,8 +42,6 @@ vi.mock("../../ui/ScheduledJobRunStatusIcon", () => ({
   ),
 }));
 
-const initialWorkspaceState = workspaceStore.getState();
-
 const job: ScheduledJobRecord = {
   id: "job-1",
   organizationId: "org-1",
@@ -70,7 +67,6 @@ const job: ScheduledJobRecord = {
 };
 
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceState, true);
   cleanup();
   vi.clearAllMocks();
 });

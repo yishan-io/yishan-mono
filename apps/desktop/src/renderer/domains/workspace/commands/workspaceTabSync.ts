@@ -6,7 +6,6 @@ import {
   workbenchNavigationStore,
 } from "@renderer/domains/workbench";
 import { getWorkspaces } from "../state/workspaceLookups";
-import { workspaceStore } from "../state/workspaceStore";
 import type { WorkspaceItem } from "../workspaceTypes";
 
 /** Reconciles tab/chat state after workspace list changes in workspace store. */

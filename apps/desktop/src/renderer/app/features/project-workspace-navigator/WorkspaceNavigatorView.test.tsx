@@ -64,8 +64,6 @@ const mocked = vi.hoisted(() => {
       workspaceAgentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
       workspaceUnreadToneByWorkspaceId: Record<string, "success" | "error">;
       markWorkspaceNotificationsRead: (workspaceId: string) => void;
-      orderedWorkspaceIds: string[];
-      setOrderedWorkspaceIds: (ids: string[]) => void;
       progressByWorkspaceId: Record<string, { isComplete: boolean }>;
     };
   } = {
@@ -93,8 +91,6 @@ const mocked = vi.hoisted(() => {
       workspaceAgentStatusByWorkspaceId: {},
       workspaceUnreadToneByWorkspaceId: {},
       markWorkspaceNotificationsRead: () => {},
-      orderedWorkspaceIds: [],
-      setOrderedWorkspaceIds: () => {},
       progressByWorkspaceId: {},
     },
   };
@@ -216,7 +212,6 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
     getWorkspace: (id?: string) =>
       (mocked.stateRef.current.workspaces ?? []).find((workspace: { id: string }) => workspace.id === id),
     useSelectedWorkspaceWorktreePath: () => "",
-    setOrderedWorkspaceIds: vi.fn(),
     closeWorkspace: mocked.closeWorkspace,
     deleteLocalFolder: mocked.deleteLocalFolder,
     reorderWorkspace: mocked.reorderWorkspace,
@@ -296,10 +291,6 @@ vi.mock("@renderer/domains/project", async () => {
     setProjectListPreferences: async () => undefined,
   };
 });
-
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocked.workspaceStore,
-}));
 
 vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
@@ -484,8 +475,6 @@ function renderFolderList() {
     workspaceAgentStatusByWorkspaceId: {},
     workspaceUnreadToneByWorkspaceId: {},
     markWorkspaceNotificationsRead: mocked.markWorkspaceNotificationsRead,
-    orderedWorkspaceIds: [],
-    setOrderedWorkspaceIds: vi.fn(),
     progressByWorkspaceId: {},
   };
   renderWorkspaceNavigatorView();
@@ -562,8 +551,6 @@ function renderRepoList(
     workspaceAgentStatusByWorkspaceId: {},
     workspaceUnreadToneByWorkspaceId: {},
     markWorkspaceNotificationsRead: mocked.markWorkspaceNotificationsRead,
-    orderedWorkspaceIds: [],
-    setOrderedWorkspaceIds: vi.fn(),
     progressByWorkspaceId: {},
   };
 
@@ -719,8 +706,6 @@ describe("WorkspaceNavigatorView", () => {
       workspaceAgentStatusByWorkspaceId: {},
       workspaceUnreadToneByWorkspaceId: {},
       markWorkspaceNotificationsRead: mocked.markWorkspaceNotificationsRead,
-      orderedWorkspaceIds: [],
-      setOrderedWorkspaceIds: vi.fn(),
     };
     renderWorkspaceNavigatorView();
 

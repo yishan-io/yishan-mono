@@ -2,7 +2,6 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../project/state/projectStore";
-import { workspaceStore } from "../../workspace/state/workspaceStore";
 import { refreshWorkspaceGitChanges, refreshWorkspacePullRequest } from "./gitProjectionCommands";
 
 const rpcMocks = vi.hoisted(() => ({
@@ -29,14 +28,12 @@ vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
     }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialProjectionStoreState = gitProjectionStore.getState();
 const initialProjectStoreState = projectStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   gitProjectionStore.setState(initialProjectionStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   vi.clearAllMocks();
 });
 

@@ -2,7 +2,6 @@
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { getWorkspace } from "../state/workspaceLookups";
 import { renameWorkspaceBranch } from "./workspaceCommands";
 
@@ -12,10 +11,7 @@ vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
   getGitRpc: () => Promise.resolve({ renameBranch: rpcMocks.renameGitBranch }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
-
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   vi.clearAllMocks();
 });
 

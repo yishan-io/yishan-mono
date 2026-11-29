@@ -10,7 +10,7 @@ import {
   Stack,
 } from "@mui/material";
 import { useDialogRegistration } from "@renderer/domains/workbench";
-import { isFolderWorkspace, useWorkspaces, workspaceStore } from "@renderer/domains/workspace";
+import { isFolderWorkspace, useWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

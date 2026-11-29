@@ -6,13 +6,13 @@ import { seedProjects } from "@renderer/domains/project/state/projectStore.testU
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadWorkspaceSnapshot } from "../../../app/commands/workspaceSnapshotFlow";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { projectStore } from "../state/projectStore";
 import {
   copyProjectTaskPrefix,
@@ -97,7 +97,6 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
     }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialProjectStoreState = projectStore.getState();
 const initialTabStoreState = tabStore.getState();
 const initialChatStoreState = chatStore.getState();
@@ -131,7 +130,6 @@ beforeEach(() => {
 afterEach(() => {
   localStorage.clear();
   projectStore.setState(initialProjectStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   tabStore.setState(initialTabStoreState, true);
   chatStore.setState(initialChatStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
@@ -141,6 +139,7 @@ afterEach(() => {
 
 describe("projectCommands", () => {
   it("loads backend snapshot and hydrates store", async () => {
+    followWorkspaceListChanges();
     const retainWorkspaceTabs = vi.fn().mockReturnValue([]);
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
@@ -986,15 +985,29 @@ describe("projectCommands", () => {
       { id: "repo-1", name: "Repo 1" },
       { id: "repo-2", name: "Repo 2" },
     ]);
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        projectId: "repo-1",
+        repoId: "repo-1",
+        name: "Feature",
+        title: "Feature",
+        summaryId: "workspace-1",
+        sourceBranch: "main",
+        branch: "feature",
+      },
+    ]);
+    followWorkspaceListChanges();
     apiMocks.deleteProject.mockResolvedValueOnce(undefined);
 
     await deleteProject("repo-1");
 
     expect(apiMocks.deleteProject).toHaveBeenCalledWith("org-1", "repo-1");
     expect(getProjects().map((project) => project.id)).toEqual(["repo-2"]);
+    expect(getWorkspaces()).toEqual([]);
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
     expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
-    expect(removeWorkspaceTaskCounts).not.toHaveBeenCalled();
+    expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
   });
 
   it("persists config and updates local store fields", async () => {

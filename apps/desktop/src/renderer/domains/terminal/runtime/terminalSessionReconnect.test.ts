@@ -113,14 +113,6 @@ vi.mock("../../../domains/workbench/state/tabStore", () => ({
   },
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: {
-    getState: () => ({
-      workspaces: [{ id: "ws-1", worktreePath: "/tmp/ws" }],
-    }),
-  },
-}));
-
 // ─── Import after mocks ───────────────────────────────────────────────────────
 
 await import("./terminalSessionService");

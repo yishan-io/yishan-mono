@@ -6,7 +6,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { WorkspacePortsMenuControl } from "./WorkspacePortsMenuControl";
 
 const mocked = vi.hoisted(() => ({
@@ -77,7 +76,6 @@ function renderWorkspaceShell() {
   );
 }
 
-const initialWorkspaceState = workspaceStore.getState();
 const initialTabState = tabStore.getState();
 
 describe("WorkspacePortsMenuControl", () => {
@@ -140,7 +138,6 @@ describe("WorkspacePortsMenuControl", () => {
   afterEach(() => {
     cleanup();
     navigateToSettings = null;
-    workspaceStore.setState(initialWorkspaceState, true);
     tabStore.setState(initialTabState, true);
     vi.clearAllMocks();
   });

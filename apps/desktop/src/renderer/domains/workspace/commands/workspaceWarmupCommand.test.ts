@@ -2,7 +2,6 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DaemonWorkspaceClient, getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
-import { workspaceStore } from "../state/workspaceStore";
 import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
@@ -10,9 +9,7 @@ vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
   getWorkspaceRpc: vi.fn(),
 }));
 
-const initialWorkspaceState = workspaceStore.getState();
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceState, true);
   vi.resetAllMocks();
 });
 

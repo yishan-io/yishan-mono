@@ -2,7 +2,7 @@
 
 import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { getWorkspaces, workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createProject } from "../../domains/project/commands/projectCommands";
@@ -65,7 +65,6 @@ const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
-const initialWorkspaceStoreState = workspaceStore.getState();
 
 function createDeferredPromise<T>() {
   let resolve!: (value: T) => void;
@@ -124,7 +123,6 @@ afterEach(() => {
   sessionStore.setState(initialSessionStoreState, true);
   workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
   workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   vi.clearAllMocks();
 });
 
@@ -310,7 +308,7 @@ describe("workspaceSnapshotFlow", () => {
 });
 
 describe("workspaceSnapshotFlow scope", () => {
-  it("ignores a snapshot if the account switches away and back while projects load", async () => {
+  it("ignores a snapshot if the account switches while projects load", async () => {
     const account = (id: string) => ({ currentUser: { id } as never, currentUserId: id });
     sessionStore.setState({
       selectedOrganizationId: "org-1",
@@ -322,10 +320,9 @@ describe("workspaceSnapshotFlow scope", () => {
     const loading = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
     sessionStore.setState(account("account-2"));
-    sessionStore.setState(account("account-1"));
     pending.resolve([buildSnapshotProject("Stale")]);
     await loading;
-    // Nothing is applied: no workspaces and no selection from the stale load.
+    // The other account sees nothing of it: no workspaces and no selection.
     expect(getWorkspaces()).toEqual([]);
     expect(workbenchNavigationStore.getState().activeProjectId).toBe("");
   });

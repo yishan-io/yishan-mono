@@ -3,15 +3,16 @@
  * with the Workbench navigation selection).
  */
 import type { WorkspaceProjectRecord } from "@renderer/domains/project";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
+import { type WorkspaceItem, isFolderWorkspace } from "@renderer/domains/workspace";
 
 function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
   return workspace.projectId ?? workspace.repoId;
 }
 
 /**
- * Keeps the previous selection when its workspace or project is still shown,
- * otherwise falls back to the first shown project and its first workspace.
+ * Keeps the previous selection when its workspace (or local folder) or
+ * project is still shown, otherwise falls back to the first shown project and
+ * its first workspace. A folder is kept but never chosen as the fallback.
  */
 export function resolveSnapshotSelection(input: {
   projects: WorkspaceProjectRecord[];
@@ -33,7 +34,8 @@ export function resolveSnapshotSelection(input: {
     "";
   const preservedSelectedWorkspace = input.workspaces.find(
     (workspace) =>
-      workspace.id === previousSelectedWorkspaceId && displayedProjectIdSet.has(resolveWorkspaceProjectId(workspace)),
+      workspace.id === previousSelectedWorkspaceId &&
+      (isFolderWorkspace(workspace) || displayedProjectIdSet.has(resolveWorkspaceProjectId(workspace))),
   );
   const selectedProjectId = preservedSelectedWorkspace
     ? resolveWorkspaceProjectId(preservedSelectedWorkspace)

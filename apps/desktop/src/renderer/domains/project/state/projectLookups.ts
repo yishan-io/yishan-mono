@@ -76,6 +76,11 @@ export function useVisibleProjectIds(): string[] {
 }
 
 /** Subscribes to whether the first project list has loaded. */
+/** True once the current scope's project snapshot has loaded. */
+export function isProjectSnapshotLoaded(): boolean {
+  return rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) !== undefined;
+}
+
 export function useIsProjectsLoaded(): boolean {
   return useQueryCacheLoaded(projectKeys.listWithWorkspaces(useQueryScope()));
 }

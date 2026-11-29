@@ -24,7 +24,6 @@ vi.mock("@renderer/domains/git", async () => {
 import type { GitPullRequest } from "@renderer/domains/git";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import type { WorkspacePullRequestRecord } from "../../api/types";
 import { getCheckStatePresentation } from "./PullRequestChecksSection";
 import { PullRequestTabView } from "./PullRequestTabView";
@@ -110,7 +109,6 @@ vi.mock("./useWorkspacePullRequestState", () => ({
   useWorkspacePullRequestState: () => mocked.state,
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialProjectionStoreState = gitProjectionStore.getState();
 
 function setupSelectedWorkspace() {
@@ -142,7 +140,6 @@ function buildHistoricalPullRequest(
 afterEach(() => {
   cleanup();
   gitProjectionStore.setState(initialProjectionStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   mocked.openLink.mockReset();
   mocked.mergePullRequest.mockReset();
   mocked.closePullRequest.mockReset();
@@ -294,9 +291,6 @@ describe("PullRequestTabView", () => {
 
     navMock.navStore.setState({
       activeWorkspaceId: "workspace-2",
-    });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
     });
 
     await act(async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { getWorkspaces, workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../domains/project/state/projectStore";
@@ -63,7 +63,6 @@ const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
-const initialWorkspaceStoreState = workspaceStore.getState();
 
 function createDeferredPromise<T>() {
   let resolve!: (value: T) => void;
@@ -122,7 +121,6 @@ afterEach(() => {
   sessionStore.setState(initialSessionStoreState, true);
   workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
   workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
@@ -143,7 +141,6 @@ describe("manual snapshot diagnostics", () => {
     expect(console.info).toHaveBeenCalledExactlyOnceWith("Workspace snapshot diagnostics", {
       requestId: expect.any(Number),
       outcome: "applied",
-      stage: "complete",
       reason: "snapshot-applied",
       fetchedProjectCount: 1,
       fetchedWorkspaceCount: 0,
@@ -160,7 +157,6 @@ describe("manual snapshot diagnostics", () => {
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
     if (kind === "scope") {
       sessionStore.setState({ selectedOrganizationId: "org-2" });
-      sessionStore.setState({ selectedOrganizationId: "org-1" });
     } else {
       rpcMocks.listProjects.mockResolvedValueOnce([]);
       await loadWorkspaceSnapshot();
@@ -172,7 +168,6 @@ describe("manual snapshot diagnostics", () => {
       "Workspace snapshot diagnostics",
       expect.objectContaining({
         outcome: "skipped",
-        stage: "projects",
         reason: kind === "scope" ? "scope-changed" : "request-superseded",
         // A superseded load is cancelled before its data arrives.
         fetchedProjectCount: kind === "scope" ? 1 : null,
@@ -192,7 +187,6 @@ describe("manual snapshot diagnostics", () => {
       "Workspace snapshot diagnostics",
       expect.objectContaining({
         outcome: "error",
-        stage: "projects",
         reason: "exception",
         fetchedProjectCount: null,
       }),
@@ -208,7 +202,7 @@ describe("manual snapshot diagnostics", () => {
     expect(console.error).toHaveBeenCalledWith("Failed to load workspace snapshot", error);
     expect(console.info).toHaveBeenCalledExactlyOnceWith(
       "Workspace snapshot diagnostics",
-      expect.objectContaining({ outcome: "error", stage: "projects" }),
+      expect.objectContaining({ outcome: "error" }),
     );
   });
 
@@ -228,7 +222,6 @@ describe("manual snapshot diagnostics", () => {
       "Workspace snapshot diagnostics",
       expect.objectContaining({
         outcome: "applied",
-        stage: "complete",
         reason: "local-folders-only",
       }),
     );

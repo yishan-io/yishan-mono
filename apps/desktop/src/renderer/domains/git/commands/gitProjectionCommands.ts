@@ -5,7 +5,6 @@ import {
   isFolderWorkspace,
   listWorkspacePullRequestHistory,
   refreshWorkspacePullRequest as refreshWorkspacePullRequestRpc,
-  workspaceStore,
 } from "@renderer/domains/workspace";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import type { WorkspacePullRequestRecord } from "../api/types";

@@ -7,7 +7,6 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 
 const mocked = vi.hoisted(() => ({
@@ -42,11 +41,9 @@ vi.mock("@renderer/domains/git", async () => {
 });
 
 const initialWorkspaceSettingsState = workspaceSettingsStore.getState();
-const initialWorkspaceState = workspaceStore.getState();
 
 describe("GitWorkspaceSettingsView", () => {
   beforeEach(() => {
-    workspaceStore.setState(initialWorkspaceState, true);
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -86,7 +83,6 @@ describe("GitWorkspaceSettingsView", () => {
 
   afterEach(() => {
     workspaceSettingsStore.setState(initialWorkspaceSettingsState, true);
-    workspaceStore.setState(initialWorkspaceState, true);
     cleanup();
     vi.clearAllMocks();
   });

@@ -2,12 +2,12 @@
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { layoutStore } from "../../../domains/workbench/state/layoutStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { projectStore } from "../../project/state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
@@ -53,7 +53,6 @@ vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
     }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialProjectStoreState = projectStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
 const initialSessionStoreState = sessionStore.getState();
@@ -63,7 +62,6 @@ const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState()
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   layoutStore.setState(initialLayoutStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   chatStore.setState(initialChatStoreState, true);
@@ -231,8 +229,8 @@ describe("workspaceCommands close behavior", () => {
       tabs: [],
     });
 
+    followWorkspaceListChanges();
     await deleteLocalFolder("folder-1");
-
     expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" });
     expect(getWorkspaces()).toEqual([]);
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);

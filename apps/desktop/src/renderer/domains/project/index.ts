@@ -21,6 +21,7 @@ export {
   getProject,
   getProjectOfWorkspace,
   getProjectSnapshot,
+  isProjectSnapshotLoaded,
   useProjectSnapshot,
   getProjects,
   getVisibleProjectIds,
@@ -47,7 +48,6 @@ export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion
 export { setVisibleProjectIds } from "./commands/projectVisibilityCommands";
 export { moveProject } from "./commands/projectOrderCommands";
 
-export { captureProjectSnapshotFence } from "./state/projectMutationStore";
 export { projectQueries } from "./queries/projectQueries";
 export { refreshProjectSnapshot, updateProjectSnapshot } from "./commands/projectSnapshotCache";
 export type { ProjectSnapshot } from "./queries/projectKeys";

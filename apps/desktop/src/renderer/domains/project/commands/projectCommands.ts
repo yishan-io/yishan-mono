@@ -12,10 +12,10 @@ import { sessionStore } from "@renderer/domains/session";
 import {
   applyLocalFolderImport,
   buildWorkspaceOpenProjectEntries,
+  getWorkspace,
   getWorkspaceRpc,
   getWorkspaces,
   openWorkspaceEntries,
-  syncTabStoreWithWorkspace,
   workspaceSettingsStore,
 } from "@renderer/domains/workspace";
 import type { ExternalAppId } from "@shared/contracts/externalApps";
@@ -28,7 +28,6 @@ import {
 } from "../daemon/projectDaemonClient";
 import type { WorkspaceProjectRecord } from "../projectTypes";
 import { getProjects } from "../state/projectLookups";
-import { beginProjectMutation } from "../state/projectMutationStore";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "../state/projectStore";
 import { createProjectConfigScope, prepareProjectPathChange, syncProjectPathChange } from "./projectConfigPath";
 import { refreshProjectSnapshot, updateProjectSnapshot } from "./projectSnapshotCache";
@@ -39,7 +38,7 @@ export function recordLastUsedExternalApp(organizationId: string, appId: Externa
 }
 
 /** Creates one project in the local daemon, then applies it into the local legacy store shape. */
-async function createProjectNow(input: {
+export async function createProject(input: {
   name: string;
   taskPrefix: string;
   sourceTypeHint?: "unknown" | "git-local" | "git";
@@ -231,7 +230,7 @@ export async function copyProjectTaskPrefix(projectId: string): Promise<void> {
 }
 
 /** Deletes one project in the local daemon and then removes it from local store state. */
-async function deleteProjectNow(projectId: string): Promise<void> {
+export async function deleteProject(projectId: string): Promise<void> {
   if (!projectId.trim()) throw new Error("A project ID is required to delete a project");
   const scope = createProjectConfigScope();
   try {
@@ -240,33 +239,28 @@ async function deleteProjectNow(projectId: string): Promise<void> {
     await deleteProjectFromApi(selectedOrganizationId, projectId);
     if (!scope.isCurrent()) return;
 
-    const previousWorkspaces = getWorkspaces();
+    // Clear the selection first, so the cleanup that follows the removal sees it.
+    const navigation = workbenchNavigationStore.getState();
+    if (navigation.activeProjectId === projectId) {
+      navigation.setActiveProjectId("");
+    }
+    const activeWorkspace = getWorkspace(navigation.activeWorkspaceId);
+    if (activeWorkspace && (activeWorkspace.projectId ?? activeWorkspace.repoId) === projectId) {
+      navigation.setActiveWorkspaceId("");
+    }
     updateProjectSnapshot((draft) => {
       draft.projects = draft.projects.filter((candidate) => candidate.id !== projectId);
       draft.workspaces = draft.workspaces.filter(
         (workspace) => (workspace.projectId ?? workspace.repoId) !== projectId,
       );
     });
-    const navigation = workbenchNavigationStore.getState();
-    if (navigation.activeProjectId === projectId) {
-      navigation.setActiveProjectId("");
-    }
-    if (
-      previousWorkspaces.some(
-        (workspace) =>
-          workspace.id === navigation.activeWorkspaceId && (workspace.projectId ?? workspace.repoId) === projectId,
-      )
-    ) {
-      navigation.setActiveWorkspaceId("");
-    }
-    await syncTabStoreWithWorkspace(previousWorkspaces);
   } finally {
     scope.dispose();
   }
 }
 
 /** Persists project config to the local daemon and updates local config state when successful. */
-async function updateProjectConfigNow(
+export async function updateProjectConfig(
   projectId: string,
   input: {
     name: string;
@@ -413,35 +407,6 @@ async function syncProjectContextLinks(
   } catch (error) {
     console.error("Failed to sync project context links across workspaces", error);
   }
-}
-
-/**
- * Runs a project write that updates the stores itself. A snapshot that
- * overlaps it carries data from before the write and is dropped (see
- * captureProjectSnapshotFence).
- */
-async function fenced<T>(operation: () => Promise<T>): Promise<T> {
-  const finishMutation = beginProjectMutation();
-  try {
-    return await operation();
-  } finally {
-    finishMutation();
-  }
-}
-
-/** Creates a project; an overlapping snapshot cannot hide it. */
-export function createProject(input: Parameters<typeof createProjectNow>[0]): Promise<void> {
-  return fenced(() => createProjectNow(input));
-}
-
-/** Deletes a project; an overlapping snapshot cannot bring it back. */
-export function deleteProject(projectId: string): Promise<void> {
-  return fenced(() => deleteProjectNow(projectId));
-}
-
-/** Saves project config; an overlapping snapshot cannot undo it. */
-export function updateProjectConfig(...args: Parameters<typeof updateProjectConfigNow>): Promise<void> {
-  return fenced(() => updateProjectConfigNow(...args));
 }
 
 /** Writes saved config onto the cached project; the daemon already stores it. */

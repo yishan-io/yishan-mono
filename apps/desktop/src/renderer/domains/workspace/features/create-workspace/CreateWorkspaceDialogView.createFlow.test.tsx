@@ -10,7 +10,6 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,
@@ -269,12 +268,6 @@ describe("CreateWorkspaceDialogView create flow", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-2" });
     });
 
-    workspaceStore.setState(
-      {
-        ...workspaceStore.getState(),
-      },
-      true,
-    );
     seedProjects([...getProjects()]);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
@@ -337,13 +330,6 @@ describe("CreateWorkspaceDialogView non-git exclusion", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("excludes non-git projects from the create dialog project dropdown", async () => {
-    const state = workspaceStore.getState();
-    workspaceStore.setState(
-      {
-        ...state,
-      },
-      true,
-    );
     seedProjects(getProjects(), { visibleProjectIds: ["repo-1", "repo-2", "repo-plain"] });
 
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);

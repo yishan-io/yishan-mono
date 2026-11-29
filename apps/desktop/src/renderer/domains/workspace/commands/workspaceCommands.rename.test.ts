@@ -2,7 +2,6 @@ import { getWorkspaces } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { workspaceStore } from "../state/workspaceStore";
 import type { WorkspaceItem } from "../workspaceTypes";
 import { renameWorkspace } from "./workspaceCommands";
 
@@ -12,7 +11,6 @@ vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
   getWorkspaceRpc: async () => ({ rename: daemon.rename }),
 }));
 
-const initialWorkspaceState = workspaceStore.getState();
 const workspace: WorkspaceItem = {
   id: "ws",
   repoId: "project",
@@ -31,7 +29,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceState, true);
   vi.clearAllMocks();
 });
 
