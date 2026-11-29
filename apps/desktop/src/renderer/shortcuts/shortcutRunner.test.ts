@@ -45,7 +45,6 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
       projects: [],
       workspaces: [],
       pullRequestByWorkspaceId: {},
-      latestPullRequestByWorkspaceId: {},
       gitChangesCountByWorkspaceId: {},
       gitChangeTotalsByWorkspaceId: {},
       gitRefreshVersionByWorktreePath: {},

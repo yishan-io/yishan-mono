@@ -40,7 +40,6 @@ function buildWorkspace(overrides: Partial<WorkspaceRecord> = {}): WorkspaceReco
     branch: "main",
     sourceBranch: "main",
     localPath: "/worktrees/yishan-mono",
-    latestPullRequest: null,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
     ...overrides,

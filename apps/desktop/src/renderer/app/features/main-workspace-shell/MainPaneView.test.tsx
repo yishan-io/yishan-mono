@@ -23,7 +23,6 @@ const mocked = vi.hoisted(() => {
   const workspaceStore = vi.fn((selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       pullRequestByWorkspaceId: {},
-      latestPullRequestByWorkspaceId: {},
       gitChangesCountByWorkspaceId: {},
       ...stateRef.current,
     }),

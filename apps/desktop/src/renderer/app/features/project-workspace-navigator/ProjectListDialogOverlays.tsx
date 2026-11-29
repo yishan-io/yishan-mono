@@ -1,4 +1,4 @@
-import type { GitPullRequest, GitPullRequestSummary } from "@renderer/domains/git";
+import type { GitPullRequest } from "@renderer/domains/git";
 import { ProjectConfigDialogView, ProjectDeleteDialogView } from "@renderer/domains/project";
 import {
   CreateWorkspaceDialogView,
@@ -36,7 +36,6 @@ type ProjectListDialogOverlaysProps = {
   isHoveredWorkspacePrimary: boolean;
   hoveredWorkspaceCurrentBranch: string | undefined;
   hoveredWorkspacePullRequest: GitPullRequest | undefined;
-  hoveredWorkspaceLatestPullRequest: GitPullRequestSummary | undefined;
   handleWorkspaceInfoPopoverMouseEnter: () => void;
   handleWorkspaceInfoPopoverMouseLeave: () => void;
 };
@@ -68,7 +67,6 @@ export function ProjectListDialogOverlays({
   isHoveredWorkspacePrimary,
   hoveredWorkspaceCurrentBranch,
   hoveredWorkspacePullRequest,
-  hoveredWorkspaceLatestPullRequest,
   handleWorkspaceInfoPopoverMouseEnter,
   handleWorkspaceInfoPopoverMouseLeave,
 }: ProjectListDialogOverlaysProps) {
@@ -131,7 +129,6 @@ export function ProjectListDialogOverlays({
         isPrimaryWorkspace={isHoveredWorkspacePrimary}
         currentBranch={hoveredWorkspaceCurrentBranch}
         pullRequest={hoveredWorkspacePullRequest}
-        latestPullRequest={hoveredWorkspaceLatestPullRequest}
         onMouseEnter={handleWorkspaceInfoPopoverMouseEnter}
         onMouseLeave={handleWorkspaceInfoPopoverMouseLeave}
       />

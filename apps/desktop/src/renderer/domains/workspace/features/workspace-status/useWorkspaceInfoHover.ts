@@ -107,9 +107,6 @@ export function useWorkspaceInfoHover({
   const hoveredWorkspacePullRequest = gitProjectionStore(
     (state) => state.pullRequestByWorkspaceId?.[hoveredWorkspaceId],
   );
-  const hoveredWorkspaceLatestPullRequest = gitProjectionStore(
-    (state) => state.latestPullRequestByWorkspaceId?.[hoveredWorkspaceId],
-  );
   const isHoveredWorkspacePrimary = Boolean(
     hoveredWorkspace &&
       (hoveredWorkspace.kind === "local" ||
@@ -122,7 +119,6 @@ export function useWorkspaceInfoHover({
     hoveredWorkspace,
     hoveredWorkspaceCurrentBranch,
     hoveredWorkspacePullRequest,
-    hoveredWorkspaceLatestPullRequest,
     isHoveredWorkspacePrimary,
     isWorkspaceInfoOpen,
     handleWorkspaceInfoMouseEnter,

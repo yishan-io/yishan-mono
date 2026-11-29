@@ -1,5 +1,5 @@
 import { ListItemIcon, Menu, MenuItem } from "@mui/material";
-import type { GitPullRequest, GitPullRequestSummary } from "@renderer/domains/git";
+import type { GitPullRequest } from "@renderer/domains/git";
 import type { PendingWorkspaceDeletion, WorkspaceItem } from "@renderer/domains/workspace";
 import type { TFunction } from "i18next";
 import type { Dispatch, SetStateAction } from "react";
@@ -82,7 +82,6 @@ type ProjectListMenusProps = {
   isHoveredWorkspacePrimary: boolean;
   hoveredWorkspaceCurrentBranch: string | undefined;
   hoveredWorkspacePullRequest: GitPullRequest | undefined;
-  hoveredWorkspaceLatestPullRequest: GitPullRequestSummary | undefined;
   handleWorkspaceInfoPopoverMouseEnter: () => void;
   handleWorkspaceInfoPopoverMouseLeave: () => void;
 };
@@ -181,7 +180,6 @@ export function ProjectListMenus(props: ProjectListMenusProps) {
         isHoveredWorkspacePrimary={props.isHoveredWorkspacePrimary}
         hoveredWorkspaceCurrentBranch={props.hoveredWorkspaceCurrentBranch}
         hoveredWorkspacePullRequest={props.hoveredWorkspacePullRequest}
-        hoveredWorkspaceLatestPullRequest={props.hoveredWorkspaceLatestPullRequest}
         handleWorkspaceInfoPopoverMouseEnter={props.handleWorkspaceInfoPopoverMouseEnter}
         handleWorkspaceInfoPopoverMouseLeave={props.handleWorkspaceInfoPopoverMouseLeave}
       />

@@ -224,7 +224,6 @@ export class DaemonProjectClient {
       sourceBranch: readOptionalString(record?.sourceBranch) ?? null,
       localPath: readOptionalString(record?.localPath) ?? "",
       userId: "",
-      latestPullRequest: null,
       createdAt: readOptionalString(record?.createdAt) ?? "",
       updatedAt: readOptionalString(record?.updatedAt) ?? "",
     };

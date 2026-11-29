@@ -52,7 +52,6 @@ const mocked = vi.hoisted(() => {
       displayProjectIds: string[];
       lastUsedExternalAppId?: string;
       pullRequestByWorkspaceId: Record<string, unknown>;
-      latestPullRequestByWorkspaceId: Record<string, unknown>;
       currentBranchByWorkspaceId: Record<string, string>;
       setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => void;
       gitChangeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
@@ -77,7 +76,6 @@ const mocked = vi.hoisted(() => {
       displayProjectIds: [],
       lastUsedExternalAppId: undefined,
       pullRequestByWorkspaceId: {},
-      latestPullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: {},
       setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => {
         stateRef.current.currentBranchByWorkspaceId = {
@@ -463,7 +461,6 @@ function renderFolderList() {
     displayProjectIds: ["repo-1"],
     lastUsedExternalAppId: undefined,
     pullRequestByWorkspaceId: {},
-    latestPullRequestByWorkspaceId: {},
     currentBranchByWorkspaceId: {},
     setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     gitChangeTotalsByWorkspaceId: {},
@@ -540,7 +537,6 @@ function renderRepoList(
     displayProjectIds: ["repo-1"],
     lastUsedExternalAppId,
     pullRequestByWorkspaceId: {},
-    latestPullRequestByWorkspaceId: {},
     currentBranchByWorkspaceId: { "workspace-1": "feature/live-branch" },
     setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     gitChangeTotalsByWorkspaceId: {
@@ -698,7 +694,6 @@ describe("WorkspaceNavigatorView", () => {
       displayProjectIds: ["repo-1"],
       lastUsedExternalAppId: undefined,
       pullRequestByWorkspaceId: {},
-      latestPullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: {},
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
       gitChangeTotalsByWorkspaceId: {
@@ -1334,7 +1329,6 @@ describe("WorkspaceNavigatorView", () => {
       selectedWorkspaceId: "workspace-1",
       displayProjectIds: ["repo-1"],
       pullRequestByWorkspaceId: {},
-      latestPullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: { "workspace-1": "feature/old" },
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
       gitChangeTotalsByWorkspaceId: {},

@@ -1,5 +1,4 @@
 import { Box, Paper, Popper, Stack, Typography } from "@mui/material";
-import type { GitPullRequestSummary } from "@renderer/domains/git";
 import type { GitPullRequest } from "@renderer/domains/git";
 import { PullRequestIcon } from "@renderer/domains/git";
 import { livePrStatus } from "@renderer/domains/git";
@@ -16,8 +15,6 @@ type WorkspaceInfoPopperViewProps = {
   /** Live current branch read from the workspace path via the daemon. */
   currentBranch?: string;
   pullRequest?: GitPullRequest;
-  /** Latest PR snapshot from the api-service — shown when no live daemon PR is available. */
-  latestPullRequest?: GitPullRequestSummary;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
 };
@@ -30,7 +27,6 @@ export function WorkspaceInfoPopperView({
   isPrimaryWorkspace,
   currentBranch,
   pullRequest,
-  latestPullRequest,
   onMouseEnter,
   onMouseLeave,
 }: WorkspaceInfoPopperViewProps) {
@@ -44,7 +40,6 @@ export function WorkspaceInfoPopperView({
   // Folder workspaces have no git branch/source metadata: suppress the branch rows.
   const isFolder = isFolderWorkspace(workspace);
 
-  // Prefer live daemon PR; fall back to latest snapshot from api-service.
   const prSection = pullRequest ? (
     <Stack
       direction="row"
@@ -64,31 +59,6 @@ export function WorkspaceInfoPopperView({
       >
         #{pullRequest.number}
         {pullRequest.title ? ` ${pullRequest.title}` : ""}
-      </Typography>
-    </Stack>
-  ) : latestPullRequest ? (
-    <Stack
-      direction="row"
-      spacing={0.5}
-      sx={{
-        alignItems: "center",
-      }}
-    >
-      <PullRequestIcon
-        state={latestPullRequest.state}
-        isDraft={(latestPullRequest.metadata as Record<string, unknown> | null)?.isDraft as boolean | undefined}
-        size={14}
-      />
-      <Typography
-        variant="caption"
-        noWrap
-        sx={{
-          color: "text.secondary",
-          lineHeight: 1.2,
-        }}
-      >
-        #{latestPullRequest.prId}
-        {latestPullRequest.title ? ` ${latestPullRequest.title}` : ""}
       </Typography>
     </Stack>
   ) : null;
@@ -178,7 +148,7 @@ export function WorkspaceInfoPopperView({
               </Typography>
             </Stack>
           ) : null}
-          {pullRequest || latestPullRequest ? (
+          {pullRequest ? (
             <Stack spacing={0.25} sx={{ mt: 1 }}>
               <Typography
                 variant="caption"
