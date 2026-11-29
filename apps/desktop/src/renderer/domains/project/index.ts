@@ -8,7 +8,7 @@
  */
 export { filterVisibleProjects, supportsGitFeatures } from "./projectRules";
 export type { WorkspaceProjectRecord, WorkspaceStoreOrganizationPreference } from "./projectTypes";
-export { deleteProject, recordLastUsedExternalApp, updateProjectConfig } from "./commands/projectCommands";
+export { deleteProject, updateProjectConfig } from "./commands/projectCommands";
 export {
   getProjectListPreferences,
   saveWorkspaceOrder,

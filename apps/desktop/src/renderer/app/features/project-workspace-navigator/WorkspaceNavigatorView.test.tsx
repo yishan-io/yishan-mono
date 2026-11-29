@@ -265,7 +265,6 @@ vi.mock("@renderer/domains/project", async () => {
       (mocked.stateRef.current.projects ?? []).find((project: { id: string }) => project.id === id),
     LOCAL_FOLDER_PROJECT_ID: sharedWorkspace.LOCAL_FOLDER_PROJECT_ID,
     projectStore,
-    recordLastUsedExternalApp: mocked.setLastUsedExternalAppId,
     supportsGitFeatures: projectRules.supportsGitFeatures,
     filterVisibleProjects: projectRules.filterVisibleProjects,
     renderProjectIcon: () => "R",
@@ -355,8 +354,9 @@ vi.mock("../../../domains/project/state/projectStore", () => {
     projects: mocked.stateRef.current.projects ?? [],
     displayProjectIds: mocked.stateRef.current.displayProjectIds ?? [],
     lastUsedExternalAppId: mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
+    setLastUsedExternalAppId: mocked.setLastUsedExternalAppId,
   });
-  return { projectStore, recordLastUsedExternalApp: mocked.setLastUsedExternalAppId };
+  return { projectStore };
 });
 
 vi.mock("../../../domains/session/state/sessionStore", () => ({

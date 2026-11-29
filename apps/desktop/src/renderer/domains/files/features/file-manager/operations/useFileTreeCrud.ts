@@ -1,4 +1,4 @@
-import { recordLastUsedExternalApp } from "@renderer/domains/project";
+import { projectStore } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 import type { OpenTabInput, WorkbenchTab } from "@renderer/domains/workbench";
 import { writeClipboardText } from "@renderer/platform/clipboard";
@@ -389,7 +389,7 @@ export function useFileTreeCrud({
           relativePath: input.path?.trim() || undefined,
         });
         if (!isCurrentListing()) return;
-        recordLastUsedExternalApp(selectedOrganizationId, input.appId);
+        projectStore.getState().setLastUsedExternalAppId(selectedOrganizationId, input.appId);
       } catch (error) {
         console.error("Failed to open workspace entry in external app", error);
       }

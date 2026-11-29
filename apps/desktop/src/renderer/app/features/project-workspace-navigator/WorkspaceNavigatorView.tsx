@@ -6,7 +6,6 @@ import {
   deleteProject,
   moveProject,
   projectStore,
-  recordLastUsedExternalApp,
   useProjectDeletionFlow,
   useProjects,
 } from "@renderer/domains/project";
@@ -265,7 +264,7 @@ export function WorkspaceNavigatorView() {
         workspaceWorktreePath: targetWorktreePath,
         appId,
       });
-      recordLastUsedExternalApp(selectedOrganizationId, appId);
+      projectStore.getState().setLastUsedExternalAppId(selectedOrganizationId, appId);
     } catch (error) {
       console.error("Failed to open workspace root in external app", error);
     } finally {

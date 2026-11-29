@@ -231,7 +231,7 @@ vi.mock("@renderer/domains/project/state/projectStore", () => {
     lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
     setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
   });
-  return { projectStore, recordLastUsedExternalApp: mocks.setLastUsedExternalAppId };
+  return { projectStore };
 });
 
 vi.mock("@renderer/domains/session", () => ({

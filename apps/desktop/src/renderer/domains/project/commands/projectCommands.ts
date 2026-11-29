@@ -18,7 +18,6 @@ import {
   openWorkspaceEntries,
   workspaceSettingsStore,
 } from "@renderer/domains/workspace";
-import type { ExternalAppId } from "@shared/contracts/externalApps";
 import {
   createProject as createProjectFromApi,
   deleteProject as deleteProjectFromApi,
@@ -31,11 +30,6 @@ import { getProjects } from "../state/projectLookups";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "../state/projectStore";
 import { createProjectConfigScope, prepareProjectPathChange, syncProjectPathChange } from "./projectConfigPath";
 import { refreshProjectSnapshot, updateProjectSnapshot } from "./projectSnapshotCache";
-
-/** Records the last external application used within one organization. */
-export function recordLastUsedExternalApp(organizationId: string, appId: ExternalAppId): void {
-  projectStore.getState().setLastUsedExternalAppId(organizationId, appId);
-}
 
 /** Creates one project in the local daemon, then applies it into the local legacy store shape. */
 export async function createProject(input: {
