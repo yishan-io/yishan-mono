@@ -330,10 +330,9 @@ describe("workspaceCommands", () => {
     const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
     const retainWorkspaceTabs = vi.fn().mockReturnValue(["tab-1"]);
     const resolveTabForWorkspace = vi.fn();
-    const removeTabData = vi.fn();
     const removeWorkspaceTaskCounts = vi.fn();
     tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
-    chatStore.setState({ removeTabData, removeWorkspaceTaskCounts });
+    chatStore.setState({ removeWorkspaceTaskCounts });
     workspaceStore.setState({
       workspaces: [
         {
@@ -355,7 +354,6 @@ describe("workspaceCommands", () => {
     expect(closeWorkspaceAction).toHaveBeenCalledWith({ repoId: "repo-1", workspaceId: "workspace-1" });
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
     expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
-    expect(removeTabData).toHaveBeenCalledWith(["tab-1"]);
     expect(removeWorkspaceTaskCounts).not.toHaveBeenCalled();
 
     await vi.waitFor(() => {

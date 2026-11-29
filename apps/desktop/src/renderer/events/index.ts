@@ -28,10 +28,8 @@ export {
 export {
   subscribeAppActionEvent,
   subscribeInAppNotificationEvent,
-  subscribeWorkspaceChatEvent,
   type AppActionEventPayload,
   type InAppNotificationEventPayload,
-  type WorkspaceChatEventPayload,
 } from "./backendEventRouter.selectors";
 export { ACTIONS, type AppAction, type AppActionPayload } from "../../shared/contracts/actions";
 export type { RpcFrontendMessagePayload } from "../../shared/contracts/rpcSchema";

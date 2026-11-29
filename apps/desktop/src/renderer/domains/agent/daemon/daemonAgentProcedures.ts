@@ -20,36 +20,11 @@ import type {
 
 /**
  * Agent procedure adapters (desktop7 Phase 25/26). The agent Domain owns its
- * chat / pi / agent / skill / customize / memory namespace
+ * pi / agent / skill / customize / memory namespace
  * procedures over the root transport's path-based invoke. Wire DTOs live in
  * `daemonAgentTypes` (Domain Infrastructure, desktop7 Phase 26); these
  * wrappers are the only agent code that touches transport.
  */
-
-// ─── chat ────────────────────────────────────────────────────────────────────
-
-export async function ensureWorkspaceChatSession(input: {
-  workspaceId: string;
-  sessionId?: string;
-  title?: string;
-  agentKind?: string;
-}): Promise<unknown> {
-  return request("chat.ensureWorkspaceChatSession", input);
-}
-
-export async function runWorkspaceChatPrompt(input: {
-  workspaceId: string;
-  sessionId: string;
-  prompt: string;
-  agentKind?: string;
-  suppressCompletionNotification?: boolean;
-}): Promise<unknown> {
-  return request("chat.runWorkspaceChatPrompt", input);
-}
-
-export async function closeAgentSession(input: { sessionId: string; deleteRecord?: boolean }): Promise<unknown> {
-  return request("chat.closeAgentSession", input);
-}
 
 // ─── pi ──────────────────────────────────────────────────────────────────────
 

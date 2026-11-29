@@ -5,18 +5,6 @@ export type RpcSchema = {
   toFrontend: {
     messages: {
       appAction: AppActionPayload;
-      chatEvent: {
-        workspaceId: string;
-        sessionId: string;
-        event: {
-          type: string;
-          text?: string;
-          message?: string;
-          code?: string;
-          exitCode?: number;
-          [key: string]: unknown;
-        };
-      };
       notificationEvent: {
         id: string;
         title: string;

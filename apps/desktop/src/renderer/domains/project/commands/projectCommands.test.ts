@@ -1095,11 +1095,10 @@ describe("projectCommands", () => {
     const removeRepo = vi.fn();
     const retainWorkspaceTabs = vi.fn().mockReturnValue(["tab-1"]);
     const resolveTabForWorkspace = vi.fn();
-    const removeTabData = vi.fn();
     const removeWorkspaceTaskCounts = vi.fn();
 
     tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
-    chatStore.setState({ removeTabData, removeWorkspaceTaskCounts });
+    chatStore.setState({ removeWorkspaceTaskCounts });
 
     projectStore.setState({ deleteProject: removeRepo });
     sessionStore.setState({ selectedOrganizationId: "org-1" });
@@ -1111,7 +1110,6 @@ describe("projectCommands", () => {
     expect(removeRepo).toHaveBeenCalledWith("repo-1");
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
     expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
-    expect(removeTabData).toHaveBeenCalledWith(["tab-1"]);
     expect(removeWorkspaceTaskCounts).not.toHaveBeenCalled();
   });
 

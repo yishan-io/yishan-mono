@@ -90,17 +90,6 @@ export { fetchAgentSessionFilePath, listActivePiSessions } from "./commands/agen
 export { AGENT_SETTINGS_STORE_STORAGE_KEY } from "./state/agentSettingsStore";
 export { agentSettingsStore, type AgentDefaultModel, type AgentSettingsStoreState } from "./state/agentSettingsStore";
 export { AgentChatRecoveryCoordinator } from "./runtime/agentChatRecovery";
-export {
-  appendChatMessages,
-  closeAgentSession,
-  createWorkspaceChatEventHandler,
-  ensureChatSession,
-  getChatMessages,
-  runChatPrompt,
-  setChatAvailableModels,
-  setChatCurrentModel,
-  updateChatMessage,
-} from "./commands/chatCommands";
 // Agent configuration + definition commands (desktop7 Phase 23 — moved from Settings).
 
 export { getVoiceTranscriptionUsage } from "./api/voiceTranscriptionApi";

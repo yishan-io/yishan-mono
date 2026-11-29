@@ -73,14 +73,12 @@ describe("workspaceTabSync", () => {
       selectedTabIdByWorkspaceId: {},
     });
 
-    const removeTabData = vi.fn();
     const removeWorkspaceTaskCounts = vi.fn();
-    chatStore.setState({ removeTabData, removeWorkspaceTaskCounts });
+    chatStore.setState({ removeWorkspaceTaskCounts });
 
     await syncTabStoreWithWorkspace([removedWorkspace, retainedWorkspace]);
 
     expect(tabStore.getState().tabs).toHaveLength(0);
-    expect(removeTabData).toHaveBeenCalledWith(["tab-removed"]);
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith([removedWorkspace.id]);
   });
 

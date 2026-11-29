@@ -33,7 +33,6 @@ describe("BACKEND_EVENT_NAME_BY_SOURCE", () => {
   it("keeps one normalized name for each frontend RPC event method", () => {
     expect(BACKEND_EVENT_NAME_BY_SOURCE).toEqual({
       appAction: "app.action",
-      chatEvent: "chat.event",
       notificationEvent: "notification.event",
       gitChanged: "git.changed",
       workspaceFilesChanged: "workspace.files.changed",
@@ -67,32 +66,11 @@ describe("normalizeBackendEvent", () => {
   it("returns null when payload is missing", () => {
     const normalized = normalizeBackendEvent(
       createEnvelope({
-        method: "chatEvent",
+        method: "gitChanged",
       }),
     );
 
     expect(normalized).toBeNull();
-  });
-
-  it("normalizes workspace chat events", () => {
-    const normalized = assertNormalized(
-      normalizeBackendEvent(
-        createEnvelope({
-          method: "chatEvent",
-          payload: {
-            workspaceId: "workspace-1",
-            sessionId: "session-1",
-            event: {
-              type: "delta",
-              text: "hello",
-            },
-          },
-        }),
-      ),
-    );
-
-    expect(normalized.name).toBe("chat.event");
-    expect(normalized.source).toBe("chatEvent");
   });
 
   it("normalizes notification events", () => {

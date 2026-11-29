@@ -14,7 +14,6 @@ import {
 
 export type BackendEventName =
   | "app.action"
-  | "chat.event"
   | "notification.event"
   | "git.changed"
   | "workspace.files.changed"
@@ -35,11 +34,6 @@ export type NormalizedBackendEvent =
       source: "appAction";
       name: "app.action";
       payload: RpcFrontendMessagePayload<"appAction">;
-    }
-  | {
-      source: "chatEvent";
-      name: "chat.event";
-      payload: RpcFrontendMessagePayload<"chatEvent">;
     }
   | {
       source: "notificationEvent";
@@ -117,7 +111,6 @@ export type NormalizedBackendEvent =
  */
 export const BACKEND_EVENT_NAME_BY_SOURCE = {
   appAction: "app.action",
-  chatEvent: "chat.event",
   notificationEvent: "notification.event",
   gitChanged: "git.changed",
   workspaceFilesChanged: "workspace.files.changed",
@@ -154,23 +147,6 @@ export function normalizeBackendEvent(envelope: DesktopEventEnvelope): Normalize
   const payload = envelope.payload;
   if (!isRecord(payload)) {
     return null;
-  }
-
-  if (envelope.method === "chatEvent") {
-    if (
-      typeof payload.workspaceId !== "string" ||
-      typeof payload.sessionId !== "string" ||
-      !isRecord(payload.event) ||
-      typeof payload.event.type !== "string"
-    ) {
-      return null;
-    }
-
-    return {
-      source: "chatEvent",
-      name: BACKEND_EVENT_NAME_BY_SOURCE.chatEvent,
-      payload: payload as RpcFrontendMessagePayload<"chatEvent">,
-    };
   }
 
   if (envelope.method === "notificationEvent") {
