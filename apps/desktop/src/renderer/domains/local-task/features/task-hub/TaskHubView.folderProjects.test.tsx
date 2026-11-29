@@ -10,6 +10,14 @@ import {
   setMockTaskDetailsLoadStateMap,
   setMockTaskDetailsMap,
 } from "../../hooks/localTaskDetailHooks.testUtils";
+import {
+  resetMockTaskHub,
+  setMockHubError,
+  setMockHubLoadState,
+  setMockHubProjectDisplayById,
+  setMockHubTasks,
+} from "../../hooks/taskHubHooks.testUtils";
+import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, resolveTaskHubProjectDisplays } from "./TaskHubView";
 const projectMocks = vi.hoisted(() => ({
@@ -29,12 +37,20 @@ const commands = vi.hoisted(() => ({
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
-  refreshLocalTaskHub: vi.fn(async () => undefined),
   setLocalTaskHubFilters: vi.fn(async () => undefined),
   setLocalTaskHubSearchQuery: vi.fn(async () => undefined),
   updateLocalTask: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useTaskHub", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockTaskHubHooks;
+});
+vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
+  return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
+});
 vi.mock("../../hooks/useLocalTaskDetail", async () => {
   return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
 });
@@ -155,17 +171,19 @@ describe("TaskHubView folder projects", () => {
       },
     });
     setMockTaskDetailsLoadStateMap({ [task.id]: "loaded" });
+    setMockHubTasks([task]);
+    setMockHubLoadState("loaded");
+    setMockHubError(null);
+    setMockHubProjectDisplayById({
+      "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
+    });
     localTaskStore.setState({
       ...initialState,
-      hubTasks: [task],
-      hubLoadState: "loaded",
-      hubError: null,
-      hubProjectDisplayById: {
-        "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
-      },
     });
   });
   afterEach(() => {
+    resetMockWorkspaceLocalTasks();
+    resetMockTaskHub();
     resetMockLocalTaskDetails();
     resetMockLocalTaskCatalogs();
     cleanup();
@@ -192,7 +210,7 @@ describe("TaskHubView folder projects", () => {
           resolveLaunches.push(() => resolve("workspace-created"));
         }),
     );
-    localTaskStore.setState({ hubTasks: [task, secondTask] });
+    setMockHubTasks([task, secondTask]);
     render(<TaskHubView />);
 
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" }));
@@ -224,10 +242,8 @@ describe("TaskHubView folder projects", () => {
       summaryId: "folder-workspace-1",
       kind: "folder" as const,
     };
-    localTaskStore.setState({
-      hubTasks: [{ ...task, projectId: "folder-workspace-1", projectKind: "folder", projectName: "My Folder" }],
-      hubProjectDisplayById: {},
-    });
+    setMockHubTasks([{ ...task, projectId: "folder-workspace-1", projectKind: "folder", projectName: "My Folder" }]);
+    setMockHubProjectDisplayById({});
     workspaceStore.setState({ workspaces: [folderWorkspace] });
     render(<TaskHubView />);
 
@@ -248,10 +264,8 @@ describe("TaskHubView folder projects", () => {
     const folderTask = { ...task, projectId: "folder-1", projectKind: "folder" as const, projectName: "My Folder" };
     setMockTaskDetailsMap({ [folderTask.id]: { task: folderTask, project: null, workspaces: [] } });
     setMockTaskDetailsLoadStateMap({ [folderTask.id]: "loaded" });
-    localTaskStore.setState({
-      hubTasks: [folderTask],
-      hubProjectDisplayById: {},
-    });
+    setMockHubTasks([folderTask]);
+    setMockHubProjectDisplayById({});
     render(<TaskHubView />);
 
     const taskRow = screen.getByText(folderTask.title).closest("button");
@@ -261,11 +275,9 @@ describe("TaskHubView folder projects", () => {
     expect(screen.getByText("My Folder")).toBeTruthy();
   });
   it("renders daemon project metadata when renderer project state differs and omits global task chips", () => {
-    localTaskStore.setState({
-      hubTasks: [task, { ...task, id: "global-task", projectId: null, title: "Global task" }],
-      hubProjectDisplayById: {
-        "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
-      },
+    setMockHubTasks([task, { ...task, id: "global-task", projectId: null, title: "Global task" }]);
+    setMockHubProjectDisplayById({
+      "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
     });
     render(<TaskHubView />);
     const daemonProjectChip = screen.getByText("Daemon Project").closest(".MuiChip-root");
@@ -276,10 +288,8 @@ describe("TaskHubView folder projects", () => {
     expect(screen.getByText("Global task").closest("button")?.querySelector(".MuiChip-root")).toBeNull();
   });
   it("falls back to the project ID when legacy task project metadata is unresolved", () => {
-    localTaskStore.setState({
-      hubTasks: [{ ...task, id: "legacy-task", projectId: "legacy-project", title: "Historical task" }],
-      hubProjectDisplayById: {},
-    });
+    setMockHubTasks([{ ...task, id: "legacy-task", projectId: "legacy-project", title: "Historical task" }]);
+    setMockHubProjectDisplayById({});
     render(<TaskHubView />);
     const projectChip = screen.getByText("legacy-project").closest(".MuiChip-root");
     expect(projectChip).toBeTruthy();
@@ -288,9 +298,7 @@ describe("TaskHubView folder projects", () => {
   });
   it("propagates catalog color tokens to Task Hub row tag chips", () => {
     setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#3B82F6" }]);
-    localTaskStore.setState({
-      hubTasks: [{ ...task, tagRefs: [{ id: "tag-backend", name: "backend" }] }],
-    });
+    setMockHubTasks([{ ...task, tagRefs: [{ id: "tag-backend", name: "backend" }] }]);
     render(<TaskHubView />);
     const chip = screen.getByText("backend").closest(".MuiChip-root");
     expect(chip?.querySelector("[data-tag-chip-dot]")).toBeTruthy();

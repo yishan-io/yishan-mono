@@ -10,6 +10,9 @@ import {
   setMockTagCatalog,
   setMockTemplates,
 } from "../../hooks/localTaskCatalogHooks.testUtils";
+import { resetMockLocalTaskDetails } from "../../hooks/localTaskDetailHooks.testUtils";
+import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
+import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { localTaskKeys } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { DEFAULT_LOCAL_TASK_TEMPLATE, localTaskTemplateStore } from "../../state/localTaskTemplateStore";
@@ -22,6 +25,18 @@ const commands = vi.hoisted(() => ({
   linkLocalTaskWorkspace: vi.fn(),
 }));
 
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useTaskHub", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockTaskHubHooks;
+});
+vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
+  return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
+});
+vi.mock("../../hooks/useLocalTaskDetail", async () => {
+  return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
+});
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
@@ -158,6 +173,9 @@ describe("CreateLocalTaskDialog", () => {
   });
 
   afterEach(() => {
+    resetMockLocalTaskDetails();
+    resetMockWorkspaceLocalTasks();
+    resetMockTaskHub();
     resetMockLocalTaskCatalogs();
     rendererQueryClient.clear();
     cleanup();
@@ -312,7 +330,7 @@ describe("CreateLocalTaskDialog", () => {
 
   it("disables every mutable control while a mutation is loading", () => {
     renderDialog();
-    act(() => localTaskStore.setState({ isMutationLoading: true }));
+    setMockMutationLoading(true);
 
     expect((getTitleInput() as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("combobox", { name: "localTask.fields.project" }) as HTMLInputElement).disabled).toBe(

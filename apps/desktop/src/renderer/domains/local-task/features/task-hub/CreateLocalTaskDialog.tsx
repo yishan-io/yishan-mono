@@ -32,9 +32,9 @@ import {
   linkLocalTaskWorkspace,
 } from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import type { LocalTask, LocalTaskPriority } from "../../localTaskTypes";
 import { localTaskQueries } from "../../queries/localTaskQueries";
-import { localTaskStore } from "../../state/localTaskStore";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 import { LocalTaskTagsInput } from "../tags/LocalTaskTagsInput";
@@ -72,7 +72,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
   const projects = projectStore((state) => state.projects);
   const workspaces = workspaceStore((state) => state.workspaces);
   const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
-  const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
+  const { isMutationLoading } = useLocalTaskMutationState();
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const [project, setProject] = useState<WorkspaceProjectRecord | null>(null);
   const [title, setTitle] = useState("");

@@ -11,7 +11,6 @@ import {
   createLocalTask,
   linkLocalTaskWorkspace,
   refreshLocalTaskContextsForFileChanges,
-  refreshLocalTaskHub,
   refreshProgressingLocalTaskCount,
   setLocalTaskHubFilters,
   setLocalTaskHubSearchQuery,
@@ -92,6 +91,10 @@ afterEach(() => {
 });
 
 const tagCatalogKey = () => localTaskKeys.tagCatalog(getQueryScope());
+const hubKey = () => localTaskKeys.hub(getQueryScope(), {}, "");
+const mutationKey = () => localTaskKeys.mutation(getQueryScope());
+const latestMutationError = () =>
+  rendererQueryClient.getMutationCache().findAll({ mutationKey: mutationKey() }).at(-1)?.state.error;
 const backendTag = { id: "tag-backend", key: "backend", name: "Backend", aliases: ["Backend"], color: "#EF4444" };
 
 describe("localTaskCommands", () => {
@@ -123,7 +126,7 @@ describe("localTaskCommands", () => {
     await expect(updateLocalTaskTagColor("tag-backend", null)).rejects.toThrow("Color update failed");
 
     expect(rendererQueryClient.getQueryData(tagCatalogKey())).toEqual([backendTag]);
-    expect(localTaskStore.getState().mutationError).toBe("Color update failed");
+    expect(latestMutationError()).toEqual(new Error("Color update failed"));
   });
 
   it("marks the tag catalog for refetch after a task mutation so new aliases resolve", async () => {
@@ -134,46 +137,6 @@ describe("localTaskCommands", () => {
     await createLocalTask({ title: "Task", tags: ["STRASSE"] });
 
     expect(rendererQueryClient.getQueryState(tagCatalogKey())?.isInvalidated).toBe(true);
-  });
-
-  it("refreshes a filtered hub list", async () => {
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task, { ...task, id: "task-2" }]);
-
-    await setLocalTaskHubFilters({ priority: "medium" });
-
-    expect(daemon.localTaskClient.listProjection).toHaveBeenCalledWith({ priority: "medium" }, "");
-    expect(localTaskStore.getState()).toMatchObject({
-      hubTasks: [task],
-      hubLoadState: "loaded",
-    });
-  });
-
-  it("omits an empty status filter before storing and sending the Task Hub request", async () => {
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
-
-    await setLocalTaskHubFilters({ status: [] });
-
-    expect(localTaskStore.getState().hubFilters).toEqual({});
-    expect(daemon.localTaskClient.listProjection).toHaveBeenCalledWith({}, "");
-  });
-
-  it("uses metadata search during refresh and preserves filters", async () => {
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
-    vi.mocked(daemon.localTaskClient.listProjection).mockResolvedValue({
-      tasks: [task],
-      projectsById: {},
-      total: 1,
-    });
-    localTaskStore.getState().setHubFilters({ projectId: "project-1", status: ["new"] });
-
-    await setLocalTaskHubSearchQuery("  desktop  ");
-    await refreshLocalTaskHub();
-
-    expect(daemon.localTaskClient.listProjection).toHaveBeenLastCalledWith(
-      { projectId: "project-1", status: ["new"] },
-      "desktop",
-    );
-    expect(localTaskStore.getState().hubTasks).toEqual([task]);
   });
 
   it("loads a workspace's tasks and link history", async () => {
@@ -217,122 +180,35 @@ describe("localTaskCommands", () => {
     expect(daemon.localTaskClient.unlinkWorkspace).toHaveBeenCalledWith("link-1");
   });
 
-  it("stores central error messages for the hub and mutations", async () => {
-    vi.mocked(daemon.localTaskClient.listProjection).mockRejectedValue(new Error("daemon offline"));
+  it("records a failed write as the latest shared mutation error", async () => {
     vi.mocked(daemon.localTaskClient.update).mockRejectedValue("update failed");
 
-    await refreshLocalTaskHub();
     await expect(updateLocalTask("task-1", { status: "new" })).rejects.toBe("update failed");
 
-    expect(localTaskStore.getState()).toMatchObject({
-      hubError: "daemon offline",
-      mutationError: "update failed",
-    });
+    expect(latestMutationError()).toBe("update failed");
   });
-
   it("refreshes hub projections after creating a task", async () => {
+    rendererQueryClient.setQueryData(hubKey(), { tasks: [], projectsById: {} });
     vi.mocked(daemon.localTaskClient.create).mockResolvedValue(task);
     vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task]);
 
     const created = await createLocalTask({ title: "Task" });
 
     expect(created).toEqual(task);
-    expect(daemon.localTaskClient.listProjection).toHaveBeenCalledOnce();
-    expect(localTaskStore.getState()).toMatchObject({
-      hubTasks: [task],
-      isMutationLoading: false,
-    });
+    expect(rendererQueryClient.getQueryState(hubKey())?.isInvalidated).toBe(true);
+    expect(rendererQueryClient.isMutating({ mutationKey: mutationKey() })).toBe(0);
   });
 
-  it("ignores stale hub success and error after a newer success", async () => {
-    const oldSuccess = createDeferred<{ tasks: LocalTask[]; projectsById: Record<string, never>; total: number }>();
-    const oldError = createDeferred<{ tasks: LocalTask[]; projectsById: Record<string, never>; total: number }>();
-    const newestTask = { ...task, id: "task-new" };
-    const hubLoads = [
-      oldSuccess.promise,
-      Promise.resolve({ tasks: [newestTask], projectsById: {}, total: 1 }),
-      oldError.promise,
-      Promise.resolve({ tasks: [newestTask], projectsById: {}, total: 1 }),
-    ];
-    localTaskStore.getState().setHubFilters({ priority: "medium" });
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
-    vi.mocked(daemon.localTaskClient.listProjection).mockImplementation(
-      async () =>
-        (await hubLoads.shift()) ?? {
-          tasks: [],
-          projectsById: {},
-          total: 0,
-        },
-    );
-
-    const firstRefresh = refreshLocalTaskHub();
-    const secondRefresh = refreshLocalTaskHub();
-    await secondRefresh;
-    oldSuccess.resolve({ tasks: [task], projectsById: {}, total: 1 });
-    await firstRefresh;
-
-    const thirdRefresh = refreshLocalTaskHub();
-    const fourthRefresh = refreshLocalTaskHub();
-    await fourthRefresh;
-    oldError.reject(new Error("stale hub failure"));
-    await thirdRefresh;
-
-    expect(localTaskStore.getState()).toMatchObject({ hubTasks: [newestTask], hubLoadState: "loaded", hubError: null });
-  });
-
-  it("reconciles a list status change without reloading task projections", async () => {
+  it("shows a status change in the task query and marks lists for refetch", async () => {
     const updatedTask = { ...task, status: "done" as const };
-    const hubRequestId = localTaskStore.getState().beginHubLoad();
-    localTaskStore.getState().setHubResults(hubRequestId, [task], {});
+    rendererQueryClient.setQueryData(hubKey(), { tasks: [task], projectsById: {} });
     vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
 
     await updateLocalTaskStatus(task.id, "done");
 
     expect(daemon.localTaskClient.update).toHaveBeenCalledWith(task.id, { status: "done" });
-    expect(daemon.localTaskClient.listProjection).not.toHaveBeenCalled();
-    expect(daemon.localTaskClient.list).not.toHaveBeenCalled();
-    expect(localTaskStore.getState()).toMatchObject({
-      hubTasks: [updatedTask],
-      hubLoadState: "loaded",
-    });
-  });
-
-  it("removes a status-filtered task from the hub after a status change", async () => {
-    const updatedTask = { ...task, status: "done" as const };
-    const hubRequestId = localTaskStore.getState().beginHubLoad();
-    localTaskStore.getState().setHubResults(hubRequestId, [task], {});
-    localTaskStore.setState({
-      hubFilters: { status: ["progressing"] },
-      taskById: { [task.id]: task },
-    });
-    vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
-
-    await updateLocalTaskStatus(task.id, "done");
-
-    expect(localTaskStore.getState().hubTasks).toEqual([]);
-    expect(localTaskStore.getState().taskById[task.id]).toEqual(updatedTask);
-  });
-
-  it("does not put created or updated tasks into incompatible projections when refresh fails", async () => {
-    const updatedTask = { ...task, status: "new" as const, title: "Paused" };
-    localTaskStore.getState().setHubFilters({ status: ["progressing"] });
-    {
-      const requestId = localTaskStore.getState().beginHubLoad();
-      localTaskStore.getState().setHubResults(requestId, [task], {});
-    }
-    vi.mocked(daemon.localTaskClient.create).mockResolvedValue({ ...task, id: "created", status: "new" });
-    vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
-    vi.mocked(daemon.localTaskClient.list).mockRejectedValue(new Error("refresh failed"));
-    vi.mocked(daemon.localTaskClient.listProjection).mockRejectedValue(new Error("refresh failed"));
-
-    await createLocalTask({ title: "Created" });
-    await updateLocalTask("task-1", { status: "new" });
-
-    expect(localTaskStore.getState().hubTasks).toEqual([task]);
-    expect(localTaskStore.getState().taskById).toMatchObject({
-      created: { status: "new" },
-      "task-1": { status: "new", title: "Paused" },
-    });
+    expect(rendererQueryClient.getQueryData(localTaskKeys.task(getQueryScope(), task.id))).toEqual(updatedTask);
+    expect(rendererQueryClient.getQueryState(hubKey())?.isInvalidated).toBe(true);
   });
 
   it("keeps mutation loading active until overlapping operations settle", async () => {
@@ -346,11 +222,11 @@ describe("localTaskCommands", () => {
     second.resolve({ ...task, id: "second" });
     await secondMutation;
 
-    expect(localTaskStore.getState()).toMatchObject({ isMutationLoading: true, pendingMutationCount: 1 });
+    expect(rendererQueryClient.isMutating({ mutationKey: mutationKey() })).toBe(1);
 
     first.resolve({ ...task, id: "first" });
     await firstMutation;
 
-    expect(localTaskStore.getState()).toMatchObject({ isMutationLoading: false, pendingMutationCount: 0 });
+    expect(rendererQueryClient.isMutating({ mutationKey: mutationKey() })).toBe(0);
   });
 });

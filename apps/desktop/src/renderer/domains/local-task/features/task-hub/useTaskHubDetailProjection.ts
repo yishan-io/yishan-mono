@@ -3,9 +3,9 @@ import { useCallback } from "react";
 import { createLocalTaskTag, updateLocalTask } from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskContext, useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import type { LocalTask, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
-import { localTaskStore } from "../../state/localTaskStore";
 
 /** Detail projection state and commands for a selected Task Hub task. */
 export type TaskHubDetailProjection = ReturnType<typeof useTaskHubDetailProjection>;
@@ -15,8 +15,7 @@ export function useTaskHubDetailProjection(selectedTask: LocalTask | undefined) 
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const contextQuery = useLocalTaskContext(selectedTask?.id);
   const detailsQuery = useLocalTaskDetails(selectedTask?.id);
-  const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
-  const mutationError = localTaskStore((state) => state.mutationError);
+  const { isMutationLoading, mutationError } = useLocalTaskMutationState();
 
   const handleRetryContext = useCallback(() => void contextQuery.refetch(), [contextQuery.refetch]);
   const handleRetryDetails = useCallback(() => void detailsQuery.refetch(), [detailsQuery.refetch]);

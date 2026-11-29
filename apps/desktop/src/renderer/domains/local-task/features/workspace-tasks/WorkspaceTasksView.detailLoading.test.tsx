@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
+import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as daemon from "../../daemon/localTaskDaemonClient";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import type { LocalTask, LocalTaskWorkspaceLink } from "../../localTaskTypes";
+import { localTaskKeys } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";
 
@@ -111,7 +113,7 @@ describe("WorkspaceTasksView detail loading", () => {
     });
     vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
     vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([historicalLink]);
-    localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id, taskById: {} });
+    localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id });
 
     const view = render(
       <section hidden={false}>
@@ -123,7 +125,12 @@ describe("WorkspaceTasksView detail loading", () => {
     fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));
     expect(daemon.localTaskClient.get).toHaveBeenCalledTimes(1);
 
-    localTaskStore.getState().upsertTaskEntity({ ...historicalTask, id: "unrelated-task" });
+    act(() => {
+      rendererQueryClient.setQueryData(localTaskKeys.task(getQueryScope(), "unrelated-task"), {
+        ...historicalTask,
+        id: "unrelated-task",
+      });
+    });
     view.rerender(
       <section hidden>
         <WorkspaceTasksView workspaceId="workspace-1" />
@@ -160,7 +167,7 @@ describe("WorkspaceTasksView detail loading", () => {
     });
     vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
     vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([historicalLink]);
-    localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id, taskById: {} });
+    localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id });
 
     render(<WorkspaceTasksView workspaceId="workspace-1" />, { wrapper: QueryWrapper });
     fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));

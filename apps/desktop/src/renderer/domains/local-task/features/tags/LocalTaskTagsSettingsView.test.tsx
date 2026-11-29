@@ -8,6 +8,9 @@ import {
   resetMockLocalTaskCatalogs,
   setMockTagCatalog,
 } from "../../hooks/localTaskCatalogHooks.testUtils";
+import { resetMockLocalTaskDetails } from "../../hooks/localTaskDetailHooks.testUtils";
+import { resetMockTaskHub } from "../../hooks/taskHubHooks.testUtils";
+import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { LocalTaskTagsSettingsView } from "./LocalTaskTagsSettingsView";
@@ -24,6 +27,18 @@ const popoverProps = vi.hoisted(() => ({
     | undefined,
 }));
 
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useTaskHub", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockTaskHubHooks;
+});
+vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
+  return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
+});
+vi.mock("../../hooks/useLocalTaskDetail", async () => {
+  return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
+});
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
@@ -120,6 +135,9 @@ describe("LocalTaskTagsSettingsView", () => {
   });
 
   afterEach(() => {
+    resetMockLocalTaskDetails();
+    resetMockWorkspaceLocalTasks();
+    resetMockTaskHub();
     resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);

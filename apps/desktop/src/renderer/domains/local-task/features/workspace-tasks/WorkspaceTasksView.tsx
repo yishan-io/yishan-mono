@@ -25,6 +25,7 @@ import {
 } from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTask, useLocalTaskContext, useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
 import type { LocalTaskContextFileName, LocalTaskStatus, LocalTaskWorkspaceLink } from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
@@ -49,8 +50,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
     [workspaceQuery.data?.tasks],
   );
   const storedSelectedTaskId = localTaskStore((state) => state.selectedWorkspaceTaskId);
-  const mutationError = localTaskStore((state) => state.mutationError);
-  const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
+  const { isMutationLoading, mutationError } = useLocalTaskMutationState();
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const linkedLinks = useMemo(() => links.filter((link) => link.unlinkedAt === null), [links]);
   // The row highlight falls back to the first daemon-ordered link.

@@ -1,7 +1,6 @@
 import { useQueryScope } from "@renderer/domains/session";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { findCachedWorkspaceTask, localTaskQueries } from "../queries/localTaskQueries";
-import { localTaskStore } from "../state/localTaskStore";
+import { findCachedTask, localTaskQueries } from "../queries/localTaskQueries";
 
 /**
  * One Local Task. A task already loaded by a list shows at once and is
@@ -13,10 +12,7 @@ export function useLocalTask(taskId: string | null | undefined) {
   return useQuery({
     ...localTaskQueries.task(scope, taskId ?? ""),
     enabled: Boolean(taskId),
-    initialData: () =>
-      taskId
-        ? (localTaskStore.getState().taskById[taskId] ?? findCachedWorkspaceTask(client, scope, taskId))
-        : undefined,
+    initialData: () => (taskId ? findCachedTask(client, scope, taskId) : undefined),
     initialDataUpdatedAt: 0,
   });
 }

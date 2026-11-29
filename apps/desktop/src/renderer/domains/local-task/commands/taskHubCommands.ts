@@ -1,139 +1,43 @@
-import { sessionStore } from "@renderer/domains/session";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { localTaskClient } from "../daemon/localTaskDaemonClient";
+import { getQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { taskHubPreferenceClient } from "../daemon/taskHubPreferenceClient";
 import type { LocalTaskFilters } from "../localTaskTypes";
+import { localTaskKeys, localTaskQueries, normalizeHubFilters } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
+import { runLocalTaskMutation } from "./runLocalTaskMutation";
 
 /** A replacement or an intent evaluated after earlier queued writes and hydration. */
 export type TaskHubFilterIntent = LocalTaskFilters | ((current: LocalTaskFilters) => LocalTaskFilters);
 
-let pendingPreference: Promise<unknown> = Promise.resolve();
-let previousScope: string | undefined;
-
-function getScopeKey(): string {
-  const { currentUserId, daemonId, selectedOrganizationId } = sessionStore.getState();
-  return JSON.stringify([currentUserId, daemonId, selectedOrganizationId]);
-}
-
-function normalizeFilters(filters: LocalTaskFilters): LocalTaskFilters {
-  const { status, ...remainingFilters } = filters;
-  const snapshot: LocalTaskFilters = status?.length ? { ...remainingFilters, status: [...status] } : remainingFilters;
-  if (snapshot.tags) snapshot.tags = [...snapshot.tags];
-  if (snapshot.tagIds) snapshot.tagIds = [...snapshot.tagIds];
-  return snapshot;
-}
-
-async function withHubFilters(
-  requestedFilters: TaskHubFilterIntent | undefined,
-  operation: (isCurrent: () => boolean) => Promise<void>,
-): Promise<void> {
-  const scope = getScopeKey();
-  const organizationId = sessionStore.getState().selectedOrganizationId?.trim();
-  let isCurrent = true;
-  const unsubscribe = sessionStore.subscribe(() => {
-    if (getScopeKey() !== scope) isCurrent = false;
-  });
-  const filters =
-    typeof requestedFilters === "function" || requestedFilters === undefined
-      ? requestedFilters
-      : normalizeFilters(requestedFilters);
-  const prepare = async () => {
-    if (!isCurrent) return;
-    if (scope !== previousScope) {
-      if (organizationId || previousScope !== undefined) localTaskStore.getState().setHubFilters({});
-      previousScope = scope;
-    }
-    // Without a selected organization there is no SQLite key to read or write.
-    if (!organizationId) {
-      if (filters)
-        localTaskStore
-          .getState()
-          .setHubFilters(
-            normalizeFilters(typeof filters === "function" ? filters(localTaskStore.getState().hubFilters) : filters),
-          );
+/**
+ * Applies a filter intent. Writes of one scope run one at a time, so each
+ * intent sees the result of the one before it. With an organization only the
+ * daemon-acknowledged filters are published; without one they stay in memory.
+ */
+export async function setLocalTaskHubFilters(intent: TaskHubFilterIntent): Promise<void> {
+  const scope = getQueryScope();
+  const filtersKey = localTaskKeys.hubFilters(scope);
+  const save = runLocalTaskMutation(async () => {
+    const current = await rendererQueryClient.ensureQueryData(localTaskQueries.hubFilters(scope));
+    const next = typeof intent === "function" ? intent(current) : intent;
+    if (next === current) return;
+    if (!scope.organizationId) {
+      rendererQueryClient.setQueryData(filtersKey, normalizeHubFilters(next));
       return;
     }
-    const loaded = await taskHubPreferenceClient.load(organizationId);
-    if (!isCurrent) return;
-    // Hydration never writes defaults, including on a brand-new installation.
-    const currentFilters = normalizeFilters(loaded.filters);
-    localTaskStore.getState().setHubFilters(currentFilters);
-    if (filters === undefined) return;
-    const nextFilters = typeof filters === "function" ? filters(currentFilters) : filters;
-    if (nextFilters === currentFilters) return;
-    const saved = await taskHubPreferenceClient.save(organizationId, normalizeFilters(nextFilters));
-    if (isCurrent) localTaskStore.getState().setHubFilters(normalizeFilters(saved.filters));
-  };
-  const preparation = organizationId ? pendingPreference.then(prepare) : prepare();
-  // Serialize only preference I/O, not list requests. Failed operations cannot poison the queue.
-  if (organizationId) pendingPreference = preparation.catch(() => undefined);
-  try {
-    await preparation;
-    if (isCurrent) await operation(() => isCurrent);
-  } catch (error) {
-    if (isCurrent) throw error;
-  } finally {
-    unsubscribe();
-  }
+    const saved = await taskHubPreferenceClient.save(scope.organizationId, normalizeHubFilters(next));
+    rendererQueryClient.setQueryData(filtersKey, normalizeHubFilters(saved.filters));
+  }, JSON.stringify(filtersKey));
+  // A failed save keeps the previous filters and shows as the shared mutation error.
+  await save.catch((error: unknown) => console.error("Failed to save Task Hub filters", error));
 }
 
-async function refreshHub(filters?: TaskHubFilterIntent): Promise<void> {
-  const requestId = localTaskStore.getState().beginHubLoad();
-  try {
-    await withHubFilters(filters, async (isCurrent) => {
-      const { hubFilters, hubSearchQuery } = localTaskStore.getState();
-      // Tag filters are conjunctive. One unavailable ID makes the saved intent
-      // unsatisfiable; never send an empty replacement that would match all tasks.
-      const catalog = hubFilters.tagIds?.length ? await localTaskClient.listTagCatalog() : [];
-      if (!isCurrent()) return;
-      const hasMissingTag = hubFilters.tagIds?.some((id) => !catalog.some((tag) => tag.id === id));
-      const projection = hasMissingTag
-        ? { tasks: [], projectsById: {} }
-        : await localTaskClient.listProjection(hubFilters, hubSearchQuery.trim());
-      if (isCurrent()) localTaskStore.getState().setHubResults(requestId, projection.tasks, projection.projectsById);
-    });
-  } catch (error) {
-    localTaskStore.getState().setHubError(requestId, getErrorMessage(error));
-  }
-}
-
-/** Restores daemon filter authority before requesting the Hub list. */
-export async function refreshLocalTaskHub(): Promise<void> {
-  await refreshHub();
-}
-
-/** Serializes user filter intents after hydration; only acknowledged writes are published. */
-export async function setLocalTaskHubFilters(filters: TaskHubFilterIntent): Promise<void> {
-  await refreshHub(filters);
-}
-
-/** Keeps search text memory-only and refreshes the current filter projection. */
-export async function setLocalTaskHubSearchQuery(query: string): Promise<void> {
+/** Keeps search text memory-only; the hub query follows it. */
+export function setLocalTaskHubSearchQuery(query: string): void {
   localTaskStore.getState().setHubSearchQuery(query);
-  await refreshLocalTaskHub();
 }
 
-/** Owns the mounted Hub's session subscription and invalidates in-flight scope responses. */
-export function startTaskHub(refreshHubList = refreshLocalTaskHub): () => void {
-  let scope = getScopeKey();
-  const refresh = () => {
-    // fire-and-forget: refreshHub owns loading and error state.
-    void refreshHubList();
-  };
-  const unsubscribe = sessionStore.subscribe(() => {
-    const nextScope = getScopeKey();
-    if (scope === nextScope) return;
-    scope = nextScope;
-    localTaskStore.getState().setHubFilters({});
-    localTaskStore.getState().setHubResults(localTaskStore.getState().beginHubLoad(), [], {});
-    refresh();
-  });
-  refresh();
-  return unsubscribe;
-}
-
-/** Restores saved intent after catalog mutations without rewriting scoped KV values. */
-export async function reconcileTaskHubTagFilter(_removedTagId: string, _survivingTagId?: string): Promise<void> {
-  await withHubFilters(undefined, async () => {});
+/** Reloads the saved filters after a tag merge or deletion; the daemon rewrites the stored tag IDs. */
+export async function reconcileTaskHubTagFilter(): Promise<void> {
+  await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.hubFilters(getQueryScope()) });
 }

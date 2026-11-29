@@ -11,7 +11,7 @@ import { openLink } from "@renderer/domains/browser";
  */
 import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
 import { incrementGitRefreshVersion } from "@renderer/domains/git";
-import { refreshLocalTaskHub, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
+import { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
 import { createWorkbenchEventHandlers } from "@renderer/domains/workbench";
@@ -158,20 +158,11 @@ export function startBackendEventHandlers() {
   })();
 
   const stopQueryBindings = startQueryBindings();
-  // Refreshes the Local Task data still held in localTaskStore; the query cache
-  // is covered by startQueryBindings. Removed once the store data migrates.
-  const stopLocalTaskChanged = subscribeBackendEvent("localTask.changed", (event) => {
-    if (event.source !== "localTaskChanged") {
-      return;
-    }
-    void refreshLocalTaskHub();
-  });
 
   const stopWebviewOpenUrl = subscribeWebviewOpenUrlHandler();
   return () => {
     stopWebviewOpenUrl();
     stopQueryBindings();
-    stopLocalTaskChanged();
     stopWorkspaceEventHandlers();
     stopNotificationEventHandlers();
     stopTerminalEventHandlers();

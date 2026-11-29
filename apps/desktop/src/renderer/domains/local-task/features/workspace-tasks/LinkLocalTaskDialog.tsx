@@ -17,9 +17,9 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { linkLocalTaskWorkspace } from "../../commands/localTaskCommands";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useLocalTaskLinkCandidates } from "../../hooks/useWorkspaceLocalTasks";
 import type { LocalTask } from "../../localTaskTypes";
-import { localTaskStore } from "../../state/localTaskStore";
 
 const NO_TASKS: LocalTask[] = [];
 
@@ -32,7 +32,7 @@ type LinkLocalTaskDialogProps = {
 /** Links an existing, not-currently-linked Local Task to the selected workspace. */
 export function LinkLocalTaskDialog({ open, workspaceId, onClose }: LinkLocalTaskDialogProps) {
   const { t } = useTranslation();
-  const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
+  const { isMutationLoading } = useLocalTaskMutationState();
   const candidatesQuery = useLocalTaskLinkCandidates(workspaceId, open);
   const candidates = candidatesQuery.data ?? NO_TASKS;
   const [task, setTask] = useState<LocalTask | null>(null);

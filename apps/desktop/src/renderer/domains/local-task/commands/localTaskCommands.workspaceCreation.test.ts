@@ -90,7 +90,12 @@ describe("Local Task workspace creation and document commands", () => {
     const result = await createAndLinkLocalTask({ title: "Task" }, "workspace-1");
 
     expect(result).toEqual({ status: "created", task, linkError: "link failed" });
-    expect(localTaskStore.getState().taskById[task.id]).toEqual(task);
+    expect(rendererQueryClient.getQueryData(localTaskKeys.task(getQueryScope(), task.id))).toEqual(task);
+    const latestWrite = rendererQueryClient
+      .getMutationCache()
+      .findAll({ mutationKey: localTaskKeys.mutation(getQueryScope()) })
+      .at(-1);
+    expect(latestWrite?.state.error).toEqual(new Error("link failed"));
     expect(daemon.localTaskClient.create).toHaveBeenCalledTimes(1);
     expect(rendererQueryClient.getQueryState(localTaskKeys.tagCatalog(getQueryScope()))?.isInvalidated).toBe(true);
   });

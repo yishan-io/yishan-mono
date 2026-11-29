@@ -1,15 +1,11 @@
-import { sessionStore } from "@renderer/domains/session";
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getQueryScope, sessionStore } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { localTaskClient } from "../daemon/localTaskDaemonClient";
 import type { LocalTaskFilters } from "../localTaskTypes";
-import { localTaskStore } from "../state/localTaskStore";
-import {
-  reconcileTaskHubTagFilter,
-  refreshLocalTaskHub,
-  setLocalTaskHubFilters,
-  startTaskHub,
-} from "./taskHubCommands";
+import { localTaskKeys, localTaskQueries } from "../queries/localTaskQueries";
+import { reconcileTaskHubTagFilter, setLocalTaskHubFilters } from "./taskHubCommands";
 
 const preferenceIO = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
 vi.mock("@renderer/rpc/client", () => ({
@@ -24,19 +20,7 @@ vi.mock("@renderer/rpc/client", () => ({
 vi.mock("../daemon/localTaskDaemonClient", () => ({
   localTaskClient: { listProjection: vi.fn(), list: vi.fn(), listTagCatalog: vi.fn() },
 }));
-vi.hoisted(() => {
-  const entries = new Map<string, string>();
-  Object.defineProperty(globalThis, "localStorage", {
-    configurable: true,
-    value: {
-      getItem: (key: string) => entries.get(key) ?? null,
-      setItem: (key: string, content: string) => entries.set(key, content),
-      removeItem: (key: string) => entries.delete(key),
-      clear: () => entries.clear(),
-    },
-  });
-});
-const initialState = localTaskStore.getState();
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((done) => {
@@ -44,183 +28,134 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+
+const filtersKey = () => localTaskKeys.hubFilters(getQueryScope());
+const cachedFilters = () => rendererQueryClient.getQueryData<LocalTaskFilters>(filtersKey());
+const fetchFilters = () => rendererQueryClient.fetchQuery(localTaskQueries.hubFilters(getQueryScope()));
+const fetchHub = (filters: LocalTaskFilters, searchQuery = "") =>
+  rendererQueryClient.fetchQuery(localTaskQueries.hub(getQueryScope(), filters, searchQuery));
+const latestWriteError = () =>
+  rendererQueryClient
+    .getMutationCache()
+    .findAll({ mutationKey: localTaskKeys.mutation(getQueryScope()) })
+    .at(-1)?.state.error;
+
 beforeEach(() => {
   vi.resetAllMocks();
-  localTaskStore.setState(initialState, true);
-  sessionStore.setState({ currentUserId: "account", daemonId: "daemon", selectedOrganizationId: "org-a" });
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  sessionStore.setState({ currentUser: null, daemonId: "daemon", selectedOrganizationId: "org-a" });
   vi.mocked(preferenceIO.load).mockResolvedValue({ isInitialized: false, filters: {} });
-  vi.mocked(preferenceIO.save).mockImplementation(async (_org, filters) => ({
-    isInitialized: true,
-    filters,
-  }));
+  vi.mocked(preferenceIO.save).mockImplementation(async (_org, filters) => ({ isInitialized: true, filters }));
   vi.mocked(localTaskClient.listProjection).mockResolvedValue({ tasks: [], projectsById: {}, total: 0 });
-  vi.mocked(localTaskClient.list).mockResolvedValue([]);
   vi.mocked(localTaskClient.listTagCatalog).mockResolvedValue([]);
 });
 
-describe("Task Hub SQLite filter lifecycle", () => {
-  it("restores before listing and roundtrips on a fresh in-memory store without persisting search", async () => {
-    let persisted: LocalTaskFilters = { priority: "high", tagIds: [] };
-    const hydration = deferred<{ isInitialized: boolean; filters: typeof persisted }>();
-    vi.mocked(preferenceIO.load).mockReturnValueOnce(hydration.promise);
-    const loading = refreshLocalTaskHub();
-    await vi.waitFor(() => expect(preferenceIO.load).toHaveBeenCalled());
-    expect(localTaskClient.listProjection).not.toHaveBeenCalled();
-    expect(preferenceIO.save).not.toHaveBeenCalled();
-    hydration.resolve({ isInitialized: true, filters: persisted });
-    await loading;
-    expect(localTaskClient.listProjection).toHaveBeenLastCalledWith(persisted, "");
-    vi.mocked(preferenceIO.save).mockImplementation(async (_org, filters) => {
-      persisted = filters;
-      return { isInitialized: true, filters };
-    });
-    await setLocalTaskHubFilters({});
-    localTaskStore.setState(initialState, true);
-    vi.mocked(preferenceIO.load).mockImplementation(async () => ({
+afterEach(() => {
+  rendererQueryClient.clear();
+});
+
+describe("Task Hub filters", () => {
+  it("loads the organization's saved filters, normalized, without writing a missing preference", async () => {
+    vi.mocked(preferenceIO.load).mockResolvedValueOnce({
       isInitialized: true,
-      filters: persisted,
-    }));
-    await refreshLocalTaskHub();
-    expect(localTaskStore.getState().hubFilters).toEqual({});
-    expect(preferenceIO.save).toHaveBeenCalledExactlyOnceWith("org-a", {});
+      filters: { status: [], priority: "high" },
+    });
+    expect(await fetchFilters()).toEqual({ priority: "high" });
+    expect(preferenceIO.load).toHaveBeenCalledWith("org-a");
+
+    rendererQueryClient.clear();
+    expect(await fetchFilters()).toEqual({});
+    expect(preferenceIO.save).not.toHaveBeenCalled();
   });
 
-  it("evaluates rapid intents and preserves saved IDs across tag merge and deletion", async () => {
+  it("evaluates queued intents in order, each on the result of the one before", async () => {
     let persisted: LocalTaskFilters = { status: ["new"], tagIds: ["source", "other"] };
-    vi.mocked(preferenceIO.load).mockImplementation(async () => ({
-      isInitialized: true,
-      filters: persisted,
-    }));
+    vi.mocked(preferenceIO.load).mockImplementation(async () => ({ isInitialized: true, filters: persisted }));
     vi.mocked(preferenceIO.save).mockImplementation(async (_org, filters) => {
       persisted = filters;
       return { isInitialized: true, filters };
     });
+
     await Promise.all([
       setLocalTaskHubFilters((current) => ({ ...current, status: [...(current.status ?? []), "done"] })),
       setLocalTaskHubFilters((current) => ({ ...current, priority: "high" })),
     ]);
+
     expect(persisted).toEqual({ status: ["new", "done"], tagIds: ["source", "other"], priority: "high" });
-
-    vi.mocked(preferenceIO.save).mockClear();
-    await reconcileTaskHubTagFilter("source", "target");
-    expect(localTaskStore.getState().hubFilters).toEqual(persisted);
-    expect(preferenceIO.save).not.toHaveBeenCalled();
-    await refreshLocalTaskHub();
-    expect(localTaskClient.listProjection).not.toHaveBeenCalled();
-    expect(localTaskStore.getState().hubTasks).toEqual([]);
-    await reconcileTaskHubTagFilter("other");
-    expect(localTaskStore.getState().hubFilters.tagIds).toEqual(["source", "other"]);
-    expect(preferenceIO.save).not.toHaveBeenCalled();
+    expect(cachedFilters()).toEqual(persisted);
   });
 
-  it("queries available stable IDs without changing saved intent", async () => {
-    const filters = { tagIds: ["present"] };
-    vi.mocked(preferenceIO.load).mockResolvedValue({ isInitialized: true, filters });
-    vi.mocked(localTaskClient.listTagCatalog).mockResolvedValue([
-      { id: "present", key: "renamed", name: "Renamed", aliases: ["Old"], color: null },
-    ]);
-    await refreshLocalTaskHub();
-    expect(localTaskClient.listProjection).toHaveBeenCalledWith(filters, "");
-    expect(localTaskStore.getState().hubFilters).toEqual(filters);
-    expect(preferenceIO.save).not.toHaveBeenCalled();
-  });
-
-  it("keeps a deleted last tag selected without an org rather than broadening to all tasks", async () => {
-    sessionStore.setState({ selectedOrganizationId: undefined });
-    await refreshLocalTaskHub();
-    localTaskStore.getState().setHubFilters({ tagIds: ["deleted"] });
-    await reconcileTaskHubTagFilter("deleted");
-    await refreshLocalTaskHub();
-    expect(localTaskStore.getState().hubFilters).toEqual({ tagIds: ["deleted"] });
-    expect(localTaskClient.listProjection).toHaveBeenCalledTimes(1);
-    expect(localTaskStore.getState().hubTasks).toEqual([]);
-  });
-
-  it("keeps missing preferences unwritten", async () => {
-    await refreshLocalTaskHub();
-    expect(localTaskStore.getState().hubFilters).toEqual({});
-    expect(preferenceIO.save).not.toHaveBeenCalled();
-  });
-
-  it.each(["selectedOrganizationId", "currentUserId", "daemonId"] as const)(
-    "discards stale hydration on %s changes, including away and back",
-    async (field) => {
-      const hydration = deferred<{ isInitialized: boolean; filters: { priority: "high" } }>();
-      vi.mocked(preferenceIO.load).mockReturnValueOnce(hydration.promise);
-      const loading = refreshLocalTaskHub();
-      await vi.waitFor(() => expect(preferenceIO.load).toHaveBeenCalled());
-      const original = sessionStore.getState()[field];
-      sessionStore.setState({ [field]: "other" });
-      sessionStore.setState({ [field]: original });
-      hydration.resolve({ isInitialized: true, filters: { priority: "high" } });
-      await loading;
-      expect(localTaskClient.listProjection).not.toHaveBeenCalled();
-      expect(localTaskStore.getState().hubFilters).toEqual({});
-    },
-  );
-
-  it("serializes rapid latest intents and keeps failed writes out of memory", async () => {
-    const firstWrite = deferred<{ isInitialized: boolean; filters: { priority: "high" } }>();
+  it("publishes only acknowledged writes and keeps the filters when a write fails", async () => {
+    const firstWrite = deferred<{ isInitialized: boolean; filters: LocalTaskFilters }>();
     vi.mocked(preferenceIO.save).mockReturnValueOnce(firstWrite.promise);
     const first = setLocalTaskHubFilters({ priority: "high" });
     const second = setLocalTaskHubFilters({ status: ["done"] });
     await vi.waitFor(() => expect(preferenceIO.save).toHaveBeenCalledTimes(1));
+    expect(cachedFilters()).toEqual({});
     firstWrite.resolve({ isInitialized: true, filters: { priority: "high" } });
     await Promise.all([first, second]);
-    expect(localTaskStore.getState().hubFilters).toEqual({ status: ["done"] });
-    vi.mocked(preferenceIO.load).mockResolvedValue({ isInitialized: true, filters: { status: ["done"] } });
+    expect(cachedFilters()).toEqual({ status: ["done"] });
+
     vi.mocked(preferenceIO.save).mockRejectedValueOnce(new Error("disk full"));
     await setLocalTaskHubFilters({ priority: "low" });
-    expect(localTaskStore.getState().hubFilters).toEqual({ status: ["done"] });
-    expect(localTaskStore.getState().hubError).toBe("disk full");
-    await setLocalTaskHubFilters({});
-    expect(localTaskStore.getState().hubFilters).toEqual({});
+    expect(cachedFilters()).toEqual({ status: ["done"] });
+    expect(latestWriteError()).toEqual(new Error("disk full"));
   });
 
-  it("keeps writes serialized across deselection and discards stale write acknowledgements", async () => {
-    const oldWrite = deferred<{ isInitialized: boolean; filters: LocalTaskFilters }>();
-    vi.mocked(preferenceIO.save).mockReturnValueOnce(oldWrite.promise);
-    const old = setLocalTaskHubFilters({ priority: "high" });
-    await vi.waitFor(() => expect(preferenceIO.save).toHaveBeenCalledTimes(1));
-    sessionStore.setState({ selectedOrganizationId: undefined });
-    await refreshLocalTaskHub();
-    sessionStore.setState({ selectedOrganizationId: "org-a" });
-    const latest = setLocalTaskHubFilters({ status: ["done"] });
-    await Promise.resolve();
-    expect(preferenceIO.save).toHaveBeenCalledTimes(1);
-    oldWrite.resolve({ isInitialized: true, filters: { priority: "high" } });
-    await Promise.all([old, latest]);
-    expect(localTaskStore.getState().hubFilters).toEqual({ status: ["done"] });
-    expect(preferenceIO.save).toHaveBeenLastCalledWith("org-a", { status: ["done"] });
-  });
-
-  it("does not list or write after hydration failure and retries successfully", async () => {
+  it("does not write when the saved filters cannot be loaded", async () => {
     vi.mocked(preferenceIO.load).mockRejectedValueOnce(new Error("offline"));
+
     await setLocalTaskHubFilters({ priority: "high" });
-    expect(localTaskClient.listProjection).not.toHaveBeenCalled();
+
     expect(preferenceIO.save).not.toHaveBeenCalled();
-    expect(localTaskStore.getState().hubError).toBe("offline");
-    await refreshLocalTaskHub();
-    expect(localTaskClient.listProjection).toHaveBeenCalledWith({}, "");
+    expect(latestWriteError()).toEqual(new Error("offline"));
   });
 
-  it("reloads mounted Hub for org switches and rejects stale list responses", async () => {
-    const listing = deferred<Awaited<ReturnType<typeof localTaskClient.listProjection>>>();
-    vi.mocked(localTaskClient.listProjection).mockReturnValueOnce(listing.promise);
-    const stop = startTaskHub();
-    try {
-      await vi.waitFor(() => expect(localTaskClient.listProjection).toHaveBeenCalledTimes(1));
-      sessionStore.setState({ selectedOrganizationId: "org-b" });
-      await vi.waitFor(() => expect(preferenceIO.load).toHaveBeenLastCalledWith("org-b"));
-      listing.resolve({
-        tasks: [],
-        projectsById: { stale: { id: "stale", name: "Stale", icon: "", color: "" } },
-        total: 0,
-      });
-      await vi.waitFor(() => expect(localTaskStore.getState().hubLoadState).toBe("loaded"));
-      expect(localTaskStore.getState().hubProjectDisplayById).toEqual({});
-    } finally {
-      stop();
-    }
+  it("keeps filters in memory without an organization", async () => {
+    sessionStore.setState({ selectedOrganizationId: undefined });
+
+    await setLocalTaskHubFilters({ tagIds: ["deleted"], status: [] });
+
+    expect(cachedFilters()).toEqual({ tagIds: ["deleted"] });
+    expect(preferenceIO.load).not.toHaveBeenCalled();
+    expect(preferenceIO.save).not.toHaveBeenCalled();
+  });
+
+  it("keeps each scope's filters apart", async () => {
+    await setLocalTaskHubFilters({ priority: "high" });
+    sessionStore.setState({ selectedOrganizationId: "org-b" });
+
+    expect(cachedFilters()).toBeUndefined();
+    sessionStore.setState({ selectedOrganizationId: "org-a" });
+    expect(cachedFilters()).toEqual({ priority: "high" });
+  });
+
+  it("reloads the saved filters after a tag merge or deletion", async () => {
+    rendererQueryClient.setQueryData(filtersKey(), { tagIds: ["source"] });
+
+    await reconcileTaskHubTagFilter();
+
+    expect(rendererQueryClient.getQueryState(filtersKey())?.isInvalidated).toBe(true);
+    expect(preferenceIO.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("Task Hub list", () => {
+  it("lists with the filters and trimmed search text it is keyed by", async () => {
+    await fetchHub({ tagIds: [] }, "desktop");
+    expect(localTaskClient.listProjection).toHaveBeenCalledWith({ tagIds: [] }, "desktop");
+  });
+
+  it("checks tag IDs against the catalog and lists nothing for a missing tag", async () => {
+    vi.mocked(localTaskClient.listTagCatalog).mockResolvedValue([
+      { id: "present", key: "renamed", name: "Renamed", aliases: ["Old"], color: null },
+    ]);
+
+    await fetchHub({ tagIds: ["present"] });
+    expect(localTaskClient.listProjection).toHaveBeenCalledWith({ tagIds: ["present"] }, "");
+
+    vi.mocked(localTaskClient.listProjection).mockClear();
+    expect(await fetchHub({ tagIds: ["present", "deleted"] })).toEqual({ tasks: [], projectsById: {} });
+    expect(localTaskClient.listProjection).not.toHaveBeenCalled();
   });
 });

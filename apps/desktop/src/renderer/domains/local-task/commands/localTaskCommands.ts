@@ -24,30 +24,26 @@ import {
 } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
 
-import { reconcileTaskHubTagFilter, refreshLocalTaskHub } from "./taskHubCommands";
-export { refreshLocalTaskHub, setLocalTaskHubFilters, setLocalTaskHubSearchQuery } from "./taskHubCommands";
+import { runLocalTaskMutation } from "./runLocalTaskMutation";
+import { reconcileTaskHubTagFilter } from "./taskHubCommands";
+export { setLocalTaskHubFilters, setLocalTaskHubSearchQuery } from "./taskHubCommands";
 
 function buildCreateRequest(input: CreateLocalTaskInput): CreateLocalTaskInput {
   return { ...input, id: input.id ?? generateId() };
 }
 
 async function refreshAfterMutation(): Promise<void> {
-  await Promise.all([invalidateLocalTaskQueries(), refreshLocalTaskHub()]);
+  await invalidateLocalTaskQueries();
 }
 
 /** A task write can add tags; the catalog and counts are covered by the invalidation. */
 const refreshAfterTaskMutation = refreshAfterMutation;
 
-async function runMutation<T>(operation: () => Promise<T>): Promise<T> {
-  localTaskStore.getState().beginMutation();
-  try {
-    const mutationResult = await operation();
-    localTaskStore.getState().finishMutation();
-    return mutationResult;
-  } catch (error) {
-    localTaskStore.getState().finishMutation(getErrorMessage(error));
-    throw error;
-  }
+const runMutation = runLocalTaskMutation;
+
+/** Shows a written task at once in its detail query; lists follow the invalidation. */
+function setTaskData(task: LocalTask): void {
+  rendererQueryClient.setQueryData(localTaskKeys.task(getQueryScope(), task.id), task);
 }
 
 type TagCatalog = LocalTaskTagCatalogEntry[] | undefined;
@@ -103,7 +99,7 @@ export async function refreshLocalTaskContextsForFileChanges(changedRelativePath
 export async function createLocalTask(input: CreateLocalTaskInput): Promise<LocalTask> {
   return runMutation(async () => {
     const task = await localTaskClient.create(buildCreateRequest(input));
-    localTaskStore.getState().upsertTaskEntity(task);
+    setTaskData(task);
     await refreshAfterTaskMutation();
     return task;
   });
@@ -134,8 +130,7 @@ export async function renameLocalTaskTag(id: string, name: string): Promise<Loca
     const result = await localTaskClient.renameTag(id, name);
     const removedTagId = result.removedTagId ?? id;
     setTagCatalogData((catalog) => renameTagCatalogEntry(catalog, result.tag, result.removedTagId));
-    localTaskStore.getState().reconcileTaskTagRefs(removedTagId, result.tag);
-    await Promise.all([reconcileTaskHubTagFilter(removedTagId, result.tag.id), invalidateTaskQueries()]);
+    await Promise.all([reconcileTaskHubTagFilter(), invalidateTaskQueries()]);
     return result;
   });
 }
@@ -145,8 +140,7 @@ export async function deleteLocalTaskTag(id: string): Promise<void> {
   await runMutation(async () => {
     await localTaskClient.deleteTag(id);
     setTagCatalogData((catalog) => removeTagCatalogEntry(catalog, id));
-    localTaskStore.getState().reconcileTaskTagRefs(id);
-    await Promise.all([reconcileTaskHubTagFilter(id), invalidateTaskQueries()]);
+    await Promise.all([reconcileTaskHubTagFilter(), invalidateTaskQueries()]);
   });
 }
 
@@ -154,7 +148,7 @@ export async function deleteLocalTaskTag(id: string): Promise<void> {
 export async function updateLocalTaskStatus(taskId: string, status: LocalTaskStatus): Promise<LocalTask> {
   return runMutation(async () => {
     const task = await localTaskClient.update(taskId, { status });
-    localTaskStore.getState().reconcileTaskStatus(task);
+    setTaskData(task);
     await invalidateLocalTaskQueries();
     return task;
   });
@@ -164,7 +158,7 @@ export async function updateLocalTaskStatus(taskId: string, status: LocalTaskSta
 export async function updateLocalTask(taskId: string, input: UpdateLocalTaskInput): Promise<LocalTask> {
   return runMutation(async () => {
     const task = await localTaskClient.update(taskId, input);
-    localTaskStore.getState().upsertTaskEntity(task);
+    setTaskData(task);
     await refreshAfterTaskMutation();
     return task;
   });
@@ -197,27 +191,19 @@ export async function createAndLinkLocalTask(
   input: CreateLocalTaskInput,
   workspaceId: string,
 ): Promise<CreateAndLinkLocalTaskResult> {
-  localTaskStore.getState().beginMutation();
-  let task: LocalTask;
+  const task = await runMutation(async () => {
+    const created = await localTaskClient.create(buildCreateRequest(input));
+    setTaskData(created);
+    return created;
+  });
   try {
-    task = await localTaskClient.create(buildCreateRequest(input));
-    localTaskStore.getState().upsertTaskEntity(task);
+    // A separate write, so a failed link shows as the shared mutation error.
+    await runMutation(() => localTaskClient.linkWorkspace(task.id, workspaceId));
   } catch (error) {
-    localTaskStore.getState().finishMutation(getErrorMessage(error));
-    throw error;
-  }
-
-  try {
-    await localTaskClient.linkWorkspace(task.id, workspaceId);
-  } catch (error) {
-    const linkError = getErrorMessage(error);
     await refreshAfterTaskMutation();
-    localTaskStore.getState().finishMutation(linkError);
-    return { status: "created", task, linkError };
+    return { status: "created", task, linkError: getErrorMessage(error) };
   }
-
   await refreshAfterTaskMutation();
-  localTaskStore.getState().finishMutation();
   return { status: "linked", task };
 }
 

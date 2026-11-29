@@ -2,9 +2,12 @@ import type { QueryScope } from "@renderer/domains/session";
 import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { localTaskClient } from "../daemon/localTaskDaemonClient";
+import { taskHubPreferenceClient } from "../daemon/taskHubPreferenceClient";
 import type {
   LocalTask,
+  LocalTaskFilters,
   LocalTaskLoadState,
+  LocalTaskProjectDisplay,
   LocalTaskTagCatalogEntry,
   LocalTaskWorkspaceLink,
 } from "../localTaskTypes";
@@ -22,6 +25,15 @@ export const localTaskKeys = {
   workspace: (scope: QueryScope, workspaceId: string) => [...localTaskKeys.workspaces(scope), workspaceId] as const,
   linkCandidates: (scope: QueryScope, workspaceId: string) =>
     [...localTaskKeys.all(scope), "link-candidates", workspaceId] as const,
+  hubs: (scope: QueryScope) => [...localTaskKeys.all(scope), "hub"] as const,
+  hub: (scope: QueryScope, filters: LocalTaskFilters, searchQuery: string) =>
+    [...localTaskKeys.hubs(scope), { filters, searchQuery }] as const,
+  /**
+   * The Task Hub filters. Outside the local-task prefix on purpose: without an
+   * organization they live only in this cache, and a task-data invalidation
+   * must not reset them.
+   */
+  hubFilters: (scope: QueryScope) => [scope, "local-task-hub-filters"] as const,
   /** Mutation key shared by every Local Task write, for the shared busy/error state. */
   mutation: (scope: QueryScope) => [...localTaskKeys.all(scope), "mutation"] as const,
 };
@@ -44,6 +56,33 @@ export const localTaskQueries = {
     queryOptions({
       queryKey: localTaskKeys.progressingCount(scope),
       queryFn: async () => (await localTaskClient.list({ status: ["progressing"] })).length,
+    }),
+  /**
+   * The saved Task Hub filters of the organization. Without an organization
+   * there is nothing to load; filters start empty and stay in memory.
+   */
+  hubFilters: (scope: QueryScope) =>
+    queryOptions({
+      queryKey: localTaskKeys.hubFilters(scope),
+      queryFn: async (): Promise<LocalTaskFilters> =>
+        scope.organizationId
+          ? normalizeHubFilters((await taskHubPreferenceClient.load(scope.organizationId)).filters)
+          : {},
+      staleTime: Number.POSITIVE_INFINITY,
+    }),
+  /** The Task Hub list for the given filters and search text. */
+  hub: (scope: QueryScope, filters: LocalTaskFilters, searchQuery: string) =>
+    queryOptions({
+      queryKey: localTaskKeys.hub(scope, filters, searchQuery),
+      queryFn: async (): Promise<TaskHubProjection> => {
+        // Tag filters are conjunctive. One unavailable ID makes the saved intent
+        // unsatisfiable; never send an empty replacement that would match all tasks.
+        const catalog = filters.tagIds?.length ? await localTaskClient.listTagCatalog() : [];
+        const hasMissingTag = filters.tagIds?.some((id) => !catalog.some((tag) => tag.id === id));
+        if (hasMissingTag) return { tasks: [], projectsById: {} };
+        const { tasks, projectsById } = await localTaskClient.listProjection(filters, searchQuery);
+        return { tasks, projectsById };
+      },
     }),
   /** The tasks a workspace links to, with the full link history. */
   workspace: (scope: QueryScope, workspaceId: string) =>
@@ -71,6 +110,18 @@ export const localTaskQueries = {
     }),
 };
 
+/** The Task Hub list with daemon-resolved project display metadata. */
+export type TaskHubProjection = { tasks: LocalTask[]; projectsById: Record<string, LocalTaskProjectDisplay> };
+
+/** A copy of the filters without an empty status list, so equal intents share one cache key. */
+export function normalizeHubFilters(filters: LocalTaskFilters): LocalTaskFilters {
+  const { status, ...remainingFilters } = filters;
+  const snapshot: LocalTaskFilters = status?.length ? { ...remainingFilters, status: [...status] } : remainingFilters;
+  if (snapshot.tags) snapshot.tags = [...snapshot.tags];
+  if (snapshot.tagIds) snapshot.tagIds = [...snapshot.tagIds];
+  return snapshot;
+}
+
 /** A workspace's linked tasks and link history. */
 export type WorkspaceLocalTasks = { tasks: LocalTask[]; links: LocalTaskWorkspaceLink[] };
 
@@ -88,9 +139,13 @@ export function excludeLinkedTasks(
   return tasks.filter((task) => !linkedTaskIds.has(task.id));
 }
 
-/** A task some cached workspace list already holds, used to show a detail at once. */
-export function findCachedWorkspaceTask(client: QueryClient, scope: QueryScope, taskId: string): LocalTask | undefined {
-  for (const [, data] of client.getQueriesData<WorkspaceLocalTasks>({ queryKey: localTaskKeys.workspaces(scope) })) {
+/** A task some cached hub or workspace list already holds, used to show a detail at once. */
+export function findCachedTask(client: QueryClient, scope: QueryScope, taskId: string): LocalTask | undefined {
+  const lists = [
+    ...client.getQueriesData<TaskHubProjection>({ queryKey: localTaskKeys.hubs(scope) }),
+    ...client.getQueriesData<WorkspaceLocalTasks>({ queryKey: localTaskKeys.workspaces(scope) }),
+  ];
+  for (const [, data] of lists) {
     const task = data?.tasks.find((candidate) => candidate.id === taskId);
     if (task) return task;
   }

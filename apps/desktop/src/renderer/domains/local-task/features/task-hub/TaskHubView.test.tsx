@@ -11,6 +11,17 @@ import {
   setMockTaskDetailsLoadStateMap,
   setMockTaskDetailsMap,
 } from "../../hooks/localTaskDetailHooks.testUtils";
+import {
+  getMockHubFilters,
+  refetchHubMock,
+  resetMockTaskHub,
+  setMockHubError,
+  setMockHubFilters,
+  setMockHubLoadState,
+  setMockHubProjectDisplayById,
+  setMockHubTasks,
+} from "../../hooks/taskHubHooks.testUtils";
+import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { MAX_LOCAL_TASK_TAGS, MAX_LOCAL_TASK_TAG_CODE_POINTS } from "../../localTaskTags";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, getTaskHubProjectFilterOptions } from "./TaskHubView";
@@ -31,7 +42,6 @@ const commands = vi.hoisted(() => ({
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
-  refreshLocalTaskHub: vi.fn(async () => undefined),
   setLocalTaskHubFilters: vi.fn(
     async (_intent: import("../../commands/taskHubCommands").TaskHubFilterIntent) => undefined,
   ),
@@ -40,6 +50,15 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskStatus: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useTaskHub", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockTaskHubHooks;
+});
+vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
+  return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
+});
 vi.mock("../../hooks/useLocalTaskDetail", async () => {
   return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
 });
@@ -153,17 +172,19 @@ describe("TaskHubView", () => {
       },
     });
     setMockTaskDetailsLoadStateMap({ [task.id]: "loaded" });
+    setMockHubTasks([task]);
+    setMockHubLoadState("loaded");
+    setMockHubError(null);
+    setMockHubProjectDisplayById({
+      "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
+    });
     localTaskStore.setState({
       ...initialState,
-      hubTasks: [task],
-      hubLoadState: "loaded",
-      hubError: null,
-      hubProjectDisplayById: {
-        "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
-      },
     });
   });
   afterEach(() => {
+    resetMockWorkspaceLocalTasks();
+    resetMockTaskHub();
     resetMockLocalTaskDetails();
     resetMockLocalTaskCatalogs();
     cleanup();
@@ -186,7 +207,7 @@ describe("TaskHubView", () => {
     expect(screen.getByText("TASK-1")).toBeTruthy();
 
     cleanup();
-    localTaskStore.setState({ hubTasks: [{ ...task, key: null }] });
+    setMockHubTasks([{ ...task, key: null }]);
     render(<TaskHubView />);
     expect(screen.getByText("localTask.states.uuidKeyPending: task-1")).toBeTruthy();
     expect(
@@ -202,7 +223,7 @@ describe("TaskHubView", () => {
     ["cancelled", { status: "cancelled" as const }],
     ["an active workspace", { hasActiveWorkspace: true }],
   ])("omits workspace creation for %s tasks", (_state, taskOverrides) => {
-    localTaskStore.setState({ hubTasks: [{ ...task, ...taskOverrides }] });
+    setMockHubTasks([{ ...task, ...taskOverrides }]);
     render(<TaskHubView />);
 
     expect(screen.queryByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" })).toBeNull();
@@ -236,7 +257,7 @@ describe("TaskHubView", () => {
     expect(getRequestedFilters()).toEqual({ status: ["new"] });
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.refresh" }));
-    expect(commands.refreshLocalTaskHub).toHaveBeenCalledTimes(2);
+    expect(refetchHubMock).toHaveBeenCalledTimes(1);
     expect(filterButton.getAttribute("aria-expanded")).toBe("false");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
@@ -259,7 +280,7 @@ describe("TaskHubView", () => {
     }
   });
   it("exposes status choices as keyboard-toggleable menu item checkboxes", async () => {
-    localTaskStore.setState({ hubFilters: { status: ["new"] } });
+    setMockHubFilters({ status: ["new"] });
     const user = userEvent.setup();
     render(<TaskHubView />);
 
@@ -334,18 +355,18 @@ describe("TaskHubView", () => {
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.filter" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "localTask.fields.status" }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "localTask.status.new" }));
-    act(() => localTaskStore.setState({ hubFilters: { status: ["new"] } }));
+    setMockHubFilters({ status: ["new"] });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "localTask.status.progressing" }));
     expect(getRequestedFilters()).toEqual({ status: ["new", "progressing"] });
-    act(() => localTaskStore.setState({ hubFilters: { status: ["new", "progressing"] } }));
+    setMockHubFilters({ status: ["new", "progressing"] });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "localTask.status.new" }));
     expect(getRequestedFilters()).toEqual({ status: ["progressing"] });
-    act(() => localTaskStore.setState({ hubFilters: { status: ["progressing"] } }));
+    setMockHubFilters({ status: ["progressing"] });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "localTask.status.progressing" }));
     expect(getRequestedFilters()).toEqual({});
   });
   it("renders active multi-status filters as removable grouped chips", () => {
-    localTaskStore.setState({ hubFilters: { status: ["new", "progressing"] } });
+    setMockHubFilters({ status: ["new", "progressing"] });
     render(<TaskHubView />);
     expect(
       screen.getByLabelText("localTask.fields.status localTask.status.new, localTask.status.progressing"),
@@ -356,7 +377,7 @@ describe("TaskHubView", () => {
     expect(getRequestedFilters()).toEqual({});
   });
   it("removes an active filter with its keyboard-accessible button", async () => {
-    localTaskStore.setState({ hubFilters: { priority: "high" } });
+    setMockHubFilters({ priority: "high" });
     render(<TaskHubView />);
     const removeFilterButton = screen.getByRole("button", {
       name: "localTask.filters.remove localTask.fields.priority",
@@ -380,18 +401,16 @@ describe("TaskHubView", () => {
   });
   it("shows full Task Hub tag labels without clipping and keeps the overflow count unadorned", () => {
     const longTag = "a".repeat(MAX_LOCAL_TASK_TAG_CODE_POINTS);
-    localTaskStore.setState({
-      hubTasks: [
-        {
-          ...task,
-          tagRefs: [
-            { id: "tag-long", name: longTag },
-            { id: "tag-second", name: "second" },
-            { id: "tag-third", name: "third" },
-          ],
-        },
-      ],
-    });
+    setMockHubTasks([
+      {
+        ...task,
+        tagRefs: [
+          { id: "tag-long", name: longTag },
+          { id: "tag-second", name: "second" },
+          { id: "tag-third", name: "third" },
+        ],
+      },
+    ]);
     render(<TaskHubView />);
     const visibleChip = screen.getByText(longTag).closest(".MuiChip-root");
     const overflowChip = screen.getByText("+1").closest(".MuiChip-root");
@@ -404,9 +423,7 @@ describe("TaskHubView", () => {
       { length: MAX_LOCAL_TASK_TAGS },
       (_, index) => `${index}-${"a".repeat(MAX_LOCAL_TASK_TAG_CODE_POINTS)}`,
     );
-    localTaskStore.setState({
-      hubTasks: [{ ...task, tagRefs: maximumTags.map((name, index) => ({ id: `tag-${index}`, name })) }],
-    });
+    setMockHubTasks([{ ...task, tagRefs: maximumTags.map((name, index) => ({ id: `tag-${index}`, name })) }]);
     render(<TaskHubView />);
     const taskRow = screen.getByRole("button", { name: "Ship Task Hub" });
     expect(getComputedStyle(taskRow).height).not.toBe("100%");
@@ -484,7 +501,9 @@ describe("TaskHubView", () => {
     ["loaded", "text", "localTask.states.empty"],
     ["error", "alert", "daemon unavailable"],
   ] as const)("renders the %s state", (hubLoadState, role, expectedText) => {
-    localTaskStore.setState({ hubLoadState, hubTasks: [], hubError: hubLoadState === "error" ? expectedText : null });
+    setMockHubTasks([]);
+    setMockHubError(hubLoadState === "error" ? expectedText : null);
+    setMockHubLoadState(hubLoadState);
     render(<TaskHubView />);
     if (role === "progressbar") expect(screen.getByRole("progressbar", { name: expectedText })).toBeTruthy();
     else if (role === "alert") expect(screen.getByRole("alert").textContent).toContain(expectedText);
@@ -498,19 +517,19 @@ describe("TaskHubView", () => {
   });
   it("paginates task lists and resets or clamps the page when results change", async () => {
     const tasks = Array.from({ length: 60 }, (_, index) => ({ ...task, id: `task-${index}`, title: `Task ${index}` }));
-    localTaskStore.setState({ hubTasks: tasks });
+    setMockHubTasks(tasks);
     render(<TaskHubView />);
     expect(screen.getByRole("navigation", { name: "localTask.pagination.label" })).toBeTruthy();
     expect(screen.getByText("Task 0")).toBeTruthy();
     expect(screen.queryByText("Task 20")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "localTask.pagination.page 3" }));
     expect(screen.getByText("Task 40")).toBeTruthy();
-    act(() => localTaskStore.setState({ hubFilters: { status: ["progressing"] } }));
+    setMockHubFilters({ status: ["progressing"] });
     await waitFor(() => expect(screen.getByText("Task 0")).toBeTruthy());
     expect(screen.queryByText("Task 40")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "localTask.pagination.page 2" }));
     expect(screen.getByText("Task 20")).toBeTruthy();
-    act(() => localTaskStore.setState({ hubTasks: tasks.slice(0, 1) }));
+    setMockHubTasks(tasks.slice(0, 1));
     await waitFor(() => expect(screen.getByText("Task 0")).toBeTruthy());
     expect(screen.queryByRole("navigation", { name: "localTask.pagination.label" })).toBeNull();
   });
@@ -518,5 +537,5 @@ describe("TaskHubView", () => {
 
 function getRequestedFilters() {
   const intent = commands.setLocalTaskHubFilters.mock.lastCall?.[0];
-  return typeof intent === "function" ? intent(localTaskStore.getState().hubFilters) : intent;
+  return typeof intent === "function" ? intent(getMockHubFilters()) : intent;
 }

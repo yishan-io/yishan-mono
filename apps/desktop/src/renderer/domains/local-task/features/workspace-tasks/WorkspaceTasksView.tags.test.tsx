@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import {
   resetMockLocalTaskDetails,
+  setMockTaskById,
   setMockTaskContextLoadStateMap,
   setMockTaskContextMap,
 } from "../../hooks/localTaskDetailHooks.testUtils";
+import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import {
   refetchLinkCandidatesMock,
   refetchWorkspaceTasksMock,
@@ -43,6 +45,12 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskTagColor: vi.fn(async () => undefined),
   updateLocalTaskLinkStatus: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useTaskHub", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockTaskHubHooks;
+});
 vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
   return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
 });
@@ -129,13 +137,14 @@ describe("WorkspaceTasksView tags", () => {
     setMockLinkCandidateTasks([]);
     setMockLinkCandidateLoadState("loaded");
     setMockLinkCandidateError(null);
+    setMockTaskById({ [primaryTask.id]: primaryTask, [relatedTask.id]: relatedTask });
     localTaskStore.setState({
       ...initialState,
-      taskById: { [primaryTask.id]: primaryTask, [relatedTask.id]: relatedTask },
       selectedWorkspaceTaskId: primaryTask.id,
     });
   });
   afterEach(() => {
+    resetMockTaskHub();
     resetMockWorkspaceLocalTasks();
     resetMockLocalTaskDetails();
     resetMockLocalTaskCatalogs();
@@ -169,9 +178,7 @@ describe("WorkspaceTasksView tags", () => {
     const taggedTask = { ...primaryTask, tagRefs: [{ id: "tag-backend", name: "backend" }] };
     setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: null }]);
     setMockWorkspaceTasks([taggedTask, relatedTask]);
-    localTaskStore.setState({
-      taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
-    });
+    setMockTaskById({ [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     fireEvent.click(screen.getByRole("button", { name: /Primary task/ }));
     const metadata = screen.getByTestId("local-task-details-sidebar");
@@ -189,7 +196,7 @@ describe("WorkspaceTasksView tags", () => {
 
     await waitFor(() => expect(commands.updateLocalTask).toHaveBeenCalledWith("task-primary", { tagIds: [] }));
 
-    act(() => localTaskStore.setState({ isMutationLoading: true }));
+    setMockMutationLoading(true);
     expect(
       (screen.getByRole("button", { name: "localTask.tags.add", hidden: true }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -200,9 +207,7 @@ describe("WorkspaceTasksView tags", () => {
     const taggedTask = { ...primaryTask, tagRefs: [{ id: "tag-backend", name: "backend" }] };
     setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#14B8A6" }]);
     setMockWorkspaceTasks([taggedTask, relatedTask]);
-    localTaskStore.setState({
-      taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
-    });
+    setMockTaskById({ [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 
     const rowChip = screen.getByText("backend").closest(".MuiChip-root");
@@ -226,9 +231,7 @@ describe("WorkspaceTasksView tags", () => {
       ],
     };
     setMockWorkspaceTasks([taggedTask, relatedTask]);
-    localTaskStore.setState({
-      taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
-    });
+    setMockTaskById({ [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 
     const firstTagChip = screen.getByText(longTag).closest(".MuiChip-root");

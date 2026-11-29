@@ -3,9 +3,7 @@ export {
   invalidateLocalTaskQueries,
   refreshProgressingLocalTaskCount,
   refreshLocalTaskContextsForFileChanges,
-  refreshLocalTaskHub,
 } from "./commands/localTaskCommands";
-export { localTaskStore } from "./state/localTaskStore";
 export { useProgressingLocalTaskCount } from "./hooks/useProgressingLocalTaskCount";
 
 export { TaskHubView } from "./features/task-hub/TaskHubView";

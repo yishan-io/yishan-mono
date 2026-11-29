@@ -17,12 +17,9 @@ import { type WorkspaceItem, workspaceStore } from "@renderer/domains/workspace"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";
-import {
-  refreshLocalTaskHub,
-  setLocalTaskHubSearchQuery,
-  updateLocalTaskStatus,
-} from "../../commands/localTaskCommands";
-import { startTaskHub } from "../../commands/taskHubCommands";
+import { setLocalTaskHubSearchQuery, updateLocalTaskStatus } from "../../commands/localTaskCommands";
+import { useLocalTask } from "../../hooks/useLocalTaskDetail";
+import { useTaskHub } from "../../hooks/useTaskHub";
 import type { LocalTask, LocalTaskProjectDisplay, LocalTaskStatus } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "./CreateLocalTaskDialog";
@@ -99,13 +96,8 @@ export function getTaskHubProjectFilterOptions(
 export function TaskHubView() {
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
-  const tasks = localTaskStore((state) => state.hubTasks);
-  const filters = localTaskStore((state) => state.hubFilters);
-  const searchQuery = localTaskStore((state) => state.hubSearchQuery);
-  const loadState = localTaskStore((state) => state.hubLoadState);
-  const error = localTaskStore((state) => state.hubError);
-  const taskById = localTaskStore((state) => state.taskById);
-  const projectDisplayById = localTaskStore((state) => state.hubProjectDisplayById);
+  const hub = useTaskHub();
+  const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
   const projects = projectStore((state) => state.projects);
   const workspaces = workspaceStore((state) => state.workspaces);
   const taskHubProjectDisplays = useMemo(
@@ -123,18 +115,13 @@ export function TaskHubView() {
     const firstTaskIndex = (resolvedCurrentPage - 1) * TASK_HUB_PAGE_SIZE;
     return tasks.slice(firstTaskIndex, firstTaskIndex + TASK_HUB_PAGE_SIZE);
   }, [resolvedCurrentPage, tasks]);
-  const selectedTask = selectedTaskId
-    ? (taskById[selectedTaskId] ?? tasks.find((task) => task.id === selectedTaskId))
-    : undefined;
+  // The selected task stays open when a status change drops it from the filtered list.
+  const selectedTask = useLocalTask(selectedTaskId).data;
   const detailProjection = useTaskHubDetailProjection(selectedTask);
   const filterProjects = useMemo(
     () => getTaskHubProjectFilterOptions(projects, taskHubProjectDisplays.projectDisplayById),
     [projects, taskHubProjectDisplays.projectDisplayById],
   );
-
-  useEffect(() => {
-    return startTaskHub(refreshLocalTaskHub);
-  }, []);
 
   useEffect(() => {
     if (previousHubQueryRef.current.filters === filters && previousHubQueryRef.current.searchQuery === searchQuery)
@@ -148,9 +135,10 @@ export function TaskHubView() {
   }, [resolvedCurrentPage]);
 
   const handleSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    void setLocalTaskHubSearchQuery(event.target.value);
+    setLocalTaskHubSearchQuery(event.target.value);
   }, []);
-  const handleRetry = useCallback(() => void refreshLocalTaskHub(), []);
+  const { refetch: refetchHub } = hub;
+  const handleRetry = useCallback(() => void refetchHub(), [refetchHub]);
   const handleOpenFilterMenu = useCallback((anchor: HTMLElement) => setFilterMenuAnchor(anchor), []);
   const handleCloseFilterMenu = useCallback(() => setFilterMenuAnchor(null), []);
   const handleOpenCreate = useCallback(() => setIsCreateOpen(true), []);
@@ -274,7 +262,7 @@ export function TaskHubView() {
               {detailProjection.mutationError}
             </Alert>
           ) : null}
-          {loadState === "loading" || loadState === "idle" ? (
+          {loadState === "loading" ? (
             <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <CircularProgress aria-label={t("localTask.states.loading")} />
             </Box>

@@ -7,12 +7,14 @@ import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/local
 import {
   requestedTaskIdsMock,
   resetMockLocalTaskDetails,
+  setMockTaskById,
   setMockTaskContextErrorMap,
   setMockTaskContextLoadStateMap,
   setMockTaskContextMap,
   setMockTaskDetailsLoadStateMap,
   setMockTaskDetailsMap,
 } from "../../hooks/localTaskDetailHooks.testUtils";
+import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import {
   refetchLinkCandidatesMock,
   refetchWorkspaceTasksMock,
@@ -49,6 +51,12 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskTagColor: vi.fn(async () => undefined),
   updateLocalTaskLinkStatus: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useTaskHub", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockTaskHubHooks;
+});
 vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
   return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
 });
@@ -157,13 +165,14 @@ describe("WorkspaceTasksView", () => {
     setMockLinkCandidateTasks([]);
     setMockLinkCandidateLoadState("loaded");
     setMockLinkCandidateError(null);
+    setMockTaskById({ [primaryTask.id]: primaryTask, [relatedTask.id]: relatedTask });
     localTaskStore.setState({
       ...initialState,
-      taskById: { [primaryTask.id]: primaryTask, [relatedTask.id]: relatedTask },
       selectedWorkspaceTaskId: primaryTask.id,
     });
   });
   afterEach(() => {
+    resetMockTaskHub();
     resetMockWorkspaceLocalTasks();
     resetMockLocalTaskDetails();
     resetMockLocalTaskCatalogs();
@@ -354,7 +363,6 @@ describe("WorkspaceTasksView", () => {
     setMockLinkCandidateLoadState("idle");
     setMockLinkCandidateError(null);
     localTaskStore.setState({
-      hubFilters: { status: ["new"] },
       hubSearchQuery: "keep me",
     });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
@@ -362,7 +370,7 @@ describe("WorkspaceTasksView", () => {
 
     expect(screen.getByText("localTask.link.title")).toBeTruthy();
     expect(screen.getByText("localTask.link.loadingCandidates")).toBeTruthy();
-    expect(localTaskStore.getState()).toMatchObject({ hubFilters: { status: ["new"] }, hubSearchQuery: "keep me" });
+    expect(localTaskStore.getState().hubSearchQuery).toBe("keep me");
 
     act(() => {
       setMockLinkCandidateLoadState("error");
@@ -379,7 +387,7 @@ describe("WorkspaceTasksView", () => {
     selectWorkspaceHeaderAction("localTask.actions.link");
     await screen.findByRole("combobox", { name: "localTask.link.task" });
 
-    act(() => localTaskStore.setState({ isMutationLoading: true }));
+    setMockMutationLoading(true);
     expect((screen.getByRole("combobox", { name: "localTask.link.task" }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "common.actions.cancel" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.keyDown(document, { key: "Escape" });
@@ -424,7 +432,7 @@ describe("WorkspaceTasksView", () => {
       ]),
     );
     setMockWorkspaceLinks([primaryLink, ...manyLinks]);
-    localTaskStore.setState({ taskById });
+    setMockTaskById(taskById);
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 
     const firstHistoryRow = screen.getByRole("button", { name: /History 0/ });
@@ -444,9 +452,7 @@ describe("WorkspaceTasksView", () => {
       unlinkedAt: null,
     }));
     setMockWorkspaceLinks([primaryLink, ...historyLinks]);
-    localTaskStore.setState({
-      taskById: { [primaryTask.id]: primaryTask },
-    });
+    setMockTaskById({ [primaryTask.id]: primaryTask });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 
     expect(requestedTaskIdsMock).not.toHaveBeenCalled();
@@ -523,13 +529,14 @@ describe("WorkspaceTasksView", () => {
 
   it("renders loading, empty, and error workspace states", () => {
     setMockWorkspaceLoadState("loading");
+    setMockWorkspaceLinks([]);
     setMockWorkspaceTasks([]);
     const view = render(<WorkspaceTasksView workspaceId="workspace-1" />);
     expect(screen.getByRole("progressbar")).toBeTruthy();
     act(() => {
       setMockWorkspaceLoadState("loaded");
       setMockWorkspaceLinks([]);
-      localTaskStore.setState({ taskById: {} });
+      setMockTaskById({});
     });
     expect(screen.getByText("localTask.workspace.noLinks")).toBeTruthy();
     act(() => {
