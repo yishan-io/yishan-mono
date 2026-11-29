@@ -275,9 +275,8 @@ type MemorySearchParams struct {
 }
 
 type MemoryUpdateConfigParams struct {
-	Enabled   bool   `json:"enabled"`
-	AgentKind string `json:"agentKind"`
-	Model     string `json:"model"`
+	Enabled bool   `json:"enabled"`
+	Model   string `json:"model"`
 }
 
 // ---- project namespace ----

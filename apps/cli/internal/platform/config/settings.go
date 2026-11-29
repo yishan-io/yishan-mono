@@ -33,9 +33,8 @@ func LoadSettings(settingsPath string) (SettingsConfig, error) {
 	return SettingsConfig{
 		DefaultOrgID: v.GetString(KeyDefaultOrgID),
 		Memory: MemoryConfig{
-			SummarizerEnabled:   v.GetBool("memory.summarizer.enabled"),
-			SummarizerAgentKind: v.GetString("memory.summarizer.agent_kind"),
-			SummarizerModel:     v.GetString("memory.summarizer.model"),
+			SummarizerEnabled: v.GetBool("memory.summarizer.enabled"),
+			SummarizerModel:   v.GetString("memory.summarizer.model"),
 		},
 	}, nil
 }

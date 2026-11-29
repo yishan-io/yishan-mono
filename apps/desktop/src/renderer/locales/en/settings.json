@@ -429,10 +429,6 @@
           "label": "Enable session summarization",
           "description": "After each agent session, extract technical decisions, discoveries, and errors into the project memory file."
         },
-        "agentKind": {
-          "label": "Summarizer agent",
-          "description": "The agent CLI used to run the summarization prompt."
-        },
         "model": {
           "label": "Model",
           "description": "Optional Pi model override. Leave empty to use Pi's default model.",

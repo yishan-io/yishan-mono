@@ -51,8 +51,7 @@ describe("MemorySettingsView", () => {
 
     mocked.getConfig.mockResolvedValue({
       enabled: true,
-      agentKind: "opencode",
-      model: "gpt-5",
+      model: "",
     });
     mocked.updateConfig.mockResolvedValue({ ok: true });
     mocked.listModels.mockResolvedValue({
@@ -68,7 +67,7 @@ describe("MemorySettingsView", () => {
     vi.clearAllMocks();
   });
 
-  it("uses the popup picker, clears legacy non-Pi models, and always loads Pi models", async () => {
+  it("uses the popup picker and always loads Pi models", async () => {
     render(<MemorySettingsView />);
 
     await waitFor(() => {
@@ -110,7 +109,6 @@ describe("MemorySettingsView", () => {
     await waitFor(() => {
       expect(mocked.updateConfig).toHaveBeenCalledWith({
         enabled: true,
-        agentKind: "pi",
         model: "openai/gpt-5",
       });
     });

@@ -80,7 +80,7 @@ func TestSummarizeSession_BinaryNotFoundLogsDebugNotWarn(t *testing.T) {
 	})
 
 	svc := &Service{
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true, AgentKind: "opencode"}, runAgent),
+		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
 	}
 	// Inject a fake reader that returns a real session so runAgent is reached.
 	svc.summarizer.dbReader = fakeSessionReader2{
@@ -113,7 +113,7 @@ func TestRunSummarize_FailureLogIncludesSourceAndSummarizerAgents(t *testing.T) 
 	})
 
 	svc := &Service{
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true, AgentKind: "opencode"}, runAgent),
+		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
 	}
 	svc.summarizer.dbReader = fakeSessionReader2{
 		session: &sessionMessages{
@@ -264,35 +264,6 @@ func TestService_PersonaEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	}
 	// Must remain a no-op when persona is policy-disabled.
 	svc.MaybeRunDailyPersonaBatch("opencode")
-}
-
-func TestService_UpdateSummarizerConfigForcesPiAgent(t *testing.T) {
-	svc := &Service{}
-
-	svc.UpdateSummarizerConfig(SummarizerConfig{
-		Enabled:   true,
-		AgentKind: "opencode",
-		Model:     "gpt-5",
-	})
-
-	cfg := svc.GetConfig()
-	if cfg.AgentKind != builtInSummarizerAgentKind {
-		t.Fatalf("AgentKind = %q, want %q", cfg.AgentKind, builtInSummarizerAgentKind)
-	}
-	if cfg.Model != "" {
-		t.Fatalf("Model = %q, want empty model after legacy non-Pi normalization", cfg.Model)
-	}
-
-	svc.UpdateSummarizerConfig(SummarizerConfig{
-		Enabled:   true,
-		AgentKind: builtInSummarizerAgentKind,
-		Model:     "openai/gpt-5",
-	})
-
-	cfg = svc.GetConfig()
-	if cfg.Model != "openai/gpt-5" {
-		t.Fatalf("Model = %q, want %q", cfg.Model, "openai/gpt-5")
-	}
 }
 
 // ── shouldIndexPath ───────────────────────────────────────────────────────────

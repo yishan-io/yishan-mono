@@ -3,7 +3,6 @@ package memory
 import (
 	"context"
 	"errors"
-	"strings"
 )
 
 // Shared application contract types for the memory package. Workflow-specific
@@ -17,26 +16,14 @@ import (
 // (agent not installed) and skip gracefully rather than reporting an error.
 var ErrAgentNotFound = errors.New("agent binary not found")
 
-// SummarizerConfig controls the automatic post-session summarizer.
-// AgentKind is retained for backwards-compatible settings wiring, but the
-// runtime always normalizes post-session summarization to the built-in Pi
-// agent. Model is optional; when empty Pi's default model is used.
+// SummarizerConfig controls the automatic post-session summarizer, which
+// always runs on the built-in Pi agent. Model is optional; when empty Pi's
+// default model is used.
 type SummarizerConfig struct {
 	Enabled              bool
 	DisableProjectMemory bool
 	DisablePersona       bool
-	AgentKind            string
 	Model                string
-}
-
-// normalizeSummarizerConfig forces summarizer execution onto the built-in Pi agent.
-func normalizeSummarizerConfig(cfg SummarizerConfig) SummarizerConfig {
-	trimmedAgentKind := strings.TrimSpace(cfg.AgentKind)
-	if trimmedAgentKind != "" && trimmedAgentKind != builtInSummarizerAgentKind {
-		cfg.Model = ""
-	}
-	cfg.AgentKind = builtInSummarizerAgentKind
-	return cfg
 }
 
 // RunAgentFunc runs a non-interactive agent prompt and returns its text output.

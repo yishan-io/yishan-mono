@@ -183,7 +183,6 @@ func buildRunConfig(logFilePath string, hasCustomLogFile bool) daemon.RunConfig 
 		RelayURL:              appConfig.Daemon.RelayURL,
 		RelayToken:            appConfig.Daemon.RelayToken,
 		MemorySummarizer:      appConfig.Memory.SummarizerEnabled,
-		MemorySummarizerAgent: appConfig.Memory.SummarizerAgentKind,
 		MemorySummarizerModel: appConfig.Memory.SummarizerModel,
 		LogFilePath:           logFilePath,
 		HasCustomLogFile:      hasCustomLogFile,

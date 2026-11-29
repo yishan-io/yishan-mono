@@ -35,7 +35,7 @@ func TestSummarizeSession_BuildsConversationAndWritesMemory(t *testing.T) {
 	memoryPath := filepath.Join(contextRoot, "MEMORY.md")
 	var prompt string
 
-	summarizer := newSummarizer(SummarizerConfig{Enabled: true, AgentKind: "opencode"}, func(_ context.Context, agentKind string, model string, gotPrompt string, workDir string) (string, error) {
+	summarizer := newSummarizer(SummarizerConfig{Enabled: true}, func(_ context.Context, agentKind string, model string, gotPrompt string, workDir string) (string, error) {
 		prompt = gotPrompt
 		if agentKind != builtInSummarizerAgentKind {
 			t.Fatalf("unexpected agent kind: %q", agentKind)

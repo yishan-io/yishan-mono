@@ -92,7 +92,6 @@ func (s *Service) Config(ctx context.Context) (any, error) {
 		Bool("enabled", cfg.Enabled).
 		Bool("disableProjectMemory", cfg.DisableProjectMemory).
 		Bool("disablePersona", cfg.DisablePersona).
-		Str("agentKind", cfg.AgentKind).
 		Str("model", cfg.Model).
 		Msg("memory config requested")
 	return map[string]any{
@@ -100,8 +99,10 @@ func (s *Service) Config(ctx context.Context) (any, error) {
 		"disableProjectMemory": cfg.DisableProjectMemory,
 		"disablePersona":       cfg.DisablePersona,
 		"personaEnabled":       memSvc.PersonaEnabled(),
-		"agentKind":            cfg.AgentKind,
-		"model":                cfg.Model,
+		// agentKind is fixed; still sent because released desktops read it.
+		// Remove once a desktop release that no longer reads it has shipped.
+		"agentKind": "pi",
+		"model":     cfg.Model,
 	}, nil
 }
 
@@ -112,12 +113,10 @@ func (s *Service) SetConfig(ctx context.Context, req rpc.MemoryUpdateConfigParam
 	}
 	cfg := memSvc.GetConfig()
 	cfg.Enabled = req.Enabled
-	cfg.AgentKind = req.AgentKind
 	cfg.Model = req.Model
 	if s.deps.SettingsPath != "" {
 		if err := config.UpdateSettings(s.deps.SettingsPath, func(v *viper.Viper) {
 			v.Set("memory.summarizer.enabled", cfg.Enabled)
-			v.Set("memory.summarizer.agent_kind", cfg.AgentKind)
 			v.Set("memory.summarizer.model", cfg.Model)
 		}); err != nil {
 			return nil, rpc.NewRPCError(rpc.CodeServerError, "persist memory config: "+err.Error())
@@ -126,7 +125,6 @@ func (s *Service) SetConfig(ctx context.Context, req rpc.MemoryUpdateConfigParam
 	memSvc.UpdateSummarizerConfig(cfg)
 	log.Debug().
 		Bool("enabled", cfg.Enabled).
-		Str("agentKind", cfg.AgentKind).
 		Str("model", cfg.Model).
 		Msg("memory config updated")
 	return map[string]bool{"ok": true}, nil

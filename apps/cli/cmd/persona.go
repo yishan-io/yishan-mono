@@ -54,9 +54,8 @@ Requires the summarizer to be configured (memory.summarizer.enabled = true in pr
 		}
 
 		cfg := memory.SummarizerConfig{
-			Enabled:   appConfig.Memory.SummarizerEnabled,
-			AgentKind: appConfig.Memory.SummarizerAgentKind,
-			Model:     appConfig.Memory.SummarizerModel,
+			Enabled: appConfig.Memory.SummarizerEnabled,
+			Model:   appConfig.Memory.SummarizerModel,
 		}
 		ps := memory.NewPersonaSummarizer(cfg, nodesystem.BuildRunAgentFunc(""))
 		if !ps.Enabled() {

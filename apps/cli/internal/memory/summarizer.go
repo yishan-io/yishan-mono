@@ -67,21 +67,18 @@ func (e *summarizeSessionError) Unwrap() error {
 }
 
 type summarizer struct {
-	enabled   bool
-	agentKind string // fixed built-in summarizer agent (Pi)
-	model     string // optional model override
-	runAgent  RunAgentFunc
-	dbReader  sessionReader
+	enabled  bool
+	model    string // optional model override
+	runAgent RunAgentFunc
+	dbReader sessionReader
 }
 
 func newSummarizer(cfg SummarizerConfig, runAgent RunAgentFunc) *summarizer {
-	normalizedCfg := normalizeSummarizerConfig(cfg)
 	return &summarizer{
-		enabled:   normalizedCfg.Enabled,
-		agentKind: normalizedCfg.AgentKind,
-		model:     normalizedCfg.Model,
-		runAgent:  runAgent,
-		dbReader:  newAgentDBReader(),
+		enabled:  cfg.Enabled,
+		model:    cfg.Model,
+		runAgent: runAgent,
+		dbReader: newAgentDBReader(),
 	}
 }
 
@@ -90,14 +87,12 @@ func (s *summarizer) Enabled() bool {
 }
 
 func (s *summarizer) UpdateConfig(cfg SummarizerConfig) {
-	normalizedCfg := normalizeSummarizerConfig(cfg)
-	s.enabled = normalizedCfg.Enabled
-	s.agentKind = normalizedCfg.AgentKind
-	s.model = normalizedCfg.Model
+	s.enabled = cfg.Enabled
+	s.model = cfg.Model
 }
 
 func (s *summarizer) resolveSummarizeAgent() string {
-	return s.agentKind
+	return builtInSummarizerAgentKind
 }
 
 // SummarizeSession runs the full summarize pipeline for the given workspace.

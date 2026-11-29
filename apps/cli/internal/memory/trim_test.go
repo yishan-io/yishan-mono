@@ -20,7 +20,7 @@ func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
 	var gotAgentKind string
 	var gotModel string
 	ps := NewPersonaSummarizer(
-		SummarizerConfig{Enabled: true, AgentKind: builtInSummarizerAgentKind, Model: "openai/gpt-5"},
+		SummarizerConfig{Enabled: true, Model: "openai/gpt-5"},
 		func(_ context.Context, agentKind, model, prompt, workDir string) (string, error) {
 			gotAgentKind = agentKind
 			gotModel = model

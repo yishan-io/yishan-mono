@@ -103,13 +103,12 @@ export type MemoryReconcileResult = {
 
 export type MemoryUpdateConfigInput = {
   enabled: boolean;
-  agentKind: string;
   model: string;
 };
 
+/** Memory summarizer settings. The summarizer always runs on Pi; model is optional. */
 export type MemoryConfig = {
   enabled: boolean;
-  agentKind: string;
   model: string;
 };
 

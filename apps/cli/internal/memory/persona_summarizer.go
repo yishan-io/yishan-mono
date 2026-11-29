@@ -21,20 +21,17 @@ type personaSummarizeResult struct {
 // transcripts. It is the LLM-backed half of the persona workflow; the daily
 // batch orchestration (personaService) lives in persona.go.
 type personaSummarizer struct {
-	enabled   bool
-	agentKind string
-	model     string
-	runAgent  RunAgentFunc
+	enabled  bool
+	model    string
+	runAgent RunAgentFunc
 }
 
 // NewPersonaSummarizer creates a personaSummarizer with the given config.
 func NewPersonaSummarizer(cfg SummarizerConfig, runAgent RunAgentFunc) *personaSummarizer {
-	normalizedCfg := normalizeSummarizerConfig(cfg)
 	return &personaSummarizer{
-		enabled:   normalizedCfg.Enabled,
-		agentKind: normalizedCfg.AgentKind,
-		model:     normalizedCfg.Model,
-		runAgent:  runAgent,
+		enabled:  cfg.Enabled,
+		model:    cfg.Model,
+		runAgent: runAgent,
 	}
 }
 
@@ -45,10 +42,8 @@ func (p *personaSummarizer) Enabled() bool {
 
 // UpdateConfig refreshes the summarizer's config at runtime.
 func (p *personaSummarizer) UpdateConfig(cfg SummarizerConfig) {
-	normalizedCfg := normalizeSummarizerConfig(cfg)
-	p.enabled = normalizedCfg.Enabled
-	p.agentKind = normalizedCfg.AgentKind
-	p.model = normalizedCfg.Model
+	p.enabled = cfg.Enabled
+	p.model = cfg.Model
 }
 
 // maxPersonaSessions is the maximum number of sessions fed into a single
@@ -94,16 +89,16 @@ func (p *personaSummarizer) SummarizeForPersona(sourceAgent string, sessions []*
 
 	log.Info().
 		Str("sourceAgent", sourceAgent).
-		Str("summarizerAgent", p.agentKind).
+		Str("summarizerAgent", builtInSummarizerAgentKind).
 		Int("sessions", len(sessions)).
 		Msg("starting persona extraction")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
-	output, err := p.runAgent(ctx, p.agentKind, p.model, prompt, "")
+	output, err := p.runAgent(ctx, builtInSummarizerAgentKind, p.model, prompt, "")
 	if err != nil {
-		return personaSummarizeResult{}, fmt.Errorf("llm persona extraction via %s: %w", p.agentKind, err)
+		return personaSummarizeResult{}, fmt.Errorf("llm persona extraction via %s: %w", builtInSummarizerAgentKind, err)
 	}
 
 	extracted, err := parseExtractedPersona(output)

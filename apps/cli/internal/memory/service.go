@@ -40,14 +40,13 @@ func NewService(dbPath string, summarizerConfig SummarizerConfig, runAgent RunAg
 		return nil, fmt.Errorf("open memory db: %w", err)
 	}
 
-	normalizedConfig := normalizeSummarizerConfig(summarizerConfig)
 	svc := &Service{
 		db:           db,
-		config:       normalizedConfig,
+		config:       summarizerConfig,
 		taskContexts: make(map[string]TaskContextRef),
 	}
-	svc.summarizer = newSummarizer(normalizedConfig, runAgent)
-	svc.persona = newPersonaService(normalizedConfig, runAgent)
+	svc.summarizer = newSummarizer(summarizerConfig, runAgent)
+	svc.persona = newPersonaService(summarizerConfig, runAgent)
 	return svc, nil
 }
 
@@ -72,13 +71,12 @@ func (s *Service) GetConfig() SummarizerConfig {
 }
 
 func (s *Service) UpdateSummarizerConfig(cfg SummarizerConfig) {
-	normalizedConfig := normalizeSummarizerConfig(cfg)
-	s.config = normalizedConfig
+	s.config = cfg
 	if s.summarizer != nil {
-		s.summarizer.UpdateConfig(normalizedConfig)
+		s.summarizer.UpdateConfig(cfg)
 	}
 	if s.persona != nil {
-		s.persona.summarizer.UpdateConfig(normalizedConfig)
+		s.persona.summarizer.UpdateConfig(cfg)
 	}
 }
 

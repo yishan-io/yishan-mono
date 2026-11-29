@@ -32,9 +32,8 @@ const (
 	KeyAPIAccessTokenExpiresAt  = "api_access_token_expires_at"
 	KeyAPIRefreshTokenExpiresAt = "api_refresh_token_expires_at"
 
-	KeyMemorySummarizerEnabled   = "memory.summarizer.enabled"
-	KeyMemorySummarizerAgentKind = "memory.summarizer.agent_kind"
-	KeyMemorySummarizerModel     = "memory.summarizer.model"
+	KeyMemorySummarizerEnabled = "memory.summarizer.enabled"
+	KeyMemorySummarizerModel   = "memory.summarizer.model"
 )
 
 func HomeDir() (string, error) {
@@ -102,9 +101,8 @@ type DaemonConfig struct {
 }
 
 type MemoryConfig struct {
-	SummarizerEnabled   bool
-	SummarizerAgentKind string
-	SummarizerModel     string
+	SummarizerEnabled bool
+	SummarizerModel   string
 }
 
 type SettingsConfig struct {

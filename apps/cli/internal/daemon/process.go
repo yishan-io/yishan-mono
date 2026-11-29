@@ -29,7 +29,6 @@ type RunConfig struct {
 	RelayURL              string
 	RelayToken            string // static JWT for local dev; bypasses API token minting
 	MemorySummarizer      bool
-	MemorySummarizerAgent string
 	MemorySummarizerModel string
 	// LogFilePath is the initial daemon log file path. Default log output starts
 	// at the profile path and switches to the account path after user_id resolves.
@@ -66,9 +65,8 @@ type shutdownContext struct {
 
 func buildMemorySummarizerConfig(cfg RunConfig) memory.SummarizerConfig {
 	memoryCfg := memory.SummarizerConfig{
-		Enabled:   cfg.MemorySummarizer,
-		AgentKind: cfg.MemorySummarizerAgent,
-		Model:     cfg.MemorySummarizerModel,
+		Enabled: cfg.MemorySummarizer,
+		Model:   cfg.MemorySummarizerModel,
 	}
 	return memoryCfg
 }
