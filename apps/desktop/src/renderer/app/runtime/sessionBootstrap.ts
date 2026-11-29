@@ -1,10 +1,10 @@
+import { getAuthStatus } from "@renderer/domains/session";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useEffect, useState } from "react";
 import { isAuthExpiredError, sessionQueries } from "../../domains/session";
 import { sessionStore } from "../../domains/session";
 import { setAppLanguage } from "../../i18n";
 import { rendererQueryClient } from "../../queryClient";
-import { getAuthStatus } from "../commands/appCommands";
 
 /**
  * Application session bootstrap — the single owner for daemon identity, auth

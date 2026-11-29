@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { getAuthStatus } from "@renderer/domains/session/authFlows";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RestApiError } from "../../api/restClient";
-import { getAuthStatus } from "../../app/commands/appCommands";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { rendererQueryClient } from "../../queryClient";
 import { useSessionBootstrap } from "./sessionBootstrap";
@@ -18,7 +18,7 @@ vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
   getDesktopHostBridge: () => hostBridge,
 }));
 
-vi.mock("../../app/commands/appCommands", () => ({
+vi.mock("@renderer/domains/session/authFlows", () => ({
   getAuthStatus: vi.fn(async () => ({ authenticated: false })),
 }));
 

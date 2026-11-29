@@ -1,9 +1,9 @@
-import { checkAuthStatus, logoutFromDaemon, reloadAuthConfig } from "@renderer/domains/session";
-import { resetAuthExpiredState } from "@renderer/domains/session";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { rendererQueryClient } from "@renderer/queryClient";
 import type { AuthStatusResult } from "@shared/contracts/desktopBridge/auth";
-import { sessionStore } from "../../domains/session";
-import { rendererQueryClient } from "../../queryClient";
+import { resetAuthExpiredState } from "./api/authExpiry";
+import { checkAuthStatus, logoutFromDaemon, reloadAuthConfig } from "./daemon/daemonSessionProcedures";
+import { sessionStore } from "./state/sessionStore";
 
 /** Desktop auth flows: login, logout and the auth status read. */
 

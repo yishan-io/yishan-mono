@@ -1,7 +1,7 @@
+import { logout } from "@renderer/domains/session";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { logout } from "../../../app/commands/appCommands";
 
 /** Owns local app menu state and behavior while preserving the public AppMenuView API. */
 export function useAppMenuViewState() {

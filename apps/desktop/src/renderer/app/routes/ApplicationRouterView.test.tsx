@@ -5,8 +5,8 @@ import { cleanup } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getAuthStatus } from "@renderer/domains/session/authFlows";
 import { RestApiError } from "../../api/restClient";
-import { getAuthStatus } from "../../app/commands/appCommands";
 import { createOrganization } from "../../domains/organization/api/orgApi";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { rendererQueryClient } from "../../queryClient";
@@ -32,7 +32,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../app/commands/appCommands", () => ({
+vi.mock("@renderer/domains/session/authFlows", () => ({
   getAuthStatus: vi.fn(async () => ({ authenticated: false })),
 }));
 
