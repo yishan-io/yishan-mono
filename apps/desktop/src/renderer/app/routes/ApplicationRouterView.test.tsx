@@ -5,8 +5,10 @@ import { cleanup } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getDaemonInfo } from "@renderer/domains/settings";
 import { RestApiError } from "../../api/restClient";
-import { getAuthStatus, getDaemonInfo, getDesktopAppVersion } from "../../app/commands/appCommands";
+import { getAuthStatus } from "../../app/commands/appCommands";
+import { getDesktopAppVersion } from "../../app/host/appHost";
 import { createOrganization } from "../../domains/organization/api/orgApi";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { rendererQueryClient } from "../../queryClient";
@@ -24,8 +26,13 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("../../app/commands/appCommands", () => ({
   getAuthStatus: vi.fn(async () => ({ authenticated: false })),
-  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
+}));
+vi.mock("../../app/host/appHost", () => ({
   getDesktopAppVersion: vi.fn(async () => "0.0.0"),
+}));
+vi.mock("@renderer/domains/settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/settings")>()),
+  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
 }));
 
 const { getSessionBootstrapData } = vi.hoisted(() => ({

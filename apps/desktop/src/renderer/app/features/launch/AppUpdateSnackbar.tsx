@@ -1,5 +1,7 @@
 import { Box, Button, IconButton, LinearProgress, Paper, Slide, Snackbar, Stack, Typography } from "@mui/material";
 import type { SlideProps } from "@mui/material";
+import { subscribeHostEvent } from "@renderer/events";
+import type { DesktopUpdateEventPayload } from "@shared/contracts/hostEvents";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -7,9 +9,7 @@ import {
   downloadDesktopUpdate,
   getPendingDesktopUpdate,
   installDesktopUpdate,
-  subscribeDesktopUpdates,
-} from "../../commands/appCommands";
-import type { DesktopUpdateEventPayload } from "../../commands/appCommands";
+} from "../../host/appHost";
 
 function isDesktopUpdatePayload(value: unknown): value is DesktopUpdateEventPayload {
   return Boolean(value && typeof value === "object" && "status" in value);
@@ -92,7 +92,7 @@ export function AppUpdateSnackbar() {
         }
       });
 
-    const unsubscribe = subscribeDesktopUpdates((payload) => {
+    const unsubscribe = subscribeHostEvent("app.update.changed", (payload) => {
       if (!disposed) {
         setUpdate(payload);
       }

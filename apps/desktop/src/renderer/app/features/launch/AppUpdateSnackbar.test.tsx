@@ -13,9 +13,12 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../commands/appCommands", () => ({
+vi.mock("@renderer/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/events")>()),
+  subscribeHostEvent: vi.fn(() => () => undefined),
+}));
+vi.mock("../../host/appHost", () => ({
   getPendingDesktopUpdate: getPendingUpdate,
-  subscribeDesktopUpdates: vi.fn(() => () => undefined),
   dismissDesktopUpdate: dismissUpdate,
   downloadDesktopUpdate: vi.fn(),
   installDesktopUpdate: vi.fn(),

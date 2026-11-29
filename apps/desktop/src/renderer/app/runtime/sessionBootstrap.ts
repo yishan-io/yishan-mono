@@ -1,9 +1,11 @@
+import { getDaemonInfo } from "@renderer/domains/settings";
 import { useEffect, useState } from "react";
-import { getAuthStatus, getDaemonInfo, getDesktopAppVersion } from "../../app/commands/appCommands";
 import { isAuthExpiredError, sessionQueries } from "../../domains/session";
 import { sessionStore } from "../../domains/session";
 import { setAppLanguage } from "../../i18n";
 import { rendererQueryClient } from "../../queryClient";
+import { getAuthStatus } from "../commands/appCommands";
+import { getDesktopAppVersion } from "../host/appHost";
 
 /**
  * Application session bootstrap — the single owner for daemon identity, auth

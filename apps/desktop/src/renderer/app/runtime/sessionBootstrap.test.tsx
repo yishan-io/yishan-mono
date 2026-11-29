@@ -1,17 +1,24 @@
 // @vitest-environment jsdom
 
+import { getDaemonInfo } from "@renderer/domains/settings";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RestApiError } from "../../api/restClient";
-import { getAuthStatus, getDaemonInfo, getDesktopAppVersion } from "../../app/commands/appCommands";
+import { getAuthStatus } from "../../app/commands/appCommands";
+import { getDesktopAppVersion } from "../../app/host/appHost";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { rendererQueryClient } from "../../queryClient";
 import { useSessionBootstrap } from "./sessionBootstrap";
 
 vi.mock("../../app/commands/appCommands", () => ({
   getAuthStatus: vi.fn(async () => ({ authenticated: false })),
-  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
+}));
+vi.mock("../../app/host/appHost", () => ({
   getDesktopAppVersion: vi.fn(async () => "0.0.0"),
+}));
+vi.mock("@renderer/domains/settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/settings")>()),
+  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
 }));
 
 const { getSessionBootstrapData } = vi.hoisted(() => ({

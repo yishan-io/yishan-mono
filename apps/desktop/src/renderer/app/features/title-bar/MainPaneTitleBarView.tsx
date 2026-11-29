@@ -18,8 +18,8 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuPanelLeft, LuPlay } from "react-icons/lu";
-import { getMainWindowFullscreenState } from "../../../app/commands/appCommands";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
+import { getMainWindowFullscreenState } from "../../host/appHost";
 import { DaemonVersionWarningControl } from "../launch/DaemonVersionWarningControl";
 import { WorkspacePortsMenuControl } from "../main-workspace-shell/WorkspacePortsMenuControl";
 import { renderWorkspaceKindIcon, resolvePrimaryWorkspaceId } from "./mainPaneTitleBar";

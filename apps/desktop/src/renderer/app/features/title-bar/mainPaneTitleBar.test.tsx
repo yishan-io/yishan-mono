@@ -157,7 +157,7 @@ vi.mock("../../../domains/agent/state/chatStore", () => ({
   ) => selector({ workspaceAgentStatusByWorkspaceId: {}, workspaceUnreadToneByWorkspaceId: {} }),
 }));
 
-vi.mock("../../../app/commands/appCommands", () => ({
+vi.mock("../../../app/host/appHost", () => ({
   getMainWindowFullscreenState: () => Promise.resolve({ isFullscreen: false }),
 }));
 
