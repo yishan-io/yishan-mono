@@ -88,16 +88,10 @@ async function refreshHub(filters?: TaskHubFilterIntent): Promise<void> {
       const catalog = hubFilters.tagIds?.length ? await localTaskClient.listTagCatalog() : [];
       if (!isCurrent()) return;
       const hasMissingTag = hubFilters.tagIds?.some((id) => !catalog.some((tag) => tag.id === id));
-      const [projection, progressingTasks] = await Promise.all([
-        hasMissingTag
-          ? Promise.resolve({ tasks: [], projectsById: {} })
-          : localTaskClient.listProjection(hubFilters, hubSearchQuery.trim()),
-        localTaskClient.list({ status: ["progressing"] }),
-      ]);
-      if (isCurrent())
-        localTaskStore
-          .getState()
-          .setHubResults(requestId, projection.tasks, projection.projectsById, progressingTasks.length);
+      const projection = hasMissingTag
+        ? { tasks: [], projectsById: {} }
+        : await localTaskClient.listProjection(hubFilters, hubSearchQuery.trim());
+      if (isCurrent()) localTaskStore.getState().setHubResults(requestId, projection.tasks, projection.projectsById);
     });
   } catch (error) {
     localTaskStore.getState().setHubError(requestId, getErrorMessage(error));
@@ -132,7 +126,7 @@ export function startTaskHub(refreshHubList = refreshLocalTaskHub): () => void {
     if (scope === nextScope) return;
     scope = nextScope;
     localTaskStore.getState().setHubFilters({});
-    localTaskStore.getState().setHubResults(localTaskStore.getState().beginHubLoad(), [], {}, 0);
+    localTaskStore.getState().setHubResults(localTaskStore.getState().beginHubLoad(), [], {});
     refresh();
   });
   refresh();

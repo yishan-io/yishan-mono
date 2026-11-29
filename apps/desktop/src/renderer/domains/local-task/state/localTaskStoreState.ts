@@ -16,14 +16,12 @@ export type LocalTaskStoreState = {
   hubProjectDisplayById: Record<string, LocalTaskProjectDisplay>;
   hubFilters: LocalTaskFilters;
   hubSearchQuery: string;
-  progressingTaskCount: number;
   hubLoadState: LocalTaskLoadState;
   hubError: string | null;
   selectedWorkspaceId: string | null;
   selectedWorkspaceTaskId: string | null;
   workspaceTasks: LocalTask[];
   workspaceLinks: LocalTaskWorkspaceLink[];
-  workspaceProgressingTaskCount: number;
   workspaceLoadState: LocalTaskLoadState;
   workspaceError: string | null;
   linkCandidateWorkspaceId: string | null;
@@ -49,14 +47,11 @@ export type LocalTaskStoreState = {
   setHubSearchQuery: (query: string) => void;
   /** Patches tag refs on cached tasks after a tag is renamed (renamedTag) or deleted. */
   reconcileTaskTagRefs: (removedTagId: string, renamedTag?: LocalTaskTagCatalogEntry) => void;
-  beginProgressingTaskCountLoad: () => number;
-  setProgressingTaskCount: (requestId: number, progressingTaskCount: number) => void;
   beginHubLoad: () => number;
   setHubResults: (
     requestId: number,
     tasks: LocalTask[],
     projectDisplayById: Record<string, LocalTaskProjectDisplay>,
-    progressingTaskCount: number,
   ) => void;
   setHubError: (requestId: number, error: string) => void;
   beginWorkspaceLoad: (workspaceId: string) => number;

@@ -84,14 +84,14 @@ async function refreshTaskDetailProjections(taskIds: string[]): Promise<void> {
 async function refreshAfterMutation(): Promise<void> {
   const workspaceId = localTaskStore.getState().selectedWorkspaceId;
   await Promise.all([
+    invalidateLocalTaskQueries(),
     refreshLocalTaskHub(),
     workspaceId ? refreshSelectedWorkspaceTasks(workspaceId) : Promise.resolve(),
   ]);
 }
 
-async function refreshAfterTaskMutation(): Promise<void> {
-  await Promise.all([refreshAfterMutation(), refreshLocalTaskTagCatalog()]);
-}
+/** A task write can add tags; the catalog and counts are covered by the invalidation. */
+const refreshAfterTaskMutation = refreshAfterMutation;
 
 async function runMutation<T>(operation: () => Promise<T>): Promise<T> {
   localTaskStore.getState().beginMutation();
@@ -116,15 +116,14 @@ export async function refreshLocalTaskTagCatalog(): Promise<void> {
   await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.tagCatalog(getQueryScope()) });
 }
 
-/** Refreshes only the progressing Local Task count used by app-level indicators. */
+/** Marks every Local Task query of the current scope stale; mounted ones refetch. */
+export async function invalidateLocalTaskQueries(): Promise<void> {
+  await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.all(getQueryScope()) });
+}
+
+/** Refetches the progressing Local Task count used by app-level indicators. */
 export async function refreshProgressingLocalTaskCount(): Promise<void> {
-  const requestId = localTaskStore.getState().beginProgressingTaskCountLoad();
-  try {
-    const progressingTasks = await localTaskClient.list({ status: ["progressing"] });
-    localTaskStore.getState().setProgressingTaskCount(requestId, progressingTasks.length);
-  } catch (error) {
-    console.error("Failed to refresh progressing Local Task count", error);
-  }
+  await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.progressingCount(getQueryScope()) });
 }
 
 /** Refreshes tasks and historical links for the selected local workspace. */
@@ -310,6 +309,7 @@ export async function updateLocalTaskStatus(taskId: string, status: LocalTaskSta
     const { linkCandidateWorkspaceId, workspaceId } = localTaskStore.getState().invalidateTaskListProjections();
     localTaskStore.getState().reconcileTaskStatus(task);
     await Promise.all([
+      invalidateLocalTaskQueries(),
       workspaceId ? refreshSelectedWorkspaceTasks(workspaceId) : Promise.resolve(),
       linkCandidateWorkspaceId ? loadLocalTaskLinkCandidates(linkCandidateWorkspaceId) : Promise.resolve(),
     ]);

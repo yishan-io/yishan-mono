@@ -1,6 +1,6 @@
 import { Alert, Box, Button, CircularProgress, IconButton, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
 
-import { localTaskStore } from "@renderer/domains/local-task";
+import { useProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { projectStore } from "@renderer/domains/project";
 import {
   activateProject,
@@ -46,7 +46,7 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
   const isScheduledJobPanelOpen = overlayPanel === "scheduledJob";
   const isOverviewPanelOpen = overlayPanel === "overview";
   const isTasksPanelOpen = overlayPanel === "tasks";
-  const progressingTaskCount = localTaskStore((state) => state.progressingTaskCount);
+  const progressingTaskCount = useProgressingLocalTaskCount();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const dismissRefreshError = useCallback(() => setRefreshError(null), []);

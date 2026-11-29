@@ -49,13 +49,12 @@ describe("localTaskStore", () => {
     const projectDisplayById = {
       "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
     };
-    actions.setHubResults(requestId, [task], projectDisplayById, 4);
+    actions.setHubResults(requestId, [task], projectDisplayById);
 
     expect(localTaskStore.getState()).toMatchObject({
       hubFilters: { status: ["new"], priority: "high" },
       hubSearchQuery: "desktop",
       hubTasks: [task],
-      progressingTaskCount: 4,
       hubProjectDisplayById: projectDisplayById,
       hubLoadState: "loaded",
       hubError: null,
@@ -75,7 +74,7 @@ describe("localTaskStore", () => {
 
   it("retains refresh data on errors and stores selected-workspace relationships and context", () => {
     let requestId = localTaskStore.getState().beginHubLoad();
-    localTaskStore.getState().setHubResults(requestId, [task], {}, 1);
+    localTaskStore.getState().setHubResults(requestId, [task], {});
     requestId = localTaskStore.getState().beginHubLoad();
     localTaskStore.getState().setHubError(requestId, "offline");
     requestId = localTaskStore.getState().beginWorkspaceLoad("workspace-1");
@@ -96,7 +95,6 @@ describe("localTaskStore", () => {
     expect(state.selectedWorkspaceId).toBe("workspace-1");
     expect(state.workspaceTasks).toEqual([task]);
     expect(state.workspaceLinks).toEqual([link]);
-    expect(state.workspaceProgressingTaskCount).toBe(1);
     expect(state.contextByTaskId["task-1"]?.files[0]?.name).toBe("plan.md");
     expect(state.contextLoadStateByTaskId["task-1"]).toBe("loaded");
   });
@@ -126,7 +124,7 @@ describe("localTaskStore", () => {
 
   it("upserts a detail entity without changing list projections", () => {
     let requestId = localTaskStore.getState().beginHubLoad();
-    localTaskStore.getState().setHubResults(requestId, [task], {}, 1);
+    localTaskStore.getState().setHubResults(requestId, [task], {});
     requestId = localTaskStore.getState().beginWorkspaceLoad("workspace-1");
     localTaskStore.getState().setWorkspaceData(requestId, "workspace-1", [task], [link]);
 

@@ -26,6 +26,7 @@ import { createWorkspaceEventHandlers, workspaceStore } from "@renderer/domains/
 import { subscribeBackendEvent } from "@renderer/events";
 import { subscribeDesktopRpcEvent } from "../../events/desktopRpcEventBus";
 import { loadWorkspaceSnapshot } from "../commands/workspaceSnapshotFlow";
+import { startQueryBindings } from "./queryBindings";
 
 async function loadWorkspaceSnapshotAndLocalTasks(): Promise<void> {
   await loadWorkspaceSnapshot();
@@ -172,6 +173,9 @@ export function startBackendEventHandlers() {
       }),
   })();
 
+  const stopQueryBindings = startQueryBindings();
+  // Refreshes the Local Task data still held in localTaskStore; the query cache
+  // is covered by startQueryBindings. Removed once the store data migrates.
   const stopLocalTaskChanged = subscribeBackendEvent("localTask.changed", (event) => {
     if (event.source !== "localTaskChanged") {
       return;
@@ -184,6 +188,7 @@ export function startBackendEventHandlers() {
   const stopWebviewOpenUrl = subscribeWebviewOpenUrlHandler();
   return () => {
     stopWebviewOpenUrl();
+    stopQueryBindings();
     stopLocalTaskChanged();
     stopWorkspaceEventHandlers();
     stopNotificationEventHandlers();

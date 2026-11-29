@@ -7,6 +7,7 @@ export const localTaskKeys = {
   all: (scope: QueryScope) => [scope, "local-task"] as const,
   tagCatalog: (scope: QueryScope) => [...localTaskKeys.all(scope), "tag-catalog"] as const,
   templates: (scope: QueryScope) => [...localTaskKeys.all(scope), "templates"] as const,
+  progressingCount: (scope: QueryScope) => [...localTaskKeys.all(scope), "progressing-count"] as const,
   /** Mutation key shared by every Local Task write, for the shared busy/error state. */
   mutation: (scope: QueryScope) => [...localTaskKeys.all(scope), "mutation"] as const,
 };
@@ -16,6 +17,12 @@ export const localTaskQueries = {
     queryOptions({ queryKey: localTaskKeys.tagCatalog(scope), queryFn: () => localTaskClient.listTagCatalog() }),
   templates: (scope: QueryScope) =>
     queryOptions({ queryKey: localTaskKeys.templates(scope), queryFn: () => localTaskClient.getTemplates() }),
+  /** How many tasks are in progress, for app-level indicators. */
+  progressingCount: (scope: QueryScope) =>
+    queryOptions({
+      queryKey: localTaskKeys.progressingCount(scope),
+      queryFn: async () => (await localTaskClient.list({ status: ["progressing"] })).length,
+    }),
 };
 
 /** Replaces the catalog entry with the same key, or appends it. */

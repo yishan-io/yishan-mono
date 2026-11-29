@@ -101,6 +101,15 @@ const tagCatalogKey = () => localTaskKeys.tagCatalog(getQueryScope());
 const backendTag = { id: "tag-backend", key: "backend", name: "Backend", aliases: ["Backend"], color: "#EF4444" };
 
 describe("localTaskCommands", () => {
+  it("refreshes the progressing count by invalidating its query", async () => {
+    const countKey = localTaskKeys.progressingCount(getQueryScope());
+    rendererQueryClient.setQueryData(countKey, 3);
+
+    await refreshProgressingLocalTaskCount();
+
+    expect(rendererQueryClient.getQueryState(countKey)?.isInvalidated).toBe(true);
+  });
+
   it("writes a recolored tag into the cached catalog and marks it for refetch", async () => {
     rendererQueryClient.setQueryData(tagCatalogKey(), [backendTag]);
     const coloredTag = { ...backendTag, color: "#3B82F6" };
@@ -133,56 +142,14 @@ describe("localTaskCommands", () => {
     expect(rendererQueryClient.getQueryState(tagCatalogKey())?.isInvalidated).toBe(true);
   });
 
-  it("refreshes the progressing-task count without loading the Task Hub projection", async () => {
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task, { ...task, id: "task-2" }]);
-
-    await refreshProgressingLocalTaskCount();
-
-    expect(daemon.localTaskClient.list).toHaveBeenCalledOnce();
-    expect(daemon.localTaskClient.list).toHaveBeenCalledWith({ status: ["progressing"] });
-    expect(localTaskStore.getState()).toMatchObject({ progressingTaskCount: 2, hubLoadState: "idle", hubTasks: [] });
-  });
-
-  it("keeps the newer hub-derived count when an older standalone count resolves last", async () => {
-    const staleProgressingTasks = createDeferred<LocalTask[]>();
-    vi.mocked(daemon.localTaskClient.list).mockReturnValue(staleProgressingTasks.promise);
-
-    const standaloneRefresh = refreshProgressingLocalTaskCount();
-    vi.mocked(daemon.localTaskClient.list).mockImplementation(async (filters = {}) =>
-      filters.status?.includes("progressing") ? [task, { ...task, id: "task-2" }] : [task],
-    );
-    await refreshLocalTaskHub();
-    staleProgressingTasks.resolve([]);
-    await standaloneRefresh;
-
-    expect(localTaskStore.getState().progressingTaskCount).toBe(2);
-  });
-
-  it("keeps the newer standalone count when an older hub-derived count resolves last", async () => {
-    const staleHubProgressingTasks = createDeferred<LocalTask[]>();
-    vi.mocked(daemon.localTaskClient.list).mockImplementation(async (filters = {}) =>
-      filters.status?.includes("progressing") ? staleHubProgressingTasks.promise : [task],
-    );
-
-    const hubRefresh = refreshLocalTaskHub();
-    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task, { ...task, id: "task-2" }]);
-    await refreshProgressingLocalTaskCount();
-    staleHubProgressingTasks.resolve([]);
-    await hubRefresh;
-
-    expect(localTaskStore.getState()).toMatchObject({ progressingTaskCount: 2, hubTasks: [task] });
-  });
-
-  it("refreshes a filtered hub list and progressing-task count", async () => {
+  it("refreshes a filtered hub list", async () => {
     vi.mocked(daemon.localTaskClient.list).mockResolvedValue([task, { ...task, id: "task-2" }]);
 
     await setLocalTaskHubFilters({ priority: "medium" });
 
     expect(daemon.localTaskClient.listProjection).toHaveBeenCalledWith({ priority: "medium" }, "");
-    expect(daemon.localTaskClient.list).toHaveBeenCalledWith({ status: ["progressing"] });
     expect(localTaskStore.getState()).toMatchObject({
       hubTasks: [task],
-      progressingTaskCount: 2,
       hubLoadState: "loaded",
     });
   });
@@ -355,10 +322,8 @@ describe("localTaskCommands", () => {
 
     expect(created).toEqual(task);
     expect(daemon.localTaskClient.listProjection).toHaveBeenCalledOnce();
-    expect(daemon.localTaskClient.list).toHaveBeenCalledOnce();
     expect(localTaskStore.getState()).toMatchObject({
       hubTasks: [task],
-      progressingTaskCount: 1,
       isMutationLoading: false,
     });
   });
@@ -432,8 +397,8 @@ describe("localTaskCommands", () => {
   it("reconciles a list status change without reloading task projections", async () => {
     const updatedTask = { ...task, status: "done" as const };
     const hubRequestId = localTaskStore.getState().beginHubLoad();
-    localTaskStore.getState().setHubResults(hubRequestId, [task], {}, 1);
-    localTaskStore.setState({ workspaceTasks: [task], workspaceProgressingTaskCount: 1 });
+    localTaskStore.getState().setHubResults(hubRequestId, [task], {});
+    localTaskStore.setState({ workspaceTasks: [task] });
     vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
 
     await updateLocalTaskStatus(task.id, "done");
@@ -444,8 +409,6 @@ describe("localTaskCommands", () => {
     expect(localTaskStore.getState()).toMatchObject({
       hubTasks: [updatedTask],
       workspaceTasks: [updatedTask],
-      progressingTaskCount: 0,
-      workspaceProgressingTaskCount: 0,
       hubLoadState: "loaded",
     });
   });
@@ -454,7 +417,7 @@ describe("localTaskCommands", () => {
     const updatedTask = { ...task, status: "done" as const };
     const staleDetails = createDeferred<{ task: LocalTask; project: null; workspaces: [] }>();
     const hubRequestId = localTaskStore.getState().beginHubLoad();
-    localTaskStore.getState().setHubResults(hubRequestId, [task], {}, 1);
+    localTaskStore.getState().setHubResults(hubRequestId, [task], {});
     localTaskStore.setState({
       hubFilters: { status: ["progressing"] },
       linkCandidateTasks: [task],
@@ -476,7 +439,7 @@ describe("localTaskCommands", () => {
   it("ignores stale list results without leaving loaded projections in a loading state", async () => {
     const updatedTask = { ...task, status: "done" as const };
     const initialHubRequestId = localTaskStore.getState().beginHubLoad();
-    localTaskStore.getState().setHubResults(initialHubRequestId, [task], {}, 1);
+    localTaskStore.getState().setHubResults(initialHubRequestId, [task], {});
     const initialWorkspaceRequestId = localTaskStore.getState().beginWorkspaceLoad("workspace-1");
     localTaskStore.getState().setWorkspaceData(initialWorkspaceRequestId, "workspace-1", [task], [link]);
     const initialCandidateRequestId = localTaskStore.getState().beginLinkCandidateLoad("workspace-1");
@@ -487,7 +450,7 @@ describe("localTaskCommands", () => {
     vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
 
     await updateLocalTaskStatus(task.id, "done");
-    localTaskStore.getState().setHubResults(staleHubRequestId, [task], {}, 1);
+    localTaskStore.getState().setHubResults(staleHubRequestId, [task], {});
     localTaskStore.getState().setWorkspaceData(staleWorkspaceRequestId, "workspace-1", [task], [link]);
     localTaskStore.getState().setLinkCandidates(staleCandidateRequestId, "workspace-1", [task]);
 
@@ -524,11 +487,12 @@ describe("localTaskCommands", () => {
     localTaskStore.getState().setHubFilters({ status: ["progressing"] });
     {
       const requestId = localTaskStore.getState().beginHubLoad();
-      localTaskStore.getState().setHubResults(requestId, [task], {}, 1);
+      localTaskStore.getState().setHubResults(requestId, [task], {});
     }
     vi.mocked(daemon.localTaskClient.create).mockResolvedValue({ ...task, id: "created", status: "new" });
     vi.mocked(daemon.localTaskClient.update).mockResolvedValue(updatedTask);
     vi.mocked(daemon.localTaskClient.list).mockRejectedValue(new Error("refresh failed"));
+    vi.mocked(daemon.localTaskClient.listProjection).mockRejectedValue(new Error("refresh failed"));
 
     await createLocalTask({ title: "Created" });
     await updateLocalTask("task-1", { status: "new" });

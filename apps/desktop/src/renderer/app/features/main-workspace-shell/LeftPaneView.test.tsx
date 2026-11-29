@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { localTaskStore } from "@renderer/domains/local-task";
 import { sessionStore } from "@renderer/domains/session";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -8,6 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LeftPaneView } from "./LeftPaneView";
 
 const snapshotMock = vi.hoisted(() => vi.fn(async () => {}));
+const progressingCount = vi.hoisted(() => ({ value: 0 }));
+vi.mock("@renderer/domains/local-task", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/local-task")>()),
+  useProgressingLocalTaskCount: () => progressingCount.value,
+}));
 vi.mock("../../../app/commands/workspaceSnapshotFlow", () => ({ loadWorkspaceSnapshot: snapshotMock }));
 
 const mocked = vi.hoisted(() => {
@@ -200,6 +204,7 @@ describe("LeftPaneView deletion", () => {
   });
 
   afterEach(() => {
+    progressingCount.value = 0;
     cleanup();
     vi.clearAllMocks();
   });
@@ -331,7 +336,7 @@ describe("LeftPaneView deletion", () => {
   });
 
   it("shows the progressing-task badge immediately under Overview and opens only the Task Hub", () => {
-    localTaskStore.setState({ progressingTaskCount: 7 });
+    progressingCount.value = 7;
     workbenchNavigationStore.getState().setOverlayPanel(null);
     render(<LeftPaneView />);
 

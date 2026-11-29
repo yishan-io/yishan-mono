@@ -8,7 +8,6 @@ export type { LocalTaskStoreState } from "./localTaskStoreState";
 /** Stores Local Task entities, projections, context, links, and operation state. */
 export const localTaskStore = create<LocalTaskStoreState>()(
   immer((set, get) => {
-    let progressingTaskCountRequestGeneration = 0;
     let hubRequestGeneration = 0;
     let workspaceRequestGeneration = 0;
     let linkCandidateRequestGeneration = 0;
@@ -74,14 +73,12 @@ export const localTaskStore = create<LocalTaskStoreState>()(
       hubProjectDisplayById: {},
       hubFilters: {},
       hubSearchQuery: "",
-      progressingTaskCount: 0,
       hubLoadState: "idle",
       hubError: null,
       selectedWorkspaceId: null,
       selectedWorkspaceTaskId: null,
       workspaceTasks: [],
       workspaceLinks: [],
-      workspaceProgressingTaskCount: 0,
       workspaceLoadState: "idle",
       workspaceError: null,
       linkCandidateWorkspaceId: null,
@@ -117,22 +114,16 @@ export const localTaskStore = create<LocalTaskStoreState>()(
       reconcileTaskTagRefs: (removedTagId, renamedTag) => {
         set((state) => reconcileCachedTaskTagRefs(state, removedTagId, renamedTag));
       },
-      beginProgressingTaskCountLoad: () => ++progressingTaskCountRequestGeneration,
-      setProgressingTaskCount: (requestId, progressingTaskCount) => {
-        if (requestId === progressingTaskCountRequestGeneration) set({ progressingTaskCount });
-      },
       beginHubLoad: () => {
-        const requestId = ++progressingTaskCountRequestGeneration;
-        hubRequestGeneration = requestId;
+        const requestId = ++hubRequestGeneration;
         set({ hubLoadState: "loading", hubError: null });
         return requestId;
       },
-      setHubResults: (requestId, hubTasks, hubProjectDisplayById, progressingTaskCount) => {
+      setHubResults: (requestId, hubTasks, hubProjectDisplayById) => {
         if (requestId !== hubRequestGeneration) return;
         set((state) => {
           state.hubTasks = hubTasks;
           state.hubProjectDisplayById = hubProjectDisplayById;
-          if (requestId === progressingTaskCountRequestGeneration) state.progressingTaskCount = progressingTaskCount;
           state.hubLoadState = "loaded";
           state.hubError = null;
           for (const task of hubTasks) writeTaskEntity(state, task);
@@ -148,7 +139,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
             state.workspaceTasks = [];
             state.selectedWorkspaceTaskId = null;
             state.workspaceLinks = [];
-            state.workspaceProgressingTaskCount = 0;
           }
           state.selectedWorkspaceId = workspaceId;
           state.workspaceLoadState = "loading";
@@ -163,7 +153,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
           selectedWorkspaceTaskId: null,
           workspaceTasks: [],
           workspaceLinks: [],
-          workspaceProgressingTaskCount: 0,
           workspaceLoadState: "idle",
           workspaceError: null,
         });
@@ -178,7 +167,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
           }
           state.workspaceTasks = workspaceTasks;
           state.workspaceLinks = workspaceLinks;
-          state.workspaceProgressingTaskCount = workspaceTasks.filter((task) => task.status === "progressing").length;
           state.workspaceLoadState = "loaded";
           state.workspaceError = null;
           for (const task of workspaceTasks) writeTaskEntity(state, task);
@@ -372,7 +360,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
           currentState.linkCandidateLoadState === "loading" && currentState.linkCandidateTasks.length === 0
             ? currentState.linkCandidateWorkspaceId
             : null;
-        progressingTaskCountRequestGeneration += 1;
         hubRequestGeneration += 1;
         workspaceRequestGeneration += 1;
         linkCandidateRequestGeneration += 1;
@@ -387,15 +374,7 @@ export const localTaskStore = create<LocalTaskStoreState>()(
       },
       reconcileTaskStatus: (task) => {
         set((state) => {
-          const previousTask = state.taskById[task.id];
-          const statusDelta =
-            previousTask?.status === "progressing" && task.status !== "progressing"
-              ? -1
-              : previousTask?.status !== "progressing" && task.status === "progressing"
-                ? 1
-                : 0;
           writeTaskEntity(state, task);
-          state.progressingTaskCount = Math.max(0, state.progressingTaskCount + statusDelta);
 
           const matchesHubStatusFilter =
             !state.hubFilters.status?.length || state.hubFilters.status.includes(task.status);
@@ -404,13 +383,9 @@ export const localTaskStore = create<LocalTaskStoreState>()(
             return matchesHubStatusFilter ? [task] : [];
           });
 
-          const hasWorkspaceTask = state.workspaceTasks.some((workspaceTask) => workspaceTask.id === task.id);
           state.workspaceTasks = state.workspaceTasks.map((workspaceTask) =>
             workspaceTask.id === task.id ? task : workspaceTask,
           );
-          if (hasWorkspaceTask) {
-            state.workspaceProgressingTaskCount = Math.max(0, state.workspaceProgressingTaskCount + statusDelta);
-          }
           state.linkCandidateTasks = state.linkCandidateTasks.map((candidateTask) =>
             candidateTask.id === task.id ? task : candidateTask,
           );
