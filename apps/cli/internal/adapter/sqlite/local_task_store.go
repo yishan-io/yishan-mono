@@ -376,18 +376,6 @@ func (store *LocalTaskStore) listWorkspaceLinks(ctx context.Context, query strin
 	return scanWorkspaceLinks(rows)
 }
 
-func (store *LocalTaskStore) getWorkspaceLink(ctx context.Context, linkID string) (localtask.WorkspaceLink, error) {
-	link, err := scanWorkspaceLink(store.database.QueryRowContext(ctx,
-		`SELECT `+localTaskLinkColumns+` FROM local_task_workspace_links WHERE id = ?`, linkID))
-	if errors.Is(err, sql.ErrNoRows) {
-		return localtask.WorkspaceLink{}, localtask.ErrLinkNotFound
-	}
-	if err != nil {
-		return localtask.WorkspaceLink{}, fmt.Errorf("get local task workspace link: %w", err)
-	}
-	return link, nil
-}
-
 func isLocalTaskIDConflict(err error) bool {
 	var sqliteErr *modernsqlite.Error
 	return errors.As(err, &sqliteErr) && sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY

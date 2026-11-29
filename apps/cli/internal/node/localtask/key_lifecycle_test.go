@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sync"
 	"testing"
 
 	domain "yishan/apps/cli/internal/localtask"
@@ -298,7 +297,6 @@ func TestService_CreateReturnsExistingTaskWhenConcurrentCreatesShareID(t *testin
 type concurrentKeyAllocator struct {
 	ready   chan struct{}
 	release chan struct{}
-	once    sync.Once
 }
 
 func (allocator *concurrentKeyAllocator) AllocateTaskKey(_ context.Context, request KeyAllocationRequest) (string, error) {

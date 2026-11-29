@@ -33,7 +33,6 @@ type Session struct {
 	CWD         string
 	TaskRun     bool
 	generation  uint64
-	state       workspaceState
 }
 
 type admission struct {

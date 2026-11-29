@@ -92,15 +92,3 @@ func installCancelableSchedulerPi(t *testing.T) string {
 	t.Setenv("SHELL", "/bin/sh")
 	return markerPath
 }
-
-type relayStartTestCase struct {
-	name                string
-	startResponse       string
-	startStatus         int
-	wantProcessRuns     string
-	wantCompleteCalls   int32
-	wantResultStatus    string
-	wantDuplicate       bool
-	wantResultErrorCode string
-}
-

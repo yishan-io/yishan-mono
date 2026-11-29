@@ -261,33 +261,6 @@ func assert012ExistingDataPreserved(t *testing.T, database *sql.DB) {
 	assertForeignKeyCheckEmpty(t, database)
 }
 
-func assert012TagConstraintsAndCascade(t *testing.T, database *sql.DB) {
-	t.Helper()
-	if _, err := database.Exec(`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position) VALUES ('task-active', 'Alpha', 'alpha', 0)`); err != nil {
-		t.Fatalf("insert tag: %v", err)
-	}
-	for _, query := range []string{
-		`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position) VALUES ('task-active', 'ALPHA', 'alpha', 1)`,
-		`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position) VALUES ('task-active', 'Beta', 'beta', 0)`,
-		`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position) VALUES ('missing-task', 'Beta', 'beta', 0)`,
-	} {
-		if _, err := database.Exec(query); err == nil {
-			t.Fatalf("expected constrained insert to fail: %s", query)
-		}
-	}
-	if _, err := database.Exec(`DELETE FROM local_task_workspace_links WHERE local_task_id = 'task-active'`); err != nil {
-		t.Fatalf("remove task links before task deletion: %v", err)
-	}
-	if _, err := database.Exec(`DELETE FROM local_tasks WHERE id = 'task-active'`); err != nil {
-		t.Fatalf("delete task with tags: %v", err)
-	}
-	var tagCount int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM local_task_tags WHERE local_task_id = 'task-active'`).Scan(&tagCount); err != nil || tagCount != 0 {
-		t.Fatalf("cascaded tag count = %d, %v; want 0", tagCount, err)
-	}
-	assertForeignKeyCheckEmpty(t, database)
-}
-
 func seedPre013Tags(t *testing.T, database *sql.DB) {
 	t.Helper()
 	if _, err := database.Exec(`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position)

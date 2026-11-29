@@ -290,10 +290,6 @@ func isRefreshTokenPermanentlyInvalid(err error) bool {
 	return strings.EqualFold(strings.TrimSpace(response.Error), invalidRefreshTokenMessage)
 }
 
-func (c *Client) refreshAccessToken() error {
-	return c.refreshAccessTokenContext(context.Background())
-}
-
 func (c *Client) refreshAccessTokenContext(ctx context.Context) error {
 	responseBody, err := c.doRaw(ctx, http.MethodPost, "/auth/refresh", map[string]string{
 		"refreshToken": c.refreshToken,

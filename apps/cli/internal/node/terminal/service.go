@@ -9,7 +9,6 @@ import (
 	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/events"
 	nodeworkspace "yishan/apps/cli/internal/node/workspace"
-	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 )
 
@@ -30,11 +29,6 @@ type Deps struct {
 // method tail; the service type already carries the namespace.
 type Service struct {
 	deps Deps
-
-	// router is the namespace routing table for tests (callRPCForTest routes
-	// through the same path rpc.Server uses for live connections). Production
-	// composes the router in internal/app and leaves this nil.
-	router *rpc.Router
 }
 
 // NewService builds the terminal application service and wires terminal

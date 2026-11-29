@@ -35,7 +35,4 @@ const (
 
 	// writeDeadline is the maximum time allowed for a single WebSocket write.
 	writeDeadline = 10 * time.Second
-
-	// shutdownTimeout is the maximum time for graceful HTTP server shutdown.
-	shutdownTimeout = 10 * time.Second
 )

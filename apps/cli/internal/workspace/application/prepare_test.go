@@ -127,19 +127,6 @@ func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
 	}
 }
 
-type remoteCreateRelay struct {
-	createCalls int
-}
-
-func (r *remoteCreateRelay) DispatchCreate(_ context.Context, _ CreatePlan, _ CreateCommand) error {
-	r.createCalls++
-	return nil
-}
-
-func (r *remoteCreateRelay) DispatchClose(_ context.Context, _ CloseCommand, _ string) error {
-	return nil
-}
-
 func TestPrepare_DirectCreateSetsRegistrationWithFallbackNodeID(t *testing.T) {
 	service := newPrepareTestService(nil)
 	plan, err := service.prepare(context.Background(), CreateCommand{

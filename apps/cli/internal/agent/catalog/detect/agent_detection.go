@@ -21,8 +21,6 @@ const managedBinDirEnvKey = "MANAGED_BIN_DIR"
 const agentDetectionCacheTTLEnvKey = "AGENT_CLI_DETECTION_CACHE_TTL"
 const defaultAgentDetectionCacheTTL = time.Hour
 
-const loginShellPathTimeout = 3 * time.Second
-
 var versionPattern = regexp.MustCompile(`\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?`)
 
 // SupportedAgentCLIKinds contains all supported agent CLIs that can be detected on one node.

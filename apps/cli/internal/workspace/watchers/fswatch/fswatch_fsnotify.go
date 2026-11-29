@@ -169,3 +169,27 @@ func (b *fsnotifyBackend) removeRecursiveWatchesForPath(path string) {
 func (b *fsnotifyBackend) close() {
 	_ = b.fw.Close()
 }
+
+// The helpers below are used only by the fsnotify backend; keeping them in
+// this file keeps them out of darwin builds, where they would be dead code.
+
+func emitError(config Config, err error) {
+	if err == nil || config.OnError == nil {
+		return
+	}
+	config.OnError(err)
+}
+
+func shouldWatchDir(config Config, path string) bool {
+	if config.ShouldWatchDir == nil {
+		return true
+	}
+	return config.ShouldWatchDir(path)
+}
+
+func shouldDescendDir(config Config, path string) bool {
+	if config.ShouldDescendDir == nil {
+		return true
+	}
+	return config.ShouldDescendDir(path)
+}

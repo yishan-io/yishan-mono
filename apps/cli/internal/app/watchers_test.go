@@ -36,16 +36,6 @@ func expectEventTopic(t *testing.T, events <-chan eventbus.Event, wantTopic stri
 	}
 }
 
-func expectNoEvent(t *testing.T, events <-chan eventbus.Event, wait time.Duration) {
-	t.Helper()
-
-	select {
-	case event := <-events:
-		t.Fatalf("expected no event, got topic %q", event.Topic)
-	case <-time.After(wait):
-	}
-}
-
 func evalSymlinks(t *testing.T, path string) string {
 	t.Helper()
 	resolved, err := filepath.EvalSymlinks(path)

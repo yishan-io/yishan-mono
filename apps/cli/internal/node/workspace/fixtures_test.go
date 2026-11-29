@@ -91,15 +91,6 @@ func openFolderWorkspace(t *testing.T, services *Service, id string, path string
 	}
 }
 
-func openTestWorkspace(t *testing.T, services *Service, id string, path string) workspace.Workspace {
-	t.Helper()
-	ws, err := services.Open(workspace.OpenRequest{ID: id, Path: path})
-	if err != nil {
-		t.Fatalf("open test workspace %s: %v", id, err)
-	}
-	return ws
-}
-
 func containsString(list []string, target string) bool {
 	for _, item := range list {
 		if item == target {

@@ -210,22 +210,6 @@ func (s *Service) callRPCForTest(ctx context.Context, method string, params json
 	return s.router.Call(ctx, &rpc.Connection{}, method, params)
 }
 
-// expectEventTopic waits for an event with the wanted topic on the hub.
-func expectEventTopic(t *testing.T, events <-chan eventbus.Event, wantTopic string) eventbus.Event {
-	t.Helper()
-	deadline := time.After(3 * time.Second)
-	for {
-		select {
-		case event := <-events:
-			if event.Topic == wantTopic {
-				return event
-			}
-		case <-deadline:
-			t.Fatalf("timed out waiting for %s event", wantTopic)
-		}
-	}
-}
-
 // expectNoEvent fails when an event arrives within the wait window.
 func expectNoEvent(t *testing.T, events <-chan eventbus.Event, wait time.Duration) {
 	t.Helper()
