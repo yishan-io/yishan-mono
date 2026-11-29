@@ -4,7 +4,6 @@ import (
 	"bytes"
 	_ "embed"
 	"fmt"
-	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -154,63 +153,4 @@ func buildBrowserOpenShim() string {
 
 func quoteShellPath(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
-}
-
-func managedShellEnv(baseEnv []string, managedRootDir string, command string) []string {
-	if managedRootDir == "" {
-		return baseEnv
-	}
-
-	env := upsertSetupEnv(baseEnv, "PATH", prependPathValue(envValueOrDefault(baseEnv, "PATH", os.Getenv("PATH")), filepath.Join(managedRootDir, "bin")))
-	shellName := filepath.Base(command)
-	if shellName == "zsh" {
-		managedZshDir := filepath.Join(managedRootDir, "shell", "zsh")
-		// If ZDOTDIR already points to the managed wrapper directory (e.g.
-		// daemon inherited it from a parent shell in dev mode), treat it as
-		// unset and fall back to HOME to avoid a self-referential source
-		// loop in .zshenv.
-		origZdotdir := resolveOrigZdotdirValue(env, managedZshDir)
-		env = upsertSetupEnv(env, origZdotdirEnvKey, origZdotdir)
-		env = upsertSetupEnv(env, "ZDOTDIR", managedZshDir)
-	}
-	return env
-}
-
-// resolveOrigZdotdirValue returns the user's real ZDOTDIR. If the current
-// ZDOTDIR already points to the managed wrapper directory, it is treated as
-// unset and falls back to HOME.
-func resolveOrigZdotdirValue(env []string, managedZshDir string) string {
-	zdotdir := envValueOrDefault(env, "ZDOTDIR", "")
-	if zdotdir == "" || zdotdir == managedZshDir {
-		return envValueOrDefault(env, "HOME", os.Getenv("HOME"))
-	}
-	return zdotdir
-}
-
-func prependPathValue(pathValue string, directory string) string {
-	if pathValue == "" {
-		return directory
-	}
-	return directory + string(os.PathListSeparator) + pathValue
-}
-
-func envValueOrDefault(env []string, key string, fallback string) string {
-	prefix := key + "="
-	for _, entry := range env {
-		if value, ok := strings.CutPrefix(entry, prefix); ok && strings.TrimSpace(value) != "" {
-			return value
-		}
-	}
-	return fallback
-}
-
-func upsertSetupEnv(env []string, key string, value string) []string {
-	prefix := key + "="
-	for index, entry := range env {
-		if strings.HasPrefix(entry, prefix) {
-			env[index] = prefix + value
-			return env
-		}
-	}
-	return append(env, prefix+value)
 }

@@ -82,10 +82,6 @@ func (s *Service) UpdateSummarizerConfig(cfg SummarizerConfig) {
 	}
 }
 
-func (s *Service) ReconcileNow(refs []WorkspaceRef) (reconcileResult, error) {
-	return s.ReconcileWithTaskContexts(refs, nil)
-}
-
 // ReconcileWithTaskContexts refreshes existing Memory roots and registered Local Task contexts.
 func (s *Service) ReconcileWithTaskContexts(refs []WorkspaceRef, taskContexts []TaskContextRef) (reconcileResult, error) {
 	globalDir, err := globalMemoryDir()

@@ -44,10 +44,6 @@ func (c *Collector) runScan(agentKind string, source string) {
 	}
 }
 
-func (c *Collector) scanAgent(agentKind string) ([]record.UsageRecord, error) {
-	return c.scanAgentSince(agentKind, c.recentScanStartUnixMilli())
-}
-
 func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) ([]record.UsageRecord, error) {
 	scanInput := ingestion.BuildScanInput(c.registry, "daemon-"+agentKind, scanSinceUnixMilli, time.Now().UnixMilli(), "", c.pricingCatalog)
 	provider, ok := c.scanners.Scanner(agentKind)

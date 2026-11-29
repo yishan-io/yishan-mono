@@ -14,12 +14,6 @@ func NewRegistry(detectors ...Detector) *Registry {
 	return &Registry{detectors: slices.Clone(detectors)}
 }
 
-func (r *Registry) SetDetectors(detectors ...Detector) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.detectors = slices.Clone(detectors)
-}
-
 func (r *Registry) List(forceRefresh bool) []Status {
 	r.mu.RLock()
 	detectors := slices.Clone(r.detectors)

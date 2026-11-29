@@ -141,11 +141,6 @@ func EnsureDefaultPiExtensionsContext(ctx context.Context) error {
 	return installPiExtensions(ctx, defaultPiExtensionNames)
 }
 
-// RemoveDefaultPiExtensions removes every official extension with a background context.
-func RemoveDefaultPiExtensions() error {
-	return RemoveDefaultPiExtensionsContext(context.Background())
-}
-
 // RemoveDefaultPiExtensionsContext removes every official extension with ctx.
 func RemoveDefaultPiExtensionsContext(ctx context.Context) error {
 	return removePiExtensions(ctx, defaultPiExtensionNames)

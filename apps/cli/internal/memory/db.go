@@ -311,30 +311,6 @@ func (db *DB) AllPaths() ([]string, error) {
 	return paths, rows.Err()
 }
 
-func (db *DB) DeleteAllNotIn(paths []string) error {
-	db.mu.Lock()
-	defer db.mu.Unlock()
-
-	if len(paths) == 0 {
-		_, err := db.conn.Exec(`DELETE FROM memory_files`)
-		return err
-	}
-
-	query := `DELETE FROM memory_files WHERE path NOT IN (`
-	args := make([]any, len(paths))
-	for i, p := range paths {
-		if i > 0 {
-			query += ", "
-		}
-		query += "?"
-		args[i] = p
-	}
-	query += ")"
-
-	_, err := db.conn.Exec(query, args...)
-	return err
-}
-
 func (db *DB) Search(query string, projectID string, fileType fileType, limit int) ([]MemorySearchResult, error) {
 	db.mu.RLock()
 	defer db.mu.RUnlock()

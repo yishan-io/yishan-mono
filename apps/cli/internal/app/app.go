@@ -406,12 +406,6 @@ func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 	a.hookIngress.ServeHTTP(w, r)
 }
 
-// NewRouter builds the namespace routing table for the node services (test
-// and composition helper; Bootstrap wires it into the app).
-func NewRouter(agentSvc *nodeagent.Service, workspaceSvc *nodeworkspace.Service, terminalSvc *nodeterminal.Service, projectSvc *nodeproject.Service, systemSvc *nodesystem.Service, localTaskSvc *nodelocaltask.Service, overviewSvc *nodeoverview.Service, scheduledJobSvc *nodescheduledjob.Service) *rpc.Router {
-	return buildNamespaceRouter(agentSvc, workspaceSvc, terminalSvc, projectSvc, systemSvc, localTaskSvc, overviewSvc, scheduledJobSvc)
-}
-
 // newScheduledJobService composes the scheduled job service; its scheduler
 // hooks are attached by newScheduledJobs.
 func newScheduledJobService(cfg Config, projectSvc *nodeproject.Service) *nodescheduledjob.Service {
