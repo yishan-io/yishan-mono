@@ -7,21 +7,12 @@ import {
 
 import { sessionStore } from "@renderer/domains/session";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import type { WorkspaceLifecycleScriptWarning } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace } from "../state/workspaceLookups";
 import { deleteLocalFolder } from "./localFolderCommands";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace } from "./workspaceCaches";
-import { notifyLifecycleScriptWarnings } from "./workspaceCreateCommand";
-
-type CloseWorkspaceResponse = {
-  workspace: { id: string; status: string };
-  workspaceId: string;
-  lifecycleScriptWarnings: WorkspaceLifecycleScriptWarning[];
-  terminalCleanupErrors?: string[];
-};
 
 function formatWorkspaceCloseError(error: unknown): string {
   const message = error instanceof Error ? error.message : "Workspace close failed.";
@@ -50,18 +41,14 @@ async function removeWorkspaceInBackground(input: {
 }): Promise<void> {
   const workspaceRpc = await getWorkspaceRpc();
 
-  const closed = (await workspaceRpc.close({
+  const closed = await workspaceRpc.close({
     workspaceId: input.workspaceId,
     organizationId: input.organizationId,
     projectId: input.projectId,
     branch: input.branch,
     removeBranch: input.removeBranch,
     postHook: input.postHook,
-  })) as CloseWorkspaceResponse | undefined;
-  if (!closed) {
-    return;
-  }
-  notifyLifecycleScriptWarnings(input.workspaceName, closed.lifecycleScriptWarnings, "post", input.postHook || "");
+  });
   if (closed.terminalCleanupErrors && closed.terminalCleanupErrors.length > 0) {
     const details = closed.terminalCleanupErrors.join("; ");
     enqueueWorkspaceErrorNotice({

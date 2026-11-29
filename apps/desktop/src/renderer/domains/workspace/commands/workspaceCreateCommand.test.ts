@@ -80,7 +80,7 @@ describe("createWorkspace", () => {
   it("accepts creation without adding or activating a renderer workspace row", async () => {
     mocks.projectState.projects = [{ id: "project-1", repoKey: "repo-1", localPath: "/projects/one" }];
     mocks.getWorkspaceRpc.mockResolvedValue({ createWorkspace: mocks.createWorkspace });
-    mocks.createWorkspace.mockResolvedValue({ workspaceId: "workspace-created" });
+    mocks.createWorkspace.mockResolvedValue({ id: "workspace-created" });
 
     await expect(
       createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main" }),
@@ -107,31 +107,26 @@ describe("createWorkspace", () => {
 
 describe("notifyLifecycleScriptWarnings", () => {
   it("does nothing when warnings are absent", () => {
-    notifyLifecycleScriptWarnings("workspace-1", undefined, "setup", "yarn setup");
-    notifyLifecycleScriptWarnings("workspace-1", [], "setup", "yarn setup");
+    notifyLifecycleScriptWarnings("workspace-1", undefined);
+    notifyLifecycleScriptWarnings("workspace-1", []);
 
     expect(mocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
   });
 
-  it("normalizes structured warnings and enqueues them", () => {
-    notifyLifecycleScriptWarnings(
-      "workspace-1",
-      [
-        {
-          scriptKind: "setup",
-          timedOut: true,
-          message: "setup timed out",
-          command: "yarn setup",
-          stdoutExcerpt: "out",
-          stderrExcerpt: "err",
-          exitCode: null,
-          signal: null,
-          logFilePath: "/tmp/setup.log",
-        },
-      ],
-      "setup",
-      "fallback-cmd",
-    );
+  it("enqueues the warnings as the daemon sent them", () => {
+    notifyLifecycleScriptWarnings("workspace-1", [
+      {
+        scriptKind: "setup",
+        timedOut: true,
+        message: "setup timed out",
+        command: "yarn setup",
+        stdoutExcerpt: "out",
+        stderrExcerpt: "err",
+        exitCode: null,
+        signal: null,
+        logFilePath: "/tmp/setup.log",
+      },
+    ]);
 
     expect(mocks.enqueueWorkspaceLifecycleWarnings).toHaveBeenCalledWith({
       workspaceName: "workspace-1",
@@ -151,96 +146,31 @@ describe("notifyLifecycleScriptWarnings", () => {
     });
   });
 
-  it("normalizes legacy plain-string warnings with the fallback kind and command", () => {
-    // Runtime accepts legacy plain strings; typed as the structured shape via a cast.
-    notifyLifecycleScriptWarnings(
-      "workspace-1",
-      ["setup script failed"] as unknown as Parameters<typeof notifyLifecycleScriptWarnings>[1],
-      "post",
-      "fallback-cmd",
-    );
-
-    expect(mocks.enqueueWorkspaceLifecycleWarnings).toHaveBeenCalledWith({
-      workspaceName: "workspace-1",
-      warnings: [
-        {
-          scriptKind: "post",
-          timedOut: false,
-          message: "setup script failed",
-          command: "fallback-cmd",
-          stdoutExcerpt: "",
-          stderrExcerpt: "",
-          exitCode: null,
-          signal: null,
-          logFilePath: null,
-        },
-      ],
-    });
-  });
-
-  it("fills missing fields on partially structured warnings", () => {
-    notifyLifecycleScriptWarnings(
-      "workspace-1",
-      [
-        {
-          scriptKind: "setup" as const,
-          message: "partial",
-          // @ts-expect-error intentionally incomplete record passed through normalization
-          command: null,
-        },
-      ],
-      "setup",
-      "fallback-cmd",
-    );
-
-    expect(mocks.enqueueWorkspaceLifecycleWarnings).toHaveBeenCalledWith({
-      workspaceName: "workspace-1",
-      warnings: [
-        {
-          scriptKind: "setup",
-          timedOut: false,
-          message: "partial",
-          command: "fallback-cmd",
-          stdoutExcerpt: "",
-          stderrExcerpt: "",
-          exitCode: null,
-          signal: null,
-          logFilePath: null,
-        },
-      ],
-    });
-  });
-
-  it("maps multiple structured warnings in order", () => {
-    notifyLifecycleScriptWarnings(
-      "workspace-1",
-      [
-        {
-          scriptKind: "setup",
-          timedOut: false,
-          message: "first",
-          command: "c1",
-          stdoutExcerpt: "",
-          stderrExcerpt: "",
-          exitCode: null,
-          signal: null,
-          logFilePath: null,
-        },
-        {
-          scriptKind: "setup",
-          timedOut: false,
-          message: "second",
-          command: "c2",
-          stdoutExcerpt: "",
-          stderrExcerpt: "",
-          exitCode: null,
-          signal: null,
-          logFilePath: null,
-        },
-      ],
-      "setup",
-      "fallback-cmd",
-    );
+  it("keeps several warnings in order", () => {
+    notifyLifecycleScriptWarnings("workspace-1", [
+      {
+        scriptKind: "setup",
+        timedOut: false,
+        message: "first",
+        command: "c1",
+        stdoutExcerpt: "",
+        stderrExcerpt: "",
+        exitCode: null,
+        signal: null,
+        logFilePath: null,
+      },
+      {
+        scriptKind: "setup",
+        timedOut: false,
+        message: "second",
+        command: "c2",
+        stdoutExcerpt: "",
+        stderrExcerpt: "",
+        exitCode: null,
+        signal: null,
+        logFilePath: null,
+      },
+    ]);
 
     const call = mocks.enqueueWorkspaceLifecycleWarnings.mock.calls[0];
     expect(call?.[0].warnings.map((warning: { message: string }) => warning.message)).toEqual(["first", "second"]);

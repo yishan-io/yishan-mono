@@ -1,6 +1,19 @@
 import type { NotificationEventType } from "../notifications/notificationPreferences";
 import type { AppActionPayload } from "./actions";
 
+/** One lifecycle (setup / post) script problem, as the daemon reports it. */
+export type WorkspaceLifecycleScriptWarning = {
+  scriptKind: "setup" | "post";
+  timedOut: boolean;
+  message: string;
+  command: string;
+  stdoutExcerpt: string;
+  stderrExcerpt: string;
+  exitCode: number | null;
+  signal: string | null;
+  logFilePath: string | null;
+};
+
 export type RpcSchema = {
   toFrontend: {
     messages: {
@@ -61,7 +74,8 @@ export type RpcSchema = {
       workspaceCreateCompleted: {
         workspaceId: string;
         worktreePath: string;
-        lifecycleScriptWarnings?: unknown[];
+        /** Setup script problems; the daemon builds these in `hookResultToWarning`. */
+        lifecycleScriptWarnings?: WorkspaceLifecycleScriptWarning[];
         taskRunStatus?: "started" | "failed";
         /** Present when the task run started as a Pi session (agent chat tab). */
         taskRunSessionId?: string;

@@ -1,17 +1,11 @@
-import {
-  asRecord,
-  readOptionalBoolean,
-  readOptionalString,
-  readOptionalStringArray,
-} from "@shared/validation/primitiveReaders";
-import type { DaemonLocalFolder } from "../local-folder/snapshotTypes";
+import type { WorkspaceLifecycleScriptWarning } from "../state/workspaceLifecycleNoticeStore";
 
 /**
- * Workspace daemon wire DTOs + payload readers (desktop8 Phase 33: split
- * from daemonWorkspaceClient.ts).
+ * Workspace daemon wire types, as the daemon sends them (apps/cli/internal/workspace/model.go,
+ * internal/rpc/types.go). The daemon is trusted to match them.
  */
 
-/** Normalizes one worktree path for cache keys and comparisons. */
+/** Normalizes one worktree path for the path → workspace id cache keys. */
 export function normalizeWorktreePath(worktreePath: string): string {
   const trimmedPath = worktreePath.trim();
   if (!trimmedPath) {
@@ -164,128 +158,40 @@ export type WorkspaceStateChangedEvent = {
 
 export type WorkspaceListResponse = DaemonWorkspace[];
 
+/** `workspace.create` accepts the request; the worktree arrives with `workspaceCreateCompleted`. */
 export type WorkspaceCreateResponse = {
-  workspaceId: string;
-  projectId: string;
-  name: string;
-  sourceBranch: string;
-  branch: string;
-  worktreePath: string;
+  id: string;
   status: string;
-  lifecycleScriptWarnings: unknown[];
+  workspaceName: string;
+  branch: string;
 };
 
 export type WorkspaceCloseExecutionResponse = {
   workspace: { id: string; status: string };
   workspaceId: string;
-  lifecycleScriptWarnings: unknown[];
+  /** Processes the daemon could not stop; absent when every one stopped. */
+  terminalCleanupErrors?: string[];
 };
 
-type InvokeFn = (method: string, params?: unknown, timeoutMs?: number) => Promise<unknown>;
+/** `workspaceCreateCompleted`'s lifecycle script warnings, in the notice shape. */
+export type WorkspaceCreateWarnings = WorkspaceLifecycleScriptWarning[];
 
-// workspace.create can take a very long time for large repos (shallow fetch +
-// worktree checkout + setup script). Use a dedicated long timeout.
-const WORKSPACE_CREATE_TIMEOUT_MS = 40 * 60 * 1_000;
+/** One local folder row as the daemon stores it. */
+export type DaemonFolderRecord = {
+  id: string;
+  localPath: string;
+  name?: string;
+  state?: string;
+  health?: string;
+};
 
-/** Parses a pull-request check entry from a raw daemon payload. */
-function readDaemonWorkspacePullRequestCheck(value: unknown): DaemonWorkspacePullRequestCheck | undefined {
-  const record = asRecord(value);
-  const name = readOptionalString(record?.name);
-  const state = readOptionalString(record?.state);
-  if (!record || !name || !state) {
-    return undefined;
-  }
-
-  return {
-    name,
-    workflow: readOptionalString(record.workflow),
-    state,
-    description: readOptionalString(record.description),
-    url: readOptionalString(record.url),
-  };
-}
-
-/** Parses a pull-request deployment entry from a raw daemon payload. */
-function readDaemonWorkspacePullRequestDeployment(value: unknown): DaemonWorkspacePullRequestDeployment | undefined {
-  const record = asRecord(value);
-  const id = typeof record?.id === "number" ? record.id : null;
-  if (!record || !id || !Number.isFinite(id)) {
-    return undefined;
-  }
-
-  return {
-    id,
-    environment: readOptionalString(record.environment),
-    state: readOptionalString(record.state),
-    description: readOptionalString(record.description),
-    environmentUrl: readOptionalString(record.environmentUrl),
-    createdAt: readOptionalString(record.createdAt),
-    updatedAt: readOptionalString(record.updatedAt),
-    originalPayload: readOptionalString(record.originalPayload),
-  };
-}
-
-/** Parses a pull-request from a raw daemon workspace payload. */
-export function readDaemonWorkspacePullRequest(value: unknown): DaemonWorkspacePullRequest | undefined {
-  const record = asRecord(value);
-  if (!record) {
-    return undefined;
-  }
-
-  const numberValue = typeof record.number === "number" ? record.number : null;
-  if (!numberValue || !Number.isFinite(numberValue)) {
-    return undefined;
-  }
-
-  return {
-    number: numberValue,
-    title: readOptionalString(record.title),
-    url: readOptionalString(record.url),
-    branch: readOptionalString(record.branch),
-    baseBranch: readOptionalString(record.baseBranch),
-    githubState: readOptionalString(record.githubState),
-    status: readOptionalString(record.status),
-    reviewDecision: readOptionalString(record.reviewDecision),
-    isDraft: readOptionalBoolean(record.isDraft) ?? undefined,
-    complete: readOptionalBoolean(record.complete) ?? undefined,
-    updatedAt: readOptionalString(record.updatedAt),
-    checks: Array.isArray(record.checks)
-      ? record.checks
-          .map((item) => readDaemonWorkspacePullRequestCheck(item))
-          .filter((item): item is DaemonWorkspacePullRequestCheck => item !== undefined)
-      : undefined,
-    deployments: Array.isArray(record.deployments)
-      ? record.deployments
-          .map((item) => readDaemonWorkspacePullRequestDeployment(item))
-          .filter((item): item is DaemonWorkspacePullRequestDeployment => item !== undefined)
-      : undefined,
-  };
-}
-
-/** Parses a local folder workspace from a raw daemon payload. */
-export function readDaemonLocalFolder(value: unknown): DaemonLocalFolder | undefined {
-  const record = asRecord(value);
-  if (!record) {
-    return undefined;
-  }
-
-  const id = readOptionalString(record.id);
-  const rawPath = readOptionalString(record.localPath) || readOptionalString(record.path) || "";
-  const path = normalizeWorktreePath(rawPath);
-  if (!id || !path) {
-    return undefined;
-  }
-
-  return {
-    id,
-    path,
-    name: readOptionalString(record.name),
-    state: readOptionalString(record.state),
-    health: readOptionalString(record.health),
-  };
-}
-
-/** Workspace namespace methods for the daemon RPC client. */
+/** `workspace.importLocalPath`: a non-git directory becomes a folder; a git one is reported for a project. */
+export type WorkspaceImportLocalPathResult = {
+  kind: "folder" | "git";
+  folder?: DaemonFolderRecord;
+  remoteUrl?: string;
+  currentBranch?: string;
+};
 
 /** One pull request the daemon recorded for a workspace (PR history). */
 export type DaemonWorkspacePullRequestRecord = {
@@ -303,44 +209,12 @@ export type DaemonWorkspacePullRequestRecord = {
   resolvedAt: string | null;
 };
 
-const PULL_REQUEST_RECORD_STATES = new Set(["open", "closed", "merged"]);
+/** A recorded pull request as the daemon sends it: `metadata` is a raw JSON snapshot. */
+export type DaemonWorkspacePullRequestRow = Omit<DaemonWorkspacePullRequestRecord, "metadata"> & {
+  metadata: string | null;
+};
 
-/** Parses the daemon's raw JSON metadata snapshot; malformed or non-object metadata becomes null. */
-function parsePullRequestMetadata(value: unknown): Record<string, unknown> | null {
-  const raw = readOptionalString(value);
-  if (!raw) {
-    return null;
-  }
-  try {
-    return asRecord(JSON.parse(raw)) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** Reads one recorded pull request; rows missing identity or carrying an unknown state are dropped. */
-export function readDaemonWorkspacePullRequestRecord(value: unknown): DaemonWorkspacePullRequestRecord | undefined {
-  const record = asRecord(value);
-  const id = readOptionalString(record?.id);
-  const prId = readOptionalString(record?.prId);
-  const state = readOptionalString(record?.state);
-  const detectedAt = readOptionalString(record?.detectedAt);
-  if (!record || !id || !prId || !state || !PULL_REQUEST_RECORD_STATES.has(state) || !detectedAt) {
-    return undefined;
-  }
-
-  return {
-    id,
-    workspaceId: readOptionalString(record.workspaceId) ?? "",
-    organizationId: readOptionalString(record.organizationId) ?? "",
-    prId,
-    title: readOptionalString(record.title) ?? null,
-    url: readOptionalString(record.url) ?? null,
-    branch: readOptionalString(record.branch) ?? null,
-    baseBranch: readOptionalString(record.baseBranch) ?? null,
-    state: state as DaemonWorkspacePullRequestRecord["state"],
-    metadata: parsePullRequestMetadata(record.metadata),
-    detectedAt,
-    resolvedAt: readOptionalString(record.resolvedAt) ?? null,
-  };
+/** Parses a recorded pull request's JSON metadata snapshot. */
+export function toPullRequestRecord(row: DaemonWorkspacePullRequestRow): DaemonWorkspacePullRequestRecord {
+  return { ...row, metadata: row.metadata ? (JSON.parse(row.metadata) as Record<string, unknown>) : null };
 }

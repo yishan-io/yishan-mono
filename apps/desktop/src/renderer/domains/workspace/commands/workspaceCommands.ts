@@ -329,7 +329,11 @@ export async function syncWorkspaceContextLinks(input: {
 }
 
 /** Resolves one workspace id from a worktree path / cwd / id (terminal domain consumes this). */
-export async function resolveWorkspaceId(input: unknown): Promise<string> {
+export async function resolveWorkspaceId(input: {
+  workspaceId?: string;
+  workspaceWorktreePath?: string;
+  cwd?: string;
+}): Promise<string> {
   const workspaceRpc = await getWorkspaceRpc();
   return workspaceRpc.resolveId(input);
 }

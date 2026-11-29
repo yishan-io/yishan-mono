@@ -19,8 +19,9 @@ import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { removeWorkspace } from "../commands/workspaceCaches";
+import { notifyLifecycleScriptWarnings } from "../commands/workspaceCreateCommand";
 import { subscribeDaemonConnectionStatus } from "../daemon/daemonWorkspaceClient";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
 const GIT_REFRESH_COALESCE_MS = 2_000;
 const WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS = 300;
@@ -118,6 +119,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = 
   },
   applyWorkspaceCreateCompletedEvent: (payload) => {
     workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
+    notifyLifecycleScriptWarnings(getWorkspace(payload.workspaceId)?.name ?? "", payload.lifecycleScriptWarnings);
 
     const taskRunSessionId = payload.taskRunSessionId?.trim();
     if (taskRunSessionId && payload.worktreePath) {

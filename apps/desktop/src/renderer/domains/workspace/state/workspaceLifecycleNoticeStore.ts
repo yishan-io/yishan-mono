@@ -1,18 +1,9 @@
 import { generateId } from "@shared/ids/generateId";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
+import type { WorkspaceLifecycleScriptWarning } from "../../../../shared/contracts/rpcSchema";
 
-export type WorkspaceLifecycleScriptWarning = {
-  scriptKind: "setup" | "post";
-  timedOut: boolean;
-  message: string;
-  command: string;
-  stdoutExcerpt: string;
-  stderrExcerpt: string;
-  exitCode: number | null;
-  signal: string | null;
-  logFilePath: string | null;
-};
+export type { WorkspaceLifecycleScriptWarning };
 
 export type WorkspaceLifecycleNotice = {
   id: string;

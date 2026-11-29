@@ -93,7 +93,7 @@ describe("workspaceCommands", () => {
       },
     ]);
     rpcMocks.createWorkspace.mockResolvedValueOnce({
-      workspaceId: "workspace-2",
+      id: "workspace-2",
       projectId: "repo-1",
       name: "feature-a",
       sourceBranch: "main",
@@ -149,7 +149,7 @@ describe("workspaceCommands", () => {
       },
     ]);
     rpcMocks.createWorkspace.mockResolvedValueOnce({
-      workspaceId: "workspace-2",
+      id: "workspace-2",
       projectId: "repo-1",
       name: "feature-a",
       sourceBranch: "main",
@@ -259,60 +259,6 @@ describe("workspaceCommands", () => {
       });
     });
     expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
-  });
-
-  it("shows system notification when close returns lifecycle script warning", async () => {
-    seedWorkspaces([
-      {
-        id: "workspace-1",
-        organizationId: "org-1",
-        repoId: "repo-1",
-        name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
-        branch: "feature-a",
-        sourceBranch: "",
-        worktreePath: "/tmp/worktrees/feature-a",
-      },
-    ]);
-    rpcMocks.closeWorkspace.mockResolvedValueOnce({
-      workspace: { id: "workspace-1", status: "archived" },
-      workspaceId: "workspace-1",
-      lifecycleScriptWarnings: [
-        {
-          scriptKind: "post",
-          timedOut: false,
-          message: "Workspace post script failed.",
-          command: "./post.sh",
-          stdoutExcerpt: "",
-          stderrExcerpt: "failed",
-          exitCode: 2,
-          signal: null,
-          logFilePath: "/tmp/.yishan-dev/logs/workspace-lifecycle/post.log",
-        },
-      ],
-    });
-
-    await closeWorkspace("workspace-1");
-
-    await vi.waitFor(() => {
-      expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).toHaveBeenCalledWith({
-        workspaceName: "Feature A",
-        warnings: [
-          {
-            scriptKind: "post",
-            timedOut: false,
-            message: "Workspace post script failed.",
-            command: "./post.sh",
-            stdoutExcerpt: "",
-            stderrExcerpt: "failed",
-            exitCode: 2,
-            signal: null,
-            logFilePath: "/tmp/.yishan-dev/logs/workspace-lifecycle/post.log",
-          },
-        ],
-      });
-    });
   });
 
   it("forwards removeBranch option to backend close", async () => {

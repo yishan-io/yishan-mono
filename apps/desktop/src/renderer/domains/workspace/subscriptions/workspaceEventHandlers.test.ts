@@ -13,6 +13,7 @@ import {
 
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { workspaceLifecycleNoticeStore } from "../state/workspaceLifecycleNoticeStore";
 import { createWorkspaceEventHandlers } from "./workspaceEventHandlers";
 
 function createGitChangedHarness() {
@@ -651,6 +652,52 @@ describe("createWorkspaceEventHandlers", () => {
 
     expect(loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
     stopBindings();
+  });
+
+  it("shows the setup script warnings that arrive with create completion", async () => {
+    const createCompletedHarness = createWorkspaceCreateCompletedHarness();
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        projectId: "project-1",
+        repoId: "project-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "workspace-1",
+        sourceBranch: "main",
+        branch: "feature-a",
+      },
+    ]);
+    const stopBindings = createWorkspaceEventHandlers({
+      subscribeWorkspaceCreateCompleted: createCompletedHarness.subscribeWorkspaceCreateCompleted,
+      incrementFileTreeRefreshVersion: vi.fn(),
+      incrementGitRefreshVersion: vi.fn(),
+      loadWorkspaceSnapshot: vi.fn(async () => undefined),
+    })();
+
+    createCompletedHarness.emit({
+      workspaceId: "workspace-1",
+      worktreePath: "/tmp/repo/.worktrees/feature-a",
+      lifecycleScriptWarnings: [
+        {
+          scriptKind: "setup",
+          timedOut: false,
+          message: "pnpm install failed",
+          command: "pnpm install",
+          stdoutExcerpt: "",
+          stderrExcerpt: "ERR",
+          exitCode: 1,
+          signal: null,
+          logFilePath: null,
+        },
+      ],
+    });
+
+    expect(workspaceLifecycleNoticeStore.getState().noticeQueue).toEqual([
+      expect.objectContaining({ workspaceName: "Feature A" }),
+    ]);
+    stopBindings();
+    workspaceLifecycleNoticeStore.setState({ noticeQueue: [] });
   });
 
   it("does not mutate a server-backed provisioning row on completion and triggers snapshot reload", async () => {

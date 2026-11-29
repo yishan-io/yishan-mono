@@ -80,7 +80,7 @@ describe("createWorkspace acceptance", () => {
       activeWorkspaceId: "workspace-existing",
       activeProjectId: "project-existing",
     });
-    daemonMocks.createWorkspace.mockResolvedValueOnce({ workspaceId: "workspace-created" });
+    daemonMocks.createWorkspace.mockResolvedValueOnce({ id: "workspace-created" });
 
     await createWorkspace({
       projectId: "project-created",
