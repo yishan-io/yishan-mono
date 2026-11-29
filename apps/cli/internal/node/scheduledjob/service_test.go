@@ -4,16 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/sqlite"
-	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 	domain "yishan/apps/cli/internal/scheduledjob"
 )
@@ -32,7 +28,7 @@ type testHarness struct {
 	mu        sync.Mutex
 }
 
-func newHarness(t *testing.T, runtime *session.Session) *testHarness {
+func newHarness(t *testing.T) *testHarness {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -49,7 +45,7 @@ func newHarness(t *testing.T, runtime *session.Session) *testHarness {
 		&sqlite.PrimaryWorkspaceInput{ID: "primary-1", NodeID: "node-1", LocalPath: projectPath}); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
-	harness.svc = NewService(Deps{Database: database, NodeID: "node-1", Session: runtime, Now: harness.clock.Now,
+	harness.svc = NewService(Deps{Database: database, NodeID: "node-1", Now: harness.clock.Now,
 		RunAgent: func(_ context.Context, agentKind, prompt, _ string, path string) (string, error) {
 			harness.mu.Lock()
 			defer harness.mu.Unlock()
@@ -76,7 +72,7 @@ func (h *testHarness) create(t *testing.T, req rpc.ScheduledJobCreateParams) dom
 }
 
 func TestCreate_ValidatesAndSchedulesTheFirstRun(t *testing.T) {
-	h := newHarness(t, nil)
+	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: " Nightly ", Prompt: "check", CronExpression: "0 9 * * *", NodeID: "node-1"})
 	if job.Name != "Nightly" || job.AgentKind != domain.DefaultAgentKind || job.Timezone != "UTC" || job.Status != domain.StatusActive {
 		t.Fatalf("unexpected defaults: %#v", job)
@@ -102,7 +98,7 @@ func TestCreate_ValidatesAndSchedulesTheFirstRun(t *testing.T) {
 }
 
 func TestPauseResumeUpdateAndDelete(t *testing.T) {
-	h := newHarness(t, nil)
+	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
 	ref := rpc.ScheduledJobRefParams{OrganizationID: "org-1", JobID: job.ID}
 	paused, err := h.svc.Pause(context.Background(), ref)
@@ -137,7 +133,7 @@ func TestPauseResumeUpdateAndDelete(t *testing.T) {
 }
 
 func TestClaimOccurrence_ClaimsOnceWithinTheWindow(t *testing.T) {
-	h := newHarness(t, nil)
+	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "* * * * *"})
 	due, _ := domain.ParseTime(job.NextRunAt)
 	if _, err := h.svc.ClaimOccurrence(context.Background(), job.ID, due); !errors.Is(err, domain.ErrClaimRejected) {
@@ -162,7 +158,7 @@ func TestClaimOccurrence_ClaimsOnceWithinTheWindow(t *testing.T) {
 }
 
 func TestSnapshot_FastForwardsOverdueJobsUnlessProtected(t *testing.T) {
-	h := newHarness(t, nil)
+	h := newHarness(t)
 	overdue := h.create(t, rpc.ScheduledJobCreateParams{Name: "A", Prompt: "p", CronExpression: "0 * * * *"})
 	protected := h.create(t, rpc.ScheduledJobCreateParams{Name: "B", Prompt: "p", CronExpression: "0 * * * *"})
 	h.clock.now = h.clock.now.Add(3 * time.Hour)
@@ -184,7 +180,7 @@ func TestSnapshot_FastForwardsOverdueJobsUnlessProtected(t *testing.T) {
 }
 
 func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
-	h := newHarness(t, nil)
+	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "fail", CronExpression: "0 9 * * *"})
 	if _, err := h.svc.Pause(context.Background(), rpc.ScheduledJobRefParams{OrganizationID: "org-1", JobID: job.ID}); err != nil {
 		t.Fatalf("pause: %v", err)
@@ -212,7 +208,7 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 }
 
 func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
-	h := newHarness(t, nil)
+	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
 	run := sqlite.NewPendingRun(job, "run-1", job.NextRunAt, domain.TriggerManual, h.clock.now)
 	if err := sqlite.NewScheduledJobStore(h.database).CreateRun(context.Background(), run); err != nil {
@@ -226,7 +222,7 @@ func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
 }
 
 func TestRecover_FailsUnfinishedRuns(t *testing.T) {
-	h := newHarness(t, nil)
+	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
 	store := sqlite.NewScheduledJobStore(h.database)
 	for _, runID := range []string{"pending", "running"} {
@@ -245,43 +241,5 @@ func TestRecover_FailsUnfinishedRuns(t *testing.T) {
 		if run.Status != domain.RunFailed || *run.ErrorCode != "DAEMON_INTERRUPTED" {
 			t.Fatalf("expected interrupted run, got %#v", run)
 		}
-	}
-}
-
-func TestImportFromAPI_ImportsThisNodesJobsOnce(t *testing.T) {
-	calls := map[string]int{}
-	var mu sync.Mutex
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		calls[r.URL.Path]++
-		mu.Unlock()
-		switch r.URL.Path {
-		case "/orgs":
-			_, _ = w.Write([]byte(`{"organizations":[{"id":"org-1"}]}`))
-		case "/orgs/org-1/scheduled-jobs":
-			_, _ = w.Write([]byte(`{"jobs":[
-			 {"id":"job-here","organizationId":"org-1","projectId":"project-1","nodeId":"node-1","name":"Here","agentKind":"pi","prompt":"p","model":null,"command":null,"cronExpression":"0 9 * * *","timezone":"UTC","status":"active","nextRunAt":"2026-11-29T09:00:00Z","lastScheduledFor":null,"lastRunAt":null,"lastRunStatus":null,"lastErrorCode":null,"lastErrorMessage":null,"createdByUserId":"u","createdAt":"2026-11-01T00:00:00Z","updatedAt":"2026-11-01T00:00:00Z"},
-			 {"id":"job-other-node","organizationId":"org-1","projectId":"project-1","nodeId":"node-2","name":"Other","agentKind":"pi","prompt":"p","cronExpression":"0 9 * * *","timezone":"UTC","status":"active","nextRunAt":"2026-11-29T09:00:00Z","createdAt":"2026-11-01T00:00:00Z","updatedAt":"2026-11-01T00:00:00Z"}]}`))
-		case "/orgs/org-1/scheduled-jobs/job-here/runs":
-			_, _ = w.Write([]byte(`{"runs":[{"id":"run-old","jobId":"job-here","organizationId":"org-1","projectId":"project-1","nodeId":"node-1","scheduledFor":"2026-11-27T09:00:00.000Z","trigger":"schedule","status":"succeeded","errorDetails":{"x":1},"createdAt":"2026-11-27T09:00:00.000Z"}]}`))
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-	defer server.Close()
-	h := newHarness(t, session.New(&config.Config{API: config.APIConfig{BaseURL: server.URL, Token: "token"}}))
-	h.svc.ImportFromAPI(context.Background())
-	h.svc.ImportFromAPI(context.Background())
-	listed, _ := h.svc.List(context.Background(), rpc.ScheduledJobListParams{OrganizationID: "org-1"})
-	jobs := listed.([]domain.Job)
-	if len(jobs) != 1 || jobs[0].ID != "job-here" || jobs[0].NextRunAt != "2026-11-29T09:00:00.000Z" {
-		t.Fatalf("expected only this node's job with normalized times, got %#v", jobs)
-	}
-	runs, _ := h.svc.ListRuns(context.Background(), rpc.ScheduledJobListRunsParams{OrganizationID: "org-1", JobID: "job-here"})
-	if len(runs.([]domain.Run)) != 1 {
-		t.Fatalf("expected the imported run, got %#v", runs)
-	}
-	if calls["/orgs/org-1/scheduled-jobs"] != 1 {
-		t.Fatalf("expected one import per organization, got %d", calls["/orgs/org-1/scheduled-jobs"])
 	}
 }

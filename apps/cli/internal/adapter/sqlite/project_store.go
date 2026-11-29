@@ -38,26 +38,6 @@ func (store *ProjectStore) Create(ctx context.Context, project Project, primary 
 	})
 }
 
-// Import inserts projects (and their primary rows) that are not stored yet.
-// Existing rows are left untouched so a re-run never overwrites local edits.
-func (store *ProjectStore) Import(ctx context.Context, projects []Project, primaries map[string]PrimaryWorkspaceInput) error {
-	return store.withTx(ctx, func(tx *sql.Tx) error {
-		for _, project := range projects {
-			if err := insertProject(ctx, tx, project, true); err != nil {
-				return err
-			}
-			primary, ok := primaries[project.ID]
-			if !ok {
-				continue
-			}
-			if err := insertPrimaryWorkspaceIfMissing(ctx, tx, project, primary); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
 // Get returns a project by ID.
 func (store *ProjectStore) Get(ctx context.Context, projectID string) (Project, error) {
 	project, err := scanProject(store.database.QueryRowContext(ctx,

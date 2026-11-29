@@ -9,7 +9,7 @@ import (
 )
 
 func TestResolveTaskProjects_ReadsLocalProjectsWithinTheirOrganization(t *testing.T) {
-	svc, database := newLocalTestService(t, nil)
+	svc, database := newLocalTestService(t)
 	project := sqlite.Project{ID: "project-1", OrganizationID: "org-1", Name: "Example", Icon: "code", Color: "#123456", SourceType: "unknown"}
 	if err := sqlite.NewProjectStore(database).Create(context.Background(), project, nil); err != nil {
 		t.Fatalf("create project: %v", err)

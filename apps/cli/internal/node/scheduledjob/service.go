@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	domain "yishan/apps/cli/internal/scheduledjob"
@@ -29,11 +28,6 @@ type Deps struct {
 	Database *sql.DB
 	// NodeID identifies this daemon; jobs only run on their own node.
 	NodeID string
-	// Session is used only by the one-time import from api-service.
-	Session *session.Session
-	// EnsureProjectsImported imports an organization's projects first, so
-	// imported jobs find their project.
-	EnsureProjectsImported func(ctx context.Context, organizationID string)
 	// RunAgent executes a run's agent.
 	RunAgent RunAgentFunc
 	// ScheduleChanged tells the scheduler to re-read the active jobs.

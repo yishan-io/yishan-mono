@@ -118,36 +118,6 @@ func TestProjectStoreUpdateRecordsFields(t *testing.T) {
 	}
 }
 
-func TestProjectStoreImportKeepsExistingRows(t *testing.T) {
-	ctx := context.Background()
-	_, store := openProjectTestStore(t)
-	local := testProject("p1", "PONE")
-	local.Name = "Local edit"
-	if err := store.Create(ctx, local, nil); err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	remote := testProject("p1", "PONE")
-	remote.CreatedAt = "2026-08-01T00:00:00.000Z"
-	fresh := testProject("p2", "PTWO")
-	primaries := map[string]PrimaryWorkspaceInput{"p2": {ID: "ws-2", NodeID: "node-1", LocalPath: "/p2"}}
-	for range 2 {
-		if err := store.Import(ctx, []Project{remote, fresh}, primaries); err != nil {
-			t.Fatalf("import: %v", err)
-		}
-	}
-	kept, _ := store.Get(ctx, "p1")
-	if kept.Name != "Local edit" {
-		t.Fatalf("import overwrote a local row: %#v", kept)
-	}
-	projects, err := store.ListByOrganization(ctx, "org-1")
-	if err != nil || len(projects) != 2 {
-		t.Fatalf("expected two projects, got %#v err=%v", projects, err)
-	}
-	if _, found, _ := store.PrimaryWorkspace(ctx, "p2", "node-1"); !found {
-		t.Fatal("expected imported primary workspace")
-	}
-}
-
 func TestProjectStoreSetPrimaryWorkspaceMovesExistingRow(t *testing.T) {
 	ctx := context.Background()
 	_, store := openProjectTestStore(t)

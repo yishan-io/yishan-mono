@@ -214,7 +214,6 @@ func Bootstrap(cfg Config) (*App, error) {
 	// Build the rpc service layer and the transport server, then the relay
 	// client (it needs the rpc server and the service as its message handler).
 	projectSvc := nodeproject.NewService(nodeproject.Deps{
-		Session:  cfg.Session,
 		Database: cfg.Database,
 		NodeID:   cfg.NodeID,
 	})
@@ -410,8 +409,7 @@ func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 // hooks are attached by newScheduledJobs.
 func newScheduledJobService(cfg Config, projectSvc *nodeproject.Service) *nodescheduledjob.Service {
 	return nodescheduledjob.NewService(nodescheduledjob.Deps{
-		Database: cfg.Database, NodeID: cfg.NodeID, Session: cfg.Session,
-		EnsureProjectsImported: projectSvc.EnsureImported,
+		Database: cfg.Database, NodeID: cfg.NodeID,
 		RunAgent: func(ctx context.Context, agentKind, prompt, model, projectPath string) (string, error) {
 			return nodesystem.RunAgent(ctx, agentKind, prompt, model, projectPath, cfg.DaemonWSEndpoint)
 		},

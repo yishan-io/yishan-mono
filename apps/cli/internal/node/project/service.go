@@ -9,17 +9,13 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"sync"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
 // Deps are the explicit dependencies of the project application service.
 type Deps struct {
-	// Session provides the cloud API client used by the one-time import.
-	Session *session.Session
 	// Database holds the local projects and workspaces tables.
 	Database *sql.DB
 	// NodeID identifies this daemon; primary workspaces are recorded per node.
@@ -29,14 +25,6 @@ type Deps struct {
 // Service implements the project.* RPC namespace.
 type Service struct {
 	deps Deps
-
-	// importMu serializes the one-time per-organization import.
-	importMu sync.Mutex
-
-	// router is the namespace routing table for tests (callRPCForTest routes
-	// through the same path rpc.Server uses for live connections). Production
-	// composes the router in internal/app and leaves this nil.
-	router *rpc.Router
 }
 
 // NewService builds the project application service.
@@ -55,16 +43,11 @@ func (s *Service) store() *sqlite.ProjectStore {
 	return sqlite.NewProjectStore(s.deps.Database)
 }
 
-func (s *Service) apiConfigured() bool {
-	return s.deps.Session != nil && s.deps.Session.APIConfigured()
-}
-
 // List returns the organization's local projects.
 func (s *Service) List(ctx context.Context, req rpc.ProjectListParams) (any, error) {
 	if s.deps.Database == nil {
 		return []sqlite.Project{}, nil
 	}
-	s.EnsureImported(ctx, req.OrganizationID)
 	projects, err := s.store().ListByOrganization(ctx, req.OrganizationID)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
@@ -78,7 +61,6 @@ func (s *Service) ListWithWorkspaces(ctx context.Context, req rpc.ProjectListWit
 	if s.deps.Database == nil {
 		return []projectWithWorkspaces{}, nil
 	}
-	s.EnsureImported(ctx, req.OrganizationID)
 	projects, err := s.store().ListByOrganization(ctx, req.OrganizationID)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)

@@ -36,30 +36,6 @@ func (store *ScheduledJobStore) CreateJob(ctx context.Context, job scheduledjob.
 	return insertScheduledJob(ctx, store.database, job, false)
 }
 
-// ImportJobs inserts jobs that are not stored yet, leaving existing rows.
-func (store *ScheduledJobStore) ImportJobs(ctx context.Context, jobs []scheduledjob.Job, runs []scheduledjob.Run) error {
-	tx, err := store.database.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin scheduled job import: %w", err)
-	}
-	for _, job := range jobs {
-		if err := insertScheduledJob(ctx, tx, job, true); err != nil {
-			_ = tx.Rollback() // preserve the original error
-			return err
-		}
-	}
-	for _, run := range runs {
-		if err := insertScheduledJobRun(ctx, tx, run, true); err != nil {
-			_ = tx.Rollback() // preserve the original error
-			return err
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit scheduled job import: %w", err)
-	}
-	return nil
-}
-
 // GetJob returns one job.
 func (store *ScheduledJobStore) GetJob(ctx context.Context, jobID string) (scheduledjob.Job, error) {
 	job, err := scanScheduledJob(store.database.QueryRowContext(ctx, `SELECT `+scheduledJobColumns+` FROM scheduled_jobs WHERE id = ?`, jobID))

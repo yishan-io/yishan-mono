@@ -48,11 +48,6 @@ func (r *scheduledJobsRuntime) Start() error {
 	if err := r.scheduler.Start(); err != nil {
 		return err
 	}
-	r.runs.Add(1)
-	go func() {
-		defer r.runs.Done()
-		r.service.ImportFromAPI(r.ctx)
-	}()
 	return nil
 }
 
