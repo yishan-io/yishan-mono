@@ -34,12 +34,6 @@ export type LocalPathImport =
   | { kind: "folder"; folder: DaemonLocalFolder }
   | { kind: "git"; remoteUrl?: string; currentBranch?: string };
 
-export function subscribeDaemonConnectionStatus(
-  listener: (status: "connected" | "connecting" | "disconnected") => void,
-): () => void {
-  return subscribeDaemonConnectionStatusFromTransport(listener);
-}
-
 /** Maps one daemon folder row to the folder the Workspace Domain shows. */
 function toLocalFolder({ id, localPath, name, state, health }: DaemonFolderRecord): DaemonLocalFolder {
   return { id, path: localPath, name, state, health };

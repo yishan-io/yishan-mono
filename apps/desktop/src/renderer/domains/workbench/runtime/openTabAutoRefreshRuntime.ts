@@ -3,7 +3,7 @@ import type { readBranchComparisonDiff, readCommitDiff, readDiff, refreshDiffTab
 import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 import type { DiffTabSource } from "../../../domains/workbench/tabs";
 import { subscribeDaemonEvent } from "../../../events";
-import { subscribeDaemonConnectionStatus as defaultSubscribeDaemonConnectionStatus } from "../daemon/daemonSubscriptions";
+import { subscribeDaemonConnectionStatus as defaultSubscribeDaemonConnectionStatus } from "../../../events";
 
 export type RefreshableOpenTab =
   | {

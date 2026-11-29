@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { subscribeDaemonConnectionStatus } from "../../domains/session";
-
-type DaemonConnectionStatus = "connected" | "connecting" | "disconnected";
+import { type DaemonConnectionStatus, subscribeDaemonConnectionStatus } from "../../events";
 
 export function useDaemonConnectionMonitor(): DaemonConnectionStatus {
   const [status, setStatus] = useState<DaemonConnectionStatus>("connecting");

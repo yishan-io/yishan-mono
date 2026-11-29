@@ -139,6 +139,9 @@ event name:
 - **Main process** — `subscribeHostEvent(name, listener)`: menu actions, auto
   update, webview key presses and new-window requests.
 
+The daemon connection status is part of the daemon source:
+`subscribeDaemonConnectionStatus(listener)`, also from `events/`.
+
 Payloads arrive as sent: no field checks, no second name, no wrapper. Event
 names follow the dot-namespace convention (`docs/coding-guide.md`, section 8);
 the sender owns them. A Domain subscribes to the events it owns in its own

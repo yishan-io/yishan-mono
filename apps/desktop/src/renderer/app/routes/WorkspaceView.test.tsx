@@ -70,6 +70,7 @@ vi.mock("@renderer/rpc", () => ({
 vi.mock("../../events", () => ({
   ACTIONS: { NAVIGATE: "navigate", CLOSE_TAB: "tab.close" },
   subscribeDaemonEvent: vi.fn(() => () => undefined),
+  subscribeDaemonConnectionStatus: vi.fn(() => () => undefined),
   subscribeHostEvent: vi.fn((name: string, listener: never) => {
     if (name === "app.action") eventMocks.listener = listener;
     return () => undefined;

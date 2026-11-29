@@ -1,4 +1,4 @@
-import { request, subscribeConnectionStatus as subscribeDaemonConnectionStatusFromTransport } from "@renderer/rpc";
+import { request } from "@renderer/rpc";
 
 /**
  * Session procedure adapters (desktop7 Phase 26). The session Domain owns
@@ -31,12 +31,6 @@ export type LogoutOutput = {
 export type ReloadAuthConfigOutput = {
   ok: boolean;
 };
-
-export function subscribeDaemonConnectionStatus(
-  listener: (status: "connected" | "connecting" | "disconnected") => void,
-): () => void {
-  return subscribeDaemonConnectionStatusFromTransport(listener);
-}
 
 export async function persistAuthTokens(input: PersistAuthTokensInput): Promise<{ ok: boolean }> {
   return (await request("app.persistAuthTokens", input)) as { ok: boolean };

@@ -19,7 +19,6 @@ vi.mock("@renderer/rpc", () => ({
 }));
 
 vi.mock("../daemon/daemonWorkspaceClient", () => ({
-  subscribeDaemonConnectionStatus: vi.fn(() => vi.fn()),
   getWorkspaceRpc: () =>
     Promise.resolve({
       createWorkspace: daemonMocks.createWorkspace,

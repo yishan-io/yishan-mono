@@ -1,6 +1,7 @@
 import { bindTerminalTabSession, closeTab, renameTab } from "@renderer/domains/workbench";
 import { TAB_FOCUS_REQUEST_EVENT } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
+import { subscribeDaemonConnectionStatus } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import {
   closeTerminalSession,
@@ -11,7 +12,6 @@ import {
   subscribeTerminalOutput,
   writeTerminalInput,
 } from "../../../domains/terminal/commands/terminalCommands";
-import { subscribeDaemonConnectionStatus } from "../daemon/daemonTerminalClient";
 import { terminalFocusStore } from "../state/terminalFocusStore";
 import {
   shouldClearTerminalOutputShortcut,

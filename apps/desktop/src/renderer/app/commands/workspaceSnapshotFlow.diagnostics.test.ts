@@ -52,7 +52,6 @@ vi.mock("@renderer/domains/workspace/daemon/daemonWorkspaceClient", () => ({
       openProject: rpcMocks.workspaceOpenProject,
       syncContextLink: rpcMocks.workspaceSyncContextLink,
     }),
-  subscribeDaemonConnectionStatus: vi.fn(() => vi.fn()),
 }));
 
 const initialProjectStoreState = projectStore.getState();

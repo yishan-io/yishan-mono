@@ -8,7 +8,12 @@
  * delivered as sent. Root `events` may import root `rpc`, `platform` and
  * `shared` only; it must not import App, Domains, API or UI.
  */
-export { subscribeDaemonEvent, type SubscribeDaemonEvent } from "./daemonEvents";
+export {
+  subscribeDaemonConnectionStatus,
+  subscribeDaemonEvent,
+  type DaemonConnectionStatus,
+  type SubscribeDaemonEvent,
+} from "./daemonEvents";
 export { subscribeHostEvent } from "./hostEvents";
 export { ACTIONS, type AppAction, type AppActionPayload } from "../../shared/contracts/actions";
 export type { DaemonEventPayload, DaemonEventTopic } from "../../shared/contracts/daemonEvents";

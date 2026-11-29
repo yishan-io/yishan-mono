@@ -1,6 +1,6 @@
 import type { AgentChatSessionView } from "@renderer/domains/workbench";
+import { subscribeDaemonConnectionStatus } from "@renderer/events";
 import { useEffect, useRef } from "react";
-import { subscribeDaemonConnectionStatus } from "../../../../../domains/session";
 import { recoverAgentSessionAfterReconnect, startAgentChatSession } from "../../../commands/agentChatCommands";
 
 import { agentChatStore } from "../../../state/agentChatStore";

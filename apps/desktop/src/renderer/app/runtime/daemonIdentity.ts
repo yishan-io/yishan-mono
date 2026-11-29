@@ -1,7 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
 import { daemonInfoQueries } from "@renderer/domains/settings";
+import { subscribeDaemonConnectionStatus } from "../../events";
 import { fetchLatestQuery } from "../../queryClient";
-import { subscribeConnectionStatus } from "../../rpc";
 
 /**
  * Daemon identity refresh runtime: whenever the daemon WebSocket connects,
@@ -23,7 +23,7 @@ async function refreshDaemonIdentity(): Promise<void> {
  * connection. Returns one teardown.
  */
 export function startDaemonIdentityRuntime(): () => void {
-  return subscribeConnectionStatus((status) => {
+  return subscribeDaemonConnectionStatus((status) => {
     if (status === "connected") {
       void refreshDaemonIdentity();
     }

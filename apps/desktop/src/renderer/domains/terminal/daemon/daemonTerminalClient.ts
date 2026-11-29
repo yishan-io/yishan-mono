@@ -26,12 +26,6 @@ import type {
   TerminalWriteInput,
 } from "./terminalWireTypes";
 
-export function subscribeDaemonConnectionStatus(
-  listener: (status: "connected" | "connecting" | "disconnected") => void,
-): () => void {
-  return subscribeTransportConnectionStatus(listener);
-}
-
 type ResolveWorkspaceIdFn = (input: {
   workspaceId?: string;
   workspaceWorktreePath?: string;

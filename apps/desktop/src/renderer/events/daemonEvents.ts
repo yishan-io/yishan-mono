@@ -1,5 +1,5 @@
 import type { DaemonEventPayload, DaemonEventTopic } from "../../shared/contracts/daemonEvents";
-import { subscribe } from "../rpc";
+import { subscribe, subscribeConnectionStatus } from "../rpc";
 
 /**
  * Daemon events, by topic. The daemon pushes every event on one
@@ -56,3 +56,10 @@ export function subscribeDaemonEvent<Topic extends DaemonEventTopic>(
 
 /** The shape of `subscribeDaemonEvent`, for handlers that take it as a dependency in tests. */
 export type SubscribeDaemonEvent = typeof subscribeDaemonEvent;
+
+export type DaemonConnectionStatus = "connected" | "connecting" | "disconnected";
+
+/** Subscribes one listener to the daemon connection status; the current status is emitted at once. */
+export function subscribeDaemonConnectionStatus(listener: (status: DaemonConnectionStatus) => void): () => void {
+  return subscribeConnectionStatus(listener);
+}

@@ -27,6 +27,7 @@ const mocked = vi.hoisted(() => ({
 
 vi.mock("../../../../events", () => ({
   subscribeDaemonEvent: mocked.subscribeDaemonEvent,
+  subscribeDaemonConnectionStatus: vi.fn(() => () => undefined),
 }));
 
 function emitDaemonEvent(topic: EventTopic, payload: EventPayload) {

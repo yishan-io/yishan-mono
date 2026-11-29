@@ -10,14 +10,13 @@ import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
 import { incrementGitRefreshVersion, setWorkspaceCurrentBranch, setWorkspacePullRequest } from "@renderer/domains/git";
 import { inspectGitRepository } from "@renderer/domains/git";
 import { openTab } from "@renderer/domains/workbench";
-import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
+import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { notifyLifecycleScriptWarnings } from "../commands/workspaceCreateCommand";
-import { subscribeDaemonConnectionStatus } from "../daemon/daemonWorkspaceClient";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
 const GIT_REFRESH_COALESCE_MS = 2_000;

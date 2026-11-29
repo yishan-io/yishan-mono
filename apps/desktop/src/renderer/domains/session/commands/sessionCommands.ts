@@ -13,7 +13,6 @@ import {
 } from "../../../api/restClient";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
 import { getCurrentUser } from "../api/sessionApi";
-import { subscribeDaemonConnectionStatus as subscribeDaemonConnectionStatusFromSessionInfra } from "../daemon/daemonSessionProcedures";
 
 /** Loads the session bootstrap payload (user, orgs, preferences). */
 export async function getSessionBootstrapData() {
@@ -37,14 +36,4 @@ export function subscribeAuthExpired(listener: () => void): () => void {
 /** Returns true when the error is a 401 auth-expired REST error. */
 export function isAuthExpiredError(error: unknown): boolean {
   return error instanceof RestApiError && error.status === 401;
-}
-
-/**
- * Subscribes one listener to daemon connection status changes. Returns a
- * teardown. Session owns the transport binding; hooks reflect the state.
- */
-export function subscribeDaemonConnectionStatus(
-  listener: (status: "connected" | "connecting" | "disconnected") => void,
-): () => void {
-  return subscribeDaemonConnectionStatusFromSessionInfra(listener);
 }
