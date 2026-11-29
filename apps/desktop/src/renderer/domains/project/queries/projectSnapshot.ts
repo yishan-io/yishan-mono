@@ -36,6 +36,7 @@ export function toProjectSnapshot(records: ProjectWithWorkspacesRecord[]): Proje
       localPath: path,
       worktreePath: path,
       defaultBranch: preferredWorkspace?.branch ?? "",
+      commands: record.commands ?? undefined,
     } satisfies WorkspaceProjectRecord;
   });
 

@@ -1,3 +1,4 @@
+import type { DaemonRequest } from "@renderer/rpc";
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import type { ComponentProps } from "react";
@@ -696,7 +697,7 @@ describe("ordinary file-tree queue through operations", () => {
         ? { files: entries([request.path || "root.ts"]), isFresh: request.path !== "" }
         : entries(["legacy.ts"]);
     });
-    vi.spyOn(daemon, "getFileRpc").mockResolvedValue(new daemon.DaemonFileClient(invoke));
+    vi.spyOn(daemon, "getFileRpc").mockResolvedValue(new daemon.DaemonFileClient(invoke as DaemonRequest));
     const snapshots = await commands.listFilesBatch({
       workspaceId: "a",
       includeFreshness: true,

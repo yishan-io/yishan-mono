@@ -7,6 +7,7 @@ export {
   subscribeConnectionStatus,
   dispose,
   type RpcClientOptions,
+  type DaemonRequest,
 } from "./client";
 export { PreferencesClient, preferencesClient, type PreferenceResult } from "./preferencesClient";
 export type { DaemonNotification } from "./wire";

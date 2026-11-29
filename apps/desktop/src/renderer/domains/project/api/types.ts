@@ -1,6 +1,6 @@
 /**
- * Project REST/DTO record types (Desktop 11 Phase 47 — moved from the
- * Renderer root `api/types.ts`).
+ * Project records as the daemon sends them (`apps/cli/internal/adapter/sqlite/project_types.go`):
+ * an optional field is one Go leaves out when empty.
  */
 
 import type { WorkspaceRecord } from "@renderer/domains/workspace";
@@ -14,20 +14,21 @@ export type ProjectRecord = {
   id: string;
   name: string;
   sourceType: "git" | "git-local" | "unknown";
-  repoProvider: string | null;
-  repoUrl: string | null;
-  repoKey: string | null;
+  repoProvider?: string;
+  repoUrl?: string;
+  repoKey?: string;
   icon: string;
   color: string;
   setupScript: string;
   postScript: string;
-  commands?: ProjectCommandRecord[];
+  /** Null when the project has none (a nil Go slice). */
+  commands: ProjectCommandRecord[] | null;
   contextEnabled: boolean;
   taskPrefix: string | null;
   /** Hidden projects stay in the list but are left out of the navigator. */
   hidden: boolean;
   organizationId: string;
-  createdByUserId: string;
+  createdByUserId?: string;
   createdAt: string;
   updatedAt: string;
 };

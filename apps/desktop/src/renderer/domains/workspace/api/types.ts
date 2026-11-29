@@ -1,23 +1,21 @@
 /**
- * Workspace REST/DTO record types (Desktop 11 Phase 47 — moved from the
- * Renderer root `api/types.ts`; the root api directory keeps only the REST
- * transport).
+ * Workspace records as the daemon sends them (`apps/cli/internal/adapter/sqlite/workspace_types.go`):
+ * an optional field is one Go leaves out when empty.
  */
 
 export type WorkspaceRecord = {
   id: string;
   organizationId: string;
   projectId: string;
-  userId: string;
   nodeId: string;
   kind: "primary" | "worktree";
   status: "active" | "closed" | "provisioning";
-  state?: "active" | "error" | "closing";
+  state: "active" | "error" | "closing";
   health?: "path-missing" | "not-worktree";
-  branch: string | null;
-  sourceBranch: string | null;
-  /** The display name the user chose; null shows the branch. */
-  name?: string | null;
+  branch?: string;
+  sourceBranch?: string;
+  /** The display name the user chose; absent shows the branch. */
+  name?: string;
   localPath: string;
   createdAt: string;
   updatedAt: string;

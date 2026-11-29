@@ -285,10 +285,16 @@ const rpcClient = new DaemonRpcClient({
   openSocket: openDaemonSocket,
 } satisfies RpcClientOptions);
 
-/** Resolves one JSON-RPC request with an optional timeout override. */
-export function request(method: string, params?: unknown, timeoutMs?: number): Promise<unknown> {
-  return rpcClient.request(method, params, timeoutMs);
+/**
+ * Resolves one JSON-RPC request with an optional timeout override. The daemon
+ * is our own code, so its result is trusted to be `T`; callers do not check it.
+ */
+export function request<T = unknown>(method: string, params?: unknown, timeoutMs?: number): Promise<T> {
+  return rpcClient.request(method, params, timeoutMs) as Promise<T>;
 }
+
+/** The shape of `request`, for daemon clients that take it as a dependency. */
+export type DaemonRequest = typeof request;
 
 /** Subscribes one listener to daemon notifications matching one method. */
 export function subscribe(

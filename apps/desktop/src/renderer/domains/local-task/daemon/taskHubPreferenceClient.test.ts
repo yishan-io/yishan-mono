@@ -15,7 +15,7 @@ describe("Task Hub preference boundary", () => {
     };
     vi.mocked(request).mockResolvedValue({
       found: true,
-      value: { isInitialized: true, filters: { ...filters, searchQuery: "not persisted" } },
+      value: { isInitialized: true, filters },
     });
     const filtersWithSearch = { ...filters, searchQuery: "memory-only" };
     await expect(taskHubPreferenceClient.save("org", filtersWithSearch)).resolves.toEqual({
@@ -33,23 +33,8 @@ describe("Task Hub preference boundary", () => {
       key: "task.filter",
     });
   });
-  it.each([
-    null,
-    {},
-    { isInitialized: true, filters: { workspaceId: 1 } },
-    { isInitialized: true, filters: { tags: [false] } },
-    { isInitialized: true, filters: null },
-    { isInitialized: true, filters: { status: ["invalid"] } },
-    { isInitialized: true, filters: { priority: "urgent" } },
-    { isInitialized: true, filters: { tagIds: [1] } },
-    { isInitialized: true, filters: { projectId: 1 } },
-  ])("rejects invalid payload %j", async (payload) => {
-    vi.mocked(request).mockResolvedValue({ found: true, value: payload });
-    await expect(taskHubPreferenceClient.load("org")).rejects.toThrow(TypeError);
-  });
-  it("distinguishes missing from saved defaults and rejects unacknowledged writes", async () => {
+  it("distinguishes missing from saved defaults", async () => {
     vi.mocked(request).mockResolvedValue({ found: false });
     await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: false, filters: {} });
-    await expect(taskHubPreferenceClient.save("org", {})).rejects.toThrow("not acknowledged");
   });
 });

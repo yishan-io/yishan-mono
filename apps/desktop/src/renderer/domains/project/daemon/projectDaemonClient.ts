@@ -1,6 +1,4 @@
-import type { WorkspaceRecord } from "@renderer/domains/workspace";
-import { PreferencesClient, preferencesClient, request } from "@renderer/rpc";
-import { asRecord, readOptionalBoolean, readOptionalString } from "@shared/validation/primitiveReaders";
+import { type DaemonRequest, PreferencesClient, request } from "@renderer/rpc";
 import type { ProjectCommandRecord, ProjectRecord, ProjectWithWorkspacesRecord } from "../api/types";
 
 /** Left-pane project order/fold state (order hints; missing ids are last). */
@@ -45,96 +43,28 @@ export type ProjectUpdateInput = {
   hidden?: boolean;
 };
 
-type InvokeFn = (method: string, params?: unknown, timeoutMs?: number) => Promise<unknown>;
+const EMPTY_LIST_PREFERENCE: ProjectListPreference = { version: 1, by_project: { foldedProjectIds: [] } };
 
-type DaemonWorkspacePayload = Record<string, unknown>;
-
-function toSourceType(value: string | undefined): "git" | "git-local" | "unknown" {
-  if (value === "git" || value === "git-local") return value;
-  return "unknown";
-}
-
-function toWorkspaceKind(value: string | undefined): "primary" | "worktree" {
-  return value === "primary" ? "primary" : "worktree";
-}
-
-function toWorkspaceStatus(value: string | undefined): "active" | "closed" | "provisioning" {
-  if (value === "closed" || value === "provisioning") return value;
-  return "active";
-}
-
-function toWorkspaceLifecycleState(value: string | undefined): WorkspaceRecord["state"] {
-  if (value === "active" || value === "error" || value === "closing") return value;
-  return undefined;
-}
-
-function toWorkspaceHealth(value: string | undefined): WorkspaceRecord["health"] {
-  if (value === "path-missing" || value === "not-worktree") return value;
-  return undefined;
-}
-
-function toProjectCommands(value: unknown): ProjectCommandRecord[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  return value.map((item: unknown) => {
-    const record = asRecord(item);
-    return {
-      name: String(record?.name ?? ""),
-      command: String(record?.command ?? ""),
-    };
-  });
-}
-
-function toStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string");
-}
-
-function parseProjectListModePreference(value: unknown): ProjectListModePreference {
-  const record = asRecord(value);
-  return { foldedProjectIds: toStringArray(record?.foldedProjectIds) };
-}
-
-/** Parses current and legacy navigator hints without interpreting unknown versions. */
-export function parseProjectListPreference(value: unknown): ProjectListPreference {
-  const candidate = asRecord(value);
-  const record =
-    candidate?.version === undefined || candidate.version === 0 || candidate.version === 1 ? candidate : undefined;
-  return {
-    version: 1,
-    by_project: parseProjectListModePreference(record?.by_project),
-  };
-}
-
+/** Project namespace methods for the daemon RPC client. Inputs and results are trusted as typed. */
 export class DaemonProjectClient {
-  private readonly invoke: InvokeFn;
   private readonly preferences: PreferencesClient;
 
-  constructor(invoke: InvokeFn) {
-    this.invoke = invoke;
+  constructor(private readonly invoke: DaemonRequest) {
     this.preferences = new PreferencesClient(invoke);
   }
 
-  async listByOrg(orgId: string, _opts?: { withWorkspaces?: boolean }): Promise<ProjectWithWorkspacesRecord[]> {
-    const result = await this.invoke("project.listWithWorkspaces", { organizationId: orgId });
-    if (!Array.isArray(result)) {
-      return [];
-    }
-    return (result as unknown[]).map((item) => this.parseProjectWithWorkspaces(item));
+  listByOrg(organizationId: string): Promise<ProjectWithWorkspacesRecord[]> {
+    return this.invoke("project.listWithWorkspaces", { organizationId });
   }
 
-  async getListPreferences(orgId: string): Promise<ProjectListPreference> {
-    const response = await this.preferences.get(orgId, "project.navigator");
-    const version = response.found ? asRecord(response.value)?.version : undefined;
-    if (typeof version === "number" && version !== 0 && version !== 1) {
-      throw new TypeError("Unsupported navigator preference version");
-    }
-    return parseProjectListPreference(response.found ? response.value : undefined);
+  async getListPreferences(organizationId: string): Promise<ProjectListPreference> {
+    const response = await this.preferences.get<ProjectListPreference>(organizationId, "project.navigator");
+    return response.found ? response.value : EMPTY_LIST_PREFERENCE;
   }
 
-  async setListPreferences(orgId: string, preferences: ProjectListPreference): Promise<ProjectListPreference> {
-    if (preferences.version !== 1) throw new TypeError("Unsupported navigator preference version");
-    const response = await this.preferences.set(orgId, "project.navigator", preferences);
-    return parseProjectListPreference(response.value);
+  async setListPreferences(organizationId: string, preferences: ProjectListPreference): Promise<ProjectListPreference> {
+    const response = await this.preferences.set(organizationId, "project.navigator", preferences);
+    return response.value;
   }
 
   async reorder(organizationId: string, projectIds: string[]): Promise<void> {
@@ -146,81 +76,25 @@ export class DaemonProjectClient {
   }
 
   /** Creates one daemon-owned project; a local path also records this host's primary workspace. */
-  async create(input: ProjectCreateInput): Promise<ProjectWithWorkspacesRecord> {
-    return this.parseProjectWithWorkspaces(await this.invoke("project.create", input));
+  create(input: ProjectCreateInput): Promise<ProjectWithWorkspacesRecord> {
+    return this.invoke("project.create", input);
   }
 
   /** Updates project configuration; `localPath` moves this host's primary workspace. */
-  async update(input: ProjectUpdateInput): Promise<ProjectRecord> {
-    return this.parseProject(await this.invoke("project.update", input));
+  update(input: ProjectUpdateInput): Promise<ProjectRecord> {
+    return this.invoke("project.update", input);
   }
 
   async delete(organizationId: string, projectId: string): Promise<void> {
     await this.invoke("project.delete", { organizationId, projectId });
   }
 
-  async promoteGit(organizationId: string, projectId: string, remoteUrl: string): Promise<ProjectRecord> {
-    return this.parseProject(await this.invoke("project.promoteGit", { organizationId, projectId, remoteUrl }));
+  promoteGit(organizationId: string, projectId: string, remoteUrl: string): Promise<ProjectRecord> {
+    return this.invoke("project.promoteGit", { organizationId, projectId, remoteUrl });
   }
 
-  async ensureTaskPrefix(organizationId: string, projectId: string): Promise<ProjectRecord> {
-    return this.parseProject(await this.invoke("project.ensureTaskPrefix", { organizationId, projectId }));
-  }
-
-  private parseProjectWithWorkspaces(item: unknown): ProjectWithWorkspacesRecord {
-    const record = asRecord(item);
-    const workspaces = Array.isArray(record?.workspaces)
-      ? (record.workspaces as DaemonWorkspacePayload[]).map((workspace) => this.parseWorkspace(workspace))
-      : [];
-    return {
-      ...this.parseProject(item),
-      workspaces,
-    };
-  }
-
-  private parseProject(item: unknown): ProjectRecord {
-    const record = asRecord(item);
-    return {
-      id: readOptionalString(record?.id) ?? "",
-      name: readOptionalString(record?.name) ?? "",
-      sourceType: toSourceType(readOptionalString(record?.sourceType)),
-      repoProvider: readOptionalString(record?.repoProvider) ?? null,
-      repoUrl: readOptionalString(record?.repoUrl) ?? null,
-      repoKey: readOptionalString(record?.repoKey) ?? null,
-      contextEnabled: readOptionalBoolean(record?.contextEnabled) ?? true,
-      taskPrefix: readOptionalString(record?.taskPrefix) ?? null,
-      hidden: readOptionalBoolean(record?.hidden) ?? false,
-      icon: readOptionalString(record?.icon) ?? "folder",
-      color: readOptionalString(record?.color) ?? "#1E66F5",
-      setupScript: readOptionalString(record?.setupScript) ?? "",
-      postScript: readOptionalString(record?.postScript) ?? "",
-      commands: toProjectCommands(record?.commands),
-      organizationId: readOptionalString(record?.organizationId) ?? "",
-      createdByUserId: readOptionalString(record?.createdByUserId) ?? "",
-      createdAt: readOptionalString(record?.createdAt) ?? "",
-      updatedAt: readOptionalString(record?.updatedAt) ?? "",
-    };
-  }
-
-  private parseWorkspace(item: DaemonWorkspacePayload): WorkspaceRecord {
-    const record = asRecord(item);
-    return {
-      id: readOptionalString(record?.id) ?? "",
-      organizationId: readOptionalString(record?.organizationId) ?? "",
-      projectId: readOptionalString(record?.projectId) ?? "",
-      nodeId: readOptionalString(record?.nodeId) ?? "",
-      kind: toWorkspaceKind(readOptionalString(record?.kind)),
-      status: toWorkspaceStatus(readOptionalString(record?.status)),
-      state: toWorkspaceLifecycleState(readOptionalString(record?.state)),
-      health: toWorkspaceHealth(readOptionalString(record?.health)),
-      branch: readOptionalString(record?.branch) ?? null,
-      sourceBranch: readOptionalString(record?.sourceBranch) ?? null,
-      name: readOptionalString(record?.name) ?? null,
-      localPath: readOptionalString(record?.localPath) ?? "",
-      userId: "",
-      createdAt: readOptionalString(record?.createdAt) ?? "",
-      updatedAt: readOptionalString(record?.updatedAt) ?? "",
-    };
+  ensureTaskPrefix(organizationId: string, projectId: string): Promise<ProjectRecord> {
+    return this.invoke("project.ensureTaskPrefix", { organizationId, projectId });
   }
 }
 
@@ -238,12 +112,9 @@ export async function getProjectRpc(): Promise<DaemonProjectClient> {
 }
 
 /** Loads one organization's projects with their workspaces from the daemon. */
-export async function listProjectsByOrg(
-  organizationId: string,
-  opts?: { withWorkspaces?: boolean },
-): Promise<ProjectWithWorkspacesRecord[]> {
+export async function listProjectsByOrg(organizationId: string): Promise<ProjectWithWorkspacesRecord[]> {
   const projectRpc = await getProjectRpc();
-  return await projectRpc.listByOrg(organizationId, opts);
+  return await projectRpc.listByOrg(organizationId);
 }
 
 /** Creates one daemon-owned project (the daemon mirrors it to api-service). */
@@ -335,6 +206,6 @@ export async function setProjectListPreferences(
 
 /** Reads the default workspace worktree location from backend app settings. */
 export async function getDefaultWorktreeLocation(): Promise<string> {
-  const response = (await request("app.getDefaultWorktreeLocation", {})) as { worktreePath: string };
+  const response = await request<{ worktreePath: string }>("app.getDefaultWorktreeLocation", {});
   return response.worktreePath;
 }
