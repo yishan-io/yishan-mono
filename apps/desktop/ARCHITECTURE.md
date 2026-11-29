@@ -92,11 +92,42 @@ Daemon and REST request/response data lives in react-query
   outside React uses `queryClient.fetchQuery` or `ensureQueryData`.
 - Mutations use `useMutation` and invalidate the affected keys.
 - Daemon events that change server data are mapped to `invalidateQueries` or
-  `setQueryData` only in `app/events/queryBindings.ts`.
+  `setQueryData` in `app/events/queryBindings.ts`, never in views.
 - Do not copy query data into a Store or hand-roll loading flags, request ids
   or stale-response guards.
 
-`domains/overview` is the reference migration.
+`domains/overview` is the reference migration for data one view reads.
+
+### Shared cached data (projects, workspaces)
+
+Data that many Domains read outside React follows `domains/project` and
+`domains/workspace`:
+
+- **Reads** go through lookups in `state/<domain>Lookups.ts`: `getX()` for
+  commands and `useX()` for views, both reading the current scope's cache
+  (`useQueryCacheData`, so no provider is needed). Other Domains import the
+  lookups, never the query keys. A lookup that combines two queries returns
+  one stable reference per pair of inputs.
+- **Loads** use `fetchLatestQuery` (`queryClient.ts`): it cancels a fetch of
+  the same key still in flight, so the latest load wins.
+- **Local writes** after a successful daemon call go through the Domain's
+  cache commands (`projectSnapshotCache.ts`, `workspaceCaches.ts`): they
+  cancel the in-flight fetch first, then `setQueryData` with an immer recipe,
+  so an older load never overwrites a newer write. Revert the write when the
+  daemon call fails. No separate mutation fence is needed.
+- **Reacting to changes** of the cached list (tab cleanup, create progress) is
+  a Subscription on the query cache (`workspace/subscriptions/workspaceListSync.ts`),
+  not code in each command. Query cache listeners run synchronously, so a
+  command changes the selection *before* it writes the cache
+  (`selectAfterClose`). The cache keeps the old reference when new data is
+  deeply equal, so an unchanged list does not notify.
+- **Derived data** such as the navigator's workspace order is computed from
+  the cache by a pure function (`workspace/navigatorOrder.ts`), never written
+  back into a Store from a render effect.
+- **Tests** seed the cache with `seedProjects` / `seedWorkspaces`
+  (`state/*Store.testUtils.ts`); the global test setup clears the cache after
+  each test. Tests that mock a Domain build its lookups with
+  `createProjectLookupsMock` / `createWorkspaceLookupsMock`.
 
 ## Stores and Selectors
 

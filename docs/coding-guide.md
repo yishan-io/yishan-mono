@@ -179,6 +179,9 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
   (`app/events/queryBindings.ts`), never in views.
 - Do not copy query data into a store, and do not hand-roll loading flags, request ids or
   stale-response guards for request/response data.
+- Data that many Domains read outside React (projects, workspaces) is read through lookups
+  and written locally through the Domain's cache commands, which cancel the in-flight fetch
+  first. See "Shared cached data" in `apps/desktop/ARCHITECTURE.md`.
 
 ### Zustand store rules
 - Zustand holds client state: UI selections and filters, optimistic overlays, and streaming
@@ -195,42 +198,26 @@ Zustand store instances are used in two ways in the same codebase:
 
 ```ts
 // As a React hook (inside a component):
-const workspaces = workspaceStore((state) => state.workspaces);
+const tabs = tabStore((state) => state.tabs);
 
 // As a plain object (in commands, outside React):
-workspaceStore.getState().addWorkspace(ws);
+tabStore.getState().selectTab(tabId);
 ```
 
 The `Store` suffix disambiguates the object from the domain it describes. Without it,
 `workspace((state) => ...)` is unreadable. The suffix is not optional.
 
 Rules:
-- Store instance variable: `<domain>Store` — e.g., `workspaceStore`, `tabStore`
-- Store filename: `<domain>Store.ts` — e.g., `workspaceStore.ts`, `tabStore.ts`
-- Store state type: `<Domain>StoreState` — e.g., `WorkspaceStoreState`, `TabStoreState`
-- Settings stores in `store/settings/` follow the same convention: `agentSettingsStore.ts`
+- Store instance variable: `<domain>Store` — e.g., `tabStore`, `sessionStore`
+- Store filename: `<domain>Store.ts` — e.g., `tabStore.ts`, `layoutStore.ts`
+- Store state type: `<Domain>StoreState` — e.g., `TabStoreState`
+- Settings stores follow the same convention: `workspaceSettingsStore.ts`
 
-The `Domain` suffix on **subfolder names** (`tabs-domain/`, `split-pane-domain/`) is not
-used. Subfolders within `store/` are named after the domain they serve, without a suffix:
-`tabs/`, `split-pane/`, `workspace/`. The `store/` parent already provides the context.
-
-### Store file structure
-```
-store/
-  # Core runtime stores — stay at root
-  workspaceStore.ts, tabStore.ts, splitPaneStore.ts, chatStore.ts, sessionStore.ts, types.ts
-
-  # workspaceStore internals
-  workspace/
-    actions.ts, actions.projects.ts, actions.selection.ts, actions.workspaces.ts, state.ts
-
-  # Persisted user settings — Store suffix on each file
-  settings/
-    agentSettingsStore.ts, gitBranchStore.ts, layoutStore.ts
-
-  # Domain logic (pure functions, no Zustand) — plain names, no suffix
-  tabs/, split-pane/
-```
+### Where stores live
+Each Domain keeps its stores in `domains/<domain>/state/` (see
+`apps/desktop/ARCHITECTURE.md`). A store holds client state only. When a store would only
+mirror daemon data, there is no store: the data stays in the query cache and other code
+reads it through the Domain's lookups (`state/<domain>Lookups.ts`).
 
 ### Commands vs actions vs views
 - **Views** read query hooks and stores, and call commands or public store actions. They
