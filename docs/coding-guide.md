@@ -169,10 +169,20 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
 
 ## 5. State Management
 
+### Server data (react-query)
+- Daemon and REST request/response data lives in react-query, not in Zustand. Each Domain
+  defines its keys and `queryOptions` in `domains/<d>/queries/` (no React), and views read
+  through hooks in `domains/<d>/hooks/`. Every daemon key starts with the session
+  `QueryScope` (user, daemon, organization).
+- Mutations use `useMutation` and invalidate the affected keys on success.
+- Daemon events map to `invalidateQueries`/`setQueryData` in one place
+  (`app/events/queryBindings.ts`), never in views.
+- Do not copy query data into a store, and do not hand-roll loading flags, request ids or
+  stale-response guards for request/response data.
+
 ### Zustand store rules
-- Each store owns one domain. Do not mix concerns.
-- Stores are the **only** place that hold mutable application state. Views read from stores;
-  commands write to stores.
+- Zustand holds client state: UI selections and filters, optimistic overlays, and streaming
+  data (agent chat, terminal output). Each store owns one domain. Do not mix concerns.
 - Do not import one store from inside another store's mutation function. If a mutation
   needs state from another store, the **command** layer is responsible for reading both
   stores and passing the values as arguments to each store's action.
@@ -223,11 +233,14 @@ store/
 ```
 
 ### Commands vs actions vs views
-- **Views** call commands (via `useCommands()`) — never store actions directly.
-- **Commands** orchestrate: they call the API or daemon, then update one or more stores.
-- **Store actions** are pure state mutations — no I/O, no API calls.
-- **Domain helpers** (`tabs-domain/`, `split-pane-domain/`) are pure functions: they take
-  state snapshots and return state patches.
+- **Views** read query hooks and stores, and call commands or public store actions. They
+  never call transport directly.
+- **Commands** are business operations that add coordination or policy: they call the
+  daemon or API and update stores or invalidate queries. Do not keep commands that only
+  forward one call.
+- **Store actions** are synchronous state mutations — no I/O, no API calls.
+- **Domain concepts** (`tabs/`, `split-pane/`) are pure functions: they take state
+  snapshots and return state patches.
 
 ---
 

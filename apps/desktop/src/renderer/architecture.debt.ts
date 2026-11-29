@@ -58,3 +58,13 @@ export const OVERSIZED_FILE_DEBT: readonly string[] = [
   "domains/workbench/features/workspace-tabs/pane/TabBarMenus.tsx",
   "domains/workspace/features/create-workspace/BranchDropdown.tsx",
 ];
+
+/**
+ * Files that build react-query keys as literal arrays instead of using a
+ * Domain queries/ key factory. Each goes away as its data migrates.
+ */
+export const QUERY_KEY_LITERAL_DEBT: readonly string[] = [
+  "app/routes/OnboardOrgView.tsx",
+  "app/runtime/sessionBootstrap.ts",
+  "domains/scheduled-job/features/scheduled-job-detail/ScheduledJobRunsSidebar.tsx",
+];

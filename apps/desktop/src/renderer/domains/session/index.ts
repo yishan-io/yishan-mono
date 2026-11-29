@@ -18,3 +18,5 @@ export {
 export { updateLanguagePreference } from "./api/sessionApi";
 export { checkAuthStatus, getAccessToken, logoutFromDaemon, reloadAuthConfig } from "./daemon/daemonSessionProcedures";
 export { sessionStore } from "./state/sessionStore";
+export { getQueryScope, type QueryScope } from "./queryScope";
+export { useQueryScope } from "./hooks/useQueryScope";

@@ -15,7 +15,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DOMAIN_CYCLE_DEBT, OVERSIZED_FILE_DEBT } from "./architecture.debt";
+import { DOMAIN_CYCLE_DEBT, OVERSIZED_FILE_DEBT, QUERY_KEY_LITERAL_DEBT } from "./architecture.debt";
 
 const RENDERER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)));
 const SHARED_ROOT = resolve(RENDERER_ROOT, "../shared");
@@ -76,6 +76,7 @@ const RULES = {
   "R26-technical-index": "Technical directories (state/, commands/, hooks/, ui/, ...) must not have index.ts",
   "R27-utils-suffix": "Files must not end in Utils or Helpers",
   "R28-domain-ui-business": "Domain ui/ must not value-import State, Commands, transport, Runtime or Subscriptions",
+  "R32-queries-react-free": "Domain queries/ must not import React or Domain views and hooks",
 } as const;
 
 type RuleName = keyof typeof RULES;
@@ -222,6 +223,10 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   if (rel.startsWith("../shared/") && relT !== "" && !relT.startsWith("../shared/")) push("R22-shared-leaf");
   if (REMOVED_ROOT_DIRECTORIES.some((dir) => isUnder(relT, dir))) push("R23-removed-root-dirs");
   if (isUnder(rel, "platform") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R24-platform-leaf");
+  if (/^domains\/[^/]+\/queries\//.test(rel)) {
+    const isReact = imp.spec === "react" || imp.spec === "react-dom" || imp.spec.startsWith("react/");
+    if (isReact || /^domains\/[^/]+\/(ui|features|hooks)\//.test(relT)) push("R32-queries-react-free");
+  }
   if (/^domains\/[^/]+\/ui\//.test(rel) && !imp.isTypeOnly) {
     const business = ["/state/", "/commands/", "/api/", "/daemon/", "/host/", "/rpc/", "/runtime/", "/subscriptions/"];
     if (business.some((part) => relT.includes(part)) || isTransport || imp.spec.startsWith("zustand")) {
@@ -264,6 +269,7 @@ type Scan = {
   untypedMainImports: string[];
   unitEdges: Map<string, Set<string>>;
   oversized: string[];
+  literalQueryKeys: string[];
 };
 
 function scan(): Scan {
@@ -273,6 +279,7 @@ function scan(): Scan {
     untypedMainImports: [],
     unitEdges: new Map(),
     oversized: [],
+    literalQueryKeys: [],
   };
   for (const file of [...walkFiles(RENDERER_ROOT), ...walkFiles(SHARED_ROOT)]) {
     const rel = toPosix(relative(RENDERER_ROOT, file));
@@ -280,6 +287,9 @@ function scan(): Scan {
     const sf = parse(file);
     const lines = sf.getFullText().split("\n").length;
     if (lines > (file.endsWith(".tsx") ? MAX_COMPONENT_LINES : MAX_FILE_LINES)) result.oversized.push(rel);
+    if (!/^domains\/[^/]+\/queries\//.test(rel) && /queryKey:\s*\[/.test(sf.getFullText())) {
+      result.literalQueryKeys.push(rel);
+    }
     checkFile(rel, sf, (rule, target) => result.violations.push({ rule, file: rel, target }));
     const source = unitOf(rel);
     for (const imp of extractImports(sf)) {
@@ -364,6 +374,16 @@ describe("renderer architecture", () => {
     const { unexpected, resolved } = ratchet(reciprocalPairs(result.unitEdges), DOMAIN_CYCLE_DEBT);
     expect(unexpected, `new reciprocal imports; break the cycle instead:\n${unexpected.join("\n")}`).toEqual([]);
     expect(resolved, `cycles already broken; remove them from DOMAIN_CYCLE_DEBT:\n${resolved.join("\n")}`).toEqual([]);
+  });
+
+  it("R31: query keys are defined only in Domain queries/ files", () => {
+    const { unexpected, resolved } = ratchet(result.literalQueryKeys, QUERY_KEY_LITERAL_DEBT);
+    expect(unexpected, `literal query keys; use the Domain's queries/ key factory:\n${unexpected.join("\n")}`).toEqual(
+      [],
+    );
+    expect(resolved, `no literal keys left; remove them from QUERY_KEY_LITERAL_DEBT:\n${resolved.join("\n")}`).toEqual(
+      [],
+    );
   });
 
   it(`R30: .tsx files stay within ${MAX_COMPONENT_LINES} lines and other files within ${MAX_FILE_LINES}`, () => {
