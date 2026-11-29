@@ -5,6 +5,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
+import {
+  resetMockLocalTaskDetails,
+  setMockTaskDetailsLoadStateMap,
+  setMockTaskDetailsMap,
+} from "../../hooks/localTaskDetailHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, resolveTaskHubProjectDisplays } from "./TaskHubView";
 const projectMocks = vi.hoisted(() => ({
@@ -20,8 +25,7 @@ const projectMocks = vi.hoisted(() => ({
 }));
 const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
-  loadLocalTaskContext: vi.fn(async () => undefined),
-  loadLocalTaskDetails: vi.fn(async () => undefined),
+  refreshLocalTaskContext: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
@@ -31,6 +35,9 @@ const commands = vi.hoisted(() => ({
   updateLocalTask: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskDetail", async () => {
+  return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
+});
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
@@ -140,6 +147,14 @@ describe("TaskHubView folder projects", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     projectMocks.projects = defaultProjects;
+    setMockTaskDetailsMap({
+      [task.id]: {
+        task,
+        project: { id: "project-1", name: "Project One", icon: "rocket", color: "#3B82F6" },
+        workspaces: [],
+      },
+    });
+    setMockTaskDetailsLoadStateMap({ [task.id]: "loaded" });
     localTaskStore.setState({
       ...initialState,
       hubTasks: [task],
@@ -148,17 +163,10 @@ describe("TaskHubView folder projects", () => {
       hubProjectDisplayById: {
         "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
       },
-      detailsByTaskId: {
-        [task.id]: {
-          task,
-          project: { id: "project-1", name: "Project One", icon: "rocket", color: "#3B82F6" },
-          workspaces: [],
-        },
-      },
-      detailsLoadStateByTaskId: { [task.id]: "loaded" },
     });
   });
   afterEach(() => {
+    resetMockLocalTaskDetails();
     resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);
@@ -238,11 +246,11 @@ describe("TaskHubView folder projects", () => {
   });
   it("renders the persisted folder name in the selected task sidebar when daemon details has no project", () => {
     const folderTask = { ...task, projectId: "folder-1", projectKind: "folder" as const, projectName: "My Folder" };
+    setMockTaskDetailsMap({ [folderTask.id]: { task: folderTask, project: null, workspaces: [] } });
+    setMockTaskDetailsLoadStateMap({ [folderTask.id]: "loaded" });
     localTaskStore.setState({
       hubTasks: [folderTask],
       hubProjectDisplayById: {},
-      detailsByTaskId: { [folderTask.id]: { task: folderTask, project: null, workspaces: [] } },
-      detailsLoadStateByTaskId: { [folderTask.id]: "loaded" },
     });
     render(<TaskHubView />);
 

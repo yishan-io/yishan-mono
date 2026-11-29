@@ -3,6 +3,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
+import {
+  resetMockLocalTaskDetails,
+  setMockTaskContextLoadStateMap,
+  setMockTaskContextMap,
+} from "../../hooks/localTaskDetailHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";
 
@@ -14,9 +19,7 @@ const commands = vi.hoisted(() => ({
     aliases: [name],
     color: null,
   })),
-  loadLocalTask: vi.fn(async () => undefined),
-  loadLocalTaskContext: vi.fn(async () => undefined),
-  loadLocalTaskDetails: vi.fn(async () => undefined),
+  refreshLocalTaskContext: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
   loadLocalTaskLinkCandidates: vi.fn(async () => undefined),
@@ -31,6 +34,9 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskTagColor: vi.fn(async () => undefined),
   updateLocalTaskLinkStatus: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskDetail", async () => {
+  return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
+});
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
@@ -94,6 +100,17 @@ const initialState = localTaskStore.getState();
 describe("WorkspaceTasksView tags", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setMockTaskContextLoadStateMap({ [primaryTask.id]: "loaded" });
+    setMockTaskContextMap({
+      [primaryTask.id]: {
+        directory: "/contexts/task-primary",
+        files: [
+          { name: "plan.md", path: "/contexts/task-primary/plan.md" },
+          { name: "notes.md", path: "/contexts/task-primary/notes.md" },
+          { name: "outcome.md", path: "/contexts/task-primary/outcome.md" },
+        ],
+      },
+    });
     localTaskStore.setState({
       ...initialState,
       workspaceLoadState: "loaded",
@@ -105,20 +122,10 @@ describe("WorkspaceTasksView tags", () => {
       linkCandidateTasks: [],
       linkCandidateLoadState: "loaded",
       linkCandidateError: null,
-      contextLoadStateByTaskId: { [primaryTask.id]: "loaded" },
-      contextByTaskId: {
-        [primaryTask.id]: {
-          directory: "/contexts/task-primary",
-          files: [
-            { name: "plan.md", path: "/contexts/task-primary/plan.md" },
-            { name: "notes.md", path: "/contexts/task-primary/notes.md" },
-            { name: "outcome.md", path: "/contexts/task-primary/outcome.md" },
-          ],
-        },
-      },
     });
   });
   afterEach(() => {
+    resetMockLocalTaskDetails();
     resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);

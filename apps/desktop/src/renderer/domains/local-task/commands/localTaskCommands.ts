@@ -1,6 +1,6 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { activateWorkspace, openTab } from "@renderer/domains/workbench";
-import { resolveLocalWorkspaceIdForProject, selectFolderInFileTree, workspaceStore } from "@renderer/domains/workspace";
+import { resolveLocalWorkspaceIdForProject, workspaceStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -9,7 +9,6 @@ import type {
   CreateLocalTaskInput,
   LocalTask,
   LocalTaskContextFileName,
-  LocalTaskDetails,
   LocalTaskStatus,
   LocalTaskTagCatalogEntry,
   LocalTaskTagRenameResult,
@@ -20,6 +19,7 @@ import {
   localTaskKeys,
   removeTagCatalogEntry,
   renameTagCatalogEntry,
+  taskIdsForContextChanges,
   upsertTagCatalogEntry,
 } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
@@ -27,58 +27,8 @@ import { localTaskStore } from "../state/localTaskStore";
 import { reconcileTaskHubTagFilter, refreshLocalTaskHub } from "./taskHubCommands";
 export { refreshLocalTaskHub, setLocalTaskHubFilters, setLocalTaskHubSearchQuery } from "./taskHubCommands";
 
-const taskLoadsInFlight = new Map<string, Promise<LocalTask>>();
-
 function buildCreateRequest(input: CreateLocalTaskInput): CreateLocalTaskInput {
   return { ...input, id: input.id ?? generateId() };
-}
-const detailLoadsInFlight = new Map<string, Promise<LocalTaskDetails>>();
-
-function getTrackedTaskLinkProjectionIds(): string[] {
-  const { taskLinksByTaskId, taskLinksLoadStateByTaskId } = localTaskStore.getState();
-  return [...new Set([...Object.keys(taskLinksByTaskId), ...Object.keys(taskLinksLoadStateByTaskId)])];
-}
-
-function getTrackedTaskDetailProjectionIds(): string[] {
-  const { detailsByTaskId, detailsLoadStateByTaskId } = localTaskStore.getState();
-  return [...new Set([...Object.keys(detailsByTaskId), ...Object.keys(detailsLoadStateByTaskId)])];
-}
-
-function getAffectedTaskLinkProjectionIds(predicate: (link: LocalTaskWorkspaceLink) => boolean): string[] {
-  const { taskLinksByTaskId, taskLinksLoadStateByTaskId, workspaceLinks } = localTaskStore.getState();
-  const trackedTaskIds = new Set(getTrackedTaskLinkProjectionIds());
-  const affectedTaskIds = Object.entries(taskLinksByTaskId)
-    .filter(([, links]) => links.some(predicate))
-    .map(([taskId]) => taskId);
-  for (const [taskId, loadState] of Object.entries(taskLinksLoadStateByTaskId)) {
-    if (loadState === "loading") affectedTaskIds.push(taskId);
-  }
-  for (const link of workspaceLinks) {
-    if (predicate(link) && trackedTaskIds.has(link.localTaskId)) affectedTaskIds.push(link.localTaskId);
-  }
-  return [...new Set(affectedTaskIds)];
-}
-
-function invalidateTaskLinkProjections(taskIds: string[]): string[] {
-  const uniqueTaskIds = [...new Set(taskIds)];
-  localTaskStore.getState().invalidateTaskLinksLoads(uniqueTaskIds);
-  return uniqueTaskIds;
-}
-
-function invalidateTaskDetailProjections(taskIds: string[]): string[] {
-  const trackedTaskIds = new Set(getTrackedTaskDetailProjectionIds());
-  const detailTaskIds = [...new Set(taskIds)].filter((taskId) => trackedTaskIds.has(taskId));
-  for (const taskId of detailTaskIds) detailLoadsInFlight.delete(taskId);
-  localTaskStore.getState().invalidateDetailsLoads(detailTaskIds);
-  return detailTaskIds;
-}
-
-async function refreshTaskLinkProjections(taskIds: string[]): Promise<void> {
-  await Promise.all([...new Set(taskIds)].map(loadLocalTaskLinks));
-}
-
-async function refreshTaskDetailProjections(taskIds: string[]): Promise<void> {
-  await Promise.all([...new Set(taskIds)].map(loadLocalTaskDetails));
 }
 
 async function refreshAfterMutation(): Promise<void> {
@@ -151,83 +101,23 @@ export async function selectLocalTaskWorkspace(workspaceId: string | null): Prom
   await refreshSelectedWorkspaceTasks(workspaceId);
 }
 
-/** Loads and caches derived Task Context paths for one Local Task. */
-export async function loadLocalTaskContext(taskId: string): Promise<void> {
-  const requestId = localTaskStore.getState().beginContextLoad(taskId);
-  try {
-    const context = await localTaskClient.getContext(taskId);
-    localTaskStore.getState().setContext(requestId, taskId, context);
-  } catch (error) {
-    localTaskStore.getState().setContextError(requestId, taskId, getErrorMessage(error));
-  }
+/** Refetches one task's Task Context documents. */
+export async function refreshLocalTaskContext(taskId: string): Promise<void> {
+  await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.context(getQueryScope(), taskId) });
 }
 
 /**
- * Refreshes the cached context for the selected workspace task when its Task Context files change.
+ * Refetches the Task Context documents a workspace file change touched; a
+ * change without paths may have touched any of them.
  */
-export async function refreshSelectedWorkspaceTaskContextForFileChanges(
-  workspaceId: string,
-  changedRelativePaths?: string[],
-): Promise<void> {
-  const { selectedWorkspaceId, selectedWorkspaceTaskId, contextByTaskId } = localTaskStore.getState();
-  if (selectedWorkspaceId !== workspaceId || !selectedWorkspaceTaskId || !contextByTaskId[selectedWorkspaceTaskId])
+export async function refreshLocalTaskContextsForFileChanges(changedRelativePaths?: string[]): Promise<void> {
+  const scope = getQueryScope();
+  const taskIds = taskIdsForContextChanges(changedRelativePaths);
+  if (taskIds === null) {
+    await rendererQueryClient.invalidateQueries({ queryKey: localTaskKeys.contexts(scope) });
     return;
-
-  const contextPath = `.my-context/task-context/${selectedWorkspaceTaskId}`;
-  const contextChanged =
-    !changedRelativePaths ||
-    changedRelativePaths.length === 0 ||
-    changedRelativePaths.some((changedPath) => {
-      const normalizedPath = changedPath.replaceAll("\\", "/").replace(/^\.\//, "");
-      return normalizedPath === contextPath || normalizedPath.startsWith(`${contextPath}/`);
-    });
-  if (!contextChanged) return;
-
-  await loadLocalTaskContext(selectedWorkspaceTaskId);
-}
-
-/** Loads one Local Task into the detail entity cache without changing list projections. */
-export function loadLocalTask(taskId: string): Promise<LocalTask> {
-  const existingLoad = taskLoadsInFlight.get(taskId);
-  if (existingLoad) return existingLoad;
-
-  const requestId = localTaskStore.getState().beginTaskLoad(taskId);
-  const load = localTaskClient
-    .get(taskId)
-    .then((task) => {
-      localTaskStore.getState().setTaskEntity(requestId, taskId, task);
-      return task;
-    })
-    .catch((error) => {
-      localTaskStore.getState().setTaskError(requestId, taskId, getErrorMessage(error));
-      throw error;
-    })
-    .finally(() => taskLoadsInFlight.delete(taskId));
-  taskLoadsInFlight.set(taskId, load);
-  return load;
-}
-
-/** Loads a Local Task detail projection with daemon-resolved display metadata. */
-export function loadLocalTaskDetails(taskId: string): Promise<LocalTaskDetails> {
-  const existingLoad = detailLoadsInFlight.get(taskId);
-  if (existingLoad) return existingLoad;
-
-  const requestId = localTaskStore.getState().beginDetailsLoad(taskId);
-  const load = localTaskClient
-    .getDetails(taskId)
-    .then((details) => {
-      localTaskStore.getState().setDetails(requestId, taskId, details);
-      return details;
-    })
-    .catch((error) => {
-      localTaskStore.getState().setDetailsError(requestId, taskId, getErrorMessage(error));
-      throw error;
-    })
-    .finally(() => {
-      if (detailLoadsInFlight.get(taskId) === load) detailLoadsInFlight.delete(taskId);
-    });
-  detailLoadsInFlight.set(taskId, load);
-  return load;
+  }
+  await Promise.all(taskIds.map((taskId) => refreshLocalTaskContext(taskId)));
 }
 
 /** Loads a dedicated projection of tasks that can be linked to one workspace. */
@@ -305,7 +195,6 @@ export async function deleteLocalTaskTag(id: string): Promise<void> {
 export async function updateLocalTaskStatus(taskId: string, status: LocalTaskStatus): Promise<LocalTask> {
   return runMutation(async () => {
     const task = await localTaskClient.update(taskId, { status });
-    invalidateTaskDetailProjections([taskId]);
     const { linkCandidateWorkspaceId, workspaceId } = localTaskStore.getState().invalidateTaskListProjections();
     localTaskStore.getState().reconcileTaskStatus(task);
     await Promise.all([
@@ -321,9 +210,8 @@ export async function updateLocalTaskStatus(taskId: string, status: LocalTaskSta
 export async function updateLocalTask(taskId: string, input: UpdateLocalTaskInput): Promise<LocalTask> {
   return runMutation(async () => {
     const task = await localTaskClient.update(taskId, input);
-    const detailTaskIds = invalidateTaskDetailProjections([taskId]);
     localTaskStore.getState().upsertTaskEntity(task);
-    await Promise.all([refreshAfterTaskMutation(), refreshTaskDetailProjections(detailTaskIds)]);
+    await refreshAfterTaskMutation();
     return task;
   });
 }
@@ -331,16 +219,8 @@ export async function updateLocalTask(taskId: string, input: UpdateLocalTaskInpu
 /** Links a Local Task to a workspace and refreshes affected projections. */
 export async function linkLocalTaskWorkspace(taskId: string, workspaceId: string): Promise<LocalTaskWorkspaceLink> {
   return runMutation(async () => {
-    const taskIds = invalidateTaskLinkProjections(
-      getTrackedTaskLinkProjectionIds().filter((trackedTaskId) => trackedTaskId === taskId),
-    );
     const link = await localTaskClient.linkWorkspace(taskId, workspaceId);
-    const detailTaskIds = invalidateTaskDetailProjections([taskId]);
-    await Promise.all([
-      refreshAfterMutation(),
-      refreshTaskDetailProjections(detailTaskIds),
-      refreshTaskLinkProjections(taskIds),
-    ]);
+    await refreshAfterMutation();
     return link;
   });
 }
@@ -348,47 +228,9 @@ export async function linkLocalTaskWorkspace(taskId: string, workspaceId: string
 /** Unlinks a workspace relationship and refreshes affected projections. */
 export async function unlinkLocalTaskWorkspace(linkId: string): Promise<void> {
   await runMutation(async () => {
-    const affectedTaskIds = getAffectedTaskLinkProjectionIds((link) => link.id === linkId);
-    const taskIds = invalidateTaskLinkProjections(affectedTaskIds);
     await localTaskClient.unlinkWorkspace(linkId);
-    const detailTaskIds = invalidateTaskDetailProjections(getTrackedTaskDetailProjectionIds());
-    await Promise.all([
-      refreshAfterMutation(),
-      refreshTaskDetailProjections(detailTaskIds),
-      refreshTaskLinkProjections(taskIds),
-    ]);
+    await refreshAfterMutation();
   });
-}
-
-/** Updates one workspace link status and refreshes affected projections. */
-export async function updateLocalTaskLinkStatus(
-  linkId: string,
-  status: LocalTaskStatus,
-): Promise<LocalTaskWorkspaceLink> {
-  return runMutation(async () => {
-    const affectedTaskIds = getAffectedTaskLinkProjectionIds((link) => link.id === linkId);
-    const taskIds = invalidateTaskLinkProjections(affectedTaskIds);
-    const link = await localTaskClient.updateLinkStatus(linkId, status);
-    const detailTaskIds = invalidateTaskDetailProjections([...affectedTaskIds, link.localTaskId]);
-    if (getTrackedTaskLinkProjectionIds().includes(link.localTaskId)) taskIds.push(link.localTaskId);
-    await Promise.all([
-      refreshAfterMutation(),
-      refreshTaskDetailProjections(detailTaskIds),
-      refreshTaskLinkProjections(taskIds),
-    ]);
-    return link;
-  });
-}
-
-/** Loads all historical workspace links for one Local Task into store-owned state. */
-export async function loadLocalTaskLinks(taskId: string): Promise<void> {
-  const requestId = localTaskStore.getState().beginTaskLinksLoad(taskId);
-  try {
-    const links = await localTaskClient.listTaskLinks(taskId);
-    localTaskStore.getState().setTaskLinks(requestId, taskId, links);
-  } catch (error) {
-    localTaskStore.getState().setTaskLinksError(requestId, taskId, getErrorMessage(error));
-  }
 }
 
 /** The result of creating a task and attempting to link it to a workspace. */
@@ -434,12 +276,6 @@ export function openLocalTaskContextFile(
   fileName: LocalTaskContextFileName,
 ): void {
   openTab({ workspaceId, kind: "file", path: `${TASK_CONTEXT_RELATIVE_ROOT}/${taskId}/${fileName}` });
-}
-
-/** Opens a project's derived Task Context directory in the workspace file tree. */
-export function openLocalTaskContextInFileTree(taskId: string): void {
-  if (!localTaskStore.getState().contextByTaskId[taskId]) return;
-  selectFolderInFileTree(`${TASK_CONTEXT_RELATIVE_ROOT}/${taskId}`);
 }
 
 /** Selects which workspace-linked Local Task is shown in the details panel. */

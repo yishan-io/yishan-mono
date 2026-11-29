@@ -4,6 +4,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
+import {
+  refetchDetailsMock,
+  resetMockLocalTaskDetails,
+  setMockTaskDetailsErrorMap,
+  setMockTaskDetailsLoadStateMap,
+  setMockTaskDetailsMap,
+} from "../../hooks/localTaskDetailHooks.testUtils";
 import { MAX_LOCAL_TASK_TAGS, MAX_LOCAL_TASK_TAG_CODE_POINTS } from "../../localTaskTags";
 import { localTaskStore } from "../../state/localTaskStore";
 import { TaskHubView, getTaskHubProjectFilterOptions } from "./TaskHubView";
@@ -20,8 +27,7 @@ const projectMocks = vi.hoisted(() => ({
 }));
 const commands = vi.hoisted(() => ({
   createLocalTaskTag: vi.fn(),
-  loadLocalTaskContext: vi.fn(async () => undefined),
-  loadLocalTaskDetails: vi.fn(async () => undefined),
+  refreshLocalTaskContext: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
   navigateToLocalTaskWorkspace: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
@@ -34,6 +40,9 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskStatus: vi.fn(async () => undefined),
   updateLocalTaskTagColor: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskDetail", async () => {
+  return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
+});
 vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
   return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
 });
@@ -133,6 +142,17 @@ describe("TaskHubView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     projectMocks.projects = defaultProjects;
+    setMockTaskDetailsMap({
+      [task.id]: {
+        task,
+        project: { id: "project-1", name: "Project One", icon: "rocket", color: "#3B82F6" },
+        workspaces: [
+          { id: "workspace-1", projectId: "project-1", name: "Workspace One", kind: "local", status: "active" },
+          { id: "workspace-2", projectId: "project-1", name: "Workspace Two", kind: "managed", status: "closed" },
+        ],
+      },
+    });
+    setMockTaskDetailsLoadStateMap({ [task.id]: "loaded" });
     localTaskStore.setState({
       ...initialState,
       hubTasks: [task],
@@ -141,37 +161,25 @@ describe("TaskHubView", () => {
       hubProjectDisplayById: {
         "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "#3B82F6" },
       },
-      detailsByTaskId: {
-        [task.id]: {
-          task,
-          project: { id: "project-1", name: "Project One", icon: "rocket", color: "#3B82F6" },
-          workspaces: [
-            { id: "workspace-1", projectId: "project-1", name: "Workspace One", kind: "local", status: "active" },
-            { id: "workspace-2", projectId: "project-1", name: "Workspace Two", kind: "managed", status: "closed" },
-          ],
-        },
-      },
-      detailsLoadStateByTaskId: { [task.id]: "loaded" },
     });
   });
   afterEach(() => {
+    resetMockLocalTaskDetails();
     resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);
   });
   it("renders and retries a detail projection error", () => {
-    localTaskStore.setState({
-      detailsByTaskId: {},
-      detailsLoadStateByTaskId: { [task.id]: "error" },
-      detailsErrorByTaskId: { [task.id]: "detail projection unavailable" },
-    });
+    setMockTaskDetailsMap({});
+    setMockTaskDetailsLoadStateMap({ [task.id]: "error" });
+    setMockTaskDetailsErrorMap({ [task.id]: "detail projection unavailable" });
     render(<TaskHubView />);
     const taskRow = screen.getByText(task.title).closest("button");
     if (!taskRow) throw new Error("Expected a task row button");
     fireEvent.click(taskRow);
     expect(screen.getByRole("alert").textContent).toContain("detail projection unavailable");
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));
-    expect(commands.loadLocalTaskDetails).toHaveBeenCalledWith(task.id);
+    expect(refetchDetailsMock).toHaveBeenCalledWith(task.id);
   });
   it("displays the daemon key and an explicit UUID backfill state", () => {
     render(<TaskHubView />);
@@ -442,7 +450,7 @@ describe("TaskHubView", () => {
   it("renders daemon projection display metadata without renderer workspace state", () => {
     render(<TaskHubView />);
     fireEvent.click(screen.getByRole("button", { name: "Ship Task Hub" }));
-    expect(commands.loadLocalTaskDetails).not.toHaveBeenCalled();
+    expect(refetchDetailsMock).not.toHaveBeenCalled();
     expect(screen.getByText("Project One")).toBeTruthy();
     expect(screen.getByTestId("local-task-project-icon").textContent).toBe("project-icon-rocket");
     expect(screen.getByText("Workspace One")).toBeTruthy();

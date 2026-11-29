@@ -11,16 +11,9 @@ export const localTaskStore = create<LocalTaskStoreState>()(
     let hubRequestGeneration = 0;
     let workspaceRequestGeneration = 0;
     let linkCandidateRequestGeneration = 0;
-    const taskRequestGenerationByTaskId: Record<string, number> = {};
-    const taskEntityRevisionByTaskId: Record<string, number> = {};
-    const taskLoadRevisionByTaskId: Record<string, number> = {};
-    const contextRequestGenerationByTaskId: Record<string, number> = {};
-    const detailsRequestGenerationByTaskId: Record<string, number> = {};
-    const taskLinksRequestGenerationByTaskId: Record<string, number> = {};
 
     const writeTaskEntity = (state: LocalTaskStoreState, task: LocalTask) => {
       state.taskById[task.id] = task;
-      taskEntityRevisionByTaskId[task.id] = (taskEntityRevisionByTaskId[task.id] ?? 0) + 1;
     };
 
     const reconcileTaskTagRefs = (
@@ -85,17 +78,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
       linkCandidateTasks: [],
       linkCandidateLoadState: "idle",
       linkCandidateError: null,
-      taskLoadStateByTaskId: {},
-      taskErrorByTaskId: {},
-      contextByTaskId: {},
-      contextLoadStateByTaskId: {},
-      contextErrorByTaskId: {},
-      detailsByTaskId: {},
-      detailsLoadStateByTaskId: {},
-      detailsErrorByTaskId: {},
-      taskLinksByTaskId: {},
-      taskLinksLoadStateByTaskId: {},
-      taskLinksErrorByTaskId: {},
       pendingMutationCount: 0,
       isMutationLoading: false,
       mutationError: null,
@@ -209,130 +191,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
           state.linkCandidateError = linkCandidateError;
         });
       },
-      beginTaskLoad: (taskId) => {
-        const requestId = (taskRequestGenerationByTaskId[taskId] ?? 0) + 1;
-        taskRequestGenerationByTaskId[taskId] = requestId;
-        taskLoadRevisionByTaskId[taskId] = taskEntityRevisionByTaskId[taskId] ?? 0;
-        set((state) => {
-          state.taskLoadStateByTaskId[taskId] = "loading";
-          state.taskErrorByTaskId[taskId] = null;
-        });
-        return requestId;
-      },
-      setTaskEntity: (requestId, taskId, task) => {
-        if (requestId !== taskRequestGenerationByTaskId[taskId]) return;
-        if (taskLoadRevisionByTaskId[taskId] !== (taskEntityRevisionByTaskId[taskId] ?? 0)) return;
-        set((state) => {
-          writeTaskEntity(state, task);
-          state.taskLoadStateByTaskId[taskId] = "loaded";
-          state.taskErrorByTaskId[taskId] = null;
-        });
-      },
-      setTaskError: (requestId, taskId, error) => {
-        if (requestId !== taskRequestGenerationByTaskId[taskId]) return;
-        if (taskLoadRevisionByTaskId[taskId] !== (taskEntityRevisionByTaskId[taskId] ?? 0)) return;
-        set((state) => {
-          state.taskLoadStateByTaskId[taskId] = "error";
-          state.taskErrorByTaskId[taskId] = error;
-        });
-      },
-      beginContextLoad: (taskId) => {
-        const requestId = (contextRequestGenerationByTaskId[taskId] ?? 0) + 1;
-        contextRequestGenerationByTaskId[taskId] = requestId;
-        set((state) => {
-          state.contextLoadStateByTaskId[taskId] = "loading";
-          state.contextErrorByTaskId[taskId] = null;
-        });
-        return requestId;
-      },
-      setContext: (requestId, taskId, context) => {
-        if (requestId !== contextRequestGenerationByTaskId[taskId]) return;
-        set((state) => {
-          state.contextByTaskId[taskId] = context;
-          state.contextLoadStateByTaskId[taskId] = "loaded";
-          state.contextErrorByTaskId[taskId] = null;
-        });
-      },
-      setContextError: (requestId, taskId, error) => {
-        if (requestId !== contextRequestGenerationByTaskId[taskId]) return;
-        set((state) => {
-          state.contextLoadStateByTaskId[taskId] = "error";
-          state.contextErrorByTaskId[taskId] = error;
-        });
-      },
-      beginDetailsLoad: (taskId) => {
-        const requestId = (detailsRequestGenerationByTaskId[taskId] ?? 0) + 1;
-        detailsRequestGenerationByTaskId[taskId] = requestId;
-        set((state) => {
-          state.detailsLoadStateByTaskId[taskId] = "loading";
-          state.detailsErrorByTaskId[taskId] = null;
-        });
-        return requestId;
-      },
-      setDetails: (requestId, taskId, details) => {
-        if (requestId !== detailsRequestGenerationByTaskId[taskId]) return;
-        set((state) => {
-          state.detailsByTaskId[taskId] = details;
-          writeTaskEntity(state, details.task);
-          state.detailsLoadStateByTaskId[taskId] = "loaded";
-          state.detailsErrorByTaskId[taskId] = null;
-        });
-      },
-      setDetailsError: (requestId, taskId, error) => {
-        if (requestId !== detailsRequestGenerationByTaskId[taskId]) return;
-        set((state) => {
-          state.detailsLoadStateByTaskId[taskId] = "error";
-          state.detailsErrorByTaskId[taskId] = error;
-        });
-      },
-      invalidateDetailsLoads: (taskIds) => {
-        for (const taskId of taskIds) {
-          detailsRequestGenerationByTaskId[taskId] = (detailsRequestGenerationByTaskId[taskId] ?? 0) + 1;
-        }
-        set((state) => {
-          for (const taskId of taskIds) {
-            delete state.detailsByTaskId[taskId];
-            state.detailsLoadStateByTaskId[taskId] = "idle";
-            state.detailsErrorByTaskId[taskId] = null;
-          }
-        });
-      },
-      beginTaskLinksLoad: (taskId) => {
-        const requestId = (taskLinksRequestGenerationByTaskId[taskId] ?? 0) + 1;
-        taskLinksRequestGenerationByTaskId[taskId] = requestId;
-        set((state) => {
-          state.taskLinksLoadStateByTaskId[taskId] = "loading";
-          state.taskLinksErrorByTaskId[taskId] = null;
-        });
-        return requestId;
-      },
-      invalidateTaskLinksLoads: (taskIds) => {
-        for (const taskId of taskIds) {
-          taskLinksRequestGenerationByTaskId[taskId] = (taskLinksRequestGenerationByTaskId[taskId] ?? 0) + 1;
-        }
-        set((state) => {
-          for (const taskId of taskIds) {
-            if (state.taskLinksLoadStateByTaskId[taskId] === "loading") {
-              state.taskLinksLoadStateByTaskId[taskId] = "idle";
-            }
-          }
-        });
-      },
-      setTaskLinks: (requestId, taskId, links) => {
-        if (requestId !== taskLinksRequestGenerationByTaskId[taskId]) return;
-        set((state) => {
-          state.taskLinksByTaskId[taskId] = links;
-          state.taskLinksLoadStateByTaskId[taskId] = "loaded";
-          state.taskLinksErrorByTaskId[taskId] = null;
-        });
-      },
-      setTaskLinksError: (requestId, taskId, error) => {
-        if (requestId !== taskLinksRequestGenerationByTaskId[taskId]) return;
-        set((state) => {
-          state.taskLinksLoadStateByTaskId[taskId] = "error";
-          state.taskLinksErrorByTaskId[taskId] = error;
-        });
-      },
       beginMutation: () => {
         set((state) => {
           if (state.pendingMutationCount === 0) state.mutationError = null;
@@ -389,19 +247,6 @@ export const localTaskStore = create<LocalTaskStoreState>()(
           state.linkCandidateTasks = state.linkCandidateTasks.map((candidateTask) =>
             candidateTask.id === task.id ? task : candidateTask,
           );
-        });
-      },
-      invalidateTaskEntities: (taskIds) => {
-        for (const taskId of taskIds) {
-          taskRequestGenerationByTaskId[taskId] = (taskRequestGenerationByTaskId[taskId] ?? 0) + 1;
-          taskEntityRevisionByTaskId[taskId] = (taskEntityRevisionByTaskId[taskId] ?? 0) + 1;
-        }
-        set((state) => {
-          for (const taskId of taskIds) {
-            delete state.taskById[taskId];
-            state.taskLoadStateByTaskId[taskId] = "idle";
-            state.taskErrorByTaskId[taskId] = null;
-          }
         });
       },
     };

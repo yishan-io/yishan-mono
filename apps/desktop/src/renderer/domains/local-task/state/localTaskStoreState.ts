@@ -1,7 +1,5 @@
 import type {
   LocalTask,
-  LocalTaskContextDetails,
-  LocalTaskDetails,
   LocalTaskFilters,
   LocalTaskLoadState,
   LocalTaskProjectDisplay,
@@ -28,17 +26,6 @@ export type LocalTaskStoreState = {
   linkCandidateTasks: LocalTask[];
   linkCandidateLoadState: LocalTaskLoadState;
   linkCandidateError: string | null;
-  taskLoadStateByTaskId: Record<string, LocalTaskLoadState>;
-  taskErrorByTaskId: Record<string, string | null>;
-  contextByTaskId: Record<string, LocalTaskContextDetails>;
-  contextLoadStateByTaskId: Record<string, LocalTaskLoadState>;
-  contextErrorByTaskId: Record<string, string | null>;
-  detailsByTaskId: Record<string, LocalTaskDetails>;
-  detailsLoadStateByTaskId: Record<string, LocalTaskLoadState>;
-  detailsErrorByTaskId: Record<string, string | null>;
-  taskLinksByTaskId: Record<string, LocalTaskWorkspaceLink[]>;
-  taskLinksLoadStateByTaskId: Record<string, LocalTaskLoadState>;
-  taskLinksErrorByTaskId: Record<string, string | null>;
   pendingMutationCount: number;
   isMutationLoading: boolean;
   mutationError: string | null;
@@ -67,20 +54,6 @@ export type LocalTaskStoreState = {
   beginLinkCandidateLoad: (workspaceId: string) => number;
   setLinkCandidates: (requestId: number, workspaceId: string, tasks: LocalTask[]) => void;
   setLinkCandidateError: (requestId: number, workspaceId: string, error: string) => void;
-  beginTaskLoad: (taskId: string) => number;
-  setTaskEntity: (requestId: number, taskId: string, task: LocalTask) => void;
-  setTaskError: (requestId: number, taskId: string, error: string) => void;
-  beginContextLoad: (taskId: string) => number;
-  setContext: (requestId: number, taskId: string, context: LocalTaskContextDetails) => void;
-  setContextError: (requestId: number, taskId: string, error: string) => void;
-  beginDetailsLoad: (taskId: string) => number;
-  setDetails: (requestId: number, taskId: string, details: LocalTaskDetails) => void;
-  setDetailsError: (requestId: number, taskId: string, error: string) => void;
-  invalidateDetailsLoads: (taskIds: string[]) => void;
-  beginTaskLinksLoad: (taskId: string) => number;
-  invalidateTaskLinksLoads: (taskIds: string[]) => void;
-  setTaskLinks: (requestId: number, taskId: string, links: LocalTaskWorkspaceLink[]) => void;
-  setTaskLinksError: (requestId: number, taskId: string, error: string) => void;
   beginMutation: () => void;
   finishMutation: (error?: string) => void;
   upsertTaskEntity: (task: LocalTask) => void;
@@ -89,5 +62,4 @@ export type LocalTaskStoreState = {
     linkCandidateWorkspaceId: string | null;
   };
   reconcileTaskStatus: (task: LocalTask) => void;
-  invalidateTaskEntities: (taskIds: string[]) => void;
 };

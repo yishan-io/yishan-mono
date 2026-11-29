@@ -7,7 +7,7 @@ import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { localTaskKeys } from "../queries/localTaskQueries";
 import { localTaskStore } from "../state/localTaskStore";
-import { createAndLinkLocalTask, openLocalTaskContextInFileTree } from "./localTaskCommands";
+import { createAndLinkLocalTask } from "./localTaskCommands";
 
 const workspaceMocks = vi.hoisted(() => ({ selectFolderInFileTree: vi.fn() }));
 vi.mock("@renderer/domains/workspace", () => workspaceMocks);
@@ -94,24 +94,5 @@ describe("Local Task workspace creation and document commands", () => {
     expect(localTaskStore.getState().taskById[task.id]).toEqual(task);
     expect(daemon.localTaskClient.create).toHaveBeenCalledTimes(1);
     expect(rendererQueryClient.getQueryState(localTaskKeys.tagCatalog(getQueryScope()))?.isInvalidated).toBe(true);
-  });
-
-  it("opens the Task Context directory in the workspace file tree", () => {
-    localTaskStore.setState({
-      contextByTaskId: {
-        "task-1": {
-          directory: "/contexts/task-1",
-          files: [
-            { name: "plan.md", path: "/contexts/task-1/plan.md" },
-            { name: "notes.md", path: "/contexts/task-1/notes.md" },
-            { name: "outcome.md", path: "/contexts/task-1/outcome.md" },
-          ],
-        },
-      },
-    });
-
-    openLocalTaskContextInFileTree("task-1");
-
-    expect(workspaceMocks.selectFolderInFileTree).toHaveBeenCalledWith(".my-context/task-context/task-1");
   });
 });

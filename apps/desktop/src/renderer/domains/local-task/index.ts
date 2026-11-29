@@ -2,7 +2,7 @@
 export {
   invalidateLocalTaskQueries,
   refreshProgressingLocalTaskCount,
-  refreshSelectedWorkspaceTaskContextForFileChanges,
+  refreshLocalTaskContextsForFileChanges,
   refreshLocalTaskHub,
   refreshSelectedWorkspaceTasks,
   selectLocalTaskWorkspace,

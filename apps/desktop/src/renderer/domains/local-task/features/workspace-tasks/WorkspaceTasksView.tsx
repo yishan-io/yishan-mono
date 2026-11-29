@@ -11,14 +11,12 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEllipsis, LuLink, LuPlus, LuRefreshCw } from "react-icons/lu";
 import {
   createLocalTaskTag,
-  loadLocalTask,
-  loadLocalTaskContext,
-  loadLocalTaskDetails,
   navigateToLocalTaskProject,
   navigateToLocalTaskWorkspace,
   openLocalTaskContextFile,
@@ -27,7 +25,9 @@ import {
   updateLocalTask,
 } from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTask, useLocalTaskContext, useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 import type { LocalTaskContextFileName, LocalTaskStatus } from "../../localTaskTypes";
+import { toLoadState } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "../task-hub/CreateLocalTaskDialog";
 import { LinkLocalTaskDialog } from "./LinkLocalTaskDialog";
@@ -48,22 +48,17 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
   const error = localTaskStore((state) => state.workspaceError);
   const mutationError = localTaskStore((state) => state.mutationError);
   const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
-  const taskLoadStateByTaskId = localTaskStore((state) => state.taskLoadStateByTaskId);
-  const taskErrorByTaskId = localTaskStore((state) => state.taskErrorByTaskId);
-  const contextByTaskId = localTaskStore((state) => state.contextByTaskId);
-  const contextLoadStateByTaskId = localTaskStore((state) => state.contextLoadStateByTaskId);
-  const contextErrorByTaskId = localTaskStore((state) => state.contextErrorByTaskId);
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
-  const detailsByTaskId = localTaskStore((state) => state.detailsByTaskId);
-  const detailsLoadStateByTaskId = localTaskStore((state) => state.detailsLoadStateByTaskId);
-  const detailsErrorByTaskId = localTaskStore((state) => state.detailsErrorByTaskId);
   const linkedLinks = useMemo(() => links.filter((link) => link.unlinkedAt === null), [links]);
   const [isLinkOpen, setIsLinkOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
   const [detailNavigation, setDetailNavigation] = useState<{ workspaceId: string; taskId: string } | null>(null);
   const detailTaskId = detailNavigation?.workspaceId === workspaceId ? detailNavigation.taskId : null;
-  const selectedTask = detailTaskId ? taskById[detailTaskId] : undefined;
+  const taskQuery = useLocalTask(detailTaskId);
+  const selectedTask = taskQuery.data;
+  const contextQuery = useLocalTaskContext(selectedTask?.id);
+  const detailsQuery = useLocalTaskDetails(selectedTask?.id);
 
   useEffect(() => {
     setDetailNavigation((currentNavigation) =>
@@ -78,30 +73,6 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
       setDetailNavigation(null);
     }
   }, [detailTaskId, linkedLinks, loadState]);
-  useEffect(() => {
-    const taskLoadState = detailTaskId ? taskLoadStateByTaskId[detailTaskId] : undefined;
-    if (detailTaskId && !taskById[detailTaskId] && (!taskLoadState || taskLoadState === "idle")) {
-      void loadLocalTask(detailTaskId).catch((loadError) =>
-        console.error("Failed to load Local Task details", loadError),
-      );
-    }
-  }, [detailTaskId, taskById, taskLoadStateByTaskId]);
-  useEffect(() => {
-    const detailsLoadState = selectedTask ? detailsLoadStateByTaskId[selectedTask.id] : undefined;
-    if (selectedTask && !detailsByTaskId[selectedTask.id] && (!detailsLoadState || detailsLoadState === "idle")) {
-      void loadLocalTaskDetails(selectedTask.id).catch((loadError) =>
-        console.error("Failed to load Local Task detail projection", loadError),
-      );
-    }
-  }, [detailsByTaskId, detailsLoadStateByTaskId, selectedTask]);
-
-  useEffect(() => {
-    const contextLoadState = selectedTask ? contextLoadStateByTaskId[selectedTask.id] : undefined;
-    if (selectedTask && !contextByTaskId[selectedTask.id] && (!contextLoadState || contextLoadState === "idle")) {
-      void loadLocalTaskContext(selectedTask.id);
-    }
-  }, [contextByTaskId, contextLoadStateByTaskId, selectedTask]);
-
   const handleRetry = useCallback(() => void refreshSelectedWorkspaceTasks(workspaceId), [workspaceId]);
   const handleCloseActionMenu = useCallback(() => setActionMenuAnchor(null), []);
   const handleOpenActionMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
@@ -143,20 +114,8 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
     },
     [detailTaskId],
   );
-  const handleRetryDetails = useCallback(() => {
-    if (selectedTask) {
-      void loadLocalTaskDetails(selectedTask.id).catch((loadError) =>
-        console.error("Failed to retry Local Task detail projection", loadError),
-      );
-    }
-  }, [selectedTask]);
-  const handleRetryTask = useCallback(() => {
-    if (detailTaskId) {
-      void loadLocalTask(detailTaskId).catch((loadError) =>
-        console.error("Failed to retry Local Task details", loadError),
-      );
-    }
-  }, [detailTaskId]);
+  const handleRetryDetails = useCallback(() => void detailsQuery.refetch(), [detailsQuery.refetch]);
+  const handleRetryTask = useCallback(() => void taskQuery.refetch(), [taskQuery.refetch]);
   const handleContextFileOpen = useCallback(
     (fileName: LocalTaskContextFileName) => {
       if (detailTaskId) openLocalTaskContextFile(workspaceId, detailTaskId, fileName);
@@ -200,12 +159,12 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
           {selectedTask ? (
             <WorkspaceTaskDetails
               task={selectedTask}
-              context={contextByTaskId[selectedTask.id]}
-              contextLoadState={contextLoadStateByTaskId[selectedTask.id] ?? "idle"}
-              contextError={contextErrorByTaskId[selectedTask.id] ?? null}
-              details={detailsByTaskId[selectedTask.id]}
-              detailsLoadState={detailsLoadStateByTaskId[selectedTask.id] ?? "idle"}
-              detailsError={detailsErrorByTaskId[selectedTask.id] ?? null}
+              context={contextQuery.data}
+              contextLoadState={toLoadState(contextQuery)}
+              contextError={contextQuery.error ? getErrorMessage(contextQuery.error) : null}
+              details={detailsQuery.data}
+              detailsLoadState={toLoadState(detailsQuery)}
+              detailsError={detailsQuery.error ? getErrorMessage(detailsQuery.error) : null}
               onRetryDetails={handleRetryDetails}
               showLocationMetadata={false}
               showStatusAndPriority={false}
@@ -221,9 +180,9 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
               onContextFileOpen={handleContextFileOpen}
               tagCatalog={tagCatalog}
             />
-          ) : taskLoadStateByTaskId[detailTaskId] === "error" ? (
+          ) : taskQuery.isError ? (
             <Alert severity="error" action={<Button onClick={handleRetryTask}>{t("localTask.actions.retry")}</Button>}>
-              {taskErrorByTaskId[detailTaskId]}
+              {getErrorMessage(taskQuery.error)}
             </Alert>
           ) : (
             <Box sx={{ display: "flex", justifyContent: "center", py: 2 }}>

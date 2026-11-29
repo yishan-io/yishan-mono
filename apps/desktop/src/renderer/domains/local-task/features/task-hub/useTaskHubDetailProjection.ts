@@ -1,12 +1,10 @@
-import { useCallback, useEffect } from "react";
-import {
-  createLocalTaskTag,
-  loadLocalTaskContext,
-  loadLocalTaskDetails,
-  updateLocalTask,
-} from "../../commands/localTaskCommands";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useCallback } from "react";
+import { createLocalTaskTag, updateLocalTask } from "../../commands/localTaskCommands";
 import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskContext, useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 import type { LocalTask, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
+import { toLoadState } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 
 /** Detail projection state and commands for a selected Task Hub task. */
@@ -15,46 +13,13 @@ export type TaskHubDetailProjection = ReturnType<typeof useTaskHubDetailProjecti
 /** Loads and mutates the selected Task Hub task's detail projection. */
 export function useTaskHubDetailProjection(selectedTask: LocalTask | undefined) {
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
-  const contextByTaskId = localTaskStore((state) => state.contextByTaskId);
-  const contextLoadStateByTaskId = localTaskStore((state) => state.contextLoadStateByTaskId);
-  const contextErrorByTaskId = localTaskStore((state) => state.contextErrorByTaskId);
-  const detailsByTaskId = localTaskStore((state) => state.detailsByTaskId);
-  const detailsLoadStateByTaskId = localTaskStore((state) => state.detailsLoadStateByTaskId);
-  const detailsErrorByTaskId = localTaskStore((state) => state.detailsErrorByTaskId);
+  const contextQuery = useLocalTaskContext(selectedTask?.id);
+  const detailsQuery = useLocalTaskDetails(selectedTask?.id);
   const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
   const mutationError = localTaskStore((state) => state.mutationError);
 
-  useEffect(() => {
-    if (!selectedTask) return;
-    const contextLoadState = contextLoadStateByTaskId[selectedTask.id];
-    if (!contextByTaskId[selectedTask.id] && (!contextLoadState || contextLoadState === "idle")) {
-      // fire-and-forget: Local Task store owns loading and error state.
-      void loadLocalTaskContext(selectedTask.id);
-    }
-  }, [contextByTaskId, contextLoadStateByTaskId, selectedTask]);
-
-  useEffect(() => {
-    const detailsLoadState = selectedTask ? detailsLoadStateByTaskId[selectedTask.id] : undefined;
-    if (selectedTask && !detailsByTaskId[selectedTask.id] && (!detailsLoadState || detailsLoadState === "idle")) {
-      // fire-and-forget: Local Task store owns loading and error state.
-      void loadLocalTaskDetails(selectedTask.id).catch((loadError) =>
-        console.error("Failed to load Local Task detail projection", loadError),
-      );
-    }
-  }, [detailsByTaskId, detailsLoadStateByTaskId, selectedTask]);
-
-  const handleRetryContext = useCallback(() => {
-    if (!selectedTask) return;
-    // fire-and-forget: Local Task store owns loading and error state.
-    void loadLocalTaskContext(selectedTask.id);
-  }, [selectedTask]);
-  const handleRetryDetails = useCallback(() => {
-    if (!selectedTask) return;
-    // fire-and-forget: Local Task store owns loading and error state.
-    void loadLocalTaskDetails(selectedTask.id).catch((loadError) =>
-      console.error("Failed to retry Local Task detail projection", loadError),
-    );
-  }, [selectedTask]);
+  const handleRetryContext = useCallback(() => void contextQuery.refetch(), [contextQuery.refetch]);
+  const handleRetryDetails = useCallback(() => void detailsQuery.refetch(), [detailsQuery.refetch]);
   const handleDetailStatus = useCallback(
     (status: LocalTaskStatus) => {
       if (!selectedTask) return;
@@ -83,12 +48,12 @@ export function useTaskHubDetailProjection(selectedTask: LocalTask | undefined) 
   );
 
   return {
-    context: selectedTask ? contextByTaskId[selectedTask.id] : undefined,
-    contextLoadState: selectedTask ? (contextLoadStateByTaskId[selectedTask.id] ?? "idle") : "idle",
-    contextError: selectedTask ? (contextErrorByTaskId[selectedTask.id] ?? null) : null,
-    details: selectedTask ? detailsByTaskId[selectedTask.id] : undefined,
-    detailsLoadState: selectedTask ? (detailsLoadStateByTaskId[selectedTask.id] ?? "idle") : "idle",
-    detailsError: selectedTask ? (detailsErrorByTaskId[selectedTask.id] ?? null) : null,
+    context: contextQuery.data,
+    contextLoadState: toLoadState(contextQuery),
+    contextError: contextQuery.error ? getErrorMessage(contextQuery.error) : null,
+    details: detailsQuery.data,
+    detailsLoadState: toLoadState(detailsQuery),
+    detailsError: detailsQuery.error ? getErrorMessage(detailsQuery.error) : null,
     tagCatalog,
     isMutationLoading,
     mutationError,
