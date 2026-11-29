@@ -44,7 +44,8 @@ A Domain uses only the directories its responsibilities require:
 | `features/<use-case>/` | One use case or smart UI group, including its local UI, Hooks, State, types and helpers |
 | `ui/` | Stateless Domain presentation shared by several Features |
 | `hooks/` | React behavior or lifecycle shared by several Features |
-| `state/` | Mutable Domain data and synchronous actions |
+| `queries/` | react-query keys and `queryOptions` for the Domain's server data (no React) |
+| `state/` | Client state (selections, filters, streaming data) and synchronous actions |
 | `commands/` | Business operations that add coordination or policy |
 | `subscriptions/` | Reactions to asynchronous facts owned by the Domain |
 | `runtime/` | Long-lived resources with explicit start, stop or cleanup |
@@ -76,9 +77,31 @@ A Feature or named internal module may have an `index.ts` only when several of
 its exports form one API for outside consumers; technical directories never
 have one. Domain code imports concrete files and never its own root index.
 
+## Server Data
+
+Daemon and REST request/response data lives in react-query
+(`src/renderer/queryClient.ts`), never in a Store:
+
+- A Domain defines one key factory and its `queryOptions` in
+  `queries/<domain>Queries.ts`. Every daemon key starts with the session
+  `QueryScope` (`useQueryScope()` / `getQueryScope()`: user, daemon,
+  organization), so a switch never serves another scope's rows.
+- `queryFn` is the typed procedure from the Domain's `daemon/` or `api/`
+  boundary, so responses are decoded once.
+- Views read through hooks in the Domain's `hooks/` (`useQuery(...)`); code
+  outside React uses `queryClient.fetchQuery` or `ensureQueryData`.
+- Mutations use `useMutation` and invalidate the affected keys.
+- Daemon events that change server data are mapped to `invalidateQueries` or
+  `setQueryData` only in `app/events/queryBindings.ts`.
+- Do not copy query data into a Store or hand-roll loading flags, request ids
+  or stale-response guards.
+
+`domains/overview` is the reference migration.
+
 ## Stores and Selectors
 
-- Each Domain owns its Zustand Stores in `domains/<domain>/state/`.
+- Each Domain owns its Zustand Stores in `domains/<domain>/state/`. Stores
+  hold client state only; server data is in react-query.
 - React consumers subscribe with `store(selector)`; non-React consumers read
   `store.getState()` and call `store.getState().action()`.
 - Store actions are synchronous, preserve invariants and own no I/O,
@@ -140,9 +163,12 @@ listed in the architecture test.
 - **R29, no reciprocal imports between top-level units** (a Domain or a root
   directory such as `api/` or `shortcuts/`), counting static and dynamic
   imports;
-- **R30, file size**: 300 lines for `.tsx` files and 500 for other files.
+- **R30, file size**: 300 lines for `.tsx` files and 500 for other files;
+- **R31, query keys** are defined only in Domain `queries/` files;
+- **R32, `queries/` stays React-free** so commands and event bindings can use
+  it.
 
-R29 and R30 started with existing violations, recorded in
+R29, R30 and R31 started with existing violations, recorded in
 `src/renderer/architecture.debt.ts`. Those lists only shrink: the test fails on
 any new violation and on any listed one that no longer occurs. Fix the cycle
 or split the file; never add an entry, and remove the entry in the change that

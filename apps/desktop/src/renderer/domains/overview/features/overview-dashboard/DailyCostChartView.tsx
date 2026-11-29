@@ -2,8 +2,9 @@ import { Box, Typography } from "@mui/material";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { OverviewTimeRange } from "../../../../domains/overview/overviewTypes";
-import { overviewStore } from "../../../../domains/overview/state/overviewStore";
+import type { OverviewTimeRange, TokenUsageSeriesItem } from "../../daemon/overviewDaemonTypes";
+import { useOverviewTokenUsage } from "../../hooks/useOverviewData";
+import { overviewStore } from "../../state/overviewStore";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -42,12 +43,14 @@ function generateDateRange(days: number): string[] {
   return dates;
 }
 
+const EMPTY_SERIES: TokenUsageSeriesItem[] = [];
+
 export function DailyCostChartView() {
   const { t } = useTranslation();
-  const series = overviewStore((state) => state.tokenUsageSeries);
-  const loadState = overviewStore((state) => state.tokenUsageLoadState);
+  const { data, isPending } = useOverviewTokenUsage();
   const timeRange = overviewStore((state) => state.timeRange);
-  const totalCostUsd = overviewStore((state) => state.totalCostUsd);
+  const series = data?.series ?? EMPTY_SERIES;
+  const totalCostUsd = data?.totalCostUsd ?? 0;
 
   const chartData = useMemo(() => {
     const costByDateKey = new Map<string, number>();
@@ -62,7 +65,7 @@ export function DailyCostChartView() {
     }));
   }, [series, timeRange]);
 
-  if (loadState === "loading" || loadState === "idle") {
+  if (isPending) {
     return (
       <Box sx={{ height: 280, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Typography variant="body2" sx={{ color: "text.secondary" }}>

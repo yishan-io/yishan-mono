@@ -2,7 +2,8 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { overviewStore } from "../../../../domains/overview/state/overviewStore";
+import type { OverviewTokenUsageResponse } from "../../daemon/overviewDaemonTypes";
+import { overviewStore } from "../../state/overviewStore";
 import { TokenUsageChartView } from "./TokenUsageChartView";
 
 vi.mock("@mui/x-charts/BarChart", () => ({
@@ -14,6 +15,29 @@ vi.mock("react-i18next", () => ({
     t: (key: string) => key,
   }),
 }));
+
+const tokenUsageQuery = vi.hoisted(() => ({ current: { isPending: false, data: undefined as unknown } }));
+
+vi.mock("../../hooks/useOverviewData", () => ({
+  useOverviewTokenUsage: () => tokenUsageQuery.current,
+}));
+
+const EMPTY_TOKEN_USAGE: OverviewTokenUsageResponse = {
+  series: [],
+  cachedTotal: 0,
+  cachedWriteTotal: 0,
+  uncachedTotal: 0,
+  grandTotal: 0,
+  turnTotal: 0,
+  toolCallTotal: 0,
+  totalCostUsd: 0,
+};
+
+/** Merges fields into the mocked token-usage query result, like the old store setState. */
+function setTokenUsage(fields: Partial<OverviewTokenUsageResponse>) {
+  const previous = (tokenUsageQuery.current.data as OverviewTokenUsageResponse | undefined) ?? EMPTY_TOKEN_USAGE;
+  tokenUsageQuery.current = { isPending: false, data: { ...previous, ...fields } };
+}
 
 const initialOverviewState = overviewStore.getState();
 
@@ -41,10 +65,9 @@ function utcDateIso(daysAgo: number): string {
 
 describe("TokenUsageChartView", () => {
   beforeEach(() => {
-    overviewStore.setState({
-      tokenUsageLoadState: "loaded",
-      timeRange: "7d",
-      tokenUsageSeries: [],
+    overviewStore.setState({ timeRange: "7d" });
+    setTokenUsage({
+      series: [],
       grandTotal: 0,
       cachedTotal: 0,
       uncachedTotal: 0,
@@ -57,6 +80,7 @@ describe("TokenUsageChartView", () => {
   afterEach(() => {
     cleanup();
     overviewStore.setState(initialOverviewState, true);
+    tokenUsageQuery.current = { isPending: false, data: undefined };
   });
 
   it("shows zero totals when series is empty", () => {
@@ -68,8 +92,8 @@ describe("TokenUsageChartView", () => {
 
   it("stat boxes show server-provided cachedTotal and uncachedTotal alongside grandTotal", () => {
     // Two buckets both within the 7-day UTC window
-    overviewStore.setState({
-      tokenUsageSeries: [makeBucket(utcDateIso(1), 500, 200), makeBucket(utcDateIso(3), 300, 100)],
+    setTokenUsage({
+      series: [makeBucket(utcDateIso(1), 500, 200), makeBucket(utcDateIso(3), 300, 100)],
       grandTotal: 800,
       cachedTotal: 300,
       uncachedTotal: 500,
@@ -89,8 +113,8 @@ describe("TokenUsageChartView", () => {
   });
 
   it("stat numbers use a consistent unit derived from the total", () => {
-    overviewStore.setState({
-      tokenUsageSeries: [makeBucket(utcDateIso(1), 1_500_000, 1_000_000)],
+    setTokenUsage({
+      series: [makeBucket(utcDateIso(1), 1_500_000, 1_000_000)],
       grandTotal: 1_500_000,
       cachedTotal: 1_000_000,
       uncachedTotal: 500_000,
@@ -105,8 +129,8 @@ describe("TokenUsageChartView", () => {
   });
 
   it("stat numbers use B when the total is in the billions", () => {
-    overviewStore.setState({
-      tokenUsageSeries: [makeBucket(utcDateIso(1), 3_750_000_000, 2_500_000_000)],
+    setTokenUsage({
+      series: [makeBucket(utcDateIso(1), 3_750_000_000, 2_500_000_000)],
       grandTotal: 3_750_000_000,
       cachedTotal: 2_500_000_000,
       uncachedTotal: 1_250_000_000,
@@ -125,8 +149,8 @@ describe("TokenUsageChartView", () => {
     // Bucket from yesterday UTC — inside the 7d window
     const visibleBucket = makeBucket(utcDateIso(1), 600, 200);
 
-    overviewStore.setState({
-      tokenUsageSeries: [droppedBucket, visibleBucket],
+    setTokenUsage({
+      series: [droppedBucket, visibleBucket],
       // Server-provided totals include both buckets
       grandTotal: 1600,
       cachedTotal: 600,
@@ -146,8 +170,8 @@ describe("TokenUsageChartView", () => {
   });
 
   it("cached percentage is computed from server totals", () => {
-    overviewStore.setState({
-      tokenUsageSeries: [makeBucket(utcDateIso(2), 400, 100)],
+    setTokenUsage({
+      series: [makeBucket(utcDateIso(2), 400, 100)],
       grandTotal: 400,
       cachedTotal: 100,
       uncachedTotal: 300,

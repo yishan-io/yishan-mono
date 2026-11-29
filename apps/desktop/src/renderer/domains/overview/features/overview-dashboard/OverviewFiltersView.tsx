@@ -3,9 +3,8 @@ import type { SelectChangeEvent } from "@mui/material";
 import type { WorkspaceProjectRecord } from "@renderer/domains/project";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { OverviewTimeRange } from "../../../../domains/overview/commands/overviewCommands";
-import { setOverviewProjectId, setOverviewTimeRange } from "../../../../domains/overview/commands/overviewCommands";
-import { overviewStore } from "../../../../domains/overview/state/overviewStore";
+import type { OverviewTimeRange } from "../../daemon/overviewDaemonTypes";
+import { overviewStore } from "../../state/overviewStore";
 
 const TIME_RANGE_OPTIONS: { value: OverviewTimeRange; label: string }[] = [
   { value: "7d", label: "7D" },
@@ -25,7 +24,7 @@ export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
   const handleTimeRangeChange = useCallback(
     (_event: React.MouseEvent<HTMLElement>, value: OverviewTimeRange | null) => {
       if (value) {
-        setOverviewTimeRange(value);
+        overviewStore.getState().setTimeRange(value);
       }
     },
     [],
@@ -33,7 +32,7 @@ export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {
 
   const handleProjectChange = useCallback((event: SelectChangeEvent<string>) => {
     const value = event.target.value;
-    setOverviewProjectId(value || undefined);
+    overviewStore.getState().setSelectedProjectId(value || undefined);
   }, []);
 
   return (
