@@ -5,7 +5,7 @@ import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { projectStore } from "@renderer/domains/project";
 import type { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
-import type { listTerminalSessions, setActiveWorkspace } from "@renderer/domains/terminal";
+import type { TerminalSessionSummary } from "@renderer/domains/terminal";
 import {
   type activateWorkspace,
   type closeTab,
@@ -42,8 +42,8 @@ export type WorkspaceViewCommands = {
   closeTab: typeof closeTab;
   openTab: typeof openTab;
   listActivePiSessions: typeof listActivePiSessions;
-  listTerminalSessions: typeof listTerminalSessions;
-  setActiveWorkspace: typeof setActiveWorkspace;
+  listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
+  setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;
   openEntryInExternalApp: typeof openEntryInExternalApp;
   refreshWorkspaceGitChanges: typeof refreshWorkspaceGitChanges;
   refreshProgressingLocalTaskCount: typeof refreshProgressingLocalTaskCount;

@@ -130,8 +130,10 @@ vi.mock("@renderer/domains/terminal", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
   return {
     ...actual,
-    listTerminalSessions: commandMocks.listTerminalSessions,
-    setActiveWorkspace: commandMocks.setActiveWorkspace,
+    terminalRpc: () => ({
+      listSessions: commandMocks.listTerminalSessions,
+      setActiveWorkspace: commandMocks.setActiveWorkspace,
+    }),
   };
 });
 

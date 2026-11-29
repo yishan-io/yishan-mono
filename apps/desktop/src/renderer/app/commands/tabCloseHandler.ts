@@ -1,7 +1,7 @@
 import { clearTerminalAgentStatus, stopPiSession } from "@renderer/domains/agent";
 import { removeFileTabContent } from "@renderer/domains/files";
 import { removeDiffTabContent } from "@renderer/domains/git";
-import { closeTerminalSession } from "@renderer/domains/terminal";
+import { terminalRpc } from "@renderer/domains/terminal";
 import { recordExplicitlyClosedTerminalTabId } from "@renderer/domains/terminal";
 import { closeAllTabs, closeOtherTabs, closeTab, tabStore } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
@@ -43,7 +43,8 @@ function closeTerminalSessionsForTabs(tabs: TerminalTab[]): void {
       continue;
     }
 
-    void closeTerminalSession({ sessionId })
+    void terminalRpc()
+      .closeSession({ sessionId })
       .then(() => undefined)
       .catch((error) => {
         const message = getErrorMessage(error);

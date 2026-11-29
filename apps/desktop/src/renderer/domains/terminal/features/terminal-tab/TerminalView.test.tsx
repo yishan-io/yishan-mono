@@ -167,17 +167,21 @@ vi.mock("../../../../domains/workbench/commands/tabCommands", () => ({
   setSelectedTab: mocked.selectTab,
 }));
 
-vi.mock("../../../../domains/terminal/commands/terminalCommands", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../../domains/terminal/commands/terminalCommands")>();
+vi.mock("../../../../domains/terminal/daemon/daemonTerminalClient", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../domains/terminal/daemon/daemonTerminalClient")>();
+  const closeSession = vi.fn().mockResolvedValue(undefined);
   return {
     ...actual,
-    createTerminalSession: mocked.createTerminalSession,
-    listTerminalSessions: mocked.listTerminalSessions,
-    readTerminalOutput: mocked.readTerminalOutput,
-    resizeTerminal: mocked.resizeTerminal,
-    subscribeTerminalOutput: mocked.subscribeTerminalOutput,
-    writeTerminalInput: mocked.writeTerminalInput,
-    closeTerminalSession: vi.fn().mockResolvedValue(undefined),
+    terminalRpc: () => ({
+      createSession: mocked.createTerminalSession,
+      listSessions: mocked.listTerminalSessions,
+      readOutput: mocked.readTerminalOutput,
+      resize: mocked.resizeTerminal,
+      subscribeOutput: (input: { sessionId: string }, handlers: object) =>
+        mocked.subscribeTerminalOutput({ sessionId: input.sessionId, ...handlers } as never),
+      writeInput: mocked.writeTerminalInput,
+      closeSession,
+    }),
   };
 });
 

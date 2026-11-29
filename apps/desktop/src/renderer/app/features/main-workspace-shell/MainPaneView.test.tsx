@@ -332,18 +332,25 @@ vi.mock("@renderer/domains/terminal", async (importOriginal) => {
       <div data-testid="terminal-view" data-tab-id={tabId} data-focus-request-key={focusRequestKey} />
     ),
     disposeTerminalRuntimesForClosedTabs: vi.fn(),
-    listDetectedPorts: (...args: unknown[]) => {
-      const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
-      return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);
-    },
-    subscribeDetectedPorts: (...args: unknown[]) => {
-      const stateFn = mocked.stateRef.current.subscribeDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
-      return stateFn
-        ? stateFn.apply(null, args)
-        : (mocked.subscribeDetectedPorts as (...a: unknown[]) => unknown).apply(null, args);
-    },
+    terminalRpc: () => ({
+      listDetectedPorts: (...args: unknown[]) => {
+        const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
+        return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);
+      },
+    }),
   };
 });
+
+// Port changes arrive as a daemon event; route them to the test's port subscription.
+vi.mock("@renderer/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/events")>()),
+  subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) => {
+    if (topic !== "terminal.detectedPorts.changed") return () => undefined;
+    const stateFn = mocked.stateRef.current.subscribeDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
+    const onPorts = (ports: unknown[]) => listener({ ports });
+    return (stateFn ?? (mocked.subscribeDetectedPorts as (...a: unknown[]) => unknown))(onPorts);
+  },
+}));
 
 afterEach(() => {
   cleanup();

@@ -1,4 +1,4 @@
-import { closeTerminalSession } from "@renderer/domains/terminal";
+import { terminalRpc } from "@renderer/domains/terminal";
 import { tabStore } from "@renderer/domains/workbench";
 import { closeAllTerminalTabs } from "@renderer/domains/workbench";
 
@@ -16,7 +16,7 @@ export async function closeTerminalTabsForDaemonRestart() {
   const closeErrors: string[] = [];
   for (const sessionId of sessionIds) {
     try {
-      await closeTerminalSession({ sessionId });
+      await terminalRpc().closeSession({ sessionId });
     } catch (error) {
       closeErrors.push(sessionId);
       console.warn("[DaemonSettingsView] Failed to close terminal session", sessionId, error);

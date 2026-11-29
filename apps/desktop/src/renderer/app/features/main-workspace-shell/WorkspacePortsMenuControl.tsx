@@ -1,9 +1,4 @@
-import {
-  killTerminalProcess,
-  listDetectedPorts,
-  subscribeDetectedPorts,
-  useTerminalTabLookups,
-} from "@renderer/domains/terminal";
+import { terminalRpc, useTerminalTabLookups } from "@renderer/domains/terminal";
 import type { TerminalDetectedPort } from "@renderer/domains/terminal";
 import {
   activateWorkspace,
@@ -13,6 +8,7 @@ import {
 } from "@renderer/domains/workbench";
 import { tabStore } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
+import { subscribeDaemonEvent } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -87,7 +83,7 @@ export function WorkspacePortsMenuControl() {
     /** Refreshes one latest terminal port snapshot for workspace badge rendering. */
     const refreshDetectedPorts = async () => {
       try {
-        const nextPorts = await listDetectedPorts();
+        const nextPorts = await terminalRpc().listDetectedPorts();
         if (!cancelled) {
           setDetectedPorts(nextPorts);
         }
@@ -99,7 +95,7 @@ export function WorkspacePortsMenuControl() {
       }
     };
 
-    const unsubscribePortsChanged = subscribeDetectedPorts((ports) => {
+    const unsubscribePortsChanged = subscribeDaemonEvent("terminal.detectedPorts.changed", ({ ports }) => {
       if (!cancelled) {
         setDetectedPorts(ports);
       }
@@ -152,9 +148,10 @@ export function WorkspacePortsMenuControl() {
             ...state,
             [rowId]: true,
           }));
-          void killTerminalProcess({ pid })
+          void terminalRpc()
+            .killProcess({ pid })
             .then(async () => {
-              const nextPorts = await listDetectedPorts();
+              const nextPorts = await terminalRpc().listDetectedPorts();
               setDetectedPorts(nextPorts);
             })
             .catch((error) => {

@@ -67,7 +67,7 @@ vi.mock("@renderer/domains/project", () => ({
 vi.mock("@renderer/domains/terminal", () => ({
   disposeTerminalRuntimesForClosedTabs: vi.fn(),
   forceFitTerminalRuntimes: vi.fn(),
-  retainOpenTerminalTabFocus: vi.fn(),
+  terminalFocusStore: { getState: () => ({ retainOpenTabs: vi.fn() }) },
 }));
 
 vi.mock("@renderer/domains/workbench", () => ({

@@ -34,13 +34,15 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../commands/terminalCommands", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
+vi.mock("../../daemon/daemonTerminalClient", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../daemon/daemonTerminalClient")>();
   return {
     ...actual,
-    closeTerminalSession: mocked.closeTerminalSession,
-    listTerminalSessions: mocked.listTerminalSessions,
-    subscribeTerminalSessions: mocked.subscribeTerminalSessions,
+    terminalRpc: () => ({
+      closeSession: mocked.closeTerminalSession,
+      listSessions: mocked.listTerminalSessions,
+      subscribeSessions: (_input: undefined, handlers: object) => mocked.subscribeTerminalSessions(handlers as never),
+    }),
   };
 });
 

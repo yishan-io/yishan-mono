@@ -14,7 +14,7 @@ import {
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
 import { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
-import { listTerminalSessions, setActiveWorkspace } from "@renderer/domains/terminal";
+import { terminalRpc } from "@renderer/domains/terminal";
 import {
   SplitPaneLayout,
   WorkspacePaneVisibilityProvider,
@@ -99,8 +99,8 @@ export function WorkspaceView() {
       closeTab: closeTabWithCleanup,
       openTab,
       listActivePiSessions,
-      listTerminalSessions,
-      setActiveWorkspace,
+      listTerminalSessions: (params) => terminalRpc().listSessions(params),
+      setActiveWorkspace: (params) => terminalRpc().setActiveWorkspace(params),
       openEntryInExternalApp,
       refreshWorkspaceGitChanges,
       refreshProgressingLocalTaskCount,

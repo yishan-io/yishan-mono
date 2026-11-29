@@ -7,7 +7,7 @@
  * via resolveAndSubscribeSession.
  *
  * Strategy: mock terminalRuntimeRegistry to supply stub runtime entries
- * (no xterm DOM creation), and mock terminalCommands to track RPC calls.
+ * (no xterm DOM creation), and mock the terminal daemon client to track RPC calls.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TerminalRuntimeEntry } from "./terminalRuntimeRegistry";
@@ -59,14 +59,17 @@ const mockSubscribeTerminalOutput = vi.fn();
 const mockWriteTerminalInput = vi.fn();
 const mockCloseTerminalSession = vi.fn();
 
-vi.mock("../../../domains/terminal/commands/terminalCommands", () => ({
-  createTerminalSession: (...args: unknown[]) => mockCreateTerminalSession(...args),
-  listTerminalSessions: (...args: unknown[]) => mockListTerminalSessions(...args),
-  readTerminalOutput: (...args: unknown[]) => mockReadTerminalOutput(...args),
-  resizeTerminal: (...args: unknown[]) => mockResizeTerminal(...args),
-  subscribeTerminalOutput: (...args: unknown[]) => mockSubscribeTerminalOutput(...args),
-  writeTerminalInput: (...args: unknown[]) => mockWriteTerminalInput(...args),
-  closeTerminalSession: (...args: unknown[]) => mockCloseTerminalSession(...args),
+vi.mock("../daemon/daemonTerminalClient", () => ({
+  terminalRpc: () => ({
+    createSession: (...args: unknown[]) => mockCreateTerminalSession(...args),
+    listSessions: (...args: unknown[]) => mockListTerminalSessions(...args),
+    readOutput: (...args: unknown[]) => mockReadTerminalOutput(...args),
+    resize: (...args: unknown[]) => mockResizeTerminal(...args),
+    subscribeOutput: (input: { sessionId: string }, handlers: object) =>
+      mockSubscribeTerminalOutput({ sessionId: input.sessionId, ...handlers }),
+    writeInput: (...args: unknown[]) => mockWriteTerminalInput(...args),
+    closeSession: (...args: unknown[]) => mockCloseTerminalSession(...args),
+  }),
 }));
 
 vi.mock("../../../domains/workbench/commands/tabCommands", () => ({

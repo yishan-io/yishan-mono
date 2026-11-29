@@ -21,6 +21,7 @@ import type {
   TerminalReadOutputInput,
   TerminalReadOutputResponse,
   TerminalResizeInput,
+  TerminalSessionLifecycleEvent,
   TerminalSessionSummary,
   TerminalStreamEvent,
   TerminalWriteInput,
@@ -161,7 +162,7 @@ export class DaemonTerminalClient {
   /** Subscribes one listener to live output/exit frames for one session. */
   subscribeOutput(
     input: { sessionId: string },
-    handlers: { onData: (event: unknown) => void; onError?: (error: unknown) => void },
+    handlers: { onData: (event: TerminalStreamEvent) => void; onError?: (error: unknown) => void },
   ): Promise<{ unsubscribe: () => void }> {
     const { sessionId } = input;
     const unsubscribeTerminal = this.subscribeTerminal({
@@ -183,7 +184,7 @@ export class DaemonTerminalClient {
           handlers.onData({ type: "exit", sessionId: payload.sessionId || sessionId, exitCode: payload.exitCode });
           return;
         }
-        handlers.onData(event);
+        handlers.onData(event as unknown as TerminalStreamEvent);
       },
     });
     return Promise.resolve({
@@ -197,13 +198,13 @@ export class DaemonTerminalClient {
   /** Subscribes one listener to global terminal session lifecycle updates. */
   subscribeSessions(
     _input: undefined,
-    handlers: { onData: (event: unknown) => void; onError?: (error: unknown) => void },
+    handlers: { onData: (event: TerminalSessionLifecycleEvent) => void; onError?: (error: unknown) => void },
   ): Promise<{ unsubscribe: () => void }> {
     const unsubscribeTerminal = this.subscribeTerminal({
       method: "terminal.sessions",
       params: undefined,
       registerWithDaemon: false,
-      onNotification: (event) => handlers.onData(event),
+      onNotification: (event) => handlers.onData(event as unknown as TerminalSessionLifecycleEvent),
     });
     return Promise.resolve({ unsubscribe: unsubscribeTerminal });
   }
@@ -376,7 +377,7 @@ let cachedTerminalRpc: DaemonTerminalClient | null = null;
  * (dependency direction: Domain RPC adapter → root RPC public API).
  * Worktree→workspace-id resolution comes from the Workspace public API.
  */
-export async function getTerminalRpc(): Promise<DaemonTerminalClient> {
+export function terminalRpc(): DaemonTerminalClient {
   if (!cachedTerminalRpc) {
     cachedTerminalRpc = new DaemonTerminalClient({
       invoke: request,

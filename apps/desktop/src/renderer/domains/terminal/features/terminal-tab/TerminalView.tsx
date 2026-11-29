@@ -4,7 +4,6 @@ import type { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { setSelectedTab as selectTab } from "@renderer/domains/workbench";
 import { memo, useEffect, useMemo, useRef } from "react";
-import { consumeTerminalTabFocus } from "../../commands/terminalCommands";
 import {
   attachTerminalRuntime,
   detachTerminalRuntime,
@@ -41,9 +40,6 @@ type TerminalViewProps = {
  * 4. Manages UI-only concerns: search panel, drag/drop overlay, focus, keyboard shortcuts.
  */
 export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRequestKey = 0 }: TerminalViewProps) {
-  // Stable identity: effects below key on `cmd`; a fresh object every render
-  // would re-run them on each render (and re-subscribe/re-focus terminals).
-  const cmd = useMemo(() => ({ consumeTerminalTabFocus, selectTab }), []);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const placeholderRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -64,6 +60,7 @@ export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRe
 
   // ─── Attach/Detach Lifecycle ────────────────────────────────────────────────
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attach once per tab; tabData only seeds a runtime that does not exist yet, so its changes must not detach and re-attach the terminal.
   useEffect(() => {
     const placeholder = placeholderRef.current;
     if (!placeholder) {
@@ -88,10 +85,10 @@ export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRe
   }, [tabId]);
 
   useEffect(() => {
-    if (hasPendingAutoFocus && consumeTerminalTabFocus(tabId)) {
+    if (hasPendingAutoFocus && terminalFocusStore.getState().consumeFocus(tabId)) {
       requestTerminalRuntimeFocus(tabId);
     }
-  }, [cmd, hasPendingAutoFocus, tabId]);
+  }, [hasPendingAutoFocus, tabId]);
 
   useEffect(() => {
     if (focusRequestKey <= 0) {
@@ -114,7 +111,7 @@ export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRe
     return () => {
       hostElement.removeEventListener("mousedown", handleMouseDown);
     };
-  }, [cmd, tabId]);
+  }, [tabId]);
 
   useTerminalWakeRecovery(tabId);
 

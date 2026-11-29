@@ -3,7 +3,7 @@ import { tabStore } from "@renderer/domains/workbench";
 import { closeTab } from "@renderer/domains/workbench";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeTerminalSession, listTerminalSessions, subscribeTerminalSessions } from "../../commands/terminalCommands";
+import { terminalRpc } from "../../daemon/daemonTerminalClient";
 import {
   applyLifecycleEvent,
   buildSessionActionKey,
@@ -19,8 +19,7 @@ import { MONOSPACE_SX } from "@renderer/ui/typography";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 import { StatusIndicator } from "../../../../ui/components/StatusIndicator";
-import type { TerminalSessionSummary } from "../../commands/terminalCommands";
-import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
+import type { TerminalSessionLifecycleEvent, TerminalSessionSummary } from "../../daemon/terminalWireTypes";
 
 /** Builds one stable map key for in-flight close action tracking. */
 /** Renders one settings panel for globally listing and managing terminal sessions. */
@@ -41,7 +40,7 @@ export function TerminalSettingsView() {
     const initializeSessions = async () => {
       try {
         setHasLoadError(false);
-        const initialSessions = await listTerminalSessions();
+        const initialSessions = await terminalRpc().listSessions();
         if (!cancelled) {
           setSessions(sortTerminalSessions(initialSessions));
         }
@@ -57,7 +56,7 @@ export function TerminalSettingsView() {
       }
 
       try {
-        const subscription = await subscribeTerminalSessions({
+        const subscription = await terminalRpc().subscribeSessions(undefined, {
           onData: (event) => {
             setSessions((previousSessions) => applyLifecycleEvent(previousSessions, event));
           },
@@ -223,7 +222,8 @@ export function TerminalSettingsView() {
                                 return next;
                               });
 
-                              void closeTerminalSession({ sessionId: session.sessionId })
+                              void terminalRpc()
+                                .closeSession({ sessionId: session.sessionId })
                                 .then(() => {
                                   setSessions((previousSessions) =>
                                     previousSessions.filter((candidate) => candidate.sessionId !== session.sessionId),

@@ -31,11 +31,20 @@ vi.mock("@renderer/domains/terminal", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
   return {
     ...actual,
-    killTerminalProcess: mocked.killTerminalProcess,
-    listDetectedPorts: mocked.listDetectedPorts,
-    subscribeDetectedPorts: mocked.subscribeDetectedPorts,
+    terminalRpc: () => ({ killProcess: mocked.killTerminalProcess, listDetectedPorts: mocked.listDetectedPorts }),
   };
 });
+
+// Port changes arrive as a daemon event; route them to the test's port subscription.
+vi.mock("@renderer/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/events")>()),
+  subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) =>
+    topic === "terminal.detectedPorts.changed"
+      ? (mocked.subscribeDetectedPorts as (onPorts: (ports: unknown[]) => void) => () => void)((ports) =>
+          listener({ ports }),
+        )
+      : () => undefined,
+}));
 
 vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();

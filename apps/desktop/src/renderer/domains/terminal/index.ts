@@ -1,21 +1,13 @@
 /**
  * Terminal feature public API.
  */
-// Leaf command + read-surface exports first: cross-domain imports (e.g. the
-// agent pi provider commands) re-enter this index while the Runtime section
-// below is still evaluating, so the leaf bindings must already be available.
+// Leaf exports first: cross-domain imports (e.g. the agent pi provider
+// commands) re-enter this index while the Runtime section below is still
+// evaluating, so the leaf bindings must already be available.
 export type { TerminalSessionLifecycleEvent } from "./daemon/terminalWireTypes";
-export {
-  closeTerminalSession,
-  killTerminalProcess,
-  listDetectedPorts,
-  listTerminalSessions,
-  retainOpenTerminalTabFocus,
-  setActiveWorkspace,
-  subscribeDetectedPorts,
-  writeTerminalInput,
-} from "./commands/terminalCommands";
-export type { TerminalDetectedPort } from "./commands/terminalCommands";
+export { terminalRpc } from "./daemon/daemonTerminalClient";
+export { terminalFocusStore } from "./state/terminalFocusStore";
+export type { TerminalDetectedPort, TerminalSessionSummary } from "./daemon/terminalWireTypes";
 export { useTerminalTabLookups } from "./hooks/useTerminalTabLookups";
 // Terminal Runtime entry points required by cross-feature composition. These
 // are function entry points into the Terminal Runtime; the Runtime instance

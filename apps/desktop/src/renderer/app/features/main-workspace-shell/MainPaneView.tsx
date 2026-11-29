@@ -25,7 +25,7 @@ import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
 import {
   disposeTerminalRuntimesForClosedTabs,
   forceFitTerminalRuntimes,
-  retainOpenTerminalTabFocus,
+  terminalFocusStore,
 } from "@renderer/domains/terminal";
 import { WorkspaceSplitPane, tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
@@ -130,7 +130,7 @@ export function MainPaneView() {
 
     const terminalTabIds = new Set(tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id));
     const agentChatTabIds = new Set(tabs.filter((tab) => tab.kind === "agent-chat").map((tab) => tab.id));
-    retainOpenTerminalTabFocus(terminalTabIds);
+    terminalFocusStore.getState().retainOpenTabs(terminalTabIds);
     retainOpenTabFocus(agentChatTabIds);
     disposeTerminalRuntimesForClosedTabs(terminalTabIds);
   }, [tabs]);

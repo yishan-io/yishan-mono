@@ -56,7 +56,7 @@ vi.mock("@renderer/domains/terminal", async () => {
     "@renderer/domains/terminal/runtime/terminalCloseTombstones"
   );
   return {
-    closeTerminalSession: rpcMocks.closeSession,
+    terminalRpc: () => ({ closeSession: rpcMocks.closeSession }),
     recordExplicitlyClosedTerminalTabId,
   };
 });

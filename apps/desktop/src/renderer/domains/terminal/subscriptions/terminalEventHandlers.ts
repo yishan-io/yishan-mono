@@ -6,7 +6,7 @@ import { setTerminalTabAgentKind } from "@renderer/domains/workbench";
  * via the reconciler) and terminal agent changes (agent-kind metadata).
  */
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
-import { getTerminalRpc } from "../daemon/daemonTerminalClient";
+import { terminalRpc } from "../daemon/daemonTerminalClient";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
 
 export type TerminalEventDependencies = {
@@ -18,8 +18,7 @@ export type TerminalEventDependencies = {
 export const DEFAULT_TERMINAL_EVENT_DEPENDENCIES: TerminalEventDependencies = {
   subscribe: subscribeDaemonEvent,
   closeTerminalSession: async (sessionId) => {
-    const terminalRpc = await getTerminalRpc();
-    await terminalRpc.closeSession({ sessionId });
+    await terminalRpc().closeSession({ sessionId });
   },
 };
 

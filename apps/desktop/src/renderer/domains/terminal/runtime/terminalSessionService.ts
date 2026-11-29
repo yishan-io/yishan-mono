@@ -3,15 +3,7 @@ import { TAB_FOCUS_REQUEST_EVENT } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { subscribeDaemonConnectionStatus } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import {
-  closeTerminalSession,
-  createTerminalSession,
-  listTerminalSessions,
-  readTerminalOutput,
-  resizeTerminal,
-  subscribeTerminalOutput,
-  writeTerminalInput,
-} from "../../../domains/terminal/commands/terminalCommands";
+import { terminalRpc } from "../daemon/daemonTerminalClient";
 import { terminalFocusStore } from "../state/terminalFocusStore";
 import {
   shouldClearTerminalOutputShortcut,
@@ -152,13 +144,15 @@ export function sendTerminalResize(tabId: string): void {
     return;
   }
 
-  void resizeTerminal({
-    sessionId: entry.sessionId,
-    cols: entry.terminal.cols,
-    rows: entry.terminal.rows,
-  }).catch((error) => {
-    reportTerminalAsyncError("resize terminal", error);
-  });
+  void terminalRpc()
+    .resize({
+      sessionId: entry.sessionId,
+      cols: entry.terminal.cols,
+      rows: entry.terminal.rows,
+    })
+    .catch((error) => {
+      reportTerminalAsyncError("resize terminal", error);
+    });
 }
 
 /**
@@ -266,9 +260,11 @@ function setupInputForwarding(entry: TerminalRuntimeEntry): void {
       return;
     }
 
-    void writeTerminalInput({ sessionId, data }).catch((error) => {
-      reportTerminalAsyncError("write terminal input", error);
-    });
+    void terminalRpc()
+      .writeInput({ sessionId, data })
+      .catch((error) => {
+        reportTerminalAsyncError("write terminal input", error);
+      });
   });
 }
 
@@ -281,12 +277,12 @@ function setupTitleTracking(entry: TerminalRuntimeEntry, tabId: string): void {
 async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: string): Promise<void> {
   const orchestrator = new TerminalSessionOrchestrator(
     {
-      createTerminalSession,
-      listTerminalSessions,
-      readTerminalOutput,
-      resizeTerminal,
-      writeTerminalInput,
-      closeTerminalSession,
+      createTerminalSession: (params) => terminalRpc().createSession(params),
+      listTerminalSessions: (params) => terminalRpc().listSessions(params),
+      readTerminalOutput: (params) => terminalRpc().readOutput(params),
+      resizeTerminal: (params) => terminalRpc().resize(params),
+      writeTerminalInput: (params) => terminalRpc().writeInput(params),
+      closeTerminalSession: (params) => terminalRpc().closeSession(params),
     },
     entry.tabData,
     (boundTabId, sessionId) => {
@@ -327,53 +323,55 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
   }
 
   // Subscribe to live output — this subscription survives detach/attach.
-  const subscription = await subscribeTerminalOutput({
-    sessionId: restored.sessionId,
-    onData: (payload) => {
-      // Guard against stale callbacks if runtime was disposed.
-      if (getTerminalRuntime(tabId) !== entry) {
-        return;
-      }
-
-      if (payload.sessionId !== entry.sessionId) {
-        return;
-      }
-
-      if (payload.type === "output") {
-        if (payload.nextIndex <= entry.readIndex) {
+  const subscription = await terminalRpc().subscribeOutput(
+    { sessionId: restored.sessionId },
+    {
+      onData: (payload) => {
+        // Guard against stale callbacks if runtime was disposed.
+        if (getTerminalRuntime(tabId) !== entry) {
           return;
         }
-        entry.readIndex = payload.nextIndex;
-        updateTerminalReadIndex(tabId, payload.nextIndex);
 
-        const { chunk } = payload;
-        reportTerminalOutputPerf(tabId, chunk instanceof Uint8Array ? chunk.byteLength : chunk.length);
-        if (chunk instanceof Uint8Array) {
-          if (chunk.byteLength > 0) {
+        if (payload.sessionId !== entry.sessionId) {
+          return;
+        }
+
+        if (payload.type === "output") {
+          if (payload.nextIndex <= entry.readIndex) {
+            return;
+          }
+          entry.readIndex = payload.nextIndex;
+          updateTerminalReadIndex(tabId, payload.nextIndex);
+
+          const { chunk } = payload;
+          reportTerminalOutputPerf(tabId, chunk instanceof Uint8Array ? chunk.byteLength : chunk.length);
+          if (chunk instanceof Uint8Array) {
+            if (chunk.byteLength > 0) {
+              entry.writeQueue.enqueue(chunk);
+            }
+          } else if (typeof chunk === "string" && chunk.length > 0) {
             entry.writeQueue.enqueue(chunk);
           }
-        } else if (typeof chunk === "string" && chunk.length > 0) {
-          entry.writeQueue.enqueue(chunk);
+          return;
         }
-        return;
-      }
 
-      // Exit event.
-      if (entry.didRequestClose) {
-        return;
-      }
-      entry.didRequestClose = true;
-      entry.exited = true;
+        // Exit event.
+        if (entry.didRequestClose) {
+          return;
+        }
+        entry.didRequestClose = true;
+        entry.exited = true;
 
-      if (entry.state === "attached" || entry.state === "attaching") {
-        closeTab(tabId);
-      }
-      // If detached, handleReattach will close on next attach.
+        if (entry.state === "attached" || entry.state === "attaching") {
+          closeTab(tabId);
+        }
+        // If detached, handleReattach will close on next attach.
+      },
+      onError: (error) => {
+        reportTerminalAsyncError("subscribe terminal output", error);
+      },
     },
-    onError: (error) => {
-      reportTerminalAsyncError("subscribe terminal output", error);
-    },
-  });
+  );
 
   // Guard: reject stale subscription if runtime was disposed during async subscribe.
   if (getTerminalRuntime(tabId) !== entry) {
