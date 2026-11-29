@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
+import { getProjects } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workspaceStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -30,9 +33,7 @@ const initialProjects = projectStore.getState();
 const initialWorkspaces = workspaceStore.getState();
 
 function setProject(localPath: string | undefined = "/tmp/current", path = "/tmp/fallback") {
-  projectStore.setState({
-    projects: [{ id: "project-1", name: "Core", localPath, path, worktreePath: "/tmp/worktrees", missing: false }],
-  });
+  seedProjects([{ id: "project-1", name: "Core", localPath, path, worktreePath: "/tmp/worktrees", missing: false }]);
 }
 
 function renderDialog() {
@@ -52,7 +53,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  workspaceStore.setState({ workspaces: [] });
+  seedWorkspaces([]);
   setProject();
   mocked.updateProjectConfig.mockResolvedValue(undefined);
 });
@@ -101,7 +102,7 @@ describe("Project config sessions", () => {
         const form = useProjectConfigFormState({
           open: true,
           repoId: "project-1",
-          projects: projectStore.getState().projects,
+          projects: getProjects(),
           getDefaultWorktreeLocation: async () => "/tmp/worktrees",
         });
         const actions = useProjectConfigActions({
@@ -160,11 +161,9 @@ describe("Project config sessions", () => {
     const localPath = await screen.findByRole("textbox", { name: "Local path" });
     await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/current"));
     fireEvent.change(localPath, { target: { value: "/tmp/unsaved" } });
-    act(() =>
-      projectStore.setState({
-        projects: projectStore.getState().projects.map((project) => ({ ...project, taskPrefix: "CORE" })),
-      }),
-    );
+    act(() => {
+      seedProjects(getProjects().map((project) => ({ ...project, taskPrefix: "CORE" })));
+    });
     await waitFor(() => expect(screen.getByText("CORE")).toBeTruthy());
     expect(localPath.getAttribute("value")).toBe("/tmp/unsaved");
   });

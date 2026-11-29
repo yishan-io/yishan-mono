@@ -12,6 +12,7 @@ vi.mock("../../../domains/agent/commands/agentChatCommands", async (importOrigin
   return { ...actual, stopPiSession: agentMocks.stopPiSession };
 });
 
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
@@ -57,7 +58,7 @@ afterEach(() => {
 describe("workspaceTabSync", () => {
   it("reconciles tab and chat state when workspaces are removed", async () => {
     workbenchNavigationStore.setState({ activeWorkspaceId: retainedWorkspace.id });
-    workspaceStore.setState({ workspaces: [retainedWorkspace] });
+    seedWorkspaces([retainedWorkspace]);
     tabStore.setState({
       tabs: [
         {
@@ -92,7 +93,7 @@ describe("workspaceTabSync", () => {
       tabIdsVisibleWhenCleanupStarted.push(tabStore.getState().tabs.map((tab) => tab.id));
       return pendingStop;
     });
-    workspaceStore.setState({ workspaces: [retainedWorkspace] });
+    seedWorkspaces([retainedWorkspace]);
     tabStore.setState({
       tabs: [
         {
@@ -140,7 +141,7 @@ describe("workspaceTabSync", () => {
 
   it("removes tabs without waiting for or leaking a rejected Pi cleanup", async () => {
     agentMocks.stopPiSession.mockRejectedValueOnce(new Error("Pi is already stopped"));
-    workspaceStore.setState({ workspaces: [] });
+    seedWorkspaces([]);
     tabStore.setState({
       tabs: [
         {

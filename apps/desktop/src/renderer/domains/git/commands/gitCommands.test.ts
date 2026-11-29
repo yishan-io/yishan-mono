@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../domains/project/state/projectStore";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
@@ -165,22 +167,20 @@ describe("gitCommands", () => {
   });
 
   it("returns empty git sections for a folder workspace without calling the daemon", async () => {
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "folder-workspace-1",
-          projectId: "local-folder",
-          repoId: "folder-workspace-1",
-          name: "Folder",
-          title: "Folder",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "folder-workspace-1",
-          worktreePath: "/tmp/plain-folder",
-          kind: "folder",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "folder-workspace-1",
+        projectId: "local-folder",
+        repoId: "folder-workspace-1",
+        name: "Folder",
+        title: "Folder",
+        sourceBranch: "",
+        branch: "",
+        summaryId: "folder-workspace-1",
+        worktreePath: "/tmp/plain-folder",
+        kind: "folder",
+      },
+    ]);
 
     const result = await listGitChanges({ workspaceId: "folder-workspace-1" });
 
@@ -189,22 +189,20 @@ describe("gitCommands", () => {
   });
 
   it("returns a non-git result for a folder workspace without calling the daemon inspect", async () => {
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "folder-workspace-1",
-          projectId: "local-folder",
-          repoId: "folder-workspace-1",
-          name: "Folder",
-          title: "Folder",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "folder-workspace-1",
-          worktreePath: "/tmp/plain-folder",
-          kind: "folder",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "folder-workspace-1",
+        projectId: "local-folder",
+        repoId: "folder-workspace-1",
+        name: "Folder",
+        title: "Folder",
+        sourceBranch: "",
+        branch: "",
+        summaryId: "folder-workspace-1",
+        worktreePath: "/tmp/plain-folder",
+        kind: "folder",
+      },
+    ]);
 
     const result = await inspectGitRepository({ workspaceId: "folder-workspace-1" });
 
@@ -213,23 +211,21 @@ describe("gitCommands", () => {
   });
 
   it("returns empty git sections for a non-git workspace without calling the daemon", async () => {
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-plain",
-          projectId: "project-plain",
-          repoId: "project-plain",
-          name: "local",
-          title: "local",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "workspace-plain",
-          worktreePath: "/tmp/plain-folder",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-plain",
+        projectId: "project-plain",
+        repoId: "project-plain",
+        name: "local",
+        title: "local",
+        sourceBranch: "",
+        branch: "",
+        summaryId: "workspace-plain",
+        worktreePath: "/tmp/plain-folder",
+      },
+    ]);
 
-    projectStore.setState({ projects: [{ id: "project-plain", name: "Plain", sourceType: "unknown" }] });
+    seedProjects([{ id: "project-plain", name: "Plain", sourceType: "unknown" }]);
 
     const result = await listGitChanges({ workspaceId: "workspace-plain" });
 

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
@@ -76,7 +77,7 @@ afterEach(() => {
 
 describe("ScheduledJobListItemView", () => {
   it("wraps a non-null last-run 14px icon in its translated caller-owned tooltip", async () => {
-    projectStore.setState({ projects: [] });
+    seedProjects([]);
 
     renderWithQueryClient(
       <table>

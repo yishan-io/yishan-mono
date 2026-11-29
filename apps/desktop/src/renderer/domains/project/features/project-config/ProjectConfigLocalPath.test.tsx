@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
+import { getProjects } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workspaceStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -28,9 +31,7 @@ const initialProjects = projectStore.getState();
 const initialWorkspaces = workspaceStore.getState();
 
 function setProject(localPath: string | undefined = "/tmp/current", path = "/tmp/fallback") {
-  projectStore.setState({
-    projects: [{ id: "project-1", name: "Core", localPath, path, worktreePath: "/tmp/worktrees", missing: false }],
-  });
+  seedProjects([{ id: "project-1", name: "Core", localPath, path, worktreePath: "/tmp/worktrees", missing: false }]);
 }
 
 function renderDialog() {
@@ -50,7 +51,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  workspaceStore.setState({ workspaces: [] });
+  seedWorkspaces([]);
   setProject();
   mocked.updateProjectConfig.mockResolvedValue(undefined);
 });
@@ -82,9 +83,7 @@ describe("Project config local path", () => {
 
   it("initializes from legacy path and picks a folder using the current draft", async () => {
     // undefined is omitted by legacy projects.
-    projectStore.setState({
-      projects: projectStore.getState().projects.map((project) => ({ ...project, localPath: undefined })),
-    });
+    seedProjects(getProjects().map((project) => ({ ...project, localPath: undefined })));
     mocked.openLocalFolderDialog.mockResolvedValueOnce("/tmp/picked").mockResolvedValueOnce(null);
     renderDialog();
     const localPath = await screen.findByRole("textbox", { name: "Local path" });

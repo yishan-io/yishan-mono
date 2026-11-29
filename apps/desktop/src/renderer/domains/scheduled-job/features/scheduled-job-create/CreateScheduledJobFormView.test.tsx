@@ -53,8 +53,6 @@ describe("CreateScheduledJobFormView", () => {
     workbenchNavigationStore.setState({
       activeProjectId: "project-2",
     });
-    workspaceStore.setState({});
-    projectStore.setState({});
     mocked.createScheduledJob.mockResolvedValue({ id: "job-new" });
     renderCreateScheduledJobFormView();
 

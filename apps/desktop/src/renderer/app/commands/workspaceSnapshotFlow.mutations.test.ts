@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { deleteProject, projectStore, updateProjectConfig } from "@renderer/domains/project";
+import { deleteProject, getProjects, projectStore, updateProjectConfig } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
 import * as workspaceWarmup from "@renderer/domains/workspace/commands/workspaceWarmupCommand";
 import * as workspaceClient from "@renderer/domains/workspace/daemon/daemonWorkspaceClient";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadWorkspaceSnapshot } from "./workspaceSnapshotFlow";
@@ -83,40 +85,36 @@ beforeEach(() => {
     currentUserId: "actor",
     organizations: [{ id: "org", name: "Org" }],
   });
-  projectStore.setState({
-    projects: [
-      {
-        id: "project",
-        name: "Old",
-        organizationId: "org",
-        localPath: "/old",
-        path: "/old",
-        worktreePath: "/worktrees",
-        contextEnabled: false,
-        taskPrefix: "KEEP",
-        repoKey: "stable",
-      },
-    ],
-  });
-  workspaceStore.setState({
-    workspaces: [
-      {
-        id: "primary",
-        projectId: "project",
-        repoId: "project",
-        kind: "local",
-        nodeId: "node",
-        name: "local",
-        title: "local",
-        branch: "main",
-        sourceBranch: "main",
-        summaryId: "summary",
-        worktreePath: "/old",
-        state: "error",
-        health: "path-missing",
-      },
-    ],
-  });
+  seedProjects([
+    {
+      id: "project",
+      name: "Old",
+      organizationId: "org",
+      localPath: "/old",
+      path: "/old",
+      worktreePath: "/worktrees",
+      contextEnabled: false,
+      taskPrefix: "KEEP",
+      repoKey: "stable",
+    },
+  ]);
+  seedWorkspaces([
+    {
+      id: "primary",
+      projectId: "project",
+      repoId: "project",
+      kind: "local",
+      nodeId: "node",
+      name: "local",
+      title: "local",
+      branch: "main",
+      sourceBranch: "main",
+      summaryId: "summary",
+      worktreePath: "/old",
+      state: "error",
+      health: "path-missing",
+    },
+  ]);
   mocks.projectRpc.mockResolvedValue({ name: "Saved", contextEnabled: false });
   mocks.request.mockImplementation(async (method: string) => {
     if (method === "git.inspectPath") return { isGitRepository: true, repositoryRoot: "/new" };
@@ -131,8 +129,8 @@ beforeEach(() => {
 
 const savePath = () => updateProjectConfig("project", { name: "Saved", localPath: "/new" });
 const expectSavedPath = () => {
-  expect(projectStore.getState().projects[0]).toMatchObject({ name: "Saved", localPath: "/new" });
-  expect(workspaceStore.getState().workspaces[0]?.worktreePath).toBe("/new");
+  expect(getProjects()[0]).toMatchObject({ name: "Saved", localPath: "/new" });
+  expect(getWorkspaces()[0]?.worktreePath).toBe("/new");
 };
 const expectNoOldWarmup = () => {
   expect(mocks.request).not.toHaveBeenCalledWith("workspace.openProject", {
@@ -153,8 +151,8 @@ describe("project mutation snapshot fence", () => {
     expectNoOldWarmup();
     mocks.listProjects.mockResolvedValueOnce(snapshot("/authoritative", "Fresh"));
     await loadWorkspaceSnapshot();
-    expect(projectStore.getState().projects[0]?.name).toBe("Fresh");
-    expect(workspaceStore.getState().workspaces[0]?.worktreePath).toBe("/authoritative");
+    expect(getProjects()[0]?.name).toBe("Fresh");
+    expect(getWorkspaces()[0]?.worktreePath).toBe("/authoritative");
   });
 
   it("does not resurrect a deleted project from a delayed list", async () => {
@@ -165,11 +163,11 @@ describe("project mutation snapshot fence", () => {
     await deleteProject("project");
     pending.resolve(snapshot());
     await loading;
-    expect(projectStore.getState().projects).toEqual([]);
+    expect(getProjects()).toEqual([]);
     expectNoOldWarmup();
     await loadWorkspaceSnapshot();
-    expect(projectStore.getState().projects).toEqual([]);
-    expect(workspaceStore.getState().workspaces).toEqual([]);
+    expect(getProjects()).toEqual([]);
+    expect(getWorkspaces()).toEqual([]);
   });
 
   it("skips snapshots started during an in-flight mutation", async () => {
@@ -207,7 +205,7 @@ describe("project mutation snapshot fence", () => {
     await expect(operation === "save" ? savePath() : deleteProject("project")).rejects.toThrow("offline");
     mocks.listProjects.mockResolvedValueOnce(snapshot("/recovered", "Recovered"));
     await loadWorkspaceSnapshot();
-    expect(projectStore.getState().projects[0]?.name).toBe("Recovered");
-    expect(workspaceStore.getState().workspaces[0]?.worktreePath).toBe("/recovered");
+    expect(getProjects()[0]?.name).toBe("Recovered");
+    expect(getWorkspaces()[0]?.worktreePath).toBe("/recovered");
   });
 });

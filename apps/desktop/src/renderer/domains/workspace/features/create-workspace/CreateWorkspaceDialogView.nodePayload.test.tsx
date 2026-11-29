@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
+import { getProjects } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -115,15 +118,9 @@ const initialSessionStoreState = sessionStore.getState();
 
 describe("CreateWorkspaceDialogView node payload", () => {
   beforeEach(() => {
-    workspaceStore.setState(
-      {
-        ...initialWorkspaceStoreState,
-        workspaces: [],
-      },
-      true,
-    );
-    projectStore.setState({ displayProjectIds: ["repo-1"] });
-    projectStore.setState({});
+    workspaceStore.setState(initialWorkspaceStoreState, true);
+    seedWorkspaces([]);
+    seedProjects(getProjects(), { visibleProjectIds: ["repo-1"] });
     agentSettingsStore.setState(
       {
         ...initialAgentSettingsStoreState,

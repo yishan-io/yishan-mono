@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
@@ -73,22 +74,20 @@ afterEach(() => {
 describe("workspaceCommands close behavior", () => {
   it("shows in-app error notification when background workspace close fails", async () => {
     const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          branch: "feature-a",
-          sourceBranch: "main",
-          worktreePath: "/tmp/worktrees/feature-a",
-        },
-      ],
-      removeWorkspace: closeWorkspaceAction,
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        branch: "feature-a",
+        sourceBranch: "main",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
+    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
     rpcMocks.closeWorkspace.mockRejectedValueOnce(new Error("daemon RPC error -32000: server unavailable"));
 
     await closeWorkspace("workspace-1");
@@ -103,22 +102,20 @@ describe("workspaceCommands close behavior", () => {
 
   it("does not show close failure notification when background workspace close succeeds", async () => {
     const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          branch: "feature-a",
-          sourceBranch: "main",
-          worktreePath: "/tmp/worktrees/feature-a",
-        },
-      ],
-      removeWorkspace: closeWorkspaceAction,
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        branch: "feature-a",
+        sourceBranch: "main",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
+    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
     rpcMocks.closeWorkspace.mockResolvedValueOnce({
       workspace: { id: "workspace-1", status: "archived" },
       workspaceId: "workspace-1",
@@ -135,10 +132,8 @@ describe("workspaceCommands close behavior", () => {
 
   it("does nothing when closing a missing workspace", async () => {
     const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
-    workspaceStore.setState({
-      workspaces: [],
-      removeWorkspace: closeWorkspaceAction,
-    });
+    seedWorkspaces([]);
+    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
 
     await closeWorkspace("workspace-404");
 
@@ -152,24 +147,21 @@ describe("workspaceCommands close behavior", () => {
     const retainWorkspaceTabs = vi.fn().mockReturnValue([]);
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "folder-1",
-          projectId: "local-folder",
-          repoId: "folder-1",
-          name: "Folder 1",
-          title: "Folder 1",
-          summaryId: "folder-1",
-          branch: "",
-          sourceBranch: "",
-          worktreePath: "/tmp/folder-1",
-          kind: "folder",
-        },
-      ],
-      removeLocalFolder: removeLocalFolderAction,
-      removeWorkspace: removeWorkspaceAction,
-    });
+    seedWorkspaces([
+      {
+        id: "folder-1",
+        projectId: "local-folder",
+        repoId: "folder-1",
+        name: "Folder 1",
+        title: "Folder 1",
+        summaryId: "folder-1",
+        branch: "",
+        sourceBranch: "",
+        worktreePath: "/tmp/folder-1",
+        kind: "folder",
+      },
+    ]);
+    workspaceStore.setState({ removeLocalFolder: removeLocalFolderAction, removeWorkspace: removeWorkspaceAction });
 
     await closeWorkspace("folder-1");
 
@@ -186,22 +178,20 @@ describe("workspaceCommands close behavior", () => {
 
   it("returns before backend close completes so UI is non-blocking", async () => {
     const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          branch: "feature-a",
-          sourceBranch: "main",
-          worktreePath: "",
-        },
-      ],
-      removeWorkspace: closeWorkspaceAction,
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        branch: "feature-a",
+        sourceBranch: "main",
+        worktreePath: "",
+      },
+    ]);
+    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
 
     let resolveClose: (() => void) | undefined;
     rpcMocks.closeWorkspace.mockReturnValueOnce(
@@ -230,10 +220,6 @@ describe("workspaceCommands close behavior", () => {
     resolveClose?.();
   });
 
-
-
-
-
   it("deletes a local folder on the daemon and removes it from store state", async () => {
     const removeLocalFolder = vi.fn();
     const retainWorkspaceTabs = vi.fn().mockReturnValue([]);
@@ -258,5 +244,4 @@ describe("workspaceCommands close behavior", () => {
 
     expect(rpcMocks.deleteLocalFolder).not.toHaveBeenCalled();
   });
-
 });

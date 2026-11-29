@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -80,7 +81,7 @@ describe("EditScheduledJobDialogView", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    workspaceStore.setState({ workspaces: [] });
+    seedWorkspaces([]);
 
     mocked.updateScheduledJob.mockResolvedValue(baseJob);
     renderEditScheduledJobDialogView();

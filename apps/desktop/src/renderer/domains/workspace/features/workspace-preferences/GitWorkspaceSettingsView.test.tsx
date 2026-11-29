@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
@@ -44,48 +46,41 @@ const initialWorkspaceState = workspaceStore.getState();
 
 describe("GitWorkspaceSettingsView", () => {
   beforeEach(() => {
-    workspaceStore.setState(
+    workspaceStore.setState(initialWorkspaceState, true);
+    seedWorkspaces([
       {
-        ...initialWorkspaceState,
-        workspaces: [
-          {
-            id: "workspace-1",
-            repoId: "repo-1",
-            name: "Workspace One",
-            title: "Workspace One",
-            sourceBranch: "main",
-            branch: "main",
-            summaryId: "workspace-1",
-            worktreePath: "/tmp/worktrees-1",
-          },
-          {
-            id: "workspace-author-1",
-            repoId: "repo-1",
-            name: "Workspace Author One",
-            title: "Workspace Author One",
-            sourceBranch: "main",
-            branch: "main",
-            summaryId: "workspace-author-1",
-            worktreePath: "/tmp/repo-1",
-          },
-        ],
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Workspace One",
+        title: "Workspace One",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "workspace-1",
+        worktreePath: "/tmp/worktrees-1",
       },
-      true,
-    );
+      {
+        id: "workspace-author-1",
+        repoId: "repo-1",
+        name: "Workspace Author One",
+        title: "Workspace Author One",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "workspace-author-1",
+        worktreePath: "/tmp/repo-1",
+      },
+    ]);
     workbenchNavigationStore.setState({ activeProjectId: "repo-1" });
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "repo-1",
-          name: "Repo One",
-          path: "/tmp/repo-1",
-          localPath: "/tmp/repo-1",
-          worktreePath: "/tmp/worktrees-1",
-          missing: false,
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "repo-1",
+        name: "Repo One",
+        path: "/tmp/repo-1",
+        localPath: "/tmp/repo-1",
+        worktreePath: "/tmp/worktrees-1",
+        missing: false,
+      },
+    ]);
     mocked.getGitAuthorName.mockResolvedValue("Alice Chen");
   });
 

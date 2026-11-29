@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
@@ -53,31 +54,29 @@ describe("workspace close selection", () => {
   it("activates the ordered managed predecessor before resolving tabs after an active close", async () => {
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ resolveTabForWorkspace });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-a",
-          projectId: "project-a",
-          repoId: "project-a",
-          name: "Workspace A",
-          title: "Workspace A",
-          summaryId: "workspace-a",
-          sourceBranch: "main",
-          branch: "feature-a",
-        },
-        {
-          id: "workspace-b",
-          projectId: "project-b",
-          repoId: "project-b",
-          name: "Workspace B",
-          title: "Workspace B",
-          summaryId: "workspace-b",
-          sourceBranch: "main",
-          branch: "feature-b",
-        },
-      ],
-      orderedWorkspaceIds: ["workspace-a", "workspace-b"],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-a",
+        projectId: "project-a",
+        repoId: "project-a",
+        name: "Workspace A",
+        title: "Workspace A",
+        summaryId: "workspace-a",
+        sourceBranch: "main",
+        branch: "feature-a",
+      },
+      {
+        id: "workspace-b",
+        projectId: "project-b",
+        repoId: "project-b",
+        name: "Workspace B",
+        title: "Workspace B",
+        summaryId: "workspace-b",
+        sourceBranch: "main",
+        branch: "feature-b",
+      },
+    ]);
+    workspaceStore.setState({ orderedWorkspaceIds: ["workspace-a", "workspace-b"] });
     workbenchNavigationStore.setState({ activeWorkspaceId: "workspace-b", activeProjectId: "project-b" });
 
     await closeWorkspace("workspace-b");
@@ -94,32 +93,30 @@ describe("workspace close selection", () => {
   it("activates a managed replacement with its project after closing an active folder", async () => {
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ resolveTabForWorkspace });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-managed",
-          projectId: "project-managed",
-          repoId: "project-managed",
-          name: "Managed workspace",
-          title: "Managed workspace",
-          summaryId: "workspace-managed",
-          sourceBranch: "main",
-          branch: "feature-managed",
-        },
-        {
-          id: "folder-1",
-          projectId: "local-folder",
-          repoId: "folder-1",
-          name: "Folder 1",
-          title: "Folder 1",
-          summaryId: "folder-1",
-          sourceBranch: "",
-          branch: "",
-          kind: "folder",
-        },
-      ],
-      orderedWorkspaceIds: ["workspace-managed", "folder-1"],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-managed",
+        projectId: "project-managed",
+        repoId: "project-managed",
+        name: "Managed workspace",
+        title: "Managed workspace",
+        summaryId: "workspace-managed",
+        sourceBranch: "main",
+        branch: "feature-managed",
+      },
+      {
+        id: "folder-1",
+        projectId: "local-folder",
+        repoId: "folder-1",
+        name: "Folder 1",
+        title: "Folder 1",
+        summaryId: "folder-1",
+        sourceBranch: "",
+        branch: "",
+        kind: "folder",
+      },
+    ]);
+    workspaceStore.setState({ orderedWorkspaceIds: ["workspace-managed", "folder-1"] });
     workbenchNavigationStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
 
     await closeWorkspace("folder-1");
@@ -138,31 +135,29 @@ describe("workspace close selection", () => {
   it("preserves Workbench context when closing a non-active managed workspace", async () => {
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ resolveTabForWorkspace });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-active",
-          projectId: "project-active",
-          repoId: "project-active",
-          name: "Active workspace",
-          title: "Active workspace",
-          summaryId: "workspace-active",
-          sourceBranch: "main",
-          branch: "feature-active",
-        },
-        {
-          id: "workspace-closing",
-          projectId: "project-closing",
-          repoId: "project-closing",
-          name: "Closing workspace",
-          title: "Closing workspace",
-          summaryId: "workspace-closing",
-          sourceBranch: "main",
-          branch: "feature-closing",
-        },
-      ],
-      orderedWorkspaceIds: ["workspace-active", "workspace-closing"],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-active",
+        projectId: "project-active",
+        repoId: "project-active",
+        name: "Active workspace",
+        title: "Active workspace",
+        summaryId: "workspace-active",
+        sourceBranch: "main",
+        branch: "feature-active",
+      },
+      {
+        id: "workspace-closing",
+        projectId: "project-closing",
+        repoId: "project-closing",
+        name: "Closing workspace",
+        title: "Closing workspace",
+        summaryId: "workspace-closing",
+        sourceBranch: "main",
+        branch: "feature-closing",
+      },
+    ]);
+    workspaceStore.setState({ orderedWorkspaceIds: ["workspace-active", "workspace-closing"] });
     workbenchNavigationStore.setState({ activeWorkspaceId: "workspace-active", activeProjectId: "project-active" });
 
     await closeWorkspace("workspace-closing");
@@ -177,21 +172,19 @@ describe("workspace close selection", () => {
   it("clears only the active workspace when closing the last active workspace", async () => {
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ resolveTabForWorkspace });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          projectId: "project-1",
-          repoId: "project-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          summaryId: "workspace-1",
-          sourceBranch: "main",
-          branch: "feature-1",
-        },
-      ],
-      orderedWorkspaceIds: ["workspace-1"],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        projectId: "project-1",
+        repoId: "project-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        summaryId: "workspace-1",
+        sourceBranch: "main",
+        branch: "feature-1",
+      },
+    ]);
+    workspaceStore.setState({ orderedWorkspaceIds: ["workspace-1"] });
     workbenchNavigationStore.setState({ activeWorkspaceId: "workspace-1", activeProjectId: "project-1" });
 
     await closeWorkspace("workspace-1");
@@ -212,42 +205,40 @@ describe("workspace close selection", () => {
     );
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ resolveTabForWorkspace });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-replacement",
-          projectId: "project-replacement",
-          repoId: "project-replacement",
-          name: "Replacement workspace",
-          title: "Replacement workspace",
-          summaryId: "workspace-replacement",
-          sourceBranch: "main",
-          branch: "feature-replacement",
-        },
-        {
-          id: "workspace-other",
-          projectId: "project-other",
-          repoId: "project-other",
-          name: "Other workspace",
-          title: "Other workspace",
-          summaryId: "workspace-other",
-          sourceBranch: "main",
-          branch: "feature-other",
-        },
-        {
-          id: "folder-1",
-          projectId: "local-folder",
-          repoId: "folder-1",
-          name: "Folder 1",
-          title: "Folder 1",
-          summaryId: "folder-1",
-          sourceBranch: "",
-          branch: "",
-          kind: "folder",
-        },
-      ],
-      orderedWorkspaceIds: ["workspace-replacement", "folder-1", "workspace-other"],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-replacement",
+        projectId: "project-replacement",
+        repoId: "project-replacement",
+        name: "Replacement workspace",
+        title: "Replacement workspace",
+        summaryId: "workspace-replacement",
+        sourceBranch: "main",
+        branch: "feature-replacement",
+      },
+      {
+        id: "workspace-other",
+        projectId: "project-other",
+        repoId: "project-other",
+        name: "Other workspace",
+        title: "Other workspace",
+        summaryId: "workspace-other",
+        sourceBranch: "main",
+        branch: "feature-other",
+      },
+      {
+        id: "folder-1",
+        projectId: "local-folder",
+        repoId: "folder-1",
+        name: "Folder 1",
+        title: "Folder 1",
+        summaryId: "folder-1",
+        sourceBranch: "",
+        branch: "",
+        kind: "folder",
+      },
+    ]);
+    workspaceStore.setState({ orderedWorkspaceIds: ["workspace-replacement", "folder-1", "workspace-other"] });
     workbenchNavigationStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
 
     const deletion = deleteLocalFolder("folder-1");
@@ -272,32 +263,30 @@ describe("workspace close selection", () => {
     );
     const resolveTabForWorkspace = vi.fn();
     tabStore.setState({ resolveTabForWorkspace });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-other",
-          projectId: "project-other",
-          repoId: "project-other",
-          name: "Other workspace",
-          title: "Other workspace",
-          summaryId: "workspace-other",
-          sourceBranch: "main",
-          branch: "feature-other",
-        },
-        {
-          id: "folder-1",
-          projectId: "local-folder",
-          repoId: "folder-1",
-          name: "Folder 1",
-          title: "Folder 1",
-          summaryId: "folder-1",
-          sourceBranch: "",
-          branch: "",
-          kind: "folder",
-        },
-      ],
-      orderedWorkspaceIds: ["workspace-other", "folder-1"],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-other",
+        projectId: "project-other",
+        repoId: "project-other",
+        name: "Other workspace",
+        title: "Other workspace",
+        summaryId: "workspace-other",
+        sourceBranch: "main",
+        branch: "feature-other",
+      },
+      {
+        id: "folder-1",
+        projectId: "local-folder",
+        repoId: "folder-1",
+        name: "Folder 1",
+        title: "Folder 1",
+        summaryId: "folder-1",
+        sourceBranch: "",
+        branch: "",
+        kind: "folder",
+      },
+    ]);
+    workspaceStore.setState({ orderedWorkspaceIds: ["workspace-other", "folder-1"] });
     workbenchNavigationStore.setState({ activeWorkspaceId: "workspace-other", activeProjectId: "project-other" });
 
     const deletion = deleteLocalFolder("folder-1");
@@ -324,42 +313,40 @@ describe("workspace close selection", () => {
     const removeWorkspaceTaskCounts = vi.fn();
     tabStore.setState({ resolveTabForWorkspace });
     chatStore.setState({ removeWorkspaceTaskCounts });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-a",
-          projectId: "project-a",
-          repoId: "project-a",
-          name: "Workspace A",
-          title: "Workspace A",
-          summaryId: "workspace-a",
-          sourceBranch: "main",
-          branch: "feature-a",
-        },
-        {
-          id: "folder-1",
-          projectId: "local-folder",
-          repoId: "folder-1",
-          name: "Folder 1",
-          title: "Folder 1",
-          summaryId: "folder-1",
-          sourceBranch: "",
-          branch: "",
-          kind: "folder",
-        },
-        {
-          id: "workspace-b",
-          projectId: "project-b",
-          repoId: "project-b",
-          name: "Workspace B",
-          title: "Workspace B",
-          summaryId: "workspace-b",
-          sourceBranch: "main",
-          branch: "feature-b",
-        },
-      ],
-      orderedWorkspaceIds: ["workspace-a", "folder-1", "workspace-b"],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-a",
+        projectId: "project-a",
+        repoId: "project-a",
+        name: "Workspace A",
+        title: "Workspace A",
+        summaryId: "workspace-a",
+        sourceBranch: "main",
+        branch: "feature-a",
+      },
+      {
+        id: "folder-1",
+        projectId: "local-folder",
+        repoId: "folder-1",
+        name: "Folder 1",
+        title: "Folder 1",
+        summaryId: "folder-1",
+        sourceBranch: "",
+        branch: "",
+        kind: "folder",
+      },
+      {
+        id: "workspace-b",
+        projectId: "project-b",
+        repoId: "project-b",
+        name: "Workspace B",
+        title: "Workspace B",
+        summaryId: "workspace-b",
+        sourceBranch: "main",
+        branch: "feature-b",
+      },
+    ]);
+    workspaceStore.setState({ orderedWorkspaceIds: ["workspace-a", "folder-1", "workspace-b"] });
     workbenchNavigationStore.setState({ activeWorkspaceId: "folder-1", activeProjectId: "local-folder" });
 
     const deletion = deleteLocalFolder("folder-1");

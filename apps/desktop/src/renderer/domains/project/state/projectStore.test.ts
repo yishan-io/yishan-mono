@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROJECT_COLOR_PRESETS, PROJECT_ICON_IDS } from "../ui/projectIconPresets";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "./projectStore";
@@ -34,17 +36,15 @@ describe("projectStore", () => {
   });
 
   it("recomputes the shown projects from each project's hidden flag", () => {
-    projectStore.setState({
-      projects: [
-        { id: "repo-1", name: "Repo 1", hidden: false },
-        { id: "repo-2", name: "Repo 2", hidden: false },
-      ],
-    });
+    seedProjects([
+      { id: "repo-1", name: "Repo 1", hidden: false },
+      { id: "repo-2", name: "Repo 2", hidden: false },
+    ]);
 
     projectStore.getState().setProjectsHidden({ "repo-1": true });
 
-    expect(projectStore.getState().displayProjectIds).toEqual(["repo-2"]);
-    expect(projectStore.getState().projects[0]?.hidden).toBe(true);
+    expect(getVisibleProjectIds()).toEqual(["repo-2"]);
+    expect(getProjects()[0]?.hidden).toBe(true);
   });
 
   it("persists only client preferences, never project data or visibility", () => {
@@ -76,7 +76,7 @@ describe("organization-scoped client preferences", () => {
 
 describe("project icon/color default policy", () => {
   it("picks an icon id from the available presets", () => {
-    expect(PROJECT_ICON_IDS).toContain(projectStore.getState().projects[0]?.icon ?? pickRandomProjectIcon());
+    expect(PROJECT_ICON_IDS).toContain(getProjects()[0]?.icon ?? pickRandomProjectIcon());
     expect(PROJECT_ICON_IDS).toContain(pickRandomProjectIcon());
   });
 

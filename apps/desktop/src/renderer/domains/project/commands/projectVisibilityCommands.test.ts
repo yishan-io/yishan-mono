@@ -1,3 +1,5 @@
+import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../state/projectStore";
@@ -11,14 +13,14 @@ const initialSessionState = sessionStore.getState();
 
 beforeEach(() => {
   sessionStore.setState({ selectedOrganizationId: "org-1" });
-  projectStore.setState({
-    projects: [
+  seedProjects(
+    [
       { id: "a", name: "A", hidden: false },
       { id: "b", name: "B", hidden: false },
       { id: "c", name: "C", hidden: true },
     ],
-    displayProjectIds: ["a", "b"],
-  });
+    { visibleProjectIds: ["a", "b"] },
+  );
   daemon.updateProject.mockResolvedValue({});
 });
 
@@ -32,7 +34,7 @@ describe("setVisibleProjectIds", () => {
   it("writes hidden only for the projects whose visibility changes", async () => {
     await setVisibleProjectIds((current) => [...current.filter((id) => id !== "b"), "c"]);
 
-    expect(projectStore.getState().displayProjectIds).toEqual(["a", "c"]);
+    expect(getVisibleProjectIds()).toEqual(["a", "c"]);
     expect(daemon.updateProject.mock.calls).toEqual([
       ["org-1", "b", { hidden: true }],
       ["org-1", "c", { hidden: false }],
@@ -45,8 +47,8 @@ describe("setVisibleProjectIds", () => {
 
     await setVisibleProjectIds(["a"]);
 
-    expect(projectStore.getState().displayProjectIds).toEqual(["a", "b"]);
-    expect(projectStore.getState().projects.find((project) => project.id === "b")?.hidden).toBe(false);
+    expect(getVisibleProjectIds()).toEqual(["a", "b"]);
+    expect(getProjects().find((project) => project.id === "b")?.hidden).toBe(false);
   });
 
   it("does nothing without a selected organization", async () => {
@@ -55,6 +57,6 @@ describe("setVisibleProjectIds", () => {
     await setVisibleProjectIds(["a"]);
 
     expect(daemon.updateProject).not.toHaveBeenCalled();
-    expect(projectStore.getState().displayProjectIds).toEqual(["a", "b"]);
+    expect(getVisibleProjectIds()).toEqual(["a", "b"]);
   });
 });

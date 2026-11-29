@@ -1,7 +1,10 @@
+import { getProjects } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 // @vitest-environment jsdom
 import { sessionStore } from "@renderer/domains/session";
 import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { projectStore } from "../state/projectStore";
@@ -29,15 +32,13 @@ beforeEach(() => {
   rendererQueryClient.clear();
   vi.resetAllMocks();
   sessionStore.setState({ selectedOrganizationId: "org", currentUserId: "actor", daemonId: "host" });
-  projectStore.setState({
-    projects: [
-      { id: "project", name: "Missing", path: "/missing" },
-      { id: "other", name: "Other" },
-    ],
-  });
+  seedProjects([
+    { id: "project", name: "Missing", path: "/missing" },
+    { id: "other", name: "Other" },
+  ]);
   workbenchNavigationStore.getState().setActiveProjectId("project");
   workbenchNavigationStore.getState().setActiveWorkspaceId("primary");
-  workspaceStore.setState({ workspaces: [] });
+  seedWorkspaces([]);
   for (const [workspaceId, projectId] of [
     ["primary", "project"],
     ["child", "project"],
@@ -84,12 +85,12 @@ it("deletes stable IDs without a directory/RPC prerequisite, then removes only o
   await vi.waitFor(() =>
     expect(mocks.projectRpc).toHaveBeenCalledWith("project.delete", { organizationId: "org", projectId: "project" }),
   );
-  expect(workspaceStore.getState().workspaces).toHaveLength(3);
-  expect(projectStore.getState().projects).toHaveLength(2);
+  expect(getWorkspaces()).toHaveLength(3);
+  expect(getProjects()).toHaveLength(2);
   finish();
   await deleting;
-  expect(projectStore.getState().projects.map((project) => project.id)).toEqual(["other"]);
-  expect(workspaceStore.getState().workspaces.map((workspace) => workspace.id)).toEqual(["unrelated"]);
+  expect(getProjects().map((project) => project.id)).toEqual(["other"]);
+  expect(getWorkspaces().map((workspace) => workspace.id)).toEqual(["unrelated"]);
   expect(tabStore.getState().tabs.map((tab) => tab.workspaceId)).toEqual(["unrelated"]);
   expect(mocks.request).not.toHaveBeenCalled();
 });
@@ -121,8 +122,8 @@ it.each([
 it("retains all records on API rejection", async () => {
   mocks.projectRpc.mockRejectedValueOnce(new Error("offline"));
   await expect(deleteProject("project")).rejects.toThrow("offline");
-  expect(projectStore.getState().projects).toHaveLength(2);
-  expect(workspaceStore.getState().workspaces).toHaveLength(3);
+  expect(getProjects()).toHaveLength(2);
+  expect(getWorkspaces()).toHaveLength(3);
   expect(tabStore.getState().tabs).toHaveLength(3);
   expect(workbenchNavigationStore.getState().activeProjectId).toBe("project");
   expect(workbenchNavigationStore.getState().activeWorkspaceId).toBe("primary");
@@ -130,13 +131,13 @@ it("retains all records on API rejection", async () => {
 it.each(["", "   "])("rejects blank ID %j without local success", async (id) => {
   await expect(deleteProject(id)).rejects.toThrow();
   expect(mocks.projectRpc).not.toHaveBeenCalled();
-  expect(projectStore.getState().projects).toHaveLength(2);
+  expect(getProjects()).toHaveLength(2);
 });
 it("rejects a missing organization", async () => {
   sessionStore.setState({ selectedOrganizationId: "" });
   await expect(deleteProject("project")).rejects.toThrow();
   expect(mocks.projectRpc).not.toHaveBeenCalled();
-  expect(projectStore.getState().projects).toHaveLength(2);
+  expect(getProjects()).toHaveLength(2);
 });
 it.each(["currentUserId", "selectedOrganizationId", "daemonId"] as const)(
   "protects new scope after %s changes away and back",
@@ -153,8 +154,8 @@ it.each(["currentUserId", "selectedOrganizationId", "daemonId"] as const)(
     sessionStore.setState({ [key]: original });
     finish();
     await deleting;
-    expect(projectStore.getState().projects).toHaveLength(2);
-    expect(workspaceStore.getState().workspaces).toHaveLength(3);
+    expect(getProjects()).toHaveLength(2);
+    expect(getWorkspaces()).toHaveLength(3);
     expect(workbenchNavigationStore.getState().activeProjectId).toBe("project");
     expect(workbenchNavigationStore.getState().activeWorkspaceId).toBe("primary");
     expect(mocks.request).not.toHaveBeenCalled();

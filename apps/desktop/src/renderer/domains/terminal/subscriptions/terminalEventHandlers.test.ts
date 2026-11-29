@@ -12,6 +12,7 @@ import {
   recordExplicitlyClosedTerminalTabId,
 } from "../runtime/terminalCloseTombstones";
 
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { createTerminalEventHandlers } from "./terminalEventHandlers";
 
 function createGitChangedHarness() {
@@ -296,20 +297,17 @@ describe("createTerminalEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+      },
+    ]);
     tabStore.setState({
       ...tabStore.getState(),
       tabs: [
@@ -366,20 +364,17 @@ describe("createTerminalEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+      },
+    ]);
     tabStore.setState({
       ...tabStore.getState(),
       tabs: [
@@ -439,20 +434,17 @@ describe("createTerminalEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+      },
+    ]);
     tabStore.setState({
       ...tabStore.getState(),
       tabs: [
@@ -512,20 +504,17 @@ describe("createTerminalEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+      },
+    ]);
     tabStore.setState({
       ...tabStore.getState(),
       tabs: [],
@@ -586,20 +575,17 @@ describe("createTerminalEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+      },
+    ]);
     tabStore.setState({
       ...tabStore.getState(),
       tabs: [
@@ -669,20 +655,17 @@ describe("createTerminalEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+      },
+    ]);
     tabStore.setState({
       ...tabStore.getState(),
       tabs: [],
@@ -755,23 +738,20 @@ describe("createTerminalEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-          status: "provisioning",
-          preserveOnMissingSnapshot: true,
-          worktreePath: "",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+        status: "provisioning",
+        preserveOnMissingSnapshot: true,
+        worktreePath: "",
+      },
+    ]);
     tabStore.setState({
       ...tabStore.getState(),
       tabs: [],
@@ -833,20 +813,17 @@ describe("createTerminalEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+      },
+    ]);
     // Tab already has a stale sessionId from the previous daemon run.
     tabStore.setState({
       ...tabStore.getState(),

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
@@ -16,20 +17,17 @@ const initialTabState = tabStore.getState();
 const initialWorkspaceState = workspaceStore.getState();
 
 function seededWorkspace(workspaceId = "workspace-1") {
-  workspaceStore.setState({
-    ...workspaceStore.getState(),
-    workspaces: [
-      {
-        id: workspaceId,
-        name: "Workspace 1",
-        title: "Workspace 1",
-        repoId: "repo-1",
-        sourceBranch: "main",
-        branch: "main",
-        summaryId: "summary-1",
-      },
-    ],
-  });
+  seedWorkspaces([
+    {
+      id: workspaceId,
+      name: "Workspace 1",
+      title: "Workspace 1",
+      repoId: "repo-1",
+      sourceBranch: "main",
+      branch: "main",
+      summaryId: "summary-1",
+    },
+  ]);
 }
 
 function createPayload(overrides: Partial<TerminalSessionChangedPayload> = {}): TerminalSessionChangedPayload {

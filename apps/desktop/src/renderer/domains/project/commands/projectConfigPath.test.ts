@@ -1,6 +1,9 @@
+import { getProjects } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 // @vitest-environment jsdom
 import { sessionStore } from "@renderer/domains/session";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../state/projectStore";
 import { updateProjectConfig } from "./projectCommands";
@@ -19,40 +22,36 @@ vi.mock("@renderer/rpc/client", () => ({
 beforeEach(() => {
   vi.resetAllMocks();
   sessionStore.setState({ selectedOrganizationId: "org", daemonId: "node", currentUserId: "actor" });
-  projectStore.setState({
-    projects: [
-      {
-        id: "project",
-        name: "Old",
-        organizationId: "org",
-        localPath: "/old",
-        path: "/old",
-        worktreePath: "/worktrees",
-        contextEnabled: false,
-        taskPrefix: "KEEP",
-        repoKey: "stable",
-      },
-    ],
-  });
-  workspaceStore.setState({
-    workspaces: [
-      {
-        id: "primary",
-        projectId: "project",
-        repoId: "project",
-        kind: "local",
-        nodeId: "node",
-        name: "local",
-        title: "local",
-        branch: "main",
-        sourceBranch: "main",
-        summaryId: "summary",
-        worktreePath: "/old",
-        state: "error",
-        health: "path-missing",
-      },
-    ],
-  });
+  seedProjects([
+    {
+      id: "project",
+      name: "Old",
+      organizationId: "org",
+      localPath: "/old",
+      path: "/old",
+      worktreePath: "/worktrees",
+      contextEnabled: false,
+      taskPrefix: "KEEP",
+      repoKey: "stable",
+    },
+  ]);
+  seedWorkspaces([
+    {
+      id: "primary",
+      projectId: "project",
+      repoId: "project",
+      kind: "local",
+      nodeId: "node",
+      name: "local",
+      title: "local",
+      branch: "main",
+      sourceBranch: "main",
+      summaryId: "summary",
+      worktreePath: "/old",
+      state: "error",
+      health: "path-missing",
+    },
+  ]);
   mocks.projectRpc.mockResolvedValue({ name: "Saved", contextEnabled: false });
   mocks.request.mockImplementation(async (method: string) => {
     if (method === "git.inspectPath") return { isGitRepository: true, repositoryRoot: "/new" };
@@ -93,10 +92,10 @@ describe("project config primary path", () => {
     });
     expect(mocks.request.mock.invocationCallOrder[0]).toBeLessThan(mocks.projectRpc.mock.invocationCallOrder[0] ?? 0);
     expect(mocks.projectRpc.mock.invocationCallOrder[0]).toBeLessThan(mocks.request.mock.invocationCallOrder[1] ?? 0);
-    expect(projectStore.getState().projects[0]?.localPath).toBe("/old");
+    expect(getProjects()[0]?.localPath).toBe("/old");
     finishOpen({ opened: ["primary"], skipped: [], errors: [] });
     await saving;
-    expect(projectStore.getState().projects[0]).toMatchObject({
+    expect(getProjects()[0]).toMatchObject({
       id: "project",
       name: "Saved",
       localPath: "/new",
@@ -105,8 +104,8 @@ describe("project config primary path", () => {
       taskPrefix: "KEEP",
       repoKey: "stable",
     });
-    expect(workspaceStore.getState().workspaces).toHaveLength(1);
-    expect(workspaceStore.getState().workspaces[0]).toMatchObject({
+    expect(getWorkspaces()).toHaveLength(1);
+    expect(getWorkspaces()[0]).toMatchObject({
       id: "primary",
       projectId: "project",
       nodeId: "node",
@@ -115,7 +114,7 @@ describe("project config primary path", () => {
       worktreePath: "/new",
       state: "active",
     });
-    expect(workspaceStore.getState().workspaces[0]?.health).toBeUndefined();
+    expect(getWorkspaces()[0]?.health).toBeUndefined();
   });
 
   it.each([undefined, " /old "])("preserves config-only behavior for unchanged/absent path %s", async (localPath) => {
@@ -124,7 +123,7 @@ describe("project config primary path", () => {
     expect(body).toMatchObject({ name: "Saved" });
     expect(body?.localPath).toBeUndefined();
     expect(mocks.request).not.toHaveBeenCalled();
-    expect(projectStore.getState().projects[0]).toMatchObject({
+    expect(getProjects()[0]).toMatchObject({
       name: "Saved",
       localPath: "/old",
       path: "/old",
@@ -133,30 +132,30 @@ describe("project config primary path", () => {
   });
 
   it("allows an unchanged empty remote path without inspection or path payload", async () => {
-    projectStore.setState({
-      projects: projectStore.getState().projects.map((project) => ({
+    seedProjects(
+      getProjects().map((project) => ({
         ...project,
         localPath: undefined,
         path: undefined,
         source: "remote",
         gitUrl: "https://example.com/project",
       })),
-    });
-    workspaceStore.setState({ workspaces: [] });
+    );
+    seedWorkspaces([]);
     await savePath("  ");
     expect(mocks.projectRpc.mock.calls[0]?.[1]?.localPath).toBeUndefined();
     expect(mocks.request).not.toHaveBeenCalled();
-    expect(projectStore.getState().projects[0]?.name).toBe("Saved");
+    expect(getProjects()[0]?.name).toBe("Saved");
   });
 
   it("selects the current daemon primary even when a foreign primary comes first", async () => {
-    const primary = workspaceStore.getState().workspaces[0];
+    const primary = getWorkspaces()[0];
     if (!primary) throw new Error("Expected a primary workspace fixture");
-    workspaceStore.setState({ workspaces: [{ ...primary, id: "foreign", nodeId: "foreign-node" }, primary] });
+    seedWorkspaces([{ ...primary, id: "foreign", nodeId: "foreign-node" }, primary]);
     await savePath();
     expect(mocks.projectRpc.mock.calls[0]?.[1]).toMatchObject({ localPath: "/new" });
-    expect(workspaceStore.getState().workspaces[0]?.worktreePath).toBe("/old");
-    expect(workspaceStore.getState().workspaces[1]?.worktreePath).toBe("/new");
+    expect(getWorkspaces()[0]?.worktreePath).toBe("/old");
+    expect(getWorkspaces()[1]?.worktreePath).toBe("/new");
   });
 
   it.each(["inspection", "PUT", "config PUT", "reconcile"])(
@@ -207,12 +206,12 @@ describe("project config primary path", () => {
               stage === "config PUT" ? [] : ["git.inspectPath"],
             );
           expect(mocks.request).not.toHaveBeenCalledWith("workspace.syncContextLink", expect.anything());
-          expect(projectStore.getState().projects[0]).toMatchObject({
+          expect(getProjects()[0]).toMatchObject({
             name: "Old",
             localPath: "/old",
             contextEnabled: false,
           });
-          expect(workspaceStore.getState().workspaces[0]?.worktreePath).toBe("/old");
+          expect(getWorkspaces()[0]?.worktreePath).toBe("/old");
           sessionStore.setState({ [field]: original });
         }
       }
@@ -223,7 +222,7 @@ describe("project config primary path", () => {
     mocks.request.mockResolvedValue({ isGitRepository: false });
     await expect(savePath()).rejects.toThrow(/git/i);
     expect(mocks.projectRpc).not.toHaveBeenCalled();
-    expect(projectStore.getState().projects[0]?.localPath).toBe("/old");
+    expect(getProjects()[0]?.localPath).toBe("/old");
   });
 
   it.each([undefined, "", "   "])("rejects missing canonical root %s from older daemons", async (repositoryRoot) => {
@@ -231,8 +230,8 @@ describe("project config primary path", () => {
     await expect(savePath()).rejects.toThrow(/canonical.*root.*daemon/i);
     expect(mocks.projectRpc).not.toHaveBeenCalled();
     expect(mocks.request.mock.calls.map(([method]) => method)).toEqual(["git.inspectPath"]);
-    expect(projectStore.getState().projects[0]?.localPath).toBe("/old");
-    expect(workspaceStore.getState().workspaces[0]?.worktreePath).toBe("/old");
+    expect(getProjects()[0]?.localPath).toBe("/old");
+    expect(getWorkspaces()[0]?.worktreePath).toBe("/old");
   });
 
   it("rejects inspection failures before API save", async () => {
@@ -249,8 +248,8 @@ describe("project config primary path", () => {
     });
     await expect(savePath()).rejects.toThrow(/sync failed|unavailable/);
     expect(mocks.projectRpc).toHaveBeenCalledTimes(1);
-    expect(projectStore.getState().projects[0]?.localPath).toBe("/old");
-    expect(workspaceStore.getState().workspaces[0]).toMatchObject({ worktreePath: "/old", state: "error" });
+    expect(getProjects()[0]?.localPath).toBe("/old");
+    expect(getWorkspaces()[0]).toMatchObject({ worktreePath: "/old", state: "error" });
     mocks.request.mockImplementation(async (method: string) =>
       method === "git.inspectPath"
         ? { isGitRepository: true, repositoryRoot: "/new" }
@@ -258,16 +257,14 @@ describe("project config primary path", () => {
     );
     await savePath();
     expect(mocks.projectRpc).toHaveBeenCalledTimes(2);
-    expect(projectStore.getState().projects[0]?.localPath).toBe("/new");
+    expect(getProjects()[0]?.localPath).toBe("/new");
   });
 
   it("retries daemon sync when a backend snapshot already has the new project path", async () => {
-    projectStore.setState({
-      projects: projectStore.getState().projects.map((project) => ({ ...project, localPath: "/new", path: "/new" })),
-    });
+    seedProjects(getProjects().map((project) => ({ ...project, localPath: "/new", path: "/new" })));
     await savePath();
     expect(mocks.projectRpc.mock.calls[0]?.[1]).toMatchObject({ localPath: "/new" });
-    expect(workspaceStore.getState().workspaces[0]?.worktreePath).toBe("/new");
+    expect(getWorkspaces()[0]?.worktreePath).toBe("/new");
   });
 
   it("does not report success for an unconfirmed daemon result", async () => {
@@ -277,7 +274,7 @@ describe("project config primary path", () => {
         : { opened: [], skipped: [], errors: [] },
     );
     await expect(savePath()).rejects.toThrow(/did not confirm/);
-    expect(projectStore.getState().projects[0]?.localPath).toBe("/old");
+    expect(getProjects()[0]?.localPath).toBe("/old");
   });
 
   it("does not reconcile when the backend rejects", async () => {
@@ -290,16 +287,13 @@ describe("project config primary path", () => {
     "rejects %s without a save",
     async (scenario) => {
       if (scenario === "no-org") sessionStore.setState({ selectedOrganizationId: undefined });
-      if (scenario === "no-primary") workspaceStore.setState({ workspaces: [] });
-      if (scenario === "managed")
-        workspaceStore.setState({
-          workspaces: workspaceStore.getState().workspaces.map((ws) => ({ ...ws, kind: "managed" })),
-        });
+      if (scenario === "no-primary") seedWorkspaces([]);
+      if (scenario === "managed") seedWorkspaces(getWorkspaces().map((ws) => ({ ...ws, kind: "managed" })));
       if (scenario === "no-node") sessionStore.setState({ daemonId: undefined });
       if (scenario === "foreign-node") sessionStore.setState({ daemonId: "another-host" });
       await expect(savePath(scenario === "blank" ? "  " : "/new")).rejects.toThrow();
       expect(mocks.projectRpc).not.toHaveBeenCalled();
-      expect(projectStore.getState().projects[0]?.localPath).toBe("/old");
+      expect(getProjects()[0]?.localPath).toBe("/old");
     },
   );
 });

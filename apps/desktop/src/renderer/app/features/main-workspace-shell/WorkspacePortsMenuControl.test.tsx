@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -101,20 +102,18 @@ describe("WorkspacePortsMenuControl", () => {
       activeProjectId: "repo-1",
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "workspace-1",
-          worktreePath: "/tmp/repo-1/workspace-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "workspace-1",
+        worktreePath: "/tmp/repo-1/workspace-1",
+      },
+    ]);
 
     tabStore.setState({
       tabs: [

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { workspaceStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -189,7 +190,7 @@ describe("TaskHubView folder projects", () => {
     resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);
-    workspaceStore.setState({ workspaces: [] });
+    seedWorkspaces([]);
   });
   it("keeps Start disabled after create acceptance until the Hub projection reports an active workspace", async () => {
     render(<TaskHubView />);
@@ -245,7 +246,7 @@ describe("TaskHubView folder projects", () => {
     };
     setMockHubTasks([{ ...task, projectId: "folder-workspace-1", projectKind: "folder", projectName: "My Folder" }]);
     setMockHubProjectDisplayById({});
-    workspaceStore.setState({ workspaces: [folderWorkspace] });
+    seedWorkspaces([folderWorkspace]);
     render(<TaskHubView />);
 
     expect(screen.getByText("My Folder")).toBeTruthy();

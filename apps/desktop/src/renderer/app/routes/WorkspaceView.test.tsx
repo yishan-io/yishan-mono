@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -207,8 +209,8 @@ describe("WorkspaceView", () => {
       selectedOrganizationId: "org-1",
     });
     tabStore.setState({ tabs: [], selectedTabId: "" });
-    workspaceStore.setState({ workspaces: [] });
-    projectStore.setState({ isProjectsLoaded: false, projects: [] });
+    seedWorkspaces([]);
+    seedProjects([], { loaded: false });
     workbenchNavigationStore.getState().closeOverlayPanel();
     workbenchNavigationStore.getState().setActiveWorkspaceId("");
   });
@@ -219,10 +221,7 @@ describe("WorkspaceView", () => {
   });
 
   function setWorkspaceProjectsLoaded() {
-    projectStore.setState({
-      isProjectsLoaded: true,
-      projects: [{ id: "project-1", name: "Project 1" }],
-    });
+    seedProjects([{ id: "project-1", name: "Project 1" }], { loaded: true });
   }
 
   it("refreshes the progressing-task count once on mount", async () => {
@@ -475,8 +474,8 @@ describe("WorkspaceView", () => {
   });
 
   it("renders onboarding view when projects are loaded but empty", () => {
-    projectStore.setState({ isProjectsLoaded: true, projects: [] });
-    projectStore.setState({ projects: [] });
+    seedProjects([], { loaded: true });
+    seedProjects([]);
 
     render(
       <MemoryRouter>

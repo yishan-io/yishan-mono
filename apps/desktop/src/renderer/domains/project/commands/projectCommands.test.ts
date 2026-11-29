@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
+import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadWorkspaceSnapshot } from "../../../app/commands/workspaceSnapshotFlow";
@@ -157,8 +160,8 @@ describe("projectCommands", () => {
     expect(rpcMocks.listProjects).toHaveBeenCalledWith({ organizationId: "org-1" });
     // Projects reconcile into the project store; workspaces (view models) into
     // the workspace store (D8: workspace store no longer holds projects).
-    expect(projectStore.getState().projects).toEqual([expect.objectContaining({ id: "project-1", name: "Project 1" })]);
-    expect(workspaceStore.getState().workspaces).toEqual([]);
+    expect(getProjects()).toEqual([expect.objectContaining({ id: "project-1", name: "Project 1" })]);
+    expect(getWorkspaces()).toEqual([]);
     expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
     expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
   });
@@ -240,12 +243,12 @@ describe("projectCommands", () => {
       ]);
 
     await loadWorkspaceSnapshot();
-    expect(projectStore.getState().displayProjectIds).toEqual(["project-1", "project-2"]);
+    expect(getVisibleProjectIds()).toEqual(["project-1", "project-2"]);
     await loadWorkspaceSnapshot();
 
     const state = projectStore.getState();
     expect(state.displayProjectIds).toEqual(["project-1"]);
-    expect(workspaceStore.getState().workspaces).toEqual(
+    expect(getWorkspaces()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "workspace-new", projectId: "project-2" })]),
     );
   });
@@ -266,7 +269,7 @@ describe("projectCommands", () => {
     expect(rpcMocks.workspaceAdoptLocalFolders).toHaveBeenCalledWith("org-1");
     expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledTimes(1);
     expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledWith("org-1");
-    expect(workspaceStore.getState().workspaces).toEqual(
+    expect(getWorkspaces()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: "folder-1",
@@ -292,7 +295,7 @@ describe("projectCommands", () => {
     await loadWorkspaceSnapshot();
 
     expect(rpcMocks.workspaceListLocalFolders).toHaveBeenCalledTimes(1);
-    expect(workspaceStore.getState().workspaces).toEqual(
+    expect(getWorkspaces()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: "folder-1",
@@ -321,22 +324,20 @@ describe("projectCommands", () => {
       activeWorkspaceId: "folder-1",
       activeProjectId: LOCAL_FOLDER_PROJECT_ID,
     });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "folder-1",
-          projectId: LOCAL_FOLDER_PROJECT_ID,
-          repoId: "folder-1",
-          name: "Folder 1",
-          title: "Folder 1",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "folder-1",
-          worktreePath: "/tmp/folder-1",
-          kind: "folder",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "folder-1",
+        projectId: LOCAL_FOLDER_PROJECT_ID,
+        repoId: "folder-1",
+        name: "Folder 1",
+        title: "Folder 1",
+        sourceBranch: "",
+        branch: "",
+        summaryId: "folder-1",
+        worktreePath: "/tmp/folder-1",
+        kind: "folder",
+      },
+    ]);
 
     await loadWorkspaceSnapshot();
 
@@ -365,7 +366,7 @@ describe("projectCommands", () => {
       organizationId: "org-1",
     });
     expect(apiMocks.createProject).not.toHaveBeenCalled();
-    expect(workspaceStore.getState().workspaces).toEqual(
+    expect(getWorkspaces()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: "folder-1",
@@ -417,9 +418,7 @@ describe("projectCommands", () => {
       daemonId: "node-1",
       loaded: true,
     });
-    projectStore.setState({
-      displayProjectIds: ["project-1"],
-    });
+    seedProjects(getProjects(), { visibleProjectIds: ["project-1"] });
     rpcMocks.listProjects.mockResolvedValueOnce([
       {
         id: "project-1",
@@ -462,9 +461,7 @@ describe("projectCommands", () => {
       daemonId: "node-1",
       loaded: true,
     });
-    projectStore.setState({
-      displayProjectIds: ["project-1"],
-    });
+    seedProjects(getProjects(), { visibleProjectIds: ["project-1"] });
     rpcMocks.listProjects.mockResolvedValueOnce([
       {
         id: "project-1",
@@ -545,51 +542,47 @@ describe("projectCommands", () => {
     const olderLoad = loadWorkspaceSnapshot();
     await vi.waitFor(() => expect(rpcMocks.listProjects).toHaveBeenCalledTimes(1));
 
-    projectStore.setState({
-      projects: [
-        {
-          id: "project-1",
-          name: "Project 1",
-          key: "project-1",
-          path: "/tmp/project-1",
-          localPath: "/tmp/project-1",
-          worktreePath: "/tmp/project-1",
-          sourceType: "git",
-          repoProvider: "github",
-          repoUrl: "https://github.com/test/project-1.git",
-          repoKey: "project-1",
-          icon: "folder",
-          color: "#1E66F5",
-          setupScript: "",
-          postScript: "",
-          contextEnabled: true,
-          createdByUserId: "user-1",
-          createdAt: "2026-01-01T00:00:00.000Z",
-          updatedAt: "2026-01-01T00:00:00.000Z",
-          missing: false,
-          defaultBranch: "main",
-          commands: [],
-        },
-      ],
-    });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          projectId: "project-1",
-          repoId: "project-1",
-          name: "feature-a",
-          title: "feature-a",
-          sourceBranch: "main",
-          branch: "feature-a",
-          summaryId: "workspace-1",
-          worktreePath: "/tmp/project-1/.worktrees/feature-a",
-          nodeId: "node-1",
-          kind: "managed",
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "project-1",
+        name: "Project 1",
+        key: "project-1",
+        path: "/tmp/project-1",
+        localPath: "/tmp/project-1",
+        worktreePath: "/tmp/project-1",
+        sourceType: "git",
+        repoProvider: "github",
+        repoUrl: "https://github.com/test/project-1.git",
+        repoKey: "project-1",
+        icon: "folder",
+        color: "#1E66F5",
+        setupScript: "",
+        postScript: "",
+        contextEnabled: true,
+        createdByUserId: "user-1",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        missing: false,
+        defaultBranch: "main",
+        commands: [],
+      },
+    ]);
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        projectId: "project-1",
+        repoId: "project-1",
+        name: "feature-a",
+        title: "feature-a",
+        sourceBranch: "main",
+        branch: "feature-a",
+        summaryId: "workspace-1",
+        worktreePath: "/tmp/project-1/.worktrees/feature-a",
+        nodeId: "node-1",
+        kind: "managed",
+      },
+    ]);
 
     const newerLoad = loadWorkspaceSnapshot();
 
@@ -624,7 +617,7 @@ describe("projectCommands", () => {
     ]);
     await newerLoad;
 
-    expect(workspaceStore.getState().workspaces).toEqual([
+    expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
         worktreePath: "/tmp/project-1/.worktrees/feature-a",
@@ -647,7 +640,7 @@ describe("projectCommands", () => {
     ]);
     await olderLoad;
 
-    expect(workspaceStore.getState().workspaces).toEqual([
+    expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
         worktreePath: "/tmp/project-1/.worktrees/feature-a",
@@ -722,24 +715,21 @@ describe("projectCommands", () => {
     const appendRepo = vi.fn();
     const addWorkspace = vi.fn();
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          projectId: "project-plain",
-          repoId: "project-plain",
-          name: "local",
-          title: "local",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "workspace-1",
-          worktreePath: "/tmp/plain-folder",
-        },
-      ],
-      addWorkspace,
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        projectId: "project-plain",
+        repoId: "project-plain",
+        name: "local",
+        title: "local",
+        sourceBranch: "",
+        branch: "",
+        summaryId: "workspace-1",
+        worktreePath: "/tmp/plain-folder",
+      },
+    ]);
+    workspaceStore.setState({ addWorkspace });
 
-    projectStore.setState({});
     projectStore.setState({ createProject: appendRepo });
     // A git repo without a remote is git-local: still a backend project.
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({ kind: "git" });
@@ -1046,21 +1036,19 @@ describe("projectCommands", () => {
   it("persists config and updates local store fields", async () => {
     const applyProjectConfig = vi.fn();
     const bumpRefreshVersion = vi.fn();
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "repo-1",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          localPath: "/tmp/repo-1",
-          gitUrl: "",
-          worktreePath: "/tmp/repo-1",
-        },
-      ],
-      updateProjectConfig: applyProjectConfig,
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "repo-1",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        localPath: "/tmp/repo-1",
+        gitUrl: "",
+        worktreePath: "/tmp/repo-1",
+      },
+    ]);
+    projectStore.setState({ updateProjectConfig: applyProjectConfig });
     const incrementFileTreeRefreshVersionSpy = vi
       .spyOn(fileTreeStore.getState(), "incrementFileTreeRefreshVersion")
       .mockImplementation(bumpRefreshVersion);
@@ -1108,59 +1096,55 @@ describe("projectCommands", () => {
   it("syncs context links across all project workspaces when contextEnabled changes", async () => {
     const applyRepoConfig = vi.fn();
     const bumpRefreshVersion = vi.fn();
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "repo-key",
-          repoKey: "repo-key",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          localPath: "/tmp/repo-1",
-          gitUrl: "",
-          worktreePath: "/tmp/repo-1",
-          contextEnabled: false,
-        },
-      ],
-    });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "ws-primary",
-          projectId: "repo-1",
-          repoId: "repo-1",
-          name: "local",
-          title: "local",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "ws-primary",
-          worktreePath: "/tmp/repo-1",
-        },
-        {
-          id: "ws-feature",
-          projectId: "repo-1",
-          repoId: "repo-1",
-          name: "feature-x",
-          title: "feature-x",
-          sourceBranch: "main",
-          branch: "feature-x",
-          summaryId: "ws-feature",
-          worktreePath: "/tmp/repo-1-worktrees/feature-x",
-        },
-        {
-          id: "ws-other",
-          projectId: "repo-2",
-          repoId: "repo-2",
-          name: "main",
-          title: "main",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "ws-other",
-          worktreePath: "/tmp/other-repo",
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "repo-key",
+        repoKey: "repo-key",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        localPath: "/tmp/repo-1",
+        gitUrl: "",
+        worktreePath: "/tmp/repo-1",
+        contextEnabled: false,
+      },
+    ]);
+    seedWorkspaces([
+      {
+        id: "ws-primary",
+        projectId: "repo-1",
+        repoId: "repo-1",
+        name: "local",
+        title: "local",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "ws-primary",
+        worktreePath: "/tmp/repo-1",
+      },
+      {
+        id: "ws-feature",
+        projectId: "repo-1",
+        repoId: "repo-1",
+        name: "feature-x",
+        title: "feature-x",
+        sourceBranch: "main",
+        branch: "feature-x",
+        summaryId: "ws-feature",
+        worktreePath: "/tmp/repo-1-worktrees/feature-x",
+      },
+      {
+        id: "ws-other",
+        projectId: "repo-2",
+        repoId: "repo-2",
+        name: "main",
+        title: "main",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "ws-other",
+        worktreePath: "/tmp/other-repo",
+      },
+    ]);
     projectStore.setState({ updateProjectConfig: applyRepoConfig });
     const incrementFileTreeRefreshVersionSpy = vi
       .spyOn(fileTreeStore.getState(), "incrementFileTreeRefreshVersion")
@@ -1206,26 +1190,22 @@ describe("projectCommands", () => {
   it("does not sync context links when contextEnabled value is unchanged", async () => {
     const applyRepoConfig = vi.fn();
     const bumpRefreshVersion = vi.fn();
-    workspaceStore.setState({
-      workspaces: [],
-    });
+    seedWorkspaces([]);
     projectStore.setState({ updateProjectConfig: applyRepoConfig });
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "repo-key",
-          repoKey: "repo-key",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          localPath: "/tmp/repo-1",
-          gitUrl: "",
-          worktreePath: "/tmp/repo-1",
-          contextEnabled: false,
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "repo-key",
+        repoKey: "repo-key",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        localPath: "/tmp/repo-1",
+        gitUrl: "",
+        worktreePath: "/tmp/repo-1",
+        contextEnabled: false,
+      },
+    ]);
     const incrementFileTreeRefreshVersionSpy = vi
       .spyOn(fileTreeStore.getState(), "incrementFileTreeRefreshVersion")
       .mockImplementation(bumpRefreshVersion);
@@ -1260,17 +1240,15 @@ describe("projectCommands", () => {
   });
 
   it("copies an existing task prefix through the clipboard boundary", async () => {
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          taskPrefix: "REPO",
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        taskPrefix: "REPO",
+      },
+    ]);
 
     await copyProjectTaskPrefix("repo-1");
 
@@ -1278,34 +1256,30 @@ describe("projectCommands", () => {
   });
 
   it("surfaces clipboard failures from copying a task prefix", async () => {
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          taskPrefix: "REPO",
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        taskPrefix: "REPO",
+      },
+    ]);
     clipboardMocks.writeClipboardText.mockRejectedValueOnce(new Error("Clipboard unavailable"));
 
     await expect(copyProjectTaskPrefix("repo-1")).rejects.toThrow("Clipboard unavailable");
   });
 
   it("ensures a missing task prefix and applies it to the project store", async () => {
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          taskPrefix: null,
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        taskPrefix: null,
+      },
+    ]);
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     apiMocks.ensureProjectTaskPrefix.mockResolvedValueOnce({
       id: "repo-1",
@@ -1315,24 +1289,22 @@ describe("projectCommands", () => {
     await ensureProjectTaskPrefix("repo-1");
 
     expect(apiMocks.ensureProjectTaskPrefix).toHaveBeenCalledWith("org-1", "repo-1");
-    expect(projectStore.getState().projects[0]?.taskPrefix).toBe("REPO");
+    expect(getProjects()[0]?.taskPrefix).toBe("REPO");
   });
 
   it("applies the authoritative Git record after promoting a git-local project", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    projectStore.setState({
-      projects: [
-        {
-          id: "project-1",
-          name: "Project 1",
-          sourceType: "git-local",
-          repoKey: "project-1",
-          repoUrl: null,
-          gitUrl: "",
-          repoProvider: null,
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "project-1",
+        name: "Project 1",
+        sourceType: "git-local",
+        repoKey: "project-1",
+        repoUrl: null,
+        gitUrl: "",
+        repoProvider: null,
+      },
+    ]);
     apiMocks.promoteGitLocalProject.mockResolvedValue({
       id: "project-1",
       name: "Project 1",
@@ -1360,7 +1332,7 @@ describe("projectCommands", () => {
       "project-1",
       "https://github.com/acme/project-1.git",
     );
-    expect(projectStore.getState().projects[0]).toMatchObject({
+    expect(getProjects()[0]).toMatchObject({
       sourceType: "git",
       repoProvider: "github",
       repoUrl: "https://github.com/acme/project-1.git",

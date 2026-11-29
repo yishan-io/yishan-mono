@@ -12,6 +12,8 @@ import {
   recordExplicitlyClosedTerminalTabId,
 } from "../../terminal/runtime/terminalCloseTombstones";
 
+import { getWorkspaces } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { createWorkspaceEventHandlers } from "./workspaceEventHandlers";
 
 function createGitChangedHarness() {
@@ -669,26 +671,23 @@ describe("createWorkspaceEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
-    workspaceStore.setState((state) => ({
-      ...state,
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          projectId: "project-1",
-          repoId: "project-1",
-          name: "feature-a",
-          title: "feature-a",
-          sourceBranch: "main",
-          branch: "feature-a",
-          summaryId: "workspace-1",
-          worktreePath: "",
-          nodeId: "node-1",
-          kind: "managed",
-          status: "provisioning",
-        },
-      ],
-    }));
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        projectId: "project-1",
+        repoId: "project-1",
+        name: "feature-a",
+        title: "feature-a",
+        sourceBranch: "main",
+        branch: "feature-a",
+        summaryId: "workspace-1",
+        worktreePath: "",
+        nodeId: "node-1",
+        kind: "managed",
+        status: "provisioning",
+      },
+    ]);
 
     const startBindings = createWorkspaceEventHandlers({
       subscribeGitChanged: gitHarness.subscribeGitChanged,
@@ -714,7 +713,7 @@ describe("createWorkspaceEventHandlers", () => {
     });
     await Promise.resolve();
 
-    expect(workspaceStore.getState().workspaces).toEqual([
+    expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
         worktreePath: "",
@@ -738,26 +737,23 @@ describe("createWorkspaceEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
-    workspaceStore.setState((state) => ({
-      ...state,
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          projectId: "project-1",
-          repoId: "project-1",
-          name: "feature-a",
-          title: "feature-a",
-          sourceBranch: "main",
-          branch: "feature-a",
-          summaryId: "workspace-1",
-          worktreePath: "",
-          nodeId: "node-1",
-          kind: "managed",
-          status: "provisioning",
-        },
-      ],
-    }));
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        projectId: "project-1",
+        repoId: "project-1",
+        name: "feature-a",
+        title: "feature-a",
+        sourceBranch: "main",
+        branch: "feature-a",
+        summaryId: "workspace-1",
+        worktreePath: "",
+        nodeId: "node-1",
+        kind: "managed",
+        status: "provisioning",
+      },
+    ]);
 
     const startBindings = createWorkspaceEventHandlers({
       subscribeGitChanged: gitHarness.subscribeGitChanged,
@@ -775,7 +771,7 @@ describe("createWorkspaceEventHandlers", () => {
     });
     await Promise.resolve();
 
-    expect(workspaceStore.getState().workspaces).toEqual([
+    expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
         worktreePath: "",
@@ -836,7 +832,7 @@ describe("createWorkspaceEventHandlers", () => {
     });
     await Promise.resolve();
 
-    expect(workspaceStore.getState().workspaces).toEqual([]);
+    expect(getWorkspaces()).toEqual([]);
     expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-1"]).toBeUndefined();
     // Snapshot reload always fires on completion to pick up authoritative API
     // status and clear the provisioning spinner (even if daemon PATCH event
@@ -862,23 +858,20 @@ describe("createWorkspaceEventHandlers", () => {
     workbenchNavigationStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-          status: "provisioning",
-          preserveOnMissingSnapshot: true,
-          worktreePath: "",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        repoId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        summaryId: "summary-1",
+        status: "provisioning",
+        preserveOnMissingSnapshot: true,
+        worktreePath: "",
+      },
+    ]);
     tabStore.setState({
       ...tabStore.getState(),
       tabs: [],

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { getProjects } from "@renderer/domains/project";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
@@ -181,7 +182,7 @@ describe("manual snapshot diagnostics", () => {
         reconciledProjectCount: null,
       }),
     );
-    expect(projectStore.getState().projects).toEqual([]);
+    expect(getProjects()).toEqual([]);
   });
 
   it("reports the error stage without error contents and preserves error logging", async () => {

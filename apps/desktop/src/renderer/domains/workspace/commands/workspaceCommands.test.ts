@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
@@ -84,19 +86,17 @@ describe("workspaceCommands", () => {
     workspaceStore.setState({
       addWorkspace,
     });
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "repo-1",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          localPath: "/tmp/repo-1",
-          worktreePath: "/tmp/worktrees",
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "repo-1",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        localPath: "/tmp/repo-1",
+        worktreePath: "/tmp/worktrees",
+      },
+    ]);
     rpcMocks.createWorkspace.mockResolvedValueOnce({
       workspaceId: "workspace-2",
       projectId: "repo-1",
@@ -142,20 +142,17 @@ describe("workspaceCommands", () => {
 
   it("does not call lifecycle warnings from direct create response (warnings come via workspaceCreateCompleted event)", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    workspaceStore.setState({});
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "repo-1",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          localPath: "/tmp/repo-1",
-          worktreePath: "/tmp/worktrees",
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "repo-1",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        localPath: "/tmp/repo-1",
+        worktreePath: "/tmp/worktrees",
+      },
+    ]);
     rpcMocks.createWorkspace.mockResolvedValueOnce({
       workspaceId: "workspace-2",
       projectId: "repo-1",
@@ -199,19 +196,17 @@ describe("workspaceCommands", () => {
     workspaceStore.setState({
       addWorkspace,
     });
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "repo-1",
-          name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          localPath: "/tmp/repo-1",
-          worktreePath: "/tmp/worktrees",
-        },
-      ],
-    });
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "repo-1",
+        name: "Repo 1",
+        path: "/tmp/repo-1",
+        missing: false,
+        localPath: "/tmp/repo-1",
+        worktreePath: "/tmp/worktrees",
+      },
+    ]);
     rpcMocks.createWorkspace.mockRejectedValueOnce(new Error("boom"));
 
     // In the two-phase flow, createWorkspace catches errors and resolves
@@ -244,22 +239,20 @@ describe("workspaceCommands", () => {
     const removeWorkspaceTaskCounts = vi.fn();
     tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
     chatStore.setState({ removeWorkspaceTaskCounts });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          branch: "feature-a",
-          sourceBranch: "",
-          worktreePath: "/tmp/worktrees/feature-a",
-        },
-      ],
-      removeWorkspace: closeWorkspaceAction,
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        branch: "feature-a",
+        sourceBranch: "",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
+    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
     await closeWorkspace("workspace-1");
 
     expect(closeWorkspaceAction).toHaveBeenCalledWith({ repoId: "repo-1", workspaceId: "workspace-1" });
@@ -281,22 +274,20 @@ describe("workspaceCommands", () => {
 
   it("shows system notification when close returns lifecycle script warning", async () => {
     const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          branch: "feature-a",
-          sourceBranch: "",
-          worktreePath: "/tmp/worktrees/feature-a",
-        },
-      ],
-      removeWorkspace: closeWorkspaceAction,
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        branch: "feature-a",
+        sourceBranch: "",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
+    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
     rpcMocks.closeWorkspace.mockResolvedValueOnce({
       workspace: { id: "workspace-1", status: "archived" },
       workspaceId: "workspace-1",
@@ -339,22 +330,20 @@ describe("workspaceCommands", () => {
 
   it("forwards removeBranch option to backend close", async () => {
     const closeWorkspaceAction = vi.fn().mockResolvedValue(undefined);
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          branch: "feature-a",
-          sourceBranch: "main",
-          worktreePath: "",
-        },
-      ],
-      removeWorkspace: closeWorkspaceAction,
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        branch: "feature-a",
+        sourceBranch: "main",
+        worktreePath: "",
+      },
+    ]);
+    workspaceStore.setState({ removeWorkspace: closeWorkspaceAction });
     await closeWorkspace("workspace-1", { removeBranch: true });
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledWith({

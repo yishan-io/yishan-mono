@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -69,23 +71,19 @@ afterEach(() => {
 
 describe("ProjectConfigDialogView", () => {
   it("renders git url and repo key as static text rows", () => {
-    workspaceStore.setState({
-      workspaces: [],
-    });
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "core-repo",
-          name: "Core Repo",
-          path: "/Users/test/core-repo",
-          localPath: "/Users/test/core-repo",
-          worktreePath: "/Users/test/worktrees",
-          gitUrl: "git@github.com:acme/core-repo.git",
-          missing: false,
-        },
-      ],
-    });
+    seedWorkspaces([]);
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "core-repo",
+        name: "Core Repo",
+        path: "/Users/test/core-repo",
+        localPath: "/Users/test/core-repo",
+        worktreePath: "/Users/test/worktrees",
+        gitUrl: "git@github.com:acme/core-repo.git",
+        missing: false,
+      },
+    ]);
 
     renderProjectConfigDialog();
 
@@ -97,10 +95,8 @@ describe("ProjectConfigDialogView", () => {
   });
 
   it("offers generation when a project prefix is missing", () => {
-    workspaceStore.setState({ workspaces: [] });
-    projectStore.setState({
-      projects: [{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: null }],
-    });
+    seedWorkspaces([]);
+    seedProjects([{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: null }]);
 
     renderProjectConfigDialog();
 
@@ -109,10 +105,8 @@ describe("ProjectConfigDialogView", () => {
   });
 
   it("offers copying an existing immutable task prefix", () => {
-    workspaceStore.setState({ workspaces: [] });
-    projectStore.setState({
-      projects: [{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: "CORE" }],
-    });
+    seedWorkspaces([]);
+    seedProjects([{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: "CORE" }]);
 
     renderProjectConfigDialog();
 
@@ -122,10 +116,8 @@ describe("ProjectConfigDialogView", () => {
   });
 
   it("announces clipboard errors", async () => {
-    workspaceStore.setState({ workspaces: [] });
-    projectStore.setState({
-      projects: [{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: "CORE" }],
-    });
+    seedWorkspaces([]);
+    seedProjects([{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: "CORE" }]);
     mocked.copyProjectTaskPrefix.mockRejectedValueOnce(new Error("Clipboard unavailable"));
 
     renderProjectConfigDialog();
@@ -136,23 +128,19 @@ describe("ProjectConfigDialogView", () => {
   });
 
   it("labels the context toggle generically", () => {
-    workspaceStore.setState({
-      workspaces: [],
-    });
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "core-repo",
-          name: "Core Repo",
-          path: "/Users/test/core-repo",
-          localPath: "/Users/test/core-repo",
-          worktreePath: "/Users/test/worktrees",
-          gitUrl: "git@github.com:acme/core-repo.git",
-          missing: false,
-        },
-      ],
-    });
+    seedWorkspaces([]);
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "core-repo",
+        name: "Core Repo",
+        path: "/Users/test/core-repo",
+        localPath: "/Users/test/core-repo",
+        worktreePath: "/Users/test/worktrees",
+        gitUrl: "git@github.com:acme/core-repo.git",
+        missing: false,
+      },
+    ]);
 
     renderProjectConfigDialog();
 
@@ -162,31 +150,27 @@ describe("ProjectConfigDialogView", () => {
   });
 
   it("hides scripts for a folder workspace", () => {
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "folder-1",
-          projectId: "local-folder",
-          repoId: "folder-1",
-          name: "My Folder",
-          title: "My Folder",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "folder-1",
-          kind: "folder",
-        },
-      ],
-    });
-    projectStore.setState({
-      projects: [
-        {
-          id: "folder-1",
-          name: "My Folder",
-          path: "/Users/test/my-folder",
-          missing: false,
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "folder-1",
+        projectId: "local-folder",
+        repoId: "folder-1",
+        name: "My Folder",
+        title: "My Folder",
+        sourceBranch: "",
+        branch: "",
+        summaryId: "folder-1",
+        kind: "folder",
+      },
+    ]);
+    seedProjects([
+      {
+        id: "folder-1",
+        name: "My Folder",
+        path: "/Users/test/my-folder",
+        missing: false,
+      },
+    ]);
 
     renderProjectConfigDialog("folder-1");
 
@@ -194,23 +178,19 @@ describe("ProjectConfigDialogView", () => {
   });
 
   it("keeps focus while editing a quick command name", () => {
-    workspaceStore.setState({
-      workspaces: [],
-    });
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "core-repo",
-          name: "Core Repo",
-          path: "/Users/test/core-repo",
-          localPath: "/Users/test/core-repo",
-          worktreePath: "/Users/test/worktrees",
-          gitUrl: "git@github.com:acme/core-repo.git",
-          missing: false,
-        },
-      ],
-    });
+    seedWorkspaces([]);
+    seedProjects([
+      {
+        id: "repo-1",
+        key: "core-repo",
+        name: "Core Repo",
+        path: "/Users/test/core-repo",
+        localPath: "/Users/test/core-repo",
+        worktreePath: "/Users/test/worktrees",
+        gitUrl: "git@github.com:acme/core-repo.git",
+        missing: false,
+      },
+    ]);
 
     renderProjectConfigDialog();
 

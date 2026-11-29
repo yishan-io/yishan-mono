@@ -42,8 +42,7 @@ afterEach(() => {
 
 describe("gitProjectionCommands", () => {
   it("does not refresh pull request for a folder workspace (no daemon PR call)", async () => {
-    workspaceStore.setState({});
-    projectStore.setState({ projects: [] });
+    seedProjects([]);
 
     await refreshWorkspacePullRequest("folder-workspace-1");
 
@@ -51,22 +50,20 @@ describe("gitProjectionCommands", () => {
   });
 
   it("refreshes one workspace pull request through the daemon", async () => {
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          projectId: "repo-1",
-          organizationId: "org-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          sourceBranch: "",
-          branch: "feature-a",
-          summaryId: "summary-1",
-          worktreePath: "/tmp/workspaces/workspace-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        projectId: "repo-1",
+        organizationId: "org-1",
+        name: "Workspace 1",
+        title: "Workspace 1",
+        sourceBranch: "",
+        branch: "feature-a",
+        summaryId: "summary-1",
+        worktreePath: "/tmp/workspaces/workspace-1",
+      },
+    ]);
     rpcMocks.refreshWorkspacePullRequest.mockResolvedValueOnce({
       id: "workspace-1",
       pullRequest: {
@@ -91,20 +88,18 @@ describe("gitProjectionCommands", () => {
   it("refreshes git changes count through backend service", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setWorkspaceGitChangeTotals = vi.fn();
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          name: "Existing",
-          title: "Existing",
-          summaryId: "",
-          sourceBranch: "",
-          branch: "feature-a",
-          worktreePath: "/tmp/repo-1/.worktrees/existing",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Existing",
+        title: "Existing",
+        summaryId: "",
+        sourceBranch: "",
+        branch: "feature-a",
+        worktreePath: "/tmp/repo-1/.worktrees/existing",
+      },
+    ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
       setWorkspaceGitChangeTotals,
@@ -131,12 +126,11 @@ describe("gitProjectionCommands", () => {
   it("skips git refresh for a folder workspace (no project / no RPC)", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setWorkspaceGitChangeTotals = vi.fn();
-    workspaceStore.setState({});
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
       setWorkspaceGitChangeTotals,
     });
-    projectStore.setState({ projects: [] });
+    seedProjects([]);
 
     await refreshWorkspaceGitChanges("folder-workspace-1");
 
@@ -148,12 +142,11 @@ describe("gitProjectionCommands", () => {
   it("skips git refresh for a non-git workspace", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setWorkspaceGitChangeTotals = vi.fn();
-    workspaceStore.setState({});
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
       setWorkspaceGitChangeTotals,
     });
-    projectStore.setState({ projects: [{ id: "project-plain", name: "Plain", sourceType: "unknown" }] });
+    seedProjects([{ id: "project-plain", name: "Plain", sourceType: "unknown" }]);
 
     await refreshWorkspaceGitChanges("workspace-1");
 
@@ -165,20 +158,18 @@ describe("gitProjectionCommands", () => {
   it("combines branch diff summary with uncommitted changes when sourceBranch is configured", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setWorkspaceGitChangeTotals = vi.fn();
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          sourceBranch: "main",
-          branch: "feature-a",
-          worktreePath: "/tmp/worktrees/feature-a",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        sourceBranch: "main",
+        branch: "feature-a",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
       setWorkspaceGitChangeTotals,
@@ -211,20 +202,18 @@ describe("gitProjectionCommands", () => {
   it("deduplicates overlapping files between branch diff and uncommitted changes", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setWorkspaceGitChangeTotals = vi.fn();
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          sourceBranch: "main",
-          branch: "feature-a",
-          worktreePath: "/tmp/worktrees/feature-a",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        sourceBranch: "main",
+        branch: "feature-a",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
       setWorkspaceGitChangeTotals,
@@ -250,20 +239,18 @@ describe("gitProjectionCommands", () => {
   it("reconciles rename-like delete+add pairs so badge matches changes tab count", async () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setWorkspaceGitChangeTotals = vi.fn();
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          sourceBranch: "main",
-          branch: "feature-a",
-          worktreePath: "/tmp/worktrees/feature-a",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        sourceBranch: "main",
+        branch: "feature-a",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
       setWorkspaceGitChangeTotals,
@@ -297,16 +284,24 @@ describe("gitProjectionCommands", () => {
   });
 
   it.each(["list", "summary"])("preserves prior aggregates on %s failure and recovers later", async (failedRead) => {
-    workspaceStore.setState({
-      workspaces: [{
-        id: "workspace-1", repoId: "repo-1", name: "Feature A", title: "Feature A",
-        summaryId: "", sourceBranch: "main", branch: "feature-a", worktreePath: "/tmp/worktrees/feature-a",
-      }],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        sourceBranch: "main",
+        branch: "feature-a",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
     gitProjectionStore.getState().setWorkspaceGitChangesCount("workspace-1", 7);
     gitProjectionStore.getState().setWorkspaceGitChangeTotals("workspace-1", { additions: 50, deletions: 20 });
     const sections = {
-      staged: [], unstaged: [{ path: "b.ts", kind: "modified", additions: 2, deletions: 1 }], untracked: [],
+      staged: [],
+      unstaged: [{ path: "b.ts", kind: "modified", additions: 2, deletions: 1 }],
+      untracked: [],
     };
     const summary = { fileCount: 1, files: ["a.ts"], additions: 10, deletions: 3 };
     const timeout = new Error("context deadline exceeded");
@@ -321,7 +316,10 @@ describe("gitProjectionCommands", () => {
     try {
       await refreshWorkspaceGitChanges("workspace-1");
       expect(gitProjectionStore.getState().gitChangesCountByWorkspaceId["workspace-1"]).toBe(7);
-      expect(gitProjectionStore.getState().gitChangeTotalsByWorkspaceId["workspace-1"]).toEqual({ additions: 50, deletions: 20 });
+      expect(gitProjectionStore.getState().gitChangeTotalsByWorkspaceId["workspace-1"]).toEqual({
+        additions: 50,
+        deletions: 20,
+      });
       expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to refresh workspace git changes", timeout);
       expect(rpcMocks.listGitChanges).toHaveBeenCalledTimes(1);
       expect(rpcMocks.getBranchDiffSummary).toHaveBeenCalledTimes(1);
@@ -330,7 +328,10 @@ describe("gitProjectionCommands", () => {
       rpcMocks.getBranchDiffSummary.mockResolvedValueOnce(summary);
       await refreshWorkspaceGitChanges("workspace-1");
       expect(gitProjectionStore.getState().gitChangesCountByWorkspaceId["workspace-1"]).toBe(2);
-      expect(gitProjectionStore.getState().gitChangeTotalsByWorkspaceId["workspace-1"]).toEqual({ additions: 12, deletions: 4 });
+      expect(gitProjectionStore.getState().gitChangeTotalsByWorkspaceId["workspace-1"]).toEqual({
+        additions: 12,
+        deletions: 4,
+      });
     } finally {
       consoleErrorSpy.mockRestore();
     }
@@ -340,20 +341,18 @@ describe("gitProjectionCommands", () => {
     const setWorkspaceGitChangesCount = vi.fn();
     const setWorkspaceGitChangeTotals = vi.fn();
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          name: "Feature A",
-          title: "Feature A",
-          summaryId: "",
-          sourceBranch: "",
-          branch: "feature-a",
-          worktreePath: "/tmp/worktrees/feature-a",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        repoId: "repo-1",
+        name: "Feature A",
+        title: "Feature A",
+        summaryId: "",
+        sourceBranch: "",
+        branch: "feature-a",
+        worktreePath: "/tmp/worktrees/feature-a",
+      },
+    ]);
     gitProjectionStore.setState({
       setWorkspaceGitChangesCount,
       setWorkspaceGitChangeTotals,
@@ -369,4 +368,6 @@ describe("gitProjectionCommands", () => {
   });
 });
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { gitProjectionStore } from "../state/gitProjectionStore";

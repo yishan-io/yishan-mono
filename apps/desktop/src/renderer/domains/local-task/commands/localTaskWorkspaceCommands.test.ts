@@ -1,4 +1,5 @@
 import { projectStore } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DaemonLocalTaskClient } from "../daemon/localTaskDaemonClient";
@@ -37,9 +38,7 @@ afterEach(() => {
 describe("Local Task workspace commands", () => {
   it("creates a daemon-owned linked workspace and starts Pi for a git project task", async () => {
     const projectTask = { ...task, projectId: "project-1", title: "Ship Task Hub", description: "Desktop UX" };
-    projectStore.setState({
-      projects: [{ id: "project-1", name: "Desktop", defaultBranch: "develop", sourceType: "git" }],
-    });
+    seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "develop", sourceType: "git" }]);
     sessionStore.setState({ daemonId: "node-local" });
     workspaceMocks.createWorkspace.mockResolvedValue("workspace-created");
 
@@ -60,9 +59,7 @@ describe("Local Task workspace commands", () => {
   });
 
   it("launches a workspace when a non-null daemon payload key survives desktop parsing", async () => {
-    projectStore.setState({
-      projects: [{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }],
-    });
+    seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }]);
     workspaceMocks.createWorkspace.mockResolvedValue("workspace-created");
     const daemonClient = new DaemonLocalTaskClient(
       vi.fn(async () => ({ ...task, key: "TASK-42", projectId: "project-1" })),
@@ -77,9 +74,7 @@ describe("Local Task workspace commands", () => {
   });
 
   it("uses distinct keys for workspace names when task titles match", async () => {
-    projectStore.setState({
-      projects: [{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }],
-    });
+    seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }]);
     workspaceMocks.createWorkspace.mockResolvedValue("workspace-created");
 
     await createWorkspaceForLocalTask({ ...task, projectId: "project-1", title: "Duplicate title", key: "DESK-41" });
@@ -102,9 +97,7 @@ describe("Local Task workspace commands", () => {
   });
 
   it("uses the key-only workspace and branch names when the title has no ASCII slug", async () => {
-    projectStore.setState({
-      projects: [{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }],
-    });
+    seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }]);
     workspaceMocks.createWorkspace.mockResolvedValue("workspace-created");
 
     await createWorkspaceForLocalTask({ ...task, projectId: "project-1", key: "DESK-7", title: "中文 !!!" });
@@ -115,9 +108,7 @@ describe("Local Task workspace commands", () => {
   });
 
   it("does not launch a workspace while a task key is pending backfill", async () => {
-    projectStore.setState({
-      projects: [{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }],
-    });
+    seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }]);
 
     await expect(createWorkspaceForLocalTask({ ...task, projectId: "project-1", key: null })).resolves.toBeUndefined();
     expect(workspaceMocks.createWorkspace).not.toHaveBeenCalled();
@@ -125,9 +116,7 @@ describe("Local Task workspace commands", () => {
 
   it("coalesces duplicate workspace launches for the same task", async () => {
     const projectTask = { ...task, projectId: "project-1" };
-    projectStore.setState({
-      projects: [{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }],
-    });
+    seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }]);
     let resolveWorkspace: ((workspaceId: string) => void) | undefined;
     workspaceMocks.createWorkspace.mockImplementation(
       () =>

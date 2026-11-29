@@ -1,3 +1,4 @@
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DaemonWorkspaceClient, getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
@@ -59,22 +60,20 @@ describe("buildWorkspaceOpenProjectEntries", () => {
 describe("open-entries RPC acquisition fence", () => {
   it.each(["invalidated", "current", "default"] as const)("handles a %s fence after RPC acquisition", async (fence) => {
     const entries = [{ workspaceId: "ws", worktreePath: "/old", projectId: "project", orgId: "org" }];
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "ws",
-          projectId: "project",
-          repoId: "project",
-          name: "Workspace",
-          title: "Workspace",
-          branch: "main",
-          sourceBranch: "main",
-          summaryId: "summary",
-          worktreePath: "/old",
-          state: "active",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "ws",
+        projectId: "project",
+        repoId: "project",
+        name: "Workspace",
+        title: "Workspace",
+        branch: "main",
+        sourceBranch: "main",
+        summaryId: "summary",
+        worktreePath: "/old",
+        state: "active",
+      },
+    ]);
     let resolveRpc!: (rpc: DaemonWorkspaceClient) => void;
     const pendingRpc = new Promise<DaemonWorkspaceClient>((resolve) => {
       resolveRpc = resolve;

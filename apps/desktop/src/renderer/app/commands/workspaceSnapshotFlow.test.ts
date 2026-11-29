@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
+import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceSettingsStore, workspaceStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createProject } from "../../domains/project/commands/projectCommands";
@@ -141,18 +142,16 @@ describe("workspaceSnapshotFlow", () => {
     });
     await vi.waitFor(() => expect(apiMocks.createProject).toHaveBeenCalledTimes(1));
 
-    expect(projectStore.getState().projects).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: "project-created" })]),
-    );
-    expect(projectStore.getState().displayProjectIds).not.toContain("project-created");
+    expect(getProjects()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: "project-created" })]));
+    expect(getVisibleProjectIds()).not.toContain("project-created");
 
     pendingProject.resolve(buildCreatedProject("Created Project"));
     await creation;
 
-    expect(projectStore.getState().projects).toEqual(
+    expect(getProjects()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "project-created", name: "Created Project" })]),
     );
-    expect(projectStore.getState().displayProjectIds).toContain("project-created");
+    expect(getVisibleProjectIds()).toContain("project-created");
   });
 
   it("does not add or activate a successful project after the selected organization changes", async () => {
@@ -218,10 +217,10 @@ describe("workspaceSnapshotFlow", () => {
     pendingSnapshot.resolve([]);
     await snapshotLoad;
 
-    expect(projectStore.getState().projects).toEqual(
+    expect(getProjects()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "project-created", name: "Created Project" })]),
     );
-    expect(projectStore.getState().displayProjectIds).toContain("project-created");
+    expect(getVisibleProjectIds()).toContain("project-created");
   });
 
   it("drops a snapshot that overlaps a project create and applies the next one", async () => {
@@ -267,7 +266,7 @@ describe("workspaceSnapshotFlow", () => {
     await snapshotLoad;
 
     // The overlapping load is dropped; the store keeps what the create wrote.
-    expect(projectStore.getState().projects).toEqual(
+    expect(getProjects()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "project-created", name: "Created Project" })]),
     );
 
@@ -293,12 +292,12 @@ describe("workspaceSnapshotFlow", () => {
       },
     ]);
     await loadWorkspaceSnapshot();
-    expect(projectStore.getState().projects).toEqual(
+    expect(getProjects()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "project-created", name: "Created Project From Snapshot" }),
       ]),
     );
-    expect(workspaceStore.getState().workspaces).toEqual(
+    expect(getWorkspaces()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "workspace-created", projectId: "project-created" })]),
     );
   });
@@ -320,6 +319,6 @@ describe("workspaceSnapshotFlow scope", () => {
     sessionStore.setState(account("account-1"));
     pending.resolve([buildSnapshotProject("Stale")]);
     await loading;
-    expect(projectStore.getState().projects).toEqual([]);
+    expect(getProjects()).toEqual([]);
   });
 });

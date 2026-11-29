@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { projectStore } from "../../project/state/projectStore";
@@ -40,23 +42,21 @@ describe("open create workspace dialog command", () => {
       activeProjectId: "local-folder",
       activeWorkspaceId: "folder-workspace-1",
     });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "folder-workspace-1",
-          projectId: "local-folder",
-          repoId: "folder-workspace-1",
-          name: "Folder",
-          title: "Folder",
-          summaryId: "folder-workspace-1",
-          sourceBranch: "",
-          branch: "",
-          worktreePath: "/tmp/plain-folder",
-          kind: "folder",
-        },
-      ],
-    });
-    projectStore.setState({ projects: [] });
+    seedWorkspaces([
+      {
+        id: "folder-workspace-1",
+        projectId: "local-folder",
+        repoId: "folder-workspace-1",
+        name: "Folder",
+        title: "Folder",
+        summaryId: "folder-workspace-1",
+        sourceBranch: "",
+        branch: "",
+        worktreePath: "/tmp/plain-folder",
+        kind: "folder",
+      },
+    ]);
+    seedProjects([]);
 
     const eventListener = vi.fn();
     window.addEventListener(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, eventListener as EventListener);
@@ -73,7 +73,7 @@ describe("open create workspace dialog command", () => {
       activeProjectId: "project-plain",
     });
 
-    projectStore.setState({ projects: [{ id: "project-plain", name: "Plain", sourceType: "unknown" }] });
+    seedProjects([{ id: "project-plain", name: "Plain", sourceType: "unknown" }]);
 
     const eventListener = vi.fn();
     window.addEventListener(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, eventListener as EventListener);

@@ -1,3 +1,5 @@
+import { getWorkspaces } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { workspaceStore } from "../state/workspaceStore";
@@ -21,10 +23,10 @@ const workspace: WorkspaceItem = {
   branch: "feature",
   summaryId: "ws",
 };
-const shownName = () => workspaceStore.getState().workspaces[0]?.name;
+const shownName = () => getWorkspaces()[0]?.name;
 
 beforeEach(() => {
-  workspaceStore.setState({ workspaces: [workspace] });
+  seedWorkspaces([workspace]);
   daemon.rename.mockResolvedValue(undefined);
 });
 
