@@ -34,33 +34,6 @@ export async function applyLocalFolderImport(folder: DaemonLocalFolder): Promise
 }
 
 /**
- * Opens all given local folders on the daemon on demand. The daemon's
- * workspace.openProject is idempotent and skips already-open workspaces, so
- * repeated snapshot loads only open folders that are not yet registered in the
- * runtime manager. Failures are logged but do not throw so a folder open failure
- * never blocks the surrounding snapshot load.
- */
-export async function openFoldersForSnapshot(folders: DaemonLocalFolder[], organizationId: string): Promise<void> {
-  const folderEntries = buildWorkspaceOpenProjectEntries(
-    (folders ?? []).map((folder) => ({
-      id: folder.id,
-      projectId: LOCAL_FOLDER_PROJECT_ID,
-      worktreePath: folder.path ?? "",
-      kind: "folder",
-    })),
-    organizationId,
-  );
-  if (folderEntries.length === 0) {
-    return;
-  }
-  try {
-    await openWorkspaceEntries(folderEntries);
-  } catch (error) {
-    console.error("Failed to open local folder workspaces on daemon", error);
-  }
-}
-
-/**
  * Restores the previously selected workspace when it was a local folder and
  * the folder still exists after an authoritative local-folder snapshot. `load()`
  * retains existing folder items until `loadLocalFolders()` replaces them; this

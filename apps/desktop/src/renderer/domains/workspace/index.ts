@@ -31,13 +31,11 @@ export {
   adoptAndListLocalFolders,
   applyLocalFolderImport,
   listLocalFolders,
-  openFoldersForSnapshot,
   restoreFolderSelectionIfNeeded,
 } from "./commands/localFolderCommands";
 export {
   buildWorkspaceOpenProjectEntries,
   openWorkspaceEntries,
-  warmupWorkspacesForProjects,
 } from "./commands/workspaceWarmupCommand";
 export { syncTabStoreWithWorkspace } from "./commands/workspaceTabSync";
 export {

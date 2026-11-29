@@ -184,7 +184,7 @@ describe("project mutation snapshot fence", () => {
     expectNoOldWarmup();
   });
 
-  it("stops post-await folder writes and warmup after a path save", async () => {
+  it("stops post-await folder writes after a path save", async () => {
     const pendingFolders = defer<[]>();
     mocks.listProjects.mockResolvedValueOnce(snapshot());
     mocks.listFolders.mockReturnValueOnce(pendingFolders.promise);
@@ -207,95 +207,5 @@ describe("project mutation snapshot fence", () => {
     await loadWorkspaceSnapshot();
     expect(projectStore.getState().projects[0]?.name).toBe("Recovered");
     expect(workspaceStore.getState().workspaces[0]?.worktreePath).toBe("/recovered");
-  });
-});
-
-describe("snapshot warmup scope lifetime", () => {
-  function trackScopeRelease() {
-    const subscribe = sessionStore.subscribe;
-    const releases: ReturnType<typeof vi.fn>[] = [];
-    vi.spyOn(sessionStore, "subscribe").mockImplementation((listener) => {
-      const release = vi.fn(subscribe(listener));
-      releases.push(release);
-      return release;
-    });
-    return releases;
-  }
-
-  it.each([
-    ["daemonId", "node", "other-node", false],
-    ["daemonId", "node", "other-node", true],
-    ["currentUserId", "actor", "other-actor", false],
-    ["currentUserId", "actor", "other-actor", true],
-    ["selectedOrganizationId", "org", "other-org", false],
-    ["selectedOrganizationId", "org", "other-org", true],
-  ] as const)(
-    "invalidates deferred warmup for %s from %s to %s (away-and-back: %s)",
-    async (key, original, other, back) => {
-      const pendingRpc = defer<workspaceClient.DaemonWorkspaceClient>();
-      const invoke = vi.fn().mockResolvedValue({ opened: ["primary"], skipped: [], errors: [] });
-      const folderRpc = workspaceClient.getWorkspaceRpc();
-      const acquire = vi
-        .spyOn(workspaceClient, "getWorkspaceRpc")
-        .mockReturnValueOnce(folderRpc)
-        .mockReturnValue(pendingRpc.promise);
-      const warmup = vi.spyOn(workspaceWarmup, "warmupWorkspacesForProjects");
-      const releases = trackScopeRelease();
-      const diagnostics = vi.spyOn(console, "info").mockImplementation(() => {});
-      mocks.listProjects.mockResolvedValueOnce(snapshot());
-      let settled = false;
-      const loading = loadWorkspaceSnapshot({ diagnostics: true }).then(() => {
-        settled = true;
-      });
-      try {
-        await vi.waitFor(() => expect(acquire).toHaveBeenCalledTimes(2));
-        const isCurrent = warmup.mock.calls[0]?.[1];
-        expect(isCurrent?.()).toBe(true);
-        sessionStore.setState({ [key]: other });
-        if (back) sessionStore.setState({ [key]: original });
-        expect(isCurrent?.()).toBe(false);
-        expect(settled).toBe(false);
-        expect(releases[0]).not.toHaveBeenCalled();
-        pendingRpc.resolve(new workspaceClient.DaemonWorkspaceClient(invoke, new Map()));
-        await loading;
-        expect(invoke).not.toHaveBeenCalled();
-        expect(isCurrent?.()).toBe(false);
-        expect(releases[0]).toHaveBeenCalledTimes(1);
-        expect(diagnostics).toHaveBeenCalledWith(
-          "Workspace snapshot diagnostics",
-          expect.objectContaining({
-            outcome: "skipped",
-            stage: "warmup",
-            reason: "scope-changed",
-          }),
-        );
-      } finally {
-        pendingRpc.resolve(new workspaceClient.DaemonWorkspaceClient(invoke, new Map()));
-        await loading;
-      }
-    },
-  );
-
-  it("keeps warmup errors best-effort and releases the scope listener", async () => {
-    const releases = trackScopeRelease();
-    const error = new Error("warmup offline");
-    const folderRpc = workspaceClient.getWorkspaceRpc();
-    vi.spyOn(workspaceClient, "getWorkspaceRpc").mockReturnValueOnce(folderRpc).mockRejectedValueOnce(error);
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.listProjects.mockResolvedValueOnce(snapshot());
-    await expect(loadWorkspaceSnapshot({ throwOnError: true })).resolves.toBeUndefined();
-    expect(log).toHaveBeenCalledWith("[warmup] workspace.openProject failed", error);
-    expect(releases[0]).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([false, true])("releases the scope listener on snapshot errors (rethrow: %s)", async (throwOnError) => {
-    const releases = trackScopeRelease();
-    const error = new Error("snapshot offline");
-    mocks.listProjects.mockRejectedValueOnce(error);
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const loading = loadWorkspaceSnapshot({ throwOnError });
-    if (throwOnError) await expect(loading).rejects.toBe(error);
-    else await expect(loading).resolves.toBeUndefined();
-    expect(releases[0]).toHaveBeenCalledTimes(1);
   });
 });

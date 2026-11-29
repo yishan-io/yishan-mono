@@ -5,10 +5,8 @@ import { captureProjectSnapshotFence, listProjectsByOrg, projectStore } from "@r
 import { sessionStore } from "@renderer/domains/session";
 import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import {
-  openFoldersForSnapshot,
   restoreFolderSelectionIfNeeded,
   syncTabStoreWithWorkspace,
-  warmupWorkspacesForProjects,
   workspaceCreateProgressStore,
   workspaceStore,
 } from "@renderer/domains/workspace";
@@ -20,8 +18,8 @@ import { reconcileWorkspaceSnapshot } from "./snapshotReconciler";
  * Owns the full load orchestration: resolve the selected organization, fetch
  * projects + workspaces from the daemon, reconcile them against the pure
  * snapshot reconciler, apply to the feature stores, re-merge local folders,
- * reconcile in-flight create progress, sync tab state, and warm up pinned
- * projects on the daemon.
+ * reconcile in-flight create progress and sync tab state. The daemon opens
+ * every live workspace and folder itself at start.
  *
  * Two entry types share this Flow (Flow Rule): the Project command surface
  * (`projectCommands.loadWorkspaceSnapshot`, the UI entry) and the Workspace
@@ -115,9 +113,6 @@ export async function loadWorkspaceSnapshot(options?: {
       }
       workspaceStore.getState().loadLocalFolders(orphanFolders);
       restoreFolderSelectionIfNeeded(previousWorkspaces, previousSelectedWorkspaceId);
-      // Best-effort: re-open persisted folders on the daemon on demand so file
-      // list/read/write and terminal.start work after a daemon restart.
-      void openFoldersForSnapshot(orphanFolders, "");
 
       stage = "sync-tabs";
       await syncTabStoreWithWorkspace(previousWorkspaces);
@@ -197,9 +192,6 @@ export async function loadWorkspaceSnapshot(options?: {
     }
     workspaceStore.getState().loadLocalFolders(daemonFolders);
     restoreFolderSelectionIfNeeded(previousWorkspaces, previousSelectedWorkspaceId);
-    // Best-effort: re-open persisted folders on the daemon on demand so file
-    // list/read/write and terminal.start work after a daemon restart.
-    void openFoldersForSnapshot(daemonFolders, selectedOrganization.id);
 
     stage = "create-progress";
     workspaceCreateProgressStore
@@ -209,15 +201,6 @@ export async function loadWorkspaceSnapshot(options?: {
     await syncTabStoreWithWorkspace(previousWorkspaces);
     if (!isCurrentRequest()) return;
 
-    // Warm up workspaces for currently pinned projects so the daemon has them
-    // open and indexed for restart recovery. Already-open workspaces are skipped.
-    stage = "warmup";
-    const pinnedProjectIds = projectStore.getState().displayProjectIds;
-    if (pinnedProjectIds.length > 0) {
-      // Keep the scope tracker alive through RPC acquisition; warmup handles best-effort errors.
-      await warmupWorkspacesForProjects(pinnedProjectIds, isCurrentRequest);
-      if (!isCurrentRequest()) return;
-    }
     outcome = "applied";
     stage = "complete";
     reason = "snapshot-applied";

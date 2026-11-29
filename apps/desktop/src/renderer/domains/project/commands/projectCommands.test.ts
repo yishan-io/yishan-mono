@@ -304,68 +304,6 @@ describe("projectCommands", () => {
     );
   });
 
-  it("re-opens merged daemon local folders on the daemon during snapshot load", async () => {
-    sessionStore.setState({
-      organizations: [{ id: "org-1", name: "Org 1" }],
-      selectedOrganizationId: "org-1",
-    });
-    rpcMocks.listProjects.mockResolvedValueOnce([]);
-    rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
-      { id: "folder-1", path: "/tmp/folder-1", name: "Folder 1" },
-      { id: "folder-2", path: "/tmp/folder-2", name: "Folder 2" },
-    ]);
-
-    await loadWorkspaceSnapshot();
-
-    // File list/read/write and terminal.start need the folders open on the
-    // daemon after a restart, so the snapshot must call workspace.openProject
-    // with entries for every merged folder (org-scoped).
-    expect(rpcMocks.workspaceOpenProject).toHaveBeenCalledWith({
-      workspaces: [
-        {
-          workspaceId: "folder-1",
-          worktreePath: "/tmp/folder-1",
-          projectId: LOCAL_FOLDER_PROJECT_ID,
-          orgId: "org-1",
-          kind: "folder",
-        },
-        {
-          workspaceId: "folder-2",
-          worktreePath: "/tmp/folder-2",
-          projectId: LOCAL_FOLDER_PROJECT_ID,
-          orgId: "org-1",
-          kind: "folder",
-        },
-      ],
-    });
-  });
-
-  it("re-opens merged daemon local folders on the daemon with no org selected", async () => {
-    sessionStore.setState({
-      organizations: [],
-      selectedOrganizationId: "",
-      loaded: true,
-    });
-    apiMocks.listOrganizations.mockResolvedValueOnce([]);
-    rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
-      { id: "folder-1", path: "/tmp/folder-1", name: "Folder 1" },
-    ]);
-
-    await loadWorkspaceSnapshot();
-
-    expect(rpcMocks.workspaceOpenProject).toHaveBeenCalledWith({
-      workspaces: [
-        {
-          workspaceId: "folder-1",
-          worktreePath: "/tmp/folder-1",
-          projectId: LOCAL_FOLDER_PROJECT_ID,
-          orgId: "",
-          kind: "folder",
-        },
-      ],
-    });
-  });
-
   it("restores the previously selected folder after a snapshot reload", async () => {
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],

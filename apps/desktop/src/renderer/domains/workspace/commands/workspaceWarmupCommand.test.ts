@@ -2,11 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DaemonWorkspaceClient, getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { workspaceStore } from "../state/workspaceStore";
-import {
-  buildWorkspaceOpenProjectEntries,
-  openWorkspaceEntries,
-  warmupWorkspacesForProjects,
-} from "./workspaceWarmupCommand";
+import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../daemon/daemonWorkspaceClient")>()),
@@ -60,7 +56,7 @@ describe("buildWorkspaceOpenProjectEntries", () => {
   });
 });
 
-describe.each(["entries", "projects"] as const)("%s warmup RPC acquisition fence", (mode) => {
+describe("open-entries RPC acquisition fence", () => {
   it.each(["invalidated", "current", "default"] as const)("handles a %s fence after RPC acquisition", async (fence) => {
     const entries = [{ workspaceId: "ws", worktreePath: "/old", projectId: "project", orgId: "org" }];
     workspaceStore.setState({
@@ -87,10 +83,7 @@ describe.each(["entries", "projects"] as const)("%s warmup RPC acquisition fence
     const invoke = vi.fn().mockResolvedValue({ opened: ["ws"], skipped: [], errors: [] });
     let current = true;
     const isCurrent = fence === "default" ? undefined : () => current;
-    const warming =
-      mode === "entries"
-        ? openWorkspaceEntries(entries, isCurrent)
-        : warmupWorkspacesForProjects(["project"], isCurrent);
+    const warming = openWorkspaceEntries(entries, isCurrent);
 
     expect(getWorkspaceRpc).toHaveBeenCalledTimes(1);
     expect(invoke).not.toHaveBeenCalled();
