@@ -209,7 +209,7 @@ describe("TaskHubView", () => {
     expect(screen.getByText("TASK-1")).toBeTruthy();
 
     cleanup();
-    setMockHubTasks([{ ...task, key: null }]);
+    setMockHubTasks([{ ...task, key: undefined }]);
     render(<TaskHubView />);
     expect(screen.getByText("localTask.states.uuidKeyPending: task-1")).toBeTruthy();
     expect(

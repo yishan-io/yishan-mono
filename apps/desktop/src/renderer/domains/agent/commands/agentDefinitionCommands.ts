@@ -13,61 +13,15 @@ import {
 } from "../daemon/daemonAgentProcedures";
 import type { AgentDefinitionDetail, AgentDefinitionInfo, PiExtensionInfo } from "../daemon/daemonAgentTypes";
 
-function parsePiExtension(entry: Record<string, unknown>): PiExtensionInfo {
-  return {
-    name: typeof entry.name === "string" ? entry.name : "",
-    description: typeof entry.description === "string" ? entry.description : "",
-    source: typeof entry.source === "string" ? entry.source : "",
-    version: typeof entry.version === "string" ? entry.version : "",
-    latestVersion: typeof entry.latestVersion === "string" ? entry.latestVersion : "",
-    hasUpdate: Boolean(entry.hasUpdate),
-    official: Boolean(entry.official),
-    installed: Boolean(entry.installed),
-  };
-}
-
-function parseAgentDefinition(entry: Record<string, unknown>): AgentDefinitionInfo {
-  return {
-    name: typeof entry.name === "string" ? entry.name : "",
-    description: typeof entry.description === "string" ? entry.description : "",
-    model: typeof entry.model === "string" ? entry.model : "",
-    thinking: typeof entry.thinking === "string" ? entry.thinking : "",
-    tools: Array.isArray(entry.tools) ? entry.tools.map(String) : [],
-    official: Boolean(entry.official),
-  };
-}
-
-/** Lists valid tool names from the daemon's current extension catalog. */
+/** Lists the tool names of the daemon's current extension catalog, each once. */
 export async function listAvailableAgentTools(): Promise<string[]> {
-  const payload: unknown = await listAvailableAgentToolsProcedure();
-  if (!isToolCatalogPayload(payload)) {
-    return [];
-  }
-
-  const toolNames = new Set<string>();
-  for (const entry of payload.tools) {
-    if (typeof entry !== "string") {
-      continue;
-    }
-    const toolName = entry.trim();
-    if (toolName) {
-      toolNames.add(toolName);
-    }
-  }
-  return Array.from(toolNames);
-}
-
-function isToolCatalogPayload(payload: unknown): payload is { tools: unknown[] } {
-  return typeof payload === "object" && payload !== null && "tools" in payload && Array.isArray(payload.tools);
+  const { tools } = await listAvailableAgentToolsProcedure();
+  return [...new Set(tools)];
 }
 
 /** Lists installed pi extensions with official-vs-user classification. */
 export async function listExtensions(): Promise<PiExtensionInfo[]> {
-  const payload = await listPiExtensionsProcedure();
-  if (!Array.isArray(payload.extensions)) {
-    return [];
-  }
-  return payload.extensions.map((entry) => parsePiExtension(entry as Record<string, unknown>));
+  return (await listPiExtensionsProcedure()).extensions;
 }
 
 /** Installs a pi package source spec (npm:, git:, https://, or a local path). */
@@ -87,20 +41,12 @@ export async function updateExtension(source: string): Promise<void> {
 
 /** Lists agent definitions with official-vs-user classification (metadata only). */
 export async function listAgentDefinitions(): Promise<AgentDefinitionInfo[]> {
-  const payload = await listAgentDefinitionsProcedure();
-  if (!Array.isArray(payload.agents)) {
-    return [];
-  }
-  return payload.agents.map((entry) => parseAgentDefinition(entry as Record<string, unknown>));
+  return (await listAgentDefinitionsProcedure()).agents;
 }
 
 /** Fetches one agent definition including its full content. */
-export async function getAgentDefinitionDetail(name: string): Promise<AgentDefinitionDetail> {
-  const entry = (await getAgentDefinitionDetailProcedure({ name })) as unknown as Record<string, unknown>;
-  return {
-    ...parseAgentDefinition(entry),
-    content: typeof entry.content === "string" ? entry.content : "",
-  };
+export function getAgentDefinitionDetail(name: string): Promise<AgentDefinitionDetail> {
+  return getAgentDefinitionDetailProcedure({ name });
 }
 
 /** Creates a new user agent definition (frontmatter is built daemon-side). */
@@ -116,7 +62,11 @@ export async function createAgentDefinition(input: {
 }
 
 /** Overwrites an agent definition (official or user) with full content. */
-export async function updateAgentDefinition(input: { name: string; content: string; expectedOriginalContent?: string }): Promise<void> {
+export async function updateAgentDefinition(input: {
+  name: string;
+  content: string;
+  expectedOriginalContent?: string;
+}): Promise<void> {
   await updateAgentDefinitionProcedure(input);
 }
 

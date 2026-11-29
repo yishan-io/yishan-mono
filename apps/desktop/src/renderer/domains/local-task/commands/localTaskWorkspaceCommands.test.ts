@@ -1,6 +1,7 @@
 import { projectStore } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
+import type { DaemonRequest } from "@renderer/rpc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DaemonLocalTaskClient } from "../daemon/localTaskDaemonClient";
 import type { LocalTask } from "../localTaskTypes";
@@ -58,11 +59,11 @@ describe("Local Task workspace commands", () => {
     });
   });
 
-  it("launches a workspace when a non-null daemon payload key survives desktop parsing", async () => {
+  it("launches a workspace for a task the daemon returns with a key", async () => {
     seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }]);
     workspaceMocks.createWorkspace.mockResolvedValue("workspace-created");
     const daemonClient = new DaemonLocalTaskClient(
-      vi.fn(async () => ({ ...task, key: "TASK-42", projectId: "project-1" })),
+      vi.fn(async () => ({ ...task, key: "TASK-42", projectId: "project-1" })) as unknown as DaemonRequest,
     );
 
     const parsedTask = await daemonClient.get("task-1");
@@ -110,7 +111,9 @@ describe("Local Task workspace commands", () => {
   it("does not launch a workspace while a task key is pending backfill", async () => {
     seedProjects([{ id: "project-1", name: "Desktop", defaultBranch: "main", sourceType: "git" }]);
 
-    await expect(createWorkspaceForLocalTask({ ...task, projectId: "project-1", key: null })).resolves.toBeUndefined();
+    await expect(
+      createWorkspaceForLocalTask({ ...task, projectId: "project-1", key: undefined }),
+    ).resolves.toBeUndefined();
     expect(workspaceMocks.createWorkspace).not.toHaveBeenCalled();
   });
 

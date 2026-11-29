@@ -20,7 +20,7 @@ function deriveLocalTaskWorkspaceNames(taskKey: string, taskTitle: string): { na
 }
 
 async function launchWorkspaceForLocalTask(task: LocalTask): Promise<string | undefined> {
-  if (task.key === null) return undefined;
+  if (!task.key) return undefined;
 
   const projectId = task.projectId?.trim();
   const project = getProject(projectId);

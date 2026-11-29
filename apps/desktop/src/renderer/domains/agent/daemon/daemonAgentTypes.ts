@@ -51,7 +51,8 @@ export type AgentDefinitionInfo = {
   description: string;
   model: string;
   thinking: string;
-  tools: string[];
+  /** Null when the definition's frontmatter names no tools (a nil Go slice). */
+  tools: string[] | null;
   official: boolean;
 };
 

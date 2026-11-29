@@ -26,8 +26,8 @@ export type LocalTaskSetTemplatesInput = {
 /** Authoritative Local Task metadata returned by the local daemon. */
 export type LocalTask = {
   id: string;
-  /** Daemon-assigned human-readable task key, or null while legacy data is backfilled. */
-  key: string | null;
+  /** Daemon-assigned human-readable task key; absent while legacy data is backfilled. */
+  key?: string;
   projectId: string | null;
   /** Folder classification persisted by the daemon; absent for real projects and legacy tasks. */
   projectKind?: "folder";

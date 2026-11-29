@@ -1,5 +1,9 @@
+import type { DaemonRequest } from "@renderer/rpc";
 import { describe, expect, it, vi } from "vitest";
 import { DaemonLocalTaskClient } from "./localTaskDaemonClient";
+
+/** Test doubles answer whatever the daemon would; the client trusts the shape. */
+const asRequest = (invoke: unknown) => invoke as DaemonRequest;
 
 const taskPayload = {
   id: "task-1",
@@ -99,7 +103,7 @@ describe("DaemonLocalTaskClient", () => {
       if (method.includes("Workspace")) return linkPayload;
       return taskPayload;
     });
-    const client = new DaemonLocalTaskClient(invoke);
+    const client = new DaemonLocalTaskClient(asRequest(invoke));
 
     await client.create({
       id: "d1f47ed0-8035-452e-9419-6bff5ea1c635",
@@ -188,7 +192,7 @@ describe("DaemonLocalTaskClient", () => {
       agentDefaultId: "bug",
     };
     const invoke = vi.fn(async () => templatesResult);
-    const client = new DaemonLocalTaskClient(invoke);
+    const client = new DaemonLocalTaskClient(asRequest(invoke));
 
     await expect(client.getTemplates()).resolves.toEqual(templatesResult);
     await expect(client.setTemplates(templatesResult)).resolves.toEqual(templatesResult);
@@ -198,42 +202,14 @@ describe("DaemonLocalTaskClient", () => {
     ]);
   });
 
-  it("rejects malformed template responses", async () => {
-    const client = new DaemonLocalTaskClient(
-      vi.fn(async () => ({
-        templates: [{ id: "default", name: "Standard task", content: 1 }],
-        agentDefaultId: "default",
-      })),
-    );
-
-    await expect(client.getTemplates()).rejects.toThrow("invalid Local Task template payload");
-  });
-
-  it.each([
-    ["array projection", []],
-    ["project display array", { tasks: [], projectsById: [], total: 0 }],
-    [
-      "project map key differs from parsed ID",
-      {
-        tasks: [taskPayload],
-        projectsById: {
-          "project-1": { id: "different-project", name: "Project One", icon: "rocket", color: "#3B82F6" },
-        },
-        total: 1,
-      },
-    ],
-  ])("rejects malformed list projection: %s", async (_name, payload) => {
-    const client = new DaemonLocalTaskClient(vi.fn(async () => payload));
-
-    await expect(client.listProjection()).rejects.toThrow("invalid Local Task list projection payload");
-  });
-
   it("preserves removedTagId from a tag merge", async () => {
     const client = new DaemonLocalTaskClient(
-      vi.fn(async () => ({
-        tag: { id: "tag-target", key: "target", name: "Target", aliases: ["Target"], color: null },
-        removedTagId: "tag-source",
-      })),
+      asRequest(
+        vi.fn(async () => ({
+          tag: { id: "tag-target", key: "target", name: "Target", aliases: ["Target"], color: null },
+          removedTagId: "tag-source",
+        })),
+      ),
     );
 
     await expect(client.renameTag("tag-source", "Target")).resolves.toEqual({
@@ -242,135 +218,13 @@ describe("DaemonLocalTaskClient", () => {
     });
   });
 
-  it("parses the nullable fields emitted by Go JSON encoding", async () => {
-    const encodedTaskPayload = { ...taskPayload, projectId: null, completedAt: null };
-    const encodedLinkPayload = { ...linkPayload, unlinkedAt: null };
-    const invoke = vi.fn(async (method: string) =>
-      method === "localTask.listTaskLinks" ? [encodedLinkPayload] : encodedTaskPayload,
-    );
-    const client = new DaemonLocalTaskClient(invoke);
-
-    await expect(client.get("task-1")).resolves.toMatchObject({ projectId: null, completedAt: null });
-    await expect(client.listTaskLinks("task-1")).resolves.toEqual([encodedLinkPayload]);
-  });
-
-  it("parses a nonempty key and preserves null or missing keys for daemon compatibility", async () => {
-    const keyedClient = new DaemonLocalTaskClient(vi.fn(async () => ({ ...taskPayload, key: "DESK-42" })));
-    const nullKeyClient = new DaemonLocalTaskClient(vi.fn(async () => ({ ...taskPayload, key: null })));
-    const { key: _key, ...legacyPayload } = taskPayload;
-    const legacyClient = new DaemonLocalTaskClient(vi.fn(async () => legacyPayload));
-
-    await expect(keyedClient.get("task-1")).resolves.toMatchObject({ key: "DESK-42" });
-    await expect(nullKeyClient.get("task-1")).resolves.toMatchObject({ key: null });
-    await expect(legacyClient.get("task-1")).resolves.toMatchObject({ key: null });
-  });
-
-  it.each(["", "   ", 1])("rejects an invalid task key: %s", async (key) => {
-    const client = new DaemonLocalTaskClient(vi.fn(async () => ({ ...taskPayload, key })));
-
-    await expect(client.get("task-1")).rejects.toThrow("invalid Local Task payload");
-  });
-
-  it("treats a missing active workspace flag from an older daemon as false", async () => {
-    const { hasActiveWorkspace: _hasActiveWorkspace, ...legacyTaskPayload } = taskPayload;
-    const client = new DaemonLocalTaskClient(vi.fn(async () => legacyTaskPayload));
-
-    await expect(client.get("task-1")).resolves.toMatchObject({ hasActiveWorkspace: false });
-  });
-
-  it("preserves exact task strings and permits an empty description", async () => {
-    const exactPayload = { ...taskPayload, title: "  Ship desktop  ", description: "  details  " };
-    const exactClient = new DaemonLocalTaskClient(vi.fn(async () => exactPayload));
-    const emptyClient = new DaemonLocalTaskClient(vi.fn(async () => ({ ...taskPayload, description: "" })));
-
-    await expect(exactClient.get("task-1")).resolves.toMatchObject({
-      title: "  Ship desktop  ",
-      description: "  details  ",
-    });
-    await expect(emptyClient.get("task-1")).resolves.toMatchObject({ description: "" });
-  });
-
   it("sends explicit empty parameters when listing tag suggestions", async () => {
     const invoke = vi.fn(async () => ["desktop"]);
-    const client = new DaemonLocalTaskClient(invoke);
+    const client = new DaemonLocalTaskClient(asRequest(invoke));
 
     await expect(client.listTags()).resolves.toEqual(["desktop"]);
     expect(invoke.mock.calls).toEqual([["localTask.listTags", {}]]);
   });
-
-  it("rejects malformed tag suggestion arrays", async () => {
-    const client = new DaemonLocalTaskClient(vi.fn(async () => ["valid", null]));
-
-    await expect(client.listTags()).rejects.toThrow("invalid Local Task tag list payload");
-  });
-
-  it.each(["new", "progressing", "done", "cancelled"] as const)("accepts the %s task status", async (status) => {
-    const client = new DaemonLocalTaskClient(vi.fn(async () => ({ ...taskPayload, status })));
-
-    await expect(client.get("task-1")).resolves.toMatchObject({ status });
-  });
-
-  it.each([
-    [
-      "missing description",
-      (payload: typeof taskPayload) => {
-        const { description: _description, ...taskWithoutDescription } = payload;
-        return taskWithoutDescription;
-      },
-    ],
-    ["non-string description", (payload: typeof taskPayload) => ({ ...payload, description: 1 })],
-    [
-      "non-boolean active workspace flag",
-      (payload: typeof taskPayload) => ({ ...payload, hasActiveWorkspace: "false" }),
-    ],
-    [
-      "missing nullable field",
-      (payload: typeof taskPayload) => {
-        const { completedAt: _completedAt, ...taskWithoutCompletedAt } = payload;
-        return taskWithoutCompletedAt;
-      },
-    ],
-    ["invalid status", (payload: typeof taskPayload) => ({ ...payload, status: "unknown" })],
-    [
-      "missing tags",
-      (payload: typeof taskPayload) => {
-        const { tags: _tags, ...taskWithoutTags } = payload;
-        return taskWithoutTags;
-      },
-    ],
-    ["null tags", (payload: typeof taskPayload) => ({ ...payload, tags: null })],
-    ["non-string tag", (payload: typeof taskPayload) => ({ ...payload, tags: ["valid", 1] })],
-  ])("rejects %s", async (_name, buildPayload) => {
-    const client = new DaemonLocalTaskClient(vi.fn(async () => buildPayload(taskPayload)));
-
-    await expect(client.get("task-1")).rejects.toThrow("invalid Local Task payload");
-  });
-});
-
-it("strictly parses tag catalog entries", async () => {
-  const validClient = new DaemonLocalTaskClient(
-    vi.fn(async () => [
-      { id: "tag-cafe", key: "café", name: "Café", aliases: ["CAFÉ", "Café"], color: "#14B8A6" },
-      { id: "tag-plain", key: "plain", name: "Plain", aliases: ["Plain"], color: null },
-    ]),
-  );
-  const malformedClient = new DaemonLocalTaskClient(
-    vi.fn(async () => [{ id: "tag-key", key: "key", name: "Name", aliases: ["Name"], color: "orange" }]),
-  );
-  const missingAliasesClient = new DaemonLocalTaskClient(
-    vi.fn(async () => [{ id: "tag-key", key: "key", name: "Name", color: null }]),
-  );
-  const missingIDClient = new DaemonLocalTaskClient(
-    vi.fn(async () => [{ key: "key", name: "Name", aliases: ["Name"], color: null }]),
-  );
-
-  await expect(validClient.listTagCatalog()).resolves.toEqual([
-    { id: "tag-cafe", key: "café", name: "Café", aliases: ["CAFÉ", "Café"], color: "#14B8A6" },
-    { id: "tag-plain", key: "plain", name: "Plain", aliases: ["Plain"], color: null },
-  ]);
-  await expect(malformedClient.listTagCatalog()).rejects.toThrow("invalid Local Task tag catalog payload");
-  await expect(missingAliasesClient.listTagCatalog()).rejects.toThrow("invalid Local Task tag catalog payload");
-  await expect(missingIDClient.listTagCatalog()).rejects.toThrow("invalid Local Task tag catalog payload");
 });
 
 describe("stable tag ID mutations", () => {
@@ -379,38 +233,9 @@ describe("stable tag ID mutations", () => {
       if (method === "localTask.updateTagColor") throw new Error("tag not found");
       return taskPayload;
     });
-    const client = new DaemonLocalTaskClient(invoke);
+    const client = new DaemonLocalTaskClient(asRequest(invoke));
 
     await expect(client.updateTagColor("stale-tag-id", "#3B82F6")).rejects.toThrow("tag not found");
     expect(invoke.mock.calls).toEqual([["localTask.updateTagColor", { id: "stale-tag-id", color: "#3B82F6" }]]);
   });
-});
-
-it("strictly parses the documented Local Task detail workspace-kind wire contract", async () => {
-  const projection = {
-    task: taskPayload,
-    project: { id: "project-1", name: "Project One", icon: "rocket", color: "#3B82F6" },
-    workspaces: [
-      { id: "workspace-managed", projectId: "project-1", name: "Managed workspace", kind: "managed", status: "active" },
-      { id: "workspace-local", projectId: "project-1", name: "Primary checkout", kind: "local", status: "active" },
-      { id: "workspace-folder", projectId: "project-1", name: "Folder workspace", kind: "folder", status: "closed" },
-    ],
-  };
-  const client = new DaemonLocalTaskClient(vi.fn(async () => projection));
-
-  await expect(client.getDetails("task-1")).resolves.toEqual(projection);
-  for (const kind of ["worktree", "primary", 1]) {
-    await expect(
-      new DaemonLocalTaskClient(
-        vi.fn(async () => ({ ...projection, workspaces: [{ ...projection.workspaces[0], kind }] })),
-      ).getDetails("task-1"),
-    ).rejects.toThrow("invalid Local Task details payload");
-  }
-  for (const status of ["new", "done", "unknown", 1]) {
-    await expect(
-      new DaemonLocalTaskClient(
-        vi.fn(async () => ({ ...projection, workspaces: [{ ...projection.workspaces[0], status }] })),
-      ).getDetails("task-1"),
-    ).rejects.toThrow("invalid Local Task details payload");
-  }
 });

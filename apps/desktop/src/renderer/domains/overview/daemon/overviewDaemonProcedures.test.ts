@@ -69,7 +69,7 @@ describe("overview daemon procedures", () => {
     });
   });
 
-  it("parses model breakdown and workspace insights", async () => {
+  it("returns model breakdown and workspace insights as sent", async () => {
     const model = {
       modelNormalized: "opus",
       agentKind: "claude",
@@ -86,21 +86,5 @@ describe("overview daemon procedures", () => {
     await expect(getOverviewModelBreakdown({ range: "7d" })).resolves.toEqual({ models: [model] });
     await expect(getOverviewWorkspaceInsights({ range: "7d", projectId: "p1" })).resolves.toEqual(insights);
     expect(request).toHaveBeenLastCalledWith("overview.workspaceInsights", { range: "7d", projectId: "p1" });
-  });
-
-  it.each([
-    ["missing series", { ...tokenUsage, series: undefined }],
-    ["non-numeric total", { ...tokenUsage, grandTotal: "10" }],
-    ["malformed bucket", { ...tokenUsage, series: [{ ...seriesItem, totalCostUsd: Number.NaN }] }],
-    ["null payload", null],
-  ])("rejects a token usage payload with %s", async (_label, payload) => {
-    request.mockResolvedValue(payload);
-    await expect(getOverviewTokenUsage({ range: "7d", granularity: "day" })).rejects.toThrow(TypeError);
-  });
-
-  it("rejects workspace insights with a malformed item", async () => {
-    const payload = { ...insights, topPrimaryWorkspaces: [{ id: "w2" }] };
-    request.mockResolvedValue(payload);
-    await expect(getOverviewWorkspaceInsights({ range: "7d" })).rejects.toThrow(/projectId/);
   });
 });
