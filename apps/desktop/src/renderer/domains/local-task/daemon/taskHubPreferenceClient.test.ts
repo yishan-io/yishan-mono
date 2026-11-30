@@ -37,4 +37,11 @@ describe("Task Hub preference boundary", () => {
     vi.mocked(request).mockResolvedValue({ found: false });
     await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: false, filters: {} });
   });
+  it.each([null, {}, { isInitialized: true }, { filters: "bad" }])(
+    "treats a stored value of another shape (%j) as no stored filters",
+    async (value) => {
+      vi.mocked(request).mockResolvedValue({ found: true, value });
+      await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: false, filters: {} });
+    },
+  );
 });

@@ -58,8 +58,15 @@ export class DaemonProjectClient {
   }
 
   async getListPreferences(organizationId: string): Promise<ProjectListPreference> {
-    const response = await this.preferences.get<ProjectListPreference>(organizationId, "project.navigator");
-    return response.found ? response.value : EMPTY_LIST_PREFERENCE;
+    // The daemon stores the value as opaque JSON, so its shape is not guaranteed: a value a
+    // previous version wrote, or null, falls back to the empty preference.
+    const response = await this.preferences.get<Partial<ProjectListPreference> | null>(
+      organizationId,
+      "project.navigator",
+    );
+    const foldedProjectIds = response.found ? response.value?.by_project?.foldedProjectIds : undefined;
+    if (!Array.isArray(foldedProjectIds)) return EMPTY_LIST_PREFERENCE;
+    return { version: 1, by_project: { foldedProjectIds: foldedProjectIds.filter((id) => typeof id === "string") } };
   }
 
   async setListPreferences(organizationId: string, preferences: ProjectListPreference): Promise<ProjectListPreference> {

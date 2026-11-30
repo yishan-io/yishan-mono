@@ -28,6 +28,15 @@ describe("DaemonProjectClient", () => {
     expect(await client.getListPreferences("org-1")).toEqual({ version: 1, by_project: { foldedProjectIds: [] } });
   });
 
+  it.each([null, {}, { version: 0 }, { by_project: {} }, { by_project: { foldedProjectIds: "p" } }])(
+    "falls back to an empty fold state for a stored value of another shape (%j)",
+    async (value) => {
+      const client = new DaemonProjectClient(asRequest(vi.fn(async () => ({ found: true, value }))));
+
+      expect(await client.getListPreferences("org-1")).toEqual({ version: 1, by_project: { foldedProjectIds: [] } });
+    },
+  );
+
   it("persists list preferences with the org id", async () => {
     const invoke = vi.fn(async (_method: string, params?: unknown) => ({
       found: true,
