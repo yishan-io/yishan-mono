@@ -7,7 +7,7 @@ export {
 export { useProgressingLocalTaskCount } from "./hooks/useProgressingLocalTaskCount";
 export { startProgressingCountSync } from "./subscriptions/progressingCountSync";
 
+export { tasksRightPanel } from "./rightPanel";
 export { TaskHubView } from "./features/task-hub/TaskHubView";
-export { WorkspaceTasksView } from "./features/workspace-tasks/WorkspaceTasksView";
 
 export { LocalTaskTagsSettingsView } from "./features/tags/LocalTaskTagsSettingsView";

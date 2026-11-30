@@ -6,11 +6,8 @@ export const LAYOUT_STORE_STORAGE_KEY = "yishan-layout-store";
 export const DEFAULT_LEFT_WIDTH = 320;
 export const DEFAULT_RIGHT_WIDTH = 400;
 
-/** Selected right-pane tab per workspace. Owned by Workbench layout (W3). */
-export type WorkspaceRightPaneTab = "files" | "changes" | "pr" | "tasks";
-
-/** Default right-pane tab when no per-workspace preference has been set. */
-export const DEFAULT_RIGHT_PANE_TAB: WorkspaceRightPaneTab = "files";
+/** Default right-pane panel id when no per-workspace preference has been set. */
+export const DEFAULT_RIGHT_PANE_TAB = "files";
 
 export type LayoutStoreState = {
   // ── persisted layout ───────────────────────────────────────────────────────
@@ -19,15 +16,15 @@ export type LayoutStoreState = {
   isLeftPaneManuallyHidden: boolean;
   // ── transient popup tracking (moved to app/state/popupStore in W6b) ───────
   // ── right-pane state (per-workspace, desktop6-adjust.md W3) ────────────────
-  /** Selected right-pane tab per workspace. Falls back to `DEFAULT_RIGHT_PANE_TAB`. */
-  rightPaneTabByWorkspaceId: Record<string, WorkspaceRightPaneTab>;
+  /** Selected right-pane panel id per workspace. Falls back to `DEFAULT_RIGHT_PANE_TAB`. */
+  rightPaneTabByWorkspaceId: Record<string, string>;
   /** Whether the right pane is manually hidden per workspace. Falls back to `true` (hidden). */
   isRightPaneHiddenByWorkspaceId: Record<string, boolean>;
 
   setLeftPaneWidth: (width: number) => void;
   setRightPaneWidth: (width: number) => void;
   setIsLeftPaneManuallyHidden: (hidden: boolean) => void;
-  setRightPaneTab: (workspaceId: string, tab: WorkspaceRightPaneTab) => void;
+  setRightPaneTab: (workspaceId: string, tab: string) => void;
   setIsRightPaneHidden: (workspaceId: string, hidden: boolean) => void;
   /** Removes per-workspace right-pane state when a workspace closes. */
   removeRightPaneStateForWorkspace: (workspaceId: string) => void;

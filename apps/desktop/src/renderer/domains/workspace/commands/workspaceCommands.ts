@@ -2,7 +2,7 @@ import { getProjects, getVisibleProjectIds, saveWorkspaceOrder, supportsGitFeatu
 import { filterVisibleProjects } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 
-import { DEFAULT_RIGHT_PANE_TAB, type WorkspaceRightPaneTab, layoutStore } from "@renderer/domains/workbench";
+import { DEFAULT_RIGHT_PANE_TAB, layoutStore } from "@renderer/domains/workbench";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
@@ -61,7 +61,7 @@ export function toggleRightPaneVisibility() {
 }
 
 /** Toggles a workspace pane: opens and switches to it, or collapses if already active. */
-export function activateWorkspacePane(pane: "repo" | WorkspaceRightPaneTab) {
+export function activateWorkspacePane(pane: string) {
   if (pane === "repo") {
     layoutStore.getState().setIsLeftPaneManuallyHidden(!layoutStore.getState().isLeftPaneManuallyHidden);
     return;

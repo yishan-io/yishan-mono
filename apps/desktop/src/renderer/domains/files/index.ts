@@ -22,13 +22,13 @@ export {
 } from "./fileSessionFlows";
 export { type FileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
 export { fileTabKind, mediaTabKind } from "./fileTabKinds";
+export { filesRightPanel } from "./rightPanel";
 export { startFileSessionSync } from "./subscriptions/fileSessionSync";
 export { createNewWhiteboard } from "./commands/whiteboardCommands";
 
 // Stable UI entry points for cross-feature composition.
 
 export { FileSearchOverlay } from "./features/quick-open-file/FileSearchOverlay";
-export { FileManagerView } from "./features/file-manager/FileManagerView";
 export {
   FILETREE_DRAG_MIME,
   extractSourcePathsFromDataTransfer,

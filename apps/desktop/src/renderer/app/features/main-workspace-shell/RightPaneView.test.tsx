@@ -115,7 +115,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-vi.mock("@renderer/domains/local-task", () => ({
+vi.mock("../../../domains/local-task/features/workspace-tasks/WorkspaceTasksView", () => ({
   WorkspaceTasksView: ({ workspaceId }: { workspaceId: string }) => (
     <div data-testid="workspace-tasks-view">{workspaceId}</div>
   ),
@@ -200,15 +200,13 @@ function TrackedChangesTabView() {
   return <div data-testid="mock-changes-tab" />;
 }
 
-vi.mock("@renderer/domains/git", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/git")>();
-  return {
-    ...actual,
-    ChangesTabView: TrackedChangesTabView,
-    PullRequestTabView: () => <div data-testid="mock-pr-tab" />,
-    useWorkspacePullRequestState: () => prTabState,
-  };
-});
+vi.mock("../../../domains/git/features/changes-tab/ChangesTabView", () => ({
+  ChangesTabView: TrackedChangesTabView,
+}));
+
+vi.mock("../../../domains/git/features/pull-request-tab/PullRequestTabView", () => ({
+  PullRequestTabView: () => <div data-testid="mock-pr-tab" />,
+}));
 
 vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
   (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(

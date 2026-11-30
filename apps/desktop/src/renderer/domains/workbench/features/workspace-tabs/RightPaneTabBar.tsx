@@ -5,10 +5,9 @@ import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
-import type { WorkspaceRightPaneTab } from "../../state/layoutStore";
 
 export type RightPaneTabDef = {
-  value: WorkspaceRightPaneTab;
+  value: string;
   label: string;
   shortcutId: string;
   icon: ReactNode;
@@ -16,11 +15,11 @@ export type RightPaneTabDef = {
 
 export type RightPaneTabBarProps = {
   tabs: RightPaneTabDef[];
-  activeRightPaneTab: WorkspaceRightPaneTab;
+  activeRightPaneTab: string;
   rightCollapsed: boolean;
   onToggleRightPane?: () => void;
   showRightPane?: () => void;
-  onSelectTab: (tab: WorkspaceRightPaneTab) => void;
+  onSelectTab: (tab: string) => void;
 };
 
 /**
@@ -38,7 +37,7 @@ export function RightPaneTabBar({
 }: RightPaneTabBarProps) {
   const { t } = useTranslation();
 
-  const handleTabClick = (tab: WorkspaceRightPaneTab) => {
+  const handleTabClick = (tab: string) => {
     if (rightCollapsed) {
       onSelectTab(tab);
       showRightPane?.();

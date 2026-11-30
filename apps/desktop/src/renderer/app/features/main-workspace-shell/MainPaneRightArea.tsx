@@ -1,6 +1,5 @@
 import { Box } from "@mui/material";
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
-import { gitProjectionStore } from "@renderer/domains/git";
 import { ColumnSeparator, DEFAULT_RIGHT_PANE_TAB, RightPaneTabBar, layoutStore } from "@renderer/domains/workbench";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,8 +27,7 @@ export function MainPaneRightArea({ selectedWorkspaceId, gitCapable, isErrorWork
   const activeRightPaneTab = layoutStore(
     (state) => state.rightPaneTabByWorkspaceId[selectedWorkspaceId] ?? DEFAULT_RIGHT_PANE_TAB,
   );
-  const changesCount = gitProjectionStore((state) => state.gitChangesCountByWorkspaceId[selectedWorkspaceId] ?? 0);
-  const rightPaneTabs = useMainPaneRightTabs({ gitCapable, changesCount });
+  const rightPaneTabs = useMainPaneRightTabs({ workspaceId: selectedWorkspaceId, gitCapable });
   const rightDragRef = useRef({ startX: 0, startWidth: 0 });
   const resizeRightStart = useCallback(
     (clientXStart: number) => {

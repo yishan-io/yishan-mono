@@ -39,7 +39,7 @@ export { splitPaneStore } from "./state/splitPaneStore";
 export { findOppositePaneId } from "./split-pane";
 
 export { tabStore, type CloseTabOptions, type TabStoreState } from "./state/tabStore";
-export { layoutStore, type WorkspaceRightPaneTab, DEFAULT_RIGHT_PANE_TAB } from "./state/layoutStore";
+export { layoutStore, DEFAULT_RIGHT_PANE_TAB } from "./state/layoutStore";
 
 // Stable UI entry points for cross-feature composition.
 export { WorkspaceSplitPane } from "./features/workspace-tabs/WorkspaceSplitPaneView";
