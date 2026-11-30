@@ -13,7 +13,7 @@ daemon         process host: lock, state file, HTTP serving, daemon client
 app            composition root: builds and wires everything below
 node/*         application services, one per RPC namespace group
 rpc            JSON-RPC transport: protocol, server, router, handlers
-adapter/*      edge adapters: cloud API, SQLite, relay
+adapter/*      edge adapters: cloud API, relay
 domain owners  workspace, agent, memory, localtask, scheduledjob, tokenusage
 capabilities   files, git, terminal
 events         application event hub
@@ -64,7 +64,7 @@ layout, `depguard` will check imports against the new rules.
 | `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |
 | `events` | Infrastructure | Event hub (package name `eventbus`) for frontend events |
 | `adapter/cloud` | Edge adapter | Cloud API client and DTOs; `session/` (auth state, token refresh), `login/` (OAuth browser flow) |
-| `adapter/sqlite` | Edge adapter | `yishan.db` stores, embedded migrations, row conversion |
+| `platform/sqlite` | Platform | `yishan.db` stores, embedded migrations, row conversion |
 | `adapter/relay` | Edge adapter | Relay envelopes and relay client |
 | `platform/config` | Platform | Profiles, credential and settings files, account data dir |
 | `platform/shellenv` | Platform | Login shell environment and managed runtime env |

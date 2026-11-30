@@ -3,8 +3,8 @@ package project
 import (
 	"context"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	domain "yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 // ResolveTaskProject resolves a linked workspace's project to its display

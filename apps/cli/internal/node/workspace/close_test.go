@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 	"yishan/apps/cli/internal/adapter/cloud/session"
-	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 )

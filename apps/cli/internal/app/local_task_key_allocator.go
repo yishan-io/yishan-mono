@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	domain "yishan/apps/cli/internal/localtask"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 // personalTaskKeyPrefix is the prefix of keys for tasks without a project.

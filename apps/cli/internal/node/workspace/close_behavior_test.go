@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 	"time"
-	"yishan/apps/cli/internal/adapter/sqlite"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )

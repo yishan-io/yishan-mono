@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"

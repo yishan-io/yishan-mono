@@ -15,13 +15,13 @@ import (
 
 	"yishan/apps/cli/internal/adapter/cloud"
 	"yishan/apps/cli/internal/adapter/cloud/session"
-	"yishan/apps/cli/internal/adapter/sqlite"
 	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
 	nodeagent "yishan/apps/cli/internal/node/agent"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 

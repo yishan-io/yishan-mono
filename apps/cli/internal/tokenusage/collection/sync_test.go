@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/adapter/cloud/session"
-	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 func dirtyRow(orgID string, bucket time.Time) sqlite.HourlyUsageRow {

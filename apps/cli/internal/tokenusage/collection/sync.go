@@ -7,7 +7,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/adapter/cloud"
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/tokenusage/attribution"
 	"yishan/apps/cli/internal/tokenusage/record"
 )

@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"testing"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/tokenusage/collection"
 	"yishan/apps/cli/internal/workspace"

@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/repository"
 	"yishan/apps/cli/internal/tokenusage/scanner"

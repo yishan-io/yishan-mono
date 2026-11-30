@@ -314,9 +314,9 @@ imports against the new rules.
 - Capability packages (`files`, `git`, `terminal`) stay
   independent — they are not workspace internals. `workspace/worktree` and
   `workspace/watchers/fswatch` are single-owner packages under their owner.
-- Edge adapters (`adapter/cloud`, `adapter/sqlite`, `adapter/relay`) and
+- Edge adapters (`adapter/cloud`, `adapter/relay`) and
   platform packages (`platform/config`, `platform/shellenv`,
-  `platform/logging`, `platform/release`) have no Go files in their roots —
+  `platform/logging`, `platform/release`, `platform/sqlite`) have no Go files in their roots —
   the roots only classify children.
 
 ### Test filename and ownership rules (cli)

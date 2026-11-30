@@ -6,14 +6,14 @@ package repository
 import (
 	"context"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/tokenusage/record"
 )
 
 // HourlyUsageRepository is the durable storage the collector needs: replace an
 // agent's hourly rows, list dirty rows for sync, mark rows synced, and read
 // the sync state, and drop expired rows that can never be uploaded. The SQLite
-// implementation lives in internal/adapter/sqlite.
+// implementation lives in internal/platform/sqlite.
 type HourlyUsageRepository interface {
 	ReplaceAgentHourlyRows(ctx context.Context, agentKind string, rows []sqlite.HourlyUsageRow) error
 	ListDirtyHourlyRows(ctx context.Context) ([]sqlite.HourlyUsageRow, error)

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 // ensureHistoricalCostBackfillStarted records the backfill start cutoff in the

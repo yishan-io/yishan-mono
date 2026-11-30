@@ -3,7 +3,7 @@ package collection
 import (
 	"testing"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 // TestCloseStopsTimersAndRejectsNewWork covers the shutdown exit criterion:

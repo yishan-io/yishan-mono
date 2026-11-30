@@ -9,10 +9,10 @@ import (
 
 	"github.com/spf13/viper"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 func TestOpenMemoryForSearchUsesAccountMemoryDirectory(t *testing.T) {

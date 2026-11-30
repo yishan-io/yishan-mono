@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	domain "yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 

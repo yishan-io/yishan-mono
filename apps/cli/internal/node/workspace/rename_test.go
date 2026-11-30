@@ -5,9 +5,9 @@ import (
 	"os/exec"
 	"testing"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	terminal "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"

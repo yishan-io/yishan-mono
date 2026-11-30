@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 	workspaceDomain "yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"
 )

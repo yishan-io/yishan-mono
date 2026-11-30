@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	domain "yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 func TestResolveTaskProjects_ReadsLocalProjectsWithinTheirOrganization(t *testing.T) {

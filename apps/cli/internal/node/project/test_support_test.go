@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 // newLocalTestService builds a project service on a migrated temp database.

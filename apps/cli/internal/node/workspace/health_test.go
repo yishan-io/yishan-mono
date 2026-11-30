@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 	"time"
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 )
 

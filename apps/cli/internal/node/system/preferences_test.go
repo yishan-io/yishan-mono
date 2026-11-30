@@ -10,7 +10,7 @@ import (
 	"testing"
 	relayprotocol "yishan/packages/relay-protocol-go"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
