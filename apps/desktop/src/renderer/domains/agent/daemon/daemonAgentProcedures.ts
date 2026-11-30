@@ -1,12 +1,11 @@
 import { call, request } from "@renderer/rpc";
-import type { SystemAgentListModelsParams } from "@shared/contracts/generated/daemon";
+import type { MemoryConfigResult, OKResult, SystemAgentListModelsParams } from "@shared/contracts/generated/daemon";
 import type {
   AgentDefinitionCreateInput,
   AgentDefinitionDetail,
   AgentDefinitionInfo,
   AgentDefinitionUpdateInput,
   AgentModelsResult,
-  MemoryConfig,
   MemoryUpdateConfigInput,
   PiActiveSessionSummary,
   PiExtensionInfo,
@@ -115,12 +114,12 @@ export async function ensureAgentGlobalConfigExternalDirectoryPermission(input?:
 
 // ─── memory ──────────────────────────────────────────────────────────────────
 
-export async function getMemoryConfig(): Promise<MemoryConfig> {
-  return (await request("memory.getConfig", {})) as MemoryConfig;
+export async function getMemoryConfig(): Promise<MemoryConfigResult> {
+  return call("memory.getConfig");
 }
 
-export async function updateMemoryConfig(config: MemoryUpdateConfigInput): Promise<{ ok: boolean }> {
-  return (await request("memory.updateConfig", config)) as { ok: boolean };
+export async function updateMemoryConfig(config: MemoryUpdateConfigInput): Promise<OKResult> {
+  return call("memory.updateConfig", config);
 }
 
 // ─── skill ───────────────────────────────────────────────────────────────────

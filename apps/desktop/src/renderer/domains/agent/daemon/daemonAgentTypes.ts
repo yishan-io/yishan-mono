@@ -1,4 +1,9 @@
-import type { AgentModelList, ModelInfo } from "@shared/contracts/generated/daemon";
+import type {
+  AgentModelList,
+  MemoryConfigResult,
+  MemoryUpdateConfigParams,
+  ModelInfo,
+} from "@shared/contracts/generated/daemon";
 
 /**
  * Agent wire DTOs (desktop7 Phase 26). Owned by the Agent Domain
@@ -85,35 +90,11 @@ export type AgentDefinitionNameInput = {
   name: string;
 };
 
-export type MemorySearchInput = {
-  query: string;
-  workspaceId?: string;
-  scope?: string;
-  limit?: number;
-};
+/** Editable memory summarizer fields accepted by the daemon. */
+export type MemoryUpdateConfigInput = MemoryUpdateConfigParams;
 
-export type MemorySearchResult = {
-  path: string;
-  snippet: string;
-  score: number;
-};
-
-export type MemoryReconcileResult = {
-  inserted: number;
-  updated: number;
-  deleted: number;
-};
-
-export type MemoryUpdateConfigInput = {
-  enabled: boolean;
-  model: string;
-};
-
-/** Memory summarizer settings. The summarizer always runs on Pi; model is optional. */
-export type MemoryConfig = {
-  enabled: boolean;
-  model: string;
-};
+/** The editable subset used by the memory settings form. */
+export type MemoryConfig = Pick<MemoryConfigResult, "enabled" | "model">;
 
 export type PiListSessionsInput = {
   cwd: string;

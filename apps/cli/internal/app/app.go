@@ -364,11 +364,8 @@ func Bootstrap(cfg Config) (*App, error) {
 		Events:       events,
 		ModelList:    modelList,
 		Memory:       memorySvc,
-		TaskContexts: localTaskSvc,
-		Registry:     registry,
 		ContextStore: contextStore,
 		SettingsPath: cfg.SettingsPath,
-		ServerCtx:    context.Background(),
 	})
 	overviewSvc := nodeoverview.NewService(nodeoverview.Deps{Store: sqlite.NewOverviewStore(cfg.Database)})
 	scheduledJobSvc := newScheduledJobService(cfg, projectSvc)

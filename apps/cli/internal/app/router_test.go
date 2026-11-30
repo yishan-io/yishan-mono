@@ -267,6 +267,29 @@ func TestSystemMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 	}
 }
 
+func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
+	router := buildNamespaceRouter(routerServices{System: nodesystem.NewService(nodesystem.Deps{})})
+	for _, test := range []struct {
+		method string
+		params json.RawMessage
+	}{
+		{rpc.MethodMemoryGetConfig, nil},
+		{rpc.MethodMemoryUpdateConfig, json.RawMessage(`{"enabled":true,"model":"test"}`)},
+	} {
+		_, err := router.Call(context.Background(), nil, test.method, test.params)
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeServerError ||
+			mapped.Message != "memory service not available" {
+			t.Fatalf("%s missing service: %v", test.method, err)
+		}
+	}
+	for _, method := range []string{"memory.search", "memory.reconcile", "memory.status"} {
+		_, err := router.Call(context.Background(), nil, method, nil)
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+			t.Fatalf("removed %s: %v", method, err)
+		}
+	}
+}
+
 func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
 	router := buildNamespaceRouter(routerServices{})
 	for _, test := range []struct{ method, params string }{

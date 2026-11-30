@@ -40,7 +40,6 @@ func buildNamespaceRouter(svcs routerServices) *rpc.Router {
 	workspaceSvc.Register(router)
 	systemSvc.Register(router)
 	terminalSvc.Register(router)
-	router.Register("memory", &rpc.MemoryHandler{Services: systemSvc})
 	router.Register("preferences", &rpc.PreferencesHandler{Services: systemSvc})
 	projectSvc.Register(router)
 	localTaskSvc.Register(router)

@@ -615,6 +615,20 @@ export type LocalTaskWriteDocumentParams = {
   content: string;
 };
 
+export type MemoryConfigResult = {
+  enabled: boolean;
+  disableProjectMemory: boolean;
+  disablePersona: boolean;
+  personaEnabled: boolean;
+  agentKind: string;
+  model: string;
+};
+
+export type MemoryUpdateConfigParams = {
+  enabled: boolean;
+  model: string;
+};
+
 export type ModelInfo = {
   id: string;
   name: string;
@@ -1360,6 +1374,8 @@ export type DaemonMethods = {
   "localTask.updateTagColor": { params: LocalTaskUpdateTagColorParams; result: Tag };
   "localTask.updateWorkspaceLinkStatus": { params: LocalTaskUpdateLinkStatusParams; result: WorkspaceLink };
   "localTask.writeDocument": { params: LocalTaskWriteDocumentParams; result: LocalTaskDocumentWriteResult };
+  "memory.getConfig": { params: undefined; result: MemoryConfigResult };
+  "memory.updateConfig": { params: MemoryUpdateConfigParams; result: OKResult };
   "overview.modelBreakdown": { params: OverviewQueryParams; result: OverviewModelBreakdownResult };
   "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };
   "overview.workspaceInsights": { params: OverviewQueryParams; result: OverviewWorkspaceInsightsResult };

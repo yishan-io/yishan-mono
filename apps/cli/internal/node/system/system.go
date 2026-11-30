@@ -62,6 +62,8 @@ func (s *Service) Register(router *rpc.Router) {
 		return rpc.OKResult{OK: true}, s.deps.Session.ReloadAuthConfig()
 	})
 	rpc.Register(router, rpc.MethodAgentListModels, s.AgentListModels)
+	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.Config)
+	rpc.Register(router, rpc.MethodMemoryUpdateConfig, s.SetConfig)
 	rpc.RegisterNoParams(router, rpc.MethodContextGetState, s.getContextState)
 	rpc.Register(router, rpc.MethodContextSetCurrentOrg, s.setCurrentOrg)
 	rpc.Register(router, rpc.MethodContextSetActiveProject, s.setActiveProject)

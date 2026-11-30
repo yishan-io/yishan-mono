@@ -294,13 +294,6 @@ type WorkspaceCloseParams = application.CloseCommand
 
 // ---- memory namespace ----
 
-type MemorySearchParams struct {
-	Query       string `json:"query"`
-	WorkspaceID string `json:"workspaceId"`
-	Scope       string `json:"scope"`
-	Limit       int    `json:"limit"`
-}
-
 type MemoryUpdateConfigParams struct {
 	Enabled bool   `json:"enabled"`
 	Model   string `json:"model"`
