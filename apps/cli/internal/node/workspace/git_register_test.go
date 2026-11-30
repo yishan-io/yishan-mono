@@ -1,0 +1,43 @@
+package workspace
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"yishan/apps/cli/internal/rpc"
+)
+
+func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
+	router := rpc.NewRouter()
+	(*Service)(nil).RegisterGit(router)
+	registered := map[string]bool{}
+	for _, info := range router.Methods() {
+		registered[info.Name] = true
+	}
+	want := []string{
+		rpc.MethodGitStatus, rpc.MethodGitInspect, rpc.MethodGitInspectPath, rpc.MethodGitListChanges, rpc.MethodGitTrack,
+		rpc.MethodGitUnstage, rpc.MethodGitRevert, rpc.MethodGitCommit, rpc.MethodGitBranchStatus, rpc.MethodGitBranchPullRequest,
+		rpc.MethodGitCommitsToTarget, rpc.MethodGitBranchDiffSummary, rpc.MethodGitCommitDiff, rpc.MethodGitBranchDiff,
+		rpc.MethodGitBranches, rpc.MethodGitPush, rpc.MethodGitPublish, rpc.MethodGitRenameBranch, rpc.MethodGitRemoveBranch,
+		rpc.MethodGitPrMerge, rpc.MethodGitPrClose, rpc.MethodGitWorktreeCreate, rpc.MethodGitWorktreeRemove, rpc.MethodGitAuthorName,
+	}
+	if len(registered) != len(want) {
+		t.Fatalf("registered %d git methods, want %d", len(registered), len(want))
+	}
+	for _, name := range want {
+		if !registered[name] {
+			t.Errorf("%s is not registered", name)
+		}
+	}
+}
+
+func TestGitMethods_UnknownWorkspaceIsNotFound(t *testing.T) {
+	svc := newTestHandler(t)
+	for _, method := range []string{rpc.MethodGitStatus, rpc.MethodGitTrack, rpc.MethodGitPrMerge, rpc.MethodGitRenameBranch} {
+		_, err := svc.callRPCForTest(context.Background(), method, json.RawMessage(`{"workspaceId":"missing"}`))
+		if got := rpc.MapRPCError(err); got == nil || got.Code != rpc.CodeNotFound {
+			t.Errorf("%s: error = %#v, want not found", method, got)
+		}
+	}
+}

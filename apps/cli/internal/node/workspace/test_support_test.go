@@ -180,7 +180,7 @@ func newTestServiceWithAgentAndInspectResolver(
 	router.Register("list", &rpc.WorkspaceHandler{Services: svc})
 	router.Register("workspace", &rpc.WorkspaceHandler{Services: svc})
 	router.Register("file", &rpc.FileHandler{Services: svc})
-	router.Register("git", &rpc.GitHandler{Services: svc})
+	svc.RegisterGit(router)
 	svc.router = router
 	return svc, agentSvc
 }

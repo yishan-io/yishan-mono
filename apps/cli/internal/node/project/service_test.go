@@ -8,13 +8,13 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func listWithWorkspaces(t *testing.T, svc *Service) []projectWithWorkspaces {
+func listWithWorkspaces(t *testing.T, svc *Service) []ProjectWithWorkspaces {
 	t.Helper()
 	result, err := svc.ListWithWorkspaces(context.Background(), rpc.ProjectListWithWorkspacesParams{OrganizationID: "org-1"})
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	return result.([]projectWithWorkspaces)
+	return result
 }
 
 func TestListWithWorkspaces_ServesLocalRows(t *testing.T) {

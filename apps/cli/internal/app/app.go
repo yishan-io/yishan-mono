@@ -360,7 +360,10 @@ func Bootstrap(cfg Config) (*App, error) {
 	})
 	overviewSvc := nodeoverview.NewService(nodeoverview.Deps{Store: sqlite.NewOverviewStore(cfg.Database)})
 	scheduledJobSvc := newScheduledJobService(cfg, projectSvc)
-	app.router = buildNamespaceRouter(agentSvc, workspaceSvc, terminalSvc, projectSvc, systemSvc, localTaskSvc, overviewSvc, scheduledJobSvc)
+	app.router = buildNamespaceRouter(routerServices{
+		Agent: agentSvc, Workspace: workspaceSvc, Terminal: terminalSvc, Project: projectSvc, System: systemSvc,
+		LocalTask: localTaskSvc, Overview: overviewSvc, ScheduledJob: scheduledJobSvc,
+	})
 	app.rpcServer = rpc.NewServer(appHandler{router: app.router, agent: agentSvc})
 	app.rpcServer.BinaryFrameHandler = terminalSvc
 	app.relay = relay.NewClient(relay.ClientConfig{

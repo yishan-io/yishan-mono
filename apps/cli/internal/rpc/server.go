@@ -3,6 +3,7 @@ package rpc
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"sync"
 
@@ -152,7 +153,12 @@ func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []
 		return nil
 	}
 
-	return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Result: result}
+	encoded, err := EncodeResult(result)
+	if err != nil {
+		log.Error().Err(err).Str("method", req.Method).Msg("rpc result encoding failed")
+		return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: MapRPCError(fmt.Errorf("encode result: %w", err))}
+	}
+	return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Result: encoded}
 }
 
 // HandleBinaryFrame parses a binary WebSocket frame for terminal I/O.

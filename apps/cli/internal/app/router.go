@@ -12,22 +12,39 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
+// routerServices names the services buildNamespaceRouter wires. Fields a
+// caller does not need may be left nil. The struct and the function go away
+// once every namespace registers itself: app.go then creates the router and
+// calls each service's Register.
+type routerServices struct {
+	Agent        *nodeagent.Service
+	Workspace    *nodeworkspace.Service
+	Terminal     *nodeterminal.Service
+	Project      *nodeproject.Service
+	System       *nodesystem.Service
+	LocalTask    *nodelocaltask.Service
+	Overview     *nodeoverview.Service
+	ScheduledJob *nodescheduledjob.Service
+}
+
 // buildNamespaceRouter wires the JSON-RPC namespace routing table. Each
 // namespace has one transport owner: the rpc namespace handlers own decoding
 // and call exactly one typed service method; the daemon implements the
 // services. The agent namespaces (pi/skill/customize) route through the rpc
 // AgentHandler into the daemon's AgentService implementation.
-func buildNamespaceRouter(agentSvc *nodeagent.Service, workspaceSvc *nodeworkspace.Service, terminalSvc *nodeterminal.Service, projectSvc *nodeproject.Service, systemSvc *nodesystem.Service, localTaskSvc *nodelocaltask.Service, overviewSvc *nodeoverview.Service, scheduledJobSvc *nodescheduledjob.Service) *rpc.Router {
+func buildNamespaceRouter(svcs routerServices) *rpc.Router {
+	agentSvc, workspaceSvc, terminalSvc, projectSvc := svcs.Agent, svcs.Workspace, svcs.Terminal, svcs.Project
+	systemSvc, localTaskSvc, overviewSvc, scheduledJobSvc := svcs.System, svcs.LocalTask, svcs.Overview, svcs.ScheduledJob
 	router := rpc.NewRouter()
 	router.Register("list", &rpc.WorkspaceHandler{Services: workspaceSvc})
 	router.Register("workspace", &rpc.WorkspaceHandler{Services: workspaceSvc})
 	router.Register("context", &rpc.ContextHandler{Services: systemSvc})
-	router.Register("git", &rpc.GitHandler{Services: workspaceSvc})
+	workspaceSvc.RegisterGit(router)
 	router.Register("file", &rpc.FileHandler{Services: workspaceSvc})
 	router.Register("terminal", &rpc.TerminalHandler{Services: terminalSvc})
 	router.Register("memory", &rpc.MemoryHandler{Services: systemSvc})
 	router.Register("preferences", &rpc.PreferencesHandler{Services: systemSvc})
-	router.Register("project", &rpc.ProjectHandler{Services: projectSvc})
+	projectSvc.Register(router)
 	router.Register("localTask", &rpc.LocalTaskHandler{Services: localTaskSvc})
 	router.Register("overview", &rpc.OverviewHandler{Services: overviewSvc})
 	router.Register("scheduledJob", &rpc.ScheduledJobHandler{Services: scheduledJobSvc})

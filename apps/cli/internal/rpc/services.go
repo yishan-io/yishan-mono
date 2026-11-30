@@ -49,35 +49,6 @@ type FileService interface {
 	Diff(ctx context.Context, req FileReadParams) (any, error)
 }
 
-// GitService backs the git.* RPC methods. Each method is named after the
-// wire method tail; the service type already carries the namespace.
-type GitService interface {
-	Status(ctx context.Context, req GitStatusParams) (any, error)
-	Inspect(ctx context.Context, req GitInspectParams) (any, error)
-	InspectPath(ctx context.Context, req GitInspectPathParams) (any, error)
-	ListChanges(ctx context.Context, req GitStatusParams) (any, error)
-	Track(ctx context.Context, req GitPathsParams) (any, error)
-	Unstage(ctx context.Context, req GitPathsParams) (any, error)
-	Revert(ctx context.Context, req GitPathsParams) (any, error)
-	Commit(ctx context.Context, req GitCommitParams) (any, error)
-	BranchStatus(ctx context.Context, req GitStatusParams) (any, error)
-	BranchPullRequest(ctx context.Context, req GitBranchPullRequestParams) (any, error)
-	CommitsToTarget(ctx context.Context, req GitTargetBranchParams) (any, error)
-	BranchDiffSummary(ctx context.Context, req GitTargetBranchParams) (any, error)
-	CommitDiff(ctx context.Context, req GitCommitDiffParams) (any, error)
-	BranchDiff(ctx context.Context, req GitBranchDiffParams) (any, error)
-	Branches(ctx context.Context, req GitStatusParams) (any, error)
-	Push(ctx context.Context, req GitStatusParams) (any, error)
-	Publish(ctx context.Context, req GitStatusParams) (any, error)
-	RenameBranch(ctx context.Context, req GitRenameBranchParams) (any, error)
-	RemoveBranch(ctx context.Context, req GitRemoveBranchParams) (any, error)
-	PrMerge(ctx context.Context, req GitPrMergeParams) (any, error)
-	PrClose(ctx context.Context, req GitPrCloseParams) (any, error)
-	WorktreeCreate(ctx context.Context, req GitCreateWorktreeParams) (any, error)
-	WorktreeRemove(ctx context.Context, req GitRemoveWorktreeParams) (any, error)
-	AuthorName(ctx context.Context, req GitStatusParams) (any, error)
-}
-
 // TerminalService backs the terminal.* RPC methods. Connection-bound
 // subscriptions are wired by the handler (the connection is passed in). Each
 // method is named after the wire method tail; the service type already
@@ -141,20 +112,6 @@ type LocalTaskService interface {
 	WriteDocument(ctx context.Context, req LocalTaskWriteDocumentParams) (any, error)
 	AppendNote(ctx context.Context, req LocalTaskAppendNoteParams) (any, error)
 	Finish(ctx context.Context, req LocalTaskFinishParams) (any, error)
-}
-
-// projectService backs the project.* RPC methods. Each method is named after
-// the wire method tail: the service type already carries the namespace.
-type projectService interface {
-	List(ctx context.Context, req ProjectListParams) (any, error)
-	ListWithWorkspaces(ctx context.Context, req ProjectListWithWorkspacesParams) (any, error)
-	Create(ctx context.Context, req ProjectCreateParams) (any, error)
-	Update(ctx context.Context, req ProjectUpdateParams) (any, error)
-	Delete(ctx context.Context, req ProjectRefParams) (any, error)
-	PromoteGit(ctx context.Context, req ProjectPromoteGitParams) (any, error)
-	EnsureTaskPrefix(ctx context.Context, req ProjectRefParams) (any, error)
-	Reorder(ctx context.Context, req ProjectReorderParams) (any, error)
-	ReorderWorkspaces(ctx context.Context, req ProjectReorderWorkspacesParams) (any, error)
 }
 
 // SystemService backs the daemon./app./agent./tokenUsage./node. RPC methods.

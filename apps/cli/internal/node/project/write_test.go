@@ -8,13 +8,13 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func createProject(t *testing.T, svc *Service, req rpc.ProjectCreateParams) projectWithWorkspaces {
+func createProject(t *testing.T, svc *Service, req rpc.ProjectCreateParams) ProjectWithWorkspaces {
 	t.Helper()
 	result, err := svc.Create(context.Background(), req)
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	return result.(projectWithWorkspaces)
+	return result
 }
 
 func TestCreate_StoresProjectAndPrimaryWorkspaceLocally(t *testing.T) {
@@ -72,7 +72,7 @@ func TestUpdate_MovesPrimaryWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
-	updated := result.(projectWithWorkspaces)
+	updated := result
 	if updated.Name != "Renamed" || updated.Workspaces[0].LocalPath != "/new" || updated.Workspaces[0].ID != created.Workspaces[0].ID {
 		t.Fatalf("unexpected update: %#v", updated)
 	}
@@ -100,7 +100,7 @@ func TestPromoteGit_OnlyPromotesGitLocalProjects(t *testing.T) {
 	if err != nil {
 		t.Fatalf("promote: %v", err)
 	}
-	promoted := result.(sqlite.Project)
+	promoted := result
 	if promoted.SourceType != "git" || *promoted.RepoKey != "acme/local" || *promoted.RepoProvider != "github" {
 		t.Fatalf("unexpected promotion: %#v", promoted)
 	}
@@ -125,7 +125,7 @@ func TestEnsureTaskPrefix_AssignsAFreeLegacyCandidate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
-	prefix := result.(sqlite.Project).TaskPrefix
+	prefix := result.TaskPrefix
 	if prefix == nil || *prefix == taken || validateTaskPrefix(*prefix) != nil {
 		t.Fatalf("expected a free valid prefix, got %#v", prefix)
 	}

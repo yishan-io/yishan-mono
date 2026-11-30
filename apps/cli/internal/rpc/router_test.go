@@ -107,7 +107,7 @@ func TestHandleMessage_Success(t *testing.T) {
 	if resp == nil || resp.Error != nil {
 		t.Fatalf("unexpected error response: %#v", resp)
 	}
-	if resp.ID != float64(7) || resp.Result != "ok" {
+	if resp.ID != float64(7) || string(resp.Result.(json.RawMessage)) != `"ok"` {
 		t.Fatalf("unexpected response: %#v", resp)
 	}
 }
