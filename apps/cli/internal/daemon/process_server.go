@@ -10,7 +10,6 @@ import (
 	"time"
 
 	agentsetup "yishan/apps/cli/internal/agent/setup"
-	"yishan/apps/cli/internal/app"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	hook "yishan/apps/cli/internal/node/hook"
 
@@ -65,7 +64,7 @@ func startServing(cfg RunConfig, dr *daemonRuntime) (*shutdownContext, error) {
 	return &shutdownContext{ctx: shutdownCtx, cancel: cancelShutdown, stop: stop, serverErr: serverErr}, nil
 }
 
-func handleShutdownSignal(stop chan os.Signal, cancelShutdown context.CancelFunc, app *app.App, server *http.Server) {
+func handleShutdownSignal(stop chan os.Signal, cancelShutdown context.CancelFunc, app *App, server *http.Server) {
 	<-stop
 	cancelShutdown()
 	app.Close()

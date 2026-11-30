@@ -288,12 +288,11 @@ moves. The other lint checks still run. After the moves, `depguard` will check
 imports against the new rules.
 
 ### Workspace lifecycle layering (cli daemon)
-- `internal/app` is the only composition root: `app.Bootstrap` builds the
-  node services, the rpc transport (`appHandler` adapts the router + desktop-connection
-  tracking), the relay client (`relayHandler` dispatches job.run / workspace
-  snapshot / terminal messages), and the hook ingress. `App.Close` owns the
-  shutdown order. The daemon only serves: `Run` resolves the account data dir
-  and calls `app.Bootstrap`.
+- `internal/daemon` starts the daemon and builds its services. `daemon.Bootstrap`
+  builds node services, registers RPC methods, and connects the relay and agent
+  hook. `App.Close` owns the shutdown order.
+- `daemonctl` starts, stops, and probes the daemon from the CLI. The two packages
+  share the state file format, profile lock, and log paths in `daemon/runtime`.
 - Each node service implements only its namespace's RPC service interfaces
   (`rpc.WorkspaceService`, `PiService`, `TerminalService`, ...) and receives a
   small explicit dependency struct. Cross-service dependencies are injected as

@@ -1,4 +1,4 @@
-package app
+package daemon
 
 import (
 	nodeagent "yishan/apps/cli/internal/node/agent"

@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/signal"
 
-	"yishan/apps/cli/internal/app"
 	"yishan/apps/cli/internal/cloudapi/session"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/memory"
@@ -39,12 +38,12 @@ type RunConfig struct {
 // daemonRuntime holds the initialized state produced during daemon bootstrap
 // (phases 1–4). It owns the TCP listener and must be cleaned up via
 // closeListener() when the daemon exits. Service lifecycle (background tasks,
-// database, shutdown order) is owned by the node app.
+// database, shutdown order) is owned by App.
 type daemonRuntime struct {
 	listener    net.Listener
 	actualAddr  string
 	daemonID    string
-	app         *app.App
+	app         *App
 	relayStatus *relay.Status
 	server      *http.Server
 	statePath   string

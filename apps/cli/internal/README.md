@@ -8,11 +8,10 @@ contain no Go files of their own.
 Higher layers may import lower ones, never the reverse:
 
 ```text
-cmd            CLI commands; talk to the daemon over RPC
+cmd            CLI commands; use daemonctl for control and daemon.Run for the foreground process
 daemonctl      daemon process control and RPC client
 daemon/runtime shared state, lock, and log paths
-daemon         process host: lock, state file, HTTP serving
-app            composition root: builds and wires everything below
+daemon         process host and composition root
 node/*         application services, one per RPC namespace group
 rpc            JSON-RPC transport: protocol, server, router, handlers
 cloudapi       cloud HTTP API client
@@ -26,7 +25,7 @@ Rules on top of the layering:
 
 - `agent/kind` and `node/id` are shared vocabulary that any package may import.
 - Adapters use domain vocabulary, never `workspace/application` orchestration.
-- `node/*` services do not import each other or adapters; `app` injects stores,
+- `node/*` services do not import each other or adapters; `daemon` injects stores,
   clients and collaborators.
 - Domain owners may use each other and capabilities (for example `tokenusage`
   reads `workspace/instance`).
@@ -40,10 +39,9 @@ layout, `depguard` will check imports against the new rules.
 | Package | Role | Owns |
 |---|---|---|
 | `cmd`, `cmd/output` | CLI | Cobra commands; output formatting and exit codes |
-| `daemon` | Host | Process lifecycle, HTTP serving, and user ID backfill |
+| `daemon` | Host and composition | Service setup, process lifecycle, HTTP serving, and user ID backfill |
 | `daemon/runtime` | Shared | State file format, profile lock, and default log paths |
 | `daemonctl` | CLI | Background process control, health checks, and JSON-RPC client |
-| `app` | Composition | Service graph, background loops, startup and shutdown |
 | `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes and `MapRPCError` |
 | `node/workspace` | Application | `workspace.*`, `file.*`, `git.*`: workspace lifecycle, health, hydrate, watchers |
 | `node/agent` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |

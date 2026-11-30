@@ -37,8 +37,9 @@ found (process no longer alive) it is removed and a fresh daemon is started.`,
 }
 
 var daemonRunCmd = &cobra.Command{
-	Use:   "run",
-	Short: "Run daemon in foreground",
+	Use:    "run",
+	Hidden: true,
+	Short:  "Run daemon in foreground",
 	Long: `Run the daemon in the foreground. Useful for debugging — logs go directly
 to the terminal and the process exits when you press Ctrl-C.`,
 	Example: `  yishan daemon run

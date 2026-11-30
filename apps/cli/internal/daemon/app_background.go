@@ -1,4 +1,4 @@
-package app
+package daemon
 
 import (
 	modellist "yishan/apps/cli/internal/agent/catalog"

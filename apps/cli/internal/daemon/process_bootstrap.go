@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"time"
 
-	"yishan/apps/cli/internal/app"
 	"yishan/apps/cli/internal/cloudapi/session"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	hook "yishan/apps/cli/internal/node/hook"
@@ -103,7 +102,7 @@ func resolveDaemonID(statePath string) (string, error) {
 	return daemonID, nil
 }
 
-// buildHandler composes the account-scoped service graph (node.Bootstrap) and
+// buildHandler composes the account-scoped service graph (Bootstrap) and
 // returns the composed app. envDir stays env-root scoped (e.g. the token-usage
 // pricing cache); dataDir is the per-account data dir.
 func buildHandler(
@@ -112,7 +111,7 @@ func buildHandler(
 	runtime *session.Session,
 	daemonID string,
 	daemonWSEndpoint string,
-) (*app.App, *relay.Status, error) {
+) (*App, *relay.Status, error) {
 	envDir := filepath.Dir(statePath)
 	credentialPath := filepath.Join(envDir, "credential.yaml")
 	dataDir, err := config.ResolveAccountDataDir(credentialPath)
@@ -125,7 +124,7 @@ func buildHandler(
 		return nil, nil, err
 	}
 
-	app, err := app.Bootstrap(app.Config{
+	app, err := Bootstrap(Config{
 		Session:          runtime,
 		NodeID:           daemonID,
 		DaemonWSEndpoint: daemonWSEndpoint,
@@ -160,7 +159,7 @@ func initLocalDatabase(dataDir string) (*sql.DB, error) {
 	return database, nil
 }
 
-func buildHTTPServer(app *app.App, daemonID string, relayStatus *relay.Status) *http.Server {
+func buildHTTPServer(app *App, daemonID string, relayStatus *relay.Status) *http.Server {
 	mux := http.NewServeMux()
 	mux.Handle("/ws", app.RPCServer())
 	mux.HandleFunc(hook.AgentHookIngestPath, app.ServeAgentHook)

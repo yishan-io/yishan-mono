@@ -14,7 +14,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"yishan/apps/cli/internal/app"
+	"yishan/apps/cli/internal/daemon"
 )
 
 //go:generate go run . -out ../../../desktop/src/shared/contracts/generated/daemon.ts
@@ -30,7 +30,7 @@ func run(args []string) error {
 	if len(args) != 2 || args[0] != "-out" {
 		return fmt.Errorf("usage: tsgen -out <file>")
 	}
-	content, err := Generate(app.MethodTable())
+	content, err := Generate(daemon.MethodTable())
 	if err != nil {
 		return err
 	}

@@ -91,7 +91,7 @@ type Service struct {
 
 	// router is the namespace routing table for tests (callRPCForTest routes
 	// through the same path rpc.Server uses for live connections). Production
-	// composes the router in internal/app and leaves this nil.
+	// composes the router in internal/daemon and leaves this nil.
 	router *rpc.Router
 }
 

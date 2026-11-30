@@ -1,10 +1,5 @@
-// Package app is the CLI daemon's composition root: it owns dependency
-// composition, startup, and shutdown. app.App builds the full account-scoped
-// service graph (registry, stores, capabilities, domain owners, the local
-// node.Service, the rpc transport layer, and the relay client) and owns the
-// background tasks and the shutdown order. It contains no application
-// operations — those live in node.Service and the domain owners.
-package app
+// Package daemon runs the CLI daemon and builds its account-scoped services.
+package daemon
 
 import (
 	"context"
