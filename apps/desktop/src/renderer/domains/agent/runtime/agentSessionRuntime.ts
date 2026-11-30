@@ -40,6 +40,8 @@ type PiSessionHandle = {
   state: "starting" | "running" | "closing";
   closeRequested: boolean;
   ownsSessionOnClose: boolean;
+  /** Set by releasePiSession: the renderer drops its hold and never stops the process. */
+  releaseRequested?: boolean;
   startPromise: Promise<void> | null;
 };
 
@@ -49,6 +51,7 @@ const activePiSessions = new Map<string, PiSessionHandle>();
 // it (pi.start would hit ErrSessionExists and attach to a process being killed).
 const closingSessions = new Map<string, Promise<void>>();
 const PI_SESSION_EXISTS_RPC_CODE = -32003;
+const PI_SESSION_NOT_FOUND_RPC_CODE = -32004;
 // CLOSING_SESSION_WAIT_TIMEOUT_MS bounds how long a reopen waits for an
 // in-flight pi.stop of the same session id before proceeding anyway.
 const CLOSING_SESSION_WAIT_TIMEOUT_MS = 6_000;
@@ -151,21 +154,42 @@ export async function ensurePiSession(opts: {
     });
   };
 
-  const startPromise = startPiSession()
-    .catch(async (error) => {
-      if (!requestedSessionId || !isPiSessionAlreadyRunningError(error)) {
-        throw error;
-      }
-      didAttach = true;
-      return await attachPiSessionProcedure({
+  // A requested session (restored, task run, history, finished subagent) may still run on the
+  // daemon: attach first, and start (Pi resumes it from its session file) only when it does not.
+  // Starting first made the daemon wait for the running one to stop before reporting it exists.
+  const attachOrStart = async (): Promise<unknown> => {
+    if (!requestedSessionId) return await startPiSession();
+    try {
+      const attached = await attachPiSessionProcedure({
         sessionId,
         tabId: opts.tabId,
         workspaceId: opts.workspaceId,
         cwd: opts.cwd,
       });
-    })
+      didAttach = true;
+      return attached;
+    } catch (error) {
+      if (!isPiSessionNotFoundError(error)) throw error;
+      return await startPiSession().catch(async (startError) => {
+        // Started by someone else in between: attach to it after all.
+        if (!isPiSessionAlreadyRunningError(startError)) throw startError;
+        didAttach = true;
+        return await attachPiSessionProcedure({
+          sessionId,
+          tabId: opts.tabId,
+          workspaceId: opts.workspaceId,
+          cwd: opts.cwd,
+        });
+      });
+    }
+  };
+
+  const startPromise = attachOrStart()
     .then(async () => {
       handle.startPromise = null;
+      // Whoever starts the process stops it: a subagent detail that had to start the child's
+      // process (to read a finished child's transcript) owns it; one that attached does not.
+      if (!didAttach && !handle.releaseRequested) handle.ownsSessionOnClose = true;
       bindAgentChatTabSession({
         tabId: opts.tabId,
         sessionId,
@@ -293,6 +317,28 @@ export async function stopPiSession(tabId: string): Promise<void> {
   await closePiSessionHandle(tabId, session);
 }
 
+/**
+ * Drops the renderer's hold on a session without stopping it: its workspace
+ * closed (the daemon stops the session itself) or left the current scope (an
+ * organization switch; the session keeps running and is attached again later).
+ */
+export function releasePiSession(tabId: string): void {
+  flushAgentChatStreamBuffer(tabId);
+  disposeAgentChatStreamBuffer(tabId);
+  const session = activePiSessions.get(tabId);
+  if (!session) {
+    agentChatStore.getState().removeSession(tabId);
+    return;
+  }
+  // A start still in flight finishes by releasing, not stopping.
+  session.ownsSessionOnClose = false;
+  session.releaseRequested = true;
+  session.closeRequested = true;
+  session.unsubscribe?.();
+  session.unsubscribe = null;
+  if (!session.startPromise) releasePiSessionHandle(tabId, session);
+}
+
 /** Fetches available models from the pi session. Result arrives via agent.pi.event. */
 export async function fetchAgentModels(opts: {
   tabId: string;
@@ -383,6 +429,10 @@ export async function recoverAgentSessionAfterReconnect(opts: {
 }
 
 // ─── Private helpers ──────────────────────────────────────────────────────────
+
+function isPiSessionNotFoundError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === PI_SESSION_NOT_FOUND_RPC_CODE;
+}
 
 function isPiSessionAlreadyRunningError(error: unknown): boolean {
   if (typeof error === "object" && error !== null && "code" in error && error.code === PI_SESSION_EXISTS_RPC_CODE) {

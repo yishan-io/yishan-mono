@@ -100,6 +100,8 @@ describe("desktop default model startup", () => {
 
   it.each([undefined, "history-session"])("does not override native defaults or history: %s", async (sessionId) => {
     agentSettingsStore.setState({ defaultModel: sessionId ? { provider: "openai", modelId: "gpt-5" } : undefined });
+    // A history session is not running: attach reports not found, then start resumes it.
+    mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockResolvedValue({ sessionId: sessionId ?? "generated-session-id" });
     await ensurePiSession({ tabId: "default-no-override", workspaceId: "ws", cwd: "/tmp", sessionId });
     const input = mocks.start.mock.calls[0]?.[0];

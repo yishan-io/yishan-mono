@@ -4,12 +4,24 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const agentMocks = vi.hoisted(() => ({
   stopPiSession: vi.fn(),
+  releasePiSession: vi.fn(),
+  piStop: vi.fn(),
 }));
 
 vi.mock("../../../domains/agent/commands/agentChatCommands", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../domains/agent/commands/agentChatCommands")>();
   return { ...actual, stopPiSession: agentMocks.stopPiSession };
 });
+
+vi.mock("../../../domains/agent/runtime/agentSessionRuntime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../domains/agent/runtime/agentSessionRuntime")>();
+  return { ...actual, releasePiSession: agentMocks.releasePiSession };
+});
+
+vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/agent/daemon/daemonAgentProcedures")>()),
+  stopPiSession: agentMocks.piStop,
+}));
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { chatStore } from "../../../domains/agent/state/chatStore";
@@ -80,15 +92,10 @@ describe("workspaceTabSync", () => {
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith([removedWorkspace.id]);
   });
 
-  it("starts cleanup for every removed agent chat before removing tabs", async () => {
-    let resolvePendingStop!: () => void;
-    const pendingStop = new Promise<void>((resolve) => {
-      resolvePendingStop = resolve;
-    });
-    const tabIdsVisibleWhenCleanupStarted: string[][] = [];
-    agentMocks.stopPiSession.mockImplementation(() => {
-      tabIdsVisibleWhenCleanupStarted.push(tabStore.getState().tabs.map((tab) => tab.id));
-      return pendingStop;
+  it("releases every removed agent chat before removing tabs, without stopping Pi", async () => {
+    const tabIdsVisibleWhenReleased: string[][] = [];
+    agentMocks.releasePiSession.mockImplementation(() => {
+      tabIdsVisibleWhenReleased.push(tabStore.getState().tabs.map((tab) => tab.id));
     });
     seedWorkspaces([retainedWorkspace]);
     tabStore.setState({
@@ -124,39 +131,16 @@ describe("workspaceTabSync", () => {
 
     await syncTabStoreWithWorkspace([removedWorkspace, retainedWorkspace]);
 
-    expect(agentMocks.stopPiSession).toHaveBeenCalledTimes(2);
-    expect(agentMocks.stopPiSession).toHaveBeenCalledWith("owner-tab");
-    expect(agentMocks.stopPiSession).toHaveBeenCalledWith("subagent-tab");
-    expect(tabIdsVisibleWhenCleanupStarted).toEqual([
+    expect(agentMocks.releasePiSession).toHaveBeenCalledTimes(2);
+    expect(agentMocks.releasePiSession).toHaveBeenCalledWith("owner-tab");
+    expect(agentMocks.releasePiSession).toHaveBeenCalledWith("subagent-tab");
+    expect(agentMocks.releasePiSession).not.toHaveBeenCalledWith("retained-tab");
+    expect(agentMocks.stopPiSession).not.toHaveBeenCalled();
+    expect(agentMocks.piStop).not.toHaveBeenCalled();
+    expect(tabIdsVisibleWhenReleased).toEqual([
       ["owner-tab", "subagent-tab", "retained-tab"],
       ["owner-tab", "subagent-tab", "retained-tab"],
     ]);
     expect(tabStore.getState().tabs.map((tab) => tab.id)).toEqual(["retained-tab"]);
-
-    resolvePendingStop();
-  });
-
-  it("removes tabs without waiting for or leaking a rejected Pi cleanup", async () => {
-    agentMocks.stopPiSession.mockRejectedValueOnce(new Error("Pi is already stopped"));
-    seedWorkspaces([]);
-    tabStore.setState({
-      tabs: [
-        {
-          id: "removed-chat-tab",
-          workspaceId: removedWorkspace.id,
-          title: "Chat",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/a", sessionId: "session-1" },
-        },
-      ],
-      selectedTabId: "removed-chat-tab",
-      selectedTabIdByWorkspaceId: {},
-    });
-
-    await syncTabStoreWithWorkspace([removedWorkspace]);
-
-    expect(tabStore.getState().tabs).toEqual([]);
-    expect(agentMocks.stopPiSession).toHaveBeenCalledWith("removed-chat-tab");
   });
 });

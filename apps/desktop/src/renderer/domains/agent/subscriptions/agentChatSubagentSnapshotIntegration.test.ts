@@ -5,10 +5,11 @@ import { startAgentChatSession } from "../commands/agentChatCommands";
 import { agentChatStore } from "../state/agentChatStore";
 import { applySubagentLiveTranscripts } from "./agentChatSubagentEvents";
 
-const rpc = vi.hoisted(() => ({ start: vi.fn(), send: vi.fn() }));
+const rpc = vi.hoisted(() => ({ start: vi.fn(), attach: vi.fn(), send: vi.fn() }));
 vi.mock("../daemon/daemonAgentProcedures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../daemon/daemonAgentProcedures")>()),
   startPiSession: rpc.start,
+  attachPiSession: rpc.attach,
   sendPiCommand: rpc.send,
 }));
 vi.mock("./agentChatEventRouter", () => ({
@@ -41,6 +42,8 @@ function seedDetail(id: string, parentSessionId?: string) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  // No live process for the child: attach reports not found, then start resumes it.
+  rpc.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
   rpc.start.mockResolvedValue({ sessionId: "child" });
   rpc.send.mockResolvedValue({ ok: true });
   agentChatStore.setState({ sessionsByTabId: {} });

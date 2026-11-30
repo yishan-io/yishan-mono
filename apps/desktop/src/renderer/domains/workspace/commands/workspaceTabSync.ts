@@ -1,4 +1,4 @@
-import { chatStore, stopPiSession } from "@renderer/domains/agent";
+import { chatStore, releasePiSession } from "@renderer/domains/agent";
 import { resolveTabForWorkspace, retainWorkspaceTabs, tabStore } from "@renderer/domains/workbench";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
@@ -16,9 +16,9 @@ export async function syncTabStoreWithWorkspace(previousWorkspaces: WorkspaceIte
   const removedAgentChatTabs = tabStore
     .getState()
     .tabs.filter((tab) => removedWorkspaceIds.includes(tab.workspaceId) && tab.kind === "agent-chat");
-  const piStopPromises = removedAgentChatTabs.map((tab) => stopPiSession(tab.id));
-  // fire-and-forget: workspace removal must not wait for Pi session cleanup.
-  void Promise.allSettled(piStopPromises);
+  // The daemon stops a closed workspace's sessions itself, and a workspace that only left the
+  // current scope (an organization switch) keeps them running: release, do not stop.
+  for (const tab of removedAgentChatTabs) releasePiSession(tab.id);
 
   retainWorkspaceTabs(nextWorkspaceIds);
 

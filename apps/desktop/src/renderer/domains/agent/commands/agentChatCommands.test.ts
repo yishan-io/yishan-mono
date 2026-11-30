@@ -99,6 +99,7 @@ vi.mock("../../workspace/state/workspaceLifecycleNoticeStore", () => ({
 }));
 describe("agentChatCommands.startAgentChatSession", () => {
   it("classifies pre-existing history as interrupted after a fresh start", async () => {
+    mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockResolvedValue({ sessionId: "session-1" });
 
     await startAgentChatSession({
@@ -145,10 +146,6 @@ describe("agentChatCommands.startAgentChatSession", () => {
   });
 
   it("keeps rows live after an attach to a still-alive process", async () => {
-    mocks.start.mockRejectedValueOnce({
-      code: -32003,
-      message: "agent session already exists",
-    });
     mocks.attach.mockResolvedValue({ ok: true });
 
     await startAgentChatSession({

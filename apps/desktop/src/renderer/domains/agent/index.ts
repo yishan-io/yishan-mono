@@ -49,6 +49,7 @@ export {
 export { ProviderMark } from "./ui/ProviderMark";
 
 export { findTabWithSession, stopPiSession } from "./commands/agentChatCommands";
+export { releasePiSession } from "./runtime/agentSessionRuntime";
 export { fetchAgentSessionFilePath, listActivePiSessions } from "./commands/agentChatSessionHistory";
 
 export { AgentChatRecoveryCoordinator } from "./runtime/agentChatRecovery";
