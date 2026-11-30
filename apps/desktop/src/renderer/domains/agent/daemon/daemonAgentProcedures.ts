@@ -1,4 +1,4 @@
-import { call, request } from "@renderer/rpc";
+import { call } from "@renderer/rpc";
 import type {
   AddedResult,
   CreatedResult,
@@ -101,20 +101,6 @@ export async function removePiProvider(input: PiRemoveProviderParams): Promise<O
 /** Lists one agent's models; agentKind is required by the daemon. */
 export async function listAgentModels(input: SystemAgentListModelsParams): Promise<AgentModelsResult> {
   return call("agent.listModels", input);
-}
-
-// ─── agent global config (external directory permission) ────────────────────
-
-export async function checkAgentGlobalConfigExternalDirectoryPermission(input?: {
-  agentKind?: string;
-}): Promise<unknown> {
-  return request("app.checkAgentGlobalConfigExternalDirectoryPermission", input ?? {});
-}
-
-export async function ensureAgentGlobalConfigExternalDirectoryPermission(input?: {
-  agentKind?: string;
-}): Promise<unknown> {
-  return request("app.ensureAgentGlobalConfigExternalDirectoryPermission", input ?? {});
 }
 
 // ─── memory ──────────────────────────────────────────────────────────────────

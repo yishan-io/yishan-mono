@@ -23,7 +23,9 @@ func newMemoryConfigRouter(t *testing.T, settingsPath string) (*memory.Service, 
 	}
 	t.Cleanup(func() { _ = mem.Close() })
 	service := nodesystem.NewService(nodesystem.Deps{Memory: mem, SettingsPath: settingsPath})
-	return mem, buildNamespaceRouter(routerServices{System: service})
+	router := rpc.NewRouter()
+	service.Register(router)
+	return mem, router
 }
 
 func TestMemoryConfigRPC_PreservesFullResponse(t *testing.T) {

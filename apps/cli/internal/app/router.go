@@ -12,41 +12,18 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// routerServices names the services buildNamespaceRouter wires. Fields a
-// caller does not need may be left nil. The struct and the function go away
-// once every namespace registers itself: app.go then creates the router and
-// calls each service's Register.
-type routerServices struct {
-	Agent        *nodeagent.Service
-	Workspace    *nodeworkspace.Service
-	Terminal     *nodeterminal.Service
-	Project      *nodeproject.Service
-	System       *nodesystem.Service
-	LocalTask    *nodelocaltask.Service
-	Overview     *nodeoverview.Service
-	ScheduledJob *nodescheduledjob.Service
-}
-
-// buildNamespaceRouter composes the typed methods registered by each service.
-func buildNamespaceRouter(svcs routerServices) *rpc.Router {
-	agentSvc, workspaceSvc, terminalSvc, projectSvc := svcs.Agent, svcs.Workspace, svcs.Terminal, svcs.Project
-	systemSvc, localTaskSvc := svcs.System, svcs.LocalTask
-	overviewSvc, scheduledJobSvc := svcs.Overview, svcs.ScheduledJob
-	router := rpc.NewRouter()
-	workspaceSvc.Register(router)
-	systemSvc.Register(router)
-	terminalSvc.Register(router)
-	projectSvc.Register(router)
-	localTaskSvc.Register(router)
-	overviewSvc.Register(router)
-	scheduledJobSvc.Register(router)
-	agentSvc.Register(router)
-	return router
-}
-
-// MethodTable lists the typed RPC methods of the daemon. It builds the router
-// through the same code as the daemon, with no services: registration only
-// captures method values. The TypeScript contract generator reads it.
+// MethodTable lists the typed RPC methods for the TypeScript contract generator.
+// Registration only captures method values, so no service dependencies are needed.
+// The Bootstrap startup test checks this metadata against the live router.
 func MethodTable() []rpc.MethodInfo {
-	return buildNamespaceRouter(routerServices{}).Methods()
+	router := rpc.NewRouter()
+	(*nodeworkspace.Service)(nil).Register(router)
+	(*nodesystem.Service)(nil).Register(router)
+	(*nodeterminal.Service)(nil).Register(router)
+	(*nodeproject.Service)(nil).Register(router)
+	(*nodelocaltask.Service)(nil).Register(router)
+	(*nodeoverview.Service)(nil).Register(router)
+	(*nodescheduledjob.Service)(nil).Register(router)
+	(*nodeagent.Service)(nil).Register(router)
+	return router.Methods()
 }

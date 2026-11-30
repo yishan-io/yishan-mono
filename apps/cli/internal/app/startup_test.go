@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"yishan/apps/cli/internal/adapter/sqlite"
@@ -97,6 +98,10 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 		t.Fatalf("Bootstrap: %v", err)
 	}
 	defer app.Close()
+
+	if !reflect.DeepEqual(app.router.Methods(), MethodTable()) {
+		t.Fatal("daemon router methods differ from the generated contract method table")
+	}
 
 	// Hydration restored the persisted workspace as an open instance.
 	if _, ok := app.registry.Get("ws-1"); !ok {

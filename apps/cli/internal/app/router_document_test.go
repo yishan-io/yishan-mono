@@ -29,7 +29,7 @@ func (registry routerTestRegistry) Get(workspaceID string) (workspace.Workspace,
 
 func (registry routerTestRegistry) List() []workspace.Workspace { return registry.workspaces }
 
-func TestBuildNamespaceRouter_WritesTaskContextDocuments(t *testing.T) {
+func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
@@ -56,7 +56,8 @@ func TestBuildNamespaceRouter_WritesTaskContextDocuments(t *testing.T) {
 		WorkspaceStore: sqlite.NewStore(workspaceStore),
 		KeyAllocator:   routerTestKeyAllocator{},
 	})
-	router := buildNamespaceRouter(routerServices{LocalTask: localTaskService})
+	router := rpc.NewRouter()
+	localTaskService.Register(router)
 	created := createRoutedProjectTask(t, router)
 	contextDirectory := resolvedContextDirectory(t, contextRoot, created.ID)
 

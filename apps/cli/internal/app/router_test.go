@@ -18,13 +18,14 @@ import (
 	"yishan/apps/cli/internal/adapter/sqlite"
 	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
+	nodeagent "yishan/apps/cli/internal/node/agent"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )
 
-func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
+func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
@@ -46,7 +47,8 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 		WorkspaceStore: sqlite.NewStore(workspaceStore),
 		KeyAllocator:   routerTestKeyAllocator{},
 	})
-	router := buildNamespaceRouter(routerServices{LocalTask: localTaskService})
+	router := rpc.NewRouter()
+	localTaskService.Register(router)
 
 	createdValue, err := router.Call(
 		context.Background(),
@@ -239,7 +241,8 @@ func (routerTestKeyAllocator) AllocateTaskKey(
 func TestSystemMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 	cfg := &config.Config{ConfigPath: filepath.Join(t.TempDir(), "credential.yaml")}
 	service := nodesystem.NewService(nodesystem.Deps{Session: session.New(cfg)})
-	router := buildNamespaceRouter(routerServices{System: service})
+	router := rpc.NewRouter()
+	service.Register(router)
 	expiry := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
 	payload, err := json.Marshal(cloud.TokenUpdate{AccessToken: " test-access ", AccessTokenExpiresAt: expiry})
 	if err != nil {
@@ -269,7 +272,8 @@ func TestSystemMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 }
 
 func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
-	router := buildNamespaceRouter(routerServices{System: nodesystem.NewService(nodesystem.Deps{})})
+	router := rpc.NewRouter()
+	nodesystem.NewService(nodesystem.Deps{}).Register(router)
 	for _, test := range []struct {
 		method string
 		params json.RawMessage
@@ -292,7 +296,8 @@ func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
 }
 
 func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
-	router := buildNamespaceRouter(routerServices{})
+	router := rpc.NewRouter()
+	nodesystem.NewService(nodesystem.Deps{}).Register(router)
 	for _, test := range []struct{ method, params string }{
 		{rpc.MethodAgentListModels, `{}`},
 		{rpc.MethodAgentListModels, `{"agentKind":" "}`},
@@ -307,7 +312,8 @@ func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
 }
 
 func TestSystemMethods_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T) {
-	router := buildNamespaceRouter(routerServices{})
+	router := rpc.NewRouter()
+	nodesystem.NewService(nodesystem.Deps{}).Register(router)
 	registered := map[string]bool{}
 	for _, method := range router.Methods() {
 		registered[method.Name] = method.Result != nil
@@ -332,7 +338,8 @@ func TestSystemMethods_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T
 
 func TestSystemMethods_EventStreamAcceptsMissingParamsAndClosedConnection(t *testing.T) {
 	service := nodesystem.NewService(nodesystem.Deps{Events: eventbus.NewHub()})
-	router := buildNamespaceRouter(routerServices{System: service})
+	router := rpc.NewRouter()
+	service.Register(router)
 	connection := rpc.NewConnection(nil)
 	connection.Close()
 	got, err := router.Call(context.Background(), connection, rpc.MethodFrontendEventsStream, nil)
@@ -356,7 +363,9 @@ func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
 	if count != 28 {
 		t.Fatalf("agent methods = %d, want 28", count)
 	}
-	_, err := buildNamespaceRouter(routerServices{}).Call(context.Background(), nil, "skill.info", nil)
+	router := rpc.NewRouter()
+	(*nodeagent.Service)(nil).Register(router)
+	_, err := router.Call(context.Background(), nil, "skill.info", nil)
 	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
 		t.Fatalf("removed skill.info: %v", err)
 	}
@@ -364,7 +373,8 @@ func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
 
 func TestMethodTable_RegistersLocalTaskMethods(t *testing.T) {
 	count := 0
-	router := buildNamespaceRouter(routerServices{})
+	router := rpc.NewRouter()
+	nodelocaltask.NewService(nodelocaltask.Deps{}).Register(router)
 	for _, method := range router.Methods() {
 		if !strings.HasPrefix(method.Name, "localTask.") {
 			continue
@@ -385,7 +395,8 @@ func TestMethodTable_RegistersLocalTaskMethods(t *testing.T) {
 
 func TestLocalTaskMethods_UpdateTagColorPreservesPresenceValidation(t *testing.T) {
 	service := nodelocaltask.NewService(nodelocaltask.Deps{})
-	router := buildNamespaceRouter(routerServices{LocalTask: service})
+	router := rpc.NewRouter()
+	service.Register(router)
 	for _, test := range []struct{ payload, message string }{
 		{`{"id":"tag-1"}`, "missing color"},
 		{`{"id":42}`, "missing color"},
