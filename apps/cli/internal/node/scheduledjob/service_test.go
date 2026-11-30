@@ -3,7 +3,9 @@ package scheduledjob
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -77,7 +79,74 @@ func (h *testHarness) create(t *testing.T, req rpc.ScheduledJobCreateParams) dom
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	return result.(domain.Job)
+	return result
+}
+
+func TestRegister_RegistersTypedScheduledJobMethods(t *testing.T) {
+	router := rpc.NewRouter()
+	var service *Service
+	service.Register(router)
+	methods := router.Methods()
+	if len(methods) != 8 {
+		t.Fatalf("registered methods = %d, want 8", len(methods))
+	}
+	for _, method := range methods {
+		if method.Params == nil || method.Result == nil {
+			t.Fatalf("missing types for %s: %+v", method.Name, method)
+		}
+		_, err := router.Call(context.Background(), nil, method.Name, json.RawMessage(`{`))
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+			t.Fatalf("%s malformed params: %v", method.Name, err)
+		}
+	}
+}
+
+func TestRegisteredUpdate_PreservesNullableFields(t *testing.T) {
+	h := newHarness(t)
+	original, changed := "original", "changed"
+	job := h.create(t, rpc.ScheduledJobCreateParams{
+		Name: "Job", Prompt: "p", CronExpression: "0 9 * * *", Model: &original, Command: &original,
+	})
+	router := rpc.NewRouter()
+	h.svc.Register(router)
+	for _, test := range []struct {
+		fields string
+		want   *string
+	}{
+		{`"name":"renamed"`, &original},
+		{`"model":"changed","command":"changed"`, &changed},
+		{`"model":null,"command":null`, nil},
+	} {
+		t.Run(test.fields, func(t *testing.T) {
+			payload := `{"organizationId":"org-1","jobId":"` + job.ID + `",` + test.fields + `}`
+			response, err := router.Call(
+				context.Background(),
+				nil,
+				rpc.MethodScheduledJobUpdate,
+				json.RawMessage(payload),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			updated := response.(domain.Job)
+			if !reflect.DeepEqual(updated.Model, test.want) || !reflect.DeepEqual(updated.Command, test.want) {
+				t.Fatalf("model/command = %v/%v, want %v", updated.Model, updated.Command, test.want)
+			}
+		})
+	}
+}
+
+func TestRegisteredUpdate_RejectsInvalidNullableValues(t *testing.T) {
+	router := rpc.NewRouter()
+	var service *Service
+	service.Register(router)
+	for _, field := range []string{`"model":true`, `"command":[]`} {
+		payload := `{"organizationId":"org-1","jobId":"job-1",` + field + `}`
+		_, err := router.Call(context.Background(), nil, rpc.MethodScheduledJobUpdate, json.RawMessage(payload))
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+			t.Fatalf("%s invalid nullable value: %v", field, err)
+		}
+	}
 }
 
 func TestCreate_ValidatesAndSchedulesTheFirstRun(t *testing.T) {
@@ -136,7 +205,7 @@ func TestPauseResumeUpdateAndDelete(t *testing.T) {
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
 	ref := rpc.ScheduledJobRefParams{OrganizationID: "org-1", JobID: job.ID}
 	paused, err := h.svc.Pause(context.Background(), ref)
-	if err != nil || paused.(domain.Job).Status != domain.StatusPaused {
+	if err != nil || paused.Status != domain.StatusPaused {
 		t.Fatalf("pause: %#v %v", paused, err)
 	}
 	every := "*/5 * * * *"
@@ -146,19 +215,19 @@ func TestPauseResumeUpdateAndDelete(t *testing.T) {
 		rpc.ScheduledJobUpdateParams{OrganizationID: "org-1", JobID: job.ID,
 			CronExpression: &every, Model: rpc.OptionalNullable{Set: true, Value: &model}},
 	)
-	if err != nil || updated.(domain.Job).NextRunAt != "2026-11-28T10:05:00.000Z" ||
-		*updated.(domain.Job).Model != "gpt" {
+	if err != nil || updated.NextRunAt != "2026-11-28T10:05:00.000Z" ||
+		*updated.Model != "gpt" {
 		t.Fatalf("update must reschedule a changed cron: %#v %v", updated, err)
 	}
 	cleared, _ := h.svc.Update(
 		context.Background(),
 		rpc.ScheduledJobUpdateParams{OrganizationID: "org-1", JobID: job.ID, Model: rpc.OptionalNullable{Set: true}},
 	)
-	if cleared.(domain.Job).Model != nil {
+	if cleared.Model != nil {
 		t.Fatalf("explicit null must clear the model: %#v", cleared)
 	}
 	resumed, _ := h.svc.Resume(context.Background(), ref)
-	if resumed.(domain.Job).Status != domain.StatusActive {
+	if resumed.Status != domain.StatusActive {
 		t.Fatalf("resume: %#v", resumed)
 	}
 	if _, err := h.svc.Pause(
@@ -171,7 +240,7 @@ func TestPauseResumeUpdateAndDelete(t *testing.T) {
 		t.Fatalf("delete: %v", err)
 	}
 	listed, _ := h.svc.List(context.Background(), rpc.ScheduledJobListParams{OrganizationID: "org-1"})
-	if len(listed.([]domain.Job)) != 0 {
+	if len(listed) != 0 {
 		t.Fatalf("deleted job must be gone: %#v", listed)
 	}
 }
@@ -235,11 +304,15 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 	); err != nil {
 		t.Fatalf("pause: %v", err)
 	}
-	if _, err := h.svc.RunNow(
+	result, err := h.svc.RunNow(
 		context.Background(),
 		rpc.ScheduledJobRefParams{OrganizationID: "org-1", JobID: job.ID},
-	); err != nil {
+	)
+	if err != nil {
 		t.Fatalf("run now: %v", err)
+	}
+	if !result.OK || result.Run.JobID != job.ID || result.Run.Trigger != domain.TriggerManual {
+		t.Fatalf("manual run result = %#v", result)
 	}
 	if len(h.launched) != 1 {
 		t.Fatalf("expected one launched run, got %d", len(h.launched))
@@ -253,7 +326,7 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 		context.Background(),
 		rpc.ScheduledJobListRunsParams{OrganizationID: "org-1", JobID: job.ID},
 	)
-	run := runs.([]domain.Run)[0]
+	run := runs[0]
 	if run.Status != domain.RunFailed || *run.ErrorCode != errorCodeAgentFailed || *run.ResponseBody != "partial" ||
 		run.Trigger != domain.TriggerManual {
 		t.Fatalf("unexpected run: %#v", run)

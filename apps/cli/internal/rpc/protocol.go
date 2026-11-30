@@ -191,13 +191,3 @@ func mapLocalTaskErrorCode(err error) (int, bool) {
 		return CodeServerError, false
 	}
 }
-
-// decodeAndCall decodes params into Request and invokes call. It serves the
-// namespace handlers that have not moved to the typed method table.
-func decodeAndCall[Request any](params json.RawMessage, call func(Request) (any, error)) (any, error) {
-	var req Request
-	if err := DecodeParams(params, &req); err != nil {
-		return nil, err
-	}
-	return call(req)
-}

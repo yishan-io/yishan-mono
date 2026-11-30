@@ -236,6 +236,18 @@ func TestGenerate_TypeTag(t *testing.T) {
 	}
 }
 
+func TestGenerate_ScheduledJobNullableUpdates(t *testing.T) {
+	out := mustGenerate(t, reflect.TypeFor[rpc.ScheduledJobUpdateParams](), nil)
+	for _, want := range []string{"model?: string | null;", "command?: string | null;"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "OptionalNullable") {
+		t.Errorf("internal nullable-field tracking leaked into the contract:\n%s", out)
+	}
+}
+
 func TestGenerate_LocalTaskStatusFilter(t *testing.T) {
 	for _, typ := range []reflect.Type{
 		reflect.TypeFor[rpc.LocalTaskListParams](),

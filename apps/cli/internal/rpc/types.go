@@ -408,8 +408,8 @@ type ScheduledJobUpdateParams struct {
 	Name           *string          `json:"name,omitempty"`
 	AgentKind      *string          `json:"agentKind,omitempty"`
 	Prompt         *string          `json:"prompt,omitempty"`
-	Model          OptionalNullable `json:"model"`
-	Command        OptionalNullable `json:"command"`
+	Model          OptionalNullable `json:"model,omitempty"          ts:"string | null"`
+	Command        OptionalNullable `json:"command,omitempty"        ts:"string | null"`
 	CronExpression *string          `json:"cronExpression,omitempty"`
 	Timezone       *string          `json:"timezone,omitempty"`
 }

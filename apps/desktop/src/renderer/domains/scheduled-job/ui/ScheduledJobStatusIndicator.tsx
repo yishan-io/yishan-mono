@@ -32,12 +32,8 @@ const PRESENTATION_BY_VARIANT: Record<ScheduledJobStatusIndicatorVariant, Status
 export function ScheduledJobStatusIndicator({ status, variant = "detail" }: ScheduledJobStatusIndicatorProps) {
   const { t } = useTranslation();
   const presentation = PRESENTATION_BY_VARIANT[variant];
+  // biome-ignore lint/style/noNonNullAssertion: the daemon owns and validates the job status values.
+  const color = STATUS_COLOR_BY_SCHEDULED_JOB_STATUS[status]!;
 
-  return (
-    <StatusIndicator
-      label={t(`scheduledJob.status.${status}`)}
-      color={STATUS_COLOR_BY_SCHEDULED_JOB_STATUS[status]}
-      {...presentation}
-    />
-  );
+  return <StatusIndicator label={t(`scheduledJob.status.${status}`)} color={color} {...presentation} />;
 }

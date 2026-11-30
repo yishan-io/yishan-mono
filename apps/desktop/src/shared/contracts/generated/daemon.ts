@@ -390,6 +390,30 @@ export type HookResult = {
   error?: string;
 };
 
+export type Job = {
+  id: string;
+  organizationId: string;
+  projectId: string;
+  nodeId: string;
+  name: string;
+  agentKind: string;
+  prompt: string;
+  model: string | null;
+  command: string | null;
+  cronExpression: string;
+  timezone: string;
+  status: string;
+  nextRunAt: string;
+  lastScheduledFor: string | null;
+  lastRunAt: string | null;
+  lastRunStatus: string | null;
+  lastErrorCode: string | null;
+  lastErrorMessage: string | null;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type KillProcessRequest = {
   pid: number;
 };
@@ -782,6 +806,70 @@ export type ResizeRequest = {
 
 export type ResizeResponse = {
   resized: boolean;
+};
+
+export type Run = {
+  id: string;
+  jobId: string;
+  organizationId: string;
+  projectId: string;
+  nodeId: string;
+  scheduledFor: string;
+  trigger: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  status: string;
+  responseBody: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+};
+
+export type RunNowResult = {
+  ok: boolean;
+  run: Run;
+};
+
+export type ScheduledJobCreateParams = {
+  organizationId: string;
+  projectId: string;
+  nodeId?: string;
+  name: string;
+  agentKind?: string;
+  prompt: string;
+  model?: string;
+  command?: string;
+  cronExpression: string;
+  timezone?: string;
+};
+
+export type ScheduledJobListParams = {
+  organizationId: string;
+  projectId?: string;
+};
+
+export type ScheduledJobListRunsParams = {
+  organizationId: string;
+  jobId: string;
+  limit?: number;
+};
+
+export type ScheduledJobRefParams = {
+  organizationId: string;
+  jobId: string;
+};
+
+export type ScheduledJobUpdateParams = {
+  organizationId: string;
+  jobId: string;
+  nodeId?: string;
+  name?: string;
+  agentKind?: string;
+  prompt?: string;
+  model?: string | null;
+  command?: string | null;
+  cronExpression?: string;
+  timezone?: string;
 };
 
 export type SearchResult = {
@@ -1195,6 +1283,14 @@ export type DaemonMethods = {
   "project.reorder": { params: ProjectReorderParams; result: OKResult };
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
+  "scheduledJob.create": { params: ScheduledJobCreateParams; result: Job };
+  "scheduledJob.delete": { params: ScheduledJobRefParams; result: OKResult };
+  "scheduledJob.list": { params: ScheduledJobListParams; result: Job[] };
+  "scheduledJob.listRuns": { params: ScheduledJobListRunsParams; result: Run[] };
+  "scheduledJob.pause": { params: ScheduledJobRefParams; result: Job };
+  "scheduledJob.resume": { params: ScheduledJobRefParams; result: Job };
+  "scheduledJob.runNow": { params: ScheduledJobRefParams; result: RunNowResult };
+  "scheduledJob.update": { params: ScheduledJobUpdateParams; result: Job };
   "terminal.killProcess": { params: KillProcessRequest; result: KillProcessResponse };
   "terminal.listDetectedPorts": { params: undefined; result: DetectedPort[] };
   "terminal.listSessions": { params: ListSessionsRequest; result: SessionSummary[] };

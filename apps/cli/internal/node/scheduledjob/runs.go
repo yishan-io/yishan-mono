@@ -38,8 +38,14 @@ type Claim struct {
 	NextRunAt    time.Time
 }
 
+// RunNowResult acknowledges a manual run and returns its persisted record.
+type RunNowResult struct {
+	OK  bool       `json:"ok"`
+	Run domain.Run `json:"run"`
+}
+
 // ListRuns returns a job's recent runs.
-func (s *Service) ListRuns(ctx context.Context, req rpc.ScheduledJobListRunsParams) (any, error) {
+func (s *Service) ListRuns(ctx context.Context, req rpc.ScheduledJobListRunsParams) ([]domain.Run, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
 		return nil, err
@@ -53,13 +59,13 @@ func (s *Service) ListRuns(ctx context.Context, req rpc.ScheduledJobListRunsPara
 
 // RunNow records a manual run and starts it in the background. Paused jobs
 // can still be run manually.
-func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (any, error) {
+func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (RunNowResult, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
-		return nil, err
+		return RunNowResult{}, err
 	}
 	if s.deps.LaunchRun == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "the scheduled job runner is not available")
+		return RunNowResult{}, rpc.NewRPCError(rpc.CodeServerError, "the scheduled job runner is not available")
 	}
 	now := s.now()
 	run := sqlite.NewPendingRun(
@@ -70,10 +76,10 @@ func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (an
 		now,
 	)
 	if err := s.store().CreateRun(ctx, run); err != nil {
-		return nil, err
+		return RunNowResult{}, err
 	}
 	s.deps.LaunchRun(s.claimFor(ctx, job, run.ID, now))
-	return map[string]any{"ok": true, "run": run}, nil
+	return RunNowResult{OK: true, Run: run}, nil
 }
 
 func (s *Service) claimFor(ctx context.Context, job domain.Job, runID string, scheduledFor time.Time) Claim {
