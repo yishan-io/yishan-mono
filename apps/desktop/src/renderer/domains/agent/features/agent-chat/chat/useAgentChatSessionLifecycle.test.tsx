@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../../commands/agentChatCommands", () => ({
   startAgentChatSession: mocks.startAgentChatSession,
+}));
+
+vi.mock("../../../runtime/agentSessionRuntime", () => ({
   recoverAgentSessionAfterReconnect: mocks.recoverAgentSessionAfterReconnect,
 }));
 

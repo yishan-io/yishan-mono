@@ -18,7 +18,7 @@ import {
   createAgentDefinition,
   getAgentDefinitionDetail,
   updateAgentDefinition,
-} from "../../commands/agentDefinitionCommands";
+} from "../../daemon/daemonAgentProcedures";
 import type { AgentDefinitionDetail, AgentDefinitionInfo } from "../../daemon/daemonAgentTypes";
 import { FieldLabel } from "./AgentDefinitionFieldLabel";
 import { AgentToolsEditor, sameToolList } from "./AgentToolsEditor";
@@ -64,7 +64,7 @@ export function AgentDetailDialog({ agent, onClose, onChanged }: AgentDetailDial
 
   useEffect(() => {
     let cancelled = false;
-    getAgentDefinitionDetail(agent.name)
+    getAgentDefinitionDetail({ name: agent.name })
       .then((result) => {
         if (cancelled) return;
         setDetail(result);

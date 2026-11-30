@@ -147,3 +147,32 @@ export type PiActiveSessionSummary = {
   /** The session's display name (set by pi.rename or a task run); absent until named. */
   title?: string;
 };
+
+export type AgentModelInfo = {
+  id: string;
+  name: string;
+  reasoning?: boolean;
+  /** Per-level provider mapping; a null value marks the level as unsupported. */
+  thinkingLevelMap?: Record<string, string | null>;
+};
+
+export type AgentModelsResult = {
+  agentKind: string;
+  models: AgentModelInfo[];
+  source: string;
+  fetchedAt: number;
+  cacheExpiry: number;
+};
+
+export type PiProviderStatus = {
+  provider: string;
+  type: string;
+  /** Credential source label for ambient (environment/cloud) entries. */
+  source?: string;
+  /** Stored provider-scoped env var NAMES (never values). */
+  envVars?: string[];
+};
+
+export type PiProviderListResult = {
+  providers: PiProviderStatus[];
+};

@@ -20,8 +20,8 @@ export {
 } from "./providers";
 export { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "./ui/agentIconPresentation";
 
-export type { AgentModelInfo } from "./commands/agentCommands";
-export { listAgentModels } from "./commands/agentCommands";
+export type { AgentModelInfo } from "./daemon/daemonAgentTypes";
+export { listActivePiSessions, listAgentModels } from "./daemon/daemonAgentProcedures";
 export {
   clearAgentStatusForSession,
   parseObserverSessionKey,
@@ -48,18 +48,12 @@ export { ProviderMark } from "./ui/ProviderMark";
 
 export { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";
 export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";
-export { renameAgentSession } from "./agentSessionFlows";
+export { fetchAgentSessionFilePath, renameAgentSession } from "./agentSessionFlows";
 export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
-export { fetchAgentSessionFilePath, listActivePiSessions } from "./commands/agentChatSessionHistory";
 
 export { restoreAgentChatSessionsFromDaemon } from "./runtime/agentChatRestore";
-// Agent configuration + definition commands (desktop7 Phase 23 — moved from Settings).
 export { getVoiceTranscriptionUsage } from "./api/voiceTranscriptionApi";
 export type { VoiceTranscriptionUsageRecord } from "./api/types";
-export {
-  checkAgentGlobalConfigExternalDirectoryPermission,
-  ensureAgentGlobalConfigExternalDirectoryPermission,
-} from "./commands/agentConfigCommands";
 
 // Agent administration UI composed by the Settings shell.
 export { AgentProviderSettingsView } from "./features/manage-providers/AgentProviderSettingsView";

@@ -10,11 +10,7 @@ import {
   SettingsSectionHeader,
   SettingsToggleRow,
 } from "../../../../ui/components/SettingsPrimitives";
-import {
-  getMemoryConfig,
-  listAgentModelsForMemorySettings,
-  updateMemoryConfig,
-} from "../../commands/agentConfigCommands";
+import { getMemoryConfig, listAgentModels, updateMemoryConfig } from "../../daemon/daemonAgentProcedures";
 import type { MemoryConfig } from "../../daemon/daemonAgentTypes";
 import { ProviderMark } from "../../ui/ProviderMark";
 import { ModelPickerMenu } from "../select-model";
@@ -84,7 +80,7 @@ export function MemorySettingsView() {
     setModelsLoading(true);
     setModelsError(null);
     try {
-      const result = await listAgentModelsForMemorySettings(
+      const result = await listAgentModels(
         forceRefresh
           ? { agentKind: MEMORY_SUMMARIZER_AGENT_KIND, forceRefresh: true }
           : { agentKind: MEMORY_SUMMARIZER_AGENT_KIND },

@@ -14,8 +14,8 @@ const DEFAULT_IN_USE_STATE = {
 };
 
 describe("agentSettingsStore", () => {
-  it("persists and clears the Yishan default model through the command", async () => {
-    const { setDefaultAgentModel } = await import("../commands/agentConfigCommands");
+  it("persists and clears the Yishan default model through the store action", async () => {
+    const { setDefaultModel: setDefaultAgentModel } = agentSettingsStore.getState();
     setDefaultAgentModel({ provider: "openrouter", modelId: "anthropic/claude-sonnet-4" });
     expect(agentSettingsStore.getState().defaultModel).toEqual({
       provider: "openrouter",

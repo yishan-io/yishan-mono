@@ -24,11 +24,11 @@ import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard } from "../../../../ui/components/SettingsPrimitives";
 import {
-  installExtension,
-  listExtensions,
-  removeExtension,
-  updateExtension,
-} from "../../commands/agentDefinitionCommands";
+  installPiExtension,
+  listPiExtensions,
+  removePiExtension,
+  updatePiExtension,
+} from "../../daemon/daemonAgentProcedures";
 import type { PiExtensionInfo } from "../../daemon/daemonAgentTypes";
 
 const LOCAL_FILE_SOURCE = "local file";
@@ -76,7 +76,7 @@ function AddExtensionDialog({ onClose, onInstalled }: AddExtensionDialogProps) {
     setIsSubmitting(true);
     setError(null);
     try {
-      await installExtension(trimmed);
+      await installPiExtension({ source: trimmed });
       onInstalled();
       onClose();
     } catch (installError) {
@@ -144,7 +144,7 @@ export function ExtensionsSettingsView() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const result = await listExtensions();
+      const { extensions: result } = await listPiExtensions();
       if (!isMountedRef.current) return;
       setExtensions(result);
     } catch (error) {
@@ -169,7 +169,7 @@ export function ExtensionsSettingsView() {
     async (
       source: string,
       operation: ExtensionOperation,
-      executeOperation: () => Promise<void>,
+      executeOperation: () => Promise<unknown>,
       successKey: string,
     ) => {
       setOperatingExtension({ source, operation });
@@ -288,7 +288,7 @@ export function ExtensionsSettingsView() {
                                     void runOperation(
                                       extension.source,
                                       "update",
-                                      () => updateExtension(extension.source),
+                                      () => updatePiExtension({ source: extension.source }),
                                       "settings.customize.extensions.messages.updated",
                                     )
                                   }
@@ -371,7 +371,7 @@ export function ExtensionsSettingsView() {
                 void runOperation(
                   candidate.source,
                   "remove",
-                  () => removeExtension(candidate.source),
+                  () => removePiExtension({ source: candidate.source }),
                   "settings.customize.extensions.messages.removed",
                 );
               }}

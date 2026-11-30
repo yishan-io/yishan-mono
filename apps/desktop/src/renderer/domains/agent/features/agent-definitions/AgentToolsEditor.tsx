@@ -2,7 +2,7 @@ import { Autocomplete, TextField } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listAvailableAgentTools } from "../../commands/agentDefinitionCommands";
+import { listAvailableAgentTools } from "../../daemon/daemonAgentProcedures";
 
 // Common pi / yishan tool names offered as suggestions in the tools editor.
 // Entry is free-form: extensions register tools beyond this list, so any
@@ -73,7 +73,7 @@ export function AgentToolsEditor({ tools, onChange }: AgentToolsEditorProps) {
 
     const loadAvailableTools = async () => {
       try {
-        const discoveredTools = await listAvailableAgentTools();
+        const { tools: discoveredTools } = await listAvailableAgentTools();
         if (!isCancelled) {
           setOptions(mergeToolNames(discoveredTools, PI_BUILTIN_TOOLS));
         }

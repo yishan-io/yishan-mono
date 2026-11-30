@@ -9,8 +9,9 @@ const mocks = vi.hoisted(() => ({
   fetchSessionHistory: vi.fn(),
 }));
 
-vi.mock("../../../commands/agentChatSessionHistory", () => ({
-  fetchSessionHistory: mocks.fetchSessionHistory,
+vi.mock("../../../daemon/daemonAgentProcedures", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  listPiSessions: mocks.fetchSessionHistory,
 }));
 
 vi.mock("react-i18next", () => ({

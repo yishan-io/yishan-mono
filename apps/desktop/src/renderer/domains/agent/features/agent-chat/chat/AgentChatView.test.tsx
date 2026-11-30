@@ -161,9 +161,6 @@ vi.mock("../../../commands/agentChatCommands", () => ({
   abortAgent: mocked.abortAgent,
   clearPiSessionHandle: mocked.clearPiSessionHandle,
   ensurePiSession: mocked.ensurePiSession,
-  fetchAgentMessages: mocked.fetchAgentMessages,
-  fetchAgentModels: mocked.fetchAgentModels,
-  fetchAgentState: mocked.fetchAgentState,
   handleAgentPiEvent: vi.fn(),
   reattachPiSession: mocked.reattachPiSession,
   refreshAgentSessionStats: mocked.refreshAgentSessionStats,
@@ -171,8 +168,13 @@ vi.mock("../../../commands/agentChatCommands", () => ({
   sendAgentPrompt: mocked.sendAgentPrompt,
   stopPiSession: mocked.stopPiSession,
   startAgentChatSession: mocked.startAgentChatSession,
-  recoverAgentSessionAfterReconnect: mocked.recoverAgentSessionAfterReconnect,
   restartAgentSessionForProvider: mocked.restartAgentSessionForProvider,
+}));
+
+vi.mock("../../../runtime/agentSessionRuntime", () => ({
+  fetchAgentMessages: mocked.fetchAgentMessages,
+  fetchAgentModels: mocked.fetchAgentModels,
+  recoverAgentSessionAfterReconnect: mocked.recoverAgentSessionAfterReconnect,
 }));
 
 vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({

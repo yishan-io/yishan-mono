@@ -4,6 +4,7 @@ import type {
   AgentDefinitionDetail,
   AgentDefinitionInfo,
   AgentDefinitionUpdateInput,
+  AgentModelsResult,
   MemoryConfig,
   MemoryUpdateConfigInput,
   PiActiveSessionSummary,
@@ -12,6 +13,7 @@ import type {
   PiGetSessionFileResult,
   PiListActiveSessionsInput,
   PiListSessionsInput,
+  PiProviderListResult,
   PiSessionSummary,
   SkillDetail,
   SkillInfo,
@@ -73,12 +75,8 @@ export async function listActivePiSessions(input?: PiListActiveSessionsInput): P
   return (await request("pi.listActiveSessions", input ?? {})) as PiActiveSessionSummary[];
 }
 
-export async function listPiProviders(input?: unknown): Promise<{
-  providers: Array<{ provider: string; type: string; source?: string; envVars?: string[] }>;
-}> {
-  return (await request("pi.listProviders", input ?? {})) as {
-    providers: Array<{ provider: string; type: string; source?: string; envVars?: string[] }>;
-  };
+export async function listPiProviders(input?: unknown): Promise<PiProviderListResult> {
+  return (await request("pi.listProviders", input ?? {})) as PiProviderListResult;
 }
 
 export async function savePiProvider(input: {
@@ -98,20 +96,11 @@ export async function removePiProvider(input: { provider: string }): Promise<{ o
 export async function listAgentDetectionStatuses(input?: unknown): Promise<unknown> {
   return request("agent.listDetectionStatuses", input ?? {});
 }
-export async function listAgentModels(input?: { agentKind?: string; forceRefresh?: boolean }): Promise<{
-  agentKind: string;
-  models: Array<{ id: string; name: string }>;
-  source: string;
-  fetchedAt: number;
-  cacheExpiry: number;
-}> {
-  return (await request("agent.listModels", input ?? {})) as {
-    agentKind: string;
-    models: Array<{ id: string; name: string }>;
-    source: string;
-    fetchedAt: number;
-    cacheExpiry: number;
-  };
+export async function listAgentModels(input?: {
+  agentKind?: string;
+  forceRefresh?: boolean;
+}): Promise<AgentModelsResult> {
+  return (await request("agent.listModels", input ?? {})) as AgentModelsResult;
 }
 
 // ─── agent global config (external directory permission) ────────────────────

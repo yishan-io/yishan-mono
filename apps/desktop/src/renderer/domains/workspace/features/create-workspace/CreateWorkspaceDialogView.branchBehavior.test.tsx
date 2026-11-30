@@ -26,7 +26,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
-      expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith("pi");
+      expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith({ agentKind: "pi" });
     });
     expect(screen.queryByText("Agent")).toBeNull();
   });

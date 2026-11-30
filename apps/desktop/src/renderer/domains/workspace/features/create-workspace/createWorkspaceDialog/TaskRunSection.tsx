@@ -18,7 +18,7 @@ type TaskRunSectionProps = {
   taskModel: string;
   onTaskModelChange: (model: string) => void;
   isCreatingWorkspace: boolean;
-  listAgentModels: (agentKind: DesktopAgentKind) => Promise<{ models?: AgentModelInfo[] }>;
+  listAgentModels: (input: { agentKind: DesktopAgentKind }) => Promise<{ models?: AgentModelInfo[] }>;
 };
 
 function buildTaskRunModelOptions(

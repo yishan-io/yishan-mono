@@ -18,14 +18,6 @@ import { agentChatStore } from "../state/agentChatStore";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
 
-// ─── Session lifecycle (delegates to AgentSessionRuntime) ───────────────────
-// The Runtime owns Pi session handles, start/attach/stop/reopen races, and the
-// state-hydration sends. These command wrappers keep the public command surface
-// stable for UI callers and the AgentCommands contract.
-
-export { ensurePiSession, clearPiSessionHandle, reattachPiSession, stopPiSession };
-export { fetchAgentState, fetchAgentMessages, fetchAgentModels, recoverAgentSessionAfterReconnect };
-
 /**
  * Starts the Pi session of one agent chat and hydrates its state. Handles the
  * read-only sub-agent fast path (transcript streamed from the parent) and
@@ -259,10 +251,6 @@ export async function restartAgentSessionForProvider(opts: {
     }
   }
 }
-
-// ─── Session history ─────────────────────────────────────────────────────────
-// Moved to agentChatSessionHistory.ts; re-exported to preserve the public API.
-export { fetchAgentSessionFilePath, fetchSessionHistory, listActivePiSessions } from "./agentChatSessionHistory";
 
 // ─── Chat-to-file bridge ────────────────────────────────────────────────────
 // Opening a file referenced from chat is an Agent workflow: resolve the path

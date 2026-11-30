@@ -93,7 +93,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-1" });
     });
-    expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith("pi");
+    expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith({ agentKind: "pi" });
     expect(screen.queryByText("Agent")).toBeNull();
 
     fireEvent.change(screen.getByPlaceholderText("Task description / prompt"), {

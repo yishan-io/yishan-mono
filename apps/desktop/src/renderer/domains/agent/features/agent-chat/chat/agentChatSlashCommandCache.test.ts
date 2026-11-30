@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const listSkillsMock = vi.fn();
 
-vi.mock("../../../commands/agentSkillCommands", () => ({
-  listSkills: listSkillsMock,
+vi.mock("../../../daemon/daemonAgentProcedures", () => ({
+  listAgentSkills: async () => ({ skills: await listSkillsMock() }),
 }));
 
 describe("loadAgentChatSlashCommands", () => {

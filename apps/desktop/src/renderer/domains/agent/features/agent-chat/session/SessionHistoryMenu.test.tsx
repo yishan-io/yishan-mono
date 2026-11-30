@@ -8,8 +8,9 @@ const mocks = vi.hoisted(() => ({
   fetchSessionHistory: vi.fn(),
 }));
 
-vi.mock("../../../../../domains/agent/commands/agentChatSessionHistory", () => ({
-  fetchSessionHistory: mocks.fetchSessionHistory,
+vi.mock("../../../daemon/daemonAgentProcedures", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  listPiSessions: mocks.fetchSessionHistory,
 }));
 
 describe("SessionHistoryMenu", () => {

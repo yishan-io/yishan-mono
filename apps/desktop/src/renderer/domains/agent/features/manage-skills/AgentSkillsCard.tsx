@@ -18,7 +18,12 @@ import { useTranslation } from "react-i18next";
 import { LuBadgeCheck } from "react-icons/lu";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard } from "../../../../ui/components/SettingsPrimitives";
-import { listSkills, removeSkill, updateAllSkills, updateSkill } from "../../commands/agentSkillCommands";
+import {
+  listAgentSkills,
+  removeAgentSkill,
+  updateAgentSkill,
+  updateAllAgentSkills,
+} from "../../daemon/daemonAgentProcedures";
 import type { SkillInfo } from "../../daemon/daemonAgentTypes";
 import { AddSkillDialog, RemoveSkillDialog, SkillDetailDialog } from "./AgentSkillsCardDialogs";
 
@@ -70,7 +75,7 @@ export function AgentSkillsCard() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const result = await listSkills();
+      const { skills: result } = await listAgentSkills();
       if (!isMountedRef.current) return;
       setSkills(result);
     } catch (error) {
@@ -92,7 +97,7 @@ export function AgentSkillsCard() {
   }, [loadSkills]);
 
   const runOperation = useCallback(
-    async (name: string, operation: () => Promise<void>, successKey: string) => {
+    async (name: string, operation: () => Promise<unknown>, successKey: string) => {
       setOperatingName(name);
       try {
         await operation();
@@ -116,9 +121,11 @@ export function AgentSkillsCard() {
             disabled={isUpdatingAll}
             onClick={() => {
               setIsUpdatingAll(true);
-              void runOperation("all", () => updateAllSkills(), "settings.skills.messages.updatedAll").finally(() => {
-                setIsUpdatingAll(false);
-              });
+              void runOperation("all", () => updateAllAgentSkills(), "settings.skills.messages.updatedAll").finally(
+                () => {
+                  setIsUpdatingAll(false);
+                },
+              );
             }}
           >
             {t("settings.skills.actions.updateAll")}
@@ -210,7 +217,7 @@ export function AgentSkillsCard() {
                                   onClick={() =>
                                     void runOperation(
                                       skill.name,
-                                      () => updateSkill(skill.name),
+                                      () => updateAgentSkill({ name: skill.name }),
                                       "settings.skills.messages.updated",
                                     )
                                   }
@@ -267,7 +274,11 @@ export function AgentSkillsCard() {
           onConfirm={() => {
             const candidate = removeCandidate;
             setRemoveCandidate(null);
-            void runOperation(candidate.name, () => removeSkill(candidate.name), "settings.skills.messages.removed");
+            void runOperation(
+              candidate.name,
+              () => removeAgentSkill({ name: candidate.name }),
+              "settings.skills.messages.removed",
+            );
           }}
         />
       ) : null}

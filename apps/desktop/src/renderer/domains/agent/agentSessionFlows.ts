@@ -2,7 +2,7 @@ import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { startAgentChatSession } from "./commands/agentChatCommands";
 import { clearAgentStatusForSession } from "./commands/agentSessionLifecycle";
-import { renamePiSession } from "./daemon/daemonAgentProcedures";
+import { getPiSessionFile, renamePiSession } from "./daemon/daemonAgentProcedures";
 import { clearPiSessionHandle, releasePiSession, stopPiSession } from "./runtime/agentSessionRuntime";
 import { agentSessionStore } from "./state/agentSessionStore";
 
@@ -75,4 +75,12 @@ export function openSubagentSession(input: OpenSubagentSessionInput): string | u
   });
   if (store.sessions[id]?.view === "subagent") store.update(id, { parentSessionId: parent.id });
   return id;
+}
+
+/** Resolves the transcript file path for one shown chat. Empty when no transcript exists yet. */
+export async function fetchAgentSessionFilePath(sessionId: string): Promise<string> {
+  const cwd = agentSessionStore.getState().sessions[sessionId]?.cwd;
+  if (!cwd) return "";
+  const result = await getPiSessionFile({ sessionId, cwd });
+  return result.filePath;
 }

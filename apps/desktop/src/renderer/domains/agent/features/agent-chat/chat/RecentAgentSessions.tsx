@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
-import { fetchSessionHistory } from "../../../commands/agentChatSessionHistory";
+import { listPiSessions } from "../../../daemon/daemonAgentProcedures";
 import type * as Rpc from "../../../daemon/daemonAgentTypes";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
 import { agentSessionStore } from "../../../state/agentSessionStore";
@@ -44,7 +44,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
     try {
       setIsLoading(true);
       setError(null);
-      setSessions((await fetchSessionHistory(cwd)).slice(0, RECENT_SESSION_LIMIT));
+      setSessions((await listPiSessions({ cwd })).slice(0, RECENT_SESSION_LIMIT));
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {

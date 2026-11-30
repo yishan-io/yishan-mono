@@ -9,8 +9,8 @@ import {
   SettingsRows,
   SettingsSectionHeader,
 } from "../../../../ui/components/SettingsPrimitives";
-import { listPiProviders } from "../../commands/piProviderCommands";
-import type { PiProviderStatus } from "../../commands/piProviderCommands";
+import { listPiProviders } from "../../daemon/daemonAgentProcedures";
+import type { PiProviderStatus } from "../../daemon/daemonAgentTypes";
 import { getPiProviderDisplayName, getPiProviderPinEnv } from "../../providers/piProviders";
 import { ProviderMark } from "../../ui/ProviderMark";
 import { ProviderCredentialDialog } from "../provider-credentials/ProviderCredentialDialog";
@@ -113,7 +113,7 @@ export function AgentProviderSettingsView() {
   const [credentialTarget, setCredentialTarget] = useState<ProviderCredentialDialogTarget | null>(null);
   const [removeTarget, setRemoveTarget] = useState<PiProviderStatus | null>(null);
 
-  const fetchProviders = useCallback(() => listPiProviders(), [listPiProviders]);
+  const fetchProviders = useCallback(async () => (await listPiProviders()).providers, []);
   const {
     data: providers,
     isLoading,

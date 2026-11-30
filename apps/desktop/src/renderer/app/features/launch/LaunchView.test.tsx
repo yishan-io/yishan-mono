@@ -45,8 +45,9 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../domains/agent/commands/agentChatSessionHistory", () => ({
-  fetchSessionHistory: mocks.fetchSessionHistory,
+vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  listPiSessions: mocks.fetchSessionHistory,
 }));
 
 vi.mock("@renderer/domains/files", () => ({
@@ -133,7 +134,7 @@ describe("LaunchView", () => {
     render(<LaunchView workspaceId="workspace-1" />);
 
     expect(await screen.findByText("Recent agent sessions")).toBeTruthy();
-    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith("/tmp/project");
+    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith({ cwd: "/tmp/project" });
     expect(screen.getByRole("button", { name: /Review the implementation/ })).toBeTruthy();
   });
 

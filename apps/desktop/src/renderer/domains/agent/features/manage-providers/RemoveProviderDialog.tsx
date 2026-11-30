@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { getPiProviderDisplayName } from "../../providers/piProviders";
 
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { removePiProvider } from "../../commands/piProviderCommands";
-import type { PiProviderStatus } from "../../commands/piProviderCommands";
+import { removePiProvider } from "../../daemon/daemonAgentProcedures";
+import type { PiProviderStatus } from "../../daemon/daemonAgentTypes";
 
 export function RemoveProviderDialog({
   open,
@@ -36,7 +36,7 @@ export function RemoveProviderDialog({
     setIsRemoving(true);
     setError(null);
     try {
-      await removePiProvider(provider.provider);
+      await removePiProvider({ provider: provider.provider });
       onRemoved();
     } catch (err) {
       setError(getErrorMessage(err));
