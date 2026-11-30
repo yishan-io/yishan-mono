@@ -1,7 +1,6 @@
 import { chatStore } from "@renderer/domains/agent";
 
-import { tabStore } from "@renderer/domains/workbench";
-import { getWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { getWorkspace } from "@renderer/domains/workspace";
 /**
  * Notification event handlers — owns notification.event effects: preference-
  * backed delivery, suppression policy, effect dedupe, system notification copy
@@ -22,6 +21,7 @@ import { getNotificationPreferences } from "../commands/notificationCommands";
 
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
 import { getProjectOfWorkspace } from "@renderer/domains/project";
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 
@@ -115,9 +115,9 @@ function shouldDeliverPreferenceBackedNotification(
 }
 
 /**
- * Impure by design: reads document focus + tabStore + workspaceStore directly
- * (the default dependency implementation). Tests inject a fake via
- * `isRelevantTerminalFocused`.
+ * Whether the user is looking at the terminal the event came from: its view is
+ * on screen in a focused window (the terminal session's `viewed` state). Tests
+ * inject a fake via `isRelevantTerminalFocused`.
  */
 export function isRelevantTerminalFocusedForNotification(payload: NotificationEventPayload): boolean {
   if (typeof document === "undefined" || !document.hasFocus()) {
@@ -134,14 +134,7 @@ export function isRelevantTerminalFocusedForNotification(payload: NotificationEv
     return false;
   }
 
-  if (
-    workspaceSelectionStore.getState().activeWorkspaceId !== sessionParts.workspaceId ||
-    tabStore.getState().selectedTabId !== sessionParts.tabId
-  ) {
-    return false;
-  }
-
-  return tabStore.getState().tabs.some((tab) => tab.id === sessionParts.tabId && tab.kind === "terminal");
+  return Boolean(terminalSessionStore.getState().viewedSessionIds[sessionParts.tabId]);
 }
 
 export function isNormalAgentCliExit(payload: NotificationEventPayload): boolean {

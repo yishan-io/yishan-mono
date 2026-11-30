@@ -65,14 +65,5 @@ export function findExistingTab(
     );
   }
 
-  if (input.reuseExisting === false) {
-    return undefined;
-  }
-
-  return tabs.find(
-    (tab) =>
-      tab.workspaceId === targetWorkspaceId &&
-      tab.kind === "terminal" &&
-      tab.title === (input.title?.trim() || "Terminal"),
-  );
+  return undefined;
 }

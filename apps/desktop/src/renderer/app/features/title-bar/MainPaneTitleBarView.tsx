@@ -305,7 +305,6 @@ export function MainPaneTitleBarView() {
         onClose={() => setCommandMenuAnchorEl(null)}
         projectCommands={projectCommands}
         selectedWorkspaceId={selectedWorkspaceId}
-        openTab={openTab}
         terminalTitle={t("terminal.title")}
         onOpenAddDialog={() => {
           setCommandMenuAnchorEl(null);

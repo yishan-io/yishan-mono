@@ -14,6 +14,7 @@ import {
 import type { WorkspaceNotificationColor } from "@renderer/domains/notification";
 import { renderProjectIcon } from "@renderer/domains/project";
 import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import type { WorkspaceItem } from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useTranslation } from "react-i18next";
@@ -189,13 +190,6 @@ type ProjectCommandsMenuProps = {
   onClose: () => void;
   projectCommands: ProjectCommand[];
   selectedWorkspaceId: string;
-  openTab: (input: {
-    workspaceId: string;
-    kind: "terminal";
-    title: string;
-    launchCommand: string;
-    reuseExisting: false;
-  }) => void;
   terminalTitle: string;
   onOpenAddDialog: () => void;
 };
@@ -206,7 +200,6 @@ export function ProjectCommandsMenu({
   onClose,
   projectCommands,
   selectedWorkspaceId,
-  openTab,
   terminalTitle,
   onOpenAddDialog,
 }: ProjectCommandsMenuProps) {
@@ -236,12 +229,10 @@ export function ProjectCommandsMenu({
           sx={{ color: "text.primary", "&:hover": { bgcolor: "action.hover" } }}
           onClick={() => {
             if (selectedWorkspaceId) {
-              openTab({
+              terminalSessionStore.getState().open({
                 workspaceId: selectedWorkspaceId,
-                kind: "terminal",
                 title: terminalTitle,
                 launchCommand: projectCommand.command,
-                reuseExisting: false,
               });
             }
             onClose();

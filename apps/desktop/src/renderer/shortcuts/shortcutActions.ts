@@ -107,12 +107,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    context.commands.openTab({
-      workspaceId,
-      kind: "terminal",
-      title: context.terminalTabTitle,
-      reuseExisting: false,
-    });
+    context.commands.openTerminal({ workspaceId, title: context.terminalTabTitle });
     event.preventDefault();
     return true;
   }
@@ -134,12 +129,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    context.commands.openTab({
-      workspaceId,
-      kind: "terminal",
-      title: context.terminalTabTitle,
-      reuseExisting: false,
-    });
+    context.commands.openTerminal({ workspaceId, title: context.terminalTabTitle });
     event.preventDefault();
     return true;
   }

@@ -65,32 +65,6 @@ afterEach(() => {
 });
 
 describe("tabCommands", () => {
-  it("requests terminal focus on the next frame only for a newly created terminal tab", () => {
-    let focusFrame: FrameRequestCallback | undefined;
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      focusFrame = callback;
-      return 1;
-    });
-    tabStore.setState({
-      tabs: [],
-      selectedTabId: "",
-      selectedTabIdByWorkspaceId: {},
-    });
-
-    openTab({ workspaceId: "workspace-1", kind: "terminal", title: "Terminal", reuseExisting: false });
-
-    const createdTabId = tabStore.getState().selectedTabId;
-    expect(createdTabId).not.toBe("");
-    expect(getTabFocusRequest(createdTabId)).toBeUndefined();
-    focusFrame?.(0);
-    expect(getTabFocusRequest(createdTabId)).toEqual({ target: "terminal", kind: "auto" });
-
-    consumeTabFocus(createdTabId);
-    openTab({ workspaceId: "workspace-1", kind: "terminal", title: "Terminal" });
-
-    expect(rpcMocks.requestTerminalRuntimeFocus).not.toHaveBeenCalled();
-  });
-
   it("requests composer focus only for a newly created full agent-chat tab", () => {
     let focusFrame: FrameRequestCallback | undefined;
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {

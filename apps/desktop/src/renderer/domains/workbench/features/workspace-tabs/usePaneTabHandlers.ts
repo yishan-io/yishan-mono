@@ -25,6 +25,8 @@ export type PaneTabHandlersCommands = {
   renameTabsForEntryRename: typeof renameTabsForEntryRename;
   createNewWhiteboard: typeof createNewWhiteboard;
   renameEntry: DaemonFileClient["renameEntry"];
+  /** Opens a new terminal session in the workspace (its tab appears and is selected). */
+  openTerminal: (input: { workspaceId: string; title: string }) => void;
 };
 
 export type UsePaneTabHandlersOptions = {
@@ -74,7 +76,7 @@ export function usePaneTabHandlers({
   const handleCreateTab = useCallback(
     (option: TabBarCreateOption) => {
       if (option === "terminal") {
-        cmd.openTab({ workspaceId, kind: "terminal", title: t("terminal.title"), reuseExisting: false });
+        cmd.openTerminal({ workspaceId, title: t("terminal.title") });
         return;
       }
       if (option === "browser") {

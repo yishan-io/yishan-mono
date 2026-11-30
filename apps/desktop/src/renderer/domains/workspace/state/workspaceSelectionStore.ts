@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
 
 /**
  * The selected project and workspace.
@@ -19,24 +20,34 @@ export type WorkspaceSelectionState = {
   setActiveWorkspaceId: (workspaceId: string) => void;
 };
 
-export const workspaceSelectionStore = create<WorkspaceSelectionState>()((set) => ({
-  activeProjectId: "",
-  activeWorkspaceId: "",
-  activation: { count: 0, id: "" },
-  activateWorkspace: ({ workspaceId, projectId }) => {
-    set((state) => ({
-      activeWorkspaceId: workspaceId,
-      ...(projectId !== undefined ? { activeProjectId: projectId } : {}),
-      activation: { count: state.activation.count + 1, id: workspaceId },
-    }));
-  },
-  activateProject: ({ projectId, workspaceId }) => {
-    set((state) => ({
-      activeProjectId: projectId,
-      ...(workspaceId !== undefined ? { activeWorkspaceId: workspaceId } : {}),
-      activation: { count: state.activation.count + 1, id: projectId },
-    }));
-  },
-  setActiveProjectId: (projectId) => set({ activeProjectId: projectId }),
-  setActiveWorkspaceId: (workspaceId) => set({ activeWorkspaceId: workspaceId }),
-}));
+export const workspaceSelectionStore = create<WorkspaceSelectionState>()(
+  immer((set) => ({
+    activeProjectId: "",
+    activeWorkspaceId: "",
+    activation: { count: 0, id: "" },
+    activateWorkspace: ({ workspaceId, projectId }) => {
+      set((state) => {
+        state.activeWorkspaceId = workspaceId;
+        if (projectId !== undefined) state.activeProjectId = projectId;
+        state.activation = { count: state.activation.count + 1, id: workspaceId };
+      });
+    },
+    activateProject: ({ projectId, workspaceId }) => {
+      set((state) => {
+        state.activeProjectId = projectId;
+        if (workspaceId !== undefined) state.activeWorkspaceId = workspaceId;
+        state.activation = { count: state.activation.count + 1, id: projectId };
+      });
+    },
+    setActiveProjectId: (projectId) => {
+      set((state) => {
+        state.activeProjectId = projectId;
+      });
+    },
+    setActiveWorkspaceId: (workspaceId) => {
+      set((state) => {
+        state.activeWorkspaceId = workspaceId;
+      });
+    },
+  })),
+);

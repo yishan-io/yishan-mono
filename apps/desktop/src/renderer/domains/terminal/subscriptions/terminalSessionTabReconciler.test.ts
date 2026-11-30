@@ -3,16 +3,23 @@
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
 } from "../runtime/terminalCloseTombstones";
+import { terminalSessionStore } from "../state/terminalSessionStore";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
+
+const agentMocks = vi.hoisted(() => ({ clearTerminalAgentStatus: vi.fn() }));
+
+vi.mock("../../agent/commands/agentSessionLifecycle", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../agent/commands/agentSessionLifecycle")>()),
+  clearTerminalAgentStatus: agentMocks.clearTerminalAgentStatus,
+}));
 
 type TerminalSessionChangedPayload = DaemonEventPayload<"terminal.session.changed">;
 
-const initialTabState = tabStore.getState();
+const initialSessionState = terminalSessionStore.getState();
 
 function seededWorkspace(workspaceId = "workspace-1") {
   seedWorkspaces([
@@ -41,139 +48,109 @@ function createPayload(overrides: Partial<TerminalSessionChangedPayload> = {}): 
   };
 }
 
+const sessions = () => terminalSessionStore.getState().sessions;
+
 afterEach(() => {
-  tabStore.setState(initialTabState, true);
+  terminalSessionStore.setState(initialSessionState, true);
   __resetExplicitlyClosedTerminalTabIdsForTests();
+  vi.clearAllMocks();
 });
 
 describe("terminalSessionTabReconciler", () => {
-  it("opens a terminal tab when a created session has no matching tab", () => {
+  it("adds a revealed session when a created session started elsewhere has no matching session", () => {
     seededWorkspace();
-    const clearTerminalAgentStatus = vi.fn();
 
-    reconcileTerminalSessionChanged(createPayload(), { clearTerminalAgentStatus });
+    reconcileTerminalSessionChanged(createPayload({ title: "zsh", agentKind: "codex" }), {});
 
-    const tabs = tabStore.getState().tabs;
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0]).toMatchObject({
-      kind: "terminal",
-      workspaceId: "workspace-1",
-      data: { sessionId: "term-1", paneId: "pane-tab-1" },
-    });
-    expect(clearTerminalAgentStatus).not.toHaveBeenCalled();
+    expect(Object.values(sessions())).toEqual([
+      {
+        id: "tab-1",
+        workspaceId: "workspace-1",
+        daemonSessionId: "term-1",
+        paneId: "pane-tab-1",
+        title: "zsh",
+        agentKind: "codex",
+        reveal: true,
+      },
+    ]);
+    expect(agentMocks.clearTerminalAgentStatus).not.toHaveBeenCalled();
   });
 
-  it("does not open a tab when the workspace is unknown", () => {
-    const clearTerminalAgentStatus = vi.fn();
+  it("does not add a session when the workspace is unknown", () => {
+    reconcileTerminalSessionChanged(createPayload({ workspaceId: "workspace-unknown" }), {});
 
-    reconcileTerminalSessionChanged(createPayload({ workspaceId: "workspace-unknown" }), {
-      clearTerminalAgentStatus,
-    });
-
-    expect(tabStore.getState().tabs).toHaveLength(0);
+    expect(Object.keys(sessions())).toHaveLength(0);
   });
 
-  it("binds a created session onto an existing terminal tab without duplicating", () => {
+  it("sets the daemon session id on an existing session of the requested tab id without duplicating", () => {
     seededWorkspace();
-    tabStore.setState({
-      ...tabStore.getState(),
-      tabs: [
-        {
-          id: "tab-1",
-          workspaceId: "workspace-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal", paneId: "pane-tab-1" },
-        },
-      ],
-    });
-    const clearTerminalAgentStatus = vi.fn();
+    terminalSessionStore.getState().add({ id: "tab-9", workspaceId: "workspace-1", title: "Terminal" });
 
-    reconcileTerminalSessionChanged(createPayload(), { clearTerminalAgentStatus });
+    reconcileTerminalSessionChanged(createPayload({ tabId: "tab-9", sessionId: "term-9" }), {});
 
-    const tabs = tabStore.getState().tabs;
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0]).toMatchObject({
+    expect(Object.keys(sessions())).toEqual(["tab-9"]);
+    expect(sessions()["tab-9"]).toMatchObject({ daemonSessionId: "term-9", title: "Terminal" });
+  });
+
+  it("replaces a stale daemon session id when a created event for the same tab names another one", () => {
+    seededWorkspace();
+    terminalSessionStore
+      .getState()
+      .add({ id: "tab-1", workspaceId: "workspace-1", title: "Terminal", daemonSessionId: "term-old" });
+
+    reconcileTerminalSessionChanged(createPayload({ sessionId: "term-new" }), {});
+
+    expect(sessions()["tab-1"]?.daemonSessionId).toBe("term-new");
+  });
+
+  it("applies non-empty title and agent kind to a known daemon session and ignores empty ones", () => {
+    seededWorkspace();
+    terminalSessionStore.getState().add({
       id: "tab-1",
-      kind: "terminal",
-      data: { sessionId: "term-1" },
+      workspaceId: "workspace-1",
+      daemonSessionId: "term-1",
+      title: "Custom",
+      agentKind: "claude",
     });
-  });
 
-  it("binds a created session onto an existing tab by requested tabId", () => {
-    seededWorkspace();
-    tabStore.setState({
-      ...tabStore.getState(),
-      tabs: [
-        {
-          id: "tab-9",
-          workspaceId: "workspace-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal", paneId: "pane-tab-1" },
-        },
-      ],
-    });
-    const clearTerminalAgentStatus = vi.fn();
+    reconcileTerminalSessionChanged(createPayload({ title: "  ", agentKind: "" }), {});
+    expect(sessions()["tab-1"]).toMatchObject({ title: "Custom", agentKind: "claude" });
 
-    // Session arrives for tab-9 even though it was requested with a different tabId.
-    reconcileTerminalSessionChanged(
-      createPayload({ tabId: "tab-9", sessionId: "term-9", pid: 999, status: "running" }),
-      { clearTerminalAgentStatus },
-    );
-
-    const tabs = tabStore.getState().tabs;
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0]).toMatchObject({ id: "tab-9", data: { sessionId: "term-9" } });
+    reconcileTerminalSessionChanged(createPayload({ title: "New title", agentKind: "codex" }), {});
+    expect(sessions()["tab-1"]).toMatchObject({ title: "New title", agentKind: "codex" });
   });
 
   it("closes an orphan session when the requested tab was explicitly closed locally", async () => {
     seededWorkspace();
-    const clearTerminalAgentStatus = vi.fn();
     const closeTerminalSession = vi.fn(async () => undefined);
     recordExplicitlyClosedTerminalTabId("tab-closed");
 
     reconcileTerminalSessionChanged(createPayload({ tabId: "tab-closed", sessionId: "orphan-1" }), {
       closeTerminalSession,
-      clearTerminalAgentStatus,
     });
 
     expect(closeTerminalSession).toHaveBeenCalledWith("orphan-1");
-    expect(tabStore.getState().tabs).toHaveLength(0);
+    expect(Object.keys(sessions())).toHaveLength(0);
   });
 
-  it("closes the correlated tab and clears agent status on destroy", () => {
+  it("ends the correlated session and clears agent status on destroy", () => {
     seededWorkspace();
-    tabStore.setState({
-      ...tabStore.getState(),
-      tabs: [
-        {
-          id: "tab-1",
-          workspaceId: "workspace-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal", paneId: "pane-tab-1", sessionId: "term-1" },
-        },
-      ],
-    });
-    const clearTerminalAgentStatus = vi.fn();
+    terminalSessionStore
+      .getState()
+      .add({ id: "tab-1", workspaceId: "workspace-1", title: "Terminal", daemonSessionId: "term-1" });
 
-    reconcileTerminalSessionChanged(createPayload({ action: "destroyed" }), { clearTerminalAgentStatus });
+    reconcileTerminalSessionChanged(createPayload({ action: "destroyed" }), {});
 
-    expect(tabStore.getState().tabs).toHaveLength(0);
-    expect(clearTerminalAgentStatus).toHaveBeenCalledWith("tab-1");
+    expect(Object.keys(sessions())).toHaveLength(0);
+    expect(agentMocks.clearTerminalAgentStatus).toHaveBeenCalledWith("tab-1");
   });
 
-  it("does nothing on destroy when no tab matches the session", () => {
+  it("does nothing on destroy when no session matches", () => {
     seededWorkspace();
-    const clearTerminalAgentStatus = vi.fn();
 
-    reconcileTerminalSessionChanged(createPayload({ action: "destroyed" }), { clearTerminalAgentStatus });
+    reconcileTerminalSessionChanged(createPayload({ action: "destroyed" }), {});
 
-    expect(tabStore.getState().tabs).toHaveLength(0);
-    expect(clearTerminalAgentStatus).not.toHaveBeenCalled();
+    expect(Object.keys(sessions())).toHaveLength(0);
+    expect(agentMocks.clearTerminalAgentStatus).not.toHaveBeenCalled();
   });
 });

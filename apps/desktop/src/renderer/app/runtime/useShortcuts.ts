@@ -2,6 +2,7 @@ import { closeTabWithCleanup } from "@renderer/app/commands/tabCloseHandler";
 import { popupStore } from "@renderer/app/workbench/popupStore";
 import { fileTreeStore } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import { openTab, setSelectedTab } from "@renderer/domains/workbench";
 import { splitPaneStore, tabStore } from "@renderer/domains/workbench";
 import {
@@ -38,6 +39,9 @@ const shortcutActions: ShortcutActionRegistry = {
   openCreateWorkspaceDialog,
   openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
   openTab,
+  openTerminal: (input) => {
+    terminalSessionStore.getState().open(input);
+  },
   openWorkspaceFileSearch: () => fileTreeStore.getState().requestFileSearch(),
   selectTab: setSelectedTab,
   toggleLeftPaneVisibility,

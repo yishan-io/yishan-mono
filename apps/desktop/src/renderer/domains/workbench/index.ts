@@ -12,9 +12,7 @@ export { createFixedRuntimeLayer } from "./runtime/runtimeSurfaceLayer";
 
 export {
   bindAgentChatTabSession,
-  bindTerminalTabSession,
   closeAllTabs,
-  closeAllTerminalTabs,
   closeOtherTabs,
   createAdjacentPaneWithTab,
   moveTabToPane,
@@ -35,7 +33,6 @@ export {
   setBrowserTabFaviconUrl,
   setFileTabDirty,
   setSelectedTab,
-  setTerminalTabAgentKind,
   splitWorkspacePane,
   unregisterTabFromPane,
 } from "./commands/tabCommands";
@@ -64,5 +61,4 @@ export { useWorkspacePaneVisibility } from "./hooks/useWorkspacePaneVisibility";
 export type { WorkspaceTabPlacement } from "./features/workspace-tabs/useWorkspaceTabPlacements";
 
 export { startWorkbenchEventHandlers } from "./subscriptions/workbenchEventHandlers";
-export { isTerminalTabWithSessionId } from "./tabs";
 export { setActiveWorkspaceIdReader } from "./state/activeWorkspaceScope";

@@ -245,16 +245,6 @@ export function resolveTabForWorkspace(workspaceId: string): void {
   tabStore.getState().resolveTabForWorkspace(workspaceId);
 }
 
-/** Records the bound backend session id on one terminal tab. */
-export function bindTerminalTabSession(tabId: string, sessionId: string): void {
-  tabStore.getState().setTerminalTabSessionId(tabId, sessionId);
-}
-
-/** Records the agent kind bound to one terminal tab. */
-export function setTerminalTabAgentKind(tabId: string, agentKind: DesktopAgentKind | undefined): void {
-  tabStore.getState().setTerminalTabAgentKind(tabId, agentKind);
-}
-
 /** Records the bound backend session id on one agent-chat tab. */
 export function bindAgentChatTabSession(input: { tabId: string; sessionId: string }): void {
   tabStore.getState().setAgentChatTabSession(input);
@@ -267,12 +257,6 @@ export function setAgentChatTabSubagentControl(input: {
   parentSessionId?: string;
 }): void {
   tabStore.getState().setAgentChatTabSubagentControl(input);
-}
-
-/** Closes all terminal tabs. */
-export function closeAllTerminalTabs(workspaceId?: string): void {
-  const targetWorkspaceId = workspaceId ?? getActiveWorkspaceId();
-  tabStore.getState().closeAllTerminalTabs(targetWorkspaceId);
 }
 
 /** Selects one tab inside one pane of a workspace layout. */

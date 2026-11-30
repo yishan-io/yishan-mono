@@ -5,7 +5,6 @@ import { immer } from "zustand/middleware/immer";
 import type { OpenTabInput, WorkbenchTab } from "../tabs";
 import {
   closeAllTabsState,
-  closeAllTerminalTabsState,
   closeOtherTabsState,
   closeTabState,
   openTabState,
@@ -34,19 +33,20 @@ export type TabStoreState = {
   selectTab: (tabId: string) => void;
   retainWorkspaceTabs: (workspaceIds: string[], activeWorkspaceId: string) => string[];
   openTab: (input: OpenTabInput, options: { workspaceId: string; activePaneTabIds?: string[] }) => void;
+  /**
+   * Adds a tab that follows a Domain session (app/workbench/tabSessionSync); it becomes its
+   * workspace's selected tab only when that workspace has none yet.
+   */
+  addTab: (tab: WorkbenchTab) => void;
+  /** Updates what the tab bar shows for a session-following tab: its title and agent icon. */
+  setTabProjection: (tabId: string, projection: { title: string; agentKind?: DesktopAgentKind }) => void;
   closeTab: (tabId: string, options?: CloseTabOptions) => void;
   closeOtherTabs: (tabId: string) => void;
   closeAllTabs: (tabId: string) => void;
-  /** Closes every terminal tab across all workspaces (used before daemon restart). */
-  closeAllTerminalTabs: (workspaceId: string) => void;
-  /** Persists one backend terminal session id on one terminal tab. */
-  setTerminalTabSessionId: (tabId: string, sessionId: string) => void;
   /** Persists the single agent-chat session identity on one tab. */
   setAgentChatTabSession: (input: { tabId: string; sessionId: string }) => void;
   /** Persists subagent-control metadata on one agent-chat tab. */
   setAgentChatTabSubagentControl: (input: { tabId: string; agentId?: string; parentSessionId?: string }) => void;
-  /** Updates the detected agent kind on one terminal tab. Pass undefined to clear. */
-  setTerminalTabAgentKind: (tabId: string, agentKind: DesktopAgentKind | undefined) => void;
   setBrowserTabFaviconUrl: (tabId: string, faviconUrl: string | undefined) => void;
   /** Persists the current navigated URL on a browser tab so it survives unmount/remount cycles. */
   setBrowserTabUrl: (tabId: string, url: string) => void;
@@ -145,7 +145,7 @@ export const tabStore = create<TabStoreState>()(
         return removedTabIds;
       },
       openTab: (input, options) => {
-        const nextTabId = input.kind === "terminal" ? (input.tabId ?? createClientTabId()) : createClientTabId();
+        const nextTabId = createClientTabId();
         set(
           (state) =>
             openTabState(state, input, nextTabId, {
@@ -153,6 +153,21 @@ export const tabStore = create<TabStoreState>()(
               selectedWorkspaceId: options.workspaceId,
             }) ?? state,
         );
+      },
+      addTab: (tab) => {
+        set((state) => {
+          if (state.tabs.some((existing) => existing.id === tab.id)) return;
+          state.tabs.push(tab);
+          state.selectedTabIdByWorkspaceId[tab.workspaceId] ||= tab.id;
+        });
+      },
+      setTabProjection: (tabId, projection) => {
+        set((state) => {
+          const tab = state.tabs.find((item) => item.id === tabId);
+          if (!tab || tab.kind !== "terminal") return;
+          if (tab.title !== projection.title) tab.title = projection.title;
+          if (tab.data.agentKind !== projection.agentKind) tab.data.agentKind = projection.agentKind;
+        });
       },
       closeTab: (tabId, options) => {
         set((state) => closeTabState(state, tabId, options) ?? state);
@@ -162,30 +177,6 @@ export const tabStore = create<TabStoreState>()(
       },
       closeAllTabs: (tabId) => {
         set((state) => closeAllTabsState(state, tabId) ?? state);
-      },
-      closeAllTerminalTabs: (workspaceId) => {
-        set((state) => closeAllTerminalTabsState(state, workspaceId) ?? state);
-      },
-      setTerminalTabSessionId: (tabId, sessionId) => {
-        const normalizedTabId = tabId.trim();
-        const normalizedSessionId = sessionId.trim();
-        if (!normalizedTabId || !normalizedSessionId) {
-          return;
-        }
-
-        set((state) => ({
-          tabs: state.tabs.map((tab: WorkbenchTab) =>
-            tab.id === normalizedTabId && tab.kind === "terminal"
-              ? {
-                  ...tab,
-                  data: {
-                    ...tab.data,
-                    sessionId: normalizedSessionId,
-                  },
-                }
-              : tab,
-          ),
-        }));
       },
       setAgentChatTabSession: ({ tabId, sessionId }) => {
         const normalizedTabId = tabId.trim();
@@ -226,18 +217,6 @@ export const tabStore = create<TabStoreState>()(
                   },
                 }
               : tab,
-          ),
-        }));
-      },
-      setTerminalTabAgentKind: (tabId, agentKind) => {
-        const normalizedTabId = tabId.trim();
-        if (!normalizedTabId) {
-          return;
-        }
-
-        set((state) => ({
-          tabs: state.tabs.map((tab: WorkbenchTab) =>
-            tab.id === normalizedTabId && tab.kind === "terminal" ? { ...tab, data: { ...tab.data, agentKind } } : tab,
           ),
         }));
       },

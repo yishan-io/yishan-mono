@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { beforeEach } from "vitest";
-import type { TabStoreState } from "../../../domains/workbench/state/tabStore";
+import { terminalSessionStore } from "../state/terminalSessionStore";
 import type { TerminalRuntimeEntry } from "./terminalRuntimeRegistry";
 import { TerminalSessionOrchestrator } from "./terminalSessionOrchestrator";
 
@@ -15,38 +15,29 @@ vi.mock("./terminalRuntimeRegistry", () => ({
 
 import { getTerminalRuntime } from "./terminalRuntimeRegistry";
 
-type TerminalTab = Extract<TabStoreState["tabs"][number], { kind: "terminal" }>;
+type TerminalFixture = {
+  id: string;
+  workspaceId: string;
+  sessionId?: string;
+  launchCommand?: string;
+};
 
 /** Extracts the caller-provided terminal tab data for orchestration tests. */
-function createTabData(tab: TerminalTab | undefined) {
+function createTabData(tab: TerminalFixture | undefined) {
   return {
     workspaceId: tab?.workspaceId ?? "",
-    sessionId: tab?.data.sessionId,
-    paneId: tab?.data.paneId,
-    launchCommand: tab?.data.launchCommand,
-    agentKind: tab?.data.agentKind,
+    launchCommand: tab?.launchCommand,
   };
 }
 
-/** Creates a terminal tab fixture with optional session and launch command. */
+/** Creates a terminal fixture with optional session and launch command. */
 function createTerminalTab(
   tabId: string,
   workspaceId: string,
   sessionId?: string,
   launchCommand?: string,
-): TerminalTab {
-  return {
-    id: tabId,
-    workspaceId,
-    title: "Terminal",
-    pinned: false,
-    kind: "terminal",
-    data: {
-      title: "Terminal",
-      sessionId,
-      launchCommand,
-    },
-  };
+): TerminalFixture {
+  return { id: tabId, workspaceId, sessionId, launchCommand };
 }
 
 /** Creates one deferred promise helper for deterministic async orchestration tests. */
@@ -69,7 +60,7 @@ describe("TerminalSessionOrchestrator", () => {
     const tab = createTerminalTab("tab-1", "workspace-1", "session-1");
     const onSessionBoundSpy = vi.fn();
     const tabData = createTabData(tab);
-    mockSessionIdByTabId = tab?.data.sessionId ? { [tab.id]: tab.data.sessionId } : {};
+    mockSessionIdByTabId = tab?.sessionId ? { [tab.id]: tab.sessionId } : {};
     const commands = {
       createTerminalSession: vi.fn(),
       readTerminalOutput: vi.fn().mockResolvedValue({
@@ -110,11 +101,38 @@ describe("TerminalSessionOrchestrator", () => {
     expect(onSessionBoundSpy).not.toHaveBeenCalled();
   });
 
+  it("attaches to the daemon session of a restored terminal session instead of creating a new shell", async () => {
+    terminalSessionStore
+      .getState()
+      .add({ id: "tab-restored", workspaceId: "workspace-1", title: "zsh", daemonSessionId: "daemon-restored" });
+    const commands = {
+      createTerminalSession: vi.fn(),
+      readTerminalOutput: vi.fn().mockResolvedValue({ nextIndex: 1, chunks: ["x"], exited: false }),
+      writeTerminalInput: vi.fn(),
+      resizeTerminal: vi.fn().mockResolvedValue({ ok: true }),
+    };
+    const orchestrator = new TerminalSessionOrchestrator(commands, { workspaceId: "workspace-1" }, vi.fn());
+
+    try {
+      const restored = await orchestrator.attachOrCreateAndRestore({
+        tabId: "tab-restored",
+        terminal: { write: vi.fn(), cols: 80, rows: 24 },
+        fitAddon: { fit: vi.fn() },
+      });
+
+      expect(restored?.sessionId).toBe("daemon-restored");
+      expect(commands.createTerminalSession).not.toHaveBeenCalled();
+      expect(commands.readTerminalOutput).toHaveBeenCalledWith({ sessionId: "daemon-restored", fromIndex: 0 });
+    } finally {
+      terminalSessionStore.getState().remove("tab-restored");
+    }
+  });
+
   it("creates a new session when persisted session is missing and runs launch command", async () => {
     const tab = createTerminalTab("tab-2", "workspace-1", "stale-session", "   codex   ");
     const onSessionBoundSpy = vi.fn();
     const tabData = createTabData(tab);
-    mockSessionIdByTabId = tab?.data.sessionId ? { [tab.id]: tab.data.sessionId } : {};
+    mockSessionIdByTabId = tab?.sessionId ? { [tab.id]: tab.sessionId } : {};
     const commands = {
       createTerminalSession: vi.fn().mockResolvedValue({ sessionId: "new-session" }),
       readTerminalOutput: vi.fn().mockRejectedValueOnce(new Error("Terminal session not found")).mockResolvedValueOnce({
@@ -159,7 +177,7 @@ describe("TerminalSessionOrchestrator", () => {
     const tab = createTerminalTab("tab-2b", "workspace-1", "stale-session", "codex");
     const onSessionBoundSpy = vi.fn();
     const tabData = createTabData(tab);
-    mockSessionIdByTabId = tab?.data.sessionId ? { [tab.id]: tab.data.sessionId } : {};
+    mockSessionIdByTabId = tab?.sessionId ? { [tab.id]: tab.sessionId } : {};
     const commands = {
       createTerminalSession: vi.fn().mockResolvedValue({ sessionId: "new-session-2" }),
       listTerminalSessions: vi.fn().mockResolvedValue([]),
@@ -199,7 +217,7 @@ describe("TerminalSessionOrchestrator", () => {
     const tab = createTerminalTab("tab-2c", "workspace-1", "exited-session");
     const onSessionBoundSpy = vi.fn();
     const tabData = createTabData(tab);
-    mockSessionIdByTabId = tab?.data.sessionId ? { [tab.id]: tab.data.sessionId } : {};
+    mockSessionIdByTabId = tab?.sessionId ? { [tab.id]: tab.sessionId } : {};
     const commands = {
       createTerminalSession: vi.fn(),
       listTerminalSessions: vi.fn().mockResolvedValue([{ sessionId: "exited-session" }]),
@@ -262,7 +280,7 @@ describe("TerminalSessionOrchestrator", () => {
     const tab = createTerminalTab("tab-3", "workspace-1", undefined, "codex");
     const onSessionBoundSpy = vi.fn();
     const tabData = createTabData(tab);
-    mockSessionIdByTabId = tab?.data.sessionId ? { [tab.id]: tab.data.sessionId } : {};
+    mockSessionIdByTabId = tab?.sessionId ? { [tab.id]: tab.sessionId } : {};
     const deferredCreatedSession = createDeferred<{ sessionId: string }>();
     const commands = {
       createTerminalSession: vi.fn().mockImplementation(() => deferredCreatedSession.promise),
@@ -320,7 +338,7 @@ describe("TerminalSessionOrchestrator", () => {
     const tab = createTerminalTab("tab-gone", "workspace-1", undefined, "opencode");
     const onSessionBoundSpy = vi.fn();
     const tabData = createTabData(tab);
-    mockSessionIdByTabId = tab?.data.sessionId ? { [tab.id]: tab.data.sessionId } : {};
+    mockSessionIdByTabId = tab?.sessionId ? { [tab.id]: tab.sessionId } : {};
     const closeTerminalSession = vi.fn().mockResolvedValue(undefined);
     const deferredCreated = createDeferred<{ sessionId: string }>();
     const commands = {

@@ -1,6 +1,7 @@
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { FitAddon } from "@xterm/addon-fit";
 import type { Terminal } from "@xterm/xterm";
+import { terminalSessionStore } from "../state/terminalSessionStore";
 import { getTerminalRuntime } from "./terminalRuntimeRegistry";
 import type { TerminalTabData } from "./terminalRuntimeTypes";
 type TerminalSnapshot = {
@@ -114,7 +115,11 @@ export class TerminalSessionOrchestrator {
    * Resolves one terminal session snapshot by reusing one existing session or creating a replacement when missing.
    */
   private async resolveSessionSnapshotUncached(tabId: string): Promise<TerminalResolvedSession> {
-    let sessionId = normalizeOptionalText(getTerminalRuntime(tabId)?.sessionId ?? undefined);
+    // The runtime knows the session once it attached; before that (a restored tab, or a session
+    // started elsewhere) the daemon's id comes from the terminal session.
+    let sessionId = normalizeOptionalText(
+      getTerminalRuntime(tabId)?.sessionId ?? terminalSessionStore.getState().sessions[tabId]?.daemonSessionId,
+    );
     let snapshot: TerminalSnapshot | undefined;
     let isNewSession = false;
 

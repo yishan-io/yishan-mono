@@ -4,7 +4,7 @@ import type { TerminalSessionLifecycleEvent } from "@renderer/domains/terminal";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { tabStore } from "../../../../domains/workbench/state/tabStore";
+import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSettingsView } from "./TerminalSettingsView";
 
 const mocked = vi.hoisted(() => {
@@ -46,38 +46,26 @@ vi.mock("../../daemon/daemonTerminalClient", async (importOriginal) => {
   };
 });
 
+const initialSessionState = terminalSessionStore.getState();
+
 describe("TerminalSettingsView", () => {
   beforeEach(() => {
     mocked.closeTerminalSession.mockReset();
     mocked.listTerminalSessions.mockReset();
     mocked.subscribeTerminalSessions.mockClear();
-    tabStore.setState({
-      tabs: [],
-      selectedTabId: "",
-      selectedTabIdByWorkspaceId: {},
-    });
+    terminalSessionStore.setState(initialSessionState, true);
   });
 
   afterEach(() => {
     cleanup();
+    terminalSessionStore.setState(initialSessionState, true);
     vi.clearAllMocks();
   });
 
   it("loads sessions and allows killing a running terminal", async () => {
-    tabStore.setState({
-      tabs: [
-        {
-          id: "terminal-tab-1",
-          workspaceId: "workspace-1",
-          title: "Terminal",
-          kind: "terminal",
-          pinned: false,
-          data: { title: "Terminal", sessionId: "term_1" },
-        },
-      ],
-      selectedTabId: "terminal-tab-1",
-      selectedTabIdByWorkspaceId: { "workspace-1": "terminal-tab-1" },
-    });
+    terminalSessionStore
+      .getState()
+      .add({ id: "terminal-tab-1", workspaceId: "workspace-1", title: "Terminal", daemonSessionId: "term_1" });
     workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
@@ -114,7 +102,7 @@ describe("TerminalSettingsView", () => {
       expect(screen.queryByText("term_1")).toBeNull();
       expect(screen.getByText("settings.terminal.empty")).toBeTruthy();
     });
-    expect(tabStore.getState().tabs.some((tab) => tab.id === "terminal-tab-1")).toBe(false);
+    expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeUndefined();
   });
 
   it("removes exited sessions from the list on lifecycle updates", async () => {

@@ -1,10 +1,11 @@
-import { bindTerminalTabSession, closeTab, renameTab } from "@renderer/domains/workbench";
 import { TAB_FOCUS_REQUEST_EVENT } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { subscribeDaemonConnectionStatus } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { terminalRpc } from "../daemon/daemonTerminalClient";
 import { terminalFocusStore } from "../state/terminalFocusStore";
+import { terminalSessionStore } from "../state/terminalSessionStore";
+import { endTerminalSession } from "../terminalSessionFlows";
 import {
   shouldClearTerminalOutputShortcut,
   shouldReleaseCommandWForTabCloseShortcut,
@@ -72,13 +73,16 @@ subscribeDaemonConnectionStatus((status) => {
 // Workbench records content-agnostic tab-focus intents; the Terminal Domain
 // interprets intents targeting terminal tabs by feeding its focus store.
 
-window.addEventListener(TAB_FOCUS_REQUEST_EVENT, (event) => {
-  const detail = (event as CustomEvent<{ tabId?: string; target?: string }>).detail;
-  if (detail?.target !== "terminal" || !detail.tabId) {
-    return;
-  }
-  terminalFocusStore.getState().requestFocus(detail.tabId);
-});
+// Guarded: the module also loads outside a browser (tests in a node environment).
+if (typeof window !== "undefined") {
+  window.addEventListener(TAB_FOCUS_REQUEST_EVENT, (event) => {
+    const detail = (event as CustomEvent<{ tabId?: string; target?: string }>).detail;
+    if (detail?.target !== "terminal" || !detail.tabId) {
+      return;
+    }
+    terminalFocusStore.getState().requestFocus(detail.tabId);
+  });
+}
 
 // ─── Public API ────────────────────────────────────────────────────────────────
 
@@ -115,7 +119,7 @@ function handleTerminalSessionFailure(tabId: string, error: unknown): void {
     title: "Failed to create terminal session",
     message,
   });
-  closeTab(tabId);
+  endTerminalSession(tabId);
 }
 
 /**
@@ -167,7 +171,7 @@ export function handleReattach(tabId: string): void {
 
   if (entry.exited && !entry.didRequestClose) {
     entry.didRequestClose = true;
-    closeTab(tabId);
+    endTerminalSession(tabId);
   }
 }
 
@@ -286,7 +290,7 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
     },
     entry.tabData,
     (boundTabId, sessionId) => {
-      bindTerminalTabSession(boundTabId, sessionId);
+      terminalSessionStore.getState().update(boundTabId, { daemonSessionId: sessionId });
       setTerminalSessionId(boundTabId, sessionId);
     },
   );
@@ -362,10 +366,8 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
         entry.didRequestClose = true;
         entry.exited = true;
 
-        if (entry.state === "attached" || entry.state === "attaching") {
-          closeTab(tabId);
-        }
-        // If detached, handleReattach will close on next attach.
+        // The shell is gone: the session ends, and its tab with it.
+        endTerminalSession(tabId);
       },
       onError: (error) => {
         reportTerminalAsyncError("subscribe terminal output", error);
@@ -385,9 +387,7 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
   if (restored.exited && !entry.didRequestClose) {
     entry.didRequestClose = true;
     entry.exited = true;
-    if (entry.state === "attached" || entry.state === "attaching") {
-      closeTab(tabId);
-    }
+    endTerminalSession(tabId);
   }
 }
 
@@ -397,7 +397,7 @@ function applyTitleFromCommand(tabId: string, command: string): void {
     return;
   }
   lastAppliedTitleByTabId.set(tabId, title);
-  renameTab(tabId, title);
+  terminalSessionStore.getState().update(tabId, { title });
 }
 
 function applyTitleFromPath(tabId: string, path: string | undefined): void {
@@ -406,7 +406,7 @@ function applyTitleFromPath(tabId: string, path: string | undefined): void {
     return;
   }
   lastAppliedTitleByTabId.set(tabId, title);
-  renameTab(tabId, title);
+  terminalSessionStore.getState().update(tabId, { title });
 }
 
 function reportTerminalOutputPerf(tabId: string, chunkBytes: number): void {

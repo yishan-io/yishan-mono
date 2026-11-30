@@ -10,6 +10,7 @@
  * (no xterm DOM creation), and mock the terminal daemon client to track RPC calls.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { terminalSessionStore } from "../state/terminalSessionStore";
 import type { TerminalRuntimeEntry } from "./terminalRuntimeRegistry";
 
 // ─── Module Mocks ────────────────────────────────────────────────────────────
@@ -72,13 +73,7 @@ vi.mock("../daemon/daemonTerminalClient", () => ({
   }),
 }));
 
-vi.mock("../../../domains/workbench/commands/tabCommands", () => ({
-  closeTab: (...args: unknown[]) => mockTabStoreCloseTab(...args),
-  renameTab: vi.fn(),
-}));
-
 const mockEnqueueWorkspaceErrorNotice = vi.fn();
-const mockTabStoreCloseTab = vi.fn();
 
 vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
   enqueueWorkspaceErrorNotice: (...args: unknown[]) => mockEnqueueWorkspaceErrorNotice(...args),
@@ -95,27 +90,6 @@ vi.mock("./terminalTitle", () => ({
   resolveTerminalWorkspacePath: vi.fn(() => undefined),
 }));
 
-vi.mock("../../../domains/workbench/state/tabStore", () => ({
-  tabStore: {
-    getState: () => ({
-      // Each test sets sessionIdByTabId before simulating reconnect so the tabStore
-      // mock can return the pre-restart (stale) session ID that was persisted before restart.
-      tabs: sessionIdByTabId
-        ? Object.entries(sessionIdByTabId).map(([tabId, sessionId]) => ({
-            id: tabId,
-            kind: "terminal",
-            workspaceId: "ws-1",
-            title: "Terminal",
-            pinned: false,
-            data: { sessionId },
-          }))
-        : [],
-      setTerminalTabSessionId: vi.fn(),
-      closeTab: (...args: unknown[]) => mockTabStoreCloseTab(...args),
-    }),
-  },
-}));
-
 // ─── Import after mocks ───────────────────────────────────────────────────────
 
 await import("./terminalSessionService");
@@ -123,9 +97,14 @@ const { __resetTerminalSessionServiceForTests } = await import("./terminalSessio
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-// Stores pre-restart session IDs as the tabStore would persist them.
-// Updated by tests that need the orchestrator to see a stale session ID.
-let sessionIdByTabId: Record<string, string | undefined> = {};
+const initialSessionState = terminalSessionStore.getState();
+
+/** Seeds terminal sessions that still hold the pre-restart (stale) daemon session id. */
+function seedStaleSessions(daemonSessionIdByTabId: Record<string, string>) {
+  for (const [id, daemonSessionId] of Object.entries(daemonSessionIdByTabId)) {
+    terminalSessionStore.getState().add({ id, workspaceId: "ws-1", title: "Terminal", daemonSessionId });
+  }
+}
 
 function buildNewSessionSnapshot() {
   return { nextIndex: 0, chunks: [], exited: false };
@@ -186,13 +165,13 @@ function simulateDaemonRestart() {
 beforeEach(() => {
   vi.clearAllMocks();
   stubActiveRuntimes = [];
-  sessionIdByTabId = {};
+  seedStaleSessions({});
   __resetTerminalSessionServiceForTests?.();
 });
 
 afterEach(() => {
   stubActiveRuntimes = [];
-  sessionIdByTabId = {};
+  seedStaleSessions({});
   __resetTerminalSessionServiceForTests?.();
 });
 
@@ -230,8 +209,7 @@ describe("terminal session reconnect after daemon restart", () => {
       outputSubscription: oldSubscription,
     });
     stubActiveRuntimes = [entry];
-    // Simulate the tabStore still holding the pre-restart session ID.
-    sessionIdByTabId = { "tab-reconnect-1": "old-session-1" };
+    seedStaleSessions({ "tab-reconnect-1": "old-session-1" });
 
     simulateDaemonRestart();
     await new Promise((r) => setTimeout(r, 0));
@@ -293,7 +271,7 @@ describe("terminal session reconnect after daemon restart", () => {
       buildStubRuntime("tab-multi-a", { sessionId: "old-a", outputSubscription: sub1 }),
       buildStubRuntime("tab-multi-b", { sessionId: "old-b", outputSubscription: sub2 }),
     ];
-    sessionIdByTabId = { "tab-multi-a": "old-a", "tab-multi-b": "old-b" };
+    seedStaleSessions({ "tab-multi-a": "old-a", "tab-multi-b": "old-b" });
 
     simulateDaemonRestart();
     await new Promise((r) => setTimeout(r, 0));
@@ -317,7 +295,7 @@ describe("terminal session reconnect after daemon restart", () => {
       outputSubscription: sub,
     });
     stubActiveRuntimes = [entry];
-    sessionIdByTabId = { "tab-double-connected": "old-session" };
+    seedStaleSessions({ "tab-double-connected": "old-session" });
 
     // First reconnect.
     simulateDaemonRestart();
@@ -333,7 +311,7 @@ describe("terminal session reconnect after daemon restart", () => {
     expect(mockCreateTerminalSession).toHaveBeenCalledTimes(1);
   });
 
-  it("surfaces error notice and closes tab when session creation fails", async () => {
+  it("surfaces error notice and ends the session when session creation fails", async () => {
     mockListTerminalSessions.mockResolvedValue([]);
     mockCreateTerminalSession.mockRejectedValue(new Error("workspace not found"));
 
@@ -342,7 +320,7 @@ describe("terminal session reconnect after daemon restart", () => {
       outputSubscription: buildOutputSubscription(),
     });
     stubActiveRuntimes = [entry];
-    sessionIdByTabId = { "tab-fail": "old-fail-session" };
+    seedStaleSessions({ "tab-fail": "old-fail-session" });
 
     simulateDaemonRestart();
     await new Promise((r) => setTimeout(r, 0));
@@ -351,6 +329,6 @@ describe("terminal session reconnect after daemon restart", () => {
       title: "Failed to create terminal session",
       message: "workspace not found",
     });
-    expect(mockTabStoreCloseTab).toHaveBeenCalledWith("tab-fail");
+    expect(terminalSessionStore.getState().sessions["tab-fail"]).toBeUndefined();
   });
 });

@@ -79,11 +79,7 @@ export function renameTabState(
 
   // A programmatic title update (e.g. terminal output title) must not overwrite
   // a name the user explicitly set.
-  if (
-    !options?.userRenamed &&
-    (targetTab.kind === "terminal" || targetTab.kind === "agent-chat") &&
-    targetTab.data.userRenamed
-  ) {
+  if (!options?.userRenamed && targetTab.kind === "agent-chat" && targetTab.data.userRenamed) {
     return null;
   }
 
@@ -91,9 +87,6 @@ export function renameTabState(
     tabs: state.tabs.map((tab) => {
       if (tab.id !== tabId) {
         return tab;
-      }
-      if (options?.userRenamed && tab.kind === "terminal") {
-        return { ...tab, title, data: { ...tab.data, userRenamed: true } };
       }
       if (options?.userRenamed && tab.kind === "agent-chat") {
         return { ...tab, title, data: { ...tab.data, userRenamed: true } };

@@ -1,8 +1,5 @@
-import { tabStore } from "@renderer/domains/workbench";
-import { openTab } from "@renderer/domains/workbench";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { delay } from "@shared/async/delay";
-import type { WorkbenchTab } from "../../../domains/workbench";
 import {
   listPiProviders as listPiProvidersProcedure,
   removePiProvider as removePiProviderProcedure,
@@ -58,42 +55,52 @@ export async function openPiProviderLogin(params: { providerId: string; tabTitle
     throw new Error(NO_ACTIVE_WORKSPACE_LOGIN_ERROR);
   }
 
-  openTab({
+  // Lazy import: the terminal index pulls the session runtime, which would
+  // re-enter mid-eval when the agent module graph loads it eagerly.
+  const { terminalRpc, terminalSessionStore } = await import("@renderer/domains/terminal");
+  const terminalId = terminalSessionStore.getState().open({
     workspaceId,
-    kind: "terminal",
     title: params.tabTitle,
     launchCommand: DEFAULT_AGENT_COMMANDS.pi,
     agentKind: "pi",
-    reuseExisting: false,
   });
 
-  const sessionId = await waitForTerminalSessionId(params.tabTitle, PI_LOGIN_TAB_ATTACH_TIMEOUT_MS);
+  const sessionId = await waitForDaemonSessionId(terminalSessionStore, terminalId, PI_LOGIN_TAB_ATTACH_TIMEOUT_MS);
   if (!sessionId) {
     // Degraded path: the tab is open; the user can type /login manually.
     return;
   }
 
   await delay(PI_LOGIN_INPUT_DELAY_MS);
-  // Lazy import: the terminal index pulls the session runtime, which would
-  // re-enter mid-eval when the agent module graph loads it eagerly.
-  const { terminalRpc } = await import("@renderer/domains/terminal");
   await terminalRpc().writeInput({ sessionId, data: `/login ${params.providerId}\r` });
 }
 
-/** Polls the tab store until the freshly opened terminal tab attaches a session. */
-async function waitForTerminalSessionId(tabTitle: string, timeoutMs: number): Promise<string | null> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const tab = tabStore
-      .getState()
-      .tabs.find(
-        (candidate): candidate is Extract<WorkbenchTab, { kind: "terminal" }> =>
-          candidate.kind === "terminal" && candidate.data.title === tabTitle,
-      );
-    if (tab?.data.sessionId) {
-      return tab.data.sessionId;
-    }
-    await delay(100);
-  }
-  return null;
+type TerminalSessionsSource = {
+  getState: () => { sessions: Record<string, { daemonSessionId?: string } | undefined> };
+  subscribe: (
+    listener: (state: { sessions: Record<string, { daemonSessionId?: string } | undefined> }) => void,
+  ) => () => void;
+};
+
+/** Resolves once the terminal's daemon session exists, or with null after the timeout or when it ends. */
+function waitForDaemonSessionId(
+  store: TerminalSessionsSource,
+  terminalId: string,
+  timeoutMs: number,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const settle = (sessionId: string | null) => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(sessionId);
+    };
+    const check = (state: ReturnType<TerminalSessionsSource["getState"]>) => {
+      const session = state.sessions[terminalId];
+      if (!session) settle(null);
+      else if (session.daemonSessionId) settle(session.daemonSessionId);
+    };
+    const timer = setTimeout(() => settle(null), timeoutMs);
+    const unsubscribe = store.subscribe(check);
+    check(store.getState());
+  });
 }

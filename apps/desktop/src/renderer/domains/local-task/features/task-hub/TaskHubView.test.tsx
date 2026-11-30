@@ -96,6 +96,7 @@ vi.mock("@renderer/domains/project", async (importOriginal) => ({
   supportsGitFeatures: (sourceType?: string) => sourceType !== "unknown",
 }));
 vi.mock("@renderer/domains/workbench", () => ({
+  TAB_FOCUS_REQUEST_EVENT: "yishan-tab-focus-request",
   PaneHeader: ({ children }: { children: React.ReactNode }) => children,
   PaneToggleButton: () => null,
   useWorkspacePaneVisibilityContext: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -86,6 +87,7 @@ function renderWorkspaceShell() {
 }
 
 const initialTabState = tabStore.getState();
+const initialSessionState = terminalSessionStore.getState();
 
 describe("WorkspacePortsMenuControl", () => {
   beforeEach(() => {
@@ -122,6 +124,14 @@ describe("WorkspacePortsMenuControl", () => {
       },
     ]);
 
+    terminalSessionStore.setState(initialSessionState, true);
+    terminalSessionStore.getState().add({
+      id: "terminal-tab-1",
+      workspaceId: "workspace-1",
+      title: "Terminal",
+      paneId: "pane-1",
+      daemonSessionId: "terminal-session-1",
+    });
     tabStore.setState({
       tabs: [
         {
@@ -130,11 +140,7 @@ describe("WorkspacePortsMenuControl", () => {
           title: "Terminal",
           pinned: false,
           kind: "terminal",
-          data: {
-            title: "Terminal",
-            paneId: "pane-1",
-            sessionId: "terminal-session-1",
-          },
+          data: { title: "Terminal" },
         },
       ],
       selectedTabId: "terminal-tab-1",
@@ -148,6 +154,7 @@ describe("WorkspacePortsMenuControl", () => {
     cleanup();
     navigateToSettings = null;
     tabStore.setState(initialTabState, true);
+    terminalSessionStore.setState(initialSessionState, true);
     vi.clearAllMocks();
   });
 

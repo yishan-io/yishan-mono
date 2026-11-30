@@ -14,7 +14,6 @@ import {
 import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
-import { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
 import { terminalRpc } from "@renderer/domains/terminal";
 import {
   SplitPaneLayout,
@@ -108,7 +107,6 @@ export function WorkspaceView() {
   );
   useAllWorkspacesGitSync();
   useGitLocalProjectPromotion();
-  const [terminalRecoveryCoordinator] = useState(() => new TerminalRecoveryCoordinator(tabStore, workspaceListAccess));
   const [agentChatRecoveryCoordinator] = useState(
     () => new AgentChatRecoveryCoordinator(tabStore, workspaceListAccess),
   );
@@ -119,7 +117,7 @@ export function WorkspaceView() {
   }, [closeOverlayPanel]);
 
   useWorkspaceAppActions({ cmd, navigate });
-  useWorkspaceBootstrap({ cmd, terminalRecoveryCoordinator, agentChatRecoveryCoordinator, selectedOrganizationId });
+  useWorkspaceBootstrap({ cmd, agentChatRecoveryCoordinator, selectedOrganizationId });
   useCloseOverlayOnOrganizationChange(selectedOrganizationId, closeOverlayPanel);
   useElementWidthObserver({
     elementRef: layoutRef,

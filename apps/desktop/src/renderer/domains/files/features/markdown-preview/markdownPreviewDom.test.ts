@@ -20,6 +20,7 @@ vi.mock("@renderer/domains/files/workspaceFileUrl", async (importOriginal) => ({
 }));
 
 vi.mock("@renderer/domains/workbench", () => ({
+  TAB_FOCUS_REQUEST_EVENT: "yishan-tab-focus-request",
   openTab: (input: unknown) => openTabMock(input),
   openTabInOppositePane: (input: unknown) => openTabMock(input),
   createFixedRuntimeLayer: vi.fn(() => ({

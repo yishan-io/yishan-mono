@@ -73,25 +73,6 @@ describe("tabs-domain open", () => {
     expect(patch?.selectedTabId).toBe("file-1");
   });
 
-  it("creates a new tab when there is no match", () => {
-    const state = createBaseState();
-    const patch = openTabState(
-      state,
-      {
-        kind: "terminal",
-        title: "Logs",
-      },
-      "new-terminal",
-      { selectedWorkspaceId: "workspace-1" },
-    );
-
-    expect(patch).toBeTruthy();
-    expect(patch?.selectedTabId).toBe("new-terminal");
-    expect(patch?.tabs?.some((tab) => tab.id === "new-terminal")).toBe(true);
-    const created = patch?.tabs?.find((tab) => tab.id === "new-terminal");
-    expect(created && created.kind === "terminal" ? created.data.paneId : undefined).toBe("pane-new-terminal");
-  });
-
   it("opens a browser tab and selects it", () => {
     const state = createBaseState();
     const patch = openTabState(
@@ -258,24 +239,6 @@ describe("tabs-domain open", () => {
 
     expect(patch?.selectedTabId).toBe("agent-subagent-1");
     expect(patch?.tabs?.some((tab) => tab.id === "new-agent-chat")).toBeFalsy();
-  });
-
-  it("creates a new terminal tab when reuseExisting is disabled", () => {
-    const state = createBaseState();
-    const patch = openTabState(
-      state,
-      {
-        kind: "terminal",
-        title: "Terminal",
-        reuseExisting: false,
-      },
-      "new-terminal-2",
-      { selectedWorkspaceId: "workspace-1" },
-    );
-
-    expect(patch).toBeTruthy();
-    expect(patch?.selectedTabId).toBe("new-terminal-2");
-    expect(patch?.tabs?.some((tab) => tab.id === "new-terminal-2")).toBe(true);
   });
 
   it("reuses an existing temporary file tab for single-click previews", () => {
@@ -713,16 +676,6 @@ describe("tabs-domain layout and session", () => {
     expect(patch).toBeTruthy();
     const unchanged = patch?.tabs?.find((tab) => tab.id === "file-1");
     expect(unchanged?.title).toBe("a.ts");
-  });
-
-  it("sets userRenamed on terminal tabs when option is provided", () => {
-    const state = createBaseState();
-    const patch = renameTabState(state, "terminal-1", "Custom Name", { userRenamed: true });
-
-    expect(patch).toBeTruthy();
-    const renamedTab = patch?.tabs?.find((tab) => tab.id === "terminal-1");
-    expect(renamedTab?.title).toBe("Custom Name");
-    expect(renamedTab?.kind === "terminal" ? renamedTab.data.userRenamed : undefined).toBe(true);
   });
 
   it("sets userRenamed on agent-chat tabs when option is provided", () => {

@@ -1,108 +1,81 @@
 import { type DesktopAgentKind, isDesktopAgentKind } from "@renderer/domains/agent";
-import { tabStore } from "@renderer/domains/workbench";
-import {
-  bindTerminalTabSession,
-  closeTab,
-  openTab,
-  renameTab,
-  setTerminalTabAgentKind,
-} from "@renderer/domains/workbench";
-
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { generateId } from "@shared/ids/generateId";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import type { WorkbenchTab } from "../../../domains/workbench";
-import {
-  consumeExplicitlyClosedTerminalTabId,
-  recordExplicitlyClosedTerminalTabId,
-} from "../runtime/terminalCloseTombstones";
+import { consumeExplicitlyClosedTerminalTabId } from "../runtime/terminalCloseTombstones";
+import { DEFAULT_TERMINAL_TITLE, findSessionByDaemonId, terminalSessionStore } from "../state/terminalSessionStore";
+import { endTerminalSession } from "../terminalSessionFlows";
 
-type TerminalTab = Extract<WorkbenchTab, { kind: "terminal" }>;
 type TerminalSessionChangedPayload = DaemonEventPayload<"terminal.session.changed">;
 
-type TerminalSessionTabReconcilerDependencies = {
-  closeTerminalSession?: (sessionId: string) => Promise<void>;
-  clearTerminalAgentStatus: (tabId: string) => void;
+type TerminalSessionReconcilerDependencies = {
+  closeTerminalSession?: (daemonSessionId: string) => Promise<void>;
 };
 
-/** Reconciles one backend terminal-session lifecycle event into terminal tab state. */
+/** Applies one daemon terminal-session lifecycle event to the terminal sessions. */
 export function reconcileTerminalSessionChanged(
   payload: TerminalSessionChangedPayload,
-  dependencies: TerminalSessionTabReconcilerDependencies,
+  dependencies: TerminalSessionReconcilerDependencies,
 ): void {
-  const tabs = tabStore.getState().tabs;
+  const store = terminalSessionStore.getState();
 
-  if (payload.action === "created") {
-    const existingSessionTab = tabs.find(
-      (tab): tab is TerminalTab => tab.kind === "terminal" && tab.data.sessionId === payload.sessionId,
-    );
-    if (existingSessionTab) {
-      applyLifecycleMetadataToTerminalTab(existingSessionTab, payload);
-      return;
-    }
-
-    const requestedTabId = normalizeOptionalText(payload.tabId);
-    if (requestedTabId) {
-      if (consumeExplicitlyClosedTerminalTabId(requestedTabId)) {
-        void dependencies.closeTerminalSession?.(payload.sessionId).catch((error) => {
-          console.warn(
-            "[terminalSessionTabReconciler] Failed to clean up orphan terminal session after local close",
-            payload.sessionId,
-            getErrorMessage(error),
-          );
-        });
-        return;
-      }
-
-      const requestedTerminalTab = tabs.find(
-        (tab): tab is TerminalTab =>
-          tab.id === requestedTabId && tab.workspaceId === payload.workspaceId && tab.kind === "terminal",
-      );
-      if (requestedTerminalTab) {
-        bindTerminalTabSession(requestedTabId, payload.sessionId);
-        applyLifecycleMetadataToTerminalTab(requestedTerminalTab, payload);
-        return;
-      }
-    }
-
-    const workspaces = getWorkspaces();
-    if (!workspaces.some((workspace) => workspace.id === payload.workspaceId)) {
-      return;
-    }
-
-    openTab({
-      workspaceId: payload.workspaceId,
-      kind: "terminal",
-      title: normalizeOptionalText(payload.title) ?? "Terminal",
-      sessionId: payload.sessionId,
-      tabId: requestedTabId,
-      paneId: normalizeOptionalText(payload.paneId),
-      agentKind: resolveDesktopAgentKind(payload.agentKind),
-      reuseExisting: false,
-    });
+  if (payload.action !== "created") {
+    const ended = findSessionByDaemonId(payload.sessionId);
+    if (ended) endTerminalSession(ended.id);
     return;
   }
 
-  const matchingTab = tabs.find(
-    (tab): tab is TerminalTab => tab.kind === "terminal" && tab.data.sessionId === payload.sessionId,
-  );
-  if (matchingTab) {
-    recordExplicitlyClosedTerminalTabId(matchingTab.id);
-    dependencies.clearTerminalAgentStatus(matchingTab.id);
-    closeTab(matchingTab.id);
+  const known = findSessionByDaemonId(payload.sessionId);
+  if (known) {
+    applyLifecycleMetadata(known.id, payload);
+    return;
   }
+
+  const requestedId = normalizeOptionalText(payload.tabId);
+  if (requestedId) {
+    if (consumeExplicitlyClosedTerminalTabId(requestedId)) {
+      void dependencies.closeTerminalSession?.(payload.sessionId).catch((error) => {
+        console.warn(
+          "[terminalSessionTabReconciler] Failed to clean up orphan terminal session after local close",
+          payload.sessionId,
+          getErrorMessage(error),
+        );
+      });
+      return;
+    }
+    const requested = store.sessions[requestedId];
+    if (requested) {
+      // The daemon's word wins: a stale id (for example from before a daemon restart) is replaced.
+      if (requested.daemonSessionId !== payload.sessionId) {
+        store.update(requestedId, { daemonSessionId: payload.sessionId });
+      }
+      applyLifecycleMetadata(requestedId, payload);
+      return;
+    }
+  }
+
+  // A session started elsewhere (for example the CLI): show it.
+  if (!getWorkspaces().some((workspace) => workspace.id === payload.workspaceId)) return;
+  store.add({
+    id: requestedId ?? generateId(),
+    workspaceId: payload.workspaceId,
+    daemonSessionId: payload.sessionId,
+    paneId: normalizeOptionalText(payload.paneId),
+    title: normalizeOptionalText(payload.title) ?? DEFAULT_TERMINAL_TITLE,
+    agentKind: resolveDesktopAgentKind(payload.agentKind),
+    reveal: true,
+  });
 }
 
-function applyLifecycleMetadataToTerminalTab(tab: TerminalTab, payload: TerminalSessionChangedPayload): void {
-  const nextTitle = normalizeOptionalText(payload.title);
-  if (nextTitle && !tab.data.userRenamed && tab.title !== nextTitle) {
-    renameTab(tab.id, nextTitle);
-  }
-
-  const nextAgentKind = resolveDesktopAgentKind(payload.agentKind);
-  if (tab.data.agentKind !== nextAgentKind) {
-    setTerminalTabAgentKind(tab.id, nextAgentKind);
-  }
+/** The daemon's title and agent fill in only what it knows: an empty value is not news. */
+function applyLifecycleMetadata(id: string, payload: TerminalSessionChangedPayload): void {
+  const title = normalizeOptionalText(payload.title);
+  const agentKind = resolveDesktopAgentKind(payload.agentKind);
+  terminalSessionStore.getState().update(id, {
+    ...(title ? { title } : {}),
+    ...(agentKind ? { agentKind } : {}),
+  });
 }
 
 function normalizeOptionalText(value: string | undefined): string | undefined {

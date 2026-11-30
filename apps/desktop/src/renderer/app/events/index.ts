@@ -19,6 +19,8 @@ import {
 } from "@renderer/domains/workspace";
 import { subscribeHostEvent } from "@renderer/events";
 import { startActivationSync } from "../workbench/activationSync";
+import { tabKinds } from "../workbench/tabKinds";
+import { startTabSessionSync } from "../workbench/tabSessionSync";
 import { startQueryBindings } from "./queryBindings";
 
 /** Starts all event handlers and returns one teardown function. */
@@ -32,6 +34,7 @@ export function startBackendEventHandlers() {
   const stopWorkspaceListSync = startWorkspaceListSync();
   setActiveWorkspaceIdReader(() => workspaceSelectionStore.getState().activeWorkspaceId);
   const stopActivationSync = startActivationSync();
+  const stopTabSessionSync = startTabSessionSync(tabKinds);
   const stopScopeReload = startWorkspaceListReloadOnIdentityChange();
   const stopProgressingCountSync = startProgressingCountSync();
 
@@ -45,6 +48,7 @@ export function startBackendEventHandlers() {
     stopQueryBindings();
     stopWorkspaceListSync();
     stopActivationSync();
+    stopTabSessionSync();
     stopScopeReload();
     stopProgressingCountSync();
     stopWorkspaceEventHandlers();

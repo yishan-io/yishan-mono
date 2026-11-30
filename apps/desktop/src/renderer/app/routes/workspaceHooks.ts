@@ -5,8 +5,8 @@ import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
-import type { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
 import type { TerminalSessionSummary } from "@renderer/domains/terminal";
+import { restoreTerminalSessionsFromDaemon, terminalSessionStore } from "@renderer/domains/terminal";
 import { type closeTab, type openTab, type setSelectedTab, tabStore } from "@renderer/domains/workbench";
 import {
   type WorkspaceSelectionState,
@@ -102,7 +102,7 @@ export function useWorkspaceAppActions(input: {
           return;
         }
 
-        cmd.openTab({ workspaceId, kind: "terminal", title: "Terminal" });
+        terminalSessionStore.getState().open({ workspaceId, title: "Terminal" });
         return;
       }
 
@@ -179,11 +179,10 @@ export function useWorkspaceAppActions(input: {
 /** Loads workspace data and restores terminal tabs persisted from previous sessions. */
 export function useWorkspaceBootstrap(input: {
   cmd: WorkspaceViewCommands;
-  terminalRecoveryCoordinator: TerminalRecoveryCoordinator;
   agentChatRecoveryCoordinator: AgentChatRecoveryCoordinator;
   selectedOrganizationId: string | undefined;
 }) {
-  const { cmd, terminalRecoveryCoordinator, agentChatRecoveryCoordinator, selectedOrganizationId } = input;
+  const { cmd, agentChatRecoveryCoordinator, selectedOrganizationId } = input;
 
   useEffect(() => {
     if (!selectedOrganizationId?.trim()) {
@@ -191,7 +190,6 @@ export function useWorkspaceBootstrap(input: {
     }
 
     let disposed = false;
-    let unsubscribeTerminalPersist: (() => void) | undefined;
     let unsubscribeAgentChatPersist: (() => void) | undefined;
 
     const loadWorkspaceData = async () => {
@@ -204,22 +202,17 @@ export function useWorkspaceBootstrap(input: {
         return;
       }
 
-      const restoredTerminalWorkspaceId = await terminalRecoveryCoordinator.restoreTerminalTabsFromDaemon({
-        listTerminalSessions: () => cmd.listTerminalSessions({ includeExited: false }),
-      });
+      await restoreTerminalSessionsFromDaemon(() => cmd.listTerminalSessions({ includeExited: false }));
       const restoredAgentChatResult = await agentChatRecoveryCoordinator.restoreAgentChatTabsFromDaemon({
         listActivePiSessions: () => cmd.listActivePiSessions(),
       });
       const restoredWorkspaceId =
-        restoredAgentChatResult.selectedWorkspaceId ??
-        restoredTerminalWorkspaceId ??
-        restoredAgentChatResult.fallbackWorkspaceId;
+        restoredAgentChatResult.selectedWorkspaceId ?? restoredAgentChatResult.fallbackWorkspaceId;
       if (restoredWorkspaceId && restoredWorkspaceId !== workspaceSelectionStore.getState().activeWorkspaceId) {
         cmd.activateWorkspace({ workspaceId: restoredWorkspaceId });
       }
 
       if (!disposed) {
-        unsubscribeTerminalPersist = terminalRecoveryCoordinator.startPersistingTerminalTabs();
         unsubscribeAgentChatPersist = agentChatRecoveryCoordinator.startPersistingAgentChatTabs();
       }
     };
@@ -228,10 +221,9 @@ export function useWorkspaceBootstrap(input: {
 
     return () => {
       disposed = true;
-      unsubscribeTerminalPersist?.();
       unsubscribeAgentChatPersist?.();
     };
-  }, [cmd, selectedOrganizationId, terminalRecoveryCoordinator, agentChatRecoveryCoordinator]);
+  }, [cmd, selectedOrganizationId, agentChatRecoveryCoordinator]);
 }
 
 /** Returns to the workspace pane when the selected organization changes to another one. */

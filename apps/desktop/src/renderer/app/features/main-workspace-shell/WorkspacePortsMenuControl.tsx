@@ -1,4 +1,4 @@
-import { terminalRpc, useTerminalTabLookups } from "@renderer/domains/terminal";
+import { terminalRpc, terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
 import type { TerminalDetectedPort } from "@renderer/domains/terminal";
 import { openTabWithContentSeed, setSelectedTab } from "@renderer/domains/workbench";
 import { tabStore } from "@renderer/domains/workbench";
@@ -32,9 +32,8 @@ export function WorkspacePortsMenuControl() {
     () => detectedPorts.filter((entry) => entry.workspaceId === selectedWorkspaceId),
     [detectedPorts, selectedWorkspaceId],
   );
-  const hasTerminalTabInSelectedWorkspace = useMemo(
-    () => tabs.some((tab) => tab.workspaceId === selectedWorkspaceId && tab.kind === "terminal"),
-    [tabs, selectedWorkspaceId],
+  const hasTerminalTabInSelectedWorkspace = terminalSessionStore((state) =>
+    Object.values(state.sessions).some((session) => session.workspaceId === selectedWorkspaceId),
   );
   const portRows = useMemo<PortsTableMenuRow[]>(
     () =>
@@ -53,7 +52,7 @@ export function WorkspacePortsMenuControl() {
   const pidByPortRowId = useMemo(() => {
     return new Map(workspacePorts.map((entry) => [buildPortRowId(entry), entry.pid]));
   }, [workspacePorts]);
-  const terminalTabBySessionId = useTerminalTabLookups();
+  const terminalSessionByDaemonId = useTerminalSessionsByDaemonId();
   const portsSummaryLabel = useMemo(() => {
     if (workspacePorts.length === 0) {
       return "";
@@ -127,10 +126,10 @@ export function WorkspacePortsMenuControl() {
             closePortsMenu();
             return;
           }
-          const targetTab = terminalTabBySessionId.get(sessionId);
-          if (targetTab) {
-            workspaceSelectionStore.getState().activateWorkspace({ workspaceId: targetTab.workspaceId });
-            setSelectedTab(targetTab.id);
+          const target = terminalSessionByDaemonId.get(sessionId);
+          if (target) {
+            workspaceSelectionStore.getState().activateWorkspace({ workspaceId: target.workspaceId });
+            setSelectedTab(target.id);
           }
           closePortsMenu();
         }}

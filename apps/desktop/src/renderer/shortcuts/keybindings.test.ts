@@ -51,11 +51,11 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
       selectTab: vi.fn(),
       retainWorkspaceTabs: vi.fn(() => []),
       openTab: vi.fn(),
+      addTab: vi.fn(),
+      setTabProjection: vi.fn(),
       closeTab: vi.fn(),
       closeOtherTabs: vi.fn(),
       closeAllTabs: vi.fn(),
-      closeAllTerminalTabs: vi.fn(),
-      setTerminalTabSessionId: vi.fn(),
       setAgentChatTabSession: vi.fn(),
       setAgentChatTabSubagentControl: vi.fn(),
       setTerminalTabAgentKind: vi.fn(),
@@ -101,7 +101,10 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
       refreshWorkspaceGitChanges: vi.fn(async () => {}),
       selectTab: vi.fn(),
       createTab: vi.fn(async () => {}),
+      openTerminal: vi.fn(),
       openTab: vi.fn(),
+      addTab: vi.fn(),
+      setTabProjection: vi.fn(),
       closeTab: vi.fn(),
       closeOtherTabs: vi.fn(),
       closeAllTabs: vi.fn(),
@@ -541,27 +544,22 @@ describe("getShortcutDefinitions", () => {
     expect(deleteSelectedFileTreeEntry).toHaveBeenCalledTimes(1);
   });
 
-  it("opens a new terminal tab from shortcut without reusing existing terminal tabs", () => {
+  it("opens a new terminal session from shortcut", () => {
     const runtimeDefinitions = getShortcutDefinitions();
     const openTerminal = runtimeDefinitions.find((definition) => definition.id === "open-terminal");
     expect(openTerminal).toBeTruthy();
 
-    const openTab = vi.fn();
+    const openTerminalCommand = vi.fn();
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
-        openTab,
+        openTerminal: openTerminalCommand,
       },
     });
 
     openTerminal?.run(context, new KeyboardEvent("keydown", { key: "T", metaKey: true }));
 
-    expect(openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "terminal",
-      title: "terminal.title",
-      reuseExisting: false,
-    });
+    expect(openTerminalCommand).toHaveBeenCalledWith({ workspaceId: "workspace-1", title: "terminal.title" });
   });
 
   it("opens a new terminal tab from Cmd+T when focus is inside terminal surface", () => {
@@ -569,11 +567,11 @@ describe("getShortcutDefinitions", () => {
     const openTerminal = runtimeDefinitions.find((definition) => definition.id === "open-terminal");
     expect(openTerminal).toBeTruthy();
 
-    const openTab = vi.fn();
+    const openTerminalCommand = vi.fn();
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
-        openTab,
+        openTerminal: openTerminalCommand,
       },
     });
 
@@ -589,12 +587,7 @@ describe("getShortcutDefinitions", () => {
       preventDefault: vi.fn(),
     } as unknown as KeyboardEvent);
 
-    expect(openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "terminal",
-      title: "terminal.title",
-      reuseExisting: false,
-    });
+    expect(openTerminalCommand).toHaveBeenCalledWith({ workspaceId: "workspace-1", title: "terminal.title" });
   });
 
   it("opens a new terminal tab from shortcut even when focus is inside a regular editable", () => {
@@ -602,11 +595,11 @@ describe("getShortcutDefinitions", () => {
     const openTerminal = runtimeDefinitions.find((definition) => definition.id === "open-terminal");
     expect(openTerminal).toBeTruthy();
 
-    const openTab = vi.fn();
+    const openTerminalCommand = vi.fn();
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
-        openTab,
+        openTerminal: openTerminalCommand,
       },
     });
 
@@ -619,12 +612,7 @@ describe("getShortcutDefinitions", () => {
       preventDefault: vi.fn(),
     } as unknown as KeyboardEvent);
 
-    expect(openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "terminal",
-      title: "terminal.title",
-      reuseExisting: false,
-    });
+    expect(openTerminalCommand).toHaveBeenCalledWith({ workspaceId: "workspace-1", title: "terminal.title" });
   });
 
   it("closes selected workspace from shortcut when focus is in repo/workspace list", () => {

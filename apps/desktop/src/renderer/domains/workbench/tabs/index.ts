@@ -1,4 +1,4 @@
-import { closeAllTabsState, closeAllTerminalTabsState, closeOtherTabsState, closeTabState } from "./close";
+import { closeAllTabsState, closeOtherTabsState, closeTabState } from "./close";
 import {
   promoteTemporaryTabState,
   renameTabState,
@@ -11,7 +11,6 @@ import { openTabState } from "./open";
 
 export {
   closeAllTabsState,
-  closeAllTerminalTabsState,
   closeOtherTabsState,
   closeTabState,
   openTabState,
@@ -35,4 +34,3 @@ export type {
   WorkbenchTabDataByKind,
 } from "./types";
 export { resolveSelectedTabIdForWorkspace } from "./selection";
-export { isTerminalTabWithSessionId } from "./terminalTab";

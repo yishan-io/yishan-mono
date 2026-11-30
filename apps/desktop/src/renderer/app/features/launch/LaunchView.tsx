@@ -1,4 +1,5 @@
 import { createNewWhiteboard, fileTreeStore } from "@renderer/domains/files";
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import { openTabWithContentSeed } from "@renderer/domains/workbench";
 import { useWorkspace, workspaceCreateProgressStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -55,13 +56,9 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       label: t("launch.actions.openTerminal"),
       shortcutLabel: getShortcutDisplayLabelById("open-terminal", platform),
       icon: <LuSquareTerminal size={16} />,
-      onClick: () =>
-        openTabWithContentSeed({
-          workspaceId,
-          kind: "terminal",
-          title: t("terminal.title"),
-          reuseExisting: false,
-        }),
+      onClick: () => {
+        terminalSessionStore.getState().open({ workspaceId, title: t("terminal.title") });
+      },
     },
     {
       id: "search-files",

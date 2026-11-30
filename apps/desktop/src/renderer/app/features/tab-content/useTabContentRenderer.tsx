@@ -13,13 +13,13 @@ import {
 } from "@renderer/domains/files";
 import type { DaemonFileClient, markFileTabSaved, updateFileTabContent } from "@renderer/domains/files";
 import { diffTabContentStore } from "@renderer/domains/git";
-import { TerminalView } from "@renderer/domains/terminal";
 import { TabPanel, type openTabWithContentSeed } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useCallback } from "react";
+import { Fragment, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { findTabKind } from "../../workbench/tabKinds";
 
 /** The narrow command surface the tab-content renderer needs from its parent. */
 export type TabContentRendererCommands = {
@@ -238,20 +238,11 @@ export function useTabContentRenderer({
         if (!isSelected) {
           return null;
         }
+        const def = findTabKind(tab.kind);
         return (
-          <Box key={tab.id} sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-            <TerminalView
-              tabId={tab.id}
-              tabData={{
-                workspaceId: tab.workspaceId,
-                worktreePath: workspace?.worktreePath,
-                paneId: tab.data.paneId,
-                launchCommand: tab.data.launchCommand,
-                agentKind: tab.data.agentKind,
-              }}
-              focusRequestKey={shouldFocusContent ? focusContentRequestKey : 0}
-            />
-          </Box>
+          <Fragment key={tab.id}>
+            {def?.render(tab.id, { focusRequestKey: shouldFocusContent ? focusContentRequestKey : 0 })}
+          </Fragment>
         );
       }
 

@@ -7,14 +7,22 @@
 export type { TerminalSessionLifecycleEvent } from "./daemon/terminalWireTypes";
 export { terminalRpc } from "./daemon/daemonTerminalClient";
 export { terminalFocusStore } from "./state/terminalFocusStore";
+export {
+  DEFAULT_TERMINAL_TITLE,
+  findSessionByDaemonId,
+  type TerminalSession,
+  terminalSessionStore,
+} from "./state/terminalSessionStore";
+export { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
+export { terminalTabKind } from "./terminalTabKind";
 export type { TerminalDetectedPort, TerminalSessionSummary } from "./daemon/terminalWireTypes";
-export { useTerminalTabLookups } from "./hooks/useTerminalTabLookups";
+export { useTerminalSessionsByDaemonId } from "./hooks/useTerminalSessionsByDaemonId";
 // Terminal Runtime entry points required by cross-feature composition. These
 // are function entry points into the Terminal Runtime; the Runtime instance
 // itself stays internal.
 export { disposeTerminalRuntimesForClosedTabs, forceFitTerminalRuntimes } from "./runtime/terminalRuntimeRegistry";
 
-export { TerminalRecoveryCoordinator } from "./runtime/terminalRecovery";
+export { restoreTerminalSessionsFromDaemon } from "./runtime/terminalRecovery";
 
 // Explicit tab-close tombstones: app tabCloseHandler
 // records tombstones through the terminal public API; the terminal reconciler

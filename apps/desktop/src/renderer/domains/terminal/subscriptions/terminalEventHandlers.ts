@@ -1,13 +1,13 @@
-import { clearTerminalAgentStatus } from "@renderer/domains/agent";
 import { isDesktopAgentKind } from "@renderer/domains/agent";
-import { setTerminalTabAgentKind } from "@renderer/domains/workbench";
 /**
- * Terminal event handlers — owns the terminal session changes (tab reconcile
- * via the reconciler) and terminal agent changes (agent-kind metadata).
+ * Terminal event handlers: daemon session changes and agent changes update
+ * the terminal sessions (terminalSessionStore); tabs follow the sessions.
  */
 import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
 import { terminalRpc } from "../daemon/daemonTerminalClient";
+import { terminalSessionStore } from "../state/terminalSessionStore";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
+import { startTerminalWorkspaceSync } from "./terminalWorkspaceSync";
 
 export type TerminalEventDependencies = {
   /** The daemon event source; tests pass a fake one. */
@@ -43,7 +43,6 @@ export function createTerminalEventHandlers(dependencies: TerminalEventDependenc
     const unsubscribeTerminalSessionChanged = subscribe("terminal.session.changed", (payload) => {
       reconcileTerminalSessionChanged(payload, {
         closeTerminalSession: resolvedDependencies.closeTerminalSession,
-        clearTerminalAgentStatus,
       });
     });
     const unsubscribeTerminalAgentChanged = subscribe("terminal.agent.changed", (payload) => {
@@ -52,12 +51,14 @@ export function createTerminalEventHandlers(dependencies: TerminalEventDependenc
         return;
       }
       const agentKind = isDesktopAgentKind(payload.agent) ? payload.agent : undefined;
-      setTerminalTabAgentKind(tabId, agentKind);
+      terminalSessionStore.getState().update(tabId, { agentKind });
     });
 
+    const stopWorkspaceSync = startTerminalWorkspaceSync();
     return () => {
       unsubscribeTerminalSessionChanged();
       unsubscribeTerminalAgentChanged();
+      stopWorkspaceSync();
     };
   };
 }

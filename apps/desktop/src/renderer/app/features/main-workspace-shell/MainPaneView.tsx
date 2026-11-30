@@ -23,6 +23,7 @@ import {
   disposeTerminalRuntimesForClosedTabs,
   forceFitTerminalRuntimes,
   terminalFocusStore,
+  terminalSessionStore,
 } from "@renderer/domains/terminal";
 import { WorkspaceSplitPane, tabStore } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
@@ -210,6 +211,9 @@ export function MainPaneView() {
                     worktreePath={workspaces.find((ws) => ws.id === wsId)?.worktreePath}
                     agentChatTabIsRunningByTabId={agentChatTabIsRunningByTabId}
                     tabFileCommands={{
+                      openTerminal: (input) => {
+                        terminalSessionStore.getState().open(input);
+                      },
                       createNewWhiteboard,
                       renameEntry: (input) => fileRpc().renameEntry(input),
                     }}

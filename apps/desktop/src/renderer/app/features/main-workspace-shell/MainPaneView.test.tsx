@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import { layoutStore } from "@renderer/domains/workbench";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -332,13 +333,16 @@ vi.mock("../launch/LaunchView", () => ({
   LaunchView: () => <div data-testid="launch-view" />,
 }));
 
+vi.mock("@renderer/domains/terminal/features/terminal-tab/TerminalView", () => ({
+  TerminalView: ({ tabId, focusRequestKey = 0 }: { tabId: string; focusRequestKey?: number }) => (
+    <div data-testid="terminal-view" data-tab-id={tabId} data-focus-request-key={focusRequestKey} />
+  ),
+}));
+
 vi.mock("@renderer/domains/terminal", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
   return {
     ...actual,
-    TerminalView: ({ tabId, focusRequestKey = 0 }: { tabId: string; focusRequestKey?: number }) => (
-      <div data-testid="terminal-view" data-tab-id={tabId} data-focus-request-key={focusRequestKey} />
-    ),
     disposeTerminalRuntimesForClosedTabs: vi.fn(),
     terminalRpc: () => ({
       listDetectedPorts: (...args: unknown[]) => {
@@ -360,8 +364,11 @@ vi.mock("@renderer/events", async (importOriginal) => ({
   },
 }));
 
+const initialTerminalSessionState = terminalSessionStore.getState();
+
 afterEach(() => {
   cleanup();
+  terminalSessionStore.setState(initialTerminalSessionState, true);
   vi.clearAllMocks();
   layoutStore.setState({ rightPaneTabByWorkspaceId: {} });
 });
@@ -766,7 +773,7 @@ describe("MainPaneView", () => {
     expect(screen.queryAllByTestId("terminal-view")).toHaveLength(1);
   });
 
-  it("opens a plain terminal tab when terminal create option is selected", () => {
+  it("opens a plain terminal session when terminal create option is selected", () => {
     const openTab = vi.fn();
     mocked.stateRef.current = {
       ...buildStoreState(false),
@@ -777,15 +784,10 @@ describe("MainPaneView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "create-terminal" }));
 
-    expect(openTab).toHaveBeenCalledWith(
-      {
-        workspaceId: "workspace-1",
-        kind: "terminal",
-        title: "terminal.title",
-        reuseExisting: false,
-      },
-      { activePaneTabIds: ["tab-1"], workspaceId: "workspace-1" },
-    );
+    expect(openTab).not.toHaveBeenCalled();
+    expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
+      { workspaceId: "workspace-1", title: "terminal.title", reveal: true },
+    ]);
   });
 
   it("registers a selectable Tasks tab without a count badge", () => {
@@ -1006,6 +1008,12 @@ describe("MainPaneView", () => {
   });
 
   it("shows workspace ports summary and popup entries", async () => {
+    terminalSessionStore.getState().add({
+      id: "terminal-tab-1",
+      workspaceId: "workspace-1",
+      title: "Terminal",
+      daemonSessionId: "session-1",
+    });
     const activateWorkspace = vi.fn();
     const selectTab = vi.fn();
     mocked.stateRef.current = {
@@ -1017,10 +1025,7 @@ describe("MainPaneView", () => {
           title: "Terminal",
           pinned: false,
           kind: "terminal",
-          data: {
-            title: "Terminal",
-            sessionId: "session-1",
-          },
+          data: { title: "Terminal" },
         },
       ],
       activateWorkspace,
@@ -1089,6 +1094,12 @@ describe("MainPaneView", () => {
   it("loads detected ports once and does not auto-poll", async () => {
     vi.useFakeTimers();
     try {
+      terminalSessionStore.getState().add({
+        id: "terminal-tab-1",
+        workspaceId: "workspace-1",
+        title: "Terminal",
+        daemonSessionId: "session-1",
+      });
       const pendingResolves: Array<(value: Array<unknown>) => void> = [];
       const listDetectedPorts = vi.fn().mockImplementation(
         () =>
@@ -1106,10 +1117,7 @@ describe("MainPaneView", () => {
             title: "Terminal",
             pinned: false,
             kind: "terminal",
-            data: {
-              title: "Terminal",
-              sessionId: "session-1",
-            },
+            data: { title: "Terminal" },
           },
         ],
         listDetectedPorts,

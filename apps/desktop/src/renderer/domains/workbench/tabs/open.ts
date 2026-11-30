@@ -59,21 +59,12 @@ export function buildTabDataByInput<T extends OpenTabInput>(input: T): Workbench
     } as WorkbenchTabDataByKind[T["kind"]];
   }
 
-  if (input.kind === "agent-chat") {
-    return {
-      cwd: input.cwd || "",
-      sessionId: input.sessionId || undefined,
-      sessionView: input.sessionView ?? "full",
-      subagentAgentId: input.subagentAgentId || undefined,
-      subagentParentSessionId: input.subagentParentSessionId || undefined,
-    } as WorkbenchTabDataByKind[T["kind"]];
-  }
-
   return {
-    title: input.title?.trim() || "Terminal",
-    sessionId: input.sessionId?.trim() || undefined,
-    launchCommand: input.launchCommand?.trim() || undefined,
-    agentKind: input.agentKind,
+    cwd: input.cwd || "",
+    sessionId: input.sessionId || undefined,
+    sessionView: input.sessionView ?? "full",
+    subagentAgentId: input.subagentAgentId || undefined,
+    subagentParentSessionId: input.subagentParentSessionId || undefined,
   } as WorkbenchTabDataByKind[T["kind"]];
 }
 
@@ -198,27 +189,13 @@ function createTabFromOpenInput(input: OpenTabInput, workspaceId: string, tabId:
     };
   }
 
-  if (input.kind === "agent-chat") {
-    return {
-      id: tabId,
-      workspaceId,
-      title: input.title?.trim() || "Agent Chat",
-      pinned: false,
-      kind: "agent-chat",
-      data: buildTabDataByInput(input),
-    };
-  }
-
   return {
     id: tabId,
     workspaceId,
-    title: input.title?.trim() || "Terminal",
+    title: input.title?.trim() || "Agent Chat",
     pinned: false,
-    kind: "terminal",
-    data: {
-      ...buildTabDataByInput(input),
-      paneId: input.paneId ?? `pane-${tabId}`,
-    },
+    kind: "agent-chat",
+    data: buildTabDataByInput(input),
   };
 }
 

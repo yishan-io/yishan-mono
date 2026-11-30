@@ -49,15 +49,9 @@ export type WorkbenchTabDataByKind = {
   video: { path: string; dataUrl: string; isTemporary: boolean };
   audio: { path: string; dataUrl: string; isTemporary: boolean };
   terminal: {
+    /** Projection of the terminal session (app/workbench/tabSessionSync); the session holds the rest. */
     title: string;
-    /** Stable terminal pane identity used by observer correlation. */
-    paneId?: string;
-    /** Backend terminal runtime session id bound to this tab. */
-    sessionId?: string;
-    launchCommand?: string;
     agentKind?: DesktopAgentKind;
-    /** When true, auto-rename from terminal commands/paths is suppressed. */
-    userRenamed?: boolean;
   };
   browser: {
     url: string;
@@ -160,17 +154,6 @@ export type OpenTabInput =
       path: string;
       dataUrl: string;
       temporary?: boolean;
-    }
-  | {
-      workspaceId?: string;
-      kind: "terminal";
-      title?: string;
-      sessionId?: string;
-      launchCommand?: string;
-      agentKind?: DesktopAgentKind;
-      reuseExisting?: boolean;
-      tabId?: string;
-      paneId?: string;
     }
   | {
       workspaceId?: string;

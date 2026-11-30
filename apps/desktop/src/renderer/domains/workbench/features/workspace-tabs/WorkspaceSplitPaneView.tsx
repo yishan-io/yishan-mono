@@ -41,6 +41,8 @@ export type WorkspaceSplitPaneProps = {
   agentChatTabIsRunningByTabId: Record<string, boolean>;
   /** Files tab-file commands used by tab gestures (App-composed; files-owned). */
   tabFileCommands: {
+    /** Opens a new terminal session in the workspace (its tab appears and is selected). */
+    openTerminal: (input: { workspaceId: string; title: string }) => void;
     createNewWhiteboard: (workspaceId: string) => Promise<string | null>;
     renameEntry: (input: {
       workspaceId: string;

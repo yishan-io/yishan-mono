@@ -23,12 +23,9 @@ export function consumeExplicitlyClosedTerminalTabId(tabId: string): boolean {
     return false;
   }
 
-  if (Date.now() > expiry) {
-    explicitlyClosedTerminalTabIds.delete(normalizedTabId);
-    return false;
-  }
-
-  return true;
+  // One hit per close: the marker answers the one "created" event it exists for.
+  explicitlyClosedTerminalTabIds.delete(normalizedTabId);
+  return Date.now() <= expiry;
 }
 
 function pruneExpiredTombstones(): void {

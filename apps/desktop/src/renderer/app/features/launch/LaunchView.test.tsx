@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LaunchView } from "./LaunchView";
+
+const initialTerminalSessionState = terminalSessionStore.getState();
 
 const mocks = vi.hoisted(() => ({
   openTab: vi.fn(),
@@ -99,6 +102,7 @@ describe("LaunchView", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    terminalSessionStore.setState(initialTerminalSessionState, true);
     mocks.workspaces = [];
     mocks.progressByWorkspaceId = {};
   });
@@ -151,7 +155,10 @@ describe("LaunchView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open browser tab" }));
     fireEvent.click(screen.getByRole("button", { name: "Search files" }));
 
-    expect(mocks.openTab).toHaveBeenCalledTimes(2);
+    expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
+      { workspaceId: "workspace-1", title: "Terminal", reveal: true },
+    ]);
+    expect(mocks.openTab).toHaveBeenCalledTimes(1);
     expect(mocks.openWorkspaceFileSearch).toHaveBeenCalledTimes(1);
   });
 

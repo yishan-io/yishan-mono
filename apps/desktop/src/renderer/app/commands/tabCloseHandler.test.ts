@@ -4,6 +4,7 @@ import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   consumeExplicitlyClosedTerminalTabId,
 } from "@renderer/domains/terminal/runtime/terminalCloseTombstones";
+import { terminalSessionStore } from "@renderer/domains/terminal/state/terminalSessionStore";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "../../domains/workbench/state/splitPaneStore";
 import { tabStore } from "../../domains/workbench/state/tabStore";
@@ -43,30 +44,45 @@ vi.mock("../../domains/workbench/runtime/tabFocusIntent", () => ({
   clearTabFocus: rpcMocks.clearAgentChatComposerFocus,
 }));
 
-vi.mock("@renderer/domains/workspace", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
+vi.mock("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore")>();
   return {
     ...actual,
     enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
   };
 });
 
-vi.mock("@renderer/domains/terminal", async () => {
-  const { recordExplicitlyClosedTerminalTabId } = await import(
-    "@renderer/domains/terminal/runtime/terminalCloseTombstones"
-  );
-  return {
-    terminalRpc: () => ({ closeSession: rpcMocks.closeSession }),
-    recordExplicitlyClosedTerminalTabId,
-  };
-});
+vi.mock("@renderer/domains/terminal/daemon/daemonTerminalClient", () => ({
+  terminalRpc: () => ({ closeSession: rpcMocks.closeSession }),
+}));
 
 const initialTabStoreState = tabStore.getState();
 const initialSplitPaneStoreState = splitPaneStore.getState();
+const initialTerminalSessionState = terminalSessionStore.getState();
+
+/** A terminal session with its tab, as the tab-session sync keeps them. */
+function seedTerminal(id: string, options: { daemonSessionId?: string; pinned?: boolean; title?: string } = {}) {
+  terminalSessionStore.getState().add({
+    id,
+    workspaceId: "workspace-1",
+    title: options.title ?? "Terminal",
+    daemonSessionId: options.daemonSessionId,
+  });
+  return {
+    id,
+    workspaceId: "workspace-1",
+    title: options.title ?? "Terminal",
+    pinned: options.pinned ?? false,
+    kind: "terminal" as const,
+    data: { title: options.title ?? "Terminal" },
+  };
+}
 
 afterEach(() => {
   tabStore.setState(initialTabStoreState, true);
   splitPaneStore.setState(initialSplitPaneStoreState, true);
+  terminalSessionStore.setState(initialTerminalSessionState, true);
   vi.clearAllMocks();
   __resetExplicitlyClosedTerminalTabIdsForTests();
 });
@@ -93,46 +109,28 @@ describe("tabCloseHandler", () => {
     expect(rpcMocks.closeTab).toHaveBeenCalledWith("tab-1", undefined);
   });
 
-  it("closes backend terminal session when terminal tab is closed", async () => {
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-terminal-1",
-          workspaceId: "workspace-1",
-          title: "Codex",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Codex", launchCommand: "codex", sessionId: "terminal-session-1" },
-        },
-      ],
-    });
+  it("ends the terminal session and closes its daemon session when a terminal tab is closed", async () => {
+    const tab = seedTerminal("tab-terminal-1", { daemonSessionId: "terminal-session-1", title: "Codex" });
+    tabStore.setState({ tabs: [tab] });
 
     closeTabWithCleanup("tab-terminal-1");
     await Promise.resolve();
 
     expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-1" });
-    expect(rpcMocks.closeTab).toHaveBeenCalledWith("tab-terminal-1", undefined);
+    expect(terminalSessionStore.getState().sessions["tab-terminal-1"]).toBeUndefined();
+    // The tab closes through the tab-session sync, not through the close command.
+    expect(rpcMocks.closeTab).not.toHaveBeenCalled();
   });
 
-  it("closes terminal tab locally when no backend session id is bound yet", async () => {
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-terminal-pending",
-          workspaceId: "workspace-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal" },
-        },
-      ],
-    });
+  it("ends the session without a daemon call when no daemon session id is bound yet", async () => {
+    const tab = seedTerminal("tab-terminal-pending");
+    tabStore.setState({ tabs: [tab] });
 
     closeTabWithCleanup("tab-terminal-pending");
     await Promise.resolve();
 
     expect(rpcMocks.closeSession).not.toHaveBeenCalled();
-    expect(rpcMocks.closeTab).toHaveBeenCalledWith("tab-terminal-pending", undefined);
+    expect(terminalSessionStore.getState().sessions["tab-terminal-pending"]).toBeUndefined();
   });
 
   it("clears deferred composer focus when an agent-chat tab closes", () => {
@@ -246,33 +244,12 @@ describe("tabCloseHandler", () => {
     expect(rpcMocks.clearAgentChatComposerFocus).toHaveBeenCalledWith("tab-subagent-detail");
   });
 
-  it("closes terminal sessions for removed sibling tabs", async () => {
+  it("ends terminal sessions for removed sibling tabs", async () => {
     tabStore.setState({
       tabs: [
-        {
-          id: "tab-terminal-keep",
-          workspaceId: "workspace-1",
-          title: "A",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal A", sessionId: "terminal-session-1" },
-        },
-        {
-          id: "tab-terminal-close",
-          workspaceId: "workspace-1",
-          title: "B",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal B", sessionId: "terminal-session-2" },
-        },
-        {
-          id: "tab-terminal-pinned",
-          workspaceId: "workspace-1",
-          title: "Pinned Terminal",
-          pinned: true,
-          kind: "terminal",
-          data: { title: "Pinned Terminal", sessionId: "terminal-session-pinned" },
-        },
+        seedTerminal("tab-terminal-keep", { daemonSessionId: "terminal-session-1" }),
+        seedTerminal("tab-terminal-close", { daemonSessionId: "terminal-session-2" }),
+        seedTerminal("tab-terminal-pinned", { daemonSessionId: "terminal-session-pinned", pinned: true }),
       ],
     });
 
@@ -281,28 +258,19 @@ describe("tabCloseHandler", () => {
 
     expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-2" });
     expect(rpcMocks.closeSession).not.toHaveBeenCalledWith({ sessionId: "terminal-session-pinned" });
+    expect(rpcMocks.closeSession).not.toHaveBeenCalledWith({ sessionId: "terminal-session-1" });
+    expect(Object.keys(terminalSessionStore.getState().sessions).sort()).toEqual([
+      "tab-terminal-keep",
+      "tab-terminal-pinned",
+    ]);
     expect(rpcMocks.closeOtherTabs).toHaveBeenCalledWith("tab-terminal-keep");
   });
 
   it("records tombstones for terminal tabs closed via closeOtherTabs", async () => {
     tabStore.setState({
       tabs: [
-        {
-          id: "tab-terminal-keep",
-          workspaceId: "workspace-1",
-          title: "Keep",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Keep", sessionId: "terminal-session-keep" },
-        },
-        {
-          id: "tab-terminal-close",
-          workspaceId: "workspace-1",
-          title: "Close",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Close", sessionId: "terminal-session-2" },
-        },
+        seedTerminal("tab-terminal-keep", { daemonSessionId: "terminal-session-keep" }),
+        seedTerminal("tab-terminal-close", { daemonSessionId: "terminal-session-2" }),
       ],
     });
 
@@ -314,18 +282,7 @@ describe("tabCloseHandler", () => {
   });
 
   it("shows an error notice when terminal cleanup fails", async () => {
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-terminal-1",
-          workspaceId: "workspace-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal", sessionId: "terminal-session-1" },
-        },
-      ],
-    });
+    tabStore.setState({ tabs: [seedTerminal("tab-terminal-1", { daemonSessionId: "terminal-session-1" })] });
     rpcMocks.closeSession.mockRejectedValueOnce(new Error("permission denied"));
 
     closeTabWithCleanup("tab-terminal-1");
@@ -378,33 +335,12 @@ describe("tabCloseHandler", () => {
     expect(rpcMocks.closeAllTabs).toHaveBeenCalledWith("tab-1");
   });
 
-  it("closes terminal sessions for workspace tabs during close all", async () => {
+  it("ends terminal sessions for workspace tabs during close all", async () => {
     tabStore.setState({
       tabs: [
-        {
-          id: "tab-terminal-1",
-          workspaceId: "workspace-1",
-          title: "A",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal A", sessionId: "terminal-session-3" },
-        },
-        {
-          id: "tab-terminal-2",
-          workspaceId: "workspace-1",
-          title: "B",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal B", sessionId: "terminal-session-4" },
-        },
-        {
-          id: "tab-terminal-pinned",
-          workspaceId: "workspace-1",
-          title: "Pinned Terminal",
-          pinned: true,
-          kind: "terminal",
-          data: { title: "Pinned Terminal", sessionId: "terminal-session-pinned" },
-        },
+        seedTerminal("tab-terminal-1", { daemonSessionId: "terminal-session-3" }),
+        seedTerminal("tab-terminal-2", { daemonSessionId: "terminal-session-4" }),
+        seedTerminal("tab-terminal-pinned", { daemonSessionId: "terminal-session-pinned", pinned: true }),
       ],
     });
 
@@ -414,28 +350,15 @@ describe("tabCloseHandler", () => {
     expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-3" });
     expect(rpcMocks.closeSession).toHaveBeenCalledWith({ sessionId: "terminal-session-4" });
     expect(rpcMocks.closeSession).not.toHaveBeenCalledWith({ sessionId: "terminal-session-pinned" });
+    expect(Object.keys(terminalSessionStore.getState().sessions)).toEqual(["tab-terminal-pinned"]);
     expect(rpcMocks.closeAllTabs).toHaveBeenCalledWith("tab-terminal-1");
   });
 
   it("records tombstones for terminal tabs closed via closeAllTabs", async () => {
     tabStore.setState({
       tabs: [
-        {
-          id: "tab-terminal-1",
-          workspaceId: "workspace-1",
-          title: "A",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal A", sessionId: "terminal-session-3" },
-        },
-        {
-          id: "tab-terminal-2",
-          workspaceId: "workspace-1",
-          title: "B",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal B", sessionId: "terminal-session-4" },
-        },
+        seedTerminal("tab-terminal-1", { daemonSessionId: "terminal-session-3" }),
+        seedTerminal("tab-terminal-2", { daemonSessionId: "terminal-session-4" }),
       ],
     });
 
