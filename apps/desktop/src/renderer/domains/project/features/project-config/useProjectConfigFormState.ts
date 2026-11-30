@@ -89,10 +89,11 @@ export function useProjectConfigFormState({
     }
 
     let cancelled = false;
+    const checkoutPath = projectPath(repo);
     setDraft({
       name: repo.name,
-      localPath: projectPath(repo),
-      worktreePath: "",
+      localPath: checkoutPath,
+      worktreePath: checkoutPath,
       contextEnabled: repo.contextEnabled ?? true,
       icon: findProjectIconOption(repo.icon ?? undefined)?.id ?? DEFAULT_PROJECT_ICON_ID,
       color: repo.color ?? DEFAULT_ICON_BG_COLOR,
@@ -118,17 +119,19 @@ export function useProjectConfigFormState({
             .filter((item): item is ProjectConfigCommandDraft => item !== null)
         : [],
     });
-    // fire-and-forget: fill only the untouched default field for this open session.
-    void getDefaultWorktreeLocation().then(
-      (defaultPath) => {
-        if (!cancelled) {
-          setDraft((previous) => (previous.worktreePath ? previous : { ...previous, worktreePath: defaultPath }));
-        }
-      },
-      () => {
-        /* No default is available; keep the editable path empty. */
-      },
-    );
+    if (!checkoutPath) {
+      // fire-and-forget: fill only the untouched default field for this open session.
+      void getDefaultWorktreeLocation().then(
+        (defaultPath) => {
+          if (!cancelled) {
+            setDraft((previous) => (previous.worktreePath ? previous : { ...previous, worktreePath: defaultPath }));
+          }
+        },
+        () => {
+          /* No default is available; keep the editable path empty. */
+        },
+      );
+    }
     return () => {
       cancelled = true;
     };

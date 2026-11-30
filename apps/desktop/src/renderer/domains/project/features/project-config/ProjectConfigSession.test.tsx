@@ -7,6 +7,7 @@ import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDefaultWorktreeLocation } from "../../daemon/projectDaemonClient";
 import { projectStore } from "../../state/projectStore";
 import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
 import { useProjectConfigActions } from "./useProjectConfigActions";
@@ -78,6 +79,57 @@ afterEach(() => {
 });
 
 describe("Project config sessions", () => {
+  it("shows the project path in the dialog even when no default-path RPC is available", async () => {
+    vi.mocked(getDefaultWorktreeLocation).mockRejectedValueOnce(new Error("Method not found"));
+    mocked.openLocalFolderDialog.mockResolvedValueOnce("/tmp/chosen");
+    renderDialog();
+    const worktreePath = screen.getByRole("textbox", { name: /worktree/i });
+    await waitFor(() => expect(worktreePath.getAttribute("value")).toBe("/tmp/current"));
+    expect(getDefaultWorktreeLocation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Choose worktree folder" }));
+    await waitFor(() => expect(mocked.openLocalFolderDialog).toHaveBeenCalledWith("/tmp/current"));
+    await waitFor(() => expect(worktreePath.getAttribute("value")).toBe("/tmp/chosen"));
+    expect(screen.getByRole("textbox", { name: "Local path" }).getAttribute("value")).toBe("/tmp/current");
+  });
+
+  it("initializes the worktree path from the primary workspace without requesting a default", () => {
+    const getDefaultWorktreeLocation = vi.fn(async () => {
+      throw new Error("No default-path RPC is available");
+    });
+    const project = projectAt("project-1", "Core", " /tmp/checkout ");
+    project.workspaces.unshift(
+      buildWorkspace({ id: "managed", projectId: project.id, kind: "worktree", localPath: "/tmp/feature" }),
+    );
+    const { result } = renderHook(() =>
+      useProjectConfigFormState({
+        open: true,
+        repoId: project.id,
+        projects: [project],
+        getDefaultWorktreeLocation,
+      }),
+    );
+    expect(result.current.draft.worktreePath).toBe("/tmp/checkout");
+    expect(result.current.draft.localPath).toBe("/tmp/checkout");
+    expect(getDefaultWorktreeLocation).not.toHaveBeenCalled();
+  });
+
+  it("keeps a missing project path empty when the default query fails", async () => {
+    const getDefaultWorktreeLocation = vi.fn(async () => {
+      throw new Error("Method not found");
+    });
+    const { result } = renderHook(() =>
+      useProjectConfigFormState({
+        open: true,
+        repoId: "project-1",
+        projects: [projectAt("project-1", "Core", "")],
+        getDefaultWorktreeLocation,
+      }),
+    );
+    await waitFor(() => expect(getDefaultWorktreeLocation).toHaveBeenCalledOnce());
+    expect(result.current.draft.worktreePath).toBe("");
+    expect(result.current.draft.localPath).toBe("");
+  });
+
   it("keeps a pending save attached across draft and store refreshes and shows its rejection", async () => {
     let rejectSave: (reason: Error) => void = () => {};
     mocked.updateProjectConfig.mockImplementationOnce(
@@ -141,7 +193,7 @@ describe("Project config sessions", () => {
       new Promise<string>((resolve) => {
         resolveDefault = resolve;
       });
-    const projects = [projectAt("project-1", "Core", "/tmp/current")];
+    const projects = [projectAt("project-1", "Core", "")];
     mocked.updateProjectConfig.mockRejectedValueOnce(new Error("Save rejected before default"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -197,8 +249,10 @@ describe("Project config sessions", () => {
     const refreshed = [projectAt("one", "One", "/one/fresh"), projectAt("two", "Two", "/two/fresh")];
     rerender({ open: true, repoId: "one", projects: refreshed });
     expect(result.current.draft.localPath).toBe("/one/fresh");
+    expect(result.current.draft.worktreePath).toBe("/one/fresh");
     rerender({ open: true, repoId: "two", projects: refreshed });
     expect(result.current.draft.localPath).toBe("/two/fresh");
+    expect(result.current.draft.worktreePath).toBe("/two/fresh");
   });
 
   it("does not overwrite edits or a new session with stale async defaults", async () => {
@@ -209,7 +263,7 @@ describe("Project config sessions", () => {
           resolveDefault = resolve;
         }),
     );
-    const projects = [projectAt("one", "One", "/one"), projectAt("two", "Two", "/two")];
+    const projects = [projectAt("one", "One", ""), projectAt("two", "Two", "/two")];
     const { result, rerender } = renderHook(
       (props) =>
         useProjectConfigFormState({
@@ -229,6 +283,6 @@ describe("Project config sessions", () => {
     rerender({ open: true, repoId: "two" });
     await act(async () => resolveStale("/stale"));
     expect(result.current.draft.localPath).toBe("/two");
-    expect(result.current.draft.worktreePath).toBe("");
+    expect(result.current.draft.worktreePath).toBe("/two");
   });
 });
