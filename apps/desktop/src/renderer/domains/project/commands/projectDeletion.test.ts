@@ -10,15 +10,17 @@ import { projectStore } from "../state/projectStore";
 import { deleteProject } from "./projectCommands";
 
 const mocks = vi.hoisted(() => ({ projectRpc: vi.fn(), request: vi.fn() }));
-vi.mock("@renderer/rpc/client", () => ({
-  // Project mutations go to the daemon; route them to their own mock so the
-  // other daemon calls keep their exact call lists.
-  request: (method: string, ...args: unknown[]) =>
-    method.startsWith("project.") && method !== "project.listWithWorkspaces"
-      ? mocks.projectRpc(method, ...args)
-      : mocks.request(method, ...args),
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-}));
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
+    // Project mutations go to the daemon; route them to their own mock so the
+    // other daemon calls keep their exact call lists.
+    request: (method: string, ...args: unknown[]) =>
+      method.startsWith("project.") && method !== "project.listWithWorkspaces"
+        ? mocks.projectRpc(method, ...args)
+        : mocks.request(method, ...args),
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+  }),
+);
 const initial = {
   project: projectStore.getState(),
   session: sessionStore.getState(),

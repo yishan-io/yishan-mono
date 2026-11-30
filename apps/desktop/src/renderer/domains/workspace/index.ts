@@ -5,7 +5,6 @@
  * surfaces (selectors + actions). The Workspace Stores are internal.
  */
 export type { WorkspaceGitChangeTotals, WorkspaceItem, WorkspaceStatus } from "./workspaceTypes";
-export type { WorkspaceRecord } from "./api/types";
 
 export { orderNavigatorWorkspaces, type NavigatorWorkspaceEntry } from "./navigatorOrder";
 export { getNavigatorWorkspaceIds } from "./state/workspaceOrder";

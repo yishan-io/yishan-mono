@@ -1,7 +1,7 @@
 import { resolveHydratedWorkspaceDisplayMetadata } from "@renderer/domains/workspace";
-import type { WorkspaceItem, WorkspaceRecord, WorkspaceStatus } from "@renderer/domains/workspace";
+import type { WorkspaceItem, WorkspaceStatus } from "@renderer/domains/workspace";
+import type { ProjectWithWorkspaces, Workspace } from "@shared/contracts/generated/daemon";
 import { getFileName } from "@shared/path/paths";
-import type { ProjectWithWorkspacesRecord } from "../api/types";
 import type { WorkspaceProjectRecord } from "../projectTypes";
 import type { ProjectSnapshot } from "./projectKeys";
 
@@ -11,11 +11,11 @@ import type { ProjectSnapshot } from "./projectKeys";
  * the only way one reaches this list is the daemon's local-status overlay of
  * a workspace just closed on this host.
  */
-export function toProjectSnapshot(records: ProjectWithWorkspacesRecord[]): ProjectSnapshot {
-  const workspacesFromApi = records.flatMap((record) => record.workspaces ?? []);
-  const preferredWorkspaceByProjectId = new Map<string, WorkspaceRecord>();
+export function toProjectSnapshot(records: ProjectWithWorkspaces[]): ProjectSnapshot {
+  const workspacesFromApi = records.flatMap((record) => record.workspaces);
+  const preferredWorkspaceByProjectId = new Map<string, Workspace>();
   for (const workspace of workspacesFromApi) {
-    const projectId = workspace.projectId?.trim();
+    const projectId = workspace.projectId.trim();
     if (!projectId) continue;
     const existing = preferredWorkspaceByProjectId.get(projectId);
     if (!existing || (workspace.kind === "primary" && existing.kind !== "primary")) {
@@ -36,13 +36,14 @@ export function toProjectSnapshot(records: ProjectWithWorkspacesRecord[]): Proje
       localPath: path,
       worktreePath: path,
       defaultBranch: preferredWorkspace?.branch ?? "",
-      commands: record.commands ?? undefined,
+      // The daemon sends strings where the navigator has unions; the daemon writes only these values.
+      sourceType: record.sourceType as WorkspaceProjectRecord["sourceType"],
     } satisfies WorkspaceProjectRecord;
   });
 
   const projectIds = new Set(projects.map((project) => project.id));
   const workspaces = workspacesFromApi
-    .filter((workspace) => projectIds.has(workspace.projectId ?? "") && workspace.status !== "closed")
+    .filter((workspace) => projectIds.has(workspace.projectId) && workspace.status !== "closed")
     .map((workspace) => {
       const displayMetadata = resolveHydratedWorkspaceDisplayMetadata(workspace);
       return {
@@ -60,8 +61,8 @@ export function toProjectSnapshot(records: ProjectWithWorkspacesRecord[]): Proje
         nodeId: workspace.nodeId,
         kind: workspace.kind === "primary" ? "local" : "managed",
         status: workspace.status as WorkspaceStatus,
-        state: workspace.state,
-        health: workspace.health,
+        state: workspace.state as WorkspaceItem["state"],
+        health: workspace.health as WorkspaceItem["health"],
       } satisfies WorkspaceItem;
     });
 

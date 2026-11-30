@@ -29,16 +29,18 @@ vi.mock("@renderer/domains/organization/api/orgApi", () => ({
   listOrganizations: apiMocks.listOrganizations,
 }));
 
-vi.mock("@renderer/rpc/client", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  request: async (method: string, params?: { organizationId?: string; scope?: string; key?: string }) => {
-    if (params?.key === "project.filter") return rpcMocks.filter(method, params);
-    if (method === "project.listWithWorkspaces") {
-      return rpcMocks.listProjects(params);
-    }
-    return undefined;
-  },
-}));
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+    request: async (method: string, params?: { organizationId?: string; scope?: string; key?: string }) => {
+      if (params?.key === "project.filter") return rpcMocks.filter(method, params);
+      if (method === "project.listWithWorkspaces") {
+        return rpcMocks.listProjects(params);
+      }
+      return undefined;
+    },
+  }),
+);
 
 vi.mock("@renderer/domains/project/daemon/projectDaemonClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/project/daemon/projectDaemonClient")>()),

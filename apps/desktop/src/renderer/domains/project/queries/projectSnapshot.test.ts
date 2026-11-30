@@ -1,9 +1,8 @@
-import type { WorkspaceRecord } from "@renderer/domains/workspace";
+import type { Project, Workspace } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import type { ProjectRecord } from "../api/types";
 import { toProjectSnapshot } from "./projectSnapshot";
 
-function buildProject(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
+function buildProject(overrides: Partial<Project> = {}): Project {
   return {
     id: "repo-1",
     name: "yishan-mono",
@@ -15,7 +14,7 @@ function buildProject(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
     color: "#1E66F5",
     setupScript: "",
     postScript: "",
-    commands: null,
+    commands: [],
     contextEnabled: true,
     taskPrefix: "YISH",
     hidden: false,
@@ -27,7 +26,7 @@ function buildProject(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
   };
 }
 
-function buildWorkspace(overrides: Partial<WorkspaceRecord> = {}): WorkspaceRecord {
+function buildWorkspace(overrides: Partial<Workspace> = {}): Workspace {
   return {
     id: "ws-1",
     organizationId: "org-1",
@@ -45,8 +44,7 @@ function buildWorkspace(overrides: Partial<WorkspaceRecord> = {}): WorkspaceReco
   };
 }
 
-const snapshotOf = (project: ProjectRecord, workspaces: WorkspaceRecord[]) =>
-  toProjectSnapshot([{ ...project, workspaces }]);
+const snapshotOf = (project: Project, workspaces: Workspace[]) => toProjectSnapshot([{ ...project, workspaces }]);
 
 describe("toProjectSnapshot", () => {
   it("maps projects and managed workspaces from the daemon list", () => {

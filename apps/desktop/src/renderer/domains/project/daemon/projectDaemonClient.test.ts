@@ -1,9 +1,10 @@
-import type { DaemonRequest } from "@renderer/rpc";
+import { type DaemonCall, type DaemonRequest, PreferencesClient } from "@renderer/rpc";
 import { describe, expect, it, vi } from "vitest";
 import { DaemonProjectClient } from "./projectDaemonClient";
 
 /** Test doubles answer whatever the daemon would; the client trusts the shape. */
-const asRequest = (invoke: unknown) => invoke as DaemonRequest;
+const asClient = (invoke: unknown) =>
+  new DaemonProjectClient(invoke as DaemonCall, new PreferencesClient(invoke as DaemonRequest));
 
 describe("DaemonProjectClient", () => {
   it("loads persisted list preferences", async () => {
@@ -15,7 +16,7 @@ describe("DaemonProjectClient", () => {
       },
     }));
 
-    const client = new DaemonProjectClient(asRequest(invoke));
+    const client = asClient(invoke);
     const preferences = await client.getListPreferences("org-1");
 
     expect(invoke).toHaveBeenCalledWith("preferences.get", { scope: "org-1", key: "project.navigator" });
@@ -23,7 +24,7 @@ describe("DaemonProjectClient", () => {
   });
 
   it("falls back to an empty fold state when nothing is stored", async () => {
-    const client = new DaemonProjectClient(asRequest(vi.fn(async () => ({ found: false }))));
+    const client = asClient(vi.fn(async () => ({ found: false })));
 
     expect(await client.getListPreferences("org-1")).toEqual({ version: 1, by_project: { foldedProjectIds: [] } });
   });
@@ -31,7 +32,7 @@ describe("DaemonProjectClient", () => {
   it.each([null, {}, { version: 0 }, { by_project: {} }, { by_project: { foldedProjectIds: "p" } }])(
     "falls back to an empty fold state for a stored value of another shape (%j)",
     async (value) => {
-      const client = new DaemonProjectClient(asRequest(vi.fn(async () => ({ found: true, value }))));
+      const client = asClient(vi.fn(async () => ({ found: true, value })));
 
       expect(await client.getListPreferences("org-1")).toEqual({ version: 1, by_project: { foldedProjectIds: [] } });
     },
@@ -42,7 +43,7 @@ describe("DaemonProjectClient", () => {
       found: true,
       value: (params as { value: unknown }).value,
     }));
-    const client = new DaemonProjectClient(asRequest(invoke));
+    const client = asClient(invoke);
 
     const result = await client.setListPreferences("org-1", {
       version: 1,
@@ -59,7 +60,7 @@ describe("DaemonProjectClient", () => {
 
   it("stores project and workspace order through the reorder RPCs", async () => {
     const invoke = vi.fn(async () => ({ ok: true }));
-    const client = new DaemonProjectClient(asRequest(invoke));
+    const client = asClient(invoke);
 
     await client.reorder("org-1", ["project-2", "project-1"]);
     await client.reorderWorkspaces(["workspace-2", "workspace-1"]);

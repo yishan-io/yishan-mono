@@ -1,5 +1,10 @@
-import { type DaemonRequest, PreferencesClient, request } from "@renderer/rpc";
-import type { ProjectCommandRecord, ProjectRecord, ProjectWithWorkspacesRecord } from "../api/types";
+import { type DaemonCall, type DaemonRequest, PreferencesClient, call, request } from "@renderer/rpc";
+import type {
+  Project,
+  ProjectCreateParams,
+  ProjectUpdateParams,
+  ProjectWithWorkspaces,
+} from "@shared/contracts/generated/daemon";
 
 /** Left-pane project order/fold state (order hints; missing ids are last). */
 export type ProjectListModePreference = {
@@ -15,45 +20,16 @@ export type ProjectListPreference = {
   by_project: ProjectListModePreference;
 };
 
-/** `project.create` parameters. */
-export type ProjectCreateInput = {
-  organizationId: string;
-  name: string;
-  taskPrefix: string;
-  sourceTypeHint?: "unknown" | "git-local" | "git";
-  repoUrl?: string;
-  localPath?: string;
-  contextEnabled?: boolean;
-  icon?: string;
-  color?: string;
-};
-
-/** `project.update` parameters; omitted fields are kept. */
-export type ProjectUpdateInput = {
-  organizationId: string;
-  projectId: string;
-  localPath?: string;
-  name?: string;
-  icon?: string;
-  color?: string;
-  setupScript?: string;
-  postScript?: string;
-  commands?: ProjectCommandRecord[];
-  contextEnabled?: boolean;
-  hidden?: boolean;
-};
-
 const EMPTY_LIST_PREFERENCE: ProjectListPreference = { version: 1, by_project: { foldedProjectIds: [] } };
 
 /** Project namespace methods for the daemon RPC client. Inputs and results are trusted as typed. */
 export class DaemonProjectClient {
-  private readonly preferences: PreferencesClient;
+  constructor(
+    private readonly invoke: DaemonCall,
+    private readonly preferences: PreferencesClient,
+  ) {}
 
-  constructor(private readonly invoke: DaemonRequest) {
-    this.preferences = new PreferencesClient(invoke);
-  }
-
-  listByOrg(organizationId: string): Promise<ProjectWithWorkspacesRecord[]> {
+  listByOrg(organizationId: string): Promise<ProjectWithWorkspaces[]> {
     return this.invoke("project.listWithWorkspaces", { organizationId });
   }
 
@@ -83,12 +59,12 @@ export class DaemonProjectClient {
   }
 
   /** Creates one daemon-owned project; a local path also records this host's primary workspace. */
-  create(input: ProjectCreateInput): Promise<ProjectWithWorkspacesRecord> {
+  create(input: ProjectCreateParams): Promise<ProjectWithWorkspaces> {
     return this.invoke("project.create", input);
   }
 
   /** Updates project configuration; `localPath` moves this host's primary workspace. */
-  update(input: ProjectUpdateInput): Promise<ProjectRecord> {
+  update(input: ProjectUpdateParams): Promise<ProjectWithWorkspaces> {
     return this.invoke("project.update", input);
   }
 
@@ -96,11 +72,11 @@ export class DaemonProjectClient {
     await this.invoke("project.delete", { organizationId, projectId });
   }
 
-  promoteGit(organizationId: string, projectId: string, remoteUrl: string): Promise<ProjectRecord> {
+  promoteGit(organizationId: string, projectId: string, remoteUrl: string): Promise<Project> {
     return this.invoke("project.promoteGit", { organizationId, projectId, remoteUrl });
   }
 
-  ensureTaskPrefix(organizationId: string, projectId: string): Promise<ProjectRecord> {
+  ensureTaskPrefix(organizationId: string, projectId: string): Promise<Project> {
     return this.invoke("project.ensureTaskPrefix", { organizationId, projectId });
   }
 }
@@ -113,13 +89,13 @@ let cachedProjectRpc: DaemonProjectClient | null = null;
  */
 export async function getProjectRpc(): Promise<DaemonProjectClient> {
   if (!cachedProjectRpc) {
-    cachedProjectRpc = new DaemonProjectClient(request);
+    cachedProjectRpc = new DaemonProjectClient(call, new PreferencesClient(request));
   }
   return cachedProjectRpc;
 }
 
 /** Loads one organization's projects with their workspaces from the daemon. */
-export async function listProjectsByOrg(organizationId: string): Promise<ProjectWithWorkspacesRecord[]> {
+export async function listProjectsByOrg(organizationId: string): Promise<ProjectWithWorkspaces[]> {
   const projectRpc = await getProjectRpc();
   return await projectRpc.listByOrg(organizationId);
 }
@@ -127,23 +103,14 @@ export async function listProjectsByOrg(organizationId: string): Promise<Project
 /** Creates one daemon-owned project (the daemon mirrors it to api-service). */
 export async function createProject(
   organizationId: string,
-  input: {
-    name: string;
-    taskPrefix: string;
-    sourceTypeHint?: "unknown" | "git-local" | "git";
-    repoUrl?: string;
-    localPath?: string;
-    contextEnabled?: boolean;
-    icon?: string;
-    color?: string;
-  },
-): Promise<ProjectWithWorkspacesRecord> {
+  input: Omit<ProjectCreateParams, "organizationId">,
+): Promise<ProjectWithWorkspaces> {
   const projectRpc = await getProjectRpc();
   return await projectRpc.create({ organizationId, ...input });
 }
 
 /** Ensures one legacy project's immutable task prefix. */
-export async function ensureProjectTaskPrefix(organizationId: string, projectId: string): Promise<ProjectRecord> {
+export async function ensureProjectTaskPrefix(organizationId: string, projectId: string): Promise<Project> {
   const projectRpc = await getProjectRpc();
   return await projectRpc.ensureTaskPrefix(organizationId, projectId);
 }
@@ -153,7 +120,7 @@ export async function promoteGitLocalProject(
   organizationId: string,
   projectId: string,
   remoteUrl: string,
-): Promise<ProjectRecord> {
+): Promise<Project> {
   const projectRpc = await getProjectRpc();
   return await projectRpc.promoteGit(organizationId, projectId, remoteUrl);
 }
@@ -168,18 +135,8 @@ export async function deleteProject(organizationId: string, projectId: string): 
 export async function updateProject(
   organizationId: string,
   projectId: string,
-  input: {
-    localPath?: string;
-    name?: string;
-    icon?: string;
-    color?: string;
-    setupScript?: string;
-    postScript?: string;
-    commands?: ProjectCommandRecord[];
-    contextEnabled?: boolean;
-    hidden?: boolean;
-  },
-): Promise<ProjectRecord> {
+  input: Omit<ProjectUpdateParams, "organizationId" | "projectId">,
+): Promise<Project> {
   const projectRpc = await getProjectRpc();
   return await projectRpc.update({ organizationId, projectId, ...input });
 }

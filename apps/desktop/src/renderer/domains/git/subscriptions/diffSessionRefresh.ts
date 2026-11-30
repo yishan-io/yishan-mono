@@ -32,10 +32,10 @@ function isRefreshable(session: DiffSession | undefined): session is DiffSession
 function readSessionDiff(session: DiffSession): Promise<{ oldContent: string; newContent: string }> {
   const { workspaceId, path, source } = session;
   if (source.kind === "commit") {
-    return gitRpc().readCommitDiff({ workspaceId, commitHash: source.commitHash, relativePath: path });
+    return gitRpc().readCommitDiff({ workspaceId, commitHash: source.commitHash, path });
   }
   if (source.kind === "branch") {
-    return gitRpc().readBranchComparisonDiff({ workspaceId, targetBranch: source.targetBranch, relativePath: path });
+    return gitRpc().readBranchComparisonDiff({ workspaceId, targetBranch: source.targetBranch, path });
   }
   return fileRpc().readDiff({ workspaceId, relativePath: path });
 }

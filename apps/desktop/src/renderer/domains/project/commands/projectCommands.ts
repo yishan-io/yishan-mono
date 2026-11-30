@@ -1,6 +1,6 @@
 import { writeClipboardText } from "@renderer/platform/clipboard";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import type { ProjectWithWorkspacesRecord } from "../api/types";
 
 import { fileTreeStore } from "@renderer/domains/files";
 import { gitProjectionStore } from "@renderer/domains/git";
@@ -72,7 +72,7 @@ export async function createProject(input: {
     return;
   }
 
-  let project: ProjectWithWorkspacesRecord | undefined;
+  let project: ProjectWithWorkspaces | undefined;
   const randomIcon = pickRandomProjectIcon();
   const randomColor = pickRandomProjectColor();
   let isCurrentCreationScope = true;

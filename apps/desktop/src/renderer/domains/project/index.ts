@@ -15,7 +15,6 @@ export {
   setProjectListPreferences,
 } from "./daemon/projectDaemonClient";
 export type { ProjectListPreference } from "./daemon/projectDaemonClient";
-export type { ProjectRecord } from "./api/types";
 export { projectStore } from "./state/projectStore";
 export {
   getProject,

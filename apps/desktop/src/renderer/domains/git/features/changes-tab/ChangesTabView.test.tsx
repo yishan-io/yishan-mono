@@ -497,7 +497,7 @@ describe("ChangesTabView", () => {
       expect(mocks.readCommitDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
         commitHash: "abc123456",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
       });
       expect(mocks.openTab).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
@@ -566,7 +566,7 @@ describe("ChangesTabView", () => {
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
         targetBranch: "origin/main",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
       });
       expect(mocks.openTab).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
@@ -703,7 +703,7 @@ describe("ChangesTabView", () => {
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
         targetBranch: "origin/main",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
       });
     });
   });

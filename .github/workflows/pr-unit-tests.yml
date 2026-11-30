@@ -61,6 +61,8 @@ jobs:
               - 'packages/core/**'
             cli:
               - 'apps/cli/**'
+              # The drift test in apps/cli/tools/tsgen compares this generated file.
+              - 'apps/desktop/src/shared/contracts/generated/**'
             relay:
               - 'apps/relay/**'
 

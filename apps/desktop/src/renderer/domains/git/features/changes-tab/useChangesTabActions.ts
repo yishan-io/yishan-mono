@@ -23,7 +23,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await gitRpc().trackChanges({ workspaceId: selectedWorkspaceId, relativePaths });
+      await gitRpc().trackChanges({ workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -34,7 +34,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await gitRpc().revertChanges({ workspaceId: selectedWorkspaceId, relativePaths });
+      await gitRpc().revertChanges({ workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -45,7 +45,7 @@ export function useChangesTabActions({
       if (!selectedWorkspaceWorktreePath || relativePaths.length === 0) {
         return;
       }
-      await gitRpc().unstageChanges({ workspaceId: selectedWorkspaceId, relativePaths });
+      await gitRpc().unstageChanges({ workspaceId: selectedWorkspaceId, paths: relativePaths });
       await refreshChanges();
     },
     [refreshChanges, selectedWorkspaceId, selectedWorkspaceWorktreePath],
@@ -66,13 +66,13 @@ export function useChangesTabActions({
           ? await gitRpc().readCommitDiff({
               workspaceId: selectedWorkspaceId,
               commitHash,
-              relativePath: normalizedRelativePath,
+              path: normalizedRelativePath,
             })
           : targetBranch
             ? await gitRpc().readBranchComparisonDiff({
                 workspaceId: selectedWorkspaceId,
                 targetBranch,
-                relativePath: normalizedRelativePath,
+                path: normalizedRelativePath,
               })
             : await fileRpc().readDiff({
                 workspaceId: selectedWorkspaceId,
@@ -233,13 +233,13 @@ export function useChangesTabActions({
             response = await gitRpc().readCommitDiff({
               workspaceId: selectedWorkspaceId,
               commitHash,
-              relativePath: normalizedPath,
+              path: normalizedPath,
             });
           } else if (isCommitMode && targetBranch) {
             response = await gitRpc().readBranchComparisonDiff({
               workspaceId: selectedWorkspaceId,
               targetBranch,
-              relativePath: normalizedPath,
+              path: normalizedPath,
             });
           } else {
             response = await fileRpc().readDiff({

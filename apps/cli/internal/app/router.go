@@ -55,3 +55,10 @@ func buildNamespaceRouter(svcs routerServices) *rpc.Router {
 	router.Register("customize", &rpc.AgentHandler{Pi: agentSvc, Skill: agentSvc, Customize: agentSvc})
 	return router
 }
+
+// MethodTable lists the typed RPC methods of the daemon. It builds the router
+// through the same code as the daemon, with no services: registration only
+// captures method values. The TypeScript contract generator reads it.
+func MethodTable() []rpc.MethodInfo {
+	return buildNamespaceRouter(routerServices{}).Methods()
+}

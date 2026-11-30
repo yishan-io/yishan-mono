@@ -91,11 +91,11 @@ describe("diffSessionRefresh", () => {
       await flush();
 
       expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "w1", relativePath: "a.ts" });
-      expect(mocks.readCommitDiff).toHaveBeenCalledWith({ workspaceId: "w1", commitHash: "abc", relativePath: "b.ts" });
+      expect(mocks.readCommitDiff).toHaveBeenCalledWith({ workspaceId: "w1", commitHash: "abc", path: "b.ts" });
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
         workspaceId: "w1",
         targetBranch: "main",
-        relativePath: "c.ts",
+        path: "c.ts",
       });
       expect(session("a.ts")).toMatchObject({ oldContent: "head:a.ts", newContent: "disk:a.ts" });
       expect(session("b.ts")).toMatchObject({ oldContent: "before:abc", newContent: "after:abc" });

@@ -2,7 +2,7 @@ import { fileRpc } from "@renderer/domains/files";
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/project";
 
 import { getWorkspace, getWorkspaceByWorktreePath, isFolderWorkspace } from "@renderer/domains/workspace";
-import type { GitChangesBySection } from "../daemon/daemonGitClient";
+import type { GitChangesBySection } from "@shared/contracts/generated/daemon";
 import { gitRpc } from "../daemon/daemonGitClient";
 
 const inFlightListGitChangesByWorkspaceId = new Map<string, Promise<GitChangesBySection>>();
