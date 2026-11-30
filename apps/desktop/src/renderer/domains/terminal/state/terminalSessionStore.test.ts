@@ -38,19 +38,6 @@ describe("terminalSessionStore", () => {
     expect(store().viewedSessionIds).toEqual({});
   });
 
-  it("removes every session of the given workspaces", () => {
-    store().add({ id: "a", workspaceId: "w1", title: "A" });
-    store().add({ id: "b", workspaceId: "w2", title: "B" });
-    store().add({ id: "c", workspaceId: "w3", title: "C" });
-    store().setViewed("a", true);
-    store().setViewed("c", true);
-
-    store().removeWorkspaces(["w1", "w2"]);
-
-    expect(Object.keys(store().sessions)).toEqual(["c"]);
-    expect(store().viewedSessionIds).toEqual({ c: true });
-  });
-
   it("tracks which sessions are viewed", () => {
     store().setViewed("a", true);
     store().setViewed("b", true);

@@ -44,8 +44,6 @@ export type TerminalSessionState = {
   add: (session: TerminalSession) => void;
   update: (id: string, patch: Partial<Omit<TerminalSession, "id">>) => void;
   remove: (id: string) => void;
-  /** Removes every session of these workspaces (they were closed). */
-  removeWorkspaces: (workspaceIds: readonly string[]) => void;
   setViewed: (id: string, viewed: boolean) => void;
 };
 
@@ -82,16 +80,6 @@ export const terminalSessionStore = create<TerminalSessionState>()(
       set((state) => {
         delete state.sessions[id];
         delete state.viewedSessionIds[id];
-      });
-    },
-    removeWorkspaces: (workspaceIds) => {
-      const closed = new Set(workspaceIds);
-      set((state) => {
-        for (const [id, session] of Object.entries(state.sessions)) {
-          if (!closed.has(session.workspaceId)) continue;
-          delete state.sessions[id];
-          delete state.viewedSessionIds[id];
-        }
       });
     },
     setViewed: (id, viewed) => {
