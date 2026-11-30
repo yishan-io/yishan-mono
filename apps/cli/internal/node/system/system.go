@@ -64,6 +64,8 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodAgentListModels, s.AgentListModels)
 	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.Config)
 	rpc.Register(router, rpc.MethodMemoryUpdateConfig, s.SetConfig)
+	rpc.Register(router, rpc.MethodPreferencesGet, s.GetPreference)
+	rpc.Register(router, rpc.MethodPreferencesSet, s.SetPreference)
 	rpc.RegisterNoParams(router, rpc.MethodContextGetState, s.getContextState)
 	rpc.Register(router, rpc.MethodContextSetCurrentOrg, s.setCurrentOrg)
 	rpc.Register(router, rpc.MethodContextSetActiveProject, s.setActiveProject)

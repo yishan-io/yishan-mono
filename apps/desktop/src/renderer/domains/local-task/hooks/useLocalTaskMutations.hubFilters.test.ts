@@ -10,15 +10,17 @@ import { localTaskWrites } from "./useLocalTaskMutations.testUtils";
 const { setLocalTaskHubFilters } = localTaskWrites;
 
 const preferenceIO = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
-vi.mock("@renderer/rpc/client", () => ({
-  request: async (method: string, params: { scope: string; value?: { filters: LocalTaskFilters } }) => {
-    const preference =
-      method === "preferences.get"
-        ? await preferenceIO.load(params.scope)
-        : await preferenceIO.save(params.scope, params.value?.filters);
-    return preference.isInitialized ? { found: true, value: preference } : { found: false };
-  },
-}));
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
+    request: async (method: string, params: { scope: string; value?: { filters: LocalTaskFilters } }) => {
+      const preference =
+        method === "preferences.get"
+          ? await preferenceIO.load(params.scope)
+          : await preferenceIO.save(params.scope, params.value?.filters);
+      return preference.isInitialized ? { found: true, value: preference } : { found: false };
+    },
+  }),
+);
 vi.mock("../daemon/localTaskDaemonClient", () => ({
   localTaskClient: { listProjection: vi.fn(), list: vi.fn(), listTagCatalog: vi.fn(), deleteTag: vi.fn() },
 }));

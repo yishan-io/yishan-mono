@@ -1,9 +1,6 @@
 package rpc
 
-import (
-	"context"
-	"encoding/json"
-)
+import "encoding/json"
 
 const (
 	MethodPreferencesGet = "preferences.get"
@@ -29,38 +26,5 @@ type PreferencesSetParams struct {
 	Scope          string          `json:"scope"`
 	Key            string          `json:"key"`
 	Value          json.RawMessage `json:"value"`
-	InitializeOnly bool            `json:"initializeOnly"`
-}
-
-type preferencesService interface {
-	GetPreference(context.Context, PreferencesGetParams) (any, error)
-	SetPreference(context.Context, PreferencesSetParams) (any, error)
-}
-
-// PreferencesHandler owns generic preferences.* decoding, not storage.
-type PreferencesHandler struct{ Services preferencesService }
-
-// Call implements Handler.
-func (handler *PreferencesHandler) Call(
-	ctx context.Context,
-	connection *Connection,
-	method string,
-	params json.RawMessage,
-) (any, error) {
-	switch method {
-	case MethodPreferencesGet:
-		var request PreferencesGetParams
-		if err := DecodeParams(params, &request); err != nil {
-			return nil, err
-		}
-		return handler.Services.GetPreference(ctx, request)
-	case MethodPreferencesSet:
-		var request PreferencesSetParams
-		if err := DecodeParams(params, &request); err != nil {
-			return nil, err
-		}
-		return handler.Services.SetPreference(ctx, request)
-	default:
-		return nil, NewRPCError(CodeMethodNotFound, "unknown preferences method: "+method)
-	}
+	InitializeOnly bool            `json:"initializeOnly,omitempty"`
 }

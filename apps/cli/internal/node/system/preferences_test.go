@@ -14,7 +14,7 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func preferenceTestHandler(t *testing.T) *rpc.PreferencesHandler {
+func preferenceTestRouter(t *testing.T) *rpc.Router {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -25,11 +25,13 @@ func preferenceTestHandler(t *testing.T) *rpc.PreferencesHandler {
 		t.Fatal(err)
 	}
 	service := NewService(Deps{Preferences: sqlite.NewPreferenceStore(database)})
-	return &rpc.PreferencesHandler{Services: service}
+	router := rpc.NewRouter()
+	service.Register(router)
+	return router
 }
 
 func TestPreferences_RPCContract(t *testing.T) {
-	handler := preferenceTestHandler(t)
+	server := &rpc.Server{Handler: preferenceTestRouter(t)}
 	cases := []struct{ method, params, want string }{
 		{"preferences.get", `{"scope":"opaque","key":"key"}`, `{"found":false}`},
 		{"preferences.set", `{"scope":"opaque","key":"key","value":null}`, `{"found":true,"value":null}`},
@@ -43,11 +45,12 @@ func TestPreferences_RPCContract(t *testing.T) {
 		{"preferences.get", `{"scope":"opaque ","key":"key"}`, `{"found":false}`},
 	}
 	for _, test := range cases {
-		response, err := handler.Call(context.Background(), nil, test.method, json.RawMessage(test.params))
-		if err != nil {
-			t.Fatal(err)
+		request := fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":%q,"params":%s}`, test.method, test.params)
+		response := server.HandleMessage(context.Background(), nil, []byte(request))
+		if response.Error != nil {
+			t.Fatal(response.Error)
 		}
-		encoded, err := json.Marshal(response)
+		encoded, err := json.Marshal(response.Result)
 		if err != nil || string(encoded) != test.want {
 			t.Fatalf("%s: got %s, %v; want %s", test.params, encoded, err, test.want)
 		}
@@ -55,7 +58,7 @@ func TestPreferences_RPCContract(t *testing.T) {
 }
 
 func TestPreferences_Validation(t *testing.T) {
-	handler := preferenceTestHandler(t)
+	router := preferenceTestRouter(t)
 	for _, payload := range []string{
 		`{}`, `{"scope":"s","key":""}`, `{"scope":"","key":"k","value":null}`,
 		`{"scope":"s","key":"k"}`, `{"scope":"s","key":"k","value":`,
@@ -64,17 +67,17 @@ func TestPreferences_Validation(t *testing.T) {
 		`{"scope":"s","key":"` + strings.Repeat("k", maxPreferenceKeyBytes+1) + `","value":null}`,
 		`{"scope":"s","key":"k","value":"` + strings.Repeat("v", maxPreferenceValueBytes) + `"}`,
 	} {
-		_, err := handler.Call(context.Background(), nil, "preferences.set", json.RawMessage(payload))
+		_, err := router.Call(context.Background(), nil, "preferences.set", json.RawMessage(payload))
 		if err == nil {
 			t.Fatalf("accepted invalid params: %.100s", payload)
 		}
 	}
 	for _, payload := range []string{`{}`, `{"scope":"s","key":""}`} {
-		if _, err := handler.Call(context.Background(), nil, "preferences.get", json.RawMessage(payload)); err == nil {
+		if _, err := router.Call(context.Background(), nil, "preferences.get", json.RawMessage(payload)); err == nil {
 			t.Fatalf("accepted %s", payload)
 		}
 	}
-	if _, err := handler.Call(context.Background(), nil, "preferences.unknown", nil); err == nil {
+	if _, err := router.Call(context.Background(), nil, "preferences.unknown", nil); err == nil {
 		t.Fatal("accepted unknown method")
 	}
 }
@@ -99,11 +102,10 @@ func TestPreferences_StoredValueResponseSerialization(t *testing.T) {
 			); err != nil {
 				t.Fatal(err)
 			}
-			handler := &rpc.PreferencesHandler{
-				Services: NewService(Deps{Preferences: sqlite.NewPreferenceStore(database)}),
-			}
+			router := rpc.NewRouter()
+			NewService(Deps{Preferences: sqlite.NewPreferenceStore(database)}).Register(router)
 			for _, method := range []string{rpc.MethodPreferencesGet, rpc.MethodPreferencesSet} {
-				result, err := handler.Call(
+				result, err := router.Call(
 					context.Background(),
 					nil,
 					method,

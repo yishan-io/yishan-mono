@@ -1,7 +1,9 @@
 import { request } from "@renderer/rpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { taskHubPreferenceClient } from "./taskHubPreferenceClient";
-vi.mock("@renderer/rpc/client", () => ({ request: vi.fn() }));
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({ request: vi.fn() }),
+);
 beforeEach(() => vi.resetAllMocks());
 describe("Task Hub preference boundary", () => {
   it("roundtrips only filters over an independent scope and preserves empty arrays", async () => {

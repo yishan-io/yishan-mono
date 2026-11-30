@@ -42,19 +42,21 @@ vi.mock("../../../domains/project/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("@renderer/rpc/client", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  request: async (method: string, params?: { scope?: string; value?: unknown }) => {
-    if (method === "preferences.get") {
-      return { found: true, value: await mocked.getPreference(params) };
-    }
-    if (method === "preferences.set") {
-      await mocked.setPreference(params);
-      return { found: true, value: params?.value };
-    }
-    return undefined;
-  },
-}));
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+    request: async (method: string, params?: { scope?: string; value?: unknown }) => {
+      if (method === "preferences.get") {
+        return { found: true, value: await mocked.getPreference(params) };
+      }
+      if (method === "preferences.set") {
+        await mocked.setPreference(params);
+        return { found: true, value: params?.value };
+      }
+      return undefined;
+    },
+  }),
+);
 
 describe("useWorkspaceNavigatorFoldState", () => {
   beforeEach(() => {

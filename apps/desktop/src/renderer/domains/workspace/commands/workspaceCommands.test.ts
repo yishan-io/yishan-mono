@@ -29,11 +29,13 @@ vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => 
   enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
 }));
 
-vi.mock("@renderer/rpc/client", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  request: async (method: string, params?: { value?: unknown }) =>
-    method === "preferences.get" ? { found: false } : { found: true, value: params?.value },
-}));
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+    request: async (method: string, params?: { value?: unknown }) =>
+      method === "preferences.get" ? { found: false } : { found: true, value: params?.value },
+  }),
+);
 
 vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
   getWorkspaceRpc: () =>

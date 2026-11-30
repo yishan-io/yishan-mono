@@ -721,6 +721,23 @@ export type OverviewWorkspaceInsightsResult = {
   topPrimaryWorkspaces: OverviewPrimaryWorkspaceItem[];
 };
 
+export type Preference = {
+  found: boolean;
+  value?: unknown;
+};
+
+export type PreferencesGetParams = {
+  scope: string;
+  key: string;
+};
+
+export type PreferencesSetParams = {
+  scope: string;
+  key: string;
+  value: unknown;
+  initializeOnly?: boolean;
+};
+
 export type Project = {
   id: string;
   name: string;
@@ -1379,6 +1396,8 @@ export type DaemonMethods = {
   "overview.modelBreakdown": { params: OverviewQueryParams; result: OverviewModelBreakdownResult };
   "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };
   "overview.workspaceInsights": { params: OverviewQueryParams; result: OverviewWorkspaceInsightsResult };
+  "preferences.get": { params: PreferencesGetParams; result: Preference };
+  "preferences.set": { params: PreferencesSetParams; result: Preference };
   "project.create": { params: ProjectCreateParams; result: ProjectWithWorkspaces };
   "project.delete": { params: ProjectRefParams; result: OKResult };
   "project.ensureTaskPrefix": { params: ProjectRefParams; result: Project };

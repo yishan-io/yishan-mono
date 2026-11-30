@@ -1,10 +1,10 @@
-import { type DaemonCall, type DaemonRequest, PreferencesClient } from "@renderer/rpc";
+import { type DaemonCall, PreferencesClient } from "@renderer/rpc";
 import { describe, expect, it, vi } from "vitest";
 import { DaemonProjectClient } from "./projectDaemonClient";
 
 /** Test doubles answer whatever the daemon would; the client trusts the shape. */
 const asClient = (invoke: unknown) =>
-  new DaemonProjectClient(invoke as DaemonCall, new PreferencesClient(invoke as DaemonRequest));
+  new DaemonProjectClient(invoke as DaemonCall, new PreferencesClient(invoke as DaemonCall));
 
 describe("DaemonProjectClient", () => {
   it("loads persisted list preferences", async () => {

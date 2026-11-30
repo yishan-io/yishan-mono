@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DaemonRequest } from "./client";
+import type { DaemonCall } from "./client";
 import { PreferencesClient } from "./preferencesClient";
 
 describe("generic preferences transport", () => {
@@ -9,7 +9,7 @@ describe("generic preferences transport", () => {
       .mockResolvedValueOnce({ found: false })
       .mockResolvedValueOnce({ found: true, value: null })
       .mockResolvedValueOnce({ found: true, value: { winner: true } });
-    const client = new PreferencesClient(invoke as DaemonRequest);
+    const client = new PreferencesClient(invoke as DaemonCall);
     await expect(client.get("org", "key")).resolves.toEqual({ found: false });
     await expect(client.get("org", "key")).resolves.toEqual({ found: true, value: null });
     await expect(client.set("org", "key", null, true)).resolves.toEqual({ found: true, value: { winner: true } });

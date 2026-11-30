@@ -67,26 +67,29 @@ func validatePreferenceAddress(scope, key string) error {
 }
 
 // GetPreference returns {found:false} or {found:true,value:JSON}, including null.
-func (s *Service) GetPreference(ctx context.Context, request rpc.PreferencesGetParams) (any, error) {
+func (s *Service) GetPreference(ctx context.Context, request rpc.PreferencesGetParams) (sqlite.Preference, error) {
 	if err := validatePreferenceAddress(request.Scope, request.Key); err != nil {
-		return nil, err
+		return sqlite.Preference{}, err
 	}
 	if s.deps.Preferences == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
+		return sqlite.Preference{}, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
 	}
 	return s.deps.Preferences.Get(ctx, request.Scope, request.Key)
 }
 
 // SetPreference stores uninterpreted JSON and returns the authoritative value.
-func (s *Service) SetPreference(ctx context.Context, request rpc.PreferencesSetParams) (any, error) {
+func (s *Service) SetPreference(ctx context.Context, request rpc.PreferencesSetParams) (sqlite.Preference, error) {
 	if err := validatePreferenceAddress(request.Scope, request.Key); err != nil {
-		return nil, err
+		return sqlite.Preference{}, err
 	}
 	if len(request.Value) == 0 || len(request.Value) > maxPreferenceValueBytes || !json.Valid(request.Value) {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "value must be valid JSON of at most 1048576 bytes")
+		return sqlite.Preference{}, rpc.NewRPCError(
+			rpc.CodeInvalidParams,
+			"value must be valid JSON of at most 1048576 bytes",
+		)
 	}
 	if s.deps.Preferences == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
+		return sqlite.Preference{}, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
 	}
 	return s.deps.Preferences.Set(ctx, request.Scope, request.Key, request.Value, request.InitializeOnly)
 }

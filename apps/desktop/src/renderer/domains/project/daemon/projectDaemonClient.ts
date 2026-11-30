@@ -1,4 +1,4 @@
-import { type DaemonCall, type DaemonRequest, PreferencesClient, call, request } from "@renderer/rpc";
+import { type DaemonCall, PreferencesClient, call, request } from "@renderer/rpc";
 import type {
   Project,
   ProjectCreateParams,
@@ -89,7 +89,7 @@ let cachedProjectRpc: DaemonProjectClient | null = null;
  */
 export async function getProjectRpc(): Promise<DaemonProjectClient> {
   if (!cachedProjectRpc) {
-    cachedProjectRpc = new DaemonProjectClient(call, new PreferencesClient(request));
+    cachedProjectRpc = new DaemonProjectClient(call, new PreferencesClient(call));
   }
   return cachedProjectRpc;
 }
