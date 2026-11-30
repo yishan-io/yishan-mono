@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"yishan/apps/cli/internal/apperror"
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -141,7 +142,7 @@ func (s *Service) resolveLocalWorkspace(ctx context.Context, workspaceID string)
 		}
 	}
 	if s.deps.WorkspaceStore == nil {
-		return workspace.StoredWorkspace{}, workspace.NewError(workspace.ErrCodeNotFound, "workspace not found")
+		return workspace.StoredWorkspace{}, apperror.New(apperror.NotFound, "workspace not found")
 	}
 	workspaces, err := s.deps.WorkspaceStore.List(ctx)
 	if err != nil {
@@ -152,7 +153,7 @@ func (s *Service) resolveLocalWorkspace(ctx context.Context, workspaceID string)
 			return localWorkspace, nil
 		}
 	}
-	return workspace.StoredWorkspace{}, workspace.NewError(workspace.ErrCodeNotFound, "workspace not found")
+	return workspace.StoredWorkspace{}, apperror.New(apperror.NotFound, "workspace not found")
 }
 
 // UnlinkWorkspaceAssociations removes every active Local Task association for

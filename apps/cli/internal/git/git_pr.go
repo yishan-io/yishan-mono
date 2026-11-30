@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 type ghRepo struct {
@@ -68,7 +70,7 @@ func (s *GitService) branchPullRequest(
 ) (GitBranchPullRequestStatus, error) {
 	branchName := strings.TrimSpace(branch)
 	if branchName == "" {
-		return GitBranchPullRequestStatus{}, NewError(ErrCodeInvalidParams, "branch is required")
+		return GitBranchPullRequestStatus{}, apperror.New(apperror.InvalidParams, "branch is required")
 	}
 
 	cacheKey := root + "\n" + branchName
@@ -113,7 +115,7 @@ func (s *GitService) branchPullRequest(
 
 	prs := make([]ghPullRequest, 0)
 	if err := json.Unmarshal([]byte(out), &prs); err != nil {
-		return GitBranchPullRequestStatus{}, NewError(ErrCodeToolUnavailable, "failed to parse gh pr list output")
+		return GitBranchPullRequestStatus{}, apperror.New(apperror.ToolUnavailable, "failed to parse gh pr list output")
 	}
 
 	if len(prs) == 0 {

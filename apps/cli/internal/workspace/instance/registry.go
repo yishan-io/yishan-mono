@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"sync"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -116,7 +117,7 @@ func (r *Registry) SetState(workspaceID string, state workspace.State, health wo
 	defer r.mu.Unlock()
 	ws, ok := r.instances[workspaceID]
 	if !ok {
-		return workspace.NewError(workspace.ErrCodeNotFound, "workspace not found")
+		return apperror.New(apperror.NotFound, "workspace not found")
 	}
 	ws.State = state
 	ws.Health = health
@@ -143,7 +144,7 @@ func (r *Registry) SetPullRequest(workspaceID string, pr *workspace.WorkspacePul
 	defer r.mu.Unlock()
 	ws, ok := r.instances[workspaceID]
 	if !ok {
-		return workspace.NewError(workspace.ErrCodeNotFound, "workspace not found")
+		return apperror.New(apperror.NotFound, "workspace not found")
 	}
 	ws.PullRequest = pr
 	r.instances[workspaceID] = ws

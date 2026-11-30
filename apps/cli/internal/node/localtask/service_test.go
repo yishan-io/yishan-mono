@@ -7,10 +7,10 @@ import (
 	"slices"
 	"testing"
 
+	"yishan/apps/cli/internal/apperror"
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
 func TestService_CreateDefaultsAndCompletesTask(t *testing.T) {
@@ -133,8 +133,8 @@ func TestService_LinkWorkspaceRequiresPersistedLocalWorkspace(t *testing.T) {
 	_, err = service.LinkWorkspace(context.Background(), rpc.LocalTaskLinkWorkspaceParams{
 		TaskID: created.ID, WorkspaceID: "missing",
 	})
-	var workspaceErr *workspace.Error
-	if !errors.As(err, &workspaceErr) || workspaceErr.Code != workspace.ErrCodeNotFound {
+	var workspaceErr *apperror.Error
+	if !errors.As(err, &workspaceErr) || workspaceErr.Code != apperror.NotFound {
 		t.Fatalf("LinkWorkspace error = %v, want workspace not found", err)
 	}
 

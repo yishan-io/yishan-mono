@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"yishan/apps/cli/internal/apperror"
 	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
 func TestService_GetReturnsTaskAndNotFound(t *testing.T) {
@@ -220,8 +220,8 @@ func linkServiceTask(t *testing.T, service *Service, taskID string, workspaceID 
 
 func assertWorkspaceNotFound(t *testing.T, err error) {
 	t.Helper()
-	var workspaceErr *workspace.Error
-	if !errors.As(err, &workspaceErr) || workspaceErr.Code != workspace.ErrCodeNotFound {
+	var workspaceErr *apperror.Error
+	if !errors.As(err, &workspaceErr) || workspaceErr.Code != apperror.NotFound {
 		t.Fatalf("error = %v, want workspace not found", err)
 	}
 }

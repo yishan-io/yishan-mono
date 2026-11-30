@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -50,7 +51,7 @@ func (s *Service) reconcileOpenedProjectIdentity(ctx context.Context, req *works
 func reconcileOpenedProjectOwner(req *workspace.OpenRequest, path, id, ownedPath, projectID, orgID string) error {
 	if id != req.ID {
 		if strings.TrimSpace(ownedPath) != "" && normalizeWorkspaceOpenProjectPath(ownedPath) == path {
-			return workspace.NewError(workspace.ErrCodeInvalidParams, "workspace path belongs to another workspace")
+			return apperror.New(apperror.InvalidParams, "workspace path belongs to another workspace")
 		}
 		return nil
 	}
@@ -62,8 +63,8 @@ func reconcileOpenedProjectOwner(req *workspace.OpenRequest, path, id, ownedPath
 	} {
 		requested, existing := strings.TrimSpace(*ownership.requested), strings.TrimSpace(ownership.existing)
 		if requested != "" && existing != "" && requested != existing {
-			return workspace.NewError(
-				workspace.ErrCodeInvalidParams,
+			return apperror.New(
+				apperror.InvalidParams,
 				"workspace ownership does not match existing workspace",
 			)
 		}

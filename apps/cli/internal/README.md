@@ -76,14 +76,12 @@ layout, `depguard` will check imports against the new rules.
 
 ## Errors
 
-- Domain and capability owners return their own typed errors
-  (`workspace.Error`, `files.Error`, `git.Error`, `worktree.Error`,
-  `terminal.Error`).
-- `rpc` owns the JSON-RPC numeric codes; `rpc.MapRPCError` maps domain errors
-  to them. `cmd/output` owns process exit codes.
-- Known gap: some node services still return `rpc.NewRPCError` directly, and
-  the five domain error types are near-duplicates (cleanup inventory, decision
-  3).
+- `apperror.Error` carries a category and a message without a transport code.
+- Local task sentinel errors retain their identity for `errors.Is` and keep
+  wrapper text in RPC responses.
+- `rpc.MapRPCError` maps application categories to JSON-RPC numeric codes.
+  Some handlers still build wire errors directly with `rpc.NewRPCError`.
+  `cmd/output` owns process exit codes.
 
 ## Checks
 

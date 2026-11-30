@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/workspace"
 )
 
 func fakeCallHandler(tag string) Handler {
@@ -146,22 +146,22 @@ func TestHandleMessage_StructuredRPCErrorPassthrough(t *testing.T) {
 	}
 }
 
-func TestMapRPCError_WorkspaceDomainErrorsMappedToWireCodes(t *testing.T) {
+func TestMapRPCError_ApplicationCodesMapToWireCodes(t *testing.T) {
 	cases := []struct {
 		name string
-		code workspace.ErrorCode
+		code apperror.Code
 		want int
 	}{
-		{"invalid params", workspace.ErrCodeInvalidParams, CodeInvalidParams},
-		{"not found", workspace.ErrCodeNotFound, CodeNotFound},
-		{"path restricted", workspace.ErrCodePathRestricted, CodePathRestricted},
-		{"tool unavailable", workspace.ErrCodeToolUnavailable, CodeToolUnavailable},
-		{"session inactive", workspace.ErrCodeSessionInactive, CodeSessionInactive},
+		{"invalid params", apperror.InvalidParams, CodeInvalidParams},
+		{"not found", apperror.NotFound, CodeNotFound},
+		{"path restricted", apperror.PathRestricted, CodePathRestricted},
+		{"tool unavailable", apperror.ToolUnavailable, CodeToolUnavailable},
+		{"session inactive", apperror.SessionInactive, CodeSessionInactive},
 		{"unknown code falls back to server error", "unmapped", CodeServerError},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := MapRPCError(workspace.NewError(tc.code, "boom"))
+			got := MapRPCError(apperror.New(tc.code, "boom"))
 			if got == nil || got.Code != tc.want {
 				t.Fatalf("MapRPCError(%q) = %#v, want code %d", tc.code, got, tc.want)
 			}
@@ -169,8 +169,8 @@ func TestMapRPCError_WorkspaceDomainErrorsMappedToWireCodes(t *testing.T) {
 	}
 }
 
-func TestMapRPCError_WorkspaceDomainErrorSurvivesWrapping(t *testing.T) {
-	err := fmt.Errorf("wrapped: %w", workspace.NewError(workspace.ErrCodeNotFound, "workspace not found"))
+func TestMapRPCError_ApplicationErrorKeepsOriginalMessage(t *testing.T) {
+	err := fmt.Errorf("wrapped: %w", apperror.New(apperror.NotFound, "workspace not found"))
 	got := MapRPCError(err)
 	if got == nil || got.Code != CodeNotFound || got.Message != "workspace not found" {
 		t.Fatalf("MapRPCError(wrapped) = %#v, want code %d", got, CodeNotFound)
@@ -247,12 +247,18 @@ func TestMapRPCError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
 		{"invalid tag key", localtask.ErrInvalidTagKey, CodeInvalidParams},
 		{"invalid tag color", localtask.ErrInvalidTagColor, CodeInvalidParams},
 		{"unknown list or search filter tag", localtask.ErrTagNotFound, CodeNotFound},
+		{"invalid document", localtask.ErrInvalidDocument, CodeInvalidParams},
+		{"document not found", localtask.ErrDocumentNotFound, CodeNotFound},
+		{"unsafe context path", localtask.ErrUnsafeContextPath, CodePathRestricted},
+		{"task already exists", localtask.ErrTaskAlreadyExists, CodeServerError},
+		{"key allocation unavailable", localtask.ErrKeyAllocationUnavailable, CodeServerError},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := MapRPCError(fmt.Errorf("wrapped: %w", test.err))
-			if got == nil || got.Code != test.code {
-				t.Fatalf("MapRPCError(wrapped) = %#v, want code %d", got, test.code)
+			err := fmt.Errorf("wrapped: %w", test.err)
+			got := MapRPCError(err)
+			if !errors.Is(err, test.err) || got == nil || got.Code != test.code || got.Message != err.Error() {
+				t.Fatalf("MapRPCError(wrapped) = %#v, want code %d and message %q", got, test.code, err.Error())
 			}
 		})
 	}

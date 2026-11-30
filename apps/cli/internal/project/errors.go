@@ -3,8 +3,8 @@ package project
 import (
 	"errors"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/platform/sqlite"
-	"yishan/apps/cli/internal/rpc"
 )
 
 func isNotFound(err error) bool {
@@ -12,15 +12,15 @@ func isNotFound(err error) bool {
 }
 
 func invalidParams(message string) error {
-	return rpc.NewRPCError(rpc.CodeInvalidParams, message)
+	return apperror.New(apperror.InvalidParams, message)
 }
 
 func projectNotFound(projectID string) error {
-	return rpc.NewRPCError(rpc.CodeNotFound, "project not found: "+projectID)
+	return apperror.New(apperror.NotFound, "project not found: "+projectID)
 }
 
-// toRPCError maps store errors onto the RPC error contract.
-func toRPCError(err error, projectID string) error {
+// mapStoreError maps store errors to application errors.
+func mapStoreError(err error, projectID string) error {
 	switch {
 	case err == nil:
 		return nil

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 const (
@@ -84,11 +86,11 @@ func formatModifiedAt(info os.FileInfo) string {
 
 func safeJoin(root string, p string, allowMissingLeaf bool) (string, error) {
 	if p == "" {
-		return "", NewError(ErrCodeInvalidParams, "path is required")
+		return "", apperror.New(apperror.InvalidParams, "path is required")
 	}
 
 	if containsGitMetadataPath(p) {
-		return "", NewError(ErrCodePathRestricted, "path points to ignored git metadata")
+		return "", apperror.New(apperror.PathRestricted, "path points to ignored git metadata")
 	}
 
 	candidate := filepath.Join(root, p)
@@ -107,7 +109,7 @@ func safeJoin(root string, p string, allowMissingLeaf bool) (string, error) {
 		return "", err
 	}
 	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", NewError(ErrCodePathRestricted, "path escapes workspace root")
+		return "", apperror.New(apperror.PathRestricted, "path escapes workspace root")
 	}
 
 	resolvedAncestor, err := resolveExistingAncestor(full, allowMissingLeaf)
@@ -123,7 +125,7 @@ func safeJoin(root string, p string, allowMissingLeaf bool) (string, error) {
 			return full, nil
 		}
 	}
-	return "", NewError(ErrCodePathRestricted, "path escapes workspace root")
+	return "", apperror.New(apperror.PathRestricted, "path escapes workspace root")
 }
 
 func resolveExistingAncestor(fullPath string, allowMissingLeaf bool) (string, error) {

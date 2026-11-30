@@ -11,12 +11,7 @@ import (
 
 	relayprotocol "yishan/packages/relay-protocol-go"
 
-	"yishan/apps/cli/internal/files"
-	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/terminal"
-	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/worktree"
+	"yishan/apps/cli/internal/apperror"
 )
 
 // Wire envelope types live in the shared relay protocol module so the daemon
@@ -67,127 +62,26 @@ func MapRPCError(err error) *RPCError {
 	if errors.As(err, &e) {
 		return &RPCError{Code: e.Code, Message: e.Message}
 	}
-	var filesErr *files.Error
-	if errors.As(err, &filesErr) {
-		return &RPCError{Code: mapFileErrorCode(filesErr.Code), Message: filesErr.Message}
-	}
-	var gitErr *git.Error
-	if errors.As(err, &gitErr) {
-		return &RPCError{Code: mapGitErrorCode(gitErr.Code), Message: gitErr.Message}
-	}
-	var worktreeErr *worktree.Error
-	if errors.As(err, &worktreeErr) {
-		return &RPCError{Code: mapWorktreeErrorCode(worktreeErr.Code), Message: worktreeErr.Message}
-	}
-	var terminalErr *terminal.Error
-	if errors.As(err, &terminalErr) {
-		return &RPCError{Code: mapTerminalErrorCode(terminalErr.Code), Message: terminalErr.Message}
-	}
-	var workspaceErr *workspace.Error
-	if errors.As(err, &workspaceErr) {
-		return &RPCError{Code: mapWorkspaceErrorCode(workspaceErr.Code), Message: workspaceErr.Message}
-	}
-	if code, isLocalTaskError := mapLocalTaskErrorCode(err); isLocalTaskError {
-		return &RPCError{Code: code, Message: err.Error()}
+	var appErr *apperror.Error
+	if errors.As(err, &appErr) {
+		return &RPCError{Code: mapAppErrorCode(appErr.Code), Message: appErr.DisplayMessage(err)}
 	}
 	return &RPCError{Code: CodeServerError, Message: err.Error()}
 }
 
-// mapFileErrorCode maps a file-service domain error code to the wire error
-// code. The wire mapping is explicit here so the capability package never
-// imports rpc/transport types.
-func mapFileErrorCode(code files.ErrorCode) int {
+func mapAppErrorCode(code apperror.Code) int {
 	switch code {
-	case files.ErrCodeInvalidParams:
+	case apperror.InvalidParams:
 		return CodeInvalidParams
-	case files.ErrCodeNotFound:
+	case apperror.NotFound:
 		return CodeNotFound
-	case files.ErrCodePathRestricted:
+	case apperror.PathRestricted:
 		return CodePathRestricted
-	default:
-		return CodeServerError
-	}
-}
-
-// mapGitErrorCode maps a git-service domain error code to the wire error code.
-func mapGitErrorCode(code git.ErrorCode) int {
-	switch code {
-	case git.ErrCodeInvalidParams:
-		return CodeInvalidParams
-	case git.ErrCodeNotFound:
-		return CodeNotFound
-	case git.ErrCodeToolUnavailable:
+	case apperror.ToolUnavailable:
 		return CodeToolUnavailable
-	default:
-		return CodeServerError
-	}
-}
-
-// mapWorktreeErrorCode maps a worktree domain error code to the wire error code.
-func mapWorktreeErrorCode(code worktree.ErrorCode) int {
-	switch code {
-	case worktree.ErrCodeInvalidParams:
-		return CodeInvalidParams
-	case worktree.ErrCodeNotFound:
-		return CodeNotFound
-	case worktree.ErrCodeToolUnavailable:
-		return CodeToolUnavailable
-	default:
-		return CodeServerError
-	}
-}
-
-// mapTerminalErrorCode maps a terminal domain error code to the wire error code.
-func mapTerminalErrorCode(code terminal.ErrorCode) int {
-	switch code {
-	case terminal.ErrCodeInvalidParams:
-		return CodeInvalidParams
-	case terminal.ErrCodeNotFound:
-		return CodeNotFound
-	case terminal.ErrCodeSessionInactive:
+	case apperror.SessionInactive:
 		return CodeSessionInactive
 	default:
 		return CodeServerError
-	}
-}
-
-// mapWorkspaceErrorCode maps a workspace domain error code to the wire error
-// code. The mapping is explicit here so the workspace domain never imports
-// transport or RPC types.
-func mapWorkspaceErrorCode(code workspace.ErrorCode) int {
-	switch code {
-	case workspace.ErrCodeInvalidParams:
-		return CodeInvalidParams
-	case workspace.ErrCodeNotFound:
-		return CodeNotFound
-	case workspace.ErrCodePathRestricted:
-		return CodePathRestricted
-	case workspace.ErrCodeToolUnavailable:
-		return CodeToolUnavailable
-	case workspace.ErrCodeSessionInactive:
-		return CodeSessionInactive
-	default:
-		return CodeServerError
-	}
-}
-
-func mapLocalTaskErrorCode(err error) (int, bool) {
-	switch {
-	case errors.Is(err, localtask.ErrInvalidTask),
-		errors.Is(err, localtask.ErrInvalidLink),
-		errors.Is(err, localtask.ErrInvalidTag),
-		errors.Is(err, localtask.ErrInvalidTagKey),
-		errors.Is(err, localtask.ErrInvalidTagColor):
-		return CodeInvalidParams, true
-	case errors.Is(err, localtask.ErrTaskNotFound), errors.Is(err, localtask.ErrLinkNotFound),
-		errors.Is(err, localtask.ErrContextUnavailable), errors.Is(err, localtask.ErrTagNotFound),
-		errors.Is(err, localtask.ErrDocumentNotFound):
-		return CodeNotFound, true
-	case errors.Is(err, localtask.ErrInvalidDocument):
-		return CodeInvalidParams, true
-	case errors.Is(err, localtask.ErrUnsafeContextPath):
-		return CodePathRestricted, true
-	default:
-		return CodeServerError, false
 	}
 }

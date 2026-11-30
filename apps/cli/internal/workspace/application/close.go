@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 
@@ -25,7 +26,7 @@ type CloseResult struct {
 // the workspace on this machine, which owns every workspace it lists.
 func (s *Service) Close(ctx context.Context, command CloseCommand) (CloseResult, error) {
 	if strings.TrimSpace(command.ProjectID) == "" {
-		return CloseResult{}, workspace.NewError(workspace.ErrCodeInvalidParams, "projectId is required")
+		return CloseResult{}, apperror.New(apperror.InvalidParams, "projectId is required")
 	}
 	return s.CloseLocal(ctx, command)
 }

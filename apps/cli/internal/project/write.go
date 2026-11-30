@@ -19,7 +19,7 @@ func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (Proj
 		return ProjectWithWorkspaces{}, err
 	}
 	if err := s.store().Create(ctx, project, primary); err != nil {
-		return ProjectWithWorkspaces{}, toRPCError(err, project.ID)
+		return ProjectWithWorkspaces{}, mapStoreError(err, project.ID)
 	}
 	return s.loadWithWorkspaces(ctx, project.ID)
 }
@@ -104,7 +104,7 @@ func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (Proj
 		}
 	}
 	if _, err := s.store().Update(ctx, project.ID, update); err != nil {
-		return ProjectWithWorkspaces{}, toRPCError(err, project.ID)
+		return ProjectWithWorkspaces{}, mapStoreError(err, project.ID)
 	}
 	return s.loadWithWorkspaces(ctx, project.ID)
 }
@@ -163,7 +163,7 @@ func (s *Service) Delete(ctx context.Context, req rpc.ProjectRefParams) (rpc.OKR
 		return rpc.OKResult{}, err
 	}
 	if err := s.store().Delete(ctx, project.ID); err != nil {
-		return rpc.OKResult{}, toRPCError(err, project.ID)
+		return rpc.OKResult{}, mapStoreError(err, project.ID)
 	}
 	return rpc.OKResult{OK: true}, nil
 }
@@ -192,7 +192,7 @@ func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParam
 	}
 	updated, err := s.store().Update(ctx, project.ID, update)
 	if err != nil {
-		return sqlite.Project{}, toRPCError(err, project.ID)
+		return sqlite.Project{}, mapStoreError(err, project.ID)
 	}
 	return updated, nil
 }
@@ -214,7 +214,7 @@ func (s *Service) ownedProject(ctx context.Context, organizationID string, proje
 	}
 	project, err := s.store().Get(ctx, projectID)
 	if err != nil {
-		return sqlite.Project{}, toRPCError(err, projectID)
+		return sqlite.Project{}, mapStoreError(err, projectID)
 	}
 	if organizationID = strings.TrimSpace(
 		organizationID,
@@ -228,7 +228,7 @@ func (s *Service) ownedProject(ctx context.Context, organizationID string, proje
 func (s *Service) loadWithWorkspaces(ctx context.Context, projectID string) (ProjectWithWorkspaces, error) {
 	project, err := s.store().Get(ctx, projectID)
 	if err != nil {
-		return ProjectWithWorkspaces{}, toRPCError(err, projectID)
+		return ProjectWithWorkspaces{}, mapStoreError(err, projectID)
 	}
 	return s.withWorkspaces(ctx, project)
 }

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 type commandContextFunc func(context.Context, ...string) (*exec.Cmd, bool)
@@ -86,8 +88,8 @@ func writeIgnoreFixture(t *testing.T, root string) {
 
 func assertGitToolError(t *testing.T, err error) {
 	t.Helper()
-	var gitErr *Error
-	if !errors.As(err, &gitErr) || gitErr.Code != ErrCodeToolUnavailable {
+	var gitErr *apperror.Error
+	if !errors.As(err, &gitErr) || gitErr.Code != apperror.ToolUnavailable {
 		t.Fatalf("expected typed Git error, got %v", err)
 	}
 }

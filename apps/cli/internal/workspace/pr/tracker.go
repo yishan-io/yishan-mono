@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
@@ -67,7 +68,7 @@ func New(deps TrackerDeps) *Tracker {
 	}
 	tracker.branchResolver = func(ctx context.Context, root string) (string, error) {
 		if _, ok := tracker.instances.GetByPath(root); !ok {
-			return "", workspace.NewError(workspace.ErrCodeNotFound, "workspace not found")
+			return "", apperror.New(apperror.NotFound, "workspace not found")
 		}
 		return tracker.gits.CurrentBranch(ctx, root)
 	}
@@ -81,8 +82,8 @@ func New(deps TrackerDeps) *Tracker {
 		ctx context.Context, root string, branch string,
 	) (git.GitBranchPullRequestStatus, error) {
 		if _, ok := tracker.instances.GetByPath(root); !ok {
-			return git.GitBranchPullRequestStatus{}, workspace.NewError(
-				workspace.ErrCodeNotFound,
+			return git.GitBranchPullRequestStatus{}, apperror.New(
+				apperror.NotFound,
 				"workspace not found",
 			)
 		}

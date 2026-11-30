@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
@@ -108,5 +109,5 @@ func contextIdentityFromKeys(repoKey string, projectID string) (string, error) {
 		}
 		return identity, nil
 	}
-	return "", NewError(ErrCodeInvalidParams, "workspace context requires a repo key or project id")
+	return "", apperror.New(apperror.InvalidParams, "workspace context requires a repo key or project id")
 }

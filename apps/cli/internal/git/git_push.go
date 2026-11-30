@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 	"strings"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 func (s *GitService) PushBranch(ctx context.Context, root string) (string, error) {
@@ -21,7 +23,7 @@ func (s *GitService) PublishBranch(ctx context.Context, root string) (string, er
 		remotes := splitNonEmptyLines(remotesOut)
 		if !slices.Contains(remotes, "origin") {
 			if len(remotes) == 0 {
-				return "", NewError(ErrCodeToolUnavailable, "no git remote configured")
+				return "", apperror.New(apperror.ToolUnavailable, "no git remote configured")
 			}
 			remote = remotes[0]
 		}
@@ -36,7 +38,7 @@ func (s *GitService) PublishBranch(ctx context.Context, root string) (string, er
 
 func (s *GitService) RenameBranch(ctx context.Context, root string, nextBranch string) error {
 	if strings.TrimSpace(nextBranch) == "" {
-		return NewError(ErrCodeInvalidParams, "nextBranch is required")
+		return apperror.New(apperror.InvalidParams, "nextBranch is required")
 	}
 	_, err := gitCommandCombined(ctx, root, "branch", "-m", nextBranch)
 	return err

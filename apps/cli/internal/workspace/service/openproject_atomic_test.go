@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace"
 )
 
 // pauseRelinkConnector keeps real SQLite reads/writes, pausing only the first
@@ -103,8 +103,8 @@ func TestWorkspaceOpenProject_ConcurrentRelinksRejectSharedTarget(t *testing.T) 
 		secondErr = <-second
 	}
 	firstErr := <-first
-	var rejection *workspace.Error
-	if firstErr != nil || !errors.As(secondErr, &rejection) || rejection.Code != workspace.ErrCodeInvalidParams {
+	var rejection *apperror.Error
+	if firstErr != nil || !errors.As(secondErr, &rejection) || rejection.Code != apperror.InvalidParams {
 		t.Fatalf("first = %v, second = %v; want one success and one rejection", firstErr, secondErr)
 	}
 	assertSingleRelinkOwner(t, s, store, target, entries[0].WorkspaceID)

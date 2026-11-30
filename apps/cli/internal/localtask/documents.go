@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/platform/lockfile"
 )
 
@@ -25,11 +26,11 @@ const (
 
 var (
 	// ErrInvalidDocument indicates an unsupported Task Context document name.
-	ErrInvalidDocument = errors.New("invalid local task context document")
+	ErrInvalidDocument = apperror.NewSentinel(apperror.InvalidParams, "invalid local task context document")
 	// ErrUnsafeContextPath indicates a Task Context path cannot be trusted for filesystem access.
-	ErrUnsafeContextPath = errors.New("unsafe local task context path")
+	ErrUnsafeContextPath = apperror.NewSentinel(apperror.PathRestricted, "unsafe local task context path")
 	// ErrDocumentNotFound indicates a Task Context document does not exist yet.
-	ErrDocumentNotFound = errors.New("local task context document not found")
+	ErrDocumentNotFound = apperror.NewSentinel(apperror.NotFound, "local task context document not found")
 )
 
 const (

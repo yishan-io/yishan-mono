@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	"yishan/apps/cli/internal/workspace/worktree"
@@ -89,7 +90,7 @@ func validateCreateRequest(req workspace.CreateRequest) error {
 		{name: "sourceBranch", value: req.SourceBranch},
 	} {
 		if strings.TrimSpace(field.value) == "" {
-			return workspace.NewError(workspace.ErrCodeInvalidParams, field.name+" is required")
+			return apperror.New(apperror.InvalidParams, field.name+" is required")
 		}
 	}
 	return nil

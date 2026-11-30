@@ -83,7 +83,7 @@ func (s *Service) ensureTaskPrefix(ctx context.Context, project sqlite.Project) 
 		if errors.Is(err, sqlite.ErrProjectConflict) {
 			continue
 		}
-		return updated, toRPCError(err, project.ID)
+		return updated, mapStoreError(err, project.ID)
 	}
 	return sqlite.Project{}, fmt.Errorf("no free task prefix for project %q", project.ID)
 }

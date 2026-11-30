@@ -8,6 +8,7 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -32,7 +33,7 @@ func (s *Service) prepare(ctx context.Context, command CreateCommand) (CreatePla
 		)
 	}
 	if normalized.NodeID != "" && normalized.NodeID != s.deps.NodeID {
-		return CreatePlan{}, workspace.NewError(workspace.ErrCodeInvalidParams,
+		return CreatePlan{}, apperror.New(apperror.InvalidParams,
 			"workspaces are created on this machine; nodeId must be this daemon's node")
 	}
 	normalized.NodeID = s.deps.NodeID

@@ -306,10 +306,8 @@ imports against the new rules.
   `MemoryHandler`, `ContextHandler`, `ProjectHandler`,
   `SystemHandler`, `AgentHandler`). Each handler decodes params and calls
   exactly one typed method on a per-namespace service interface.
-- Error ownership: domain and capability owners return their own errors
-  (`workspace.Error`, `files.Error`, `git.Error`, ...); `rpc.MapRPCError`
-  maps them to wire errors. `rpc` owns the JSON-RPC numeric codes; the
-  command output package (`cmd/output`) owns process exit codes.
+- Use `apperror.Error` for application errors. `rpc.MapRPCError` maps its
+  categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
 - Capability packages (`files`, `git`, `terminal`) stay
   independent — they are not workspace internals. `workspace/worktree` and
   `workspace/watchers/fswatch` are single-owner packages under their owner.
