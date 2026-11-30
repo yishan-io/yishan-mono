@@ -9,7 +9,7 @@ import {
   DialogTitle,
   Stack,
 } from "@mui/material";
-import { useDialogRegistration } from "@renderer/domains/workbench";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { isFolderWorkspace, useWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMemo, useState } from "react";

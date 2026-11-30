@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { WorkspacePaneVisibilityProvider, layoutStore } from "@renderer/domains/workbench";
+import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
+import { layoutStore } from "@renderer/domains/workbench";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

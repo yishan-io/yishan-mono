@@ -182,7 +182,11 @@ Subscription -> subscribeDaemonEvent / subscribeHostEvent + own State or Command
 boundary adapter (daemon/, api/, host/, persistence/) -> transport + DTO mapping
 ```
 
-Domains never import `app`, and nothing deep-imports another Domain's
+Domains never import `app`, except `app/contracts/`: the interfaces App
+offers to Domains (for example `useDialogRegistration`, the pane visibility
+context, and later the tab kind definition). `app/contracts/` holds types,
+contexts and hooks only, imports no Domain and no other app code, and App
+provides the implementations. Nothing deep-imports another Domain's
 internals.
 
 ## What belongs in app

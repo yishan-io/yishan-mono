@@ -11,13 +11,13 @@ import {
   useProjects,
 } from "@renderer/domains/project";
 
+import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
 import { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
 import { terminalRpc } from "@renderer/domains/terminal";
 import {
   SplitPaneLayout,
-  WorkspacePaneVisibilityProvider,
   layoutStore,
   openTab,
   setSelectedTab,

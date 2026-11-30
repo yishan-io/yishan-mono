@@ -58,24 +58,10 @@ export { layoutStore, type WorkspaceRightPaneTab, DEFAULT_RIGHT_PANE_TAB } from 
 export { WorkspaceSplitPane } from "./features/workspace-tabs/WorkspaceSplitPaneView";
 
 export { RightPaneTabBar, type RightPaneTabDef } from "./features/workspace-tabs/RightPaneTabBar";
-export {
-  ColumnSeparator,
-  PaneHeader,
-  PaneLoadingBar,
-  PaneToggleButton,
-  SplitPaneLayout,
-  TabPanel,
-} from "./features/workspace-tabs/pane";
+export { ColumnSeparator, SplitPaneLayout, TabPanel } from "./features/workspace-tabs/pane";
 
-export {
-  WorkspacePaneVisibilityProvider,
-  useWorkspacePaneVisibility,
-  useWorkspacePaneVisibilityContext,
-} from "./hooks/useWorkspacePaneVisibility";
+export { useWorkspacePaneVisibility } from "./hooks/useWorkspacePaneVisibility";
 export type { WorkspaceTabPlacement } from "./features/workspace-tabs/useWorkspaceTabPlacements";
-
-export { useDialogRegistration } from "./hooks/useDialogRegistration";
-export { popupStore } from "./state/popupStore";
 
 export { startWorkbenchEventHandlers } from "./subscriptions/workbenchEventHandlers";
 export { isTerminalTabWithSessionId } from "./tabs";

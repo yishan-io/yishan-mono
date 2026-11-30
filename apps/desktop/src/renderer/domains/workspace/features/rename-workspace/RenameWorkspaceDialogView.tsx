@@ -1,9 +1,9 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
-import { useDialogRegistration } from "@renderer/domains/workbench";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
 import { useWorkspaces } from "../../state/workspaceLookups";
 import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";

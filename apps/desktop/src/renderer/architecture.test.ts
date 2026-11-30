@@ -51,7 +51,9 @@ const RULES = {
   "R12-store-action-async": "Store actions must stay synchronous",
   "R13-getter-file": "Domain State must not add *Getter(s) files",
   "R14-cross-domain-deep": "Domains import other Domains only through their root index.ts",
-  "R15-domain-imports-app": "Domain code must not import app",
+  "R15-domain-imports-app": "Domain code must not import app, except its public interfaces in app/contracts",
+  "R15b-app-contracts-leaf":
+    "app/contracts holds types, contexts and hooks only: it imports no Domain and no other app code",
   "R16-app-deep-import": "app imports Domains only through their root index.ts",
   "R17-domain-self-index": "Domain code must not value-import its own root index",
   "R19-rpc-whitelist":
@@ -146,6 +148,8 @@ function unitOf(rel: string): string | null {
   if (rel.startsWith("..")) return null;
   const domain = domainOf(rel);
   if (domain) return `domains/${domain}`;
+  // App's public interfaces are their own unit: Domains may import them, and they import no other app code (R15b).
+  if (isUnder(rel, "app/contracts")) return "app/contracts";
   const first = rel.split("/")[0] ?? "";
   return first.includes(".") ? null : first;
 }
@@ -194,7 +198,13 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   if (srcDomain && tgtDomain && srcDomain !== tgtDomain && tgtRest !== "" && tgtRest !== "index.ts") {
     push("R14-cross-domain-deep");
   }
-  if (srcDomain && isUnder(relT, "app")) push("R15-domain-imports-app");
+  if (srcDomain && isUnder(relT, "app") && !isUnder(relT, "app/contracts")) push("R15-domain-imports-app");
+  if (
+    isUnder(rel, "app/contracts") &&
+    (isUnder(relT, "domains") || (isUnder(relT, "app") && !isUnder(relT, "app/contracts")))
+  ) {
+    push("R15b-app-contracts-leaf");
+  }
   if (isUnder(rel, "app") && tgtDomain && tgtRest !== "" && tgtRest !== "index.ts") push("R16-app-deep-import");
   if (!imp.isTypeOnly && srcDomain && (relT === `domains/${srcDomain}` || relT === `domains/${srcDomain}/index`)) {
     push("R17-domain-self-index");

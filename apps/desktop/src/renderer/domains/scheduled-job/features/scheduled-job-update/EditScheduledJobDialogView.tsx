@@ -6,7 +6,7 @@ import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 
-import { useDialogRegistration } from "../../../../domains/workbench";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useScheduledJobFormState } from "../../hooks/useScheduledJobFormState";
 import { useUpdateScheduledJob } from "../../hooks/useScheduledJobs";
 import { SCHEDULED_JOB_AGENT_KIND, inferScheduleFromCron } from "../../schedule/scheduledJobScheduleRules";

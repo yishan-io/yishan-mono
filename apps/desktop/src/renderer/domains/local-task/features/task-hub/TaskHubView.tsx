@@ -11,9 +11,11 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { type WorkspaceProjectRecord, useProjects } from "@renderer/domains/project";
-import { PaneHeader, PaneToggleButton, useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
 import { type WorkspaceItem, useWorkspaces } from "@renderer/domains/workspace";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";

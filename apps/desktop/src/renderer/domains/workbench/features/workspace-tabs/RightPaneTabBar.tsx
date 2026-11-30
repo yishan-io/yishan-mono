@@ -1,11 +1,11 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/components/PaneHeader";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import type { WorkspaceRightPaneTab } from "../../state/layoutStore";
-import { PANE_HEADER_MIN_HEIGHT } from "./pane/PaneHeader";
 
 export type RightPaneTabDef = {
   value: WorkspaceRightPaneTab;

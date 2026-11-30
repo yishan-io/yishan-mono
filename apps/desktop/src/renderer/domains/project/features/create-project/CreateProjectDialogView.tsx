@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogTitle } from "@mui/material";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useDialogRegistration } from "../../../../domains/workbench";
 import { CreateProjectFormView } from "./CreateProjectFormView";
 
 type CreateProjectDialogViewProps = {

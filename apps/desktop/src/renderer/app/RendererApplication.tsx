@@ -9,9 +9,11 @@ import { AppThemePreferenceProvider, useThemePreference } from "../domains/setti
 import { i18n, initI18n } from "../i18n";
 import { rendererQueryClient } from "../queryClient";
 import { createAppTheme } from "../ui/theme";
+import { DialogRegistrationContext } from "./contracts/dialogs";
 import { AppUpdateSnackbar } from "./features/launch/AppUpdateSnackbar";
 import { AuthSessionExpiredSnackbar } from "./features/launch/AuthSessionExpiredSnackbar";
 import { AppRoutes } from "./routes/AppRoutes";
+import { dialogRegistration } from "./workbench/popupStore";
 
 // Initialize the app-wide i18next instance before any provider renders
 // (previously a module-scope side effect in i18n.ts; explicit here so importing
@@ -64,9 +66,11 @@ function AppRoot() {
     <QueryClientProvider client={rendererQueryClient}>
       <ThemeProvider theme={appTheme}>
         <CssBaseline />
-        <AppRoutes />
-        <AppUpdateSnackbar />
-        <AuthSessionExpiredSnackbar />
+        <DialogRegistrationContext.Provider value={dialogRegistration}>
+          <AppRoutes />
+          <AppUpdateSnackbar />
+          <AuthSessionExpiredSnackbar />
+        </DialogRegistrationContext.Provider>
       </ThemeProvider>
     </QueryClientProvider>
   );

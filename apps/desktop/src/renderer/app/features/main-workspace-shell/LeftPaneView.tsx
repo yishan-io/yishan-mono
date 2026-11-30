@@ -2,10 +2,10 @@ import { Alert, Box, Button, CircularProgress, IconButton, Snackbar, Stack, Tool
 
 import { useProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { useIsProjectsLoaded, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
-import { PaneHeader } from "@renderer/domains/workbench";
-import { PaneToggleButton } from "@renderer/domains/workbench";
 import { refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";

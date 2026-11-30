@@ -1,5 +1,5 @@
 import { Box, Button } from "@mui/material";
-import { PaneLoadingBar } from "@renderer/domains/workbench";
+import { PaneLoadingBar } from "@renderer/ui/components/PaneLoadingBar";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
 import { ProjectCommitComparison } from "../project-git-changes/ProjectCommitComparison";

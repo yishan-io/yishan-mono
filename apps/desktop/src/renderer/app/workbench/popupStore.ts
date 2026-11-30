@@ -9,8 +9,7 @@ export type PopupStoreState = {
 
 /**
  * Tracks open popup/dialog count so global shortcuts pause while a popup is
- * open. Moved from Workbench `layoutStore` (desktop6-adjust.md Target State:
- * popup tracking belongs to the App, the owner of the popup lifecycle).
+ * open. Views register through app/contracts/dialogs (useDialogRegistration).
  */
 export const popupStore = create<PopupStoreState>()((set) => ({
   popupCount: 0,
@@ -28,3 +27,11 @@ export const popupStore = create<PopupStoreState>()((set) => ({
     });
   },
 }));
+
+/** The dialog registration App provides to views (app/contracts/dialogs). */
+export const dialogRegistration = {
+  register: () => {
+    popupStore.getState().registerPopup();
+    return () => popupStore.getState().unregisterPopup();
+  },
+};

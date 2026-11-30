@@ -1,11 +1,11 @@
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
 
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { useProjects } from "@renderer/domains/project";
 import { useQueryScope } from "@renderer/domains/session";
-import { PaneHeader } from "@renderer/domains/workbench";
-import { PaneToggleButton } from "@renderer/domains/workbench";
-import { useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";

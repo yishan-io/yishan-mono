@@ -8,8 +8,8 @@ import {
   FormControlLabel,
   Typography,
 } from "@mui/material";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useTranslation } from "react-i18next";
-import { useDialogRegistration } from "../../../../domains/workbench";
 
 type WorkspaceDeleteDialogViewProps = {
   open: boolean;

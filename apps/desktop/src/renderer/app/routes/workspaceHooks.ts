@@ -1,3 +1,4 @@
+import { popupStore } from "@renderer/app/workbench/popupStore";
 import type { listActivePiSessions } from "@renderer/domains/agent";
 import type { AgentChatRecoveryCoordinator } from "@renderer/domains/agent";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
@@ -6,7 +7,7 @@ import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-t
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import type { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
 import type { TerminalSessionSummary } from "@renderer/domains/terminal";
-import { type closeTab, type openTab, popupStore, type setSelectedTab, tabStore } from "@renderer/domains/workbench";
+import { type closeTab, type openTab, type setSelectedTab, tabStore } from "@renderer/domains/workbench";
 import {
   type WorkspaceSelectionState,
   getWorkspace,

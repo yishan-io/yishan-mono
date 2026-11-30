@@ -1,12 +1,7 @@
 import { Box } from "@mui/material";
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { gitProjectionStore } from "@renderer/domains/git";
-import {
-  ColumnSeparator,
-  DEFAULT_RIGHT_PANE_TAB,
-  RightPaneTabBar,
-  layoutStore,
-  useWorkspacePaneVisibilityContext,
-} from "@renderer/domains/workbench";
+import { ColumnSeparator, DEFAULT_RIGHT_PANE_TAB, RightPaneTabBar, layoutStore } from "@renderer/domains/workbench";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { RightPaneView } from "./RightPaneView";

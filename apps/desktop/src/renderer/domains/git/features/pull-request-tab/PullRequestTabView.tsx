@@ -1,7 +1,7 @@
 import { Box, Stack } from "@mui/material";
-import { PaneLoadingBar } from "@renderer/domains/workbench";
 
 import { useWorkspace } from "@renderer/domains/workspace";
+import { PaneLoadingBar } from "@renderer/ui/components/PaneLoadingBar";
 import { useMemo, useState } from "react";
 import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
 import PullRequestChecksSection from "./PullRequestChecksSection";

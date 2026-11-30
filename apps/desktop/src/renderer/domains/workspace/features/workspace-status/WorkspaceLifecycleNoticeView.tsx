@@ -9,8 +9,8 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
-import { useDialogRegistration } from "../../../../domains/workbench";
 import { workspaceLifecycleNoticeStore } from "../../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 
 /** Renders in-app snackbar and detail dialog for lifecycle script warnings. */

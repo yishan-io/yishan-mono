@@ -1,8 +1,8 @@
 import { closeTabWithCleanup } from "@renderer/app/commands/tabCloseHandler";
+import { popupStore } from "@renderer/app/workbench/popupStore";
 import { fileTreeStore } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
 import { openTab, setSelectedTab } from "@renderer/domains/workbench";
-import { popupStore } from "@renderer/domains/workbench";
 import { splitPaneStore, tabStore } from "@renderer/domains/workbench";
 import {
   activateWorkspacePane,

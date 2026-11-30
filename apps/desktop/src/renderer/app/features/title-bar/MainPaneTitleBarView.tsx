@@ -3,13 +3,11 @@ import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
 
 import { resolveWorkspaceNotificationColor } from "@renderer/domains/notification";
 
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { chatStore } from "@renderer/domains/agent";
 import { renderProjectIcon, updateProjectConfig, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
 import { openTabWithContentSeed } from "@renderer/domains/workbench";
-import { useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
-import { PaneHeader } from "@renderer/domains/workbench";
-import { PaneToggleButton } from "@renderer/domains/workbench";
 import {
   resolveWorkspaceIdForProject,
   resolveWorkspaceProjectId,
@@ -19,6 +17,8 @@ import {
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
