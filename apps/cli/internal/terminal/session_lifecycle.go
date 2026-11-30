@@ -190,21 +190,21 @@ func (m *Manager) StopAllForWorkspace(workspaceID string) []error {
 	return errs
 }
 
-func (m *Manager) Resize(req ResizeRequest) (resizeResponse, error) {
+func (m *Manager) Resize(req ResizeRequest) (ResizeResponse, error) {
 	s, err := m.session(req.SessionID)
 	if err != nil {
-		return resizeResponse{}, err
+		return ResizeResponse{}, err
 	}
 
 	if req.Cols == 0 || req.Rows == 0 {
-		return resizeResponse{}, NewError(ErrCodeInvalidParams, "cols and rows are required")
+		return ResizeResponse{}, NewError(ErrCodeInvalidParams, "cols and rows are required")
 	}
 
 	if err := pty.Setsize(s.pty, &pty.Winsize{Cols: req.Cols, Rows: req.Rows}); err != nil {
-		return resizeResponse{}, err
+		return ResizeResponse{}, err
 	}
 
-	return resizeResponse{Resized: true}, nil
+	return ResizeResponse{Resized: true}, nil
 }
 
 func (m *Manager) Subscribe(req SubscribeRequest) (subscription, error) {

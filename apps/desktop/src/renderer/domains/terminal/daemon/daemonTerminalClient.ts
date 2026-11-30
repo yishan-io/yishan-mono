@@ -1,8 +1,8 @@
 import { getWorkspaceRpc } from "@renderer/domains/workspace";
 import {
+  type DaemonCall,
   type DaemonNotification,
-  type DaemonRequest,
-  request,
+  call,
   sendBinary as sendRawBinary,
   subscribe as subscribeTransport,
   subscribeBinary as subscribeTransportBinary,
@@ -50,7 +50,7 @@ const TERMINAL_OUTPUT_OPCODE = 0x02;
 
 /** Terminal namespace methods for the daemon RPC client. */
 export class DaemonTerminalClient {
-  private readonly invoke: DaemonRequest;
+  private readonly invoke: DaemonCall;
   private readonly resolveWorkspaceId: ResolveWorkspaceIdFn;
   private readonly subscribeTransport: SubscribeFn;
   private socketOpen = false;
@@ -70,7 +70,7 @@ export class DaemonTerminalClient {
   readonly terminalNextIndexBySessionId = new Map<string, number>();
 
   constructor(options: {
-    invoke: DaemonRequest;
+    invoke: DaemonCall;
     resolveWorkspaceId: ResolveWorkspaceIdFn;
     subscribeTransport: SubscribeFn;
     sendBinary: (frame: Uint8Array) => void;
@@ -96,7 +96,7 @@ export class DaemonTerminalClient {
   async createSession(input: TerminalCreateSessionInput): Promise<TerminalCreateSessionResponse> {
     const { command, args, env, tabId, paneId } = input;
     const workspaceId = await this.resolveWorkspaceId(input);
-    return this.invoke("terminal.start", { workspaceId, command, args, env, tabId, paneId });
+    return this.invoke("terminal.start", { workspaceId, command: command ?? "", args, env, tabId, paneId });
   }
 
   async writeInput({ sessionId, data }: TerminalWriteInput): Promise<TerminalMutationOkResponse> {
@@ -137,7 +137,7 @@ export class DaemonTerminalClient {
   }
 
   async readOutput({ sessionId, fromIndex = 0 }: TerminalReadOutputInput): Promise<TerminalReadOutputResponse> {
-    const { output, running } = await this.invoke<{ output: string; running: boolean }>("terminal.read", {
+    const { output, running } = await this.invoke("terminal.read", {
       sessionId,
     });
     const chunks = output ? [output] : [];
@@ -148,7 +148,7 @@ export class DaemonTerminalClient {
   }
 
   listDetectedPorts(): Promise<TerminalDetectedPort[]> {
-    return this.invoke("terminal.listDetectedPorts", {});
+    return this.invoke("terminal.listDetectedPorts", undefined);
   }
 
   setActiveWorkspace({ workspaceId }: SetActiveWorkspaceInput): Promise<SetActiveWorkspaceResponse> {
@@ -279,7 +279,7 @@ export class DaemonTerminalClient {
     if (!hasRemainingSubscriptionForSession) {
       this.terminalNextIndexBySessionId.delete(sessionId);
     }
-    void this.invoke("terminal.unsubscribe", { sessionId }).catch(() => undefined);
+    void this.invoke("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
   }
 
   hasSubscriptionForSession(sessionId: string): boolean {
@@ -380,7 +380,7 @@ let cachedTerminalRpc: DaemonTerminalClient | null = null;
 export function terminalRpc(): DaemonTerminalClient {
   if (!cachedTerminalRpc) {
     cachedTerminalRpc = new DaemonTerminalClient({
-      invoke: request,
+      invoke: call,
       resolveWorkspaceId: async (input) => (await getWorkspaceRpc()).resolveId(input),
       subscribeTransport: subscribeTransport,
       sendBinary: sendRawBinary,

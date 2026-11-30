@@ -39,7 +39,7 @@ func buildNamespaceRouter(svcs routerServices) *rpc.Router {
 	router := rpc.NewRouter()
 	workspaceSvc.Register(router)
 	systemSvc.Register(router)
-	router.Register("terminal", &rpc.TerminalHandler{Services: terminalSvc})
+	terminalSvc.Register(router)
 	router.Register("memory", &rpc.MemoryHandler{Services: systemSvc})
 	router.Register("preferences", &rpc.PreferencesHandler{Services: systemSvc})
 	projectSvc.Register(router)

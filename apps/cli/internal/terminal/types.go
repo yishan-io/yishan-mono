@@ -22,7 +22,7 @@ type SendRequest struct {
 	Input     string `json:"input"`
 }
 
-type sendResponse struct {
+type SendResponse struct {
 	Written int `json:"written"`
 }
 
@@ -30,7 +30,7 @@ type ReadRequest struct {
 	SessionID string `json:"sessionId"`
 }
 
-type readResponse struct {
+type ReadResponse struct {
 	Output   string `json:"output"`
 	ExitCode *int   `json:"exitCode,omitempty"`
 	Running  bool   `json:"running"`
@@ -48,7 +48,7 @@ type KillProcessRequest struct {
 	PID int `json:"pid"`
 }
 
-type killProcessResponse struct {
+type KillProcessResponse struct {
 	Killed bool `json:"killed"`
 }
 
@@ -94,7 +94,7 @@ type ResizeRequest struct {
 	Rows      uint16 `json:"rows"`
 }
 
-type resizeResponse struct {
+type ResizeResponse struct {
 	Resized bool `json:"resized"`
 }
 

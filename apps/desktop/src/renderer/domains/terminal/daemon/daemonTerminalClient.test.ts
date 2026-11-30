@@ -44,6 +44,20 @@ describe("DaemonTerminalClient output event shape", () => {
     });
   });
 
+  it("sends an empty command when the optional local command is absent", async () => {
+    const invoke = vi.fn().mockResolvedValue({ sessionId: "session-1" });
+    const terminal = new DaemonTerminalClient({
+      invoke,
+      resolveWorkspaceId: vi.fn().mockResolvedValue("workspace-1"),
+      subscribeTransport: subscribeTransportMock,
+      sendBinary: vi.fn(),
+      subscribeBinary: vi.fn(() => () => {}),
+      subscribeConnectionStatus: vi.fn(() => () => {}),
+    });
+    await expect(terminal.createSession({ workspaceId: "workspace-1" })).resolves.toEqual({ sessionId: "session-1" });
+    expect(invoke).toHaveBeenCalledWith("terminal.start", expect.objectContaining({ command: "" }));
+  });
+
   it("includes type:output when routing binary terminal output frames", async () => {
     const onData = vi.fn();
     await client.subscribeOutput({ sessionId: "session-1" }, { onData });

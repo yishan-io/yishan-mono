@@ -226,3 +226,25 @@ func (routerTestKeyAllocator) AllocateTaskKey(
 ) (string, error) {
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }
+
+func TestMethodTable_RegistersTerminalMethods(t *testing.T) {
+	want := map[string]bool{
+		rpc.MethodTerminalStart: false, rpc.MethodTerminalSend: false, rpc.MethodTerminalRead: false,
+		rpc.MethodTerminalStop: false, rpc.MethodTerminalKillProcess: false, rpc.MethodTerminalListSessions: false,
+		rpc.MethodTerminalListPorts: false, rpc.MethodTerminalResize: false, rpc.MethodTerminalSubscribe: false,
+		rpc.MethodTerminalUnsubscribe: false,
+	}
+	for _, method := range MethodTable() {
+		if _, ok := want[method.Name]; ok {
+			if method.Result == nil || (method.Name != rpc.MethodTerminalListPorts && method.Params == nil) {
+				t.Errorf("missing type for %s: %+v", method.Name, method)
+			}
+			want[method.Name] = true
+		}
+	}
+	for name, found := range want {
+		if !found {
+			t.Errorf("missing terminal method %s", name)
+		}
+	}
+}

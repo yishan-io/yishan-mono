@@ -54,6 +54,15 @@ export type CreateCommand = {
   branch?: string;
 };
 
+export type DetectedPort = {
+  sessionId: string;
+  workspaceId: string;
+  pid: number;
+  port: number;
+  address: string;
+  processName: string;
+};
+
 export type FileDeleteParams = {
   workspaceId: string;
   path: string;
@@ -365,6 +374,18 @@ export type HookResult = {
   error?: string;
 };
 
+export type KillProcessRequest = {
+  pid: number;
+};
+
+export type KillProcessResponse = {
+  killed: boolean;
+};
+
+export type ListSessionsRequest = {
+  includeExited?: boolean;
+};
+
 export type OKResult = {
   ok: boolean;
 };
@@ -476,9 +497,51 @@ export type ProjectWithWorkspaces = {
   workspaces: WorkspaceRecord[];
 };
 
+export type ReadRequest = {
+  sessionId: string;
+};
+
+export type ReadResponse = {
+  output: string;
+  exitCode?: number;
+  running: boolean;
+};
+
 export type RefreshPullRequestRequest = {
   workspaceId?: string;
   path?: string;
+};
+
+export type ResizeRequest = {
+  sessionId: string;
+  cols: number;
+  rows: number;
+};
+
+export type ResizeResponse = {
+  resized: boolean;
+};
+
+export type SendRequest = {
+  sessionId: string;
+  input: string;
+};
+
+export type SendResponse = {
+  written: number;
+};
+
+export type SessionSummary = {
+  sessionId: string;
+  workspaceId: string;
+  tabId?: string;
+  paneId?: string;
+  title?: string;
+  agentKind?: string;
+  pid: number;
+  status: string;
+  startedAt?: string;
+  exitedAt?: string;
 };
 
 export type SetActiveWorkspaceRequest = {
@@ -487,6 +550,39 @@ export type SetActiveWorkspaceRequest = {
 
 export type SetActiveWorkspaceResponse = {
   updated: boolean;
+};
+
+export type StartRequest = {
+  workspaceId: string;
+  projectId?: string;
+  orgId?: string;
+  command: string;
+  args?: string[];
+  env?: string[];
+  tabId?: string;
+  paneId?: string;
+  title?: string;
+  agentKind?: string;
+};
+
+export type StartResponse = {
+  sessionId: string;
+};
+
+export type StopRequest = {
+  sessionId: string;
+};
+
+export type StopResponse = {
+  stopped: boolean;
+};
+
+export type SubscribeRequest = {
+  sessionId: string;
+};
+
+export type SubscribeResponse = {
+  subscribed: boolean;
 };
 
 export type SyncContextLinkRequest = {
@@ -507,6 +603,15 @@ export type TaskRunConfig = {
   agentKind: string;
   prompt: string;
   model?: string;
+};
+
+export type UnsubscribeRequest = {
+  sessionId: string;
+  subscriptionId: number;
+};
+
+export type UnsubscribeResponse = {
+  unsubscribed: boolean;
 };
 
 export type Workspace = {
@@ -727,6 +832,16 @@ export type DaemonMethods = {
   "project.reorder": { params: ProjectReorderParams; result: OKResult };
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
+  "terminal.killProcess": { params: KillProcessRequest; result: KillProcessResponse };
+  "terminal.listDetectedPorts": { params: undefined; result: DetectedPort[] };
+  "terminal.listSessions": { params: ListSessionsRequest; result: SessionSummary[] };
+  "terminal.read": { params: ReadRequest; result: ReadResponse };
+  "terminal.resize": { params: ResizeRequest; result: ResizeResponse };
+  "terminal.send": { params: SendRequest; result: SendResponse };
+  "terminal.start": { params: StartRequest; result: StartResponse };
+  "terminal.stop": { params: StopRequest; result: StopResponse };
+  "terminal.subscribe": { params: SubscribeRequest; result: SubscribeResponse };
+  "terminal.unsubscribe": { params: UnsubscribeRequest; result: UnsubscribeResponse };
   "workspace.adoptLocalFolders": { params: WorkspaceAdoptLocalFoldersParams; result: WorkspaceAdoptLocalFoldersResult };
   "workspace.close": { params: CloseCommand; result: WorkspaceCloseResult };
   "workspace.closeProject": { params: WorkspaceCloseProjectParams; result: WorkspaceCloseProjectResult };

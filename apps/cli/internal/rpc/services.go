@@ -3,30 +3,11 @@ package rpc
 import (
 	"context"
 	"encoding/json"
-
-	"yishan/apps/cli/internal/terminal"
 )
 
 // The Services interfaces are the application-facing contract the rpc
 // namespace handlers call. Each RPC method maps to exactly one typed service
 // method. The daemon implements them; handlers never construct services.
-
-// TerminalService backs the terminal.* RPC methods. Connection-bound
-// subscriptions are wired by the handler (the connection is passed in). Each
-// method is named after the wire method tail; the service type already
-// carries the namespace.
-type TerminalService interface {
-	Start(ctx context.Context, connection *Connection, req terminal.StartRequest) (any, error)
-	Send(ctx context.Context, req terminal.SendRequest) (any, error)
-	Read(ctx context.Context, req terminal.ReadRequest) (any, error)
-	Stop(ctx context.Context, req terminal.StopRequest) (any, error)
-	KillProcess(ctx context.Context, req terminal.KillProcessRequest) (any, error)
-	ListSessions(ctx context.Context, req terminal.ListSessionsRequest) (any, error)
-	ListPorts(ctx context.Context) (any, error)
-	Resize(ctx context.Context, req terminal.ResizeRequest) (any, error)
-	Subscribe(ctx context.Context, connection *Connection, req terminal.SubscribeRequest) (any, error)
-	Unsubscribe(ctx context.Context, connection *Connection, req terminal.UnsubscribeRequest) (any, error)
-}
 
 // MemoryService backs the memory.* RPC methods. Each method is named after
 // the wire method tail; the service type already carries the namespace.

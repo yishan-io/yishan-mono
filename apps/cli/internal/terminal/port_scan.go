@@ -287,17 +287,17 @@ func buildPortSnapshotKey(ports []DetectedPort) string {
 	return builder.String()
 }
 
-func (m *Manager) KillProcess(req KillProcessRequest) (killProcessResponse, error) {
+func (m *Manager) KillProcess(req KillProcessRequest) (KillProcessResponse, error) {
 	if req.PID <= 0 {
-		return killProcessResponse{}, NewError(ErrCodeInvalidParams, "pid is required")
+		return KillProcessResponse{}, NewError(ErrCodeInvalidParams, "pid is required")
 	}
 
 	if err := stopProcessByPID(req.PID); err != nil {
-		return killProcessResponse{}, err
+		return KillProcessResponse{}, err
 	}
 	m.requestPortScanHint()
 
-	return killProcessResponse{Killed: true}, nil
+	return KillProcessResponse{Killed: true}, nil
 }
 
 func stopListeningProcessesForSession(s *session) error {
