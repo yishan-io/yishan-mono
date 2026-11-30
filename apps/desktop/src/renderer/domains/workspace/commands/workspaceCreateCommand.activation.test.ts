@@ -3,11 +3,12 @@
 import { projectStore } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { tabStore } from "@renderer/domains/workbench";
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspace } from "./workspaceCreateCommand";
 
 const daemonMocks = vi.hoisted(() => ({
@@ -33,14 +34,14 @@ vi.mock("../state/workspaceLifecycleNoticeStore", () => ({
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialTabStoreState = tabStore.getState();
-const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
+const initialSelectionState = workspaceSelectionStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   tabStore.setState(initialTabStoreState, true);
-  workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
+  workspaceSelectionStore.setState(initialSelectionState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
   vi.clearAllMocks();
 });
@@ -71,7 +72,7 @@ describe("createWorkspace acceptance", () => {
         branch: "existing",
       },
     ]);
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-existing",
       activeProjectId: "project-existing",
     });
@@ -88,7 +89,7 @@ describe("createWorkspace acceptance", () => {
       expect.arrayContaining([expect.objectContaining({ id: "workspace-existing", projectId: "project-existing" })]),
     );
     expect(getWorkspaces()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: "workspace-created" })]));
-    expect(workbenchNavigationStore.getState()).toMatchObject({
+    expect(workspaceSelectionStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-existing",
       activeProjectId: "project-existing",
     });

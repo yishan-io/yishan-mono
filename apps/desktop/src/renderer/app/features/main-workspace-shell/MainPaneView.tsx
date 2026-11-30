@@ -24,11 +24,11 @@ import {
   forceFitTerminalRuntimes,
   terminalFocusStore,
 } from "@renderer/domains/terminal";
-import { WorkspaceSplitPane, tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { WorkspaceSplitPane, tabStore } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { TabPanel } from "@renderer/domains/workbench";
 import { openTabWithContentSeed, retainOpenTabFocus } from "@renderer/domains/workbench";
-import { useWorkspaces } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
@@ -50,7 +50,7 @@ import { WorkspaceErrorPaneView } from "./WorkspaceErrorPaneView";
 
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPaneView() {
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const workspaces = useWorkspaces() ?? [];
   const selectedWorkspace = workspaces.find((workspace) => workspace.id === selectedWorkspaceId);
   const { selectedProject } = useSelectedWorkspaceWithProject();

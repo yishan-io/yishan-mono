@@ -1,5 +1,3 @@
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { activateProject } from "@renderer/domains/workbench";
 import { resolveTabForWorkspace } from "@renderer/domains/workbench";
 
 import { writeClipboardText } from "@renderer/platform/clipboard";
@@ -16,6 +14,7 @@ import {
   getWorkspaceRpc,
   getWorkspaces,
   openWorkspaceEntries,
+  workspaceSelectionStore,
   workspaceSettingsStore,
 } from "@renderer/domains/workspace";
 import {
@@ -130,7 +129,7 @@ export async function createProject(input: {
   // The daemon has the project now; load it with its workspaces, then
   // activate it (the active context is Workbench-owned).
   await refreshProjectSnapshot();
-  activateProject({ projectId: project.id });
+  workspaceSelectionStore.getState().activateProject({ projectId: project.id });
 
   if (isLocalSource) {
     const importedPrimaryWorkspaceIds = new Set(
@@ -149,7 +148,7 @@ export async function createProject(input: {
     }
   }
 
-  resolveTabForWorkspace(workbenchNavigationStore.getState().activeWorkspaceId);
+  resolveTabForWorkspace(workspaceSelectionStore.getState().activeWorkspaceId);
 
   // Ensure the context folder and symlinks are created for the new project's
   // known worktree paths. Without this, the `.my-context` directory is never
@@ -234,7 +233,7 @@ export async function deleteProject(projectId: string): Promise<void> {
     if (!scope.isCurrent()) return;
 
     // Clear the selection first, so the cleanup that follows the removal sees it.
-    const navigation = workbenchNavigationStore.getState();
+    const navigation = workspaceSelectionStore.getState();
     if (navigation.activeProjectId === projectId) {
       navigation.setActiveProjectId("");
     }

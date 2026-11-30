@@ -97,8 +97,7 @@ vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocks.workspaceState.workspaces as never,
   ),
 );
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   const navState = () => ({
     activeProjectId: ((mocks.workspaceState as Record<string, unknown>).selectedProjectId as string) ?? "",
     activeWorkspaceId: ((mocks.workspaceState as Record<string, unknown>).selectedWorkspaceId as string) ?? "",
@@ -109,9 +108,12 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
     ),
     { getState: navState },
   );
+  return { workspaceSelectionStore: navStore };
+});
+vi.mock("@renderer/domains/workbench", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   return {
     ...actual,
-    workbenchNavigationStore: navStore,
     get openTab() {
       return mocks.openTab;
     },

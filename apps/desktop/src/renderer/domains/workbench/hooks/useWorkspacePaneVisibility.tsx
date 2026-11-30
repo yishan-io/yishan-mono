@@ -1,7 +1,6 @@
 import { useMediaQuery, useTheme } from "@mui/material";
 import { type ReactNode, createContext, useContext, useMemo } from "react";
 import { layoutStore } from "../state/layoutStore";
-import { workbenchNavigationStore } from "../state/workbenchNavigationStore";
 
 export type WorkspacePaneVisibilityValue = {
   leftCollapsed: boolean;
@@ -23,16 +22,14 @@ const WorkspacePaneVisibilityContext = createContext<WorkspacePaneVisibilityValu
 
 /**
  * Computes workspace pane collapsed/expanded state from breakpoints and manual
- * toggles. The cross-store join reads the Workbench layout and navigation
- * Stores; this hook adds the MUI breakpoint logic and the toggle actions
- * (React/UI-local).
+ * toggles, for the selected workspace (the caller passes it in). This hook
+ * adds the MUI breakpoint logic and the toggle actions (React/UI-local).
  */
-export function useWorkspacePaneVisibility(): WorkspacePaneVisibilityValue {
+export function useWorkspacePaneVisibility(selectedWorkspaceId: string): WorkspacePaneVisibilityValue {
   const theme = useTheme();
   const leftCollapsedByBreakpoint = useMediaQuery(theme.breakpoints.down("md"));
   const rightCollapsedByBreakpoint = useMediaQuery(theme.breakpoints.down("lg"));
   const leftHidden = layoutStore((state) => state.isLeftPaneManuallyHidden);
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
   const rightHiddenByWorkspaceId = layoutStore((state) => state.isRightPaneHiddenByWorkspaceId);
   const isLeftPaneManuallyHidden = leftHidden;
   const isRightPaneManuallyHidden = rightHiddenByWorkspaceId[selectedWorkspaceId] ?? true;

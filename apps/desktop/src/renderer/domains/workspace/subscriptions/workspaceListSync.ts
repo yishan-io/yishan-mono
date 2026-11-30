@@ -1,15 +1,15 @@
 import { type WorkspaceProjectRecord, getProjects, getVisibleProjectIds } from "@renderer/domains/project";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { syncTabStoreWithWorkspace } from "../commands/workspaceTabSync";
 import { resolveNavigationSelection } from "../navigationSelection";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import type { WorkspaceItem } from "../workspaceTypes";
 
 /** Keeps the navigation selection on a project and workspace that are still shown. */
 function reconcileNavigationSelection(projects: WorkspaceProjectRecord[], workspaces: WorkspaceItem[]): void {
-  const navigation = workbenchNavigationStore.getState();
+  const navigation = workspaceSelectionStore.getState();
   const selection = resolveNavigationSelection({
     projects,
     workspaces,

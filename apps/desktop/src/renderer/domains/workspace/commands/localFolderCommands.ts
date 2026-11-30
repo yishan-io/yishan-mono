@@ -1,7 +1,5 @@
 import { fileTreeStore } from "@renderer/domains/files";
 import { getQueryScope } from "@renderer/domains/session";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { activateWorkspace } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
@@ -9,6 +7,7 @@ import { toFolderWorkspaceItem } from "../local-folder/folderWorkspaceItems";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import type { DaemonLocalFolder } from "../local-folder/snapshotTypes";
 import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace, updateLocalFolders } from "./workspaceCaches";
 import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
@@ -38,7 +37,7 @@ export async function applyLocalFolderImport(folder: DaemonLocalFolder): Promise
   for (const entry of openEntries) {
     fileTreeStore.getState().incrementFileTreeRefreshVersion(entry.worktreePath, []);
   }
-  activateWorkspace({ workspaceId: folder.id, projectId: LOCAL_FOLDER_PROJECT_ID });
+  workspaceSelectionStore.getState().activateWorkspace({ workspaceId: folder.id, projectId: LOCAL_FOLDER_PROJECT_ID });
 }
 
 /** Deletes one local folder workspace on the daemon, then removes it from store state. */

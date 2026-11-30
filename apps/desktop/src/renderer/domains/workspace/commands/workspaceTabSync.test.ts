@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const agentMocks = vi.hoisted(() => ({
@@ -15,6 +14,7 @@ vi.mock("../../../domains/agent/commands/agentChatCommands", async (importOrigin
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 let syncTabStoreWithWorkspace: typeof import("./workspaceTabSync").syncTabStoreWithWorkspace;
 
 beforeAll(async () => {
@@ -54,7 +54,7 @@ afterEach(() => {
 
 describe("workspaceTabSync", () => {
   it("reconciles tab and chat state when workspaces are removed", async () => {
-    workbenchNavigationStore.setState({ activeWorkspaceId: retainedWorkspace.id });
+    workspaceSelectionStore.setState({ activeWorkspaceId: retainedWorkspace.id });
     seedWorkspaces([retainedWorkspace]);
     tabStore.setState({
       tabs: [

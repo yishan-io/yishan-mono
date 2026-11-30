@@ -2,8 +2,9 @@
 
 import { projectStore } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { tabStore } from "@renderer/domains/workbench";
 import type { WorkspaceItem } from "@renderer/domains/workspace";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -46,7 +47,7 @@ const missingWorkspace: WorkspaceItem = {
 
 function renderError(workspace: WorkspaceItem = missingWorkspace) {
   seedWorkspaces([workspace]);
-  workbenchNavigationStore.setState({ activeWorkspaceId: workspace.id, activeProjectId: "other-project" });
+  workspaceSelectionStore.setState({ activeWorkspaceId: workspace.id, activeProjectId: "other-project" });
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
       <MainPaneView />
@@ -72,7 +73,7 @@ afterEach(() => {
   vi.clearAllMocks();
   seedProjects([]);
   seedWorkspaces([]);
-  workbenchNavigationStore.setState({ activeWorkspaceId: "", activeProjectId: "" });
+  workspaceSelectionStore.setState({ activeWorkspaceId: "", activeProjectId: "" });
 });
 
 describe("missing workspace project deletion", () => {

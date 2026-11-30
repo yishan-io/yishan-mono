@@ -11,7 +11,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { activateWorkspace } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -180,7 +180,9 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
               onTagIdsChange={(tagIds) => updateLocalTask({ taskId: selectedTask.id, input: { tagIds } })}
               onCreateTag={createLocalTaskTag}
               onProjectNavigate={navigateToLocalTaskProject}
-              onWorkspaceNavigate={(workspaceId, projectId) => activateWorkspace({ workspaceId, projectId })}
+              onWorkspaceNavigate={(workspaceId, projectId) =>
+                workspaceSelectionStore.getState().activateWorkspace({ workspaceId, projectId })
+              }
               onContextFileOpen={handleContextFileOpen}
               tagCatalog={tagCatalog}
             />

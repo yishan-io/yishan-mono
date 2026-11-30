@@ -1,9 +1,8 @@
 import { reloadWebview } from "@renderer/domains/browser";
 
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
-import { activateWorkspace } from "@renderer/domains/workbench";
 import { requestTabFocus } from "@renderer/domains/workbench";
-import { getNavigatorWorkspaceIds, getWorkspaces } from "@renderer/domains/workspace";
+import { getNavigatorWorkspaceIds, getWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { ACTIONS } from "../../shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "../../shared/contracts/externalApps";
 import { createNewWhiteboard } from "../domains/files/commands/whiteboardCommands";
@@ -257,7 +256,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    activateWorkspace({ workspaceId: nextId });
+    workspaceSelectionStore.getState().activateWorkspace({ workspaceId: nextId });
     event.preventDefault();
     return true;
   }

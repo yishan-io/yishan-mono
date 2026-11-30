@@ -11,9 +11,12 @@ import {
 } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 
-import { activateProject, activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
-
-import { WorkspaceDeleteDialogView, getWorkspace, useWorkspaces } from "@renderer/domains/workspace";
+import {
+  WorkspaceDeleteDialogView,
+  getWorkspace,
+  useWorkspaces,
+  workspaceSelectionStore,
+} from "@renderer/domains/workspace";
 import { WorkspaceInfoPopperView } from "@renderer/domains/workspace";
 import { useWorkspaceDeletionFlow } from "@renderer/domains/workspace";
 import { useWorkspaceInfoHover } from "@renderer/domains/workspace";
@@ -57,8 +60,8 @@ export function WorkspaceNavigatorView() {
   const { t } = useTranslation();
   const projects = useProjects();
   const workspaces = useWorkspaces() ?? [];
-  const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const lastUsedExternalAppId = useLastUsedExternalAppId();
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
   const {
@@ -329,8 +332,8 @@ export function WorkspaceNavigatorView() {
     filteredProjects,
     setFoldedProjectIds,
     moveProject,
-    activateProject,
-    activateWorkspace,
+    activateProject: workspaceSelectionStore.getState().activateProject,
+    activateWorkspace: workspaceSelectionStore.getState().activateWorkspace,
     reorderWorkspace,
     closeWorkspaceMenus,
     closeProjectContextMenu,

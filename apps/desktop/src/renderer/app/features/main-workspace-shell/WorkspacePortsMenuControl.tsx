@@ -1,13 +1,8 @@
 import { terminalRpc, useTerminalTabLookups } from "@renderer/domains/terminal";
 import type { TerminalDetectedPort } from "@renderer/domains/terminal";
-import {
-  activateWorkspace,
-  openTabWithContentSeed,
-  setSelectedTab,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
+import { openTabWithContentSeed, setSelectedTab } from "@renderer/domains/workbench";
 import { tabStore } from "@renderer/domains/workbench";
-import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
+import { enqueueWorkspaceErrorNotice, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { subscribeDaemonEvent } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -25,7 +20,7 @@ function buildPortRowId(entry: TerminalDetectedPort): string {
 export function WorkspacePortsMenuControl() {
   const { t } = useTranslation();
   const isInRouterContext = useInRouterContext();
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const tabs = tabStore((state) => state.tabs);
   const [portsMenuAnchorEl, setPortsMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [detectedPorts, setDetectedPorts] = useState<TerminalDetectedPort[]>([]);
@@ -134,7 +129,7 @@ export function WorkspacePortsMenuControl() {
           }
           const targetTab = terminalTabBySessionId.get(sessionId);
           if (targetTab) {
-            activateWorkspace({ workspaceId: targetTab.workspaceId });
+            workspaceSelectionStore.getState().activateWorkspace({ workspaceId: targetTab.workspaceId });
             setSelectedTab(targetTab.id);
           }
           closePortsMenu();

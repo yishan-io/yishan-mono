@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
@@ -105,7 +105,7 @@ describe("WorkspacePortsMenuControl", () => {
       },
     ]);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeProjectId: "repo-1",
       activeWorkspaceId: "workspace-1",
     });

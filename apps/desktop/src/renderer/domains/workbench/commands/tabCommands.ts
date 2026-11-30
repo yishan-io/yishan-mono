@@ -10,9 +10,9 @@ import {
 import { createPaneId, splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
 import type { CloseTabOptions, TabStoreState } from "../../../domains/workbench/state/tabStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
-import { workbenchNavigationStore } from "../../../domains/workbench/state/workbenchNavigationStore";
 import type { OpenTabInput } from "../../../domains/workbench/tabs";
 import { type TabFocusKind, type TabFocusTarget, requestTabFocus } from "../runtime/tabFocusIntent";
+import { getActiveWorkspaceId } from "../state/activeWorkspaceScope";
 
 type TabStoreFacade = typeof tabStore & {
   getState?: () => TabStoreState;
@@ -32,7 +32,7 @@ export function readTabStoreState(): TabStoreState {
 
 /** Resolves the active workspace id when a command does not carry one. */
 function resolveActiveWorkspaceId(input?: { workspaceId?: string }): string | undefined {
-  return input?.workspaceId ?? workbenchNavigationStore.getState().activeWorkspaceId;
+  return input?.workspaceId ?? getActiveWorkspaceId();
 }
 
 /**
@@ -156,7 +156,7 @@ export function openTab(input: OpenTabInput, options?: { activePaneTabIds?: stri
  * because it reads the current `activePaneId` after the split is already in place.
  */
 export function openTabInOppositePane(input: OpenTabInput): void {
-  const workspaceId = input.workspaceId ?? workbenchNavigationStore.getState().activeWorkspaceId;
+  const workspaceId = input.workspaceId ?? getActiveWorkspaceId();
   if (!workspaceId) {
     return;
   }
@@ -236,7 +236,7 @@ export function setFileTabDirty(tabId: string, isDirty: boolean): void {
 
 /** Retains only tabs that belong to the provided workspace ids; returns the removed tab ids. */
 export function retainWorkspaceTabs(workspaceIds: string[]): string[] {
-  const activeWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+  const activeWorkspaceId = getActiveWorkspaceId();
   return tabStore.getState().retainWorkspaceTabs(workspaceIds, activeWorkspaceId);
 }
 
@@ -271,7 +271,7 @@ export function setAgentChatTabSubagentControl(input: {
 
 /** Closes all terminal tabs. */
 export function closeAllTerminalTabs(workspaceId?: string): void {
-  const targetWorkspaceId = workspaceId ?? workbenchNavigationStore.getState().activeWorkspaceId;
+  const targetWorkspaceId = workspaceId ?? getActiveWorkspaceId();
   tabStore.getState().closeAllTerminalTabs(targetWorkspaceId);
 }
 

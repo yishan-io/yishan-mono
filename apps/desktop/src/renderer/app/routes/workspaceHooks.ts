@@ -6,20 +6,14 @@ import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-t
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import type { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
 import type { TerminalSessionSummary } from "@renderer/domains/terminal";
+import { type closeTab, type openTab, popupStore, type setSelectedTab, tabStore } from "@renderer/domains/workbench";
 import {
-  type activateWorkspace,
-  type closeTab,
-  type openTab,
-  popupStore,
-  type setSelectedTab,
-  tabStore,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
-import {
+  type WorkspaceSelectionState,
   getWorkspace,
   resolveWorkspaceProjectId,
   type toggleLeftPaneVisibility,
   type toggleRightPaneVisibility,
+  workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 import { type RefObject, useEffect, useRef } from "react";
@@ -31,7 +25,7 @@ import { parseWorkspaceSessionNavigationPath } from "./workspaceNavigation";
 
 /** The command surface the workspace route needs to compose (Desktop 11 Phase 46). */
 export type WorkspaceViewCommands = {
-  activateWorkspace: typeof activateWorkspace;
+  activateWorkspace: WorkspaceSelectionState["activateWorkspace"];
   toggleLeftPaneVisibility: typeof toggleLeftPaneVisibility;
   toggleRightPaneVisibility: typeof toggleRightPaneVisibility;
   deleteSelectedFileTreeEntry: () => void;
@@ -102,7 +96,7 @@ export function useWorkspaceAppActions(input: {
       }
 
       if (payload.action === ACTIONS.OPEN_TERMINAL_TAB) {
-        const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+        const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
         if (!workspaceId) {
           return;
         }
@@ -112,7 +106,7 @@ export function useWorkspaceAppActions(input: {
       }
 
       if (payload.action === ACTIONS.OPEN_BROWSER_TAB) {
-        const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+        const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
         if (!workspaceId) {
           return;
         }
@@ -122,7 +116,7 @@ export function useWorkspaceAppActions(input: {
       }
 
       if (payload.action === ACTIONS.OPEN_AGENT_CHAT_TAB) {
-        const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+        const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
         const selectedWorkspace = getWorkspace(workspaceId);
         if (!workspaceId) {
           return;
@@ -148,7 +142,7 @@ export function useWorkspaceAppActions(input: {
       }
 
       if (payload.action === ACTIONS.WORKSPACE_OPEN_SELECTED_IN_EXTERNAL_APP) {
-        const selectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+        const selectedWorkspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
         if (!selectedWorkspaceId) {
           return;
         }
@@ -219,7 +213,7 @@ export function useWorkspaceBootstrap(input: {
         restoredAgentChatResult.selectedWorkspaceId ??
         restoredTerminalWorkspaceId ??
         restoredAgentChatResult.fallbackWorkspaceId;
-      if (restoredWorkspaceId && restoredWorkspaceId !== workbenchNavigationStore.getState().activeWorkspaceId) {
+      if (restoredWorkspaceId && restoredWorkspaceId !== workspaceSelectionStore.getState().activeWorkspaceId) {
         cmd.activateWorkspace({ workspaceId: restoredWorkspaceId });
       }
 

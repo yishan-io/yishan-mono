@@ -11,12 +11,6 @@
 export { createFixedRuntimeLayer } from "./runtime/runtimeSurfaceLayer";
 
 export {
-  activateProject,
-  activateWorkspace,
-  closeOverlayPanel,
-  toggleTaskHubOverlay,
-} from "./commands/navigationCommands";
-export {
   bindAgentChatTabSession,
   bindTerminalTabSession,
   closeAllTabs,
@@ -46,7 +40,6 @@ export {
   unregisterTabFromPane,
 } from "./commands/tabCommands";
 export type { AgentChatSessionView, DiffFileChangeKind, FileDiffEntry, OpenTabInput, WorkbenchTab } from "./tabs";
-export { workbenchNavigationStore } from "./state/workbenchNavigationStore";
 export {
   TAB_FOCUS_REQUEST_EVENT,
   clearTabFocus,
@@ -86,3 +79,4 @@ export { popupStore } from "./state/popupStore";
 
 export { startWorkbenchEventHandlers } from "./subscriptions/workbenchEventHandlers";
 export { isTerminalTabWithSessionId } from "./tabs";
+export { setActiveWorkspaceIdReader } from "./state/activeWorkspaceScope";

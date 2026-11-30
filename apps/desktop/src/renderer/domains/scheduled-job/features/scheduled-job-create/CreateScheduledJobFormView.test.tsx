@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -47,7 +47,7 @@ describe("CreateScheduledJobFormView", () => {
 
   it("submits with the selected project default on this daemon's node", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1", daemonId: "node-daemon" });
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeProjectId: "project-2",
     });
     mocked.createScheduledJob.mockResolvedValue({ id: "job-new" });

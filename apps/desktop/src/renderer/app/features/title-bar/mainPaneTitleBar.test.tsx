@@ -120,22 +120,24 @@ vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocked.stateRef.current.workspaces as never,
   ),
 );
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
+  workspaceSelectionStore: (
+    selector: (state: {
+      activeProjectId: string;
+      activeWorkspaceId: string;
+      overlayPanel: unknown;
+    }) => unknown,
+  ) =>
+    selector({
+      activeProjectId: mocked.stateRef.current.selectedProjectId,
+      activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId,
+      overlayPanel: null,
+    }),
+}));
 vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   return {
     ...actual,
-    workbenchNavigationStore: (
-      selector: (state: {
-        activeProjectId: string;
-        activeWorkspaceId: string;
-        overlayPanel: unknown;
-      }) => unknown,
-    ) =>
-      selector({
-        activeProjectId: mocked.stateRef.current.selectedProjectId,
-        activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId,
-        overlayPanel: null,
-      }),
     useWorkspacePaneVisibilityContext: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
   };
 });

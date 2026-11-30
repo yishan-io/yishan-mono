@@ -77,11 +77,11 @@ vi.mock("@renderer/domains/workbench", () => ({
   retainOpenTabFocus: vi.fn(),
   tabStore: (selector: (state: { tabs: typeof tabs; selectedTabId: string }) => unknown) =>
     selector({ tabs, selectedTabId: AGENT_CHAT_TAB.id }),
-  workbenchNavigationStore: (selector: (state: { activeWorkspaceId: string }) => unknown) =>
-    selector({ activeWorkspaceId: workspace.id }),
 }));
 
 vi.mock("@renderer/domains/workspace", () => ({
+  workspaceSelectionStore: (selector: (state: { activeWorkspaceId: string }) => unknown) =>
+    selector({ activeWorkspaceId: workspace.id }),
   isFolderWorkspace: () => false,
   workspaceStore: (selector: (state: { workspaces: (typeof workspace)[] }) => unknown) =>
     selector({ workspaces: [workspace] }),

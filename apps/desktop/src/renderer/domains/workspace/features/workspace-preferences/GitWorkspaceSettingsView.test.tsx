@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { workspaceSettingsStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
+import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 
 const mocked = vi.hoisted(() => ({
@@ -66,7 +66,7 @@ describe("GitWorkspaceSettingsView", () => {
         worktreePath: "/tmp/repo-1",
       },
     ]);
-    workbenchNavigationStore.setState({ activeProjectId: "repo-1" });
+    workspaceSelectionStore.setState({ activeProjectId: "repo-1" });
     seedProjects([
       {
         id: "repo-1",

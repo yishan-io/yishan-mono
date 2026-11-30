@@ -6,12 +6,16 @@ import { resolveWorkspaceNotificationColor } from "@renderer/domains/notificatio
 import { chatStore } from "@renderer/domains/agent";
 import { renderProjectIcon, updateProjectConfig, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
-import { activateProject, activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { openTabWithContentSeed } from "@renderer/domains/workbench";
 import { useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
 import { PaneHeader } from "@renderer/domains/workbench";
 import { PaneToggleButton } from "@renderer/domains/workbench";
-import { resolveWorkspaceIdForProject, resolveWorkspaceProjectId, useWorkspaces } from "@renderer/domains/workspace";
+import {
+  resolveWorkspaceIdForProject,
+  resolveWorkspaceProjectId,
+  useWorkspaces,
+  workspaceSelectionStore,
+} from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -37,8 +41,8 @@ export function MainPaneTitleBarView() {
   const projects = useProjects();
   const displayProjectIds = useVisibleProjectIds() ?? [];
   const workspaces = useWorkspaces();
-  const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const workspaceAgentStatusByWorkspaceId = chatStore((state) => state.workspaceAgentStatusByWorkspaceId);
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
   const openTab = openTabWithContentSeed;
@@ -286,7 +290,9 @@ export function MainPaneTitleBarView() {
         isLocalFolderSelected={isLocalFolderSelected}
         selectedProjectId={selectedProjectId}
         activateProject={(projectId) =>
-          activateProject({ projectId, workspaceId: resolveWorkspaceIdForProject(workspaces, projectId) })
+          workspaceSelectionStore
+            .getState()
+            .activateProject({ projectId, workspaceId: resolveWorkspaceIdForProject(workspaces, projectId) })
         }
         setRepoMenuAnchorEl={setRepoMenuAnchorEl}
         setWorkspaceMenuAnchorEl={setWorkspaceMenuAnchorEl}
@@ -317,7 +323,9 @@ export function MainPaneTitleBarView() {
         filteredWorkspaceOptions={filteredWorkspaceOptions}
         selectedWorkspaceId={selectedWorkspaceId}
         activateWorkspace={(workspace) =>
-          activateWorkspace({ workspaceId: workspace.id, projectId: resolveWorkspaceProjectId(workspace) })
+          workspaceSelectionStore
+            .getState()
+            .activateWorkspace({ workspaceId: workspace.id, projectId: resolveWorkspaceProjectId(workspace) })
         }
         setWorkspaceMenuAnchorEl={setWorkspaceMenuAnchorEl}
         resolveWorkspaceIconColor={resolveWorkspaceIconColor}

@@ -10,9 +10,8 @@ import { getProjects, supportsGitFeatures } from "@renderer/domains/project";
  * workspace — including non-selected ones. The selected workspace is skipped
  * because it is already handled by WorkspaceView's own effect.
  */
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 
-import { getWorkspaces, isFolderWorkspace } from "@renderer/domains/workspace";
+import { getWorkspaces, isFolderWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { refreshWorkspaceGitChanges } from "../commands/gitProjectionCommands";
 import { gitProjectionStore } from "../state/gitProjectionStore";
 
@@ -99,7 +98,7 @@ export function createAllWorkspacesGitSyncRuntime() {
     lastVersionMap = versionByWorktreePath;
 
     const workspaces = getWorkspaces();
-    const selectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+    const selectedWorkspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
     const lastSeen = lastSeenVersionByWorktreePath;
     const activeWorkspaceIds = new Set(workspaces.map((workspace) => workspace.id));
     const projectByProjectId = new Map(getProjects().map((project) => [project.id, project]));

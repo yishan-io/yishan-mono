@@ -12,10 +12,9 @@ import type { WorkspaceProjectRecord } from "@renderer/domains/project";
  */
 
 import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/project";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { layoutStore } from "@renderer/domains/workbench";
 import type { WorkspaceItem } from "@renderer/domains/workspace";
-import { getWorkspace, getWorkspaces, useWorkspace } from "@renderer/domains/workspace";
+import { getWorkspace, getWorkspaces, useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 
 /** Resolves a workspace's owning project id (folder workspaces use their repo id). */
 function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
@@ -51,13 +50,13 @@ export function selectSelectedWorkspaceWithProject(): {
   selectedProjectId: string;
   selectedWorkspaceId: string;
 } {
-  const selectedWorkspace = getWorkspace(workbenchNavigationStore.getState().activeWorkspaceId);
+  const selectedWorkspace = getWorkspace(workspaceSelectionStore.getState().activeWorkspaceId);
   const selectedProject = getProjectOfWorkspace(selectedWorkspace);
   return {
     selectedWorkspace,
     selectedProject,
-    selectedProjectId: workbenchNavigationStore.getState().activeProjectId,
-    selectedWorkspaceId: workbenchNavigationStore.getState().activeWorkspaceId,
+    selectedProjectId: workspaceSelectionStore.getState().activeProjectId,
+    selectedWorkspaceId: workspaceSelectionStore.getState().activeWorkspaceId,
   };
 }
 
@@ -79,19 +78,11 @@ export function selectWorkspaceProjection(workspaceId: string): {
 
 /** React subscription hook: selected workspace + owning project, re-renders on either store change. */
 export function useSelectedWorkspaceWithProject(): ReturnType<typeof selectSelectedWorkspaceWithProject> {
-  const selectedWorkspaceId = useWorkspaceSelectedId();
-  const selectedProjectId = useProjectStoreSelectedProjectId();
+  const selectedWorkspaceId = workspaceSelectionStore((s) => s.activeWorkspaceId);
+  const selectedProjectId = workspaceSelectionStore((s) => s.activeProjectId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedProject = useProject(selectedWorkspace ? resolveWorkspaceProjectId(selectedWorkspace) : undefined);
   return { selectedWorkspace, selectedProject, selectedProjectId, selectedWorkspaceId };
-}
-
-function useWorkspaceSelectedId(): string {
-  return workbenchNavigationStore((s) => s.activeWorkspaceId);
-}
-
-function useProjectStoreSelectedProjectId(): string {
-  return workbenchNavigationStore((s) => s.activeProjectId);
 }
 
 /**

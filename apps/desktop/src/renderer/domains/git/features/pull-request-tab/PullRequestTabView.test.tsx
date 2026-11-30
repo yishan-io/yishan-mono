@@ -51,8 +51,10 @@ const navMock = vi.hoisted(() => {
   };
 });
 
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
+  workspaceSelectionStore: navMock.navStore,
+}));
 vi.mock("@renderer/domains/workbench", () => ({
-  workbenchNavigationStore: navMock.navStore,
   createFixedRuntimeLayer: vi.fn(() => ({
     register: vi.fn(),
     attach: vi.fn(),

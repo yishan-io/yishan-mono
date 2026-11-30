@@ -1,6 +1,6 @@
 import { getQueryScope } from "@renderer/domains/session";
-import { activateWorkspace, openTab } from "@renderer/domains/workbench";
-import { getWorkspaces, resolveLocalWorkspaceIdForProject } from "@renderer/domains/workspace";
+import { openTab } from "@renderer/domains/workbench";
+import { getWorkspaces, resolveLocalWorkspaceIdForProject, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { LocalTaskContextFileName } from "../localTaskTypes";
 import { localTaskKeys, taskIdsForContextChanges } from "../queries/localTaskQueries";
@@ -58,5 +58,5 @@ export function openLocalTaskContextFile(
 /** Activates a project's hydrated local primary workspace from Local Task details. */
 export function navigateToLocalTaskProject(projectId: string): void {
   const workspaceId = resolveLocalWorkspaceIdForProject(getWorkspaces(), projectId);
-  if (workspaceId) activateWorkspace({ workspaceId, projectId });
+  if (workspaceId) workspaceSelectionStore.getState().activateWorkspace({ workspaceId, projectId });
 }

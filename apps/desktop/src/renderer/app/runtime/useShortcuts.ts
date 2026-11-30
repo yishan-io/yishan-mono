@@ -1,7 +1,7 @@
 import { closeTabWithCleanup } from "@renderer/app/commands/tabCloseHandler";
 import { fileTreeStore } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
-import { openTab, setSelectedTab, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { openTab, setSelectedTab } from "@renderer/domains/workbench";
 import { popupStore } from "@renderer/domains/workbench";
 import { splitPaneStore, tabStore } from "@renderer/domains/workbench";
 import {
@@ -11,6 +11,7 @@ import {
   openCreateWorkspaceDialog,
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
+  workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useEffect, useMemo, useRef } from "react";
@@ -50,7 +51,7 @@ export function useShortcuts(): void {
   const location = useLocation();
   const navigate = useNavigate();
   const tabStoreState = tabStore((state) => state);
-  const activeWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const activeWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const splitPaneStoreState = splitPaneStore((state) => state);
   const isPopupOpen = popupStore((state) => state.isPopupOpen);
   const overridesById = keybindingSettingsStore((state) => state.overridesById);

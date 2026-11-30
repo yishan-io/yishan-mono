@@ -236,8 +236,8 @@ vi.mock("@renderer/domains/workbench/state/tabStore", () => ({
   tabStore: mocks.workspaceStore,
 }));
 
-vi.mock("@renderer/domains/workbench/state/workbenchNavigationStore", () => ({
-  workbenchNavigationStore: mocks.navStore,
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
+  workspaceSelectionStore: mocks.navStore,
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
@@ -255,7 +255,6 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   return {
     ...actual,
-    workbenchNavigationStore: mocks.navStore,
     tabStore: mocks.workspaceStore,
     createFixedRuntimeLayer: vi.fn(() => ({
       register: vi.fn(),

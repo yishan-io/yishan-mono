@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { chatStore } from "../../../domains/agent/state/chatStore";
@@ -15,6 +14,7 @@ import { getWorkspaces } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
 import { workspaceLifecycleNoticeStore } from "../state/workspaceLifecycleNoticeStore";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspaceEventHandlers } from "./workspaceEventHandlers";
 
 let testBus = createDaemonEventTestBus();
@@ -751,7 +751,7 @@ describe("createWorkspaceEventHandlers", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([

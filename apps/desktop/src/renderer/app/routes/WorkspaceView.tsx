@@ -18,13 +18,11 @@ import { terminalRpc } from "@renderer/domains/terminal";
 import {
   SplitPaneLayout,
   WorkspacePaneVisibilityProvider,
-  activateWorkspace,
   layoutStore,
   openTab,
   setSelectedTab,
   tabStore,
   useWorkspacePaneVisibility,
-  workbenchNavigationStore,
 } from "@renderer/domains/workbench";
 import {
   WorkspaceLifecycleNoticeView,
@@ -32,6 +30,7 @@ import {
   refreshWorkspaceLists,
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
+  workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,6 +40,7 @@ import { closeTabWithCleanup } from "../../app/commands/tabCloseHandler";
 import { useSelectedWorkspaceWithProject } from "../../app/selectors";
 import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
+import { overlayPanelStore } from "../workbench/overlayPanelStore";
 import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
 import {
@@ -70,7 +70,7 @@ export function WorkspaceView() {
   const layoutRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(1400);
   const [isCreateRepoOpen, setIsCreateRepoOpen] = useState(false);
-  const paneVisibility = useWorkspacePaneVisibility();
+  const paneVisibility = useWorkspacePaneVisibility(workspaceSelectionStore((state) => state.activeWorkspaceId));
   const leftWidth = layoutStore((state) => state.leftWidth);
   const projects = useProjects();
   const isProjectsLoaded = useIsProjectsLoaded();
@@ -79,8 +79,8 @@ export function WorkspaceView() {
   const workspaceGitRefreshVersion = gitProjectionStore((state) =>
     selectedWorkspaceWorktreePath ? (state.gitRefreshVersionByWorktreePath?.[selectedWorkspaceWorktreePath] ?? 0) : 0,
   );
-  const overlayPanel = workbenchNavigationStore((state) => state.overlayPanel);
-  const closeOverlayPanel = workbenchNavigationStore((state) => state.closeOverlayPanel);
+  const overlayPanel = overlayPanelStore((state) => state.overlayPanel);
+  const closeOverlayPanel = overlayPanelStore((state) => state.closeOverlayPanel);
   const selectedOrganizationId = sessionStore((state) => state.selectedOrganizationId);
   // The command surface must stay referentially stable across renders: the
   // bootstrap effect keys on `cmd`, and a fresh object every render would
@@ -88,7 +88,7 @@ export function WorkspaceView() {
   // merge). The action members are stable module-level functions.
   const cmd: WorkspaceViewCommands = useMemo(
     () => ({
-      activateWorkspace,
+      activateWorkspace: workspaceSelectionStore.getState().activateWorkspace,
       toggleLeftPaneVisibility,
       toggleRightPaneVisibility,
       deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),

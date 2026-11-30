@@ -10,10 +10,10 @@ const mocked = vi.hoisted(() => ({
 }));
 
 vi.mock("@renderer/domains/workbench", () => ({
-  activateWorkspace: mocked.activateWorkspace,
   openTab: mocked.openTab,
 }));
 vi.mock("@renderer/domains/workspace", () => ({
+  workspaceSelectionStore: { getState: () => ({ activateWorkspace: mocked.activateWorkspace }) },
   selectFolderInFileTree: vi.fn(),
   workspaceStore: { getState: () => ({ workspaces: mocked.workspaces }) },
   getWorkspaces: () => mocked.workspaces,

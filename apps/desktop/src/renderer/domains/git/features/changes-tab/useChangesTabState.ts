@@ -1,6 +1,5 @@
 import { supportsGitFeatures, useProject } from "@renderer/domains/project";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { useWorkspace } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -50,9 +49,9 @@ export function useChangesTabState() {
   const retryRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const consecutiveRefreshRetriesRef = useRef(0);
   const loadedWorkspaceRequestKeyRef = useRef<string | null>(null);
-  // Selected workspace/project context: Workbench navigation + entity stores
+  // Selected workspace/project context: the workspace selection + entity stores
   // (replaces the former app/selectors hook; Domains plan D10).
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedProject = useProject(selectedWorkspace?.projectId ?? selectedWorkspace?.repoId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath;

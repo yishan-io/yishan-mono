@@ -1,6 +1,6 @@
-import { activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { getNavigatorWorkspaceIds } from "../state/workspaceOrder";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
 
 /**
@@ -9,15 +9,17 @@ import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
  * cache, so the cleanup that follows the removal sees the new selection.
  */
 export function selectAfterClose(workspaceId: string): void {
-  if (workbenchNavigationStore.getState().activeWorkspaceId !== workspaceId) return;
+  if (workspaceSelectionStore.getState().activeWorkspaceId !== workspaceId) return;
   const replacement = resolveWorkspaceAfterClose({
     closingWorkspaceId: workspaceId,
     orderedWorkspaceIds: getNavigatorWorkspaceIds(),
     preCloseWorkspaces: getWorkspaces(),
   });
   if (replacement) {
-    activateWorkspace({ workspaceId: replacement.id, projectId: replacement.projectId ?? replacement.repoId });
+    workspaceSelectionStore
+      .getState()
+      .activateWorkspace({ workspaceId: replacement.id, projectId: replacement.projectId ?? replacement.repoId });
   } else {
-    workbenchNavigationStore.getState().setActiveWorkspaceId("");
+    workspaceSelectionStore.getState().setActiveWorkspaceId("");
   }
 }

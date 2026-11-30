@@ -3,8 +3,7 @@
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
+import { getWorkspaces, workspaceSelectionStore, workspaceSettingsStore } from "@renderer/domains/workspace";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "@renderer/domains/workspace/queries/workspaceListRefresh";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
@@ -321,7 +320,7 @@ describe("projectCommands", () => {
     // The user is viewing a folder before the snapshot reload. The snapshot
     // selection only considers project workspaces, so it would otherwise fall
     // back to the first org workspace; it must stay on the folder.
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "folder-1",
       activeProjectId: LOCAL_FOLDER_PROJECT_ID,
     });
@@ -342,8 +341,8 @@ describe("projectCommands", () => {
 
     await loadWorkspaceSnapshot();
 
-    expect(workbenchNavigationStore.getState().activeWorkspaceId).toBe("folder-1");
-    expect(workbenchNavigationStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
+    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("folder-1");
+    expect(workspaceSelectionStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
   });
 
   it("creates a non-git local folder on the daemon instead of the backend project api", async () => {
@@ -391,9 +390,7 @@ describe("projectCommands", () => {
     expect(rpcMocks.workspaceSyncContextLink).not.toHaveBeenCalled();
   });
 
-  it("selects the newly created local folder and resolves its tab", async () => {
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
+  it("selects and activates the newly created local folder", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({
       kind: "folder",
@@ -406,9 +403,9 @@ describe("projectCommands", () => {
       path: "/tmp/new-folder",
     });
 
-    expect(workbenchNavigationStore.getState().activeWorkspaceId).toBe("folder-new");
-    expect(workbenchNavigationStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
-    expect(resolveTabForWorkspace).toHaveBeenCalledWith("folder-new");
+    expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("folder-new");
+    expect(workspaceSelectionStore.getState().activeProjectId).toBe(LOCAL_FOLDER_PROJECT_ID);
+    expect(workspaceSelectionStore.getState().activation.id).toBe("folder-new");
   });
 
   it("loads visible hydrated workspaces without reopening them in daemon", async () => {

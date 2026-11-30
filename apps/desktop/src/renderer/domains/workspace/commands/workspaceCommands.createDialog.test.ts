@@ -1,24 +1,24 @@
 // @vitest-environment jsdom
 
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../project/state/projectStore";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { OPEN_CREATE_WORKSPACE_DIALOG_EVENT, openCreateWorkspaceDialog } from "./workspaceCommands";
 
 const initialProjectStoreState = projectStore.getState();
-const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
+const initialSelectionState = workspaceSelectionStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
-  workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
+  workspaceSelectionStore.setState(initialSelectionState, true);
   vi.clearAllMocks();
 });
 
 describe("open create workspace dialog command", () => {
   it("dispatches open-create-workspace event using selected repo context", () => {
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeProjectId: "repo-1",
     });
 
@@ -35,7 +35,7 @@ describe("open create workspace dialog command", () => {
   });
 
   it("does not dispatch open-create-workspace event for a folder workspace", () => {
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeProjectId: "local-folder",
       activeWorkspaceId: "folder-workspace-1",
     });
@@ -66,7 +66,7 @@ describe("open create workspace dialog command", () => {
   });
 
   it("does not dispatch open-create-workspace event for a non-git project", () => {
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeProjectId: "project-plain",
     });
 

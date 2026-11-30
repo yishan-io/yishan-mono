@@ -10,13 +10,15 @@ import { openLink } from "@renderer/domains/browser";
 import { startProgressingCountSync } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
-import { startWorkbenchEventHandlers } from "@renderer/domains/workbench";
+import { setActiveWorkspaceIdReader, startWorkbenchEventHandlers } from "@renderer/domains/workbench";
 import {
   startWorkspaceEventHandlers,
   startWorkspaceListReloadOnIdentityChange,
   startWorkspaceListSync,
+  workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { subscribeHostEvent } from "@renderer/events";
+import { startActivationSync } from "../workbench/activationSync";
 import { startQueryBindings } from "./queryBindings";
 
 /** Starts all event handlers and returns one teardown function. */
@@ -28,6 +30,8 @@ export function startBackendEventHandlers() {
 
   const stopQueryBindings = startQueryBindings();
   const stopWorkspaceListSync = startWorkspaceListSync();
+  setActiveWorkspaceIdReader(() => workspaceSelectionStore.getState().activeWorkspaceId);
+  const stopActivationSync = startActivationSync();
   const stopScopeReload = startWorkspaceListReloadOnIdentityChange();
   const stopProgressingCountSync = startProgressingCountSync();
 
@@ -40,6 +44,7 @@ export function startBackendEventHandlers() {
     stopWebviewOpenUrl();
     stopQueryBindings();
     stopWorkspaceListSync();
+    stopActivationSync();
     stopScopeReload();
     stopProgressingCountSync();
     stopWorkspaceEventHandlers();

@@ -71,8 +71,7 @@ vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocked.workspaceStore((state) => state.workspaces) as never,
   ),
 );
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   const navStore = vi.fn((selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       activeProjectId: mocked.stateRef.current.selectedProjectId ?? "",
@@ -91,24 +90,25 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
       setActiveWorkspaceId: vi.fn((workspaceId: string) => {
         mocked.stateRef.current.selectedWorkspaceId = workspaceId;
       }),
-      setOverlayPanel: vi.fn(),
-      closeOverlayPanel: vi.fn(),
+      activateProject: (...args: unknown[]) => {
+        const fn = mocked.stateRef.current.activateProject as ((...a: unknown[]) => unknown) | undefined;
+        if (fn) return fn.apply(null, args);
+        return (mocked.activateProject as (...a: unknown[]) => unknown).apply(null, args);
+      },
+      activateWorkspace: (...args: unknown[]) => {
+        const fn = mocked.stateRef.current.activateWorkspace as ((...a: unknown[]) => unknown) | undefined;
+        if (fn) return fn.apply(null, args);
+        return (mocked.activateWorkspace as (...a: unknown[]) => unknown).apply(null, args);
+      },
     }),
     setState: vi.fn(),
   });
+  return { workspaceSelectionStore: navStore };
+});
+vi.mock("@renderer/domains/workbench", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   return {
     ...actual,
-    workbenchNavigationStore: navStore,
-    activateProject: (...args: unknown[]) => {
-      const fn = mocked.stateRef.current.activateProject as ((...a: unknown[]) => unknown) | undefined;
-      if (fn) return fn.apply(null, args);
-      return (mocked.activateProject as (...a: unknown[]) => unknown).apply(null, args);
-    },
-    activateWorkspace: (...args: unknown[]) => {
-      const fn = mocked.stateRef.current.activateWorkspace as ((...a: unknown[]) => unknown) | undefined;
-      if (fn) return fn.apply(null, args);
-      return (mocked.activateWorkspace as (...a: unknown[]) => unknown).apply(null, args);
-    },
     RightPaneTabBar: ({
       tabs,
       onSelectTab,

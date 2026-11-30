@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { chatStore } from "../../../domains/agent/state/chatStore";
@@ -12,6 +11,7 @@ import {
   recordExplicitlyClosedTerminalTabId,
 } from "../runtime/terminalCloseTombstones";
 
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { createTerminalEventHandlers } from "./terminalEventHandlers";
 
@@ -166,7 +166,7 @@ describe("createTerminalEventHandlers", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([
@@ -233,7 +233,7 @@ describe("createTerminalEventHandlers", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([
@@ -303,7 +303,7 @@ describe("createTerminalEventHandlers", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([
@@ -373,7 +373,7 @@ describe("createTerminalEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
     const closeTerminalSession = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([
@@ -444,7 +444,7 @@ describe("createTerminalEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
     const closeTerminalSession = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([
@@ -524,7 +524,7 @@ describe("createTerminalEventHandlers", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([
@@ -607,7 +607,7 @@ describe("createTerminalEventHandlers", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([
@@ -682,7 +682,7 @@ describe("createTerminalEventHandlers", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     seedWorkspaces([

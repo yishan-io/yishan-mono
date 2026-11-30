@@ -1,11 +1,7 @@
 import { chatStore, stopPiSession } from "@renderer/domains/agent";
-import {
-  resolveTabForWorkspace,
-  retainWorkspaceTabs,
-  tabStore,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
+import { resolveTabForWorkspace, retainWorkspaceTabs, tabStore } from "@renderer/domains/workbench";
 import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import type { WorkspaceItem } from "../workspaceTypes";
 
 /** Reconciles tab/chat state after workspace list changes in workspace store. */
@@ -27,9 +23,9 @@ export async function syncTabStoreWithWorkspace(previousWorkspaces: WorkspaceIte
   retainWorkspaceTabs(nextWorkspaceIds);
 
   // Re-resolve the tab for the current workspace after the list changes.
-  // workbenchNavigationStore is the single source of truth for which workspace
+  // workspaceSelectionStore is the single source of truth for which workspace
   // is active; tabStore only needs to know which tab to show for it.
-  resolveTabForWorkspace(workbenchNavigationStore.getState().activeWorkspaceId);
+  resolveTabForWorkspace(workspaceSelectionStore.getState().activeWorkspaceId);
 
   if (removedWorkspaceIds.length > 0) {
     chatStore.getState().removeWorkspaceTaskCounts(removedWorkspaceIds);

@@ -301,8 +301,7 @@ vi.mock("@renderer/domains/project", async () => {
   };
 });
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   const navState = () => ({
     activeProjectId: mocked.stateRef.current.selectedProjectId ?? "",
     activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId ?? "",
@@ -320,11 +319,20 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
       }),
     },
   );
+  const baseGetState = (navStore as unknown as { getState: () => object }).getState;
+  Object.assign(navStore, {
+    getState: () => ({
+      ...baseGetState(),
+      activateProject: mocked.activateProject,
+      activateWorkspace: mocked.activateWorkspace,
+    }),
+  });
+  return { workspaceSelectionStore: navStore };
+});
+vi.mock("@renderer/domains/workbench", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   return {
     ...actual,
-    activateProject: mocked.activateProject,
-    activateWorkspace: mocked.activateWorkspace,
-    workbenchNavigationStore: navStore,
   };
 });
 

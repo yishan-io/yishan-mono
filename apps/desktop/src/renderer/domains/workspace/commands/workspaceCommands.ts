@@ -2,12 +2,7 @@ import { getProjects, getVisibleProjectIds, saveWorkspaceOrder, supportsGitFeatu
 import { filterVisibleProjects } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 
-import {
-  DEFAULT_RIGHT_PANE_TAB,
-  type WorkspaceRightPaneTab,
-  layoutStore,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
+import { DEFAULT_RIGHT_PANE_TAB, type WorkspaceRightPaneTab, layoutStore } from "@renderer/domains/workbench";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
@@ -17,6 +12,7 @@ export { createWorkspace } from "./workspaceCreateCommand";
 export { closeWorkspace } from "./workspaceCloseCommand";
 import { fileTreeStore } from "@renderer/domains/files";
 import { gitRpc } from "@renderer/domains/git";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import type { WorkspaceItem } from "../workspaceTypes";
 import { updateLocalFolders, updateProjectWorkspaces, updateWorkspace } from "./workspaceCaches";
 export { deleteLocalFolder } from "./localFolderCommands";
@@ -59,7 +55,7 @@ export function toggleLeftPaneVisibility() {
 
 /** Toggles right workspace pane manual visibility state for the selected workspace. */
 export function toggleRightPaneVisibility() {
-  const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+  const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
   const isHidden = layoutStore.getState().isRightPaneHiddenByWorkspaceId[workspaceId] ?? true;
   layoutStore.getState().setIsRightPaneHidden(workspaceId, !isHidden);
 }
@@ -71,7 +67,7 @@ export function activateWorkspacePane(pane: "repo" | WorkspaceRightPaneTab) {
     return;
   }
 
-  const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+  const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
   // Folder workspaces have no git state: never open git tabs for them.
   const workspace = getWorkspaces().find((item) => item.id === workspaceId);
   if ((pane === "changes" || pane === "pr") && isFolderWorkspace(workspace)) {
@@ -95,12 +91,12 @@ export function openCreateWorkspaceDialog() {
     return;
   }
 
-  const selectedWorkspace = getWorkspace(workbenchNavigationStore.getState().activeWorkspaceId);
+  const selectedWorkspace = getWorkspace(workspaceSelectionStore.getState().activeWorkspaceId);
   // Folder workspaces have no worktrees: never surface the create dialog.
   if (isFolderWorkspace(selectedWorkspace)) {
     return;
   }
-  const selectedProjectId = workbenchNavigationStore.getState().activeProjectId.trim();
+  const selectedProjectId = workspaceSelectionStore.getState().activeProjectId.trim();
   const selectedWorkspaceProjectId = selectedWorkspace?.projectId;
   const selectedWorkspaceRepoId = selectedWorkspace?.repoId;
   const fallbackProjectId = filterVisibleProjects(getProjects(), getVisibleProjectIds())[0]?.id;
@@ -162,7 +158,7 @@ export function focusWorkspaceFileTree() {
 
 /** Requests selecting a folder path in the file tree and ensures the files tab is visible. */
 export function selectFolderInFileTree(path: string) {
-  const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+  const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
   layoutStore.getState().setIsRightPaneHidden(workspaceId, false);
   layoutStore.getState().setRightPaneTab(workspaceId, "files");
   fileTreeStore.getState().requestSelectFolderInFileTree(path);

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +9,7 @@ import { layoutStore } from "../../../domains/workbench/state/layoutStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { projectStore } from "../../project/state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
 
 const rpcMocks = vi.hoisted(() => ({
@@ -52,7 +52,7 @@ const initialLayoutStoreState = layoutStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialChatStoreState = chatStore.getState();
 const initialTabStoreState = tabStore.getState();
-const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
+const initialSelectionState = workspaceSelectionStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
@@ -60,7 +60,7 @@ afterEach(() => {
   sessionStore.setState(initialSessionStoreState, true);
   chatStore.setState(initialChatStoreState, true);
   tabStore.setState(initialTabStoreState, true);
-  workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
+  workspaceSelectionStore.setState(initialSelectionState, true);
   vi.clearAllMocks();
 });
 

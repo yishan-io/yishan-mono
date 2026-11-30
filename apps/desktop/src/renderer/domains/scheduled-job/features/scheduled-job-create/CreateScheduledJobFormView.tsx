@@ -7,7 +7,7 @@ import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { sessionStore } from "@renderer/domains/session";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { DEFAULT_FORM_DRAFT, useScheduledJobFormState } from "../../hooks/useScheduledJobFormState";
 import { useCreateScheduledJob } from "../../hooks/useScheduledJobs";
 import { SCHEDULED_JOB_AGENT_KIND } from "../../schedule/scheduledJobScheduleRules";
@@ -26,7 +26,7 @@ const createCustomCronDescriptionSx = { display: "block", mt: 0.75 };
 export function CreateScheduledJobFormView({ onCreated, onCancel, onBusyChange }: CreateScheduledJobFormViewProps) {
   const { t } = useTranslation();
   const daemonId = sessionStore((state) => state.daemonId);
-  const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
+  const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
   const projects = useProjects();
   const initialState = useMemo(
     () => ({ draft: { ...DEFAULT_FORM_DRAFT, projectId: selectedProjectId ?? "" }, ...createScheduleState }),

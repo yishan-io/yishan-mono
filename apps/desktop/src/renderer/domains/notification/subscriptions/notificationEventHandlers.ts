@@ -1,8 +1,7 @@
 import { chatStore } from "@renderer/domains/agent";
 
 import { tabStore } from "@renderer/domains/workbench";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { getWorkspace } from "@renderer/domains/workspace";
+import { getWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 /**
  * Notification event handlers — owns notification.event effects: preference-
  * backed delivery, suppression policy, effect dedupe, system notification copy
@@ -136,7 +135,7 @@ export function isRelevantTerminalFocusedForNotification(payload: NotificationEv
   }
 
   if (
-    workbenchNavigationStore.getState().activeWorkspaceId !== sessionParts.workspaceId ||
+    workspaceSelectionStore.getState().activeWorkspaceId !== sessionParts.workspaceId ||
     tabStore.getState().selectedTabId !== sessionParts.tabId
   ) {
     return false;

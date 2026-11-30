@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
@@ -11,6 +11,7 @@ import { projectStore } from "../../domains/project/state/projectStore";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { layoutStore } from "../../domains/workbench/state/layoutStore";
 import { tabStore } from "../../domains/workbench/state/tabStore";
+import { overlayPanelStore } from "../workbench/overlayPanelStore";
 import { WorkspaceView } from "./WorkspaceView";
 
 const commandMocks = vi.hoisted(() => ({
@@ -98,8 +99,6 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
   return {
     ...actual,
-    activateProject: commandMocks.activateProject,
-    activateWorkspace: commandMocks.activateWorkspace,
     openTab: commandMocks.openTab,
     setSelectedTab: commandMocks.selectTab,
     WorkspacePaneVisibilityProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -209,8 +208,12 @@ describe("WorkspaceView", () => {
     tabStore.setState({ tabs: [], selectedTabId: "" });
     seedWorkspaces([]);
     seedProjects([], { loaded: false });
-    workbenchNavigationStore.getState().closeOverlayPanel();
-    workbenchNavigationStore.getState().setActiveWorkspaceId("");
+    overlayPanelStore.getState().closeOverlayPanel();
+    workspaceSelectionStore.setState({
+      activateProject: commandMocks.activateProject,
+      activateWorkspace: commandMocks.activateWorkspace,
+    });
+    workspaceSelectionStore.getState().setActiveWorkspaceId("");
   });
 
   afterEach(() => {
@@ -231,7 +234,7 @@ describe("WorkspaceView", () => {
 
   it("refreshes the progressing-task count once on mount", async () => {
     setWorkspaceProjectsLoaded();
-    workbenchNavigationStore.getState().setActiveWorkspaceId("workspace-1");
+    workspaceSelectionStore.getState().setActiveWorkspaceId("workspace-1");
 
     render(
       <MemoryRouter>
@@ -315,7 +318,7 @@ describe("WorkspaceView", () => {
     "keeps MainPane mounted beneath only the selected %s overlay",
     (overlayPanel, selectedView, ...hiddenViews) => {
       setWorkspaceProjectsLoaded();
-      workbenchNavigationStore.getState().setOverlayPanel(overlayPanel);
+      overlayPanelStore.getState().setOverlayPanel(overlayPanel);
 
       render(
         <MemoryRouter>
@@ -341,14 +344,14 @@ describe("WorkspaceView", () => {
     );
 
     for (const overlayPanel of ["overview", "scheduledJob", "tasks"] as const) {
-      act(() => workbenchNavigationStore.getState().setOverlayPanel(overlayPanel));
+      act(() => overlayPanelStore.getState().setOverlayPanel(overlayPanel));
       expect(mainPaneMocks.unmount).not.toHaveBeenCalled();
     }
   });
 
   it("returns from the overview overlay to the workspace pane on organization switch", async () => {
     setWorkspaceProjectsLoaded();
-    workbenchNavigationStore.getState().setOverlayPanel("overview");
+    overlayPanelStore.getState().setOverlayPanel("overview");
 
     render(
       <MemoryRouter>
@@ -376,7 +379,7 @@ describe("WorkspaceView", () => {
 
   it("returns from the scheduled job overlay to the workspace pane on organization switch", async () => {
     setWorkspaceProjectsLoaded();
-    workbenchNavigationStore.getState().setOverlayPanel("scheduledJob");
+    overlayPanelStore.getState().setOverlayPanel("scheduledJob");
 
     render(
       <MemoryRouter>
@@ -404,7 +407,7 @@ describe("WorkspaceView", () => {
 
   it("returns from the tasks overlay to the workspace pane on organization switch", async () => {
     setWorkspaceProjectsLoaded();
-    workbenchNavigationStore.getState().setOverlayPanel("tasks");
+    overlayPanelStore.getState().setOverlayPanel("tasks");
 
     render(
       <MemoryRouter>
@@ -435,7 +438,7 @@ describe("WorkspaceView", () => {
     ["scheduledJob", "scheduled-job-view"],
   ] as const)("closes the %s overlay", (overlayPanel, overlayView) => {
     setWorkspaceProjectsLoaded();
-    workbenchNavigationStore.getState().setOverlayPanel(overlayPanel);
+    overlayPanelStore.getState().setOverlayPanel(overlayPanel);
 
     render(
       <MemoryRouter>

@@ -1,5 +1,4 @@
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { type WorkspaceItem, useWorkspaces } from "@renderer/domains/workspace";
+import { type WorkspaceItem, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WorkspaceFileEntry } from "../../../externalApps";
 import { fileTreeStore } from "../../../state/fileTreeStore";
@@ -22,7 +21,7 @@ function getIdentity(workspace: WorkspaceItem | undefined) {
 
 /** Owns listing lifecycle and restores only accepted fresh identity-specific snapshots. */
 export function useFileTreeListing() {
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const workspaces = useWorkspaces();
   const workspace = workspaces.find((candidate) => candidate.id === selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = workspace?.worktreePath?.trim() ?? "";

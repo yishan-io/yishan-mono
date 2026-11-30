@@ -1,5 +1,6 @@
 import { displaySettingsStore } from "@renderer/domains/settings";
-import { openTab, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { openTab } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 
 /**
@@ -34,7 +35,7 @@ function isHttpUrl(url: string): boolean {
 }
 
 function resolveActiveWorkspaceId(): string | undefined {
-  return workbenchNavigationStore.getState().activeWorkspaceId || undefined;
+  return workspaceSelectionStore.getState().activeWorkspaceId || undefined;
 }
 
 /** Opens one link in a built-in browser tab (when configured) or the OS browser. */

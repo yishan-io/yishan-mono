@@ -1,11 +1,12 @@
 import { getProjects } from "@renderer/domains/project";
-import { activateWorkspace, layoutStore, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { layoutStore } from "@renderer/domains/workbench";
 
 import { sessionStore } from "@renderer/domains/session";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { deleteLocalFolder } from "./localFolderCommands";
 import { selectAfterClose } from "./selectAfterClose";
 import { removeWorkspace } from "./workspaceCaches";

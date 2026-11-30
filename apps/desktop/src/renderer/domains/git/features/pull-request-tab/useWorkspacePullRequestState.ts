@@ -4,8 +4,7 @@ import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommand
 import type { GitPullRequest } from "../../pull-request/gitPullRequestTypes";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { getWorkspaceRpc, useWorkspaces } from "@renderer/domains/workspace";
+import { getWorkspaceRpc, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 
 export type WorkspacePullRequestState = {
   selectedWorkspaceId: string;
@@ -18,7 +17,7 @@ export type WorkspacePullRequestState = {
 
 /** Returns live and historical pull request state for the currently selected workspace. */
 export function useWorkspacePullRequestState(enabled = true): WorkspacePullRequestState {
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const pullRequest = gitProjectionStore((state) => state.pullRequestByWorkspaceId)[selectedWorkspaceId];
   const workspace = useWorkspaces().find((w) => w.id === selectedWorkspaceId);
 

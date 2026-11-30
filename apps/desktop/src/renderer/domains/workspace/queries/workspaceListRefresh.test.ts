@@ -4,10 +4,10 @@ import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
 import { createProject } from "@renderer/domains/project/commands/projectCommands";
 import { projectStore } from "@renderer/domains/project/state/projectStore";
 import { sessionStore } from "@renderer/domains/session/state/sessionStore";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { getWorkspaces, workspaceSettingsStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "./workspaceListRefresh";
 
 const apiMocks = vi.hoisted(() => ({
@@ -58,7 +58,7 @@ vi.mock("@renderer/domains/workspace/daemon/daemonWorkspaceClient", () => ({
 
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
-const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
+const initialSelectionState = workspaceSelectionStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 
 function createDeferredPromise<T>() {
@@ -116,7 +116,7 @@ afterEach(() => {
   localStorage.clear();
   projectStore.setState(initialProjectStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
-  workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
+  workspaceSelectionStore.setState(initialSelectionState, true);
   workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
   vi.clearAllMocks();
 });
@@ -185,7 +185,7 @@ describe("workspaceSnapshotFlow", () => {
     await creation;
 
     expect(rpcMocks.listProjects).not.toHaveBeenCalled();
-    expect(workbenchNavigationStore.getState().activeProjectId).not.toBe("project-1");
+    expect(workspaceSelectionStore.getState().activeProjectId).not.toBe("project-1");
   });
 
   it("does not let a snapshot started before project creation remove the created project", async () => {
@@ -319,6 +319,6 @@ describe("workspaceSnapshotFlow scope", () => {
     await loading;
     // The other account sees nothing of it: no workspaces and no selection.
     expect(getWorkspaces()).toEqual([]);
-    expect(workbenchNavigationStore.getState().activeProjectId).toBe("");
+    expect(workspaceSelectionStore.getState().activeProjectId).toBe("");
   });
 });

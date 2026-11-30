@@ -39,12 +39,14 @@ vi.mock("@renderer/domains/workspace", async (original) => ({
   useWorkspaces: () => mocks.workspaces,
   getWorkspaces: () => mocks.workspaces,
 }));
-vi.mock("@renderer/domains/workbench", async (original) => ({
-  ...(await original<typeof import("@renderer/domains/workbench")>()),
-  workbenchNavigationStore: Object.assign(
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
+  workspaceSelectionStore: Object.assign(
     (select: (state: unknown) => unknown) => select({ activeWorkspaceId: mocks.selectedId }),
     { getState: () => ({ activeWorkspaceId: mocks.selectedId }) },
   ),
+}));
+vi.mock("@renderer/domains/workbench", async (original) => ({
+  ...(await original<typeof import("@renderer/domains/workbench")>()),
   openTab: (...args: unknown[]) => mocks.open(...args),
   tabStore: (select: (state: unknown) => unknown) => select({ tabs: [] }),
 }));

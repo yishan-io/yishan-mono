@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { TerminalSessionLifecycleEvent } from "@renderer/domains/terminal";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tabStore } from "../../../../domains/workbench/state/tabStore";
@@ -78,7 +78,7 @@ describe("TerminalSettingsView", () => {
       selectedTabId: "terminal-tab-1",
       selectedTabIdByWorkspaceId: { "workspace-1": "terminal-tab-1" },
     });
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
     mocked.listTerminalSessions.mockResolvedValue([

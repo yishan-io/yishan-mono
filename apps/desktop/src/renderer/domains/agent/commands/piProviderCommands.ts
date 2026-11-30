@@ -1,6 +1,6 @@
 import { tabStore } from "@renderer/domains/workbench";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { openTab } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { delay } from "@shared/async/delay";
 import type { WorkbenchTab } from "../../../domains/workbench";
 import {
@@ -53,7 +53,7 @@ export async function removePiProvider(provider: string): Promise<void> {
  * Requires an open workspace (the terminal session is workspace-scoped).
  */
 export async function openPiProviderLogin(params: { providerId: string; tabTitle: string }): Promise<void> {
-  const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+  const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
   if (!workspaceId) {
     throw new Error(NO_ACTIVE_WORKSPACE_LOGIN_ERROR);
   }

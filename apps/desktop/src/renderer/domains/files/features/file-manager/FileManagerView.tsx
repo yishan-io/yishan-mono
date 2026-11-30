@@ -1,6 +1,6 @@
 import { Alert, Box } from "@mui/material";
 import { gitProjectionStore, listGitChanges } from "@renderer/domains/git";
-import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { tabStore } from "@renderer/domains/workbench";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -12,7 +12,7 @@ import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
 import { projectStore, useLastUsedExternalAppId } from "@renderer/domains/project";
 
-import { useWorkspace } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -40,7 +40,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const rendererPlatform = getRendererPlatform();
   const canOpenInExternalApp = isExternalAppPlatformSupported(rendererPlatform);
   const lastUsedExternalAppId = useLastUsedExternalAppId();
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath?.trim() ?? "";
   const isSelectedWorkspaceActive = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
