@@ -264,12 +264,10 @@ export async function restartAgentSessionForProvider(opts: {
 // Moved to agentChatSessionHistory.ts; re-exported to preserve the public API.
 export { fetchAgentSessionFilePath, fetchSessionHistory, listActivePiSessions } from "./agentChatSessionHistory";
 
-import { resolveChatFilePath } from "@renderer/domains/files";
-// ─── Chat-to-file tab bridge (desktop6-adjust.md W5) ───────────────────────
+// ─── Chat-to-file bridge ────────────────────────────────────────────────────
 // Opening a file referenced from chat is an Agent workflow: resolve the path
-// through the Files feature, then open a Workbench Tab through the public
-// Workbench API.
-import { openTab, openTabInOppositePane } from "@renderer/domains/workbench";
+// through the Files feature, then open it through the Files public API.
+import { openWorkspaceFile, resolveChatFilePath } from "@renderer/domains/files";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 
 /** Notifies the user when a chat is not associated with an open workspace. */
@@ -285,38 +283,25 @@ export function notifyChatFileWorkspaceUnavailable(): void {
  *
  * When the referenced path does not exist (agents sometimes emit unreal paths),
  * a best-effort search is attempted; if no unique real file is found the user is
- * notified instead of opening a tab with mock content.
+ * notified instead of opening a tab with mock content. Returns the opened
+ * file's tab id, or null when nothing was opened.
  */
-export async function openChatFileTab(input: {
-  workspaceId: string;
-  relativePath: string;
-  oppositePane?: boolean;
-}): Promise<void> {
+export async function openChatFileTab(input: { workspaceId: string; relativePath: string }): Promise<string | null> {
   const resolved = await resolveChatFilePath({ workspaceId: input.workspaceId, relativePath: input.relativePath });
   if (resolved.status === "unavailable") {
     enqueueWorkspaceErrorNotice({
       title: "Unable to open file",
       message: `Could not load ${input.relativePath}. Please try again.`,
     });
-    return;
+    return null;
   }
   if (resolved.status === "not-found") {
     enqueueWorkspaceErrorNotice({
       title: "File not found",
       message: `${input.relativePath} does not exist in this workspace.`,
     });
-    return;
+    return null;
   }
 
-  const tabInput = {
-    kind: "file" as const,
-    workspaceId: input.workspaceId,
-    path: resolved.path,
-    content: resolved.content,
-  };
-  if (input.oppositePane) {
-    openTabInOppositePane(tabInput);
-  } else {
-    openTab(tabInput);
-  }
+  return openWorkspaceFile({ workspaceId: input.workspaceId, path: resolved.path, content: resolved.content });
 }

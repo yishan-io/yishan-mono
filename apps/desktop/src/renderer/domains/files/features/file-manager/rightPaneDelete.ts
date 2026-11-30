@@ -14,9 +14,10 @@ export function isDeletedPathDirectory(files: string[], deletedPath: string): bo
 }
 
 /**
- * Resolves tab ids that should close after deleting a file or directory path.
+ * Resolves the diff tab ids that should close after deleting a file or directory
+ * path (file and media tabs follow their file sessions, which the delete removes).
  */
-export function resolveTabIdsToCloseAfterDelete(
+export function resolveDiffTabIdsToCloseAfterDelete(
   tabs: WorkbenchTab[],
   deletedPath: string,
   isDirectory: boolean,
@@ -25,7 +26,7 @@ export function resolveTabIdsToCloseAfterDelete(
   const directoryPrefix = `${normalizedDeletedPath}/`;
 
   return tabs
-    .filter((tab) => tab.kind === "file" || tab.kind === "diff")
+    .filter((tab) => tab.kind === "diff")
     .filter((tab) => {
       const normalizedTabPath = tab.data.path.replace(/\\/g, "/").replace(/\/+$/, "");
       if (isDirectory) {

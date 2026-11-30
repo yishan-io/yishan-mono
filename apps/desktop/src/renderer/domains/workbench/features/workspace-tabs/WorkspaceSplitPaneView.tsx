@@ -6,13 +6,7 @@ import { LuMessageCircle, LuSquareTerminal } from "react-icons/lu";
 import type { PaneLeaf, SplitPaneNode } from "../../../../domains/workbench/split-pane";
 import { selectPaneForTab } from "../../../../domains/workbench/state/workbenchSelectors";
 import type { WorkbenchTab } from "../../../../domains/workbench/tabs";
-import {
-  openTab,
-  promoteTemporaryTab,
-  renameTabsForEntryRename,
-  setSelectedTab as selectTab,
-  toggleTabPinned,
-} from "../../commands/tabCommands";
+import { openTab, setSelectedTab as selectTab, toggleTabPinned } from "../../commands/tabCommands";
 import { splitPaneStore } from "../../state/splitPaneStore";
 import { tabStore } from "../../state/tabStore";
 import { selectLayoutByWorkspaceId } from "../../state/workbenchSelectors";
@@ -47,13 +41,10 @@ export type WorkspaceSplitPaneProps = {
     /** Renames an agent chat as the user (the daemon keeps the name). */
     renameAgentChat: (sessionId: string, title: string) => void;
     createNewWhiteboard: (workspaceId: string) => Promise<string | null>;
-    renameEntry: (input: {
-      workspaceId: string;
-      fromRelativePath: string;
-      toRelativePath: string;
-    }) => Promise<{ ok: true }>;
+    /** Renames the file a file tab shows, on disk first; the tab follows. */
+    renameFile: (tabId: string, name: string) => Promise<void>;
   };
-  /** Refreshes open file/diff tabs after backend changes (App-composed; files/git-owned). */
+  /** Refreshes open diff tabs after backend changes (App-composed; git-owned). */
   openTabRefreshCommands: OpenTabAutoRefreshCommands;
   /** Resolves one agent transcript file path for the tab context menu (App-supplied). */
   fetchAgentSessionFilePath?: (sessionId: string) => Promise<string>;
@@ -72,6 +63,8 @@ export type WorkspaceSplitPaneProps = {
   lastUsedExternalAppId: ExternalAppId | undefined;
   /** App-composed tab content renderer (product UI). */
   renderTabContent: (tab: WorkbenchTab, isSelected: boolean, isInActivePane: boolean) => React.ReactNode;
+  /** Makes a preview tab permanent (App-owned: the Domain behind the tab ends its preview). */
+  promoteTab: (tabId: string) => void;
   /** App-owned tab-close commands with resource cleanup. */
   closeTabWithCleanup: (tabId: string, options?: { preferredSelectedTabId?: string }) => void;
   closeOtherTabsWithCleanup: (tabId: string) => void;
@@ -119,6 +112,7 @@ export function WorkspaceSplitPane({
   closeTabWithCleanup,
   closeOtherTabsWithCleanup,
   closeAllTabsWithCleanup,
+  promoteTab,
 }: WorkspaceSplitPaneProps) {
   // Stable identity: passed to tab handlers + open-tab auto-refresh; a fresh
   // object every render would re-run their effects on each render.
@@ -127,7 +121,6 @@ export function WorkspaceSplitPane({
       openTab,
       closeTab: closeTabWithCleanup,
       selectTab,
-      renameTabsForEntryRename,
       ...tabFileCommands,
     }),
     [closeTabWithCleanup, tabFileCommands],
@@ -198,21 +191,14 @@ export function WorkspaceSplitPane({
     }
   }, [selectedTabId, isActive, workspaceId, activePaneId, tabById]);
 
-  // Auto-refresh open file/diff tabs
+  // Auto-refresh open diff tabs (file tabs refresh themselves in the files domain)
   const refreshableTabs = useMemo(
     (): RefreshableOpenTab[] =>
-      workspaceTabs.reduce<RefreshableOpenTab[]>((result, tab) => {
-        if (tab.kind === "file") {
-          result.push({
-            id: tab.id,
-            kind: "file",
-            path: tab.data.path,
-          });
-        } else if (tab.kind === "diff") {
-          result.push({ id: tab.id, kind: "diff", path: tab.data.path, source: tab.data.source });
-        }
-        return result;
-      }, []),
+      workspaceTabs.flatMap((tab) =>
+        tab.kind === "diff"
+          ? [{ id: tab.id, kind: "diff" as const, path: tab.data.path, source: tab.data.source }]
+          : [],
+      ),
     [workspaceTabs],
   );
 
@@ -246,6 +232,15 @@ export function WorkspaceSplitPane({
     setIsDraggingSplit,
   });
 
+  // Pinning a preview makes it permanent.
+  const handleTogglePinTab = useCallback(
+    (tabId: string) => {
+      if (tabById.get(tabId)?.preview) promoteTab(tabId);
+      toggleTabPinned(tabId);
+    },
+    [tabById, promoteTab],
+  );
+
   // ─── Tab icon resolver ──────────────────────────────────────────────────────
 
   const getTabIcon = useCallback(
@@ -261,17 +256,13 @@ export function WorkspaceSplitPane({
         return agentChatTabIsRunningByTabId[fullTab.id] ? <CliSpinner fontSize={14} /> : <LuMessageCircle size={14} />;
       }
       if (fullTab?.kind === "browser") return <FaviconIcon url={fullTab.data.faviconUrl} size={14} />;
-      if (
-        fullTab?.kind === "file" ||
-        fullTab?.kind === "diff" ||
-        fullTab?.kind === "image" ||
-        fullTab?.kind === "video" ||
-        fullTab?.kind === "audio"
-      ) {
+      if (fullTab?.kind === "file" || fullTab?.kind === "media" || fullTab?.kind === "diff") {
+        // A file tab's title is the file name, which is all the icon needs.
+        const iconPath = fullTab.kind === "diff" ? fullTab.data.path : fullTab.title;
         return (
           <Box
             component="img"
-            src={resolveFileTabIcon ? resolveFileTabIcon(fullTab.data.path) : ""}
+            src={resolveFileTabIcon ? resolveFileTabIcon(iconPath) : ""}
             alt=""
             sx={{ width: 14, height: 14, flexShrink: 0 }}
           />
@@ -310,10 +301,10 @@ export function WorkspaceSplitPane({
           onCloseTab={handleCloseTab}
           onCloseOtherTabs={closeOtherTabsWithCleanup}
           onCloseAllTabs={closeAllTabsWithCleanup}
-          onTogglePinTab={toggleTabPinned}
+          onTogglePinTab={handleTogglePinTab}
           onReorderTab={handleReorderTab}
           onCreateTab={handleCreateTab}
-          onPromoteTemporaryTab={promoteTemporaryTab}
+          onPromoteTemporaryTab={promoteTab}
           onSplitDrop={handleSplitDrop}
           onSplitRight={handleSplitRight}
           onSplitDown={handleSplitDown}
@@ -346,6 +337,8 @@ export function WorkspaceSplitPane({
       handleTabDragStart,
       handleTabDragEnd,
       getTabIcon,
+      handleTogglePinTab,
+      promoteTab,
       fetchAgentSessionFilePath,
       workspaceId,
       handleContentPlaceholderChange,

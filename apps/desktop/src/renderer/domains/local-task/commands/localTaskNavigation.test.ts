@@ -2,15 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocked = vi.hoisted(() => ({
   activateWorkspace: vi.fn(),
-  openTab: vi.fn(),
+  openFile: vi.fn(),
   workspaces: [
     { id: "workspace-managed", projectId: "project-1", repoId: "project-1", kind: "managed" },
     { id: "workspace-local", projectId: "project-1", repoId: "project-1", kind: "local" },
   ],
 }));
 
-vi.mock("@renderer/domains/workbench", () => ({
-  openTab: mocked.openTab,
+vi.mock("@renderer/domains/files", () => ({
+  openWorkspaceFile: mocked.openFile,
 }));
 vi.mock("@renderer/domains/workspace", () => ({
   workspaceSelectionStore: { getState: () => ({ activateWorkspace: mocked.activateWorkspace }) },
@@ -37,9 +37,8 @@ describe("Local Task navigation commands", () => {
   it("opens an existing context document in a tab for the current workspace", () => {
     openLocalTaskContextFile("workspace-1", "task-1", "plan.md");
 
-    expect(mocked.openTab).toHaveBeenCalledWith({
+    expect(mocked.openFile).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
-      kind: "file",
       path: ".my-context/task-context/task-1/plan.md",
     });
   });

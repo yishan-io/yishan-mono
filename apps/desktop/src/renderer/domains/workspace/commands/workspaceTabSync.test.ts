@@ -55,7 +55,7 @@ describe("workspaceTabSync", () => {
           title: "A",
           pinned: false,
           kind: "file",
-          data: { path: "a.ts", isDirty: false, isTemporary: false },
+          data: {},
         },
       ],
       selectedTabId: "",

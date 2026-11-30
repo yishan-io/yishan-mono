@@ -8,16 +8,10 @@ import {
 import { AgentIcon, SessionHistoryMenu } from "@renderer/domains/agent";
 import { removeWebviewsForClosedTabs } from "@renderer/domains/browser";
 import { FileSearchOverlay, getFileTreeIcon } from "@renderer/domains/files";
-import {
-  createNewWhiteboard,
-  fileRpc,
-  fileTabContentStore,
-  markFileTabSaved,
-  updateFileTabContent,
-} from "@renderer/domains/files";
+import { createNewWhiteboard, fileRpc, renameFileSession } from "@renderer/domains/files";
 import { diffTabContentStore, gitRpc } from "@renderer/domains/git";
 
-import { projectStore, supportsGitFeatures, useLastUsedExternalAppId } from "@renderer/domains/project";
+import { supportsGitFeatures, useLastUsedExternalAppId } from "@renderer/domains/project";
 import {
   disposeTerminalRuntimesForClosedTabs,
   forceFitTerminalRuntimes,
@@ -27,25 +21,23 @@ import {
 import { WorkspaceSplitPane, tabStore } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { TabPanel } from "@renderer/domains/workbench";
-import { openTabWithContentSeed, retainOpenTabFocus } from "@renderer/domains/workbench";
+import { retainOpenTabFocus } from "@renderer/domains/workbench";
 import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
-import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "../../../../shared/contracts/externalApps";
 import {
   closeAllTabsWithCleanup,
   closeOtherTabsWithCleanup,
   closeTabWithCleanup,
+  promoteTabWithCleanup,
 } from "../../commands/tabCloseHandler";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
 import { findTabKind } from "../../workbench/tabKinds";
 import { LaunchView } from "../launch/LaunchView";
 import { KeptMountedTabSurface } from "../tab-content/KeptMountedTabSurface";
-import { type TabContentRendererCommands, useTabContentRenderer } from "../tab-content/useTabContentRenderer";
+import { useTabContentRenderer } from "../tab-content/useTabContentRenderer";
 import { MainPaneTitleBarView } from "../title-bar/MainPaneTitleBarView";
 import { MainPaneRightArea } from "./MainPaneRightArea";
 import { WorkspaceErrorPaneView } from "./WorkspaceErrorPaneView";
@@ -66,42 +58,8 @@ export function MainPaneView() {
       ),
     ),
   );
-  const mergedCmd = useMemo(
-    (): TabContentRendererCommands & { openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"] } => ({
-      openTab: openTabWithContentSeed,
-      openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
-      markFileTabSaved,
-      updateFileTabContent,
-      writeFile: (input) => fileRpc().writeFile(input),
-      readFile: (input) => fileRpc().readFile(input),
-    }),
-    [],
-  );
   const lastUsedExternalAppId = useLastUsedExternalAppId();
-  const lastUsedExternalAppPreset = lastUsedExternalAppId ? findExternalAppPreset(lastUsedExternalAppId) : null;
-  const externalAppLabel = lastUsedExternalAppPreset
-    ? `Open in ${lastUsedExternalAppPreset.label}`
-    : "Open in external app";
-  const [focusContentRequestKey, setFocusContentRequestKey] = useState(0);
-  const renderTabContent = useTabContentRenderer({
-    workspace: selectedWorkspace,
-    externalAppLabel,
-    focusContentRequestKey,
-    cmd: mergedCmd,
-    onOpenExternalApp: async (filePath) => {
-      const workspaceWorktreePath = selectedWorkspace?.worktreePath;
-      if (!workspaceWorktreePath) return;
-      try {
-        await mergedCmd.openEntryInExternalApp({
-          workspaceWorktreePath,
-          appId: lastUsedExternalAppId ?? SYSTEM_FILE_MANAGER_APP_ID,
-          relativePath: filePath,
-        });
-      } catch (error) {
-        console.error("Failed to open workspace file externally", error);
-      }
-    },
-  });
+  const renderTabContent = useTabContentRenderer({ focusContentRequestKey: 0 });
   const isKeptMounted = useCallback((tab: WorkbenchTab) => Boolean(findTabKind(tab.kind)?.keepMounted), []);
   const renderKeptMountedSurface = useCallback(
     (input: Parameters<typeof KeptMountedTabSurface>[0]) => <KeptMountedTabSurface key={input.tab.id} {...input} />,
@@ -209,11 +167,9 @@ export function MainPaneView() {
                       },
                       renameAgentChat: (sessionId, title) => renameAgentSession(sessionId, title, { byUser: true }),
                       createNewWhiteboard,
-                      renameEntry: (input) => fileRpc().renameEntry(input),
+                      renameFile: renameFileSession,
                     }}
                     openTabRefreshCommands={{
-                      readFile: (input) => fileRpc().readFile(input),
-                      refreshFileTabFromDisk: fileTabContentStore.getState().refreshFromDisk,
                       readDiff: (input) => fileRpc().readDiff(input),
                       readCommitDiff: (input) => gitRpc().readCommitDiff(input),
                       readBranchComparisonDiff: (input) => gitRpc().readBranchComparisonDiff(input),
@@ -236,6 +192,7 @@ export function MainPaneView() {
                     renderTabContent={renderTabContent}
                     isKeptMounted={isKeptMounted}
                     renderKeptMountedSurface={renderKeptMountedSurface}
+                    promoteTab={promoteTabWithCleanup}
                     closeTabWithCleanup={closeTabWithCleanup}
                     closeOtherTabsWithCleanup={closeOtherTabsWithCleanup}
                     closeAllTabsWithCleanup={closeAllTabsWithCleanup}

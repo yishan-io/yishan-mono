@@ -1,5 +1,4 @@
-import { resolveRelativePath, toWorkspaceRelativePath } from "@renderer/domains/files";
-import { openTab } from "@renderer/domains/workbench";
+import { openWorkspaceFile, resolveRelativePath, toWorkspaceRelativePath } from "@renderer/domains/files";
 import { getPathBaseName } from "./diff";
 
 /** Parsed grep output row that can optionally open a file location. */
@@ -50,7 +49,7 @@ export function parseGrepMatchLines(resultText: string, grepPath: string | null)
 /** Opens one grep match in the workspace file tab system. */
 export function openGrepFileMatch(filePath: string, workspacePath: string): void {
   const resolvedPath = resolveRelativePath(workspacePath, filePath);
-  openTab({ kind: "file", path: toWorkspaceRelativePath(resolvedPath, workspacePath) });
+  openWorkspaceFile({ path: toWorkspaceRelativePath(resolvedPath, workspacePath) });
 }
 
 function resolveGrepFilePath(rawFilePath: string, grepPath: string | null): string | null {

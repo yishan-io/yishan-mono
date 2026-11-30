@@ -12,30 +12,6 @@ export function findExistingTab(
     );
   }
 
-  if (input.kind === "file") {
-    return tabs.find(
-      (tab) => tab.workspaceId === targetWorkspaceId && tab.kind === "file" && tab.data.path === input.path,
-    );
-  }
-
-  if (input.kind === "image") {
-    return tabs.find(
-      (tab) => tab.workspaceId === targetWorkspaceId && tab.kind === "image" && tab.data.path === input.path,
-    );
-  }
-
-  if (input.kind === "video") {
-    return tabs.find(
-      (tab) => tab.workspaceId === targetWorkspaceId && tab.kind === "video" && tab.data.path === input.path,
-    );
-  }
-
-  if (input.kind === "audio") {
-    return tabs.find(
-      (tab) => tab.workspaceId === targetWorkspaceId && tab.kind === "audio" && tab.data.path === input.path,
-    );
-  }
-
   if (input.reuseExisting === false) {
     return undefined;
   }

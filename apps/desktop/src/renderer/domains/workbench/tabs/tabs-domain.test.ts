@@ -8,7 +8,6 @@ import {
   renameTabState,
   renameTabsForEntryRenameState,
   reorderTabState,
-  setFileTabDirtyState,
 } from ".";
 
 function createBaseState(): TabStoreStateSlice {
@@ -25,14 +24,13 @@ function createBaseState(): TabStoreStateSlice {
         },
       },
       {
-        id: "file-1",
+        id: "diff-1",
         workspaceId: "workspace-1",
         title: "a.ts",
         pinned: false,
-        kind: "file",
+        kind: "diff",
         data: {
           path: "src/a.ts",
-          isDirty: false,
           isTemporary: false,
         },
       },
@@ -47,30 +45,32 @@ function createBaseState(): TabStoreStateSlice {
         },
       },
     ],
-    selectedTabId: "file-1",
+    selectedTabId: "diff-1",
     selectedTabIdByWorkspaceId: {
-      "workspace-1": "file-1",
+      "workspace-1": "diff-1",
       "workspace-2": "terminal-1",
     },
   };
 }
 
 describe("tabs-domain open", () => {
-  it("selects the existing file tab when reopening the same path", () => {
+  it("selects the existing diff tab when reopening the same path", () => {
     const state = createBaseState();
     const patch = openTabState(
       state,
       {
-        kind: "file",
+        kind: "diff" as const,
         path: "src/a.ts",
-        content: "next-content",
+        changeKind: "modified" as const,
+        additions: 0,
+        deletions: 0,
       },
       "unused",
       { selectedWorkspaceId: "workspace-1" },
     );
 
     expect(patch).toBeTruthy();
-    expect(patch?.selectedTabId).toBe("file-1");
+    expect(patch?.selectedTabId).toBe("diff-1");
   });
 
   it("opens a browser tab and selects it", () => {
@@ -91,12 +91,12 @@ describe("tabs-domain open", () => {
     expect(created?.kind).toBe("browser");
   });
 
-  it("reuses an existing temporary file tab for single-click previews", () => {
+  it("reuses an existing temporary diff tab for single-click previews", () => {
     const state = createBaseState();
     const previewState: TabStoreStateSlice = {
       ...state,
       tabs: state.tabs.map((tab) =>
-        tab.id === "file-1" && tab.kind === "file"
+        tab.id === "diff-1" && tab.kind === "diff"
           ? {
               ...tab,
               data: {
@@ -111,29 +111,31 @@ describe("tabs-domain open", () => {
     const patch = openTabState(
       previewState,
       {
-        kind: "file",
+        kind: "diff" as const,
         path: "src/b.ts",
-        content: "b2",
+        changeKind: "modified" as const,
+        additions: 0,
+        deletions: 0,
         temporary: true,
       },
-      "new-file",
+      "new-diff",
       { selectedWorkspaceId: "workspace-1" },
     );
 
-    expect(patch?.selectedTabId).toBe("file-1");
-    expect(patch?.tabs?.some((tab) => tab.id === "new-file")).toBe(false);
-    const previewTab = patch?.tabs?.find((tab) => tab.id === "file-1");
-    expect(previewTab?.title).toBe("b.ts");
-    expect(previewTab && previewTab.kind === "file" ? previewTab.data.path : "").toBe("src/b.ts");
-    expect(previewTab && previewTab.kind === "file" ? previewTab.data.isTemporary : undefined).toBe(true);
+    expect(patch?.selectedTabId).toBe("diff-1");
+    expect(patch?.tabs?.some((tab) => tab.id === "new-diff")).toBe(false);
+    const previewTab = patch?.tabs?.find((tab) => tab.id === "diff-1");
+    expect(previewTab?.title).toBe("diff: b.ts");
+    expect(previewTab && previewTab.kind === "diff" ? previewTab.data.path : "").toBe("src/b.ts");
+    expect(previewTab && previewTab.kind === "diff" ? previewTab.data.isTemporary : undefined).toBe(true);
   });
 
-  it("opens explicit file actions in a new persistent tab", () => {
+  it("opens explicit diff actions in a new persistent tab", () => {
     const state = createBaseState();
     const previewState: TabStoreStateSlice = {
       ...state,
       tabs: state.tabs.map((tab) =>
-        tab.id === "file-1" && tab.kind === "file"
+        tab.id === "diff-1" && tab.kind === "diff"
           ? {
               ...tab,
               data: {
@@ -148,101 +150,92 @@ describe("tabs-domain open", () => {
     const patch = openTabState(
       previewState,
       {
-        kind: "file",
+        kind: "diff" as const,
         path: "src/b.ts",
-        content: "b2",
+        changeKind: "modified" as const,
+        additions: 0,
+        deletions: 0,
       },
-      "new-file",
+      "new-diff",
       { selectedWorkspaceId: "workspace-1" },
     );
 
-    expect(patch?.selectedTabId).toBe("new-file");
-    const createdTab = patch?.tabs?.find((tab) => tab.id === "new-file");
-    expect(createdTab && createdTab.kind === "file" ? createdTab.data.isTemporary : undefined).toBe(false);
+    expect(patch?.selectedTabId).toBe("new-diff");
+    const createdTab = patch?.tabs?.find((tab) => tab.id === "new-diff");
+    expect(createdTab && createdTab.kind === "diff" ? createdTab.data.isTemporary : undefined).toBe(false);
   });
 
-  it("promotes matching temporary file tabs on explicit open", () => {
-    const state = createBaseState();
-    const previewState: TabStoreStateSlice = {
-      ...state,
-      tabs: state.tabs.map((tab) =>
-        tab.id === "file-1" && tab.kind === "file"
-          ? {
-              ...tab,
-              data: {
-                ...tab.data,
-                isTemporary: true,
-              },
-            }
-          : tab,
-      ),
-    };
-
-    const patch = openTabState(
-      previewState,
-      {
-        kind: "file",
-        path: "src/a.ts",
-      },
-      "unused",
-      { selectedWorkspaceId: "workspace-1" },
-    );
-
-    expect(patch?.selectedTabId).toBe("file-1");
-    const promotedTab = patch?.tabs?.find((tab) => tab.id === "file-1");
-    expect(promotedTab && promotedTab.kind === "file" ? promotedTab.data.isTemporary : undefined).toBe(false);
-  });
   it("reuses a temporary tab only when it belongs to the active pane", () => {
     const state = createBaseState();
-    // Two temp tabs: file-1 is in "pane A", file-2 is a temp tab in "pane B"
+    // Two temp tabs: diff-1 is in "pane A", diff-2 is a temp tab in "pane B"
     const multiPaneState: TabStoreStateSlice = {
       ...state,
       tabs: [
         ...state.tabs.map((tab) =>
-          tab.id === "file-1" && tab.kind === "file" ? { ...tab, data: { ...tab.data, isTemporary: true } } : tab,
+          tab.id === "diff-1" && tab.kind === "diff" ? { ...tab, data: { ...tab.data, isTemporary: true } } : tab,
         ),
         {
-          id: "file-2",
+          id: "diff-2",
           workspaceId: "workspace-1",
           title: "b.ts",
           pinned: false,
-          kind: "file",
+          kind: "diff",
           data: {
             path: "src/b.ts",
-            isDirty: false,
             isTemporary: true,
           },
         },
       ],
     };
 
-    // active pane contains file-1 → reuse it
+    // active pane contains diff-1 → reuse it
     const reusePatch = openTabState(
       multiPaneState,
-      { kind: "file", path: "src/c.ts", content: "c", temporary: true },
+      {
+        kind: "diff" as const,
+        path: "src/c.ts",
+        changeKind: "modified" as const,
+        additions: 0,
+        deletions: 0,
+        temporary: true,
+      },
       "new-id",
-      { activePaneTabIds: ["session-1", "file-1"], selectedWorkspaceId: "workspace-1" },
+      { activePaneTabIds: ["session-1", "diff-1"], selectedWorkspaceId: "workspace-1" },
     );
-    expect(reusePatch?.selectedTabId).toBe("file-1");
+    expect(reusePatch?.selectedTabId).toBe("diff-1");
     expect(reusePatch?.tabs?.some((tab) => tab.id === "new-id")).toBe(false);
-    const reusedTab = reusePatch?.tabs?.find((tab) => tab.id === "file-1");
-    expect(reusedTab && reusedTab.kind === "file" ? reusedTab.data.path : "").toBe("src/c.ts");
+    const reusedTab = reusePatch?.tabs?.find((tab) => tab.id === "diff-1");
+    expect(reusedTab && reusedTab.kind === "diff" ? reusedTab.data.path : "").toBe("src/c.ts");
 
-    // active pane contains file-2 but NOT file-1 → reuse file-2
+    // active pane contains diff-2 but NOT diff-1 → reuse diff-2
     const reuseOtherPanePatch = openTabState(
       multiPaneState,
-      { kind: "file", path: "src/d.ts", content: "d", temporary: true },
+      {
+        kind: "diff" as const,
+        path: "src/d.ts",
+        changeKind: "modified" as const,
+        additions: 0,
+        deletions: 0,
+        temporary: true,
+      },
       "new-id-2",
-      { activePaneTabIds: ["session-1", "file-2"], selectedWorkspaceId: "workspace-1" },
+      { activePaneTabIds: ["session-1", "diff-2"], selectedWorkspaceId: "workspace-1" },
     );
-    expect(reuseOtherPanePatch?.selectedTabId).toBe("file-2");
-    const reusedOtherTab = reuseOtherPanePatch?.tabs?.find((tab) => tab.id === "file-2");
-    expect(reusedOtherTab && reusedOtherTab.kind === "file" ? reusedOtherTab.data.path : "").toBe("src/d.ts");
+    expect(reuseOtherPanePatch?.selectedTabId).toBe("diff-2");
+    const reusedOtherTab = reuseOtherPanePatch?.tabs?.find((tab) => tab.id === "diff-2");
+    expect(reusedOtherTab && reusedOtherTab.kind === "diff" ? reusedOtherTab.data.path : "").toBe("src/d.ts");
 
     // active pane has NO temp tabs → create a new one
     const createPatch = openTabState(
       multiPaneState,
-      { kind: "file", path: "src/e.ts", content: "e", temporary: true },
+      {
+        kind: "diff" as const,
+        path: "src/e.ts",
+        changeKind: "modified" as const,
+        additions: 0,
+        deletions: 0,
+        temporary: true,
+      },
       "new-id-3",
       { activePaneTabIds: ["session-1"], selectedWorkspaceId: "workspace-1" },
     );
@@ -252,31 +245,38 @@ describe("tabs-domain open", () => {
 
   it("falls back to global temp tab search when no active pane info is provided", () => {
     const state = createBaseState();
-    // file-1 is a temp tab
+    // diff-1 is a temp tab
     const previewState: TabStoreStateSlice = {
       ...state,
       tabs: state.tabs.map((tab) =>
-        tab.id === "file-1" && tab.kind === "file" ? { ...tab, data: { ...tab.data, isTemporary: true } } : tab,
+        tab.id === "diff-1" && tab.kind === "diff" ? { ...tab, data: { ...tab.data, isTemporary: true } } : tab,
       ),
     };
 
     const patch = openTabState(
       previewState,
-      { kind: "file", path: "src/c.ts", content: "c", temporary: true },
+      {
+        kind: "diff" as const,
+        path: "src/c.ts",
+        changeKind: "modified" as const,
+        additions: 0,
+        deletions: 0,
+        temporary: true,
+      },
       "new-id",
       { selectedWorkspaceId: "workspace-1" },
     );
-    expect(patch?.selectedTabId).toBe("file-1");
+    expect(patch?.selectedTabId).toBe("diff-1");
   });
 });
 
 describe("tabs-domain close", () => {
   it("removes tab metadata on closeTabState", () => {
     const state = createBaseState();
-    const patch = closeTabState(state, "file-1");
+    const patch = closeTabState(state, "diff-1");
 
     expect(patch).toBeTruthy();
-    expect(patch?.tabs?.some((tab) => tab.id === "file-1")).toBe(false);
+    expect(patch?.tabs?.some((tab) => tab.id === "diff-1")).toBe(false);
   });
 
   it("selects the next tab when closing the selected tab", () => {
@@ -285,34 +285,33 @@ describe("tabs-domain close", () => {
       tabs: [
         ...createBaseState().tabs,
         {
-          id: "file-2",
+          id: "diff-2",
           workspaceId: "workspace-1",
           title: "b.ts",
           pinned: false,
-          kind: "file",
+          kind: "diff",
           data: {
             path: "src/b.ts",
-            isDirty: false,
             isTemporary: false,
           },
         },
       ],
     };
 
-    const patch = closeTabState(state, "file-1");
+    const patch = closeTabState(state, "diff-1");
 
-    expect(patch?.selectedTabId).toBe("file-2");
-    expect(patch?.selectedTabIdByWorkspaceId?.["workspace-1"]).toBe("file-2");
+    expect(patch?.selectedTabId).toBe("diff-2");
+    expect(patch?.selectedTabIdByWorkspaceId?.["workspace-1"]).toBe("diff-2");
   });
 
   it("selects the previous tab when closing the last selected tab", () => {
     const state: TabStoreStateSlice = {
       ...createBaseState(),
-      selectedTabId: "file-1",
+      selectedTabId: "diff-1",
       tabs: createBaseState().tabs.filter((tab) => tab.id !== "terminal-1"),
     };
 
-    const patch = closeTabState(state, "file-1");
+    const patch = closeTabState(state, "diff-1");
 
     expect(patch?.selectedTabId).toBe("session-1");
     expect(patch?.selectedTabIdByWorkspaceId?.["workspace-1"]).toBe("session-1");
@@ -321,25 +320,24 @@ describe("tabs-domain close", () => {
   it("prefers preferredSelectedTabId when closing the selected tab", () => {
     const state: TabStoreStateSlice = {
       ...createBaseState(),
-      selectedTabId: "file-2",
+      selectedTabId: "diff-2",
       tabs: [
         ...createBaseState().tabs,
         {
-          id: "file-2",
+          id: "diff-2",
           workspaceId: "workspace-1",
           title: "b.ts",
           pinned: false,
-          kind: "file",
+          kind: "diff",
           data: {
             path: "src/b.ts",
-            isDirty: false,
             isTemporary: false,
           },
         },
       ],
     };
 
-    const patch = closeTabState(state, "file-2", { preferredSelectedTabId: "session-1" });
+    const patch = closeTabState(state, "diff-2", { preferredSelectedTabId: "session-1" });
 
     expect(patch?.selectedTabId).toBe("session-1");
     expect(patch?.selectedTabIdByWorkspaceId?.["workspace-1"]).toBe("session-1");
@@ -348,28 +346,27 @@ describe("tabs-domain close", () => {
   it("falls back to the neighbor rule when preferredSelectedTabId no longer exists", () => {
     const state: TabStoreStateSlice = {
       ...createBaseState(),
-      selectedTabId: "file-2",
+      selectedTabId: "diff-2",
       tabs: [
         ...createBaseState().tabs,
         {
-          id: "file-2",
+          id: "diff-2",
           workspaceId: "workspace-1",
           title: "b.ts",
           pinned: false,
-          kind: "file",
+          kind: "diff",
           data: {
             path: "src/b.ts",
-            isDirty: false,
             isTemporary: false,
           },
         },
       ],
     };
 
-    const patch = closeTabState(state, "file-2", { preferredSelectedTabId: "ghost-tab" });
+    const patch = closeTabState(state, "diff-2", { preferredSelectedTabId: "ghost-tab" });
 
-    expect(patch?.selectedTabId).toBe("file-1");
-    expect(patch?.selectedTabIdByWorkspaceId?.["workspace-1"]).toBe("file-1");
+    expect(patch?.selectedTabId).toBe("diff-1");
+    expect(patch?.selectedTabIdByWorkspaceId?.["workspace-1"]).toBe("diff-1");
   });
 
   it("ignores preferredSelectedTabId when the closed tab was not selected", () => {
@@ -379,21 +376,20 @@ describe("tabs-domain close", () => {
       tabs: [
         ...createBaseState().tabs,
         {
-          id: "file-2",
+          id: "diff-2",
           workspaceId: "workspace-1",
           title: "b.ts",
           pinned: false,
-          kind: "file",
+          kind: "diff",
           data: {
             path: "src/b.ts",
-            isDirty: false,
             isTemporary: false,
           },
         },
       ],
     };
 
-    const patch = closeTabState(state, "file-1", { preferredSelectedTabId: "file-2" });
+    const patch = closeTabState(state, "diff-1", { preferredSelectedTabId: "diff-2" });
 
     expect(patch?.selectedTabId).toBe("session-1");
     expect(patch?.selectedTabIdByWorkspaceId?.["workspace-1"]).toBe("session-1");
@@ -421,7 +417,7 @@ describe("tabs-domain close", () => {
     const patch = closeOtherTabsState(expanded, "session-1");
 
     expect(patch).toBeTruthy();
-    expect(patch?.tabs?.some((tab) => tab.id === "file-1")).toBe(false);
+    expect(patch?.tabs?.some((tab) => tab.id === "diff-1")).toBe(false);
     expect(patch?.tabs?.some((tab) => tab.id === "session-1")).toBe(true);
     expect(patch?.tabs?.some((tab) => tab.id === "pinned-1")).toBe(true);
   });
@@ -447,7 +443,7 @@ describe("tabs-domain close", () => {
 
     expect(patch).toBeTruthy();
     expect(patch?.tabs?.some((tab) => tab.id === "session-1")).toBe(false);
-    expect(patch?.tabs?.some((tab) => tab.id === "file-1")).toBe(false);
+    expect(patch?.tabs?.some((tab) => tab.id === "diff-1")).toBe(false);
     expect(patch?.tabs?.some((tab) => tab.id === "pinned-1")).toBe(true);
     expect(patch?.selectedTabIdByWorkspaceId?.["workspace-1"]).toBe("pinned-1");
   });
@@ -461,39 +457,27 @@ describe("tabs-domain layout and session", () => {
       tabs: [
         ...state.tabs,
         {
-          id: "file-2",
+          id: "diff-2",
           workspaceId: "workspace-1",
           title: "b.ts",
           pinned: false,
-          kind: "file",
+          kind: "diff",
           data: {
             path: "src/b.ts",
-            isDirty: false,
             isTemporary: false,
           },
         },
       ],
     };
 
-    const patch = reorderTabState(expanded, "file-2", "session-1", "before");
+    const patch = reorderTabState(expanded, "diff-2", "session-1", "before");
     expect(patch).toBeTruthy();
     const tabs = patch?.tabs ?? [];
     const workspaceOneNonPinned = tabs
       .filter((tab) => tab.workspaceId === "workspace-1" && !tab.pinned)
       .map((tab) => tab.id);
-    expect(workspaceOneNonPinned[0]).toBe("file-2");
-    expect(patch?.selectedTabId).toBe("file-2");
-  });
-
-  it("syncs the dirty presentation flag on one file tab", () => {
-    const state = createBaseState();
-
-    const patch = setFileTabDirtyState(state, "file-1", true);
-    const nextFileTab = patch?.tabs?.find((tab) => tab.id === "file-1");
-    expect(nextFileTab && nextFileTab.kind === "file" ? nextFileTab.data.isDirty : undefined).toBe(true);
-
-    // No-op when the flag is unchanged.
-    expect(setFileTabDirtyState(state, "file-1", false)).toBeNull();
+    expect(workspaceOneNonPinned[0]).toBe("diff-2");
+    expect(patch?.selectedTabId).toBe("diff-2");
   });
 
   it("renames a tab and returns updated tabs", () => {
@@ -524,69 +508,44 @@ describe("tabs-domain layout and session", () => {
     const patch = renameTabState(state, "session-1", "Renamed");
 
     expect(patch).toBeTruthy();
-    const unchanged = patch?.tabs?.find((tab) => tab.id === "file-1");
+    const unchanged = patch?.tabs?.find((tab) => tab.id === "diff-1");
     expect(unchanged?.title).toBe("a.ts");
   });
 
-  it("renames one file tab path and syncs title via entry-rename mapping", () => {
+  it("renames one diff tab path and syncs title via entry-rename mapping", () => {
     const state = createBaseState();
     const patch = renameTabsForEntryRenameState(state, "workspace-1", "src/a.ts", "src/new-name.ts");
 
     expect(patch).toBeTruthy();
-    const renamedTab = patch?.tabs?.find((tab) => tab.id === "file-1");
+    const renamedTab = patch?.tabs?.find((tab) => tab.id === "diff-1");
     expect(renamedTab?.title).toBe("new-name.ts");
-    expect(renamedTab && renamedTab.kind === "file" ? renamedTab.data.path : undefined).toBe("src/new-name.ts");
+    expect(renamedTab && renamedTab.kind === "diff" ? renamedTab.data.path : undefined).toBe("src/new-name.ts");
   });
 
-  it("updates open file and diff tabs when a file-tree path is renamed", () => {
+  it("leaves tabs of other kinds and other workspaces alone when a path is renamed", () => {
     const state = createBaseState();
     const expanded: TabStoreStateSlice = {
       ...state,
       tabs: [
         ...state.tabs,
         {
-          id: "diff-1",
-          workspaceId: "workspace-1",
+          id: "diff-other-workspace",
+          workspaceId: "workspace-2",
           title: "a.ts",
           pinned: false,
           kind: "diff",
-          data: {
-            path: "src/a.ts",
-            isTemporary: false,
-          },
+          data: { path: "src/a.ts", isTemporary: false },
         },
+        { id: "file-tab", workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file", data: {} },
       ],
     };
 
     const patch = renameTabsForEntryRenameState(expanded, "workspace-1", "src/a.ts", "src/b.ts");
-    const renamedFile = patch?.tabs?.find((tab) => tab.id === "file-1");
-    const renamedDiff = patch?.tabs?.find((tab) => tab.id === "diff-1");
 
-    expect(renamedFile && renamedFile.kind === "file" ? renamedFile.data.path : undefined).toBe("src/b.ts");
-    expect(renamedFile?.title).toBe("b.ts");
-    expect(renamedDiff && renamedDiff.kind === "diff" ? renamedDiff.data.path : undefined).toBe("src/b.ts");
-    expect(renamedDiff?.title).toBe("b.ts");
-  });
-});
-
-describe("tabs-domain file tab descriptor", () => {
-  it("keeps only path and presentation flags on the tab descriptor", () => {
-    const state = createBaseState();
-    const patch = openTabState(
-      state,
-      {
-        kind: "file",
-        path: "src/new.ts",
-        content: "hello",
-        isIgnored: true,
-      },
-      "regular-tab",
-      { selectedWorkspaceId: "workspace-1" },
-    );
-
-    expect(patch).toBeTruthy();
-    const created = patch?.tabs?.find((tab) => tab.id === "regular-tab");
-    expect(created && created.kind === "file" ? created.data.path : undefined).toBe("src/new.ts");
-    expect(created && created.kind === "file" ? created.data.isTemporary : undefined).toBe(false);
+    const renamed = patch?.tabs?.find((tab) => tab.id === "diff-1");
+    expect(renamed && renamed.kind === "diff" ? renamed.data.path : undefined).toBe("src/b.ts");
+    expect(patch?.tabs?.find((tab) => tab.id === "file-tab")?.title).toBe("a.ts");
+    const other = patch?.tabs?.find((tab) => tab.id === "diff-other-workspace");
+    expect(other && other.kind === "diff" ? other.data.path : undefined).toBe("src/a.ts");
   });
 });

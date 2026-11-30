@@ -34,11 +34,12 @@ vi.mock("@renderer/domains/files", () => ({
   FileSearchOverlay: () => null,
   createNewWhiteboard: vi.fn(),
   getFileTreeIcon: vi.fn(),
-  markFileTabSaved: vi.fn(),
-  fileRpc: () => ({ readFile: vi.fn(), renameEntry: vi.fn(), writeFile: vi.fn() }),
-  fileTabContentStore: { getState: () => ({ refreshFromDisk: vi.fn() }) },
+  fileRpc: () => ({ renameEntry: vi.fn() }),
+  renameFileSession: vi.fn(),
+  fileTabKind: { kind: "file" },
+  mediaTabKind: { kind: "media" },
+  openWorkspaceFile: vi.fn(),
   openEntryInExternalApp: vi.fn(),
-  updateFileTabContent: vi.fn(),
 }));
 
 vi.mock("@renderer/domains/git", () => ({
@@ -98,6 +99,7 @@ vi.mock("../../commands/tabCloseHandler", () => ({
   closeAllTabsWithCleanup: vi.fn(),
   closeOtherTabsWithCleanup: vi.fn(),
   closeTabWithCleanup: vi.fn(),
+  promoteTabWithCleanup: vi.fn(),
 }));
 
 afterEach(() => {

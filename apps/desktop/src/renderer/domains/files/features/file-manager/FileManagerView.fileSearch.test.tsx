@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { fileSessionStore } from "@renderer/domains/files/state/fileSessionStore";
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { projectStore } from "@renderer/domains/project/state/projectStore";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -427,6 +428,7 @@ describe("FileManagerView file search", () => {
     mocks.readFile.mockResolvedValue({ content: "test-file-content" });
     mocks.openTab.mockReset();
     mocks.closeTab.mockReset();
+    fileSessionStore.setState({ sessions: {} });
   });
 
   afterEach(() => {
@@ -472,7 +474,10 @@ describe("FileManagerView file search", () => {
     });
   });
 
-  it("opens single-click file selections as temporary preview tabs", async () => {
+  const sessionAt = (path: string) =>
+    Object.values(fileSessionStore.getState().sessions).find((session) => session.path === path);
+
+  it("opens single-click file selections as preview file sessions", async () => {
     render(<FileManagerView />);
 
     await waitFor(() => {
@@ -484,22 +489,15 @@ describe("FileManagerView file search", () => {
       isDirectory: false,
     });
 
-    await waitFor(() => {
-      expect(mocks.openTab).toHaveBeenCalledWith(
-        {
-          workspaceId: "workspace-1",
-          kind: "file",
-          path: "src/readme.md",
-          content: "test-file-content",
-          temporary: true,
-          isIgnored: false,
-        },
-        { workspaceId: "workspace-1", activePaneTabIds: undefined },
-      );
+    expect(sessionAt("src/readme.md")).toMatchObject({
+      workspaceId: "workspace-1",
+      view: "file",
+      preview: true,
+      isIgnored: false,
     });
   });
 
-  it("opens explicit file open actions as persistent tabs", async () => {
+  it("opens explicit file open actions as permanent file sessions", async () => {
     render(<FileManagerView />);
 
     await waitFor(() => {
@@ -511,22 +509,10 @@ describe("FileManagerView file search", () => {
       isDirectory: false,
     });
 
-    await waitFor(() => {
-      expect(mocks.openTab).toHaveBeenCalledWith(
-        {
-          workspaceId: "workspace-1",
-          kind: "file",
-          path: "src/readme.md",
-          content: "test-file-content",
-          temporary: false,
-          isIgnored: false,
-        },
-        { workspaceId: "workspace-1", activePaneTabIds: undefined },
-      );
-    });
+    expect(sessionAt("src/readme.md")).toMatchObject({ workspaceId: "workspace-1", view: "file", preview: false });
   });
 
-  it("opens unsupported files with unsupported tab payload", async () => {
+  it("opens unsupported file types without reading them", async () => {
     render(<FileManagerView />);
 
     await waitFor(() => {
@@ -538,57 +524,23 @@ describe("FileManagerView file search", () => {
       isDirectory: false,
     });
 
-    await waitFor(() => {
-      expect(mocks.openTab).toHaveBeenCalledWith(
-        {
-          workspaceId: "workspace-1",
-          kind: "file",
-          path: "data/main.sqlite",
-          content: "",
-          temporary: false,
-          isUnsupported: true,
-          unsupportedReason: "type",
-          isIgnored: false,
-        },
-        { workspaceId: "workspace-1", activePaneTabIds: undefined },
-      );
-      expect(mocks.readFile).not.toHaveBeenCalledWith({
-        workspaceId: "workspace-1",
-        relativePath: "data/main.sqlite",
-      });
+    expect(sessionAt("data/main.sqlite")).toMatchObject({ view: "file", unsupported: "type" });
+    expect(mocks.readFile).not.toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      relativePath: "data/main.sqlite",
     });
   });
 
-  it("opens large files with unsupported size payload", async () => {
-    mocks.readFile.mockResolvedValue({
-      content: "a".repeat(2 * 1024 * 1024 + 1),
-    });
+  it("opens media files as media sessions", async () => {
     render(<FileManagerView />);
 
     await waitFor(() => {
       expect(mocks.listFiles).toHaveBeenCalled();
     });
 
-    getFileTreeProps().onOpenEntry?.({
-      path: "logs/big.log",
-      isDirectory: false,
-    });
+    getFileTreeProps().onOpenEntry?.({ path: "assets/logo.png", isDirectory: false });
 
-    await waitFor(() => {
-      expect(mocks.openTab).toHaveBeenCalledWith(
-        {
-          workspaceId: "workspace-1",
-          kind: "file",
-          path: "logs/big.log",
-          content: "",
-          temporary: false,
-          isUnsupported: true,
-          unsupportedReason: "size",
-          isIgnored: false,
-        },
-        { workspaceId: "workspace-1", activePaneTabIds: undefined },
-      );
-    });
+    expect(sessionAt("assets/logo.png")).toMatchObject({ view: "media", preview: false });
   });
 
   it("reveals the selected file tab in the tree", async () => {
@@ -597,21 +549,25 @@ describe("FileManagerView file search", () => {
 
     try {
       mocks.stateRef.current.tabs = [
-        {
-          id: "tab-file-1",
-          workspaceId: "workspace-1",
-          kind: "file",
-          title: "Button.tsx",
-          pinned: false,
-          data: {
+        { id: "tab-file-1", workspaceId: "workspace-1", kind: "file", title: "Button.tsx", pinned: false, data: {} },
+      ];
+      fileSessionStore.setState({
+        sessions: {
+          "tab-file-1": {
+            key: "tab-file-1",
+            workspaceId: "workspace-1",
             path: "src/components/Button.tsx",
-            content: "export const Button = () => null;\n",
-            savedContent: "export const Button = () => null;\n",
-            isDirty: false,
-            isTemporary: false,
+            view: "file",
+            preview: false,
+            reveal: false,
+            isLoaded: true,
+            content: "",
+            savedContent: "",
+            isDeleted: false,
+            isIgnored: false,
           },
         },
-      ];
+      });
       mocks.stateRef.current.selectedTabId = "tab-file-1";
 
       render(<FileManagerView />);

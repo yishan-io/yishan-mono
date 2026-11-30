@@ -12,7 +12,6 @@ import {
   renameTabState,
   renameTabsForEntryRenameState,
   reorderTabState,
-  setFileTabDirtyState,
   toggleTabPinnedState,
 } from "../tabs/index";
 import { resolveSelectedTabIdForWorkspace } from "../tabs/selection";
@@ -38,8 +37,11 @@ export type TabStoreState = {
    * workspace's selected tab only when that workspace has none yet.
    */
   addTab: (tab: WorkbenchTab) => void;
-  /** Updates what the tab bar shows for a session-following tab: its title and (terminals) agent icon. */
-  setTabProjection: (tabId: string, projection: { title: string; agentKind?: DesktopAgentKind }) => void;
+  /** Updates what the tab bar shows for a session-following tab: its title, (terminals) agent icon, and modified / preview marks. */
+  setTabProjection: (
+    tabId: string,
+    projection: { title: string; agentKind?: DesktopAgentKind; modified?: boolean; preview?: boolean },
+  ) => void;
   closeTab: (tabId: string, options?: CloseTabOptions) => void;
   closeOtherTabs: (tabId: string) => void;
   closeAllTabs: (tabId: string) => void;
@@ -50,9 +52,8 @@ export type TabStoreState = {
   promoteTemporaryTab: (tabId: string) => void;
   reorderTab: (draggedTabId: string, targetTabId: string, position: "before" | "after") => void;
   renameTab: (tabId: string, title: string) => void;
+  /** Applies a file-tree rename to the open diff tabs (file tabs follow their sessions). */
   renameTabsForEntryRename: (workspaceId: string, fromPath: string, toPath: string) => void;
-  /** Syncs the dirty presentation flag on one file tab (content lives in Files state). */
-  setFileTabDirty: (tabId: string, isDirty: boolean) => void;
 };
 
 /** Creates a client-only tab id for local UI tab lifecycle. */
@@ -162,6 +163,8 @@ export const tabStore = create<TabStoreState>()(
           const tab = state.tabs.find((item) => item.id === tabId);
           if (!tab) return;
           if (tab.title !== projection.title) tab.title = projection.title;
+          if (tab.modified !== projection.modified) tab.modified = projection.modified;
+          if (tab.preview !== projection.preview) tab.preview = projection.preview;
           if (tab.kind === "terminal" && tab.data.agentKind !== projection.agentKind) {
             tab.data.agentKind = projection.agentKind;
           }
@@ -230,9 +233,6 @@ export const tabStore = create<TabStoreState>()(
       },
       renameTabsForEntryRename: (workspaceId, fromPath, toPath) => {
         set((state) => renameTabsForEntryRenameState(state, workspaceId, fromPath, toPath) ?? state);
-      },
-      setFileTabDirty: (tabId, isDirty) => {
-        set((state) => setFileTabDirtyState(state, tabId, isDirty) ?? state);
       },
     };
   }),

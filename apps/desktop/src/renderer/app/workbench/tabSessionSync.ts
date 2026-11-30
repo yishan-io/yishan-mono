@@ -1,5 +1,5 @@
 import type { TabKindDefinition, TabSession } from "@renderer/app/contracts/tabs";
-import { closeTab, requestTabFocus, setSelectedTab, tabStore } from "@renderer/domains/workbench";
+import { closeTab, requestTabFocus, setSelectedTab, splitPaneStore, tabStore } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 
 /**
@@ -11,11 +11,20 @@ import type { WorkbenchTab } from "@renderer/domains/workbench";
 
 // Transitional: the tab store's tab type is still per kind (tab plan, step 5).
 function toTab(kind: string, session: TabSession): WorkbenchTab {
-  const base = { id: session.key, workspaceId: session.workspaceId, title: session.title, pinned: false };
+  const base = {
+    id: session.key,
+    workspaceId: session.workspaceId,
+    title: session.title,
+    pinned: false,
+    modified: session.modified,
+    preview: session.preview,
+  };
   if (kind === "terminal") {
     return { ...base, kind, data: { title: session.title, agentKind: session.icon as never } };
   }
-  if (kind === "agent-chat" || kind === "agent-subagent") return { ...base, kind, data: {} };
+  if (kind === "agent-chat" || kind === "agent-subagent" || kind === "file" || kind === "media") {
+    return { ...base, kind, data: {} };
+  }
   throw new Error(`No tab shape for kind ${kind}`);
 }
 
@@ -34,23 +43,64 @@ function reveal(kind: string, key: string): void {
   });
 }
 
+/**
+ * Puts the new tab where the tab it replaces is: the same pane and position,
+ * the same pinned state, and selected when the old tab was selected. Without a
+ * layout for the old tab it stays where new tabs normally go.
+ */
+function addInPlaceOf(tab: WorkbenchTab, old: WorkbenchTab, reveal: boolean): void {
+  tabStore.getState().addTab({ ...tab, pinned: old.pinned });
+  const panes = splitPaneStore.getState();
+  const pane = panes.getPaneForTab(old.workspaceId, old.id);
+  if (!pane) return;
+  const layout = panes.getLayout(old.workspaceId);
+  panes.registerTabInPane(old.workspaceId, tab.id, pane.id);
+  splitPaneStore.getState().reorderTab(old.workspaceId, pane.id, tab.id, old.id, "before");
+  // Registering selects the tab and focuses its pane; only a reveal or the old tab being shown should do that.
+  if (!reveal && pane.selectedTabId !== old.id) {
+    splitPaneStore.getState().selectTab(old.workspaceId, pane.id, pane.selectedTabId);
+    splitPaneStore.getState().setActivePane(old.workspaceId, layout.activePaneId);
+  }
+  const state = tabStore.getState();
+  if (state.selectedTabId === old.id) setSelectedTab(tab.id);
+  else if (state.selectedTabIdByWorkspaceId[old.workspaceId] === old.id) {
+    tabStore.setState((current) => ({
+      selectedTabIdByWorkspaceId: { ...current.selectedTabIdByWorkspaceId, [old.workspaceId]: tab.id },
+    }));
+  }
+}
+
+function addSessionTab(kind: string, session: TabSession): void {
+  const tab = toTab(kind, session);
+  const old = session.replaces ? tabStore.getState().tabs.find((item) => item.id === session.replaces) : undefined;
+  if (old) addInPlaceOf(tab, old, Boolean(session.reveal));
+  else tabStore.getState().addTab(tab);
+}
+
 function reconcileKind(def: TabKindDefinition): void {
   const sessions = new Map(def.getSessions().map((session) => [session.key, session]));
   const tabs = tabStore.getState().tabs.filter((tab) => tab.kind === def.kind);
   const tabIds = new Set(tabs.map((tab) => tab.id));
 
-  for (const tab of tabs) {
-    if (!sessions.has(tab.id)) closeTab(tab.id);
-  }
+  // New tabs first: a tab that replaces another takes its place before that one closes.
   for (const session of sessions.values()) {
-    const isNew = !tabIds.has(session.key);
-    if (isNew) tabStore.getState().addTab(toTab(def.kind, session));
-    else tabStore.getState().setTabProjection(session.key, { title: session.title, agentKind: session.icon as never });
+    if (!tabIds.has(session.key)) addSessionTab(def.kind, session);
+    else {
+      tabStore.getState().setTabProjection(session.key, {
+        title: session.title,
+        agentKind: session.icon as never,
+        modified: session.modified,
+        preview: session.preview,
+      });
+    }
     // A session that is already shown can be asked to reveal again (a chat opened twice).
     if (session.reveal) {
       reveal(def.kind, session.key);
       def.onRevealed?.(session.key);
     }
+  }
+  for (const tab of tabs) {
+    if (!sessions.has(tab.id)) closeTab(tab.id);
   }
 }
 

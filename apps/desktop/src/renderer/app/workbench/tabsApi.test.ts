@@ -111,4 +111,24 @@ describe("tabsApi.openInOppositePane", () => {
     expect(splitPaneStore.getState().getAllPanes("workspace-1")).toHaveLength(1);
     expect(tabStore.getState().selectedTabId).toBe("parent");
   });
+
+  it("puts the tab beside the tab shown in the active pane when no tab is named", () => {
+    seedTabs(["parent", "child"]);
+    splitPaneStore.getState().registerTabInPane("workspace-1", "parent", "root-pane");
+    splitPaneStore.getState().selectTab("workspace-1", "root-pane", "parent");
+
+    tabsApi.openInOppositePane("child");
+
+    const panes = splitPaneStore.getState().getAllPanes("workspace-1");
+    expect(panes).toHaveLength(2);
+    expect(panes.find((pane) => pane.tabIds.includes("child"))?.id).not.toBe("root-pane");
+  });
+
+  it("does nothing when no tab is named and the active pane shows none", () => {
+    seedTabs(["child"]);
+
+    tabsApi.openInOppositePane("child");
+
+    expect(splitPaneStore.getState().getAllPanes("workspace-1")).toHaveLength(0);
+  });
 });

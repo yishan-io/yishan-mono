@@ -1,6 +1,5 @@
-import { fileTabContentStore } from "@renderer/domains/files";
 import { diffTabContentStore } from "@renderer/domains/git";
-import { closeAllTabs, closeOtherTabs, closeTab, tabStore } from "@renderer/domains/workbench";
+import { closeAllTabs, closeOtherTabs, closeTab, promoteTemporaryTab, tabStore } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import type { CloseTabOptions } from "@renderer/domains/workbench";
 import { findTabKind } from "../workbench/tabKinds";
@@ -23,12 +22,11 @@ function closeSessionTabs(tabs: WorkbenchTab[]): void {
   for (const tab of tabs) findTabKind(tab.kind)?.onClose(tab.id);
 }
 
-/** Releases module-owned tab payloads (file/diff content) with the tab. */
+/** Releases module-owned tab payloads (diff content) with the tab. */
 function removeTabContentStores(tabIds: string[]): void {
   if (tabIds.length === 0) {
     return;
   }
-  fileTabContentStore.getState().removeTabData(tabIds);
   diffTabContentStore.getState().removeTabData(tabIds);
 }
 
@@ -83,4 +81,17 @@ export function closeAllTabsWithCleanup(tabId: string): void {
     removeTabContentStores(removedTabIds);
   }
   closeAllTabs(tabId);
+}
+
+/**
+ * The user made a preview tab permanent (double click, pin, "keep open"): the
+ * Domain behind a session-following tab ends its preview; a diff tab still
+ * holds its own flag.
+ */
+export function promoteTabWithCleanup(tabId: string): void {
+  const tab = tabStore.getState().tabs.find((item) => item.id === tabId);
+  if (!tab) return;
+  const def = findTabKind(tab.kind);
+  if (def) def.onPromote?.(tab.id);
+  else promoteTemporaryTab(tabId);
 }

@@ -1,7 +1,8 @@
+import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { describe, expect, it } from "vitest";
 import {
   isDeletedPathDirectory,
-  resolveTabIdsToCloseAfterDelete,
+  resolveDiffTabIdsToCloseAfterDelete,
 } from "../../../domains/files/features/file-manager/rightPaneDelete";
 
 describe("isDeletedPathDirectory", () => {
@@ -14,32 +15,24 @@ describe("isDeletedPathDirectory", () => {
   });
 });
 
-describe("resolveTabIdsToCloseAfterDelete", () => {
-  const tabs = [
+describe("resolveDiffTabIdsToCloseAfterDelete", () => {
+  const tabs: WorkbenchTab[] = [
     {
       id: "file-src-a",
       workspaceId: "workspace-1",
       title: "a.ts",
       pinned: false,
-      kind: "file" as const,
-      data: {
-        path: "src/a.ts",
-        content: "",
-        savedContent: "",
-        isDirty: false,
-        isTemporary: false,
-      },
+      kind: "file",
+      data: {},
     },
     {
       id: "diff-src-b",
       workspaceId: "workspace-1",
       title: "b.ts",
       pinned: false,
-      kind: "diff" as const,
+      kind: "diff",
       data: {
         path: "src/nested/b.ts",
-        oldContent: "",
-        newContent: "",
         isTemporary: false,
       },
     },
@@ -48,38 +41,26 @@ describe("resolveTabIdsToCloseAfterDelete", () => {
       workspaceId: "workspace-1",
       title: "README.md",
       pinned: false,
-      kind: "file" as const,
-      data: {
-        path: "README.md",
-        content: "",
-        savedContent: "",
-        isDirty: false,
-        isTemporary: false,
-      },
+      kind: "file",
+      data: {},
     },
     {
       id: "file-other-workspace",
       workspaceId: "workspace-2",
       title: "a.ts",
       pinned: false,
-      kind: "file" as const,
-      data: {
-        path: "src/a.ts",
-        content: "",
-        savedContent: "",
-        isDirty: false,
-        isTemporary: false,
-      },
+      kind: "file",
+      data: {},
     },
   ];
 
-  it("closes only matching file/diff tabs for deleted file", () => {
-    const tabIds = resolveTabIdsToCloseAfterDelete(tabs, "README.md", false);
-    expect(tabIds).toEqual(["file-readme"]);
+  it("closes only the matching diff tab for a deleted file", () => {
+    const tabIds = resolveDiffTabIdsToCloseAfterDelete(tabs, "src/nested/b.ts", false);
+    expect(tabIds).toEqual(["diff-src-b"]);
   });
 
-  it("closes descendant tabs for deleted directory", () => {
-    const tabIds = resolveTabIdsToCloseAfterDelete(tabs, "src", true);
-    expect(tabIds).toEqual(["file-src-a", "diff-src-b", "file-other-workspace"]);
+  it("closes descendant diff tabs for a deleted directory (file tabs follow their sessions)", () => {
+    const tabIds = resolveDiffTabIdsToCloseAfterDelete(tabs, "src", true);
+    expect(tabIds).toEqual(["diff-src-b"]);
   });
 });

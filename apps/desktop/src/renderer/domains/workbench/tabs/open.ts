@@ -20,39 +20,6 @@ export function buildTabDataByInput<T extends OpenTabInput>(input: T): Workbench
     } as WorkbenchTabDataByKind[T["kind"]];
   }
 
-  if (input.kind === "file") {
-    // File content lives in the Files module (desktop6-adjust.md W6 task 16).
-    return {
-      path: input.path,
-      isTemporary: Boolean(input.temporary),
-      isDirty: false,
-    } as WorkbenchTabDataByKind[T["kind"]];
-  }
-
-  if (input.kind === "image") {
-    return {
-      path: input.path,
-      dataUrl: input.dataUrl,
-      isTemporary: Boolean(input.temporary),
-    } as WorkbenchTabDataByKind[T["kind"]];
-  }
-
-  if (input.kind === "video") {
-    return {
-      path: input.path,
-      dataUrl: input.dataUrl,
-      isTemporary: Boolean(input.temporary),
-    } as WorkbenchTabDataByKind[T["kind"]];
-  }
-
-  if (input.kind === "audio") {
-    return {
-      path: input.path,
-      dataUrl: input.dataUrl,
-      isTemporary: Boolean(input.temporary),
-    } as WorkbenchTabDataByKind[T["kind"]];
-  }
-
   return {
     url: input.url?.trim() || "",
   } as WorkbenchTabDataByKind[T["kind"]];
@@ -61,13 +28,7 @@ export function buildTabDataByInput<T extends OpenTabInput>(input: T): Workbench
 // ─── Tab state operations ─────────────────────────────────────────────────────
 
 function isTemporaryTab(tab: WorkbenchTab): boolean {
-  return (
-    (tab.kind === "file" && tab.data.isTemporary) ||
-    (tab.kind === "image" && tab.data.isTemporary) ||
-    (tab.kind === "video" && tab.data.isTemporary) ||
-    (tab.kind === "audio" && tab.data.isTemporary) ||
-    (tab.kind === "diff" && tab.data.isTemporary)
-  );
+  return tab.kind === "diff" && tab.data.isTemporary;
 }
 
 /**
@@ -124,50 +85,6 @@ function createTabFromOpenInput(input: OpenTabInput, workspaceId: string, tabId:
     };
   }
 
-  if (input.kind === "file") {
-    return {
-      id: tabId,
-      workspaceId,
-      title: getFileName(input.path),
-      pinned: false,
-      kind: "file",
-      data: buildTabDataByInput(input),
-    };
-  }
-
-  if (input.kind === "image") {
-    return {
-      id: tabId,
-      workspaceId,
-      title: getFileName(input.path),
-      pinned: false,
-      kind: "image",
-      data: buildTabDataByInput(input),
-    };
-  }
-
-  if (input.kind === "video") {
-    return {
-      id: tabId,
-      workspaceId,
-      title: getFileName(input.path),
-      pinned: false,
-      kind: "video",
-      data: buildTabDataByInput(input),
-    };
-  }
-
-  if (input.kind === "audio") {
-    return {
-      id: tabId,
-      workspaceId,
-      title: getFileName(input.path),
-      pinned: false,
-      kind: "audio",
-      data: buildTabDataByInput(input),
-    };
-  }
-
   return {
     id: tabId,
     workspaceId,
@@ -196,87 +113,6 @@ export function openTabState(
       return selectWorkbenchTab(state, targetWorkspaceId, existingTab.id);
     }
 
-    if (input.kind === "file" && existingTab.kind === "file") {
-      // Never demote a permanent tab back to temporary on re-open.
-      const isOpeningTemporary = Boolean(input.temporary) && existingTab.data.isTemporary;
-      if (existingTab.data.isTemporary === isOpeningTemporary) {
-        return selectWorkbenchTab(state, targetWorkspaceId, existingTab.id);
-      }
-
-      return {
-        tabs: state.tabs.map((tab) =>
-          tab.id === existingTab.id && tab.kind === "file"
-            ? {
-                ...tab,
-                data: {
-                  ...tab.data,
-                  isTemporary: isOpeningTemporary,
-                },
-              }
-            : tab,
-        ),
-        ...selectWorkbenchTab(state, targetWorkspaceId, existingTab.id),
-      };
-    }
-
-    if (input.kind === "image" && existingTab.kind === "image") {
-      // Never demote a permanent tab back to temporary on re-open.
-      const isOpeningTemporary = Boolean(input.temporary) && existingTab.data.isTemporary;
-      return {
-        tabs: state.tabs.map((tab) =>
-          tab.id === existingTab.id && tab.kind === "image"
-            ? {
-                ...tab,
-                data: {
-                  ...tab.data,
-                  dataUrl: input.dataUrl,
-                  isTemporary: isOpeningTemporary,
-                },
-              }
-            : tab,
-        ),
-        ...selectWorkbenchTab(state, targetWorkspaceId, existingTab.id),
-      };
-    }
-
-    if (input.kind === "video" && existingTab.kind === "video") {
-      const isOpeningTemporary = Boolean(input.temporary) && existingTab.data.isTemporary;
-      return {
-        tabs: state.tabs.map((tab) =>
-          tab.id === existingTab.id && tab.kind === "video"
-            ? {
-                ...tab,
-                data: {
-                  ...tab.data,
-                  dataUrl: input.dataUrl,
-                  isTemporary: isOpeningTemporary,
-                },
-              }
-            : tab,
-        ),
-        ...selectWorkbenchTab(state, targetWorkspaceId, existingTab.id),
-      };
-    }
-
-    if (input.kind === "audio" && existingTab.kind === "audio") {
-      const isOpeningTemporary = Boolean(input.temporary) && existingTab.data.isTemporary;
-      return {
-        tabs: state.tabs.map((tab) =>
-          tab.id === existingTab.id && tab.kind === "audio"
-            ? {
-                ...tab,
-                data: {
-                  ...tab.data,
-                  dataUrl: input.dataUrl,
-                  isTemporary: isOpeningTemporary,
-                },
-              }
-            : tab,
-        ),
-        ...selectWorkbenchTab(state, targetWorkspaceId, existingTab.id),
-      };
-    }
-
     if (input.kind === "browser" && existingTab.kind === "browser") {
       const nextUrl = input.url?.trim();
       if (!nextUrl || nextUrl === existingTab.data.url) {
@@ -302,14 +138,7 @@ export function openTabState(
     return selectWorkbenchTab(state, targetWorkspaceId, existingTab.id);
   }
 
-  if (
-    (input.kind === "file" ||
-      input.kind === "image" ||
-      input.kind === "video" ||
-      input.kind === "audio" ||
-      input.kind === "diff") &&
-    input.temporary
-  ) {
+  if (input.kind === "diff" && input.temporary) {
     const existing = findTemporaryTab(state.tabs, targetWorkspaceId, options?.activePaneTabIds, input.kind);
     if (existing) {
       const replacement = createTabFromOpenInput(input, targetWorkspaceId, existing.id);

@@ -6,6 +6,7 @@ import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppre
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu } from "@renderer/ui/components/ContextMenu";
 import { useDetectedExternalAppIds } from "../../hooks/useDetectedExternalAppIds";
+import { fileSessionStore } from "../../state/fileSessionStore";
 import { FileTree } from "./file-tree";
 import { FileTreeToolbar } from "./file-tree/FileTreeToolbar";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
@@ -123,6 +124,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
   const selectedTabId = tabStore((state) => state.selectedTabId);
   const tabs = tabStore((state) => state.tabs);
+  const selectedFilePath = fileSessionStore((state) => state.sessions[selectedTabId]?.path);
   const lastRevealedTabIdRef = useRef("");
   const lastAppliedFolderSelectionRequestIdRef = useRef(0);
 
@@ -167,7 +169,7 @@ export function FileManagerView(_props: FileManagerViewProps) {
 
   useEffect(() => {
     const selectedTab = tabs.find((tab) => tab.id === selectedTabId && tab.workspaceId === selectedWorkspaceId);
-    if (!selectedTab || selectedTab.kind !== "file") {
+    if (!selectedTab || selectedTab.kind !== "file" || !selectedFilePath) {
       lastRevealedTabIdRef.current = "";
       return;
     }
@@ -177,8 +179,8 @@ export function FileManagerView(_props: FileManagerViewProps) {
     }
 
     lastRevealedTabIdRef.current = selectedTab.id;
-    ops.revealFileInTree(selectedTab.data.path);
-  }, [ops, selectedTabId, selectedWorkspaceId, tabs]);
+    ops.revealFileInTree(selectedFilePath);
+  }, [ops, selectedTabId, selectedWorkspaceId, tabs, selectedFilePath]);
 
   useEffect(() => {
     if (
@@ -318,14 +320,14 @@ export function FileManagerView(_props: FileManagerViewProps) {
             return;
           }
 
-          void ops.openWorkspaceFile(path, { temporary: true });
+          ops.openWorkspaceFile(path, { temporary: true });
         }}
         onOpenEntry={({ path, isDirectory }) => {
           if (isDirectory) {
             return;
           }
 
-          void ops.openWorkspaceFile(path);
+          ops.openWorkspaceFile(path);
         }}
         onCreateEntry={async ({ path, isDirectory }) => {
           if (isDirectory) {

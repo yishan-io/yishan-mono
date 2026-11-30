@@ -45,9 +45,12 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
     { getState: () => ({ activeWorkspaceId: mocks.selectedId }) },
   ),
 }));
+vi.mock("../../../fileSessionFlows", async (original) => ({
+  ...(await original<typeof import("../../../fileSessionFlows")>()),
+  openWorkspaceFile: (...args: unknown[]) => mocks.open(...args),
+}));
 vi.mock("@renderer/domains/workbench", async (original) => ({
   ...(await original<typeof import("@renderer/domains/workbench")>()),
-  openTab: (...args: unknown[]) => mocks.open(...args),
   tabStore: (select: (state: unknown) => unknown) => select({ tabs: [] }),
 }));
 

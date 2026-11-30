@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
 import type { TabKindDefinition, TabSession } from "@renderer/app/contracts/tabs";
-import { getTabFocusRequest, tabStore } from "@renderer/domains/workbench";
+import { getTabFocusRequest, splitPaneStore, tabStore } from "@renderer/domains/workbench";
 import { __resetTabFocusIntentForTests } from "@renderer/domains/workbench/runtime/tabFocusIntent";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTabSessionSync } from "./tabSessionSync";
 
 const initialTabs = tabStore.getState();
+const initialPanes = splitPaneStore.getState();
 
 /** A fake terminal kind over an in-memory session list. */
 function createKind(kindName = "terminal") {
@@ -59,6 +60,7 @@ describe("startTabSessionSync", () => {
   afterEach(() => {
     stop();
     tabStore.setState(initialTabs, true);
+    splitPaneStore.setState(initialPanes, true);
     __resetTabFocusIntentForTests();
     vi.unstubAllGlobals();
   });
@@ -194,5 +196,74 @@ describe("startTabSessionSync", () => {
     expect(kind.listenerCount()).toBe(0);
     kind.set([session("a")]);
     expect(tabs()).toEqual([]);
+  });
+
+  it("shows the modified and preview marks of a session and follows their changes", () => {
+    const kind = createKind("file");
+    stop = startTabSessionSync([kind.def]);
+
+    kind.set([session("a", { preview: true })]);
+    expect(tabs()[0]).toMatchObject({ id: "a", kind: "file", data: {}, preview: true });
+
+    kind.set([session("a", { preview: false, modified: true })]);
+    expect(tabs()[0]).toMatchObject({ modified: true, preview: false });
+  });
+
+  describe("a session that replaces another", () => {
+    function seedPane(ids: string[]) {
+      for (const id of ids) splitPaneStore.getState().registerTabInPane("workspace-1", id, "root-pane");
+    }
+
+    it("puts its tab where the replaced tab was and closes the replaced tab", () => {
+      const kind = createKind("file");
+      stop = startTabSessionSync([kind.def]);
+      kind.set([session("a"), session("old", { preview: true }), session("c")]);
+      seedPane(["a", "old", "c"]);
+
+      kind.set([session("a"), session("new", { preview: true, reveal: true, replaces: "old" }), session("c")]);
+
+      expect(tabs().map((tab) => tab.id)).toEqual(["a", "c", "new"]);
+      const pane = splitPaneStore.getState().getPaneForTab("workspace-1", "new");
+      expect(pane?.tabIds).toEqual(["a", "new", "old", "c"]);
+      expect(tabStore.getState().selectedTabId).toBe("new");
+    });
+
+    it("keeps the pinned state and the selection of the replaced tab without revealing", () => {
+      const kind = createKind("file");
+      stop = startTabSessionSync([kind.def]);
+      kind.set([session("old"), session("other")]);
+      seedPane(["old", "other"]);
+      tabStore.getState().toggleTabPinned("old");
+      tabStore.getState().selectTab("old");
+
+      kind.set([session("new", { replaces: "old" }), session("other")]);
+
+      expect(tabs().find((tab) => tab.id === "new")).toMatchObject({ pinned: true });
+      expect(tabStore.getState().selectedTabId).toBe("new");
+      expect(tabs().some((tab) => tab.id === "old")).toBe(false);
+    });
+
+    it("does not select its tab when the replaced tab was not shown and it does not reveal", () => {
+      const kind = createKind("file");
+      stop = startTabSessionSync([kind.def]);
+      kind.set([session("shown"), session("old")]);
+      seedPane(["shown", "old"]);
+      splitPaneStore.getState().selectTab("workspace-1", "root-pane", "shown");
+      tabStore.getState().selectTab("shown");
+
+      kind.set([session("shown"), session("new", { replaces: "old" })]);
+
+      expect(tabStore.getState().selectedTabId).toBe("shown");
+      expect(splitPaneStore.getState().getPaneForTab("workspace-1", "new")?.selectedTabId).toBe("shown");
+    });
+
+    it("adds its tab as usual when the replaced tab is gone", () => {
+      const kind = createKind("file");
+      stop = startTabSessionSync([kind.def]);
+
+      kind.set([session("new", { replaces: "missing" })]);
+
+      expect(tabs().map((tab) => tab.id)).toEqual(["new"]);
+    });
   });
 });

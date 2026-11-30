@@ -79,8 +79,7 @@ afterEach(() => {
 
 const openChatMocks = vi.hoisted(() => ({
   resolveChatFilePath: vi.fn(),
-  openTab: vi.fn(),
-  openTabInOppositePane: vi.fn(),
+  openWorkspaceFile: vi.fn(() => "file-key"),
   enqueueWorkspaceErrorNotice: vi.fn(),
 }));
 
@@ -88,13 +87,9 @@ vi.mock("../../files/commands/fileCommands", () => ({
   resolveChatFilePath: openChatMocks.resolveChatFilePath,
 }));
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    openTab: openChatMocks.openTab,
-    openTabInOppositePane: openChatMocks.openTabInOppositePane,
-  };
+vi.mock("../../files/fileSessionFlows", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../files/fileSessionFlows")>();
+  return { ...actual, openWorkspaceFile: openChatMocks.openWorkspaceFile };
 });
 
 vi.mock("../../workspace/state/workspaceLifecycleNoticeStore", () => ({
@@ -175,32 +170,14 @@ describe("agentChatCommands.startAgentChatSession", () => {
       content: "db content",
     });
 
-    await openChatFileTab({ workspaceId: "workspace-1", relativePath: "db/index.ts" });
+    const key = await openChatFileTab({ workspaceId: "workspace-1", relativePath: "db/index.ts" });
 
-    expect(openChatMocks.openTab).toHaveBeenCalledWith({
-      kind: "file",
+    expect(openChatMocks.openWorkspaceFile).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
       path: "src/db/index.ts",
       content: "db content",
     });
-    expect(openChatMocks.openTabInOppositePane).not.toHaveBeenCalled();
-  });
-
-  it("openChatFileTab opens in the opposite pane when requested", async () => {
-    openChatMocks.resolveChatFilePath.mockResolvedValueOnce({
-      status: "found",
-      path: "src/a.ts",
-      content: "a",
-    });
-
-    await openChatFileTab({ workspaceId: "workspace-1", relativePath: "a.ts", oppositePane: true });
-
-    expect(openChatMocks.openTabInOppositePane).toHaveBeenCalledWith({
-      kind: "file",
-      workspaceId: "workspace-1",
-      path: "src/a.ts",
-      content: "a",
-    });
+    expect(key).toBe("file-key");
   });
 
   it("openChatFileTab notifies when the referenced file does not exist", async () => {
@@ -208,7 +185,7 @@ describe("agentChatCommands.startAgentChatSession", () => {
 
     await openChatFileTab({ workspaceId: "workspace-1", relativePath: "db/index.ts" });
 
-    expect(openChatMocks.openTab).not.toHaveBeenCalled();
+    expect(openChatMocks.openWorkspaceFile).not.toHaveBeenCalled();
   });
 
   it("openChatFileTab notifies separately when the file could not be loaded", async () => {
@@ -216,7 +193,7 @@ describe("agentChatCommands.startAgentChatSession", () => {
 
     await openChatFileTab({ workspaceId: "workspace-1", relativePath: "db/index.ts" });
 
-    expect(openChatMocks.openTab).not.toHaveBeenCalled();
+    expect(openChatMocks.openWorkspaceFile).not.toHaveBeenCalled();
   });
 });
 

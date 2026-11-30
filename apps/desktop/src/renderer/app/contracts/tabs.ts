@@ -17,6 +17,16 @@ export type TabSession = {
   icon?: string;
   /** Select the tab when it appears. */
   reveal?: boolean;
+  /** The tab shows unsaved changes. */
+  modified?: boolean;
+  /** The tab is a workspace's preview: shown in italics and replaced by the next preview. */
+  preview?: boolean;
+  /**
+   * The key of a session this one takes over from (a replaced preview, a
+   * renamed file). When this session's tab appears it takes the old tab's
+   * place (pane, position, pinned state, selection) and the old tab closes.
+   */
+  replaces?: string;
 };
 
 /** What the shell tells a tab's content about how it is shown. */
@@ -43,16 +53,19 @@ export type TabKindDefinition = {
   onClose: (key: string) => void;
   /** The tab was revealed; the Domain may drop its reveal request. */
   onRevealed?: (key: string) => void;
+  /** The user made the tab permanent (double click, pin, "keep open"); the Domain ends its preview. */
+  onPromote?: (key: string) => void;
 };
 
 /** Tab placement a Domain view may ask for; App provides it. */
 export type TabsApi = {
   /**
    * Puts the tab for `key` in the pane opposite the pane that shows `besideKey`
-   * (splitting when there is none) and selects it. Does nothing while either
+   * (splitting when there is none) and selects it. `besideKey` defaults to the
+   * tab selected in the active pane of the workspace. Does nothing while either
    * tab does not exist.
    */
-  openInOppositePane: (key: string, besideKey: string) => void;
+  openInOppositePane: (key: string, besideKey?: string) => void;
 };
 
 const TabsContext = createContext<TabsApi>({ openInOppositePane: () => {} });

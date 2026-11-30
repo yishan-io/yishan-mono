@@ -1,7 +1,8 @@
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { useCallback, useRef } from "react";
 import { fileRpc } from "../../../daemon/daemonFileClient";
-import { resolveTabIdsToCloseAfterDelete } from "../rightPaneDelete";
+import { fileSessionStore } from "../../../state/fileSessionStore";
+import { resolveDiffTabIdsToCloseAfterDelete } from "../rightPaneDelete";
 
 type FileTreeUndoAction =
   | { kind: "create-file"; path: string }
@@ -19,7 +20,9 @@ type UseFileTreeUndoInput = {
   selectedWorkspaceWorktreePath: string | undefined;
   selectedWorkspaceId: string | undefined;
   tabs: WorkbenchTab[];
+  /** Closes a tab that is not a file session (a diff of a deleted file). */
   closeTab: (tabId: string) => void;
+  /** Renames the diff tabs of a renamed path (file tabs follow their sessions). */
   renameTabsForEntryRename: (workspaceId: string, fromPath: string, toPath: string) => void;
   loadAllRepoFiles: () => Promise<string[]>;
   setFileOperationError: (error: string | null) => void;
@@ -76,8 +79,8 @@ export function useFileTreeUndo({
           });
           if (!isCurrentListing()) return;
 
-          const tabIdsToClose = resolveTabIdsToCloseAfterDelete(tabs, latestUndoAction.path, false);
-          for (const tabId of tabIdsToClose) {
+          fileSessionStore.getState().removeUnderPath(selectedWorkspaceId ?? "", latestUndoAction.path, false);
+          for (const tabId of resolveDiffTabIdsToCloseAfterDelete(tabs, latestUndoAction.path, false)) {
             closeTab(tabId);
           }
           break;
@@ -89,8 +92,8 @@ export function useFileTreeUndo({
           });
           if (!isCurrentListing()) return;
 
-          const tabIdsToClose = resolveTabIdsToCloseAfterDelete(tabs, latestUndoAction.path, true);
-          for (const tabId of tabIdsToClose) {
+          fileSessionStore.getState().removeUnderPath(selectedWorkspaceId ?? "", latestUndoAction.path, true);
+          for (const tabId of resolveDiffTabIdsToCloseAfterDelete(tabs, latestUndoAction.path, true)) {
             closeTab(tabId);
           }
           break;
@@ -102,6 +105,9 @@ export function useFileTreeUndo({
             toRelativePath: latestUndoAction.fromPath,
           });
           if (!isCurrentListing()) return;
+          fileSessionStore
+            .getState()
+            .renamePath(selectedWorkspaceId ?? "", latestUndoAction.toPath, latestUndoAction.fromPath);
           renameTabsForEntryRename(selectedWorkspaceId ?? "", latestUndoAction.toPath, latestUndoAction.fromPath);
           break;
         }

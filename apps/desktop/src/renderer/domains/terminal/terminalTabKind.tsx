@@ -16,11 +16,13 @@ export const terminalTabKind: TabKindDefinition = {
       icon: session.agentKind,
       reveal: session.reveal,
     })),
-  render: (key, view) => (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <TerminalView tabId={key} focusRequestKey={view.focusRequestKey} />
-    </Box>
-  ),
+  // The terminal view is shown only while its tab is (its runtime lives on in the registry).
+  render: (key, view) =>
+    view.active ? (
+      <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+        <TerminalView tabId={key} focusRequestKey={view.focusRequestKey} />
+      </Box>
+    ) : null,
   onClose: closeTerminalSession,
   onRevealed: (key) => terminalSessionStore.getState().update(key, { reveal: false }),
 };

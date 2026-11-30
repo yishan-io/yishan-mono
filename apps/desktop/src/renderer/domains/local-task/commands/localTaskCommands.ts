@@ -1,5 +1,5 @@
+import { openWorkspaceFile } from "@renderer/domains/files";
 import { getQueryScope } from "@renderer/domains/session";
-import { openTab } from "@renderer/domains/workbench";
 import { getWorkspaces, resolveLocalWorkspaceIdForProject, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { LocalTaskContextFileName } from "../localTaskTypes";
@@ -52,7 +52,7 @@ export function openLocalTaskContextFile(
   taskId: string,
   fileName: LocalTaskContextFileName,
 ): void {
-  openTab({ workspaceId, kind: "file", path: `${TASK_CONTEXT_RELATIVE_ROOT}/${taskId}/${fileName}` });
+  openWorkspaceFile({ workspaceId, path: `${TASK_CONTEXT_RELATIVE_ROOT}/${taskId}/${fileName}` });
 }
 
 /** Activates a project's hydrated local primary workspace from Local Task details. */

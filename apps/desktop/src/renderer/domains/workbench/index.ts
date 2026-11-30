@@ -29,7 +29,6 @@ export {
   retainWorkspaceTabs,
   setActivePane,
   setBrowserTabFaviconUrl,
-  setFileTabDirty,
   setSelectedTab,
   splitWorkspacePane,
   unregisterTabFromPane,

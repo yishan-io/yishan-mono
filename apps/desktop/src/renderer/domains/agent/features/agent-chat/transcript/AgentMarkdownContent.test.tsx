@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { TabsProvider } from "@renderer/app/contracts/tabs";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +9,8 @@ import { AgentMarkdownContent } from "./AgentMarkdownContent";
 const mocked = vi.hoisted(() => ({
   openTab: vi.fn(),
   openTabInOppositePane: vi.fn(),
-  openChatFileTab: vi.fn(),
+  openChatFileTab: vi.fn(async (): Promise<string | null> => null),
+  openInOppositePane: vi.fn(),
   notifyChatFileWorkspaceUnavailable: vi.fn(),
   selectFolderInFileTree: vi.fn(),
   parse: vi.fn<(content: string) => Promise<string>>(),
@@ -238,8 +240,12 @@ describe("AgentMarkdownContent", () => {
     mocked.workspaceState.selectedWorkspaceId = "workspace-1";
     mocked.parse.mockResolvedValueOnce("<p><code>apps/desktop/src/index.ts</code></p>");
 
+    mocked.openChatFileTab.mockResolvedValueOnce("file-key");
+
     const { container } = renderWithAppTheme(
-      <AgentMarkdownContent content="`apps/desktop/src/index.ts`" workspacePath="/project" />,
+      <TabsProvider value={{ openInOppositePane: mocked.openInOppositePane }}>
+        <AgentMarkdownContent content="`apps/desktop/src/index.ts`" workspacePath="/project" />
+      </TabsProvider>,
     );
 
     await waitFor(() => {
@@ -252,8 +258,8 @@ describe("AgentMarkdownContent", () => {
     expect(mocked.openChatFileTab).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
       relativePath: "apps/desktop/src/index.ts",
-      oppositePane: true,
     });
+    await waitFor(() => expect(mocked.openInOppositePane).toHaveBeenCalledWith("file-key"));
   });
 
   it("maps subdirectory-cwd transcripts to the workspace root and re-relativizes paths", async () => {
@@ -309,7 +315,7 @@ describe("AgentMarkdownContent", () => {
 
     fireEvent.click(container.querySelector(".file-link") as HTMLElement, { metaKey: true });
 
-    expect(mocked.openTabInOppositePane).not.toHaveBeenCalled();
+    expect(mocked.openInOppositePane).not.toHaveBeenCalled();
     expect(mocked.openChatFileTab).not.toHaveBeenCalled();
     expect(mocked.notifyChatFileWorkspaceUnavailable).toHaveBeenCalledOnce();
   });

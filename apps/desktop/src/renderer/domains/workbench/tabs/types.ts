@@ -37,14 +37,9 @@ export type WorkbenchTabDataByKind = {
     source?: DiffTabSource;
     isTemporary: boolean;
   };
-  file: {
-    path: string;
-    isDirty: boolean;
-    isTemporary: boolean;
-  };
-  image: { path: string; dataUrl: string; isTemporary: boolean };
-  video: { path: string; dataUrl: string; isTemporary: boolean };
-  audio: { path: string; dataUrl: string; isTemporary: boolean };
+  /** Workspace files follow Domain sessions; the tab holds only placement and what the tab bar shows. */
+  file: Record<string, never>;
+  media: Record<string, never>;
   terminal: {
     /** Projection of the terminal session (app/workbench/tabSessionSync); the session holds the rest. */
     title: string;
@@ -64,6 +59,10 @@ export type WorkbenchTabBase = {
   workspaceId: string;
   title: string;
   pinned: boolean;
+  /** Projection of the session: it has unsaved changes. */
+  modified?: boolean;
+  /** Projection of the session: the tab is its workspace's preview. */
+  preview?: boolean;
 };
 
 export type WorkbenchTab =
@@ -76,16 +75,8 @@ export type WorkbenchTab =
       data: WorkbenchTabDataByKind["file"];
     })
   | (WorkbenchTabBase & {
-      kind: "image";
-      data: WorkbenchTabDataByKind["image"];
-    })
-  | (WorkbenchTabBase & {
-      kind: "video";
-      data: WorkbenchTabDataByKind["video"];
-    })
-  | (WorkbenchTabBase & {
-      kind: "audio";
-      data: WorkbenchTabDataByKind["audio"];
+      kind: "media";
+      data: WorkbenchTabDataByKind["media"];
     })
   | (WorkbenchTabBase & {
       kind: "terminal";
@@ -117,38 +108,6 @@ export type OpenTabInput =
       diffSource?: DiffTabSource;
       temporary?: boolean;
       files?: FileDiffEntry[];
-    }
-  | {
-      workspaceId?: string;
-      kind: "file";
-      path: string;
-      content?: string;
-      temporary?: boolean;
-      isUnsupported?: boolean;
-      unsupportedReason?: "type" | "size";
-      /** When true, diff gutter decorations will be suppressed for this file. */
-      isIgnored?: boolean;
-    }
-  | {
-      workspaceId?: string;
-      kind: "image";
-      path: string;
-      dataUrl: string;
-      temporary?: boolean;
-    }
-  | {
-      workspaceId?: string;
-      kind: "video";
-      path: string;
-      dataUrl: string;
-      temporary?: boolean;
-    }
-  | {
-      workspaceId?: string;
-      kind: "audio";
-      path: string;
-      dataUrl: string;
-      temporary?: boolean;
     }
   | {
       workspaceId?: string;

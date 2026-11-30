@@ -1,13 +1,8 @@
-import type { DaemonFileClient, createNewWhiteboard } from "@renderer/domains/files";
+import type { createNewWhiteboard } from "@renderer/domains/files";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkbenchTab } from "../../../../domains/workbench/tabs";
-import type {
-  closeTab,
-  openTab,
-  renameTabsForEntryRename,
-  setSelectedTab as selectTab,
-} from "../../commands/tabCommands";
+import type { closeTab, openTab, setSelectedTab as selectTab } from "../../commands/tabCommands";
 import type { SplitDropRegion } from "./pane/SplitDropZone";
 import { resolveDropResult } from "./pane/SplitDropZone";
 import type { TabBarCreateOption } from "./pane/TabBar";
@@ -20,9 +15,9 @@ export type PaneTabHandlersCommands = {
   openTab: typeof openTab;
   closeTab: typeof closeTab;
   selectTab: typeof selectTab;
-  renameTabsForEntryRename: typeof renameTabsForEntryRename;
   createNewWhiteboard: typeof createNewWhiteboard;
-  renameEntry: DaemonFileClient["renameEntry"];
+  /** Renames the file a file tab shows, on disk first; the tab follows. */
+  renameFile: (tabId: string, name: string) => Promise<void>;
   /** Opens a new terminal session in the workspace (its tab appears and is selected). */
   openTerminal: (input: { workspaceId: string; title: string }) => void;
   /** Opens an agent chat in the workspace, or reveals the one that already shows `sessionId`. */
@@ -106,23 +101,15 @@ export function usePaneTabHandlers({
         cmd.renameAgentChat(tabId, title);
         return;
       }
-      if (tab.kind !== "file") return;
-
-      if (!workspaceWorktreePath) return;
-
-      const pathSegments = tab.data.path.split("/").filter(Boolean);
-      const parentPath = pathSegments.slice(0, -1).join("/");
-      const targetPath = parentPath ? `${parentPath}/${title}` : title;
-      if (targetPath === tab.data.path) return;
+      if (tab.kind !== "file" || !workspaceWorktreePath) return;
 
       try {
-        await cmd.renameEntry({ workspaceId, fromRelativePath: tab.data.path, toRelativePath: targetPath });
-        cmd.renameTabsForEntryRename(workspaceId, tab.data.path, targetPath);
+        await cmd.renameFile(tabId, title);
       } catch (error) {
         console.error("Failed to rename workspace file from tab", error);
       }
     },
-    [cmd, workspaceTabs, workspaceId, workspaceWorktreePath],
+    [cmd, workspaceTabs, workspaceWorktreePath],
   );
 
   const handleReorderTab = useCallback(

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useTabs } from "@renderer/app/contracts/tabs";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { openWorkspaceFile } from "../../fileSessionFlows";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
 import type { MarkdownOutlineData } from "./markdownOutlineTree";
 import { postProcessMarkdownPreview } from "./markdownPreviewDom";
@@ -33,6 +35,14 @@ export function useMarkdownPreviewRendering({
 > & {
   container: HTMLDivElement | null;
 }) {
+  const tabs = useTabs();
+  const openFile = useCallback(
+    (path: string, options: { opposite: boolean }) => {
+      const key = openWorkspaceFile({ path });
+      if (key && options.opposite) tabs.openInOppositePane(key);
+    },
+    [tabs],
+  );
   const [html, setHtml] = useState<string | null>(null);
   const [mermaidBlocks, setMermaidBlocks] = useState<Array<{ id: string; code: string }>>([]);
   const [localMatchCount, setLocalMatchCount] = useState(0);
@@ -90,12 +100,13 @@ export function useMarkdownPreviewRendering({
       canEdit,
       content,
       onContentChange,
+      openFile,
     });
     setMermaidBlocks(nextMermaidBlocks);
     if (nextOutlineData) {
       setOutlineData(nextOutlineData);
     }
-  }, [container, html, worktreePath, fileDir, canEdit, content, onContentChange]);
+  }, [container, html, worktreePath, fileDir, canEdit, content, onContentChange, openFile]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: html drives innerHTML mutation via container
   useEffect(() => {

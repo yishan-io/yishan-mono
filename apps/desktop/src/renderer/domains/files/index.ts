@@ -12,12 +12,11 @@ export { resolveChatFilePath } from "./commands/fileCommands";
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
 export { useDetectedExternalAppIds } from "./hooks/useDetectedExternalAppIds";
 export { fileTreeStore } from "./state/fileTreeStore";
-export { fileTabContentStore } from "./state/fileTabContentStore";
+export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
+export { type OpenWorkspaceFileInput, openWorkspaceFile, renameFileSession } from "./fileSessionFlows";
+export { fileTabKind, mediaTabKind } from "./fileTabKinds";
+export { startFileSessionSync } from "./subscriptions/fileSessionSync";
 export { createNewWhiteboard } from "./commands/whiteboardCommands";
-export {
-  markFileTabSaved,
-  updateFileTabContent,
-} from "./commands/fileTabContentCommands";
 
 // Stable UI entry points for cross-feature composition.
 
@@ -36,10 +35,6 @@ export { getFileTreeIcon } from "./ui/fileTreeIcons";
 export { FileTree } from "./features/file-manager/file-tree";
 export { buildHighlightedPathSegments, splitFilePathForDisplay } from "./ui/filePathDisplay";
 export { FileEditor } from "./features/file-editor/FileEditor";
-export { AudioPreview } from "./features/file-editor/AudioPreview";
-export { ImagePreview } from "./features/file-editor/ImagePreview";
-export { UnsupportedFileView } from "./features/file-editor/UnsupportedFileView";
-export { VideoPreview } from "./features/file-editor/VideoPreview";
 
 export { FileDiffViewer } from "./features/diff-viewer/FileDiffViewer";
 export { MultiFileDiffViewer } from "./features/diff-viewer/MultiFileDiffViewer";
@@ -59,4 +54,3 @@ export { useMarkdownStyles } from "./features/markdown-preview/markdownStyles";
 export { MarkdownPreview } from "./features/markdown-preview/MarkdownPreview";
 export { MermaidPortal } from "./features/markdown-preview/MermaidPortal";
 export { extractMermaidBlocks } from "./features/markdown-preview/markdownPreviewDom";
-export { createFileTabPlaceholder } from "./features/file-editor/fileTabPlaceholder";

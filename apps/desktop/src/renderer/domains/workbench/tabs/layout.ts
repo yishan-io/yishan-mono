@@ -13,49 +13,22 @@ function remapPathByRename(path: string, fromPath: string, toPath: string): stri
 }
 
 function clearTemporaryOnPin(tab: WorkbenchTab): WorkbenchTab {
-  if (tab.kind === "file" && tab.data.isTemporary) {
-    return { ...tab, pinned: true, data: { ...tab.data, isTemporary: false } };
-  }
-  if (tab.kind === "image" && tab.data.isTemporary) {
-    return { ...tab, pinned: true, data: { ...tab.data, isTemporary: false } };
-  }
-  if (tab.kind === "video" && tab.data.isTemporary) {
-    return { ...tab, pinned: true, data: { ...tab.data, isTemporary: false } };
-  }
-  if (tab.kind === "audio" && tab.data.isTemporary) {
-    return { ...tab, pinned: true, data: { ...tab.data, isTemporary: false } };
-  }
   if (tab.kind === "diff" && tab.data.isTemporary) {
     return { ...tab, pinned: true, data: { ...tab.data, isTemporary: false } };
   }
   return { ...tab, pinned: !tab.pinned };
 }
 
-/** Promotes one temporary tab to permanent (non-temporary) state. No-op if not temporary. */
+/** Promotes one temporary diff tab to permanent (non-temporary) state. No-op if not temporary. */
 export function promoteTemporaryTabState(state: TabStoreStateSlice, tabId: string): Partial<TabStoreStateSlice> | null {
   const tab = state.tabs.find((t) => t.id === tabId);
-  if (!tab) return null;
-  if (
-    (tab.kind === "file" ||
-      tab.kind === "image" ||
-      tab.kind === "video" ||
-      tab.kind === "audio" ||
-      tab.kind === "diff") &&
-    tab.data.isTemporary
-  ) {
-    return {
-      tabs: state.tabs.map((t): WorkbenchTab => {
-        if (t.id !== tabId) return t;
-        if (t.kind === "file") return { ...t, data: { ...t.data, isTemporary: false } };
-        if (t.kind === "image") return { ...t, data: { ...t.data, isTemporary: false } };
-        if (t.kind === "video") return { ...t, data: { ...t.data, isTemporary: false } };
-        if (t.kind === "audio") return { ...t, data: { ...t.data, isTemporary: false } };
-        if (t.kind === "diff") return { ...t, data: { ...t.data, isTemporary: false } };
-        return t;
-      }),
-    };
-  }
-  return null;
+  if (!tab || tab.kind !== "diff" || !tab.data.isTemporary) return null;
+  return {
+    tabs: state.tabs.map(
+      (t): WorkbenchTab =>
+        t.id === tabId && t.kind === "diff" ? { ...t, data: { ...t.data, isTemporary: false } } : t,
+    ),
+  };
 }
 
 /** Toggles pinned state for one tab id. */
@@ -79,7 +52,7 @@ export function renameTabState(
   return { tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, title } : tab)) };
 }
 
-/** Applies one file-tree rename to open file and diff tabs in one workspace. */
+/** Applies one file-tree rename to the open diff tabs of one workspace (file tabs follow their sessions). */
 export function renameTabsForEntryRenameState(
   state: TabStoreStateSlice,
   workspaceId: string,
@@ -92,103 +65,19 @@ export function renameTabsForEntryRenameState(
 
   let didChange = false;
   const tabs = state.tabs.map((tab) => {
-    if (tab.workspaceId !== workspaceId) {
+    if (tab.workspaceId !== workspaceId || tab.kind !== "diff") {
       return tab;
     }
-    if (
-      tab.kind !== "file" &&
-      tab.kind !== "diff" &&
-      tab.kind !== "image" &&
-      tab.kind !== "video" &&
-      tab.kind !== "audio"
-    ) {
-      return tab;
-    }
-
     const remappedPath = remapPathByRename(tab.data.path, fromPath, toPath);
     if (!remappedPath || remappedPath === tab.data.path) {
       return tab;
     }
-
-    const nextTitle = remappedPath.split("/").filter(Boolean).at(-1) ?? remappedPath;
     didChange = true;
-    if (tab.kind === "file") {
-      return {
-        ...tab,
-        title: nextTitle,
-        data: {
-          ...tab.data,
-          path: remappedPath,
-        },
-      };
-    }
-
-    if (tab.kind === "image") {
-      return {
-        ...tab,
-        title: nextTitle,
-        data: {
-          ...tab.data,
-          path: remappedPath,
-        },
-      };
-    }
-
-    if (tab.kind === "video") {
-      return {
-        ...tab,
-        title: nextTitle,
-        data: {
-          ...tab.data,
-          path: remappedPath,
-        },
-      };
-    }
-
-    if (tab.kind === "audio") {
-      return {
-        ...tab,
-        title: nextTitle,
-        data: {
-          ...tab.data,
-          path: remappedPath,
-        },
-      };
-    }
-
-    return {
-      ...tab,
-      title: nextTitle,
-      data: {
-        ...tab.data,
-        path: remappedPath,
-      },
-    };
+    const title = remappedPath.split("/").filter(Boolean).at(-1) ?? remappedPath;
+    return { ...tab, title, data: { ...tab.data, path: remappedPath } };
   });
 
-  if (!didChange) {
-    return null;
-  }
-
-  return { tabs };
-}
-
-/** Syncs the dirty presentation flag on one file tab (content lives in Files state). */
-export function setFileTabDirtyState(
-  state: TabStoreStateSlice,
-  tabId: string,
-  isDirty: boolean,
-): Partial<TabStoreStateSlice> | null {
-  const targetTab = state.tabs.find((tab) => tab.id === tabId);
-  if (!targetTab || targetTab.kind !== "file" || targetTab.data.isDirty === isDirty) {
-    return null;
-  }
-
-  return {
-    tabs: state.tabs.map((tab) =>
-      tab.id === tabId && tab.kind === "file" ? { ...tab, data: { ...tab.data, isDirty } } : tab,
-    ),
-  };
+  return didChange ? { tabs } : null;
 }
 
 /** Reorders tabs inside one workspace and pin-group while preserving global list shape. */

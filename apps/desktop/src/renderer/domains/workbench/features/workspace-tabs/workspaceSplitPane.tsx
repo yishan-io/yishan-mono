@@ -48,10 +48,8 @@ export function toTabBarDescriptor(tab: WorkbenchTab): TabBarDescriptor {
     title: tab.title,
     pinned: tab.pinned,
     kind: tab.kind,
-    isDirty: tab.kind === "file" ? tab.data.isDirty : false,
-    isTemporary: ["file", "image", "diff"].includes(tab.kind)
-      ? (tab.data as { isTemporary: boolean }).isTemporary
-      : false,
+    isDirty: Boolean(tab.modified),
+    isTemporary: tab.kind === "diff" ? tab.data.isTemporary : Boolean(tab.preview),
     sessionId: tab.kind === "agent-chat" || tab.kind === "agent-subagent" ? tab.id : undefined,
   };
 }

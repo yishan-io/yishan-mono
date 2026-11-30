@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionStore";
+import { fileSessionStore } from "@renderer/domains/files/state/fileSessionStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   consumeExplicitlyClosedTerminalTabId,
@@ -9,7 +10,12 @@ import { terminalSessionStore } from "@renderer/domains/terminal/state/terminalS
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { splitPaneStore } from "../../domains/workbench/state/splitPaneStore";
 import { tabStore } from "../../domains/workbench/state/tabStore";
-import { closeAllTabsWithCleanup, closeOtherTabsWithCleanup, closeTabWithCleanup } from "./tabCloseHandler";
+import {
+  closeAllTabsWithCleanup,
+  closeOtherTabsWithCleanup,
+  closeTabWithCleanup,
+  promoteTabWithCleanup,
+} from "./tabCloseHandler";
 
 const rpcMocks = vi.hoisted(() => ({
   closeSession: vi.fn(async () => undefined),
@@ -57,6 +63,7 @@ const initialTabStoreState = tabStore.getState();
 const initialSplitPaneStoreState = splitPaneStore.getState();
 const initialTerminalSessionState = terminalSessionStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();
+const initialFileSessionState = fileSessionStore.getState();
 
 /** An agent chat session with its tab, as the tab-session sync keeps them. */
 function seedAgentChat(
@@ -99,6 +106,7 @@ afterEach(() => {
   splitPaneStore.setState(initialSplitPaneStoreState, true);
   terminalSessionStore.setState(initialTerminalSessionState, true);
   agentSessionStore.setState(initialAgentSessionState, true);
+  fileSessionStore.setState(initialFileSessionState, true);
   vi.clearAllMocks();
   __resetExplicitlyClosedTerminalTabIdsForTests();
 });
@@ -276,5 +284,44 @@ describe("tabCloseHandler", () => {
 
     expect(consumeExplicitlyClosedTerminalTabId("tab-terminal-1")).toBe(true);
     expect(consumeExplicitlyClosedTerminalTabId("tab-terminal-2")).toBe(true);
+  });
+
+  it("removes a file session, with its content, when its tab closes", () => {
+    const key = fileSessionStore
+      .getState()
+      .open({ workspaceId: "workspace-1", path: "a.ts", view: "file", preview: false, content: "a" });
+    tabStore.setState({
+      tabs: [{ id: key, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file", data: {} }],
+    });
+
+    closeTabWithCleanup(key);
+
+    expect(fileSessionStore.getState().sessions[key]).toBeUndefined();
+    expect(rpcMocks.closeTab).not.toHaveBeenCalled();
+  });
+
+  it("promotes a preview file tab through its Domain, and a temporary diff tab in the tab store", () => {
+    const key = fileSessionStore
+      .getState()
+      .open({ workspaceId: "workspace-1", path: "a.ts", view: "file", preview: true, content: "a" });
+    tabStore.setState({
+      tabs: [
+        { id: key, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file", data: {} },
+        {
+          id: "diff-1",
+          workspaceId: "workspace-1",
+          title: "diff: a.ts",
+          pinned: false,
+          kind: "diff",
+          data: { path: "a.ts", isTemporary: true },
+        },
+      ],
+    });
+
+    promoteTabWithCleanup(key);
+    promoteTabWithCleanup("diff-1");
+
+    expect(fileSessionStore.getState().sessions[key]?.preview).toBe(false);
+    expect(tabStore.getState().tabs.find((tab) => tab.id === "diff-1")).toMatchObject({ data: { isTemporary: false } });
   });
 });

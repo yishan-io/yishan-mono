@@ -19,12 +19,12 @@ export const tabsApi: TabsApi = {
   openInOppositePane: (key, besideKey) => {
     const tabs = tabStore.getState().tabs;
     const tab = tabs.find((item) => item.id === key);
-    const beside = tabs.find((item) => item.id === besideKey);
-    if (!tab || !beside || tab.workspaceId !== beside.workspaceId) return;
+    if (!tab) return;
     const workspaceId = tab.workspaceId;
-
     const panes = splitPaneStore.getState();
-    const besidePane = panes.getPaneForTab(workspaceId, besideKey);
+    const beside = tabs.find((item) => item.id === (besideKey ?? panes.getActivePane(workspaceId)?.selectedTabId));
+    if (!beside || beside.workspaceId !== workspaceId) return;
+    const besidePane = panes.getPaneForTab(workspaceId, beside.id);
     const currentPane = panes.getPaneForTab(workspaceId, key);
     if (!besidePane) {
       if (currentPane) paneSelectTab(workspaceId, currentPane.id, key);

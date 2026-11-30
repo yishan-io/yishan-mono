@@ -6,12 +6,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentContentBlock, AgentMessage } from "../../../../../domains/agent/chat/agentChatTypes";
 import { ToolCardFixture as AgentToolCallCard } from "./__tests__/toolCardFixtures";
 
-const { openTabMock } = vi.hoisted(() => ({
-  openTabMock: vi.fn(),
+const { openFileMock } = vi.hoisted(() => ({
+  openFileMock: vi.fn(),
 }));
 
-vi.mock("../../../../../domains/workbench/commands/tabCommands", () => ({
-  openTab: openTabMock,
+vi.mock("../../../../files/fileSessionFlows", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../files/fileSessionFlows")>()),
+  openWorkspaceFile: openFileMock,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -86,7 +87,7 @@ afterEach(() => {
   cleanup();
   getSingularPatchMock.mockClear();
   parseDiffFromFileMock.mockClear();
-  openTabMock.mockClear();
+  openFileMock.mockClear();
 });
 
 function buildDiffResult(toolName: "edit" | "write") {
@@ -631,8 +632,7 @@ describe("AgentToolCallCard", () => {
     });
     fireEvent.click(matchButton);
 
-    expect(openTabMock).toHaveBeenCalledWith({
-      kind: "file",
+    expect(openFileMock).toHaveBeenCalledWith({
       path: "apps/cli/internal/daemon/process.go",
     });
   });

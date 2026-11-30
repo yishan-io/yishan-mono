@@ -1,29 +1,20 @@
-import type { DaemonFileClient, fileTabContentStore } from "@renderer/domains/files";
+import type { DaemonFileClient } from "@renderer/domains/files";
 import type { DaemonGitClient, diffTabContentStore } from "@renderer/domains/git";
-import { isFileNotFoundError } from "@shared/errors/getErrorMessage";
 import type { DiffTabSource } from "../../../domains/workbench/tabs";
 import { subscribeDaemonEvent } from "../../../events";
 import { subscribeDaemonConnectionStatus as defaultSubscribeDaemonConnectionStatus } from "../../../events";
 
-export type RefreshableOpenTab =
-  | {
-      id: string;
-      kind: "file";
-      path: string;
-    }
-  | {
-      id: string;
-      kind: "diff";
-      path: string;
-      source?: DiffTabSource;
-    };
+export type RefreshableOpenTab = {
+  id: string;
+  kind: "diff";
+  path: string;
+  source?: DiffTabSource;
+};
 
 export type OpenTabAutoRefreshCommands = {
-  readFile: DaemonFileClient["readFile"];
   readDiff: DaemonFileClient["readDiff"];
   readCommitDiff: DaemonGitClient["readCommitDiff"];
   readBranchComparisonDiff: DaemonGitClient["readBranchComparisonDiff"];
-  refreshFileTabFromDisk: ReturnType<typeof fileTabContentStore.getState>["refreshFromDisk"];
   refreshDiffTabContent: ReturnType<typeof diffTabContentStore.getState>["update"];
 };
 
@@ -113,36 +104,7 @@ export function createOpenTabAutoRefreshRuntime() {
           }
 
           const tabChanged = didPathChange(tab.path, changedRelativePaths);
-          if (!tabChanged && !(tab.kind === "diff" && refreshAllDiffTabs)) {
-            return;
-          }
-
-          if (tab.kind === "file") {
-            // Dirty/unsupported gating happens inside the file tab content store
-            // (the Files store owns file tab content).
-            try {
-              const response = await commands.readFile({
-                workspaceId,
-                relativePath: tab.path,
-              });
-              commands.refreshFileTabFromDisk({
-                tabId: tab.id,
-                path: tab.path,
-                content: response.content,
-                deleted: false,
-              });
-            } catch (error) {
-              if (!isFileNotFoundError(error)) {
-                return;
-              }
-
-              commands.refreshFileTabFromDisk({
-                tabId: tab.id,
-                path: tab.path,
-                content: "",
-                deleted: true,
-              });
-            }
+          if (!tabChanged && !refreshAllDiffTabs) {
             return;
           }
 
@@ -227,34 +189,6 @@ export function createOpenTabAutoRefreshRuntime() {
 
     await Promise.all(
       tabs.map(async (tab) => {
-        if (tab.kind === "file") {
-          try {
-            const response = await commands.readFile({
-              workspaceId,
-              relativePath: tab.path,
-            });
-            commands.refreshFileTabFromDisk({
-              tabId: tab.id,
-              path: tab.path,
-              content: response.content,
-              deleted: false,
-            });
-          } catch (error) {
-            if (isFileNotFoundError(error)) {
-              // The referenced file does not exist in the workspace (e.g. an
-              // agent-provided path that is not real). Mark the tab deleted so
-              // it never shows the mock placeholder as if it were real content.
-              commands.refreshFileTabFromDisk({
-                tabId: tab.id,
-                path: tab.path,
-                content: "",
-                deleted: true,
-              });
-            }
-            // Other failures are best-effort; the event-driven refresh is the fallback.
-          }
-        }
-
         if (tab.kind === "diff") {
           try {
             const response =

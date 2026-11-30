@@ -8,6 +8,7 @@
 import { resetAgentLifecycleState } from "@renderer/domains/agent";
 import { startAgentWorkspaceSync } from "@renderer/domains/agent";
 import { openLink } from "@renderer/domains/browser";
+import { startFileSessionSync } from "@renderer/domains/files";
 import { startProgressingCountSync } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
@@ -30,6 +31,7 @@ export function startBackendEventHandlers() {
   const stopNotificationEventHandlers = createNotificationEventHandlers({})();
   const stopTerminalEventHandlers = createTerminalEventHandlers({})();
   const stopAgentWorkspaceSync = startAgentWorkspaceSync();
+  const stopFileSessionSync = startFileSessionSync();
   const stopWorkbenchEventHandlers = startWorkbenchEventHandlers();
 
   const stopQueryBindings = startQueryBindings();
@@ -57,6 +59,7 @@ export function startBackendEventHandlers() {
     stopNotificationEventHandlers();
     stopTerminalEventHandlers();
     stopAgentWorkspaceSync();
+    stopFileSessionSync();
     stopWorkbenchEventHandlers();
     resetAgentLifecycleState();
   };

@@ -1,5 +1,4 @@
 import type { DesktopAgentKind } from "@renderer/domains/agent";
-import { createFileTabPlaceholder, fileTabContentStore } from "@renderer/domains/files";
 import { createDiffTabPlaceholder, diffTabContentStore } from "@renderer/domains/git";
 import {
   collectLeaves,
@@ -220,14 +219,9 @@ export function setBrowserTabFaviconUrl(tabId: string, faviconUrl: string | unde
   readTabStoreState().setBrowserTabFaviconUrl(tabId, faviconUrl);
 }
 
-/** Applies a file-tree rename mapping to related open tabs. */
+/** Applies a file-tree rename mapping to the open diff tabs. */
 export function renameTabsForEntryRename(workspaceId: string, fromPath: string, toPath: string) {
   readTabStoreState().renameTabsForEntryRename(workspaceId, fromPath, toPath);
-}
-
-/** Syncs the dirty presentation flag on one file tab (content lives in Files state). */
-export function setFileTabDirty(tabId: string, isDirty: boolean): void {
-  tabStore.getState().setFileTabDirty(tabId, isDirty);
 }
 
 /** Retains only tabs that belong to the provided workspace ids; returns the removed tab ids. */
@@ -305,23 +299,13 @@ export function createAdjacentPaneWithTab(
 
 /**
  * Opens a tab and seeds its content when the tab kind needs immediate
- * placeholder content (file/diff). Workbench owns tab opening and
- * coordinates the Files and Git public APIs for content seeding
- * (Desktop 11 Phase 46 — moved from the App command facade).
+ * placeholder content (diff). Workbench owns tab opening and coordinates the
+ * Git public API for content seeding.
  */
 export function openTabWithContentSeed(input: OpenTabInput, options?: { activePaneTabIds?: string[] }): void {
   openTab(input, options);
   const openedTabId = tabStore.getState().selectedTabId;
-  if (input.kind === "file") {
-    fileTabContentStore.getState().seed({
-      tabId: openedTabId,
-      path: input.path,
-      content: input.content ?? createFileTabPlaceholder(input.path),
-      isUnsupported: input.isUnsupported,
-      unsupportedReason: input.unsupportedReason,
-      isIgnored: input.isIgnored,
-    });
-  } else if (input.kind === "diff") {
+  if (input.kind === "diff") {
     const placeholder = createDiffTabPlaceholder({
       path: input.path,
       kind: input.changeKind,

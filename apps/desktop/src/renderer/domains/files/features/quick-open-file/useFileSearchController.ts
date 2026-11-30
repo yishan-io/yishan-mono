@@ -16,7 +16,7 @@ type UseFileSearchControllerInput = {
   openFileSearchRequestKey: number;
   lastHandledFileSearchRequestKey: number;
   onFileSearchRequestHandled?: (requestKey: number) => void;
-  openSearchResult: (path: string) => Promise<void>;
+  openSearchResult: (path: string) => void | Promise<void>;
 };
 
 /** Manages quick-open file search state, filtering, keyboard navigation, and open actions. */

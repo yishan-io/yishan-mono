@@ -4,7 +4,6 @@ import {
   renameTabState,
   renameTabsForEntryRenameState,
   reorderTabState,
-  setFileTabDirtyState,
   toggleTabPinnedState,
 } from "./layout";
 import { openTabState } from "./open";
@@ -18,7 +17,6 @@ export {
   renameTabsForEntryRenameState,
   renameTabState,
   reorderTabState,
-  setFileTabDirtyState,
   toggleTabPinnedState,
 };
 

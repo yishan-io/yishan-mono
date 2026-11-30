@@ -6,7 +6,7 @@ import { layoutStore } from "@renderer/domains/workbench";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fileTabContentStore } from "../../../domains/files/state/fileTabContentStore";
+import { fileSessionKey, fileSessionStore } from "../../../domains/files/state/fileSessionStore";
 import type { SplitPaneNode } from "../../../domains/workbench/split-pane";
 import { MainPaneView } from "./MainPaneView";
 
@@ -313,21 +313,21 @@ vi.mock("../../../domains/workbench/state/splitPaneStore", () => {
   };
 });
 
-vi.mock("@renderer/domains/files", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/files")>();
-  return {
-    ...actual,
-    FileDiffViewer: () => <div data-testid="repo-diff-viewer" />,
-    FileEditor: ({ isDeleted }: { isDeleted?: boolean }) => (
-      <div data-testid="file-editor-view" data-is-deleted={isDeleted ? "true" : "false"} />
-    ),
-    UnsupportedFileView: ({ path, hint }: { path: string; hint?: string }) => (
-      <div data-testid="unsupported-file-view" data-hint={hint ?? ""}>
-        {path}
-      </div>
-    ),
-  };
-});
+vi.mock("@renderer/domains/files/features/diff-viewer/FileDiffViewer", () => ({
+  FileDiffViewer: () => <div data-testid="repo-diff-viewer" />,
+}));
+vi.mock("@renderer/domains/files/features/file-editor/FileEditor", () => ({
+  FileEditor: ({ isDeleted }: { isDeleted?: boolean }) => (
+    <div data-testid="file-editor-view" data-is-deleted={isDeleted ? "true" : "false"} />
+  ),
+}));
+vi.mock("@renderer/domains/files/features/file-editor/UnsupportedFileView", () => ({
+  UnsupportedFileView: ({ path, hint }: { path: string; hint?: string }) => (
+    <div data-testid="unsupported-file-view" data-hint={hint ?? ""}>
+      {path}
+    </div>
+  ),
+}));
 
 vi.mock("../launch/LaunchView", () => ({
   LaunchView: () => <div data-testid="launch-view" />,
@@ -425,39 +425,33 @@ function buildStoreState(isInitializing: boolean) {
     readDiff: vi.fn(),
     readCommitDiff: vi.fn(),
     readBranchComparisonDiff: vi.fn(),
-    refreshFileTabFromDisk: vi.fn(),
     refreshDiffTabContent: vi.fn(),
-    updateFileTabContent: vi.fn(),
-    markFileTabSaved: vi.fn(),
     workspaceUnreadToneByWorkspaceId: {},
   };
 }
 
 describe("MainPaneView", () => {
   it("renders unsupported file view for unsupported file tabs", () => {
-    fileTabContentStore.getState().seed({
-      tabId: "tab-unsupported-1",
+    fileSessionStore.getState().open({
+      workspaceId: "workspace-1",
       path: "data/main.sqlite",
-      content: "",
-      isUnsupported: true,
+      view: "file",
+      preview: false,
+      unsupported: "type",
     });
     mocked.stateRef.current = {
       ...buildStoreState(false),
       tabs: [
         {
-          id: "tab-unsupported-1",
+          id: fileSessionKey("workspace-1", "data/main.sqlite"),
           workspaceId: "workspace-1",
           title: "main.sqlite",
           pinned: false,
           kind: "file",
-          data: {
-            path: "data/main.sqlite",
-            isDirty: false,
-            isTemporary: false,
-          },
+          data: {},
         },
       ],
-      selectedTabId: "tab-unsupported-1",
+      selectedTabId: fileSessionKey("workspace-1", "data/main.sqlite"),
     };
 
     render(<MainPaneView />);
@@ -467,30 +461,27 @@ describe("MainPaneView", () => {
   });
 
   it("renders large-file unsupported hint for large file tabs", () => {
-    fileTabContentStore.getState().seed({
-      tabId: "tab-large-1",
+    fileSessionStore.getState().open({
+      workspaceId: "workspace-1",
       path: "logs/big.log",
+      view: "file",
+      preview: false,
       content: "",
-      isUnsupported: true,
-      unsupportedReason: "size",
+      unsupported: "size",
     });
     mocked.stateRef.current = {
       ...buildStoreState(false),
       tabs: [
         {
-          id: "tab-large-1",
+          id: fileSessionKey("workspace-1", "logs/big.log"),
           workspaceId: "workspace-1",
           title: "big.log",
           pinned: false,
           kind: "file",
-          data: {
-            path: "logs/big.log",
-            isDirty: false,
-            isTemporary: false,
-          },
+          data: {},
         },
       ],
-      selectedTabId: "tab-large-1",
+      selectedTabId: fileSessionKey("workspace-1", "logs/big.log"),
     };
 
     render(<MainPaneView />);
@@ -542,10 +533,7 @@ describe("MainPaneView", () => {
       readDiff: vi.fn(),
       readCommitDiff: vi.fn(),
       readBranchComparisonDiff: vi.fn(),
-      refreshFileTabFromDisk: vi.fn(),
       refreshDiffTabContent: vi.fn(),
-      updateFileTabContent: vi.fn(),
-      markFileTabSaved: vi.fn(),
     };
 
     render(<MainPaneView />);
@@ -616,10 +604,7 @@ describe("MainPaneView", () => {
       readDiff: vi.fn(),
       readCommitDiff: vi.fn(),
       readBranchComparisonDiff: vi.fn(),
-      refreshFileTabFromDisk: vi.fn(),
       refreshDiffTabContent: vi.fn(),
-      updateFileTabContent: vi.fn(),
-      markFileTabSaved: vi.fn(),
     };
 
     render(<MainPaneView />);
@@ -688,10 +673,7 @@ describe("MainPaneView", () => {
       readDiff: vi.fn(),
       readCommitDiff: vi.fn(),
       readBranchComparisonDiff: vi.fn(),
-      refreshFileTabFromDisk: vi.fn(),
       refreshDiffTabContent: vi.fn(),
-      updateFileTabContent: vi.fn(),
-      markFileTabSaved: vi.fn(),
     };
 
     const view = render(<MainPaneView />);
@@ -760,10 +742,7 @@ describe("MainPaneView", () => {
       readDiff: vi.fn(),
       readCommitDiff: vi.fn(),
       readBranchComparisonDiff: vi.fn(),
-      refreshFileTabFromDisk: vi.fn(),
       refreshDiffTabContent: vi.fn(),
-      updateFileTabContent: vi.fn(),
-      markFileTabSaved: vi.fn(),
     };
 
     render(<MainPaneView />);

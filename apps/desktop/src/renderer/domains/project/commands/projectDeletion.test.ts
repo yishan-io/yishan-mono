@@ -63,7 +63,7 @@ beforeEach(() => {
       title: workspaceId,
       pinned: false,
       kind: "file" as const,
-      data: { path: "file.ts", isDirty: false, isTemporary: false },
+      data: {},
     })),
     selectedTabId: "",
     selectedTabIdByWorkspaceId: {},

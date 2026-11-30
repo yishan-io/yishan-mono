@@ -1,5 +1,5 @@
-import { openTab } from "@renderer/domains/workbench";
 import { fileRpc } from "../daemon/daemonFileClient";
+import { openWorkspaceFile } from "../fileSessionFlows";
 
 const WHITEBOARD_BASE_NAME = "whiteboard";
 const WHITEBOARD_EXTENSION = "excalidraw";
@@ -50,12 +50,7 @@ export async function createNewWhiteboard(workspaceId: string): Promise<string |
       content: EMPTY_WHITEBOARD_CONTENT,
     });
 
-    openTab({
-      workspaceId,
-      kind: "file",
-      path: relativePath,
-      content: EMPTY_WHITEBOARD_CONTENT,
-    });
+    openWorkspaceFile({ workspaceId, path: relativePath, content: EMPTY_WHITEBOARD_CONTENT });
     return relativePath;
   } catch (error) {
     console.error("Failed to create whiteboard", error);
