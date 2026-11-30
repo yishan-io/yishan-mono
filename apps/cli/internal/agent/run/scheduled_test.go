@@ -1,4 +1,4 @@
-package system
+package run
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"testing"
 	"time"
+
+	agentcmd "yishan/apps/cli/internal/agent/command"
 )
 
 func TestScheduledAgentEnvironmentOverridesDaemonWSURL(t *testing.T) {
@@ -17,7 +19,8 @@ func TestScheduledAgentEnvironmentOverridesDaemonWSURL(t *testing.T) {
 	markerPath := installSchedulerPi(t)
 	t.Setenv("YISHAN_DAEMON_WS_URL", "stale")
 
-	if _, err := RunAgent(context.Background(), "pi", "prompt", "", t.TempDir(), "ws://127.0.0.1:4312/ws"); err != nil {
+	runner := Runner{Scheduled: true, Timeout: 5 * time.Minute, DaemonWSEndpoint: "ws://127.0.0.1:4312/ws"}
+	if _, err := runner.Run(context.Background(), "pi", "", "prompt", t.TempDir()); err != nil {
 		t.Fatalf("runAgent: %v", err)
 	}
 	if got := waitForFileContent(t, markerPath); got != "ws://127.0.0.1:4312/ws" {
@@ -32,7 +35,8 @@ func TestScheduledAgentEnvironmentClearsUnavailableDaemonWSURL(t *testing.T) {
 	markerPath := installSchedulerPi(t)
 	t.Setenv("YISHAN_DAEMON_WS_URL", "stale")
 
-	if _, err := RunAgent(context.Background(), "pi", "prompt", "", t.TempDir(), ""); err != nil {
+	runner := Runner{Scheduled: true, Timeout: 5 * time.Minute}
+	if _, err := runner.Run(context.Background(), "pi", "", "prompt", t.TempDir()); err != nil {
 		t.Fatalf("runAgent: %v", err)
 	}
 	if got := waitForFileContent(t, markerPath); got != "" {
@@ -63,8 +67,10 @@ func TestRunAgent_StopsWhenContextIsCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	errorsCh := make(chan error, 1)
+	runner := Runner{Scheduled: true, Timeout: 5 * time.Minute}
+	workDir := t.TempDir()
 	go func() {
-		_, err := RunAgent(ctx, "pi", "prompt", "", t.TempDir(), "")
+		_, err := runner.Run(ctx, "pi", "", "prompt", workDir)
 		errorsCh <- err
 	}()
 	_ = waitForFileContent(t, markerPath)
@@ -77,6 +83,35 @@ func TestRunAgent_StopsWhenContextIsCanceled(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("RunAgent did not stop after context cancellation")
+	}
+}
+
+func TestRunnerOutputAndHookContext(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script test is unix-only")
+	}
+	cmd := agentcmd.ResolvedCommand{
+		ResolvedBinary: "/bin/sh",
+		Command: agentcmd.Command{
+			Args:     []string{"-c", `printf '%s' "$YISHAN_WORKSPACE_ID"; printf 'diagnostic' >&2`},
+			ExtraEnv: []string{"YISHAN_WORKSPACE_ID=extra"},
+		},
+		Env: []string{"YISHAN_WORKSPACE_ID=inherited"},
+	}
+	for _, test := range []struct {
+		name string
+		run  Runner
+		want string
+	}{
+		{"summarizer", Runner{}, "extra"},
+		{"scheduled", Runner{Scheduled: true, Timeout: time.Minute}, "\ndiagnostic"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := test.run.runResolved(context.Background(), cmd, t.TempDir())
+			if err != nil || got != test.want {
+				t.Fatalf("output = %q, error = %v; want %q", got, err, test.want)
+			}
+		})
 	}
 }
 

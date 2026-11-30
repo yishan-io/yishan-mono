@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"time"
 
 	"database/sql"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	piauth "yishan/apps/cli/internal/agent/pi/home"
+	agentrun "yishan/apps/cli/internal/agent/run"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
@@ -422,10 +424,11 @@ func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 // newScheduledJobService composes the scheduled job service; its scheduler
 // hooks are attached by newScheduledJobs.
 func newScheduledJobService(cfg Config, projectSvc *nodeproject.Service) *nodescheduledjob.Service {
+	runner := agentrun.Runner{DaemonWSEndpoint: cfg.DaemonWSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
 	return nodescheduledjob.NewService(nodescheduledjob.Deps{
 		Database: cfg.Database, NodeID: cfg.NodeID,
 		RunAgent: func(ctx context.Context, agentKind, prompt, model, projectPath string) (string, error) {
-			return nodesystem.RunAgent(ctx, agentKind, prompt, model, projectPath, cfg.DaemonWSEndpoint)
+			return runner.Run(ctx, agentKind, model, prompt, projectPath)
 		},
 	})
 }

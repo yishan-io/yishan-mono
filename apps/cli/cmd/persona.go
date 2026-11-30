@@ -8,8 +8,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/memory"
-	nodesystem "yishan/apps/cli/internal/node/system"
 )
 
 var personaCmd = &cobra.Command{
@@ -59,7 +59,7 @@ Requires the summarizer to be configured (memory.summarizer.enabled = true in pr
 			Enabled: appConfig.Memory.SummarizerEnabled,
 			Model:   appConfig.Memory.SummarizerModel,
 		}
-		ps := memory.NewPersonaSummarizer(cfg, nodesystem.BuildRunAgentFunc(""))
+		ps := memory.NewPersonaSummarizer(cfg, agentrun.Runner{}.Run)
 		if !ps.Enabled() {
 			return fmt.Errorf("persona summarizer is not ready — check memory.summarizer configuration")
 		}

@@ -56,6 +56,7 @@ layout, `depguard` will check imports against the new rules.
 | `workspace` | Domain | Workspace types and rules; `application/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
 | `agent` | Domain | `command/`, `setup/` (managed environment and hooks), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
 | `agent/env` | Domain | Environment rules for managed child processes. The daemon supplies these rules to `terminal`. |
+| `agent/run` | Domain | Runs one agent prompt and captures output for jobs, memory, and persona |
 | `agent/pi/home` | Domain | Managed pi paths and credentials |
 | `agent/pi/chat/session` | Domain | Pi chat session registry |
 | `agent/pi/chat/process` | Domain | Pi chat subprocesses and session history |

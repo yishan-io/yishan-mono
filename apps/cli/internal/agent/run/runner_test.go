@@ -1,4 +1,4 @@
-package system
+package run
 
 import (
 	"context"
@@ -102,7 +102,7 @@ func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T)
 	}
 }
 
-func TestBuildRunAgentFunc_SetsPiAgentDirOnSubprocess(t *testing.T) {
+func TestRunnerSetsPiAgentDirOnSubprocess(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell script test is unix-only")
 	}
@@ -114,9 +114,9 @@ func TestBuildRunAgentFunc_SetsPiAgentDirOnSubprocess(t *testing.T) {
 	installFakePiBinary(t, markerPath)
 	t.Setenv("SHELL", "/bin/sh")
 
-	out, err := BuildRunAgentFunc("")(context.Background(), "pi", "", "summarize", "")
+	out, err := (Runner{}).Run(context.Background(), "pi", "", "summarize", "")
 	if err != nil {
-		t.Fatalf("BuildRunAgentFunc() error = %v (output %q)", err, out)
+		t.Fatalf("Run error = %v (output %q)", err, out)
 	}
 
 	wantAgentDir, err := home.ManagedPiAgentDir()
@@ -128,7 +128,7 @@ func TestBuildRunAgentFunc_SetsPiAgentDirOnSubprocess(t *testing.T) {
 	}
 }
 
-func TestRunAgent_SetsPiAgentDirOnSubprocess(t *testing.T) {
+func TestScheduledRunnerSetsPiAgentDirOnSubprocess(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell script test is unix-only")
 	}
@@ -140,9 +140,9 @@ func TestRunAgent_SetsPiAgentDirOnSubprocess(t *testing.T) {
 	installFakePiBinary(t, markerPath)
 	t.Setenv("SHELL", "/bin/sh")
 
-	out, err := BuildRunAgentFunc("")(context.Background(), "pi", "", "summarize", "")
+	out, err := (Runner{Scheduled: true, Timeout: 5 * time.Minute}).Run(context.Background(), "pi", "", "job", "")
 	if err != nil {
-		t.Fatalf("run agent error = %v (output %q)", err, out)
+		t.Fatalf("Run error = %v (output %q)", err, out)
 	}
 
 	wantAgentDir, err := home.ManagedPiAgentDir()
@@ -154,7 +154,7 @@ func TestRunAgent_SetsPiAgentDirOnSubprocess(t *testing.T) {
 	}
 }
 
-func TestBuildRunAgentFunc_FailedCommandIncludesStderr(t *testing.T) {
+func TestRunnerFailedCommandIncludesStderr(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell script test is unix-only")
 	}
@@ -169,7 +169,7 @@ func TestBuildRunAgentFunc_FailedCommandIncludesStderr(t *testing.T) {
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("SHELL", "/bin/sh")
 
-	_, err := BuildRunAgentFunc("")(context.Background(), "opencode", "", "prompt", "")
+	_, err := (Runner{}).Run(context.Background(), "opencode", "", "prompt", "")
 	if err == nil {
 		t.Fatal("expected command failure")
 	}
@@ -270,13 +270,14 @@ func TestRunResolvedAgentCommand_DaemonEndpointWinsAfterCommandExtraEnv(t *testi
 				t.Fatalf("write fake pi binary: %v", err)
 			}
 
-			_, err := runResolvedAgentCommand(context.Background(), agentcmd.ResolvedCommand{
+			runner := Runner{DaemonWSEndpoint: test.endpoint}
+			_, err := runner.runResolved(context.Background(), agentcmd.ResolvedCommand{
 				Command:        agentcmd.Command{ExtraEnv: []string{"YISHAN_DAEMON_WS_URL=command"}},
 				ResolvedBinary: binaryPath,
 				Env:            []string{"YISHAN_DAEMON_WS_URL=resolved"},
-			}, "", test.endpoint)
+			}, "")
 			if err != nil {
-				t.Fatalf("runResolvedAgentCommand: %v", err)
+				t.Fatalf("runResolved: %v", err)
 			}
 			if got := waitForFileContent(t, markerPath); got != test.want {
 				t.Fatalf("YISHAN_DAEMON_WS_URL = %q, want %q", got, test.want)

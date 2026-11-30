@@ -2,7 +2,8 @@ package memory
 
 import (
 	"context"
-	"errors"
+
+	agentrun "yishan/apps/cli/internal/agent/run"
 )
 
 // Shared application contract types for the memory package. Workflow-specific
@@ -14,7 +15,7 @@ import (
 // ErrAgentNotFound is returned by RunAgentFunc when the agent binary cannot be
 // located on the system. Callers should treat this as a configuration issue
 // (agent not installed) and skip gracefully rather than reporting an error.
-var ErrAgentNotFound = errors.New("agent binary not found")
+var ErrAgentNotFound = agentrun.ErrAgentNotFound
 
 // SummarizerConfig controls the automatic post-session summarizer, which
 // always runs on the built-in Pi agent. Model is optional; when empty Pi's

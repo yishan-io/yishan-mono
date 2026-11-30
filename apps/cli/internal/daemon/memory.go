@@ -3,8 +3,8 @@ package daemon
 import (
 	"path/filepath"
 
+	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/memory"
-	nodesystem "yishan/apps/cli/internal/node/system"
 
 	"github.com/rs/zerolog/log"
 )
@@ -14,7 +14,8 @@ import (
 // running.
 func initMemoryService(dataDir string, summarizer memory.SummarizerConfig, daemonWSEndpoint string) *memory.Service {
 	dbPath := filepath.Join(dataDir, "memory", "memory.db")
-	memSvc, memErr := memory.NewService(dbPath, summarizer, nodesystem.BuildRunAgentFunc(daemonWSEndpoint))
+	runner := agentrun.Runner{DaemonWSEndpoint: daemonWSEndpoint}
+	memSvc, memErr := memory.NewService(dbPath, summarizer, runner.Run)
 	if memErr != nil {
 		log.Warn().Err(memErr).Msg("memory service initialization failed, memory features disabled")
 		return nil
