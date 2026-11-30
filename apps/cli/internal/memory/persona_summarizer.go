@@ -56,7 +56,10 @@ const maxPersonaSessions = 10
 // agent and set of session transcripts (typically all sessions from the previous day).
 // It reads the existing PERSONA.md, extracts signals via the built-in Pi agent,
 // merges them using replace-on-contradiction semantics, and writes the result back.
-func (p *personaSummarizer) SummarizeForPersona(sourceAgent string, sessions []*sessionMessages) (personaSummarizeResult, error) {
+func (p *personaSummarizer) SummarizeForPersona(
+	sourceAgent string,
+	sessions []*sessionMessages,
+) (personaSummarizeResult, error) {
 	if !p.Enabled() {
 		return personaSummarizeResult{Skipped: true}, nil
 	}
@@ -98,7 +101,11 @@ func (p *personaSummarizer) SummarizeForPersona(sourceAgent string, sessions []*
 
 	output, err := p.runAgent(ctx, builtInSummarizerAgentKind, p.model, prompt, "")
 	if err != nil {
-		return personaSummarizeResult{}, fmt.Errorf("llm persona extraction via %s: %w", builtInSummarizerAgentKind, err)
+		return personaSummarizeResult{}, fmt.Errorf(
+			"llm persona extraction via %s: %w",
+			builtInSummarizerAgentKind,
+			err,
+		)
 	}
 
 	extracted, err := parseExtractedPersona(output)
@@ -253,7 +260,9 @@ communicationStyle: How the user prefers agents to communicate with them.
 DO NOT extract:
 - Project-specific decisions or rules (belongs in project MEMORY.md, not persona)
 - Any credential, API key, company name, or personal identifiable information
-- Behaviors caused by Yishan skill instructions (ys-research, ys-build etc.) — these are tool prompts, not personal habits
+- Behaviors caused by Yishan skill instructions (ys-research, ys-build etc.) — these are tool prompts, not ` +
+	`personal ` +
+	`habits
 - Task status, work-in-progress notes, or session-specific context
 - Anything about Yishan itself (using opencode, yishan CLI) — these are the tool being used, not a preference
 

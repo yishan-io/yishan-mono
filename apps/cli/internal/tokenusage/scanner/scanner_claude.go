@@ -267,7 +267,11 @@ func parseClaudeUsageRecord(rawLine []byte, fallbackSessionID string) (parsedCla
 	}, true
 }
 
-func parseClaudeActivity(rawLine []byte, fallbackSessionID string, catalog pricing.Catalog) (parsedClaudeActivity, bool) {
+func parseClaudeActivity(
+	rawLine []byte,
+	fallbackSessionID string,
+	catalog pricing.Catalog,
+) (parsedClaudeActivity, bool) {
 	var top map[string]any
 	if err := json.Unmarshal(rawLine, &top); err != nil {
 		return parsedClaudeActivity{}, false

@@ -7,7 +7,12 @@ import (
 	"yishan/apps/cli/internal/events"
 )
 
-func collectUntil(t *testing.T, ch <-chan eventbus.Event, terminalTopic string, timeout time.Duration) []eventbus.Event {
+func collectUntil(
+	t *testing.T,
+	ch <-chan eventbus.Event,
+	terminalTopic string,
+	timeout time.Duration,
+) []eventbus.Event {
 	t.Helper()
 	var collected []eventbus.Event
 	deadline := time.After(timeout)

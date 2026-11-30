@@ -51,7 +51,12 @@ func TestListPiExtensions_OfficialMissingFromSettingsIsUninstalled(t *testing.T)
 		t.Fatalf("ListPiExtensions: %v", err)
 	}
 	if len(extensions) != len(defaultPiExtensionNames) {
-		t.Fatalf("expected %d official extensions on clean settings, got %d: %v", len(defaultPiExtensionNames), len(extensions), extensionNames(extensions))
+		t.Fatalf(
+			"expected %d official extensions on clean settings, got %d: %v",
+			len(defaultPiExtensionNames),
+			len(extensions),
+			extensionNames(extensions),
+		)
 	}
 	for _, ext := range extensions {
 		if !ext.Official {
@@ -127,7 +132,16 @@ func TestListPiExtensions_ReportsPackageDescription(t *testing.T) {
 	writeNPMPackage(t, "pi-web-fetch", nil, nil)
 	// writeNPMPackage writes a package.json without a description; add one.
 	homeDir, _ := os.UserHomeDir()
-	pkgJSONPath := filepath.Join(homeDir, ".yishan", "pi", "agent", "npm", "node_modules", "pi-web-fetch", "package.json")
+	pkgJSONPath := filepath.Join(
+		homeDir,
+		".yishan",
+		"pi",
+		"agent",
+		"npm",
+		"node_modules",
+		"pi-web-fetch",
+		"package.json",
+	)
 	content, err := os.ReadFile(pkgJSONPath)
 	if err != nil {
 		t.Fatalf("read package.json: %v", err)
@@ -182,7 +196,13 @@ func TestListPiExtensions_GitSourceInstalledState(t *testing.T) {
 	withPiHome(t)
 	homeDir, _ := os.UserHomeDir()
 	settingsPath := filepath.Join(homeDir, ".yishan", "pi", "agent", "settings.json")
-	if err := os.WriteFile(settingsPath, []byte(`{"packages": ["git:owner/repo@main", "git:gitlab.com/group/project", "git:https://example.com/org/ext"]}`), 0o644); err != nil {
+	if err := os.WriteFile(
+		settingsPath,
+		[]byte(
+			`{"packages": ["git:owner/repo@main", "git:gitlab.com/group/project", "git:https://example.com/org/ext"]}`,
+		),
+		0o644,
+	); err != nil {
 		t.Fatalf("write settings.json: %v", err)
 	}
 

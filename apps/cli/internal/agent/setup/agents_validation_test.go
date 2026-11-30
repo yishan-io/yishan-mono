@@ -9,6 +9,13 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Definitions whose YAML is too long to sit in the table row.
+const (
+	combinedToolNameDoc  = "---\nname: helper\ndescription: good\ntools: [\"write,edit,bash\"]\n---\nPrompt\n"
+	mergedDescriptionDoc = "---\nname: helper\ndefaults: &defaults {description: good}\n<<: *defaults\n---\nPrompt\n"
+	mergedNameDoc        = "---\ndescription: good\ndefaults: &defaults {name: helper}\n<<: *defaults\n---\nPrompt\n"
+)
+
 func TestUpdatePiAgentRejectsInvalidDefinitionPreservingBytes(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -27,9 +34,9 @@ func TestUpdatePiAgentRejectsInvalidDefinitionPreservingBytes(t *testing.T) {
 		"self-referential tools":         "---\nname: helper\ndescription: good\ntools: &a [*a]\n---\nPrompt\n",
 		"nested aliased tools":           "---\nname: helper\ndescription: good\ntools: [&a [read], *a]\n---\nPrompt\n",
 		"empty array tool":               "---\nname: helper\ndescription: good\ntools: [read, \"\"]\n---\nPrompt\n",
-		"combined tool name":             "---\nname: helper\ndescription: good\ntools: [\"write,edit,bash\"]\n---\nPrompt\n",
-		"merged description":             "---\nname: helper\ndefaults: &defaults {description: good}\n<<: *defaults\n---\nPrompt\n",
-		"merged name":                    "---\ndescription: good\ndefaults: &defaults {name: helper}\n<<: *defaults\n---\nPrompt\n",
+		"combined tool name":             combinedToolNameDoc,
+		"merged description":             mergedDescriptionDoc,
+		"merged name":                    mergedNameDoc,
 		"invalid timeout":                "---\nname: helper\ndescription: good\ntimeout_seconds: 0\n---\nPrompt\n",
 		"missing description":            "---\nname: helper\n---\nPrompt\n",
 		"malformed YAML":                 "---\nname: helper\ndescription: [broken\n---\nPrompt\n",

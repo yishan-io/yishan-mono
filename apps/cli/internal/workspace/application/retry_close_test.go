@@ -20,7 +20,11 @@ type retryInstances struct {
 	calls         []string
 }
 
-func (f *retryInstances) CreateWorkspaceWithProgress(context.Context, workspace.CreateRequest, workspace.CreateProgressReporter) (workspace.Workspace, error) {
+func (f *retryInstances) CreateWorkspaceWithProgress(
+	context.Context,
+	workspace.CreateRequest,
+	workspace.CreateProgressReporter,
+) (workspace.Workspace, error) {
 	return f.workspace, nil
 }
 func (f *retryInstances) StopWorkspaceTerminals(string) []string {
@@ -30,7 +34,11 @@ func (f *retryInstances) StopWorkspaceTerminals(string) []string {
 func (f *retryInstances) CloseWorkspace(context.Context, workspace.CloseRequest) (workspace.CloseResult, error) {
 	return workspace.CloseResult{}, nil
 }
-func (f *retryInstances) CloseWorkspacePath(_ context.Context, _ workspace.ClosePathRequest) (workspace.CloseResult, error) {
+
+func (f *retryInstances) CloseWorkspacePath(
+	_ context.Context,
+	_ workspace.ClosePathRequest,
+) (workspace.CloseResult, error) {
 	f.calls = append(f.calls, "remove")
 	if f.removeErr != nil {
 		return workspace.CloseResult{}, f.removeErr
@@ -61,7 +69,7 @@ type retryRecords struct {
 	finalizeErr error
 }
 
-func (*retryRecords) PersistPrepared(context.Context, CreatePlan) error                           { return nil }
+func (*retryRecords) PersistPrepared(context.Context, CreatePlan) error { return nil }
 func (f *retryRecords) FinalizePersisted(context.Context, CreatePlan, workspace.Workspace) error {
 	if f.finalizeErr != nil {
 		return f.finalizeErr
@@ -75,7 +83,11 @@ func (*retryRecords) LocalRow(context.Context, string) (workspace.Record, bool) 
 }
 
 func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
-	instances := &retryInstances{isRuntimeOpen: true, workspace: workspace.Workspace{ID: "ws", Path: "/workspace"}, removeErr: errors.New("remove failed")}
+	instances := &retryInstances{
+		isRuntimeOpen: true,
+		workspace:     workspace.Workspace{ID: "ws", Path: "/workspace"},
+		removeErr:     errors.New("remove failed"),
+	}
 	records := &retryRecords{}
 	var summaryCalls, usageClears, commits, aborts, marks, availabilityChanges int
 	service := New(Dependencies{
@@ -101,15 +113,28 @@ func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
 		t.Fatalf("failed retry cleanup order = %v, want restore before abort", instances.calls)
 	}
 	if hasRetryCall(instances.calls, "memory") || availabilityChanges != 0 {
-		t.Fatalf("failed retry removed workspace runtime or refreshed availability: %v, refreshes %d", instances.calls, availabilityChanges)
+		t.Fatalf(
+			"failed retry removed workspace runtime or refreshed availability: %v, refreshes %d",
+			instances.calls,
+			availabilityChanges,
+		)
 	}
 	instances.removeErr = nil
 	cleanup.AgentSummaryDone = true
 	if err := service.RetryClose(context.Background(), cleanup); err != nil {
 		t.Fatalf("successful retry: %v", err)
 	}
-	if summaryCalls != 1 || usageClears != 1 || commits != 1 || records.closed != 1 || marks != 1 || availabilityChanges != 1 {
-		t.Fatalf("successful retry finalization = summary:%d usage:%d commits:%d closed:%d marks:%d refreshes:%d", summaryCalls, usageClears, commits, records.closed, marks, availabilityChanges)
+	if summaryCalls != 1 || usageClears != 1 || commits != 1 || records.closed != 1 || marks != 1 ||
+		availabilityChanges != 1 {
+		t.Fatalf(
+			"successful retry finalization = summary:%d usage:%d commits:%d closed:%d marks:%d refreshes:%d",
+			summaryCalls,
+			usageClears,
+			commits,
+			records.closed,
+			marks,
+			availabilityChanges,
+		)
 	}
 	assertRetryStopBeforeRemove(t, instances.calls)
 	assertRetryRemoveBeforeAgentCommit(t, instances.calls)
@@ -165,7 +190,19 @@ func TestRetryClose_RestoreFailureKeepsAgentCleanupBlocked(t *testing.T) {
 	if aborts != 0 {
 		t.Fatalf("agent cleanup aborts = %d, want 0 while runtime restoration fails", aborts)
 	}
-	if want := []string{"closing", "unwatch", "tracking", "terminals", "remove", "active", "watch", "closing"}; !equalRetryCalls(instances.calls, want) {
+	if want := []string{
+		"closing",
+		"unwatch",
+		"tracking",
+		"terminals",
+		"remove",
+		"active",
+		"watch",
+		"closing",
+	}; !equalRetryCalls(
+		instances.calls,
+		want,
+	) {
 		t.Fatalf("retry calls = %v, want %v", instances.calls, want)
 	}
 }
@@ -237,7 +274,17 @@ func TestRetryClose_StopFailureRetainsWorktreeAndReopensAdmissionAfterRestore(t 
 	if !isAdmissionOpen {
 		t.Fatal("agent admission did not reopen after runtime restoration")
 	}
-	if want := []string{"closing", "unwatch", "tracking", "terminals", "active", "watch"}; !equalRetryCalls(instances.calls, want) {
+	if want := []string{
+		"closing",
+		"unwatch",
+		"tracking",
+		"terminals",
+		"active",
+		"watch",
+	}; !equalRetryCalls(
+		instances.calls,
+		want,
+	) {
 		t.Fatalf("retry calls = %v, want retained worktree and restored runtime", instances.calls)
 	}
 }

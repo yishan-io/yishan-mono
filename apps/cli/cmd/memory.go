@@ -42,7 +42,8 @@ Reads the workspace index written by the daemon — no running daemon required.`
 var memorySearchCmd = &cobra.Command{
 	Use:   "search <query>",
 	Short: "Search project memory",
-	Long:  `Search the FTS5 memory index. Open read-only — run 'yishan memory reconcile' separately to refresh the index.`,
+	Long: `Search the FTS5 memory index. Open read-only — run 'yishan memory reconcile' separately to refresh the ` +
+		`index.`,
 	Example: `  yishan memory search --output json "permission deadlock"
   yishan memory search --output json --scope global "coding style"
   yishan memory search --output json --project-id proj_abc123 "auth"`,
@@ -171,7 +172,10 @@ func profileWorkspaceRefs(workspaces []sqlite.Workspace) ([]memory.WorkspaceRef,
 	return refs, contextWorkspaces
 }
 
-func resolveProfileTaskContexts(tasks []localtask.Task, workspaces []localtask.ContextWorkspace) ([]memory.TaskContextRef, error) {
+func resolveProfileTaskContexts(
+	tasks []localtask.Task,
+	workspaces []localtask.ContextWorkspace,
+) ([]memory.TaskContextRef, error) {
 	refs := make([]memory.TaskContextRef, 0, len(tasks))
 	for _, task := range tasks {
 		directory, err := localtask.ResolveTaskContextPath(task, workspaces)

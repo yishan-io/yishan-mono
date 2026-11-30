@@ -54,7 +54,11 @@ func (s *FileService) findListingRepository(ctx context.Context, root, directory
 // memoizing every directory it inspects so sibling lookups within one listing
 // do not re-stat shared ancestors. The cache is scoped to a single listing and
 // only stores successful resolutions, never errors.
-func (s *FileService) resolveCachedRepository(ctx context.Context, root, directory string, cache map[string]string) (string, error) {
+func (s *FileService) resolveCachedRepository(
+	ctx context.Context,
+	root, directory string,
+	cache map[string]string,
+) (string, error) {
 	root = filepath.Clean(root)
 	var chain []string
 	current := directory
@@ -101,7 +105,11 @@ func fillRepositoryCache(cache map[string]string, chain []string, repo string) {
 // groupListingIgnorePaths groups entries by the repository that owns them and
 // returns each repository's NUL-separated repo-relative path input for
 // `git check-ignore --stdin`.
-func (s *FileService) groupListingIgnorePaths(ctx context.Context, root string, entries []FileEntry) (map[string][]byte, error) {
+func (s *FileService) groupListingIgnorePaths(
+	ctx context.Context,
+	root string,
+	entries []FileEntry,
+) (map[string][]byte, error) {
 	groups := map[string][]byte{}
 	repositories := map[string]string{}
 	for _, entry := range entries {

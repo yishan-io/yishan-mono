@@ -165,7 +165,11 @@ func ListAgentCLIDetectionStatusesWithRefresh(forceRefresh bool) []AgentCLIDetec
 	return ListAgentCLIDetectionStatusesWithRuntimeOptions(forceRefresh, options, ttl)
 }
 
-func ListAgentCLIDetectionStatusesWithRuntimeOptions(forceRefresh bool, options agentDetectionOptions, ttl time.Duration) []AgentCLIDetectionStatus {
+func ListAgentCLIDetectionStatusesWithRuntimeOptions(
+	forceRefresh bool,
+	options agentDetectionOptions,
+	ttl time.Duration,
+) []AgentCLIDetectionStatus {
 	cacheKey := buildAgentDetectionCacheKey(options)
 
 	if !forceRefresh {
@@ -251,7 +255,12 @@ func listAgentCLIDetectionStatusesWithOptions(options agentDetectionOptions) []A
 				return
 			}
 
-			version, unusableWrapper := detectAgentCLIVersion(agentCLI.Kind, binaryPath, options.CommandEnv, options.VersionTimeout)
+			version, unusableWrapper := detectAgentCLIVersion(
+				agentCLI.Kind,
+				binaryPath,
+				options.CommandEnv,
+				options.VersionTimeout,
+			)
 			if unusableWrapper {
 				statuses[index] = AgentCLIDetectionStatus{AgentKind: agentCLI.Kind, Detected: false}
 				return
@@ -377,7 +386,12 @@ func isExecutableCandidate(candidatePath string, isWindows bool) bool {
 	return fileInfo.Mode().Perm()&0o111 != 0
 }
 
-func detectAgentCLIVersion(agentKind string, binaryPath string, commandEnv []string, timeout time.Duration) (string, bool) {
+func detectAgentCLIVersion(
+	agentKind string,
+	binaryPath string,
+	commandEnv []string,
+	timeout time.Duration,
+) (string, bool) {
 	for _, args := range versionCommandArgsForAgent(agentKind) {
 		output := readVersionCommandOutput(binaryPath, args, commandEnv, timeout)
 		if output == "" {

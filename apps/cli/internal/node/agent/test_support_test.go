@@ -79,7 +79,12 @@ func (s *Service) callRPCForTest(ctx context.Context, method string, params json
 
 // callAgentRPCForTest routes an agent-namespace method (pi./skill./customize.)
 // through the namespace router with an explicit connection.
-func (s *Service) callAgentRPCForTest(ctx context.Context, conn *rpc.Connection, method string, params json.RawMessage) (any, error) {
+func (s *Service) callAgentRPCForTest(
+	ctx context.Context,
+	conn *rpc.Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	return s.router.Call(ctx, conn, method, params)
 }
 

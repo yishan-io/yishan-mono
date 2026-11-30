@@ -41,7 +41,12 @@ type preferencesService interface {
 type PreferencesHandler struct{ Services preferencesService }
 
 // Call implements Handler.
-func (handler *PreferencesHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (handler *PreferencesHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodPreferencesGet:
 		var request PreferencesGetParams

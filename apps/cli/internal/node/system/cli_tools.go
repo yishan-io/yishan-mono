@@ -19,7 +19,10 @@ const (
 
 var cliToolRegistry = clidetector.NewRegistry(agentCLIToolDetector{}, gitHubCLIToolDetector{}, yishanCLIToolDetector{})
 
-var cliToolInstallerRegistry = clitoolinstall.NewRegistry(clitoolinstall.PiInstaller{}, clitoolinstall.YishanInstaller{})
+var cliToolInstallerRegistry = clitoolinstall.NewRegistry(
+	clitoolinstall.PiInstaller{},
+	clitoolinstall.YishanInstaller{},
+)
 
 var ensureDefaultPiExtensionSetup = agentsetup.EnsureDefaultPiExtensionSetupContext
 var findCLIToolStatusAfterInstall = findCLIToolStatus
@@ -155,7 +158,10 @@ func uninstallCLITool(ctx context.Context, toolID string) (clidetector.Status, e
 		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
 	}
 	if !installer.SupportsUninstall() {
-		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("uninstall is not supported for %s", toolID))
+		return clidetector.Status{}, rpc.NewRPCError(
+			rpc.CodeInvalidParams,
+			fmt.Sprintf("uninstall is not supported for %s", toolID),
+		)
 	}
 	if err := installer.Uninstall(ctx); err != nil {
 		return clidetector.Status{}, err

@@ -131,10 +131,16 @@ func (s *Service) skillLifecycleTargetError(name string) error {
 		return nil
 	}
 	if info.Official {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, "official skills ship inside Yishan packages and are updated via the extensions panel")
+		return rpc.NewRPCError(
+			rpc.CodeInvalidParams,
+			"official skills ship inside Yishan packages and are updated via the extensions panel",
+		)
 	}
 	if info.SourceKind != setup.SkillSourceGlobal {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("%s skills are managed by their source and cannot be updated or removed here", info.SourceKind))
+		return rpc.NewRPCError(
+			rpc.CodeInvalidParams,
+			fmt.Sprintf("%s skills are managed by their source and cannot be updated or removed here", info.SourceKind),
+		)
 	}
 	return nil
 }

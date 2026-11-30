@@ -11,7 +11,12 @@ type MemoryHandler struct {
 }
 
 // Call implements Handler.
-func (h *MemoryHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *MemoryHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodMemorySearch:
 		var req MemorySearchParams

@@ -27,7 +27,7 @@ Key rules that agents break most often:
    `z.object({ orgId: nonEmptyStringSchema })` — compose with `.extend()`.
 5. Use `assertOrganizationMember` from `services/shared/`. Never copy the
    membership-check query into a service method.
-6. No file over 500 lines. No React component over 300 lines. No Go function over 40 lines.
+6. No file over 500 lines. No React component over 300 lines. No Go function over 40 lines. No Go line over 120 columns (tab = 4).
 7. All errors thrown from services must be typed `AppError` subclasses. No raw
    `throw new Error("string")` from service code.
 8. In Go: always `%w` not `%s` when wrapping errors. Always pass `context.Context`.

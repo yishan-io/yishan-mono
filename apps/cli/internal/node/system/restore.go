@@ -49,10 +49,18 @@ func BuildAgentSubprocessEnv(baseEnv []string, daemonWSEndpoint string) ([]strin
 		}
 		filtered = append(filtered, entry)
 	}
-	return config.OverrideDaemonWSEndpointEnv(append(filtered, config.PiAgentDirEnvKey+"="+piAgentDir), daemonWSEndpoint), nil
+	return config.OverrideDaemonWSEndpointEnv(
+		append(filtered, config.PiAgentDirEnvKey+"="+piAgentDir),
+		daemonWSEndpoint,
+	), nil
 }
 
-func runResolvedAgentCommand(ctx context.Context, cmd agentcmd.ResolvedCommand, workDir string, daemonWSEndpoint string) (string, error) {
+func runResolvedAgentCommand(
+	ctx context.Context,
+	cmd agentcmd.ResolvedCommand,
+	workDir string,
+	daemonWSEndpoint string,
+) (string, error) {
 	env, err := BuildAgentSubprocessEnv(cmd.Env, daemonWSEndpoint)
 	if err != nil {
 		return "", err

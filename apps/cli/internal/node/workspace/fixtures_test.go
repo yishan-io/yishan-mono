@@ -76,7 +76,9 @@ func findTopic(events []eventbus.Event, topic string) eventbus.Event {
 
 func openLocalWorkspace(t *testing.T, services *Service, id string, path string) {
 	t.Helper()
-	if _, err := services.Open(workspace.OpenRequest{ID: id, Path: path, OrgID: "org-1", ProjectID: "project-1"}); err != nil {
+	if _, err := services.Open(
+		workspace.OpenRequest{ID: id, Path: path, OrgID: "org-1", ProjectID: "project-1"},
+	); err != nil {
 		t.Fatalf("open workspace %s: %v", id, err)
 	}
 }

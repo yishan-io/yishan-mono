@@ -74,7 +74,11 @@ func BuildRunCommand(agentKind, prompt, model string, interactive bool) (Command
 		return Command{}, fmt.Errorf("unsupported agent kind: %s", agentKind)
 	}
 
-	return Command{Binary: binary, Args: builder.Args(prompt, model, interactive), ExtraEnv: builder.ExtraEnv(interactive)}, nil
+	return Command{
+		Binary:   binary,
+		Args:     builder.Args(prompt, model, interactive),
+		ExtraEnv: builder.ExtraEnv(interactive),
+	}, nil
 }
 
 // ResolveCommand builds a Command and resolves the binary to an absolute path

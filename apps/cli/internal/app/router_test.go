@@ -31,11 +31,20 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 	localTaskService := nodelocaltask.NewService(nodelocaltask.Deps{
-		Repository: sqlite.NewLocalTaskStore(database), WorkspaceStore: sqlite.NewStore(workspaceStore), KeyAllocator: routerTestKeyAllocator{},
+		Repository: sqlite.NewLocalTaskStore(
+			database,
+		),
+		WorkspaceStore: sqlite.NewStore(workspaceStore),
+		KeyAllocator:   routerTestKeyAllocator{},
 	})
 	router := buildNamespaceRouter(routerServices{LocalTask: localTaskService})
 
-	createdValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskCreate, json.RawMessage(`{"id":"../../caller-id","title":"Routed"}`))
+	createdValue, err := router.Call(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodLocalTaskCreate,
+		json.RawMessage(`{"id":"../../caller-id","title":"Routed"}`),
+	)
 	if err != nil {
 		t.Fatalf("Call: %v", err)
 	}
@@ -49,7 +58,12 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 	if created.Tags == nil {
 		t.Fatalf("created tags = nil, want non-nil empty array")
 	}
-	tagsValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskListTags, json.RawMessage(`{}`))
+	tagsValue, err := router.Call(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodLocalTaskListTags,
+		json.RawMessage(`{}`),
+	)
 	if err != nil {
 		t.Fatalf("list tags: %v", err)
 	}
@@ -66,7 +80,12 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 	if err != nil {
 		t.Fatalf("add tag: %v", err)
 	}
-	catalogValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskListTagCatalog, json.RawMessage(`{}`))
+	catalogValue, err := router.Call(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodLocalTaskListTagCatalog,
+		json.RawMessage(`{}`),
+	)
 	if err != nil {
 		t.Fatalf("list tag catalog: %v", err)
 	}
@@ -104,14 +123,23 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 	if clearedTag := clearedTagValue.(domain.Tag); clearedTag.Color != nil {
 		t.Fatalf("cleared tag = %#v", clearedTag)
 	}
-	catalogValue, err = router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskListTagCatalog, json.RawMessage(`{}`))
+	catalogValue, err = router.Call(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodLocalTaskListTagCatalog,
+		json.RawMessage(`{}`),
+	)
 	if err != nil {
 		t.Fatalf("list cleared tag catalog: %v", err)
 	}
 	if catalog = catalogValue.([]domain.Tag); len(catalog) != 1 || catalog[0].Color != nil {
 		t.Fatalf("cleared tag catalog = %#v", catalog)
 	}
-	if _, err := sqlite.NewLocalTaskStore(database).Get(context.Background(), "../../caller-id"); !errors.Is(err, domain.ErrTaskNotFound) {
+	if _, err := sqlite.NewLocalTaskStore(database).
+		Get(context.Background(), "../../caller-id"); !errors.Is(
+		err,
+		domain.ErrTaskNotFound,
+	) {
 		t.Fatalf("caller task ID lookup error = %v, want task not found", err)
 	}
 	contextValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskGetContextDetails,
@@ -157,7 +185,8 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 		t.Fatalf("merge stable tags: %v", err)
 	}
 	renamedTag := renamedTagValue.(rpc.LocalTaskRenameTagResult)
-	if renamedTag.Tag.ID != catalog[0].ID || renamedTag.RemovedTagID == nil || *renamedTag.RemovedTagID != createdTag.ID {
+	if renamedTag.Tag.ID != catalog[0].ID || renamedTag.RemovedTagID == nil ||
+		*renamedTag.RemovedTagID != createdTag.ID {
 		t.Fatalf("merge response = %#v", renamedTag)
 	}
 	for _, staleMutation := range []struct {
@@ -168,7 +197,13 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 		{rpc.MethodLocalTaskUpdateTagColor, json.RawMessage(`{"id":"` + createdTag.ID + `","color":"#3B82F6"}`)},
 		{rpc.MethodLocalTaskDeleteTag, json.RawMessage(`{"id":"` + createdTag.ID + `"}`)},
 	} {
-		if _, err := router.Call(context.Background(), &rpc.Connection{}, staleMutation.method, staleMutation.params); err == nil || rpc.MapRPCError(err).Code != rpc.CodeNotFound {
+		if _, err := router.Call(
+			context.Background(),
+			&rpc.Connection{},
+			staleMutation.method,
+			staleMutation.params,
+		); err == nil ||
+			rpc.MapRPCError(err).Code != rpc.CodeNotFound {
 			t.Fatalf("%s stale tag ID error = %v", staleMutation.method, err)
 		}
 	}
@@ -185,6 +220,9 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 
 type routerTestKeyAllocator struct{}
 
-func (routerTestKeyAllocator) AllocateTaskKey(_ context.Context, request nodelocaltask.KeyAllocationRequest) (string, error) {
+func (routerTestKeyAllocator) AllocateTaskKey(
+	_ context.Context,
+	request nodelocaltask.KeyAllocationRequest,
+) (string, error) {
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }

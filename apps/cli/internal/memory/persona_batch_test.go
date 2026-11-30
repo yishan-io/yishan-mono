@@ -30,10 +30,13 @@ func (s stubSessionReader) ReadSessionsForDate(agent string, date time.Time) ([]
 // panicked) and must not crash the caller.
 func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
 	ps := &personaService{
-		summarizer: &personaSummarizer{enabled: true, runAgent: func(context.Context, string, string, string, string) (string, error) {
-			t.Fatal("summarizer should not run when the session read failed")
-			return "", nil
-		}},
+		summarizer: &personaSummarizer{
+			enabled: true,
+			runAgent: func(context.Context, string, string, string, string) (string, error) {
+				t.Fatal("summarizer should not run when the session read failed")
+				return "", nil
+			},
+		},
 		dbReader: failingDateReader{},
 	}
 
@@ -45,10 +48,15 @@ func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
 // panic.
 func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 	ps := &personaService{
-		summarizer: &personaSummarizer{enabled: true, runAgent: func(context.Context, string, string, string, string) (string, error) {
-			return "", errors.New("extraction failed")
-		}},
-		dbReader: stubSessionReader{sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}}},
+		summarizer: &personaSummarizer{
+			enabled: true,
+			runAgent: func(context.Context, string, string, string, string) (string, error) {
+				return "", errors.New("extraction failed")
+			},
+		},
+		dbReader: stubSessionReader{
+			sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}},
+		},
 	}
 
 	ps.runBatch("opencode", time.Now().AddDate(0, 0, -1))
@@ -58,10 +66,15 @@ func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 // branch: it must not panic and must not be reported as a warn.
 func TestPersonaBatchAgentNotFoundIsHandled(t *testing.T) {
 	ps := &personaService{
-		summarizer: &personaSummarizer{enabled: true, runAgent: func(context.Context, string, string, string, string) (string, error) {
-			return "", ErrAgentNotFound
-		}},
-		dbReader: stubSessionReader{sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}}},
+		summarizer: &personaSummarizer{
+			enabled: true,
+			runAgent: func(context.Context, string, string, string, string) (string, error) {
+				return "", ErrAgentNotFound
+			},
+		},
+		dbReader: stubSessionReader{
+			sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}},
+		},
 	}
 
 	ps.runBatch("opencode", time.Now().AddDate(0, 0, -1))
@@ -74,10 +87,15 @@ func TestPersonaBatchWritesWhenExtractionSucceeds(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	ps := &personaService{
-		summarizer: &personaSummarizer{enabled: true, runAgent: func(context.Context, string, string, string, string) (string, error) {
-			return `{"codeStyle":["Prefers Go"],"workflowHabits":[],"domainExpertise":[],"toolPreferences":[],"communicationStyle":[]}`, nil
-		}},
-		dbReader: stubSessionReader{sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}}},
+		summarizer: &personaSummarizer{
+			enabled: true,
+			runAgent: func(context.Context, string, string, string, string) (string, error) {
+				return `{"codeStyle":["Prefers Go"],"workflowHabits":[],"domainExpertise":[],"toolPreferences":[],"communicationStyle":[]}`, nil
+			},
+		},
+		dbReader: stubSessionReader{
+			sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}},
+		},
 	}
 
 	ps.runBatch("opencode", time.Now().AddDate(0, 0, -1))

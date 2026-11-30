@@ -34,7 +34,8 @@ var memoryStoreCmd = &cobra.Command{
 Entries are appended at the end of the section in chronological order. Run
 "yishan memory reconcile" afterwards to make the new entry searchable; search
 never rebuilds the index itself.`,
-	Example: `  yishan memory store --section locked_decisions --entry "Prefer CLI over MCP first. Why: one shared implementation."
+	Example: `  yishan memory store --section locked_decisions --entry "Prefer CLI over MCP first. Why: one shared ` +
+		`implementation."
   yishan memory store --section durable_discoveries --file - < discovery.md`,
 	Args: cobra.NoArgs,
 	RunE: runMemoryStore,

@@ -12,7 +12,14 @@ import (
 )
 
 func TestFileServiceList_CheckIgnoreFailures(t *testing.T) {
-	for _, script := range []string{"exit 128", "printf 'visible.txt\\0'; exit 128", "exit 1", "exit 0", "missing", "non-git"} {
+	for _, script := range []string{
+		"exit 128",
+		"printf 'visible.txt\\0'; exit 128",
+		"exit 1",
+		"exit 0",
+		"missing",
+		"non-git",
+	} {
 		for _, path := range []string{"", "child"} {
 			t.Run(script+path, func(t *testing.T) { assertCheckIgnoreResult(t, script, path) })
 		}
@@ -56,7 +63,11 @@ func TestFileServiceList_PreservesWhitespaceNames(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/ notes.log\n/tail.log\\ \n"), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(root, ".gitignore"),
+		[]byte("/ notes.log\n/tail.log\\ \n"),
+		0o644,
+	); err != nil {
 		t.Fatal(err)
 	}
 	for _, recursive := range []bool{false, true} {
@@ -137,7 +148,15 @@ func TestContextLinkTraversal_CancellationDuringMetadata(t *testing.T) {
 				want = context.DeadlineExceeded
 			}
 			entries := []FileEntry{}
-			err = appendContextEntry(ctx, root, "", filepath.Join(root, "notes.md"), cancelOnInfoEntry{children[0], stop}, nil, &entries)
+			err = appendContextEntry(
+				ctx,
+				root,
+				"",
+				filepath.Join(root, "notes.md"),
+				cancelOnInfoEntry{children[0], stop},
+				nil,
+				&entries,
+			)
 			if !errors.Is(err, want) {
 				t.Fatalf("err=%v want=%v", err, want)
 			}

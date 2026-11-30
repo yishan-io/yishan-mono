@@ -10,7 +10,12 @@ import (
 func TestListSkills_DiscoveredOnlySkillShowsSourceKind(t *testing.T) {
 	withPiHome(t)
 	writeAgentSettings(t, []string{"npm:pi-mcp-adapter"}, nil)
-	writeNPMPackage(t, "pi-mcp-adapter", map[string]string{"mcp-scripting": "MCP scripting skill"}, []string{"./skills"})
+	writeNPMPackage(
+		t,
+		"pi-mcp-adapter",
+		map[string]string{"mcp-scripting": "MCP scripting skill"},
+		[]string{"./skills"},
+	)
 
 	infos, err := ListSkills("")
 	if err != nil {
@@ -57,7 +62,12 @@ func TestGetSkillInfo_WorksForDiscoveredOnlySkill(t *testing.T) {
 func TestGetSkillDetail_ResolvesPackageSkillContent(t *testing.T) {
 	withPiHome(t)
 	writeAgentSettings(t, []string{"npm:@yishan-io/pi-dev-flow"}, nil)
-	writeNPMPackage(t, "@yishan-io/pi-dev-flow", map[string]string{"brainstorm": "Brainstorm skill"}, []string{"./skills"})
+	writeNPMPackage(
+		t,
+		"@yishan-io/pi-dev-flow",
+		map[string]string{"brainstorm": "Brainstorm skill"},
+		[]string{"./skills"},
+	)
 
 	detail, err := GetSkillDetail("brainstorm", "")
 	if err != nil {
@@ -105,7 +115,10 @@ func keysOf(files map[string]string) []string {
 }
 
 func TestParseSkillFrontMatter_YAMLBlockScalarDescription(t *testing.T) {
-	content := []byte("---\nname: simple-english\nversion: 1.0.0\ndescription: |\n  Write technical text clearly.\n  Follow the standard's 53 rules.\nlicense: MIT\n---\n")
+	content := []byte(
+		"---\nname: simple-english\nversion: 1.0.0\ndescription: |\n  Write technical text clearly.\n  Follow the " +
+			"standard's 53 rules.\nlicense: MIT\n---\n",
+	)
 	meta := parseSkillFrontMatter(content)
 	if meta.Name != "simple-english" {
 		t.Fatalf("name = %q", meta.Name)
@@ -117,7 +130,9 @@ func TestParseSkillFrontMatter_YAMLBlockScalarDescription(t *testing.T) {
 
 func TestParseSkillFrontMatter_BlockScalarChompingVariants(t *testing.T) {
 	for _, indicator := range []string{"|", "|-", "|+", ">", ">-", ">+"} {
-		content := []byte("---\ndescription: " + indicator + "\n  folded value line one\n  folded value line two\n---\n")
+		content := []byte(
+			"---\ndescription: " + indicator + "\n  folded value line one\n  folded value line two\n---\n",
+		)
 		meta := parseSkillFrontMatter(content)
 		if meta.Description != "folded value line one folded value line two" {
 			t.Fatalf("indicator %q: description = %q", indicator, meta.Description)

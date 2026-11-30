@@ -84,7 +84,8 @@ func buildTaskDescription(command *cobra.Command) (string, error) {
 		return "", err
 	}
 	description = strings.TrimSpace(description)
-	if description != "" && (strings.TrimSpace(goal) != "" || strings.TrimSpace(contextText) != "" || len(criteria) > 0) {
+	if description != "" &&
+		(strings.TrimSpace(goal) != "" || strings.TrimSpace(contextText) != "" || len(criteria) > 0) {
 		return "", newUsageError("provide --description or --goal/--context/--acceptance-criterion, not both")
 	}
 	if description != "" {
@@ -163,7 +164,9 @@ func buildTaskUpdateRequest(command *cobra.Command) (rpc.LocalTaskUpdateParams, 
 		hasChange = hasChange || changed
 	}
 	if !hasChange {
-		return update, newUsageError("no update fields given: pass --title, --description, --status, --priority, or --tag")
+		return update, newUsageError(
+			"no update fields given: pass --title, --description, --status, --priority, or --tag",
+		)
 	}
 	return update, nil
 }

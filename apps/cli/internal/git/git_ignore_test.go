@@ -29,7 +29,14 @@ func TestCheckIgnoredPaths_RealGit(t *testing.T) {
 	svc := NewGitService()
 	paths := []string{" spaced ", "line\nbreak", "-dash", "ignored/child", "tracked/child", "plain", " spaced ", ""}
 	got, err := svc.CheckIgnoredPaths(context.Background(), root, paths)
-	want := map[string]bool{" spaced ": true, "line\nbreak": true, "-dash": true, "ignored/child": true, "tracked/child": false, "plain": false}
+	want := map[string]bool{
+		" spaced ":      true,
+		"line\nbreak":   true,
+		"-dash":         true,
+		"ignored/child": true,
+		"tracked/child": false,
+		"plain":         false,
+	}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, %v; want %v", got, err, want)
 	}
@@ -68,7 +75,11 @@ func writeIgnoreFixture(t *testing.T, root string) {
 		}
 	}
 	// Git ignore patterns escape the trailing space; '*' also matches newlines.
-	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(" spaced\\ \nline*break\n-dash\ntracked/\nignored/\n"), 0644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(root, ".gitignore"),
+		[]byte(" spaced\\ \nline*break\n-dash\ntracked/\nignored/\n"),
+		0644,
+	); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -82,7 +93,14 @@ func assertGitToolError(t *testing.T, err error) {
 }
 
 func processCommand(ctx context.Context, output string, code int, stdin string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestGitCommandProcess$", "--", strings.ReplaceAll(output, "\x00", "|"), strconv.Itoa(code))
+	cmd := exec.CommandContext(
+		ctx,
+		os.Args[0],
+		"-test.run=^TestGitCommandProcess$",
+		"--",
+		strings.ReplaceAll(output, "\x00", "|"),
+		strconv.Itoa(code),
+	)
 	cmd.Env = append(os.Environ(), "GIT_TEST_PROCESS=1", "GIT_TEST_STDIN="+stdin)
 	return cmd
 }
@@ -130,12 +148,14 @@ func TestCheckIgnoredPaths_CommandContract(t *testing.T) {
 func TestWorktreeReady_Output(t *testing.T) {
 	for _, output := range []string{" true \n", "false\n", "", "true extra"} {
 		t.Run("ready/"+output, func(t *testing.T) {
-			svc := NewGitServiceWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
-				if !reflect.DeepEqual(args, []string{"-C", "root", "rev-parse", "--is-inside-work-tree"}) {
-					t.Fatalf("args %q", args)
-				}
-				return processCommand(ctx, output, 0, ""), true
-			}))
+			svc := NewGitServiceWithRunner(
+				commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
+					if !reflect.DeepEqual(args, []string{"-C", "root", "rev-parse", "--is-inside-work-tree"}) {
+						t.Fatalf("args %q", args)
+					}
+					return processCommand(ctx, output, 0, ""), true
+				}),
+			)
 			err := svc.WorktreeReady(context.Background(), "root")
 			if strings.TrimSpace(output) == "true" {
 				if err != nil {
@@ -152,13 +172,15 @@ func TestHeadName_Output(t *testing.T) {
 	for _, output := range []string{" branch \n", " HEAD\n", " \n"} {
 		t.Run("head/"+output, func(t *testing.T) {
 			calls := 0
-			svc := NewGitServiceWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
-				calls++
-				if !reflect.DeepEqual(args, []string{"-C", "root", "rev-parse", "--abbrev-ref", "HEAD"}) {
-					t.Fatalf("args %q", args)
-				}
-				return processCommand(ctx, output, 0, ""), true
-			}))
+			svc := NewGitServiceWithRunner(
+				commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
+					calls++
+					if !reflect.DeepEqual(args, []string{"-C", "root", "rev-parse", "--abbrev-ref", "HEAD"}) {
+						t.Fatalf("args %q", args)
+					}
+					return processCommand(ctx, output, 0, ""), true
+				}),
+			)
 			head, err := svc.HeadName(context.Background(), "root")
 			if err != nil || head != strings.TrimSpace(output) {
 				t.Fatalf("head %q, %v", head, err)
@@ -216,7 +238,10 @@ func TestGitReadOperations_Failures(t *testing.T) {
 			return exec.CommandContext(ctx, filepath.Join(t.TempDir(), "missing-git")), isAvailable
 		}))
 		for name, operation := range gitReadOperations(svc) {
-			t.Run(fmt.Sprintf("missing/%s/%t", name, isAvailable), func(t *testing.T) { assertGitToolError(t, operation(context.Background())) })
+			t.Run(
+				fmt.Sprintf("missing/%s/%t", name, isAvailable),
+				func(t *testing.T) { assertGitToolError(t, operation(context.Background())) },
+			)
 		}
 	}
 }

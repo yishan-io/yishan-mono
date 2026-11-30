@@ -89,7 +89,17 @@ func TestEnsureManagedPiAgentsAlsoInstallsManagedPiRootFiles(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 
-	sourceDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "npm", "node_modules", "@yishan-io", "pi-subagents", "agents")
+	sourceDir := filepath.Join(
+		homeDir,
+		".yishan",
+		"pi",
+		"agent",
+		"npm",
+		"node_modules",
+		"@yishan-io",
+		"pi-subagents",
+		"agents",
+	)
 	sourceAgentContents := map[string]string{
 		"general.md":       "# general\n",
 		"explore.md":       "# explore\n",
@@ -140,7 +150,17 @@ func TestEnsureDefaultPiExtensionSetupInstallsExtensionsAndSyncsManagedPiAgents(
 	t.Setenv("HOME", homeDir)
 	fakePiPath := stubManagedPiEnvWithFakeBinary(t, "pi")
 
-	sourceDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "npm", "node_modules", "@yishan-io", "pi-subagents", "agents")
+	sourceDir := filepath.Join(
+		homeDir,
+		".yishan",
+		"pi",
+		"agent",
+		"npm",
+		"node_modules",
+		"@yishan-io",
+		"pi-subagents",
+		"agents",
+	)
 	sourceAgentContents := map[string]string{
 		"general.md":       "# general\n",
 		"explore.md":       "# explore\n",
@@ -182,7 +202,17 @@ func TestEnsureDefaultPiExtensionSetupInstallsExtensionsAndSyncsManagedPiAgents(
 	}
 
 	expectedAgentDir := filepath.Join(homeDir, ".yishan", "pi", "agent")
-	expectedArgs := [][]string{{"install", piExtensionInstallSource(piNotifyExtensionName)}, {"install", piExtensionInstallSource(piSubagentsExtensionName)}, {"install", piExtensionInstallSource(piMemoryExtensionName)}, {"install", piExtensionInstallSource(piTaskExtensionName)}, {"install", piExtensionInstallSource(piDevFlowExtensionName)}, {"install", piExtensionInstallSource(piWorkspaceExtensionName)}, {"install", piExtensionInstallSource(piAskExtensionName)}, {"install", piExtensionInstallSource(piLspExtensionName)}, {"install", "npm:@yishan-io/pi-codegraph"}}
+	expectedArgs := [][]string{
+		{"install", piExtensionInstallSource(piNotifyExtensionName)},
+		{"install", piExtensionInstallSource(piSubagentsExtensionName)},
+		{"install", piExtensionInstallSource(piMemoryExtensionName)},
+		{"install", piExtensionInstallSource(piTaskExtensionName)},
+		{"install", piExtensionInstallSource(piDevFlowExtensionName)},
+		{"install", piExtensionInstallSource(piWorkspaceExtensionName)},
+		{"install", piExtensionInstallSource(piAskExtensionName)},
+		{"install", piExtensionInstallSource(piLspExtensionName)},
+		{"install", "npm:@yishan-io/pi-codegraph"},
+	}
 	for index, call := range calls {
 		if call.name != fakePiPath {
 			t.Fatalf("expected pi command resolved to %q, got %q", fakePiPath, call.name)
@@ -218,7 +248,11 @@ func TestRemoveDefaultPiExtensionSetupRemovesExtensionsAndManagedPiFiles(t *test
 		t.Fatalf("create managed pi agents dir: %v", err)
 	}
 	for _, file := range managedPiRootFiles {
-		if err := os.WriteFile(filepath.Join(managedPiAgentDir, file.name), []byte(file.content), file.mode); err != nil {
+		if err := os.WriteFile(
+			filepath.Join(managedPiAgentDir, file.name),
+			[]byte(file.content),
+			file.mode,
+		); err != nil {
 			t.Fatalf("write managed pi root file %s: %v", file.name, err)
 		}
 	}
@@ -264,7 +298,17 @@ func TestRemoveDefaultPiExtensionSetupRemovesExtensionsAndManagedPiFiles(t *test
 		t.Fatalf("expected %d pi extension uninstall calls, got %d", len(defaultPiExtensionNames), len(calls))
 	}
 
-	expectedArgs := [][]string{{"uninstall", piExtensionInstallSource(piNotifyExtensionName)}, {"uninstall", piExtensionInstallSource(piSubagentsExtensionName)}, {"uninstall", piExtensionInstallSource(piMemoryExtensionName)}, {"uninstall", piExtensionInstallSource(piTaskExtensionName)}, {"uninstall", piExtensionInstallSource(piDevFlowExtensionName)}, {"uninstall", piExtensionInstallSource(piWorkspaceExtensionName)}, {"uninstall", piExtensionInstallSource(piAskExtensionName)}, {"uninstall", piExtensionInstallSource(piLspExtensionName)}, {"uninstall", "npm:@yishan-io/pi-codegraph"}}
+	expectedArgs := [][]string{
+		{"uninstall", piExtensionInstallSource(piNotifyExtensionName)},
+		{"uninstall", piExtensionInstallSource(piSubagentsExtensionName)},
+		{"uninstall", piExtensionInstallSource(piMemoryExtensionName)},
+		{"uninstall", piExtensionInstallSource(piTaskExtensionName)},
+		{"uninstall", piExtensionInstallSource(piDevFlowExtensionName)},
+		{"uninstall", piExtensionInstallSource(piWorkspaceExtensionName)},
+		{"uninstall", piExtensionInstallSource(piAskExtensionName)},
+		{"uninstall", piExtensionInstallSource(piLspExtensionName)},
+		{"uninstall", "npm:@yishan-io/pi-codegraph"},
+	}
 	for index, call := range calls {
 		if call.name != fakePiPath {
 			t.Fatalf("expected pi command resolved to %q, got %q", fakePiPath, call.name)

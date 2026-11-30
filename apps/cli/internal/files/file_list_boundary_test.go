@@ -66,7 +66,13 @@ func TestFileServiceList_QuietFailureAfterBulkSuccess(t *testing.T) {
 		}
 		return exec.CommandContext(ctx, "/bin/sh", "-c", script), true
 	}
-	entries, err := svc.markIgnoredEntries(context.Background(), t.TempDir(), "child", []FileEntry{{Path: "child/file"}}, false)
+	entries, err := svc.markIgnoredEntries(
+		context.Background(),
+		t.TempDir(),
+		"child",
+		[]FileEntry{{Path: "child/file"}},
+		false,
+	)
 	if err == nil || entries != nil {
 		t.Fatalf("entries=%v err=%v", entries, err)
 	}

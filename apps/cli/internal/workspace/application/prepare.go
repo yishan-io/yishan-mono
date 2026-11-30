@@ -27,7 +27,9 @@ func (s *Service) prepare(ctx context.Context, command CreateCommand) (CreatePla
 		return CreatePlan{}, err
 	}
 	if normalized.Kind == string(workspace.KindPrimary) {
-		return CreatePlan{}, fmt.Errorf("workspace create only supports worktree workspaces; create a new project to create a primary workspace")
+		return CreatePlan{}, fmt.Errorf(
+			"workspace create only supports worktree workspaces; create a new project to create a primary workspace",
+		)
 	}
 	if normalized.NodeID != "" && normalized.NodeID != s.deps.NodeID {
 		return CreatePlan{}, workspace.NewError(workspace.ErrCodeInvalidParams,
@@ -142,13 +144,49 @@ func (s *Service) prepareWorktreeCreate(ctx context.Context, command CreateComma
 	if err != nil {
 		return CreatePlan{}, err
 	}
-	sourcePath, err := resolveLocalCreateSourcePath(ctx, s.deps.Environment, command.OrganizationID, command.ProjectID, nodeID, project)
+	sourcePath, err := resolveLocalCreateSourcePath(
+		ctx,
+		s.deps.Environment,
+		command.OrganizationID,
+		command.ProjectID,
+		nodeID,
+		project,
+	)
 	if err != nil {
 		return CreatePlan{}, err
 	}
-	createReq := workspace.CreateRequest{ID: command.ID, OrganizationID: command.OrganizationID, NodeID: nodeID, ProjectID: command.ProjectID, RepoKey: project.RepoKey, WorkspaceName: command.WorkspaceName, SourcePath: sourcePath, TargetBranch: command.Branch, SourceBranch: command.SourceBranch, ContextEnabled: project.ContextEnabled, SetupHook: project.SetupScript, TaskRun: command.TaskRun}
-	registration := Registration{ID: command.ID, NodeID: nodeID, OrganizationID: command.OrganizationID, ProjectID: command.ProjectID, Kind: workspace.KindWorktree, Branch: command.Branch, SourceBranch: command.SourceBranch}
-	return CreatePlan{WorkspaceID: command.ID, LocalTaskID: command.LocalTaskID, OrganizationID: command.OrganizationID, ProjectID: command.ProjectID, StartedEvent: buildStartedEvent(command, nodeID, command.Branch), LocalCreate: &createReq, Registration: &registration}, nil
+	createReq := workspace.CreateRequest{
+		ID:             command.ID,
+		OrganizationID: command.OrganizationID,
+		NodeID:         nodeID,
+		ProjectID:      command.ProjectID,
+		RepoKey:        project.RepoKey,
+		WorkspaceName:  command.WorkspaceName,
+		SourcePath:     sourcePath,
+		TargetBranch:   command.Branch,
+		SourceBranch:   command.SourceBranch,
+		ContextEnabled: project.ContextEnabled,
+		SetupHook:      project.SetupScript,
+		TaskRun:        command.TaskRun,
+	}
+	registration := Registration{
+		ID:             command.ID,
+		NodeID:         nodeID,
+		OrganizationID: command.OrganizationID,
+		ProjectID:      command.ProjectID,
+		Kind:           workspace.KindWorktree,
+		Branch:         command.Branch,
+		SourceBranch:   command.SourceBranch,
+	}
+	return CreatePlan{
+		WorkspaceID:    command.ID,
+		LocalTaskID:    command.LocalTaskID,
+		OrganizationID: command.OrganizationID,
+		ProjectID:      command.ProjectID,
+		StartedEvent:   buildStartedEvent(command, nodeID, command.Branch),
+		LocalCreate:    &createReq,
+		Registration:   &registration,
+	}, nil
 }
 
 func buildStartedEvent(command CreateCommand, nodeID string, branch string) StartedEvent {
@@ -176,28 +214,50 @@ func loadProjectForCreate(env Environment, organizationID string, projectID stri
 	return Project{}, fmt.Errorf("project %s not found in organization %s", projectID, organizationID)
 }
 
-func resolveLocalCreateSourcePath(ctx context.Context, env Environment, organizationID string, projectID string, nodeID string, project Project) (string, error) {
+func resolveLocalCreateSourcePath(
+	ctx context.Context,
+	env Environment,
+	organizationID string,
+	projectID string,
+	nodeID string,
+	project Project,
+) (string, error) {
 	primary, err := resolvePrimaryWorkspaceForNode(env, organizationID, projectID, nodeID)
 	if err == nil {
 		return strings.TrimSpace(primary.LocalPath), nil
 	}
 	if strings.TrimSpace(project.RepoURL) == "" {
-		return "", fmt.Errorf("no primary workspace found on node %s for project %s and project has no repo URL; create a primary workspace first", nodeID, projectID)
+		return "", fmt.Errorf(
+			"no primary workspace found on node %s for project %s and project has no repo URL; create a primary "+
+				"workspace first",
+			nodeID,
+			projectID,
+		)
 	}
 	return env.EnsureSharedRepoClone(ctx, project.RepoKey, project.RepoURL)
 }
 
-func resolvePrimaryWorkspaceForNode(env Environment, organizationID string, projectID string, nodeID string) (workspace.Record, error) {
+func resolvePrimaryWorkspaceForNode(
+	env Environment,
+	organizationID string,
+	projectID string,
+	nodeID string,
+) (workspace.Record, error) {
 	records, err := env.ListWorkspaces(context.Background(), organizationID, projectID)
 	if err != nil {
 		return workspace.Record{}, fmt.Errorf("load project workspaces: %w", err)
 	}
 	for _, record := range records {
-		if record.Kind == workspace.KindPrimary && record.NodeID == nodeID && strings.TrimSpace(record.LocalPath) != "" {
+		if record.Kind == workspace.KindPrimary && record.NodeID == nodeID &&
+			strings.TrimSpace(record.LocalPath) != "" {
 			return record, nil
 		}
 	}
-	return workspace.Record{}, fmt.Errorf("no primary workspace found on node %s for project %s; create one first", nodeID, projectID)
+	return workspace.Record{}, fmt.Errorf(
+		"no primary workspace found on node %s for project %s; create one first",
+		nodeID,
+		projectID,
+	)
 }
 
 func generateWorkspaceID() string {

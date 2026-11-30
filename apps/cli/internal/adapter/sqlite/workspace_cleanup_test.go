@@ -77,7 +77,9 @@ func TestWorkspaceCleanupStore_AddPreservesRetryHistory(t *testing.T) {
 	}
 
 	// Re-adding the same workspace must preserve attempts and last_error.
-	if err := store.Add(PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1", Branch: "feat/y"}); err != nil {
+	if err := store.Add(
+		PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1", Branch: "feat/y"},
+	); err != nil {
 		t.Fatalf("second add: %v", err)
 	}
 	items, err := store.List()

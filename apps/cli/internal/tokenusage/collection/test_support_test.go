@@ -19,7 +19,11 @@ type stubHourlyUsageRepository struct {
 	state sqlite.HourlyUsageSyncState
 }
 
-func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(_ context.Context, _ string, _ []sqlite.HourlyUsageRow) error {
+func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(
+	_ context.Context,
+	_ string,
+	_ []sqlite.HourlyUsageRow,
+) error {
 	return nil
 }
 
@@ -47,7 +51,11 @@ type countingHourlyUsageRepository struct {
 	lastRows     []sqlite.HourlyUsageRow
 }
 
-func (s *countingHourlyUsageRepository) ReplaceAgentHourlyRows(ctx context.Context, agentKind string, rows []sqlite.HourlyUsageRow) error {
+func (s *countingHourlyUsageRepository) ReplaceAgentHourlyRows(
+	ctx context.Context,
+	agentKind string,
+	rows []sqlite.HourlyUsageRow,
+) error {
 	s.replaceCalls++
 	s.lastRows = rows
 	return nil
@@ -61,7 +69,11 @@ type failingReplaceRepository struct {
 	replaceCalls      int
 }
 
-func (s *failingReplaceRepository) ReplaceAgentHourlyRows(ctx context.Context, agentKind string, rows []sqlite.HourlyUsageRow) error {
+func (s *failingReplaceRepository) ReplaceAgentHourlyRows(
+	ctx context.Context,
+	agentKind string,
+	rows []sqlite.HourlyUsageRow,
+) error {
 	s.replaceCalls++
 	if s.failuresRemaining > 0 {
 		s.failuresRemaining--
@@ -113,9 +125,12 @@ const testAgentKind = agentkind.Pi
 // so trigger paths do not nil-map panic.
 func newTestCollector(repo repository.HourlyUsageRepository) *Collector {
 	scanners := scanner.DefaultRegistry()
-	scanners.Register(testAgentKind, scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]record.UsageRecord, error) {
-		return []record.UsageRecord{}, nil
-	}))
+	scanners.Register(
+		testAgentKind,
+		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]record.UsageRecord, error) {
+			return []record.UsageRecord{}, nil
+		}),
+	)
 	return &Collector{
 		registry:             instance.NewRegistry(files.NewFileService()),
 		repo:                 repo,

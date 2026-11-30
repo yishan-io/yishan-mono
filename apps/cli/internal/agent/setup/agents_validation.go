@@ -55,7 +55,10 @@ func validateAgentDefinition(name, content string) error {
 
 // yaml.v3 resolves timestamps and YAML 1.1 numeric forms differently from Pi's
 // YAML core schema. Only normalize known metadata values, never extension data.
-var agentCoreNumber = regexp.MustCompile(`^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+|[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)[eE][-+]?[0-9]+|[-+]?(?:\.[0-9]+|[0-9]+\.[0-9]*)|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$`)
+var agentCoreNumber = regexp.MustCompile(
+	`^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+|[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)[eE][-+]?[0-9]+|` +
+		`[-+]?(?:\.[0-9]+|[0-9]+\.[0-9]*)|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$`,
+)
 var agentCoreDecimal = regexp.MustCompile(`^[-+]?[0-9]+$`)
 
 func normalizeAgentCoreScalars(document *yaml.Node) {
@@ -70,7 +73,14 @@ func normalizeAgentCoreScalars(document *yaml.Node) {
 		switch entries[i].Value {
 		case "tools":
 			normalizeAgentCoreValue(entries[i+1])
-		case "name", "description", "model", "thinking", "read_only", "default_background", "max_turns", "timeout_seconds":
+		case "name",
+			"description",
+			"model",
+			"thinking",
+			"read_only",
+			"default_background",
+			"max_turns",
+			"timeout_seconds":
 			normalizeAgentCoreScalar(entries[i+1])
 		}
 	}
@@ -97,9 +107,11 @@ func normalizeAgentCoreScalar(node *yaml.Node) {
 	if node.Kind != yaml.ScalarNode || node.Style != 0 {
 		return
 	}
-	if node.Tag == "!!timestamp" || ((node.Tag == "!!int" || node.Tag == "!!float") && !agentCoreNumber.MatchString(node.Value)) {
+	if node.Tag == "!!timestamp" ||
+		((node.Tag == "!!int" || node.Tag == "!!float") && !agentCoreNumber.MatchString(node.Value)) {
 		node.Tag = "!!str"
-	} else if node.Tag == "!!int" && agentCoreDecimal.MatchString(node.Value) {
+	} else if node.Tag == "!!int" &&
+		agentCoreDecimal.MatchString(node.Value) {
 		sign := ""
 		digits := node.Value
 		if strings.HasPrefix(digits, "+") || strings.HasPrefix(digits, "-") {

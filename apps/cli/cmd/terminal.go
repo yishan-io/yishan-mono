@@ -2,9 +2,9 @@ package cmd
 
 import (
 	"github.com/spf13/cobra"
+	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/terminal"
-	"yishan/apps/cli/cmd/output"
 )
 
 var terminalCmd = &cobra.Command{
@@ -51,7 +51,8 @@ var terminalListCmd = &cobra.Command{
 var terminalStartCmd = &cobra.Command{
 	Use:   "start",
 	Short: "Start a terminal session in a workspace",
-	Long:  `Start a new terminal session in the specified workspace. Returns the session ID used for subsequent send/read/stop calls.`,
+	Long: `Start a new terminal session in the specified workspace. Returns the session ID used for subsequent ` +
+		`send/read/stop calls.`,
 	Example: `  yishan terminal start --workspace-id <id>
   yishan terminal start --workspace-id <id> --command bash
   yishan terminal start --workspace-id <id> --output json`,

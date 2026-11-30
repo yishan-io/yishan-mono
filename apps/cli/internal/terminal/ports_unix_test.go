@@ -13,7 +13,8 @@ func TestParseLsofListeningTCPPorts(t *testing.T) {
 	if ports[0].PID != 101 || ports[0].ProcessName != "node" || ports[0].Address != "0.0.0.0" || ports[0].Port != 3000 {
 		t.Fatalf("unexpected first port: %+v", ports[0])
 	}
-	if ports[1].PID != 101 || ports[1].ProcessName != "node" || ports[1].Address != "127.0.0.1" || ports[1].Port != 5173 {
+	if ports[1].PID != 101 || ports[1].ProcessName != "node" || ports[1].Address != "127.0.0.1" ||
+		ports[1].Port != 5173 {
 		t.Fatalf("unexpected second port: %+v", ports[1])
 	}
 	if ports[2].PID != 202 || ports[2].ProcessName != "python" || ports[2].Address != "::1" || ports[2].Port != 8000 {

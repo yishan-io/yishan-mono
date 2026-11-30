@@ -43,7 +43,12 @@ func (s *FileService) ListSnapshot(ctx context.Context, root, path string, recur
 	return ListSnapshot{Files: entries, IsFresh: !isDirty}, nil
 }
 
-func validateSnapshotLifecycle(ctx context.Context, root, path string, key recursiveScanKey, identity recursiveIdentity) error {
+func validateSnapshotLifecycle(
+	ctx context.Context,
+	root, path string,
+	key recursiveScanKey,
+	identity recursiveIdentity,
+) error {
 	currentKey, currentIdentity, err := identifyRecursiveScan(root, path)
 	if err != nil {
 		return err
@@ -56,7 +61,11 @@ func validateSnapshotLifecycle(ctx context.Context, root, path string, key recur
 
 // Retry only failed workers, after actual termination, under the original deadline.
 // A successful dirty snapshot is returned immediately rather than retried.
-func (s *FileService) recursiveSnapshot(ctx context.Context, key recursiveScanKey, identity recursiveIdentity) ([]FileEntry, bool, error) {
+func (s *FileService) recursiveSnapshot(
+	ctx context.Context,
+	key recursiveScanKey,
+	identity recursiveIdentity,
+) ([]FileEntry, bool, error) {
 	var previous *recursiveScan
 	for {
 		if err := ctx.Err(); err != nil {
@@ -74,7 +83,11 @@ func (s *FileService) recursiveSnapshot(ctx context.Context, key recursiveScanKe
 	}
 }
 
-func (s *FileService) shallowSnapshot(ctx context.Context, root, path string, key recursiveScanKey) ([]FileEntry, bool, error) {
+func (s *FileService) shallowSnapshot(
+	ctx context.Context,
+	root, path string,
+	key recursiveScanKey,
+) ([]FileEntry, bool, error) {
 	s.mu.Lock()
 	generation := s.cacheGenerationByRoot[key.root]
 	s.mu.Unlock()

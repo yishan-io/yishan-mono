@@ -165,7 +165,11 @@ func (s *GitService) listBranchesFromGit(ctx context.Context, root string) (GitB
 	}, nil
 }
 
-func (s *GitService) ListCommitsToTarget(ctx context.Context, root string, targetBranch string) (GitCommitComparison, error) {
+func (s *GitService) ListCommitsToTarget(
+	ctx context.Context,
+	root string,
+	targetBranch string,
+) (GitCommitComparison, error) {
 	if strings.TrimSpace(targetBranch) == "" {
 		return GitCommitComparison{}, NewError(ErrCodeInvalidParams, "targetBranch is required")
 	}
@@ -183,7 +187,16 @@ func (s *GitService) ListCommitsToTarget(ctx context.Context, root string, targe
 			Commits:         []gitCommit{},
 		}, nil
 	}
-	logOut, err := gitCommand(ctx, root, "log", "--no-decorate", "--date=iso-strict", "--name-status", "--pretty=format:%x1e%H%x1f%h%x1f%an%x1f%aI%x1f%s", fmt.Sprintf("%s..HEAD", resolvedTargetBranch))
+	logOut, err := gitCommand(
+		ctx,
+		root,
+		"log",
+		"--no-decorate",
+		"--date=iso-strict",
+		"--name-status",
+		"--pretty=format:%x1e%H%x1f%h%x1f%an%x1f%aI%x1f%s",
+		fmt.Sprintf("%s..HEAD", resolvedTargetBranch),
+	)
 	if err != nil {
 		return GitCommitComparison{}, err
 	}
@@ -293,7 +306,11 @@ func refExists(ctx context.Context, root string, ref string) bool {
 	return err == nil
 }
 
-func (s *GitService) BranchDiffSummary(ctx context.Context, root string, targetBranch string) (GitBranchDiffSummary, error) {
+func (s *GitService) BranchDiffSummary(
+	ctx context.Context,
+	root string,
+	targetBranch string,
+) (GitBranchDiffSummary, error) {
 	if strings.TrimSpace(targetBranch) == "" {
 		return GitBranchDiffSummary{}, NewError(ErrCodeInvalidParams, "targetBranch is required")
 	}
@@ -319,7 +336,12 @@ func (s *GitService) BranchDiffSummary(ctx context.Context, root string, targetB
 	return GitBranchDiffSummary{FileCount: len(files), Additions: additions, Deletions: deletions, Files: files}, nil
 }
 
-func (s *GitService) ReadCommitDiff(ctx context.Context, root string, commitHash string, path string) (GitDiffContent, error) {
+func (s *GitService) ReadCommitDiff(
+	ctx context.Context,
+	root string,
+	commitHash string,
+	path string,
+) (GitDiffContent, error) {
 	if strings.TrimSpace(commitHash) == "" || strings.TrimSpace(path) == "" {
 		return GitDiffContent{}, NewError(ErrCodeInvalidParams, "commitHash and path are required")
 	}
@@ -328,7 +350,12 @@ func (s *GitService) ReadCommitDiff(ctx context.Context, root string, commitHash
 	return GitDiffContent{OldContent: oldContent, NewContent: newContent}, nil
 }
 
-func (s *GitService) ReadBranchComparisonDiff(ctx context.Context, root string, targetBranch string, path string) (GitDiffContent, error) {
+func (s *GitService) ReadBranchComparisonDiff(
+	ctx context.Context,
+	root string,
+	targetBranch string,
+	path string,
+) (GitDiffContent, error) {
 	if strings.TrimSpace(targetBranch) == "" || strings.TrimSpace(path) == "" {
 		return GitDiffContent{}, NewError(ErrCodeInvalidParams, "targetBranch and path are required")
 	}

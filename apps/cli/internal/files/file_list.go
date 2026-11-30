@@ -72,7 +72,11 @@ func (s *FileService) listDirectory(ctx context.Context, root, path string) ([]F
 	return s.listDirectorySnapshot(ctx, key.root, path, dir, validate)
 }
 
-func (s *FileService) listDirectorySnapshot(ctx context.Context, root, path, dir string, validate func() error) ([]FileEntry, error) {
+func (s *FileService) listDirectorySnapshot(
+	ctx context.Context,
+	root, path, dir string,
+	validate func() error,
+) ([]FileEntry, error) {
 	// .my-context is a symlink to a shared directory outside the workspace.
 	// Files copied there do not reliably produce a workspace watcher event, so
 	// serving a cached listing leaves the tree stale after a drop or refresh.
@@ -168,7 +172,13 @@ func (s *FileService) walkFiles(ctx context.Context, root string, dir string) ([
 	return out, nil
 }
 
-func appendWalkEntry(ctx context.Context, root, dir, fullPath string, entry os.DirEntry, walkErr error, out *[]FileEntry) error {
+func appendWalkEntry(
+	ctx context.Context,
+	root, dir, fullPath string,
+	entry os.DirEntry,
+	walkErr error,
+	out *[]FileEntry,
+) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -198,7 +208,13 @@ func appendWalkEntry(ctx context.Context, root, dir, fullPath string, entry os.D
 	return ctx.Err()
 }
 
-func (s *FileService) markIgnoredEntries(ctx context.Context, root string, listedPath string, entries []FileEntry, fileIgnoreResolved bool) ([]FileEntry, error) {
+func (s *FileService) markIgnoredEntries(
+	ctx context.Context,
+	root string,
+	listedPath string,
+	entries []FileEntry,
+	fileIgnoreResolved bool,
+) ([]FileEntry, error) {
 	if len(entries) == 0 {
 		return entries, ctx.Err()
 	}
@@ -221,7 +237,14 @@ func (s *FileService) markIgnoredEntries(ctx context.Context, root string, liste
 		ignoredDirectoryPaths = append(ignoredDirectoryPaths, ignoredListedPath)
 	}
 	ignoredDirectoryPaths = collectIgnoredDirectories(ctx, entries, ignoredPathSet, ignoredDirectoryPaths)
-	return applyIgnoredPaths(ctx, entries, ignoredPathSet, ignoredDirectoryPaths, ignoredListedPath, listedPathIsIgnored), ctx.Err()
+	return applyIgnoredPaths(
+		ctx,
+		entries,
+		ignoredPathSet,
+		ignoredDirectoryPaths,
+		ignoredListedPath,
+		listedPathIsIgnored,
+	), ctx.Err()
 }
 
 func markContextEntries(entries []FileEntry) {
@@ -247,7 +270,12 @@ func classifyDirectories(entries []FileEntry) []FileEntry {
 	return directories
 }
 
-func collectIgnoredDirectories(ctx context.Context, entries []FileEntry, ignoredPathSet map[string]bool, ignoredDirectoryPaths []string) []string {
+func collectIgnoredDirectories(
+	ctx context.Context,
+	entries []FileEntry,
+	ignoredPathSet map[string]bool,
+	ignoredDirectoryPaths []string,
+) []string {
 	for index := range entries {
 		if ctx.Err() != nil {
 			return ignoredDirectoryPaths
@@ -265,7 +293,14 @@ func collectIgnoredDirectories(ctx context.Context, entries []FileEntry, ignored
 	return ignoredDirectoryPaths
 }
 
-func applyIgnoredPaths(ctx context.Context, entries []FileEntry, ignoredPathSet map[string]bool, ignoredDirectoryPaths []string, ignoredListedPath string, listedPathIsIgnored bool) []FileEntry {
+func applyIgnoredPaths(
+	ctx context.Context,
+	entries []FileEntry,
+	ignoredPathSet map[string]bool,
+	ignoredDirectoryPaths []string,
+	ignoredListedPath string,
+	listedPathIsIgnored bool,
+) []FileEntry {
 
 	for index := range entries {
 		if ctx.Err() != nil {
@@ -302,7 +337,11 @@ func (s *FileService) isGitIgnoredPath(ctx context.Context, root string, path st
 	if normalizedPath == "" {
 		return false, ctx.Err()
 	}
-	repository, err := s.findListingRepository(ctx, root, filepath.Dir(filepath.Join(root, filepath.FromSlash(normalizedPath))))
+	repository, err := s.findListingRepository(
+		ctx,
+		root,
+		filepath.Dir(filepath.Join(root, filepath.FromSlash(normalizedPath))),
+	)
 	if err != nil {
 		return false, err
 	}
@@ -310,11 +349,24 @@ func (s *FileService) isGitIgnoredPath(ctx context.Context, root string, path st
 	if err != nil {
 		return false, err
 	}
-	_, isIgnored, err := s.runCheckIgnore(ctx, nil, "-C", repository, "check-ignore", "--quiet", "--", filepath.ToSlash(relative))
+	_, isIgnored, err := s.runCheckIgnore(
+		ctx,
+		nil,
+		"-C",
+		repository,
+		"check-ignore",
+		"--quiet",
+		"--",
+		filepath.ToSlash(relative),
+	)
 	return isIgnored, err
 }
 
-func (s *FileService) gitIgnoredPathSet(ctx context.Context, root string, entries []FileEntry) (map[string]bool, error) {
+func (s *FileService) gitIgnoredPathSet(
+	ctx context.Context,
+	root string,
+	entries []FileEntry,
+) (map[string]bool, error) {
 	groups, err := s.groupListingIgnorePaths(ctx, root, entries)
 	if err != nil {
 		return nil, err

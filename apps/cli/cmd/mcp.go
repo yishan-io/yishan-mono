@@ -47,24 +47,24 @@ type daemonWorkspace struct {
 }
 
 type workspaceCreateArgs struct {
-	RepoKey       string `json:"repoKey" jsonschema:"The project repo key (relative path used for git worktree naming)"`
-	SourcePath    string `json:"sourcePath" jsonschema:"Source path of the primary workspace or bare repo to branch from"`
-	TargetBranch  string `json:"targetBranch" jsonschema:"Branch name for the new workspace"`
-	SourceBranch  string `json:"sourceBranch" jsonschema:"Base branch to create the new branch from"`
-	ProjectID     string `json:"projectId,omitempty" jsonschema:"Project ID to associate the workspace with"`
-	NodeID        string `json:"nodeId,omitempty" jsonschema:"Node ID to create the workspace on (defaults to local daemon node)"`
+	RepoKey       string `json:"repoKey"                 jsonschema:"The project repo key (relative path used for git worktree naming)"`
+	SourcePath    string `json:"sourcePath"              jsonschema:"Source path of the primary workspace or bare repo to branch from"`
+	TargetBranch  string `json:"targetBranch"            jsonschema:"Branch name for the new workspace"`
+	SourceBranch  string `json:"sourceBranch"            jsonschema:"Base branch to create the new branch from"`
+	ProjectID     string `json:"projectId,omitempty"     jsonschema:"Project ID to associate the workspace with"`
+	NodeID        string `json:"nodeId,omitempty"        jsonschema:"Node ID to create the workspace on (defaults to local daemon node)"`
 	WorkspaceName string `json:"workspaceName,omitempty" jsonschema:"Name for the workspace directory (defaults to branch name)"`
-	SetupHook     string `json:"setupHook,omitempty" jsonschema:"Shell command to run after workspace is created (e.g. npm install)"`
+	SetupHook     string `json:"setupHook,omitempty"     jsonschema:"Shell command to run after workspace is created (e.g. npm install)"`
 	TaskRunPrompt string `json:"taskRunPrompt,omitempty" jsonschema:"Initial prompt for the task run agent"`
-	TaskRunModel  string `json:"taskRunModel,omitempty" jsonschema:"Model override for the task run agent"`
+	TaskRunModel  string `json:"taskRunModel,omitempty"  jsonschema:"Model override for the task run agent"`
 }
 
 type workspaceCloseArgs struct {
-	WorkspaceID  string `json:"workspaceId" jsonschema:"The workspace ID to close"`
-	ProjectID    string `json:"projectId" jsonschema:"Project ID for the workspace (required)"`
-	Branch       string `json:"branch,omitempty" jsonschema:"Branch name (optional, auto-detected if not provided)"`
+	WorkspaceID  string `json:"workspaceId"            jsonschema:"The workspace ID to close"`
+	ProjectID    string `json:"projectId"              jsonschema:"Project ID for the workspace (required)"`
+	Branch       string `json:"branch,omitempty"       jsonschema:"Branch name (optional, auto-detected if not provided)"`
 	RemoveBranch bool   `json:"removeBranch,omitempty" jsonschema:"Delete the git branch after closing"`
-	PostHook     string `json:"postHook,omitempty" jsonschema:"Shell command to run before closing (e.g. cleanup script)"`
+	PostHook     string `json:"postHook,omitempty"     jsonschema:"Shell command to run before closing (e.g. cleanup script)"`
 }
 
 type daemonProgressEvent struct {
@@ -90,7 +90,10 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 	}
 
 	if !daemon.IsProcessRunning(state.PID) {
-		return fmt.Errorf("daemon process not running (pid %d)\n\nRestart the daemon with: yishan daemon restart", state.PID)
+		return fmt.Errorf(
+			"daemon process not running (pid %d)\n\nRestart the daemon with: yishan daemon restart",
+			state.PID,
+		)
 	}
 
 	if !daemon.ProbeHealth(state, 250*time.Millisecond) {
@@ -119,10 +122,11 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 
 	server.AddResource(
 		&mcp.Resource{
-			URI:         "yishan://context",
-			Name:        "Current yishan context",
-			Description: "Current organization, project, workspace, and file context from the yishan desktop app. Includes activeOrgId, activeProjectId, activeWorkspaceId, and activeFilePath.",
-			MIMEType:    "application/json",
+			URI:  "yishan://context",
+			Name: "Current yishan context",
+			Description: "Current organization, project, workspace, and file context from the yishan desktop app. " +
+				"Includes activeOrgId, activeProjectId, activeWorkspaceId, and activeFilePath.",
+			MIMEType: "application/json",
 		},
 		func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			state := readDaemonContext(daemonClient)
@@ -137,15 +141,24 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		},
 	)
 
-	mcp.AddTool(server,
-		&mcp.Tool{Name: "project_list", Description: "List all projects in the current organization. Returns project id, name, repo URL, repo key, and related metadata for each project."},
+	mcp.AddTool(
+		server,
+		&mcp.Tool{
+			Name: "project_list",
+			Description: "List all projects in the current organization. Returns project id, name, repo URL, repo " +
+				"key, and related metadata for each project.",
+		},
 		func(_ context.Context, _ *mcp.CallToolRequest, _ any) (*mcp.CallToolResult, any, error) {
 			if orgID == "" {
 				return textErrorResult("no current organization: open the Yishan app and select one"), nil, nil
 			}
 
 			var projects []map[string]any
-			if err := daemonClient.Call("project.list", map[string]any{"organizationId": orgID}, &projects); err != nil {
+			if err := daemonClient.Call(
+				"project.list",
+				map[string]any{"organizationId": orgID},
+				&projects,
+			); err != nil {
 				return textErrorResult(fmt.Sprintf("failed to list projects: %v", err)), nil, nil
 			}
 
@@ -161,8 +174,13 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		},
 	)
 
-	mcp.AddTool(server,
-		&mcp.Tool{Name: "workspace_list", Description: "List all workspaces currently open in yishan. Returns workspace id, path, org, project, and pull request info for each workspace."},
+	mcp.AddTool(
+		server,
+		&mcp.Tool{
+			Name: "workspace_list",
+			Description: "List all workspaces currently open in yishan. " +
+				"Returns workspace id, path, org, project, and pull request info for each workspace.",
+		},
 		func(_ context.Context, _ *mcp.CallToolRequest, _ any) (*mcp.CallToolResult, any, error) {
 			var workspaces []daemonWorkspace
 			if err := daemonClient.Call("list", nil, &workspaces); err != nil {
@@ -202,8 +220,13 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		},
 	)
 
-	mcp.AddTool(server,
-		&mcp.Tool{Name: "workspace_get", Description: "Get details of a specific workspace by its ID. Use this to find a workspace's path and PR status."},
+	mcp.AddTool(
+		server,
+		&mcp.Tool{
+			Name: "workspace_get",
+			Description: "Get details of a specific workspace by its ID. Use this to find a workspace's path and PR " +
+				"status.",
+		},
 		func(_ context.Context, _ *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, any, error) {
 			workspaceID, _ := args["workspaceId"].(string)
 			if workspaceID == "" {
@@ -229,8 +252,14 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		},
 	)
 
-	mcp.AddTool(server,
-		&mcp.Tool{Name: "workspace_create", Description: "Create a new yishan workspace (git worktree) on a branch. Use this when an agent needs to start work on a feature or fix. Requires repoKey, sourcePath, targetBranch, and sourceBranch. Supports progress notifications during creation."},
+	mcp.AddTool(
+		server,
+		&mcp.Tool{
+			Name: "workspace_create",
+			Description: "Create a new yishan workspace (git worktree) on a branch. Use this when an agent needs to " +
+				"start work on a feature or fix. Requires repoKey, sourcePath, targetBranch, and sourceBranch. " +
+				"Supports progress notifications during creation.",
+		},
 		func(_ context.Context, req *mcp.CallToolRequest, args workspaceCreateArgs) (*mcp.CallToolResult, any, error) {
 			if orgID == "" {
 				return textErrorResult("no current organization: open the Yishan app and select one"), nil, nil
@@ -300,8 +329,13 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 		},
 	)
 
-	mcp.AddTool(server,
-		&mcp.Tool{Name: "workspace_close", Description: "Close a yishan workspace and optionally remove its git branch. Use when an agent is done with a feature or fix."},
+	mcp.AddTool(
+		server,
+		&mcp.Tool{
+			Name: "workspace_close",
+			Description: "Close a yishan workspace and optionally remove its git branch. Use when an agent is done " +
+				"with a feature or fix.",
+		},
 		func(_ context.Context, _ *mcp.CallToolRequest, args workspaceCloseArgs) (*mcp.CallToolResult, any, error) {
 			if orgID == "" {
 				return textErrorResult("no current organization: open the Yishan app and select one"), nil, nil

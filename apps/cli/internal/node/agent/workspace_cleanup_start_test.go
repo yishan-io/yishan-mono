@@ -20,7 +20,11 @@ func TestPiStart_BeginCleanupWaitsForRPCStartAndStopsCrossingProcess(t *testing.
 	s.afterProcessStart = func() { close(entered); <-release }
 	startDone := make(chan error, 1)
 	go func() {
-		_, err := s.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{SessionID: "rpc-crossing", TabID: "tab", WorkspaceID: "ws", CWD: t.TempDir()})
+		_, err := s.Start(
+			context.Background(),
+			&rpc.Connection{},
+			rpc.PiStartParams{SessionID: "rpc-crossing", TabID: "tab", WorkspaceID: "ws", CWD: t.TempDir()},
+		)
 		startDone <- err
 	}()
 	<-entered
@@ -69,7 +73,11 @@ func startConcurrentPiStarts(s *Service, cwd string) <-chan error {
 	done := make(chan error, 2)
 	for _, sessionID := range []string{"rpc-crossing-one", "rpc-crossing-two"} {
 		go func(id string) {
-			_, err := s.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{SessionID: id, TabID: id, WorkspaceID: "ws", CWD: cwd})
+			_, err := s.Start(
+				context.Background(),
+				&rpc.Connection{},
+				rpc.PiStartParams{SessionID: id, TabID: id, WorkspaceID: "ws", CWD: cwd},
+			)
 			done <- err
 		}(sessionID)
 	}
@@ -133,7 +141,11 @@ func TestPiAttach_WaitsForManagerRegistryGap(t *testing.T) {
 	s.afterProcessStart = func() { close(entered); <-release }
 	startDone := make(chan error, 1)
 	go func() {
-		_, err := s.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{SessionID: "gap", TabID: "tab", WorkspaceID: "ws", CWD: t.TempDir()})
+		_, err := s.Start(
+			context.Background(),
+			&rpc.Connection{},
+			rpc.PiStartParams{SessionID: "gap", TabID: "tab", WorkspaceID: "ws", CWD: t.TempDir()},
+		)
 		startDone <- err
 	}()
 	<-entered
@@ -141,7 +153,11 @@ func TestPiAttach_WaitsForManagerRegistryGap(t *testing.T) {
 	s.afterAttachWaitForStart = func() { close(attachEnteredWaitForStart) }
 	attachDone := make(chan error, 1)
 	go func() {
-		_, err := s.Attach(context.Background(), &rpc.Connection{}, rpc.PiAttachParams{SessionID: "gap", TabID: "reconnect"})
+		_, err := s.Attach(
+			context.Background(),
+			&rpc.Connection{},
+			rpc.PiAttachParams{SessionID: "gap", TabID: "reconnect"},
+		)
 		attachDone <- err
 	}()
 	<-attachEnteredWaitForStart // Attach is waiting for registry metadata.
@@ -160,7 +176,11 @@ func TestPiAttach_WaitsForManagerRegistryGap(t *testing.T) {
 func TestPiAttach_BeginCleanupRejectsOmittedAndMismatchedWorkspace(t *testing.T) {
 	installBlockingFakePiBinary(t)
 	s := newTestHandler(t)
-	_, err := s.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{SessionID: "owned", TabID: "tab", WorkspaceID: "ws", CWD: t.TempDir()})
+	_, err := s.Start(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.PiStartParams{SessionID: "owned", TabID: "tab", WorkspaceID: "ws", CWD: t.TempDir()},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +191,11 @@ func TestPiAttach_BeginCleanupRejectsOmittedAndMismatchedWorkspace(t *testing.T)
 	go func() { cleanupDone <- s.StopWorkspaceSessions(context.Background(), "ws") }()
 	<-entered
 	for _, workspaceID := range []string{"", "other"} {
-		_, attachErr := s.Attach(context.Background(), &rpc.Connection{}, rpc.PiAttachParams{SessionID: "owned", WorkspaceID: workspaceID})
+		_, attachErr := s.Attach(
+			context.Background(),
+			&rpc.Connection{},
+			rpc.PiAttachParams{SessionID: "owned", WorkspaceID: workspaceID},
+		)
 		if attachErr == nil {
 			t.Fatalf("attach with workspace %q succeeded during cleanup", workspaceID)
 		}

@@ -58,7 +58,10 @@ func TestProjectResultsEncodeEmptyListsNotNull(t *testing.T) {
 	var projects []struct {
 		Workspaces *[]json.RawMessage `json:"workspaces"`
 	}
-	if err := json.Unmarshal([]byte(call(rpc.MethodProjectListWithWkspaces, `{"organizationId":"org-1"}`)), &projects); err != nil {
+	if err := json.Unmarshal(
+		[]byte(call(rpc.MethodProjectListWithWkspaces, `{"organizationId":"org-1"}`)),
+		&projects,
+	); err != nil {
 		t.Fatal(err)
 	}
 	if len(projects) != 1 || projects[0].Workspaces == nil || len(*projects[0].Workspaces) != 0 {

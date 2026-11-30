@@ -11,7 +11,12 @@ type ContextHandler struct {
 }
 
 // Call implements Handler.
-func (h *ContextHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *ContextHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodContextGetState:
 		return h.Services.GetState()

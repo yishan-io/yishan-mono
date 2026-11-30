@@ -26,7 +26,12 @@ type subsequenceMatch struct {
 	score   int
 }
 
-func (s *FileService) Search(root string, rawQuery string, limit int, includeDirectories bool) ([]FileSearchResult, error) {
+func (s *FileService) Search(
+	root string,
+	rawQuery string,
+	limit int,
+	includeDirectories bool,
+) ([]FileSearchResult, error) {
 	if limit <= 0 {
 		limit = defaultFileSearchLimit
 	}

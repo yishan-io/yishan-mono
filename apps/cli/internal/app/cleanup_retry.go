@@ -62,7 +62,14 @@ func (a *App) retryPendingCleanup(ctx context.Context, item sqlite.PendingWorksp
 
 func (a *App) recordRetryFailure(item sqlite.PendingWorkspaceCleanup, cleanupErr error) {
 	if markErr := a.cleanupStore.MarkFailure(item.WorkspaceID, cleanupErr); markErr != nil {
-		log.Warn().Err(markErr).Str("workspaceId", item.WorkspaceID).Msg("failed to mark workspace cleanup retry failure")
+		log.Warn().
+			Err(markErr).
+			Str("workspaceId", item.WorkspaceID).
+			Msg("failed to mark workspace cleanup retry failure")
 	}
-	log.Warn().Err(cleanupErr).Str("workspaceId", item.WorkspaceID).Str("path", item.Path).Msg("pending workspace cleanup retry failed")
+	log.Warn().
+		Err(cleanupErr).
+		Str("workspaceId", item.WorkspaceID).
+		Str("path", item.Path).
+		Msg("pending workspace cleanup retry failed")
 }

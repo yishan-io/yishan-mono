@@ -13,9 +13,11 @@ import (
 )
 
 func fakeCallHandler(tag string) Handler {
-	return HandlerFunc(func(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
-		return tag, nil
-	})
+	return HandlerFunc(
+		func(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+			return tag, nil
+		},
+	)
 }
 
 func TestRouter_DottedMethodRoutesToNamespace(t *testing.T) {
@@ -82,7 +84,11 @@ func TestHandleMessage_ParseError(t *testing.T) {
 func TestHandleMessage_InvalidRequestVersion(t *testing.T) {
 	server := NewServer(fakeCallHandler("ok"))
 
-	resp := server.HandleMessage(context.Background(), &Connection{}, []byte(`{"jsonrpc":"1.0","id":1,"method":"list"}`))
+	resp := server.HandleMessage(
+		context.Background(),
+		&Connection{},
+		[]byte(`{"jsonrpc":"1.0","id":1,"method":"list"}`),
+	)
 	if resp == nil || resp.Error == nil || resp.Error.Code != CodeInvalidRequest {
 		t.Fatalf("expected invalid request response, got %#v", resp)
 	}
@@ -94,7 +100,11 @@ func TestHandleMessage_InvalidRequestVersion(t *testing.T) {
 func TestHandleMessage_NotificationReturnsNil(t *testing.T) {
 	server := NewServer(fakeCallHandler("ok"))
 
-	resp := server.HandleMessage(context.Background(), &Connection{}, []byte(`{"jsonrpc":"2.0","method":"workspace.create"}`))
+	resp := server.HandleMessage(
+		context.Background(),
+		&Connection{},
+		[]byte(`{"jsonrpc":"2.0","method":"workspace.create"}`),
+	)
 	if resp != nil {
 		t.Fatalf("expected nil response for notification, got %#v", resp)
 	}
@@ -103,7 +113,11 @@ func TestHandleMessage_NotificationReturnsNil(t *testing.T) {
 func TestHandleMessage_Success(t *testing.T) {
 	server := NewServer(fakeCallHandler("ok"))
 
-	resp := server.HandleMessage(context.Background(), &Connection{}, []byte(`{"jsonrpc":"2.0","id":7,"method":"list"}`))
+	resp := server.HandleMessage(
+		context.Background(),
+		&Connection{},
+		[]byte(`{"jsonrpc":"2.0","id":7,"method":"list"}`),
+	)
 	if resp == nil || resp.Error != nil {
 		t.Fatalf("unexpected error response: %#v", resp)
 	}
@@ -113,12 +127,21 @@ func TestHandleMessage_Success(t *testing.T) {
 }
 
 func TestHandleMessage_StructuredRPCErrorPassthrough(t *testing.T) {
-	server := NewServer(HandlerFunc(func(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
-		return nil, NewRPCError(CodeNotFound, "workspace not found")
-	}))
+	server := NewServer(
+		HandlerFunc(
+			func(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+				return nil, NewRPCError(CodeNotFound, "workspace not found")
+			},
+		),
+	)
 
-	resp := server.HandleMessage(context.Background(), &Connection{}, []byte(`{"jsonrpc":"2.0","id":1,"method":"workspace.health"}`))
-	if resp == nil || resp.Error == nil || resp.Error.Code != CodeNotFound || resp.Error.Message != "workspace not found" {
+	resp := server.HandleMessage(
+		context.Background(),
+		&Connection{},
+		[]byte(`{"jsonrpc":"2.0","id":1,"method":"workspace.health"}`),
+	)
+	if resp == nil || resp.Error == nil || resp.Error.Code != CodeNotFound ||
+		resp.Error.Message != "workspace not found" {
 		t.Fatalf("unexpected response: %#v", resp)
 	}
 }
@@ -157,9 +180,11 @@ func TestMapRPCError_WorkspaceDomainErrorSurvivesWrapping(t *testing.T) {
 func TestHandleBinaryFrame_IgnoresMalformedFrames(t *testing.T) {
 	calls := 0
 	server := NewServer(fakeCallHandler("ok"))
-	server.BinaryFrameHandler = BinaryFrameHandlerFunc(func(connection *Connection, opcode byte, sessionID string, payload []byte) {
-		calls++
-	})
+	server.BinaryFrameHandler = BinaryFrameHandlerFunc(
+		func(connection *Connection, opcode byte, sessionID string, payload []byte) {
+			calls++
+		},
+	)
 
 	server.HandleBinaryFrame(&Connection{}, []byte{0x01, 0x61})
 	if calls != 0 {
@@ -175,7 +200,12 @@ func TestHandleBinaryFrame_IgnoresMalformedFrames(t *testing.T) {
 type BinaryFrameHandlerFunc func(connection *Connection, opcode byte, sessionID string, payload []byte)
 
 // HandleBinaryFrame implements BinaryFrameHandler.
-func (f BinaryFrameHandlerFunc) HandleBinaryFrame(connection *Connection, opcode byte, sessionID string, payload []byte) {
+func (f BinaryFrameHandlerFunc) HandleBinaryFrame(
+	connection *Connection,
+	opcode byte,
+	sessionID string,
+	payload []byte,
+) {
 	f(connection, opcode, sessionID, payload)
 }
 

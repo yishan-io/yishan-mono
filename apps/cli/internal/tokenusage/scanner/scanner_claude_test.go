@@ -201,7 +201,12 @@ func TestScanClaudeCountsTurnsToolsAndSkills(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir, Catalog: testPricingCatalog()}
+	input := ScanInput{
+		RunID:       "test-run",
+		IngestedAt:  time.Now().UnixMilli(),
+		SessionRoot: tmpDir,
+		Catalog:     testPricingCatalog(),
+	}
 	rows, err := ScanClaudeHourlyUsage(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly: %v", err)
@@ -243,7 +248,12 @@ func TestScanClaudeHourlyUsageDedupesStreamedResponses(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir, Catalog: testPricingCatalog()}
+	input := ScanInput{
+		RunID:       "test-run",
+		IngestedAt:  time.Now().UnixMilli(),
+		SessionRoot: tmpDir,
+		Catalog:     testPricingCatalog(),
+	}
 	rows, err := ScanClaudeHourlyUsage(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan: %v", err)

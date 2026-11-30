@@ -260,7 +260,14 @@ func TestScanCodexSessionFileModelFallback(t *testing.T) {
 	}
 
 	buckets := make(map[hourlyKey]*hourlyAccumulator)
-	err := scanCodexSessionFile(context.Background(), sessionFilePath, input, nil, make(map[string]*codexSessionState), buckets)
+	err := scanCodexSessionFile(
+		context.Background(),
+		sessionFilePath,
+		input,
+		nil,
+		make(map[string]*codexSessionState),
+		buckets,
+	)
 	if err != nil {
 		t.Fatalf("scan: %v", err)
 	}
@@ -281,7 +288,12 @@ func TestScanCodexCountsTurnsToolsAndSkills(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir, Catalog: testPricingCatalog()}
+	input := ScanInput{
+		RunID:       "test-run",
+		IngestedAt:  time.Now().UnixMilli(),
+		SessionRoot: tmpDir,
+		Catalog:     testPricingCatalog(),
+	}
 	rows, err := ScanCodexHourlyUsage(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)

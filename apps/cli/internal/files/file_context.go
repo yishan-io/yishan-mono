@@ -32,7 +32,13 @@ func contextPathFileInfo(fullPath string) (os.FileInfo, bool, error) {
 	return info, info.IsDir(), nil
 }
 
-func (s *FileService) withContextLinkEntries(ctx context.Context, root string, path string, entries []FileEntry, fileIgnoreResolved bool) ([]FileEntry, error) {
+func (s *FileService) withContextLinkEntries(
+	ctx context.Context,
+	root string,
+	path string,
+	entries []FileEntry,
+	fileIgnoreResolved bool,
+) ([]FileEntry, error) {
 	contextEntries, err := listContextLinkEntries(ctx, root, path)
 	if err != nil {
 		return nil, err
@@ -128,7 +134,13 @@ func resolveListingContext(ctx context.Context, root, cleanPath string) (string,
 	return contextRoot, entries, ctx.Err()
 }
 
-func appendContextEntry(ctx context.Context, contextRoot, cleanPath, fullPath string, entry os.DirEntry, walkErr error, entries *[]FileEntry) error {
+func appendContextEntry(
+	ctx context.Context,
+	contextRoot, cleanPath, fullPath string,
+	entry os.DirEntry,
+	walkErr error,
+	entries *[]FileEntry,
+) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}

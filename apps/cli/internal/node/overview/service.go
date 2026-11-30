@@ -14,7 +14,11 @@ import (
 
 // Store is the read port for local Overview aggregates.
 type Store interface {
-	GetTokenUsageSeries(context.Context, sqlite.OverviewFilter, sqlite.OverviewGranularity) (sqlite.OverviewTokenUsageResult, error)
+	GetTokenUsageSeries(
+		context.Context,
+		sqlite.OverviewFilter,
+		sqlite.OverviewGranularity,
+	) (sqlite.OverviewTokenUsageResult, error)
 	GetModelBreakdown(context.Context, sqlite.OverviewFilter) (sqlite.OverviewModelBreakdownResult, error)
 	GetWorkspaceInsights(context.Context, sqlite.OverviewFilter) (sqlite.OverviewWorkspaceInsightsResult, error)
 }

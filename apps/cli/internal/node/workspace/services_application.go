@@ -134,7 +134,11 @@ func (d *appDeps) ListProjects(ctx context.Context, organizationID string) ([]ap
 }
 
 // ListWorkspaces returns the project's live workspaces on this host.
-func (d *appDeps) ListWorkspaces(ctx context.Context, organizationID string, projectID string) ([]workspace.Record, error) {
+func (d *appDeps) ListWorkspaces(
+	ctx context.Context,
+	organizationID string,
+	projectID string,
+) ([]workspace.Record, error) {
 	return d.localWorkspaceRecords(ctx, projectID)
 }
 
@@ -170,7 +174,11 @@ func (d *appDeps) PersistPrepared(ctx context.Context, plan application.CreatePl
 	return d.s.PersistPlan(ctx, plan)
 }
 
-func (d *appDeps) FinalizePersisted(ctx context.Context, plan application.CreatePlan, created workspace.Workspace) error {
+func (d *appDeps) FinalizePersisted(
+	ctx context.Context,
+	plan application.CreatePlan,
+	created workspace.Workspace,
+) error {
 	return d.s.Finalize(ctx, plan, created)
 }
 
@@ -191,7 +199,11 @@ func (d *appDeps) LocalRow(ctx context.Context, workspaceID string) (workspace.R
 
 // ---- Instances ----
 
-func (d *appDeps) CreateWorkspaceWithProgress(ctx context.Context, req workspace.CreateRequest, report workspace.CreateProgressReporter) (workspace.Workspace, error) {
+func (d *appDeps) CreateWorkspaceWithProgress(
+	ctx context.Context,
+	req workspace.CreateRequest,
+	report workspace.CreateProgressReporter,
+) (workspace.Workspace, error) {
 	return application.CreateWorkspace(d.s.deps.Registry, ctx, req, report)
 }
 
@@ -203,7 +215,10 @@ func (d *appDeps) CloseWorkspace(ctx context.Context, req workspace.CloseRequest
 	return d.s.closeWorkspace(ctx, req)
 }
 
-func (d *appDeps) CloseWorkspacePath(ctx context.Context, req workspace.ClosePathRequest) (workspace.CloseResult, error) {
+func (d *appDeps) CloseWorkspacePath(
+	ctx context.Context,
+	req workspace.ClosePathRequest,
+) (workspace.CloseResult, error) {
 	return d.s.ClosePath(ctx, req)
 }
 
@@ -275,7 +290,12 @@ func buildHookWarnings(command string, result *workspace.HookResult, logFilePath
 	return warnings
 }
 
-func hookResultToWarning(scriptKind string, command string, hr *workspace.HookResult, logFilePath string) map[string]any {
+func hookResultToWarning(
+	scriptKind string,
+	command string,
+	hr *workspace.HookResult,
+	logFilePath string,
+) map[string]any {
 	var exitCode any
 	if hr.ExitCode >= 0 {
 		exitCode = hr.ExitCode

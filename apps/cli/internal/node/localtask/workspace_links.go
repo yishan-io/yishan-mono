@@ -87,7 +87,11 @@ func (s *Service) ListTaskLinks(ctx context.Context, req rpc.LocalTaskIDParams) 
 	return links, err
 }
 
-func (s *Service) validateTaskWorkspace(ctx context.Context, taskID string, workspaceID string) (string, string, error) {
+func (s *Service) validateTaskWorkspace(
+	ctx context.Context,
+	taskID string,
+	workspaceID string,
+) (string, string, error) {
 	resolvedTaskID, err := requireIdentifier(taskID, "taskId")
 	if err != nil {
 		return "", "", err
@@ -107,7 +111,8 @@ func (s *Service) validateTaskWorkspace(ctx context.Context, taskID string, work
 	if task.ProjectID != nil && *task.ProjectID != "" && *task.ProjectID != localWorkspace.ProjectID {
 		return "", "", fmt.Errorf("task and workspace projects differ: %w", domain.ErrInvalidLink)
 	}
-	if task.OrganizationID != nil && *task.OrganizationID != "" && *task.OrganizationID != localWorkspace.OrganizationID {
+	if task.OrganizationID != nil && *task.OrganizationID != "" &&
+		*task.OrganizationID != localWorkspace.OrganizationID {
 		return "", "", fmt.Errorf("task and workspace organizations differ: %w", domain.ErrInvalidLink)
 	}
 	return resolvedTaskID, resolvedWorkspaceID, nil

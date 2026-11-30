@@ -45,7 +45,8 @@ local credential file and the local daemon node is registered with the API.`,
 		// (a stale user_id would otherwise pin the wrong account dir).
 		userID, ok := cloud.ParseUserIDFromJWT(result.AccessToken)
 		if !ok {
-			if me, whoAmIErr := cloud.NewClient(appConfig.API.BaseURL, result.AccessToken, "", "", "", nil).WhoAmI(); whoAmIErr == nil {
+			if me, whoAmIErr := cloud.NewClient(appConfig.API.BaseURL, result.AccessToken, "", "", "", nil).
+				WhoAmI(); whoAmIErr == nil {
 				userID = me.User.ID
 			}
 		}
@@ -62,7 +63,12 @@ local credential file and the local daemon node is registered with the API.`,
 		}
 		if persistenceResult.Warning != nil {
 			log.Warn().Err(persistenceResult.Warning).Msg("failed to sync auth tokens to running daemon after login")
-			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "Warning: running daemon auth session was not refreshed; restart the daemon or login again if daemon requests re-authentication: %v\n", persistenceResult.Warning)
+			_, _ = fmt.Fprintf(
+				cmd.ErrOrStderr(),
+				"Warning: running daemon auth session was not refreshed; restart the daemon or login again if daemon "+
+					"requests re-authentication: %v\n",
+				persistenceResult.Warning,
+			)
 		}
 
 		return output.PrintAny(map[string]string{"status": "ok", "message": "login successful"})

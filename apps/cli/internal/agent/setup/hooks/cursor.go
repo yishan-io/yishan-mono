@@ -30,9 +30,13 @@ func (cursorHookInstaller) Install(ctx hookSetupContext) error {
 
 func ensureCursorHookScript(notifyScriptPath string, goos string) (string, error) {
 	hookPath := filepath.Join(filepath.Dir(notifyScriptPath), cursorHookScriptFileName)
-	notifyForwardCommand := "bash " + quoteShellPath(notifyScriptPath) + " --agent cursor --event \"$event_name\" >/dev/null 2>&1 || true"
+	notifyForwardCommand := "bash " + quoteShellPath(
+		notifyScriptPath,
+	) + " --agent cursor --event \"$event_name\" >/dev/null 2>&1 || true"
 	if goos == "windows" {
-		notifyForwardCommand = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + quotePowerShellPath(notifyScriptPath) + " --agent cursor --event \"$event_name\" >/dev/null 2>&1 || true"
+		notifyForwardCommand = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + quotePowerShellPath(
+			notifyScriptPath,
+		) + " --agent cursor --event \"$event_name\" >/dev/null 2>&1 || true"
 	}
 
 	var rendered bytes.Buffer
@@ -105,7 +109,10 @@ func ensureCursorHookSettings(cursorHookScriptPath string, homeDir string, goos 
 
 func buildCursorManagedCommand(cursorHookScriptPath string, goos string, eventName string) string {
 	if goos == "windows" {
-		return cursorManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + quotePowerShellPath(cursorHookScriptPath) + " " + eventName
+		return cursorManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass " +
+			"-File " + quotePowerShellPath(
+			cursorHookScriptPath,
+		) + " " + eventName
 	}
 	return cursorManagedCommandMarker + " bash " + quoteShellPath(cursorHookScriptPath) + " " + eventName
 }

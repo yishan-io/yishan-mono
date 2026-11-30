@@ -166,7 +166,10 @@ func evalSymlinks(t *testing.T, path string) string {
 func skipDarwinWatcherIntegrationTest(t *testing.T) {
 	t.Helper()
 	if runtime.GOOS == "darwin" {
-		t.Skip("darwin fsevents integration is covered by internal/fswatch unit tests; daemon-level watcher integration tests are flaky on macOS")
+		t.Skip(
+			"darwin fsevents integration is covered by internal/fswatch unit tests; daemon-level watcher integration " +
+				"tests are flaky on macOS",
+		)
 	}
 }
 

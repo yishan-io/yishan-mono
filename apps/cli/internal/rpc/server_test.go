@@ -50,7 +50,11 @@ func runServerClose(t *testing.T, code int) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	if err := conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(code, ""), time.Now().Add(time.Second)); err != nil {
+	if err := conn.WriteControl(
+		websocket.CloseMessage,
+		websocket.FormatCloseMessage(code, ""),
+		time.Now().Add(time.Second),
+	); err != nil {
 		t.Fatal(err)
 	}
 	select {

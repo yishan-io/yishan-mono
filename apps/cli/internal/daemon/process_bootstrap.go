@@ -105,7 +105,13 @@ func resolveDaemonID(statePath string) (string, error) {
 // buildHandler composes the account-scoped service graph (node.Bootstrap) and
 // returns the composed app. envDir stays env-root scoped (e.g. the token-usage
 // pricing cache); dataDir is the per-account data dir.
-func buildHandler(cfg RunConfig, statePath string, runtime *session.Session, daemonID string, daemonWSEndpoint string) (*app.App, *relay.Status, error) {
+func buildHandler(
+	cfg RunConfig,
+	statePath string,
+	runtime *session.Session,
+	daemonID string,
+	daemonWSEndpoint string,
+) (*app.App, *relay.Status, error) {
 	envDir := filepath.Dir(statePath)
 	credentialPath := filepath.Join(envDir, "credential.yaml")
 	dataDir, err := config.ResolveAccountDataDir(credentialPath)

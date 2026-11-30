@@ -52,7 +52,12 @@ func assertPiSessionSurvivesDisconnect(t *testing.T, s *Service, conn *rpc.Conne
 	if !exists {
 		t.Fatal("expected pi session to remain active after its WebSocket context was cancelled")
 	}
-	_, err := s.callAgentRPCForTest(context.Background(), &rpc.Connection{}, rpc.MethodPiAttach, mustMarshalJSON(t, map[string]any{"sessionId": "session-survives-disconnect", "tabId": "tab-reconnected"}))
+	_, err := s.callAgentRPCForTest(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodPiAttach,
+		mustMarshalJSON(t, map[string]any{"sessionId": "session-survives-disconnect", "tabId": "tab-reconnected"}),
+	)
 	if err != nil {
 		t.Fatalf("dispatchPi attach after reconnect: %v", err)
 	}
@@ -113,12 +118,17 @@ func TestPiStart_OverridesLegacyAgentDirEnv(t *testing.T) {
 	}
 
 	connState := &rpc.Connection{}
-	_, err := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiStart, mustMarshalJSON(t, map[string]any{
-		"sessionId":   "session-1",
-		"tabId":       "tab-1",
-		"workspaceId": "workspace-1",
-		"cwd":         cwd,
-	}))
+	_, err := s.callAgentRPCForTest(
+		context.Background(),
+		connState,
+		rpc.MethodPiStart,
+		mustMarshalJSON(t, map[string]any{
+			"sessionId":   "session-1",
+			"tabId":       "tab-1",
+			"workspaceId": "workspace-1",
+			"cwd":         cwd,
+		}),
+	)
 	if err != nil {
 		t.Fatalf("dispatchPi: %v", err)
 	}
@@ -142,7 +152,12 @@ func TestPiStart_InjectsAuthoritativeWorkspaceIdentityEnv(t *testing.T) {
 	markerPath := filepath.Join(homeDir, "pi-env.txt")
 	fakePiDir := t.TempDir()
 	fakePi := filepath.Join(fakePiDir, "pi")
-	fakePiScript := fmt.Sprintf("#!/bin/sh\nenv > %q.tmp && mv %q.tmp %q\nIFS= read -r _ || exit 0\n", markerPath, markerPath, markerPath)
+	fakePiScript := fmt.Sprintf(
+		"#!/bin/sh\nenv > %q.tmp && mv %q.tmp %q\nIFS= read -r _ || exit 0\n",
+		markerPath,
+		markerPath,
+		markerPath,
+	)
 	if err := os.WriteFile(fakePi, []byte(fakePiScript), 0o755); err != nil {
 		t.Fatalf("write fake pi binary: %v", err)
 	}
@@ -168,7 +183,11 @@ func startPiIdentityEnvSession(t *testing.T, s *Service, cwd string) {
 	t.Helper()
 	conn := &rpc.Connection{}
 	_, err := s.callAgentRPCForTest(context.Background(), conn, rpc.MethodPiStart, mustMarshalJSON(t, map[string]any{
-		"sessionId": "session-identity-env", "tabId": "tab-1", "paneId": "pane-1", "workspaceId": "workspace-1", "cwd": cwd,
+		"sessionId":   "session-identity-env",
+		"tabId":       "tab-1",
+		"paneId":      "pane-1",
+		"workspaceId": "workspace-1",
+		"cwd":         cwd,
 	}))
 	if err != nil {
 		t.Fatalf("dispatchPi start: %v", err)
@@ -249,9 +268,14 @@ func startConcurrentPiSession(t *testing.T) concurrentPiStartFixture {
 	startDone := make(chan struct{})
 	go func() {
 		defer close(startDone)
-		_, _ = s.callAgentRPCForTest(context.Background(), &rpc.Connection{}, rpc.MethodPiStart, mustMarshalJSON(t, map[string]any{
-			"sessionId": "session-concurrent", "tabId": "tab-1", "workspaceId": "workspace-1", "cwd": cwd,
-		}))
+		_, _ = s.callAgentRPCForTest(
+			context.Background(),
+			&rpc.Connection{},
+			rpc.MethodPiStart,
+			mustMarshalJSON(t, map[string]any{
+				"sessionId": "session-concurrent", "tabId": "tab-1", "workspaceId": "workspace-1", "cwd": cwd,
+			}),
+		)
 	}()
 	waitForStartingReservation(t, s, "session-concurrent")
 	return concurrentPiStartFixture{service: s, releaseGate: releaseGate, startDone: startDone}
@@ -261,9 +285,14 @@ func attachConcurrentPiSession(t *testing.T, fixture concurrentPiStartFixture, c
 	t.Helper()
 	done := make(chan error, 1)
 	go func() {
-		_, err := fixture.service.callAgentRPCForTest(context.Background(), conn, rpc.MethodPiAttach, mustMarshalJSON(t, map[string]any{
-			"sessionId": "session-concurrent", "tabId": "tab-2", "workspaceId": "workspace-1",
-		}))
+		_, err := fixture.service.callAgentRPCForTest(
+			context.Background(),
+			conn,
+			rpc.MethodPiAttach,
+			mustMarshalJSON(t, map[string]any{
+				"sessionId": "session-concurrent", "tabId": "tab-2", "workspaceId": "workspace-1",
+			}),
+		)
 		done <- err
 	}()
 	return done
@@ -305,7 +334,12 @@ func startStoppingPiSession(t *testing.T, sessionID string) (*Service, *rpc.Conn
 	stopDone := make(chan struct{})
 	go func() {
 		defer close(stopDone)
-		_, _ = s.callAgentRPCForTest(context.Background(), conn, rpc.MethodPiStop, mustMarshalJSON(t, map[string]any{"sessionId": sessionID}))
+		_, _ = s.callAgentRPCForTest(
+			context.Background(),
+			conn,
+			rpc.MethodPiStop,
+			mustMarshalJSON(t, map[string]any{"sessionId": sessionID}),
+		)
 	}()
 	waitForStoppingMarker(t, s, sessionID)
 	return s, conn, cwd, stopDone
@@ -341,16 +375,26 @@ func TestPiStart_RetriesAfterPublishedStopMarker(t *testing.T) {
 
 	startDone := make(chan error, 1)
 	go func() {
-		_, startErr := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiStart, mustMarshalJSON(t, map[string]any{
-			"sessionId": "session-race-late", "tabId": "tab-reopened", "workspaceId": "workspace-1", "cwd": cwd,
-		}))
+		_, startErr := s.callAgentRPCForTest(
+			context.Background(),
+			connState,
+			rpc.MethodPiStart,
+			mustMarshalJSON(t, map[string]any{
+				"sessionId": "session-race-late", "tabId": "tab-reopened", "workspaceId": "workspace-1", "cwd": cwd,
+			}),
+		)
 		startDone <- startErr
 	}()
 	<-startReachedConflict // Start received ErrSessionExists before pi.stop claimed it.
 
 	stopDone := make(chan error, 1)
 	go func() {
-		_, stopErr := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiStop, mustMarshalJSON(t, map[string]any{"sessionId": "session-race-late"}))
+		_, stopErr := s.callAgentRPCForTest(
+			context.Background(),
+			connState,
+			rpc.MethodPiStop,
+			mustMarshalJSON(t, map[string]any{"sessionId": "session-race-late"}),
+		)
 		stopDone <- stopErr
 	}()
 	<-stopMarkerPublished
@@ -358,7 +402,11 @@ func TestPiStart_RetriesAfterPublishedStopMarker(t *testing.T) {
 	assertFreshPiSessionAfterStop(t, s, "session-race-late", "tab-reopened")
 }
 
-func finishStartStopRace(t *testing.T, releaseStartRetry, allowStopCompletion chan<- struct{}, stopDone, startDone <-chan error) {
+func finishStartStopRace(
+	t *testing.T,
+	releaseStartRetry, allowStopCompletion chan<- struct{},
+	stopDone, startDone <-chan error,
+) {
 	t.Helper()
 	close(releaseStartRetry)
 	close(allowStopCompletion)
@@ -372,10 +420,15 @@ func finishStartStopRace(t *testing.T, releaseStartRetry, allowStopCompletion ch
 
 func TestPiAttach_RejectsStoppingSession(t *testing.T) {
 	s, conn, _, _ := startStoppingPiSession(t, "session-attach-stop")
-	_, err := s.callAgentRPCForTest(context.Background(), &rpc.Connection{}, rpc.MethodPiAttach, mustMarshalJSON(t, map[string]any{
-		"sessionId": "session-attach-stop", "tabId": "tab-reopened", "workspaceId": "workspace-2",
-		"cwd": "pi-project-reopened",
-	}))
+	_, err := s.callAgentRPCForTest(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodPiAttach,
+		mustMarshalJSON(t, map[string]any{
+			"sessionId": "session-attach-stop", "tabId": "tab-reopened", "workspaceId": "workspace-2",
+			"cwd": "pi-project-reopened",
+		}),
+	)
 	assertStoppingPiAttachRejected(t, err)
 	assertStoppingPiAttachOwnership(t, s, conn)
 }
@@ -442,7 +495,12 @@ func TestPiStart_OverridesAndClearsDaemonWSEndpointForStartAndResume(t *testing.
 		want     string
 	}{
 		{name: "start overrides inherited value", endpoint: "ws://127.0.0.1:4312/ws", want: "ws://127.0.0.1:4312/ws"},
-		{name: "resume overrides inherited value", resume: true, endpoint: "ws://127.0.0.1:4312/ws", want: "ws://127.0.0.1:4312/ws"},
+		{
+			name:     "resume overrides inherited value",
+			resume:   true,
+			endpoint: "ws://127.0.0.1:4312/ws",
+			want:     "ws://127.0.0.1:4312/ws",
+		},
 		{name: "start clears unavailable value", endpoint: "", want: ""},
 		{name: "resume clears unavailable value", resume: true, endpoint: "", want: ""},
 	} {
@@ -465,9 +523,18 @@ func TestPiStart_OverridesAndClearsDaemonWSEndpointForStartAndResume(t *testing.
 			s := newTestHandler(t)
 			s.deps.DaemonWSEndpoint = test.endpoint
 			cwd := t.TempDir()
-			_, err := s.callAgentRPCForTest(context.Background(), &rpc.Connection{}, rpc.MethodPiStart, mustMarshalJSON(t, map[string]any{
-				"sessionId": "session-daemon-endpoint", "tabId": "tab-1", "workspaceId": "workspace-1", "cwd": cwd, "resume": test.resume,
-			}))
+			_, err := s.callAgentRPCForTest(
+				context.Background(),
+				&rpc.Connection{},
+				rpc.MethodPiStart,
+				mustMarshalJSON(t, map[string]any{
+					"sessionId":   "session-daemon-endpoint",
+					"tabId":       "tab-1",
+					"workspaceId": "workspace-1",
+					"cwd":         cwd,
+					"resume":      test.resume,
+				}),
+			)
 			if err != nil {
 				t.Fatalf("pi.start: %v", err)
 			}

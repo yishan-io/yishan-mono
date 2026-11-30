@@ -12,7 +12,12 @@ type SystemHandler struct {
 }
 
 // Call implements Handler.
-func (h *SystemHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *SystemHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodDaemonPing:
 		return h.Services.DaemonPing()

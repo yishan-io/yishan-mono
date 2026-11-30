@@ -116,7 +116,11 @@ func defaultTemplateList() []domain.Template {
 }
 
 func defaultTemplatesData() domain.TemplatesData {
-	return domain.TemplatesData{Version: templatesVersion, Templates: defaultTemplateList(), AgentDefaultID: builtInTemplateID}
+	return domain.TemplatesData{
+		Version:        templatesVersion,
+		Templates:      defaultTemplateList(),
+		AgentDefaultID: builtInTemplateID,
+	}
 }
 
 func normalizeTemplates(templates domain.TemplatesData) domain.TemplatesData {
@@ -156,7 +160,8 @@ func isValidCustomTemplate(template domain.Template, seenIDs map[string]struct{}
 	if template.ID == "" || template.ID == builtInTemplateID || template.Name == "" || template.Content == "" {
 		return false
 	}
-	if utf8.RuneCountInString(template.Name) > maxTemplateNameLength || utf8.RuneCountInString(template.Content) > maxTemplateContentLength {
+	if utf8.RuneCountInString(template.Name) > maxTemplateNameLength ||
+		utf8.RuneCountInString(template.Content) > maxTemplateContentLength {
 		return false
 	}
 	if _, exists := seenIDs[template.ID]; exists {

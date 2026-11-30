@@ -72,7 +72,10 @@ func TestUpdatePiAgent_OverwritesOfficialContent(t *testing.T) {
 	agentsDir := withPiAgentsDir(t)
 	writeAgentFile(t, agentsDir, "general.md", "general", "General agent", "# shipped\n")
 
-	if err := UpdatePiAgent("general", "---\nname: general\ndescription: General agent\n---\n# my override\n"); err != nil {
+	if err := UpdatePiAgent(
+		"general",
+		"---\nname: general\ndescription: General agent\n---\n# my override\n",
+	); err != nil {
 		t.Fatalf("UpdatePiAgent: %v", err)
 	}
 	content, err := os.ReadFile(filepath.Join(agentsDir, "general.md"))
@@ -94,7 +97,13 @@ func TestUpdatePiAgent_UnknownNameFails(t *testing.T) {
 func TestUpdatePiAgent_RejectsFrontmatterNameMismatch(t *testing.T) {
 	agentsDir := withPiAgentsDir(t)
 	writeAgentFile(t, agentsDir, "general.md", "general", "General agent", "# body\n")
-	if err := UpdatePiAgent("general", "---\nname: renamed\ndescription: General\n---\n# body\n"); !errors.Is(err, ErrInvalidAgentName) {
+	if err := UpdatePiAgent(
+		"general",
+		"---\nname: renamed\ndescription: General\n---\n# body\n",
+	); !errors.Is(
+		err,
+		ErrInvalidAgentName,
+	) {
 		t.Fatalf("expected ErrInvalidAgentName for frontmatter mismatch, got %v", err)
 	}
 }
@@ -131,13 +140,26 @@ func TestRemovePiAgent_UnsafeNameRejected(t *testing.T) {
 func TestRestorePiAgent_ForcesOfficialContentAndRefreshesManifest(t *testing.T) {
 	homeDir := withPiHome(t)
 	agentsDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "agents")
-	sourceDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "npm", "node_modules", "@yishan-io", "pi-subagents", "agents")
+	sourceDir := filepath.Join(
+		homeDir,
+		".yishan",
+		"pi",
+		"agent",
+		"npm",
+		"node_modules",
+		"@yishan-io",
+		"pi-subagents",
+		"agents",
+	)
 	shipped := "---\nname: general\ndescription: General agent\nread_only: false\n---\n# shipped content\n"
 	writeAgentFile(t, sourceDir, "general.md", "general", "General agent", "# shipped content\n")
 	writeAgentFile(t, agentsDir, "general.md", "general", "General agent", "# shipped content\n")
 
 	// User overwrites the official agent.
-	if err := UpdatePiAgent("general", "---\nname: general\ndescription: General agent\n---\n# user override\n"); err != nil {
+	if err := UpdatePiAgent(
+		"general",
+		"---\nname: general\ndescription: General agent\n---\n# user override\n",
+	); err != nil {
 		t.Fatalf("UpdatePiAgent: %v", err)
 	}
 

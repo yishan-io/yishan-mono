@@ -57,7 +57,10 @@ func (s *Service) List(ctx context.Context, req rpc.ProjectListParams) ([]sqlite
 
 // ListWithWorkspaces returns the organization's local projects with this
 // host's live workspaces.
-func (s *Service) ListWithWorkspaces(ctx context.Context, req rpc.ProjectListWithWorkspacesParams) ([]ProjectWithWorkspaces, error) {
+func (s *Service) ListWithWorkspaces(
+	ctx context.Context,
+	req rpc.ProjectListWithWorkspacesParams,
+) ([]ProjectWithWorkspaces, error) {
 	if s.deps.Database == nil {
 		return []ProjectWithWorkspaces{}, nil
 	}

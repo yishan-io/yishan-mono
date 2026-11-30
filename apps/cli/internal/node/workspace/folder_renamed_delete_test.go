@@ -58,7 +58,9 @@ func importAndOpenRenamedFolderForTest(t *testing.T, s *Service, folderPath stri
 		t.Fatalf("expected imported folder with ID, got %#v", imported)
 	}
 	folder := classification.Folder
-	if _, err := s.Open(workspace.OpenRequest{ID: folder.ID, Path: folder.LocalPath, Kind: workspace.KindFolder}); err != nil {
+	if _, err := s.Open(
+		workspace.OpenRequest{ID: folder.ID, Path: folder.LocalPath, Kind: workspace.KindFolder},
+	); err != nil {
 		t.Fatalf("open folder runtime: %v", err)
 	}
 	if _, err := s.GetWorkspace(folder.ID); err != nil {

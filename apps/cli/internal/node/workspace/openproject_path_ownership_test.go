@@ -57,19 +57,39 @@ func TestWorkspaceOpenProject_ChangedPathRejectsOccupiedDestination(t *testing.T
 				}
 			}
 			if source != "runtime" {
-				row := sqlite.Workspace{ID: "destination-owner", LocalPath: destination,
-					OrganizationID: before.OrgID, ProjectID: before.ProjectID, NodeID: "node-1", Kind: "primary", Status: "active"}
+				row := sqlite.Workspace{
+					ID:             "destination-owner",
+					LocalPath:      destination,
+					OrganizationID: before.OrgID,
+					ProjectID:      before.ProjectID,
+					NodeID:         "node-1",
+					Kind:           "primary",
+					Status:         "active",
+				}
 				if err := store.Create(context.Background(), &row); err != nil {
 					t.Fatal(err)
 				}
 			}
-			assertRejectedOpenPreservesPaths(t, s, store, rpc.WorkspaceOpenProjectEntry{WorkspaceID: before.ID,
-				WorktreePath: filepath.Join(destination, "."), ProjectID: before.ProjectID, OrgID: before.OrgID, Kind: "primary"})
+			assertRejectedOpenPreservesPaths(t, s, store, rpc.WorkspaceOpenProjectEntry{
+				WorkspaceID: before.ID,
+				WorktreePath: filepath.Join(
+					destination,
+					".",
+				),
+				ProjectID: before.ProjectID,
+				OrgID:     before.OrgID,
+				Kind:      "primary",
+			})
 		})
 	}
 }
 
-func assertRejectedOpenPreservesPaths(t *testing.T, s *Service, store *sqlite.WorkspaceStore, entry rpc.WorkspaceOpenProjectEntry) {
+func assertRejectedOpenPreservesPaths(
+	t *testing.T,
+	s *Service,
+	store *sqlite.WorkspaceStore,
+	entry rpc.WorkspaceOpenProjectEntry,
+) {
 	t.Helper()
 	rows, err := store.List(context.Background())
 	if err != nil {

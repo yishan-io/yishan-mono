@@ -211,7 +211,9 @@ func ValidateTask(task Task) error {
 	if (task.ProjectKind == nil) != (task.ProjectName == nil) {
 		return ErrInvalidTask
 	}
-	if task.ProjectKind != nil && (*task.ProjectKind != ProjectKindFolder || task.ProjectID == nil || task.OrganizationID != nil || strings.TrimSpace(*task.ProjectName) == "") {
+	if task.ProjectKind != nil &&
+		(*task.ProjectKind != ProjectKindFolder || task.ProjectID == nil || task.OrganizationID != nil ||
+			strings.TrimSpace(*task.ProjectName) == "") {
 		return ErrInvalidTask
 	}
 	if err := validateTaskTagAssociations(task.Tags, task.TagRefs); err != nil {
@@ -306,7 +308,8 @@ func ValidateLinkStatus(status Status) error {
 
 // ValidateWorkspaceLink validates a Local Task workspace association.
 func ValidateWorkspaceLink(link WorkspaceLink) error {
-	if strings.TrimSpace(link.ID) == "" || strings.TrimSpace(link.LocalTaskID) == "" || strings.TrimSpace(link.WorkspaceID) == "" {
+	if strings.TrimSpace(link.ID) == "" || strings.TrimSpace(link.LocalTaskID) == "" ||
+		strings.TrimSpace(link.WorkspaceID) == "" {
 		return ErrInvalidLink
 	}
 	if !isValidStatus(link.Status) {

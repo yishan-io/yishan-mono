@@ -65,7 +65,11 @@ func TestListSessions(t *testing.T) {
 		_, _ = m.Stop(StopRequest{SessionID: running.SessionID})
 	})
 
-	exited, err := m.Start(context.Background(), t.TempDir(), StartRequest{WorkspaceID: "workspace-2", Command: "sh", Args: []string{"-c", "exit 0"}})
+	exited, err := m.Start(
+		context.Background(),
+		t.TempDir(),
+		StartRequest{WorkspaceID: "workspace-2", Command: "sh", Args: []string{"-c", "exit 0"}},
+	)
 	if err != nil {
 		t.Fatalf("start exiting terminal: %v", err)
 	}

@@ -109,7 +109,11 @@ func NewService(deps Deps) *Service {
 
 // SetAgentCleanupLifecycle attaches the agent cleanup callbacks after both
 // node services have been composed by app.
-func (s *Service) SetAgentCleanupLifecycle(begin func(context.Context, string) (any, error), abort func(any), commit func(any)) {
+func (s *Service) SetAgentCleanupLifecycle(
+	begin func(context.Context, string) (any, error),
+	abort func(any),
+	commit func(any),
+) {
 	s.deps.BeginAgentCleanup = begin
 	s.deps.AbortAgentCleanup = abort
 	s.deps.CommitAgentCleanup = commit

@@ -36,7 +36,12 @@ type overviewService interface {
 type OverviewHandler struct{ Services overviewService }
 
 // Call implements Handler.
-func (handler *OverviewHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (handler *OverviewHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodOverviewTokenUsage:
 		var request OverviewTokenUsageParams

@@ -56,7 +56,8 @@ func splitCamelWord(word string) []string {
 		boundary := unicode.IsLower(prev) && unicode.IsUpper(curr)
 		boundary = boundary || (unicode.IsLetter(prev) && unicode.IsDigit(curr))
 		boundary = boundary || (unicode.IsDigit(prev) && unicode.IsLetter(curr))
-		boundary = boundary || (unicode.IsUpper(prev) && unicode.IsUpper(curr) && i+1 < len(runes) && unicode.IsLower(runes[i+1]))
+		boundary = boundary ||
+			(unicode.IsUpper(prev) && unicode.IsUpper(curr) && i+1 < len(runes) && unicode.IsLower(runes[i+1]))
 		if !boundary {
 			continue
 		}

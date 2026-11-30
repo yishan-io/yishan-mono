@@ -150,7 +150,8 @@ func TestLocalScheduler_CloseWaitsForDirectRefresh(t *testing.T) {
 }
 
 func TestLocalScheduler_RunningJobUnprotectsNextDueAndReconciles(t *testing.T) {
-	scheduler, firstDue, secondDue, nextFutureDue, executeStarted, releaseExecute, reconciled, claimCalls := newRunningJobScheduler(t)
+	scheduler, firstDue, secondDue, nextFutureDue,
+		executeStarted, releaseExecute, reconciled, claimCalls := newRunningJobScheduler(t)
 	defer scheduler.Close()
 	defer close(releaseExecute)
 	startLocalScheduler(t, scheduler)
@@ -164,7 +165,13 @@ func TestLocalScheduler_RunningJobUnprotectsNextDueAndReconciles(t *testing.T) {
 	assertNoClaim(t, claimCalls)
 }
 
-func newRunningJobScheduler(t *testing.T) (*LocalScheduler, time.Time, time.Time, time.Time, chan struct{}, chan struct{}, chan []LocalScheduledJob, chan string) {
+func newRunningJobScheduler(
+	t *testing.T,
+) (
+	*LocalScheduler,
+	time.Time, time.Time, time.Time,
+	chan struct{}, chan struct{}, chan []LocalScheduledJob, chan string,
+) {
 	t.Helper()
 	now := time.Now()
 	firstDue := now.Add(time.Hour)
@@ -292,7 +299,8 @@ func assertClaimedJob(t *testing.T, claimCalls <-chan string, want string) {
 
 func assertClaimPayload(t *testing.T, claim LocalSchedulerClaimResult) {
 	t.Helper()
-	if claim.RunID != "run" || claim.Agent != "claude" || claim.Prompt != "prompt" || claim.Model != "model" || claim.ProjectPath != "/project" {
+	if claim.RunID != "run" || claim.Agent != "claude" || claim.Prompt != "prompt" || claim.Model != "model" ||
+		claim.ProjectPath != "/project" {
 		t.Fatalf("unexpected claim payload: %+v", claim)
 	}
 	if !claim.ScheduledFor.Equal(claim.NextRunAt.Add(-time.Minute)) {
@@ -355,7 +363,12 @@ func TestLocalScheduler_BoundsSimultaneousDueJobsAndRearmsFutureOccurrence(t *te
 	const maxConcurrent = 2
 	due := time.Now().Add(30 * time.Millisecond)
 	nextDue := due.Add(time.Hour)
-	scheduler, executeStarted, executeStopped, reconciled, active, maximumActive := newBurstScheduler(t, due, nextDue, maxConcurrent)
+	scheduler, executeStarted, executeStopped, reconciled, active, maximumActive := newBurstScheduler(
+		t,
+		due,
+		nextDue,
+		maxConcurrent,
+	)
 	t.Cleanup(scheduler.Close)
 	startLocalScheduler(t, scheduler)
 
@@ -373,7 +386,11 @@ func TestLocalScheduler_BoundsSimultaneousDueJobsAndRearmsFutureOccurrence(t *te
 	}
 }
 
-func newBurstScheduler(t *testing.T, due, nextDue time.Time, maxConcurrent int) (*LocalScheduler, chan struct{}, chan struct{}, chan []LocalScheduledJob, *atomic.Int32, *atomic.Int32) {
+func newBurstScheduler(
+	t *testing.T,
+	due, nextDue time.Time,
+	maxConcurrent int,
+) (*LocalScheduler, chan struct{}, chan struct{}, chan []LocalScheduledJob, *atomic.Int32, *atomic.Int32) {
 	t.Helper()
 	const jobCount = 24
 	executeStarted := make(chan struct{}, jobCount)

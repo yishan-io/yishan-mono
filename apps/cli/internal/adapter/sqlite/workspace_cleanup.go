@@ -66,7 +66,8 @@ func (s *WorkspaceCleanupStore) Add(item PendingWorkspaceCleanup) error {
 		item.AgentSummaryDone = agentSummaryDone != 0
 	}
 
-	_, err = s.db.Exec(`
+	_, err = s.db.Exec(
+		`
 		INSERT INTO pending_workspace_cleanups (
 			workspace_id, path, branch, remove_branch, force_worktree, force_branch,
 			post_hook, agent_summary_done, created_at, updated_at, attempts, last_error
@@ -84,9 +85,20 @@ func (s *WorkspaceCleanupStore) Add(item PendingWorkspaceCleanup) error {
 			attempts = excluded.attempts,
 			last_error = excluded.last_error
 	`,
-		item.WorkspaceID, item.Path, nullableString(item.Branch), boolToInt(item.RemoveBranch),
-		boolToInt(item.ForceWorktree), boolToInt(item.ForceBranch), nullableString(item.PostHook), boolToInt(item.AgentSummaryDone),
-		item.CreatedAt, item.UpdatedAt, item.Attempts, nullableString(item.LastError),
+		item.WorkspaceID,
+		item.Path,
+		nullableString(item.Branch),
+		boolToInt(item.RemoveBranch),
+		boolToInt(
+			item.ForceWorktree,
+		),
+		boolToInt(item.ForceBranch),
+		nullableString(item.PostHook),
+		boolToInt(item.AgentSummaryDone),
+		item.CreatedAt,
+		item.UpdatedAt,
+		item.Attempts,
+		nullableString(item.LastError),
 	)
 	return err
 }

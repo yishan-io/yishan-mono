@@ -5,7 +5,12 @@ import (
 	"yishan/apps/cli/internal/adapter/cloud"
 )
 
-func renderWorkspacesList(response cloud.ListWorkspacesResponse, includeAll bool, includeProjectColumn bool, projectNames map[string]string) output.RenderData {
+func renderWorkspacesList(
+	response cloud.ListWorkspacesResponse,
+	includeAll bool,
+	includeProjectColumn bool,
+	projectNames map[string]string,
+) output.RenderData {
 	rows := make([]map[string]any, 0, len(response.Workspaces))
 	for _, workspace := range response.Workspaces {
 		row := map[string]any{
@@ -36,7 +41,17 @@ func renderWorkspacesList(response cloud.ListWorkspacesResponse, includeAll bool
 		columns = []string{"id", "project", "kind", "branch", "localPath"}
 	}
 	if includeAll {
-		columns = []string{"id", "kind", "branch", "localPath", "organizationId", "projectId", "nodeId", "createdAt", "updatedAt"}
+		columns = []string{
+			"id",
+			"kind",
+			"branch",
+			"localPath",
+			"organizationId",
+			"projectId",
+			"nodeId",
+			"createdAt",
+			"updatedAt",
+		}
 	}
 
 	return output.RenderData{Title: "workspaces", Columns: columns, Rows: rows}

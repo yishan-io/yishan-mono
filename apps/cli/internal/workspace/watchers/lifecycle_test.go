@@ -241,7 +241,13 @@ func TestLifecycle_SamePathReplacementWaitsAndRegistryReopens(t *testing.T) {
 	assertReplacementSurvivesCleanup(t, ws, w, cleanupRelease, closed)
 }
 
-func assertReplacementSurvivesCleanup(t *testing.T, ws *Watchers, w *worktreeWatcher, release chan struct{}, closed <-chan struct{}) {
+func assertReplacementSurvivesCleanup(
+	t *testing.T,
+	ws *Watchers,
+	w *worktreeWatcher,
+	release chan struct{},
+	closed <-chan struct{},
+) {
 	t.Helper()
 	ws.mu.Lock()
 	replacement := ws.entries[w.path]

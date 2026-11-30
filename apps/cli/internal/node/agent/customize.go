@@ -99,7 +99,10 @@ func extensionRemoveTargetError(source string) error {
 	}
 	for _, ext := range extensions {
 		if ext.Source == source && ext.Official {
-			return rpc.NewRPCError(rpc.CodeInvalidParams, "official extensions are managed by yishan setup and cannot be removed")
+			return rpc.NewRPCError(
+				rpc.CodeInvalidParams,
+				"official extensions are managed by yishan setup and cannot be removed",
+			)
 		}
 	}
 	return nil
@@ -129,7 +132,14 @@ func (s *Service) AgentsCreate(ctx context.Context, req rpc.CustomizeAgentCreate
 	if strings.TrimSpace(req.Content) == "" {
 		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "content is required")
 	}
-	if err := setup.CreatePiAgent(req.Name, req.Description, req.Content, req.Model, req.Thinking, req.Tools); err != nil {
+	if err := setup.CreatePiAgent(
+		req.Name,
+		req.Description,
+		req.Content,
+		req.Model,
+		req.Thinking,
+		req.Tools,
+	); err != nil {
 		return nil, agentOperationError(err)
 	}
 	return map[string]any{"created": true}, nil

@@ -109,7 +109,8 @@ func TestHealthTransition_NotWorktree(t *testing.T) {
 	if !ok {
 		t.Fatalf("health result = %T, want rpc.WorkspaceHealthResult", result)
 	}
-	if healthResult.State != string(workspace.StateError) || healthResult.Health != string(workspace.HealthNotWorktree) {
+	if healthResult.State != string(workspace.StateError) ||
+		healthResult.Health != string(workspace.HealthNotWorktree) {
 		t.Fatalf("health result = %#v, want state error health not-worktree", healthResult)
 	}
 
@@ -118,7 +119,8 @@ func TestHealthTransition_NotWorktree(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if row.State != string(workspace.StateError) || row.Health == nil || *row.Health != string(workspace.HealthNotWorktree) {
+	if row.State != string(workspace.StateError) || row.Health == nil ||
+		*row.Health != string(workspace.HealthNotWorktree) {
 		t.Fatalf("persisted row = %#v, want error/not-worktree", row)
 	}
 	stateEvents := []eventbus.Event{}

@@ -10,7 +10,15 @@ import (
 
 func TestGitServiceInspect_CanonicalCheckoutRoot(t *testing.T) {
 	root, canonicalRoot, subdir, alias, relativeRoot := createInspectPaths(t)
-	for _, path := range []string{root, root + "/", root + "/subdir/..", relativeRoot, subdir, alias, filepath.Join(alias, "subdir")} {
+	for _, path := range []string{
+		root,
+		root + "/",
+		root + "/subdir/..",
+		relativeRoot,
+		subdir,
+		alias,
+		filepath.Join(alias, "subdir"),
+	} {
 		t.Run(path, func(t *testing.T) {
 			inspection, err := NewGitService().Inspect(context.Background(), path)
 			if err != nil {

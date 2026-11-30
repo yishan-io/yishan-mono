@@ -99,7 +99,11 @@ func TestMigrate_UpgradesExistingTokenUsageSchema(t *testing.T) {
 	)`); err != nil {
 		t.Fatalf("create migration table: %v", err)
 	}
-	for _, migrationName := range []string{"001_initial.sql", "002_workspace_live_unique.sql", "003_token_usage_hourly.sql"} {
+	for _, migrationName := range []string{
+		"001_initial.sql",
+		"002_workspace_live_unique.sql",
+		"003_token_usage_hourly.sql",
+	} {
 		migrationSQL, err := migrationFiles.ReadFile(filepath.Join("migrations", migrationName))
 		if err != nil {
 			t.Fatalf("read migration %s: %v", migrationName, err)
@@ -167,7 +171,8 @@ func TestMigrate_008_UpgradesWorkspacesForFolderWorkspaces(t *testing.T) {
 	// Seed an existing remote-backed workspace row that must survive the rebuild.
 	if _, err := database.Exec(`INSERT INTO workspaces
 		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state)
-		VALUES ('ws-1', 'org-1', 'project-1', 'node-1', 'worktree', 'active', NULL, NULL, '/tmp/existing', 'active')`); err != nil {
+		VALUES ('ws-1', 'org-1', 'project-1', 'node-1', 'worktree', 'active', NULL, NULL, '/tmp/existing', ` +
+		`'active')`); err != nil {
 		t.Fatalf("seed existing workspace: %v", err)
 	}
 
@@ -177,7 +182,8 @@ func TestMigrate_008_UpgradesWorkspacesForFolderWorkspaces(t *testing.T) {
 
 	// 008 must have been recorded as applied (its schema effects below confirm it ran).
 	var eightApplied int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM _migrations WHERE name = '008_local_folder_workspaces.sql'`).Scan(&eightApplied); err != nil {
+	if err := database.QueryRow(`SELECT COUNT(*) FROM _migrations WHERE name = '008_local_folder_workspaces.sql'`).
+		Scan(&eightApplied); err != nil {
 		t.Fatalf("check 008 applied: %v", err)
 	}
 	if eightApplied != 1 {
@@ -267,7 +273,9 @@ func assertColumnExists(t *testing.T, database *sql.DB, tableName string, column
 
 func TestMigrate_027DropsLegacyMetadataRows(t *testing.T) {
 	database := openMigrationTestDatabase(t)
-	if _, err := database.Exec(`CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`); err != nil {
+	if _, err := database.Exec(
+		`CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	names, err := migrationNames()
@@ -289,7 +297,11 @@ func TestMigrate_027DropsLegacyMetadataRows(t *testing.T) {
 		"project_list_preferences:org-1",
 		"task_hub_filter_preferences:org-1",
 	}
-	active := []string{"token_usage_cost_backfill_started_at", "token_usage_cost_backfill_completed", "project_import_v1"}
+	active := []string{
+		"token_usage_cost_backfill_started_at",
+		"token_usage_cost_backfill_completed",
+		"project_import_v1",
+	}
 	for _, key := range append(append([]string{}, legacy...), active...) {
 		if err := setMetadataKey(context.Background(), database, key, "value"); err != nil {
 			t.Fatalf("seed %q: %v", key, err)

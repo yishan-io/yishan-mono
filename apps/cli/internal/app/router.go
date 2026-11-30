@@ -34,7 +34,8 @@ type routerServices struct {
 // AgentHandler into the daemon's AgentService implementation.
 func buildNamespaceRouter(svcs routerServices) *rpc.Router {
 	agentSvc, workspaceSvc, terminalSvc, projectSvc := svcs.Agent, svcs.Workspace, svcs.Terminal, svcs.Project
-	systemSvc, localTaskSvc, overviewSvc, scheduledJobSvc := svcs.System, svcs.LocalTask, svcs.Overview, svcs.ScheduledJob
+	systemSvc, localTaskSvc := svcs.System, svcs.LocalTask
+	overviewSvc, scheduledJobSvc := svcs.Overview, svcs.ScheduledJob
 	router := rpc.NewRouter()
 	router.Register("list", &rpc.WorkspaceHandler{Services: workspaceSvc})
 	router.Register("workspace", &rpc.WorkspaceHandler{Services: workspaceSvc})

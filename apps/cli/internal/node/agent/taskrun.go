@@ -22,8 +22,16 @@ type taskRunSessionInfo struct {
 	title     string
 }
 
-func (s *Service) PublishWorkspaceCreateCompleted(prepared application.CreatePlan, created workspace.Workspace, warnings []any) {
-	completionPayload := map[string]any{"workspaceId": created.ID, "worktreePath": created.Path, "lifecycleScriptWarnings": warnings}
+func (s *Service) PublishWorkspaceCreateCompleted(
+	prepared application.CreatePlan,
+	created workspace.Workspace,
+	warnings []any,
+) {
+	completionPayload := map[string]any{
+		"workspaceId":             created.ID,
+		"worktreePath":            created.Path,
+		"lifecycleScriptWarnings": warnings,
+	}
 	taskRunStatus, taskRunSession := s.maybeStartTaskRun(prepared, created)
 	if taskRunStatus != "" {
 		completionPayload["taskRunStatus"] = taskRunStatus
@@ -38,7 +46,10 @@ func (s *Service) PublishWorkspaceCreateCompleted(prepared application.CreatePla
 // maybeStartTaskRun starts the task run attached to a workspace create.
 //
 // Every task run uses a Pi RPC session, including on headless nodes.
-func (s *Service) maybeStartTaskRun(prepared application.CreatePlan, created workspace.Workspace) (string, *taskRunSessionInfo) {
+func (s *Service) maybeStartTaskRun(
+	prepared application.CreatePlan,
+	created workspace.Workspace,
+) (string, *taskRunSessionInfo) {
 	if prepared.LocalCreate == nil || prepared.LocalCreate.TaskRun == nil {
 		return "", nil
 	}
@@ -46,7 +57,10 @@ func (s *Service) maybeStartTaskRun(prepared application.CreatePlan, created wor
 	return s.startTaskRunChatSession(created, taskRun)
 }
 
-func (s *Service) startTaskRunChatSession(created workspace.Workspace, taskRun *workspace.TaskRunConfig) (string, *taskRunSessionInfo) {
+func (s *Service) startTaskRunChatSession(
+	created workspace.Workspace,
+	taskRun *workspace.TaskRunConfig,
+) (string, *taskRunSessionInfo) {
 	admission, err := s.piSessions.Admit(created.ID)
 	if err != nil {
 		log.Warn().Err(err).Str("workspaceId", created.ID).Msg("task run: workspace is closing")
@@ -55,7 +69,11 @@ func (s *Service) startTaskRunChatSession(created workspace.Workspace, taskRun *
 	return s.startAdmittedTaskRun(created, taskRun, admission)
 }
 
-func (s *Service) startAdmittedTaskRun(created workspace.Workspace, taskRun *workspace.TaskRunConfig, admission *session.Admission) (string, *taskRunSessionInfo) {
+func (s *Service) startAdmittedTaskRun(
+	created workspace.Workspace,
+	taskRun *workspace.TaskRunConfig,
+	admission *session.Admission,
+) (string, *taskRunSessionInfo) {
 	defer s.piSessions.ReleaseAdmission(admission)
 	// Exited processes leave task run metadata behind; completion must not
 	// restart an already registered run or deliver its prompt again.
@@ -72,14 +90,20 @@ func (s *Service) startAdmittedTaskRun(created workspace.Workspace, taskRun *wor
 	return s.sendTaskRunPrompt(created, taskRun, sessionID, session)
 }
 
-func (s *Service) startTaskRunPiProcess(created workspace.Workspace, taskRun *workspace.TaskRunConfig) (*agentmanager.Session, string, string, bool) {
+func (s *Service) startTaskRunPiProcess(
+	created workspace.Workspace,
+	taskRun *workspace.TaskRunConfig,
+) (*agentmanager.Session, string, string, bool) {
 	sessionID := "task-" + created.ID
 	tabID := sessionID
 	extraEnv, ok := s.buildTaskRunExtraEnv(created, tabID)
 	if !ok || s.deps.AgentLifecycleCtx.Err() != nil {
 		return nil, "", "", false
 	}
-	session, err := s.deps.AgentMgr.Start(s.deps.AgentLifecycleCtx, s.taskRunStartOptions(created, taskRun, sessionID, tabID, extraEnv))
+	session, err := s.deps.AgentMgr.Start(
+		s.deps.AgentLifecycleCtx,
+		s.taskRunStartOptions(created, taskRun, sessionID, tabID, extraEnv),
+	)
 	if err != nil {
 		log.Warn().Err(err).Str("workspaceId", created.ID).Msg("task run: failed to start pi session")
 		return nil, "", "", false
@@ -88,7 +112,11 @@ func (s *Service) startTaskRunPiProcess(created workspace.Workspace, taskRun *wo
 }
 
 func (s *Service) buildTaskRunExtraEnv(created workspace.Workspace, tabID string) ([]string, bool) {
-	extraEnv, err := buildPiStartExtraEnv(rpc.PiStartParams{TabID: tabID, PaneID: "pane-" + tabID, WorkspaceID: created.ID}, created, s.deps.DaemonWSEndpoint)
+	extraEnv, err := buildPiStartExtraEnv(
+		rpc.PiStartParams{TabID: tabID, PaneID: "pane-" + tabID, WorkspaceID: created.ID},
+		created,
+		s.deps.DaemonWSEndpoint,
+	)
 	if err == nil {
 		return extraEnv, true
 	}
@@ -96,15 +124,36 @@ func (s *Service) buildTaskRunExtraEnv(created workspace.Workspace, tabID string
 	return nil, false
 }
 
-func (s *Service) taskRunStartOptions(created workspace.Workspace, taskRun *workspace.TaskRunConfig, sessionID, tabID string, extraEnv []string) agentmanager.StartOptions {
+func (s *Service) taskRunStartOptions(
+	created workspace.Workspace,
+	taskRun *workspace.TaskRunConfig,
+	sessionID, tabID string,
+	extraEnv []string,
+) agentmanager.StartOptions {
 	args := []string{"--mode", "rpc", "--name", tabID, "--approve", "--session-id", sessionID}
 	if model := strings.TrimSpace(taskRun.Model); model != "" {
 		args = append(args, "--model", model)
 	}
-	return agentmanager.StartOptions{SessionID: sessionID, TabID: tabID, WorkspaceID: created.ID, Binary: "pi", Args: args, CWD: created.Path, ExtraEnv: extraEnv, DaemonWSEndpoint: s.deps.DaemonWSEndpoint, OnEvent: s.makePiEventCallback(sessionID), OnExit: s.handlePiSessionExit}
+	return agentmanager.StartOptions{
+		SessionID:        sessionID,
+		TabID:            tabID,
+		WorkspaceID:      created.ID,
+		Binary:           "pi",
+		Args:             args,
+		CWD:              created.Path,
+		ExtraEnv:         extraEnv,
+		DaemonWSEndpoint: s.deps.DaemonWSEndpoint,
+		OnEvent:          s.makePiEventCallback(sessionID),
+		OnExit:           s.handlePiSessionExit,
+	}
 }
 
-func (s *Service) registerTaskRunAdmission(admission *session.Admission, created workspace.Workspace, sessionID, tabID string, proc *agentmanager.Session) bool {
+func (s *Service) registerTaskRunAdmission(
+	admission *session.Admission,
+	created workspace.Workspace,
+	sessionID, tabID string,
+	proc *agentmanager.Session,
+) bool {
 	if s.afterProcessStart != nil {
 		s.afterProcessStart()
 	}
@@ -114,12 +163,20 @@ func (s *Service) registerTaskRunAdmission(admission *session.Admission, created
 	stopErr := s.stopProcess(proc)
 	s.piSessions.RejectAdmission(admission, sessionID, nil, proc, tabID, created.Path, true, stopErr)
 	if stopErr != nil {
-		log.Warn().Err(stopErr).Str("workspaceId", created.ID).Msg("task run: failed to stop session crossing workspace close")
+		log.Warn().
+			Err(stopErr).
+			Str("workspaceId", created.ID).
+			Msg("task run: failed to stop session crossing workspace close")
 	}
 	return false
 }
 
-func (s *Service) sendTaskRunPrompt(created workspace.Workspace, taskRun *workspace.TaskRunConfig, sessionID string, proc *agentmanager.Session) (string, *taskRunSessionInfo) {
+func (s *Service) sendTaskRunPrompt(
+	created workspace.Workspace,
+	taskRun *workspace.TaskRunConfig,
+	sessionID string,
+	proc *agentmanager.Session,
+) (string, *taskRunSessionInfo) {
 	promptCmd, err := json.Marshal(map[string]any{"type": "prompt", "message": taskRun.Prompt})
 	if err == nil {
 		err = proc.Send(promptCmd)

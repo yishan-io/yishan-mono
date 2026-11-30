@@ -62,17 +62,44 @@ func buildManagedGeminiEvents(notifyScriptPath string, goos string) []struct {
 		name       string
 		definition geminiHookDefinition
 	}{
-		{name: "BeforeAgent", definition: geminiHookDefinition{Hooks: []geminiHookCommand{{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "Start")}}}},
-		{name: "AfterAgent", definition: geminiHookDefinition{Hooks: []geminiHookCommand{{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "Stop")}}}},
-		{name: "Notification", definition: geminiHookDefinition{Matcher: "ToolPermission", Hooks: []geminiHookCommand{{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "PermissionRequest")}}}},
+		{
+			name: "BeforeAgent",
+			definition: geminiHookDefinition{
+				Hooks: []geminiHookCommand{
+					{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "Start")},
+				},
+			},
+		},
+		{
+			name: "AfterAgent",
+			definition: geminiHookDefinition{
+				Hooks: []geminiHookCommand{
+					{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "Stop")},
+				},
+			},
+		},
+		{
+			name: "Notification",
+			definition: geminiHookDefinition{
+				Matcher: "ToolPermission",
+				Hooks: []geminiHookCommand{
+					{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "PermissionRequest")},
+				},
+			},
+		},
 	}
 }
 
 func buildGeminiManagedCommand(notifyScriptPath string, goos string, eventName string) string {
 	if goos == "windows" {
-		return geminiManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + quotePowerShellPath(notifyScriptPath) + " --agent gemini --event " + eventName
+		return geminiManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass " +
+			"-File " + quotePowerShellPath(
+			notifyScriptPath,
+		) + " --agent gemini --event " + eventName
 	}
-	return geminiManagedCommandMarker + " bash " + quoteShellPath(notifyScriptPath) + " --agent gemini --event " + eventName
+	return geminiManagedCommandMarker + " bash " + quoteShellPath(
+		notifyScriptPath,
+	) + " --agent gemini --event " + eventName
 }
 
 func (geminiHookInstaller) Remove(ctx hookSetupContext) error {

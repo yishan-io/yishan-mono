@@ -16,7 +16,12 @@ type WorkspaceHandler struct {
 }
 
 // Call implements Handler.
-func (h *WorkspaceHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *WorkspaceHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodList:
 		return h.Services.ListWorkspaces()

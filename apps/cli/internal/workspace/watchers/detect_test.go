@@ -184,7 +184,11 @@ func TestWorktreeWatcher_DetectsFileChangesInSubdirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	expectChangedPathInSet(t, expectEventTopic(t, events, "workspace.files.changed"), []string{"nested/deep/child.txt", "nested/deep", "nested"})
+	expectChangedPathInSet(
+		t,
+		expectEventTopic(t, events, "workspace.files.changed"),
+		[]string{"nested/deep/child.txt", "nested/deep", "nested"},
+	)
 }
 
 func TestWorktreeWatcher_DetectsFileChangesInNewDirectories(t *testing.T) {

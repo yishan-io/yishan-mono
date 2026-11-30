@@ -38,36 +38,42 @@ func assertProjectionDeadline(t *testing.T, ctx context.Context, name string, pa
 	t.Helper()
 	budget := 15 * time.Second
 	outputs := []string{" M file.ts\n", "2\t1\tfile.ts\n", ""}
-	commands := [][]string{{"status", "--porcelain", "--untracked-files=all"}, {"diff", "--numstat"}, {"diff", "--cached", "--numstat"}}
+	commands := [][]string{
+		{"status", "--porcelain", "--untracked-files=all"},
+		{"diff", "--numstat"},
+		{"diff", "--cached", "--numstat"},
+	}
 	if name == "summary" {
 		budget, outputs, commands = 10*time.Second, outputs[1:2], [][]string{{"diff", "--numstat", "main...HEAD"}}
 	}
 	started := time.Now()
 	calls := 0
 	var sharedDeadline time.Time
-	svc := NewGitServiceWithRunner(commandContextFunc(func(commandCtx context.Context, args ...string) (*exec.Cmd, bool) {
-		deadline, hasDeadline := commandCtx.Deadline()
-		if !hasDeadline || deadline.Before(started) || deadline.After(time.Now().Add(budget)) {
-			t.Fatalf("deadline %v outside %v budget", deadline, budget)
-		}
-		if parentDeadline.IsZero() && deadline.Before(started.Add(budget)) {
-			t.Fatal("operation budget is shorter than configured")
-		}
-		if !parentDeadline.IsZero() && deadline != parentDeadline {
-			t.Fatal("shorter parent deadline not preserved")
-		}
-		if calls > 0 && deadline != sharedDeadline {
-			t.Fatal("deadline restarted between commands")
-		}
-		sharedDeadline = deadline
-		if calls >= len(outputs) || !reflect.DeepEqual(args, append([]string{"-C", "root"}, commands[calls]...)) {
-			t.Fatalf("unexpected command %q", args)
-		}
-		cmd := processCommand(commandCtx, outputs[calls], 0, "")
-		cmd.Env = append(cmd.Env, "GORACE=atexit_sleep_ms=0")
-		calls++
-		return cmd, true
-	}))
+	svc := NewGitServiceWithRunner(
+		commandContextFunc(func(commandCtx context.Context, args ...string) (*exec.Cmd, bool) {
+			deadline, hasDeadline := commandCtx.Deadline()
+			if !hasDeadline || deadline.Before(started) || deadline.After(time.Now().Add(budget)) {
+				t.Fatalf("deadline %v outside %v budget", deadline, budget)
+			}
+			if parentDeadline.IsZero() && deadline.Before(started.Add(budget)) {
+				t.Fatal("operation budget is shorter than configured")
+			}
+			if !parentDeadline.IsZero() && deadline != parentDeadline {
+				t.Fatal("shorter parent deadline not preserved")
+			}
+			if calls > 0 && deadline != sharedDeadline {
+				t.Fatal("deadline restarted between commands")
+			}
+			sharedDeadline = deadline
+			if calls >= len(outputs) || !reflect.DeepEqual(args, append([]string{"-C", "root"}, commands[calls]...)) {
+				t.Fatalf("unexpected command %q", args)
+			}
+			cmd := processCommand(commandCtx, outputs[calls], 0, "")
+			cmd.Env = append(cmd.Env, "GORACE=atexit_sleep_ms=0")
+			calls++
+			return cmd, true
+		}),
+	)
 	assertProjectionOutput(t, svc, ctx, name)
 	if calls != len(outputs) {
 		t.Fatalf("calls=%d, want %d", calls, len(outputs))
@@ -140,7 +146,8 @@ func assertProjectionOutput(t *testing.T, svc *GitService, ctx context.Context, 
 		return
 	}
 	summary, err := svc.BranchDiffSummary(ctx, "root", "main")
-	if err != nil || summary.FileCount != 1 || summary.Additions != 2 || summary.Deletions != 1 || !reflect.DeepEqual(summary.Files, []string{"file.ts"}) {
+	if err != nil || summary.FileCount != 1 || summary.Additions != 2 || summary.Deletions != 1 ||
+		!reflect.DeepEqual(summary.Files, []string{"file.ts"}) {
 		t.Fatalf("summary=%+v err=%v", summary, err)
 	}
 }

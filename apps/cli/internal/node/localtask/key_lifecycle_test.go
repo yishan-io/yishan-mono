@@ -16,11 +16,16 @@ func TestService_CreateReservesPersonalAndProjectKeys(t *testing.T) {
 	service.deps.KeyAllocator = allocator
 	personal := createTaskWithKey(t, service, rpc.LocalTaskCreateParams{Title: "Personal"})
 	projectID, organizationID := "project-1", "org-1"
-	project := createTaskWithKey(t, service, rpc.LocalTaskCreateParams{Title: "Project", ProjectID: &projectID, OrganizationID: &organizationID})
+	project := createTaskWithKey(
+		t,
+		service,
+		rpc.LocalTaskCreateParams{Title: "Project", ProjectID: &projectID, OrganizationID: &organizationID},
+	)
 	if personal.TaskKey == nil || project.TaskKey == nil {
 		t.Fatalf("created keys = %#v, %#v", personal.TaskKey, project.TaskKey)
 	}
-	if len(allocator.requests) != 2 || allocator.requests[0].ProjectID != nil || *allocator.requests[1].ProjectID != projectID {
+	if len(allocator.requests) != 2 || allocator.requests[0].ProjectID != nil ||
+		*allocator.requests[1].ProjectID != projectID {
 		t.Fatalf("allocation requests = %#v", allocator.requests)
 	}
 }
@@ -44,7 +49,8 @@ func TestService_CreateRetriesStableRemoteReservationAfterLocalWriteFailure(t *t
 		t.Fatalf("created task ID = %q, want %q", created.ID, request.ID)
 	}
 	assertTaskKey(t, repository, request.ID, "TASK-"+request.ID)
-	if len(allocator.requests) != 2 || allocator.requests[0].TaskID != request.ID || allocator.requests[1].TaskID != request.ID {
+	if len(allocator.requests) != 2 || allocator.requests[0].TaskID != request.ID ||
+		allocator.requests[1].TaskID != request.ID {
 		t.Fatalf("allocation retries = %#v", allocator.requests)
 	}
 }
@@ -87,7 +93,10 @@ type recordingKeyAllocator struct {
 	err      error
 }
 
-func (allocator *recordingKeyAllocator) AllocateTaskKey(_ context.Context, request KeyAllocationRequest) (string, error) {
+func (allocator *recordingKeyAllocator) AllocateTaskKey(
+	_ context.Context,
+	request KeyAllocationRequest,
+) (string, error) {
 	allocator.requests = append(allocator.requests, request)
 	if allocator.err != nil {
 		return "", allocator.err
@@ -116,7 +125,10 @@ func TestService_KeySurvivesGetListSearchAndUpdate(t *testing.T) {
 	service, _, _ := newTestService(t)
 	created := createTaskWithKey(t, service, rpc.LocalTaskCreateParams{Title: "Keyed searchable"})
 	newTitle := "Keyed updated"
-	updatedValue, err := service.Update(context.Background(), rpc.LocalTaskUpdateParams{ID: created.ID, Title: &newTitle})
+	updatedValue, err := service.Update(
+		context.Background(),
+		rpc.LocalTaskUpdateParams{ID: created.ID, Title: &newTitle},
+	)
 	if err != nil {
 		t.Fatalf("update task: %v", err)
 	}
@@ -190,7 +202,10 @@ type concurrentKeyAllocator struct {
 	release chan struct{}
 }
 
-func (allocator *concurrentKeyAllocator) AllocateTaskKey(_ context.Context, request KeyAllocationRequest) (string, error) {
+func (allocator *concurrentKeyAllocator) AllocateTaskKey(
+	_ context.Context,
+	request KeyAllocationRequest,
+) (string, error) {
 	allocator.ready <- struct{}{}
 	<-allocator.release
 	return "TASK-" + request.TaskID, nil

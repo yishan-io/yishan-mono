@@ -52,11 +52,17 @@ func TestWorkspaceImportLocalPath_FolderOpenInheritsPersistedOrganization(t *tes
 
 func TestWorkspaceListLocalFolders_FiltersByOrganization(t *testing.T) {
 	s, store := newFolderHandler(t)
-	ownFolder, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-a"})
+	ownFolder, err := store.CreateFolder(
+		context.Background(),
+		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-a"},
+	)
 	if err != nil {
 		t.Fatalf("create org-a folder: %v", err)
 	}
-	if _, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-b"}); err != nil {
+	if _, err := store.CreateFolder(
+		context.Background(),
+		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-b"},
+	); err != nil {
 		t.Fatalf("create org-b folder: %v", err)
 	}
 
@@ -76,7 +82,10 @@ func TestWorkspaceListLocalFolders_FiltersByOrganization(t *testing.T) {
 
 func TestWorkspaceAdoptLocalFolders_AssignsUnownedFoldersAndOpenInstances(t *testing.T) {
 	s, store := newFolderHandler(t)
-	unowned, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"})
+	unowned, err := store.CreateFolder(
+		context.Background(),
+		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+	)
 	if err != nil {
 		t.Fatalf("create unowned folder: %v", err)
 	}

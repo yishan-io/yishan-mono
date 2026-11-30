@@ -213,7 +213,11 @@ func writeTemporaryContent(file *os.File, content string) error {
 func resolveMemoryPath(memoryRoot string, relativePath string) (string, error) {
 	trimmedPath := strings.TrimSpace(relativePath)
 	if trimmedPath == "" || filepath.IsAbs(trimmedPath) || strings.ContainsRune(trimmedPath, 0) {
-		return "", fmt.Errorf("%w: memory path must be relative to %s", ErrUnsafeMemoryPath, projectContextDirectoryName)
+		return "", fmt.Errorf(
+			"%w: memory path must be relative to %s",
+			ErrUnsafeMemoryPath,
+			projectContextDirectoryName,
+		)
 	}
 	path := filepath.Join(memoryRoot, filepath.Clean(trimmedPath))
 	relative, err := filepath.Rel(memoryRoot, path)
@@ -256,7 +260,8 @@ func findProjectRoot(startDirectory string) string {
 		return startDirectory
 	}
 	for {
-		if pathExists(filepath.Join(current, projectContextDirectoryName)) || pathExists(filepath.Join(current, ".git")) {
+		if pathExists(filepath.Join(current, projectContextDirectoryName)) ||
+			pathExists(filepath.Join(current, ".git")) {
 			return current
 		}
 		parent := filepath.Dir(current)

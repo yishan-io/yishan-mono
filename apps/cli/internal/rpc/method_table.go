@@ -55,7 +55,11 @@ func RegisterNoParams[Res any](router *Router, name string, fn func(ctx context.
 
 // RegisterConn binds a method that also needs the calling connection (for
 // example to attach a subscription to it).
-func RegisterConn[Req, Res any](router *Router, name string, fn func(ctx context.Context, connection *Connection, req Req) (Res, error)) {
+func RegisterConn[Req, Res any](
+	router *Router,
+	name string,
+	fn func(ctx context.Context, connection *Connection, req Req) (Res, error),
+) {
 	router.addMethod(methodEntry{
 		info: MethodInfo{Name: name, Params: reflect.TypeFor[Req](), Result: resultType[Res]()},
 		call: func(ctx context.Context, connection *Connection, params json.RawMessage) (any, error) {

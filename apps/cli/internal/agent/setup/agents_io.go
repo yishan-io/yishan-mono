@@ -75,7 +75,9 @@ func validateAgentPathName(name string) error {
 	if name == "" {
 		return fmt.Errorf("%w: empty name", ErrInvalidAgentName)
 	}
-	if strings.ContainsAny(name, `/:\`) || strings.ContainsFunc(name, unicode.IsControl) || name == "." || name == ".." || strings.HasSuffix(name, ".md") {
+	if strings.ContainsAny(name, `/:\`) || strings.ContainsFunc(name, unicode.IsControl) || name == "." ||
+		name == ".." ||
+		strings.HasSuffix(name, ".md") {
 		return fmt.Errorf("%w: %q", ErrInvalidAgentName, name)
 	}
 	return nil

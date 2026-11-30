@@ -36,7 +36,9 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
-	if err := cleanupStore.Add(sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath}); err != nil {
+	if err := cleanupStore.Add(
+		sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
 
@@ -81,16 +83,25 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
-	if err := cleanupStore.Add(sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath}); err != nil {
+	if err := cleanupStore.Add(
+		sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
-	workspaceSvc := nodeworkspace.NewService(nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()})
+	workspaceSvc := nodeworkspace.NewService(
+		nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()},
+	)
 	workspaceSvc.SetAgentCleanupLifecycle(
 		func(context.Context, string) (any, error) { return "cleanup", context.DeadlineExceeded },
 		func(any) {},
 		func(any) { t.Fatal("must not commit failed retry") },
 	)
-	app := &App{store: sqlite.NewStore(workspaceStore), cleanupStore: cleanupStore, database: database, workspaceSvc: workspaceSvc}
+	app := &App{
+		store:        sqlite.NewStore(workspaceStore),
+		cleanupStore: cleanupStore,
+		database:     database,
+		workspaceSvc: workspaceSvc,
+	}
 
 	app.retryPendingCleanups(context.Background())
 
@@ -114,10 +125,14 @@ func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.
 	database := openCleanupStoreTestDB(t)
 	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
 	workspacePath := createRetryWorktree(t)
-	if err := cleanupStore.Add(sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath}); err != nil {
+	if err := cleanupStore.Add(
+		sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
-	workspaceSvc := nodeworkspace.NewService(nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()})
+	workspaceSvc := nodeworkspace.NewService(
+		nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()},
+	)
 	wasPresentWhenStopped := false
 	workspaceSvc.SetAgentCleanupLifecycle(
 		func(context.Context, string) (any, error) {
@@ -144,10 +159,14 @@ func TestRetryPendingWorkspaceCleanups_FailureRetainsPathAndPendingEntry(t *test
 	database := openCleanupStoreTestDB(t)
 	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
-	if err := cleanupStore.Add(sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath}); err != nil {
+	if err := cleanupStore.Add(
+		sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
-	workspaceSvc := nodeworkspace.NewService(nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()})
+	workspaceSvc := nodeworkspace.NewService(
+		nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()},
+	)
 	workspaceSvc.SetAgentCleanupLifecycle(
 		func(context.Context, string) (any, error) { return "cleanup", context.DeadlineExceeded },
 		func(any) {},
@@ -173,7 +192,11 @@ func createRetryWorktree(t *testing.T) string {
 	t.Helper()
 	repositoryPath := filepath.Join(t.TempDir(), "repository")
 	workspacePath := filepath.Join(t.TempDir(), "workspace")
-	for _, args := range [][]string{{"init", "-b", "main", repositoryPath}, {"-C", repositoryPath, "config", "user.email", "test@example.com"}, {"-C", repositoryPath, "config", "user.name", "Test"}} {
+	for _, args := range [][]string{
+		{"init", "-b", "main", repositoryPath},
+		{"-C", repositoryPath, "config", "user.email", "test@example.com"},
+		{"-C", repositoryPath, "config", "user.name", "Test"},
+	} {
 		runRetryGit(t, args...)
 	}
 	if err := os.WriteFile(filepath.Join(repositoryPath, "seed.txt"), []byte("seed\n"), 0o644); err != nil {

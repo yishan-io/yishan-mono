@@ -331,7 +331,9 @@ func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 	initDispatchWorkspaceTestGitRepoWithCommit(t, sourceRepo)
 
 	database := openMigratedTestDB(t)
-	unreachableRuntime := session.New(&config.Config{API: config.APIConfig{BaseURL: "http://127.0.0.1:1", Token: "test-token"}})
+	unreachableRuntime := session.New(
+		&config.Config{API: config.APIConfig{BaseURL: "http://127.0.0.1:1", Token: "test-token"}},
+	)
 	s := newBehaviorHandler(t, unreachableRuntime, "node-1", database)
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
@@ -382,7 +384,9 @@ func TestCreateLocalTask_LinksBeforeCreateAcceptance(t *testing.T) {
 		return nil
 	}
 
-	raw := json.RawMessage(`{"id":"ws-task-link","localTaskId":"task-1","organizationId":"org-1","projectId":"project-1","nodeId":"node-1","repoKey":"owner/repo","workspaceName":"task-link","sourcePath":"` + sourceRepo + `","targetBranch":"task-link","sourceBranch":"main","taskRun":{"agentKind":"pi","prompt":"Implement task"}}`)
+	raw := json.RawMessage(
+		`{"id":"ws-task-link","localTaskId":"task-1","organizationId":"org-1","projectId":"project-1","nodeId":"node-1","repoKey":"owner/repo","workspaceName":"task-link","sourcePath":"` + sourceRepo + `","targetBranch":"task-link","sourceBranch":"main","taskRun":{"agentKind":"pi","prompt":"Implement task"}}`,
+	)
 	result, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceCreate, raw)
 	if err != nil {
 		t.Fatalf("workspace create: %v", err)
@@ -409,14 +413,19 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	})
 	s := newBehaviorHandler(t, nil, "node-1", database)
 	s.deps.LinkLocalTaskWorkspace = func(ctx context.Context, taskID string, workspaceID string) error {
-		_, err := localTaskSvc.LinkWorkspace(ctx, rpc.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID})
+		_, err := localTaskSvc.LinkWorkspace(
+			ctx,
+			rpc.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+		)
 		return err
 	}
 	s.deps.UnlinkLocalTaskWorkspace = localTaskSvc.UnlinkWorkspaceAssociations
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
-	raw := json.RawMessage(`{"id":"ws-task-fail","localTaskId":"task-1","organizationId":"org-1","projectId":"project-1","nodeId":"node-1","repoKey":"owner/repo","workspaceName":"task-fail","sourcePath":"` + t.TempDir() + `","targetBranch":"task-fail","sourceBranch":"main"}`)
+	raw := json.RawMessage(
+		`{"id":"ws-task-fail","localTaskId":"task-1","organizationId":"org-1","projectId":"project-1","nodeId":"node-1","repoKey":"owner/repo","workspaceName":"task-fail","sourcePath":"` + t.TempDir() + `","targetBranch":"task-fail","sourceBranch":"main"}`,
+	)
 	if _, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceCreate, raw); err != nil {
 		t.Fatalf("workspace create: %v", err)
 	}

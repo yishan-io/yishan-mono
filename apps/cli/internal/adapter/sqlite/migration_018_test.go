@@ -48,7 +48,12 @@ func assert018TaskStatuses(t *testing.T, database *sql.DB) {
 		t.Fatalf("query tasks: %v", err)
 	}
 	defer rows.Close()
-	want := map[string]string{"task-active": "progressing|", "task-paused": "cancelled|", "task-completed": "done|done-date", "task-unlinked": "done|unlinked-date"}
+	want := map[string]string{
+		"task-active":    "progressing|",
+		"task-paused":    "cancelled|",
+		"task-completed": "done|done-date",
+		"task-unlinked":  "done|unlinked-date",
+	}
 	for rows.Next() {
 		var id, status, completedAt string
 		if err := rows.Scan(&id, &status, &completedAt); err != nil {

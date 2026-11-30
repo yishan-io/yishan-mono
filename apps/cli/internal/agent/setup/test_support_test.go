@@ -9,7 +9,14 @@ import (
 
 // Agent test fixtures.
 
-func writeAgentFile(t *testing.T, dir string, fileName string, frontMatterName string, description string, body string) {
+func writeAgentFile(
+	t *testing.T,
+	dir string,
+	fileName string,
+	frontMatterName string,
+	description string,
+	body string,
+) {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("mkdir %s: %v", dir, err)
@@ -64,7 +71,11 @@ func writePkgJSON(t *testing.T, dir string, version string) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("mkdir %s: %v", dir, err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"name":"test","version":"`+version+`"}`), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(dir, "package.json"),
+		[]byte(`{"name":"test","version":"`+version+`"}`),
+		0o644,
+	); err != nil {
 		t.Fatalf("write package.json: %v", err)
 	}
 }

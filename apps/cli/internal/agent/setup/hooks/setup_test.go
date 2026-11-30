@@ -21,7 +21,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
   "hooks": {
     "Stop": [
       {"hooks": [{"type": "command", "command": "custom-stop"}]},
-      {"hooks": [{"type": "command", "command": "YISHAN_MANAGED_HOOK=claude bash /old/notify.sh --agent claude --event Stop"}]}
+      {"hooks": [{"type": "command", "command": "YISHAN_MANAGED_HOOK=claude bash /old/notify.sh --agent claude ` +
+		`--event Stop"}]}
     ]
   }
 }`
@@ -36,7 +37,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
   "hooks": {
     "Stop": [
       {"hooks": [{"type": "command", "command": "custom-codex-stop"}]},
-      {"hooks": [{"type": "command", "command": "YISHAN_MANAGED_HOOK=codex bash /old/notify.sh --agent codex --event Stop"}]}
+      {"hooks": [{"type": "command", "command": "YISHAN_MANAGED_HOOK=codex bash /old/notify.sh --agent codex --event ` +
+		`Stop"}]}
     ]
   }
 }`
@@ -209,7 +211,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
 	if !strings.Contains(pluginText, `"permission.replied"`) {
 		t.Fatalf("expected OpenCode plugin to resume after permission replies")
 	}
-	if !strings.Contains(pluginText, `"question.asked"`) || !strings.Contains(pluginText, `"question.replied"`) || !strings.Contains(pluginText, `"question.rejected"`) {
+	if !strings.Contains(pluginText, `"question.asked"`) || !strings.Contains(pluginText, `"question.replied"`) ||
+		!strings.Contains(pluginText, `"question.rejected"`) {
 		t.Fatalf("expected OpenCode plugin to listen for question lifecycle events")
 	}
 	configRaw, err := os.ReadFile(filepath.Join(configHome, "opencode.json"))

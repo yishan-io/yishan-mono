@@ -60,7 +60,12 @@ func TestBuildNamespaceRouter_WritesTaskContextDocuments(t *testing.T) {
 	created := createRoutedProjectTask(t, router)
 	contextDirectory := resolvedContextDirectory(t, contextRoot, created.ID)
 
-	writeRoutedDocument(t, router, rpc.MethodLocalTaskWriteDocument, `{"id":"`+created.ID+`","document":"plan","content":"# Plan\n"}`)
+	writeRoutedDocument(
+		t,
+		router,
+		rpc.MethodLocalTaskWriteDocument,
+		`{"id":"`+created.ID+`","document":"plan","content":"# Plan\n"}`,
+	)
 	writeRoutedDocument(t, router, rpc.MethodLocalTaskAppendNote, `{"id":"`+created.ID+`","content":"first note\n"}`)
 	writeRoutedDocument(t, router, rpc.MethodLocalTaskAppendNote, `{"id":"`+created.ID+`","content":"second note\n"}`)
 

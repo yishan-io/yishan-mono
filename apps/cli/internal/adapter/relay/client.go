@@ -187,7 +187,11 @@ func (c *Client) Run(ctx context.Context) {
 			continue
 		}
 
-		log.Info().Str("relay_url", endpointWithMetadata).Str("nodeId", c.nodeID).Str("daemonVersion", release.Version).Msg("relay websocket connected")
+		log.Info().
+			Str("relay_url", endpointWithMetadata).
+			Str("nodeId", c.nodeID).
+			Str("daemonVersion", release.Version).
+			Msg("relay websocket connected")
 		delay = reconnectInitialDelay
 		// Invalidate the cached token after a successful session ends so the
 		// next reconnect always gets a fresh token.

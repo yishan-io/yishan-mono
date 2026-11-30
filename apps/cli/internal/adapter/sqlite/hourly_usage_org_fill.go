@@ -30,7 +30,11 @@ func fillMissingHourlyUsageOrganizations(ctx context.Context, tx *sql.Tx) error 
 // keeps attributed dirty rows forever.
 func (s *HourlyUsageStore) PruneExpiredUnsyncedHourlyRows(ctx context.Context) error {
 	retentionCutoff := time.Now().UTC().Add(-HourlyUsageRetentionWindow).UnixMilli()
-	if _, err := s.database.ExecContext(ctx, `DELETE FROM token_usage_hourly WHERE bucket_start_hour_utc < ?`, retentionCutoff); err != nil {
+	if _, err := s.database.ExecContext(
+		ctx,
+		`DELETE FROM token_usage_hourly WHERE bucket_start_hour_utc < ?`,
+		retentionCutoff,
+	); err != nil {
 		return fmt.Errorf("prune expired unsynced usage rows: %w", err)
 	}
 	return nil

@@ -70,7 +70,8 @@ func TestServeAgentHookPublishesStartNotificationEvent(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected map payload, got %T", event.Payload)
 	}
-	if payload["title"] != "Run Started" || payload["agent"] != "codex" || payload["workspaceId"] != "ws-1" || payload["silent"] != true {
+	if payload["title"] != "Run Started" || payload["agent"] != "codex" || payload["workspaceId"] != "ws-1" ||
+		payload["silent"] != true {
 		t.Fatalf("unexpected payload: %#v", payload)
 	}
 	observerStatus, ok := payload["observerStatus"].(map[string]string)
@@ -104,7 +105,8 @@ func TestServeAgentHookPublishesFailedNotificationEvent(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected map payload, got %T", event.Payload)
 	}
-	if payload["title"] != "Run Failed" || payload["tone"] != "error" || payload["notificationEventType"] != "run-failed" {
+	if payload["title"] != "Run Failed" || payload["tone"] != "error" ||
+		payload["notificationEventType"] != "run-failed" {
 		t.Fatalf("unexpected payload: %#v", payload)
 	}
 	if _, ok := payload["showSystemNotification"]; ok {
@@ -160,7 +162,8 @@ func TestServeAgentHookPublishesPendingQuestionNotificationEvent(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected map payload, got %T", event.Payload)
 	}
-	if payload["title"] != "Input Required" || payload["tone"] != "error" || payload["notificationEventType"] != "pending-question" {
+	if payload["title"] != "Input Required" || payload["tone"] != "error" ||
+		payload["notificationEventType"] != "pending-question" {
 		t.Fatalf("unexpected payload: %#v", payload)
 	}
 }
@@ -418,7 +421,10 @@ func TestServeAgentHookLaunchedPublishesTerminalAgentChangedButNoNotification(t 
 	}
 
 	if notificationEvent != nil {
-		t.Fatalf("notificationEvent should NOT be published for Launched (no workspace spin), got: %#v", notificationEvent.Payload)
+		t.Fatalf(
+			"notificationEvent should NOT be published for Launched (no workspace spin), got: %#v",
+			notificationEvent.Payload,
+		)
 	}
 }
 

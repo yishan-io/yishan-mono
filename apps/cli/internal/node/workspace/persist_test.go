@@ -25,7 +25,13 @@ func TestPersistPreparedWorkspace_FinalizesSQLiteRecord(t *testing.T) {
 		ID: "workspace-1", NodeID: "node-1", OrganizationID: "org-1", ProjectID: "project-1",
 		Kind: workspace.KindWorktree, Branch: "feature/local-db", SourceBranch: "main",
 	}}
-	created := workspace.Workspace{ID: "workspace-1", OrgID: "org-1", ProjectID: "project-1", Path: t.TempDir(), State: workspace.StateActive}
+	created := workspace.Workspace{
+		ID:        "workspace-1",
+		OrgID:     "org-1",
+		ProjectID: "project-1",
+		Path:      t.TempDir(),
+		State:     workspace.StateActive,
+	}
 
 	if err := handler.PersistPlan(context.Background(), prepared); err != nil {
 		t.Fatalf("persist prepared workspace: %v", err)
@@ -44,7 +50,9 @@ func TestPersistPreparedWorkspace_FinalizesSQLiteRecord(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if storedWorkspace.Status != "active" || storedWorkspace.LocalPath != created.Path || storedWorkspace.Branch == nil || *storedWorkspace.Branch != "feature/local-db" {
+	if storedWorkspace.Status != "active" || storedWorkspace.LocalPath != created.Path ||
+		storedWorkspace.Branch == nil ||
+		*storedWorkspace.Branch != "feature/local-db" {
 		t.Fatalf("unexpected persisted workspace: %#v", storedWorkspace)
 	}
 }
@@ -67,7 +75,9 @@ func TestPublishWorkspaceSnapshotChanged_PublishesLocalInvalidationEvent(t *test
 		if !ok {
 			t.Fatalf("event payload type = %T, want map[string]any", event.Payload)
 		}
-		if payload["organizationId"] != "org-1" || payload["projectId"] != "project-1" || payload["workspaceId"] != "workspace-1" || payload["change"] != "updated" {
+		if payload["organizationId"] != "org-1" || payload["projectId"] != "project-1" ||
+			payload["workspaceId"] != "workspace-1" ||
+			payload["change"] != "updated" {
 			t.Fatalf("unexpected payload: %#v", payload)
 		}
 	case <-time.After(time.Second):

@@ -62,7 +62,13 @@ func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (an
 		return nil, rpc.NewRPCError(rpc.CodeServerError, "the scheduled job runner is not available")
 	}
 	now := s.now()
-	run := sqlite.NewPendingRun(job, uuid.Must(uuid.NewV7()).String(), domain.FormatTime(now), domain.TriggerManual, now)
+	run := sqlite.NewPendingRun(
+		job,
+		uuid.Must(uuid.NewV7()).String(),
+		domain.FormatTime(now),
+		domain.TriggerManual,
+		now,
+	)
 	if err := s.store().CreateRun(ctx, run); err != nil {
 		return nil, err
 	}
@@ -72,8 +78,15 @@ func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (an
 
 func (s *Service) claimFor(ctx context.Context, job domain.Job, runID string, scheduledFor time.Time) Claim {
 	nextRunAt, _ := domain.ParseTime(job.NextRunAt)
-	claim := Claim{JobID: job.ID, RunID: runID, ScheduledFor: scheduledFor, AgentKind: job.AgentKind, Prompt: job.Prompt,
-		ProjectPath: s.projectPath(ctx, job.ProjectID), NextRunAt: nextRunAt}
+	claim := Claim{
+		JobID:        job.ID,
+		RunID:        runID,
+		ScheduledFor: scheduledFor,
+		AgentKind:    job.AgentKind,
+		Prompt:       job.Prompt,
+		ProjectPath:  s.projectPath(ctx, job.ProjectID),
+		NextRunAt:    nextRunAt,
+	}
 	if job.Model != nil {
 		claim.Model = *job.Model
 	}

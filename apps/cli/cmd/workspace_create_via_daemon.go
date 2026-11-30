@@ -86,7 +86,11 @@ func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
 	return createWorkspaceWithDaemonClient(cmd, client, request)
 }
 
-func createWorkspaceWithDaemonClient(cmd *cobra.Command, client persistentDaemonRPCClient, request workspaceCreateRPCRequest) error {
+func createWorkspaceWithDaemonClient(
+	cmd *cobra.Command,
+	client persistentDaemonRPCClient,
+	request workspaceCreateRPCRequest,
+) error {
 	watcher := newWorkspaceCreateWatcher(cmd.OutOrStdout())
 	client.SetNotificationHandler(watcher.handleNotification)
 	defer client.SetNotificationHandler(nil)
@@ -112,10 +116,18 @@ func createWorkspaceWithDaemonClient(cmd *cobra.Command, client persistentDaemon
 		return err
 	}
 	if result.failed != nil {
-		return fmt.Errorf("workspace %s creation failed: %s; inspect workspace and run state before retrying", accepted.ID, strings.TrimSpace(result.failed.Message))
+		return fmt.Errorf(
+			"workspace %s creation failed: %s; inspect workspace and run state before retrying",
+			accepted.ID,
+			strings.TrimSpace(result.failed.Message),
+		)
 	}
 	if result.completed == nil {
-		return fmt.Errorf("workspace %s was accepted but finished without a completion event; inspect workspace and run state before retrying", accepted.ID)
+		return fmt.Errorf(
+			"workspace %s was accepted but finished without a completion event; inspect workspace and run state "+
+				"before retrying",
+			accepted.ID,
+		)
 	}
 
 	renderWorkspaceCreateCompletion(cmd.OutOrStdout(), accepted.ID, result.completed)
@@ -162,7 +174,9 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 	}
 
 	if strings.TrimSpace(localPath) != "" {
-		return workspaceCreateRPCRequest{}, fmt.Errorf("workspace create only supports worktree workspaces; create a new project to create a primary workspace")
+		return workspaceCreateRPCRequest{}, fmt.Errorf(
+			"workspace create only supports worktree workspaces; create a new project to create a primary workspace",
+		)
 	}
 	if err := validateWorkspaceKind(kind); err != nil {
 		return workspaceCreateRPCRequest{}, err
@@ -196,10 +210,17 @@ func resolvePersistentDaemonRPCClient(ctx context.Context) (persistentDaemonRPCC
 		return nil, fmt.Errorf("daemon not running: %w\n\nStart the daemon with: yishan daemon start", err)
 	}
 	if !daemon.IsProcessRunning(state.PID) {
-		return nil, fmt.Errorf("daemon process not running (pid %d)\n\nRestart the daemon with: yishan daemon restart", state.PID)
+		return nil, fmt.Errorf(
+			"daemon process not running (pid %d)\n\nRestart the daemon with: yishan daemon restart",
+			state.PID,
+		)
 	}
 	if !daemon.ProbeHealth(state, 250*time.Millisecond) {
-		return nil, fmt.Errorf("daemon is not responding on %s:%d\n\nRestart the daemon with: yishan daemon restart", state.Host, state.Port)
+		return nil, fmt.Errorf(
+			"daemon is not responding on %s:%d\n\nRestart the daemon with: yishan daemon restart",
+			state.Host,
+			state.Port,
+		)
 	}
 
 	wsURL := "ws://" + net.JoinHostPort(state.Host, strconv.Itoa(state.Port)) + "/ws"
@@ -361,7 +382,11 @@ func (w *workspaceCreateWatcher) waitForCompletion(ctx context.Context, client i
 			cancel()
 		}
 		if err != nil {
-			return workspaceCreateWaitResult{}, fmt.Errorf("workspace %s was accepted; completion is unknown: %w; inspect workspace and run state before retrying", w.workspaceID, err)
+			return workspaceCreateWaitResult{}, fmt.Errorf(
+				"workspace %s was accepted; completion is unknown: %w; inspect workspace and run state before retrying",
+				w.workspaceID,
+				err,
+			)
 		}
 	}
 }

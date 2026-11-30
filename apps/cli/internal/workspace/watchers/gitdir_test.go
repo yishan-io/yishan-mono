@@ -25,7 +25,11 @@ func TestResolveGitDir_WorktreeFile(t *testing.T) {
 	if err := os.MkdirAll(actualGitDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(actualGitDir, "HEAD"), []byte("ref: refs/heads/my-branch\n"), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(actualGitDir, "HEAD"),
+		[]byte("ref: refs/heads/my-branch\n"),
+		0o644,
+	); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(actualGitDir, "index"), []byte("fake-index"), 0o644); err != nil {

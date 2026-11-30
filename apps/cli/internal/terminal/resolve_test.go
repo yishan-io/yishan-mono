@@ -114,7 +114,10 @@ func TestResolveEnvDefaults(t *testing.T) {
 	if !strings.Contains(joined, "LANG=en_US.UTF-8") {
 		t.Fatalf("expected LANG default, got %v", got)
 	}
-	if !strings.Contains(joined, "PATH="+filepath.Join(os.Getenv("HOME"), ".yishan", "bin")+string(os.PathListSeparator)+"/usr/bin") {
+	if !strings.Contains(
+		joined,
+		"PATH="+filepath.Join(os.Getenv("HOME"), ".yishan", "bin")+string(os.PathListSeparator)+"/usr/bin",
+	) {
 		t.Fatalf("expected managed bin path to be prepended, got %v", got)
 	}
 }
@@ -217,7 +220,10 @@ func TestResolveManagedRuntimeEnvPreservesCustomZdotdir(t *testing.T) {
 func TestManagerResolveSessionEnv_OverridesAndClearsDaemonEndpoint(t *testing.T) {
 	manager := NewManager()
 	manager.SetDaemonWSEndpoint("ws://127.0.0.1:4312/ws")
-	env := manager.resolveSessionEnv([]string{"YISHAN_DAEMON_WS_URL=stale", "YISHAN_DAEMON_WS_URL=request"}, StartRequest{})
+	env := manager.resolveSessionEnv(
+		[]string{"YISHAN_DAEMON_WS_URL=stale", "YISHAN_DAEMON_WS_URL=request"},
+		StartRequest{},
+	)
 	assertSingleEnvEntry(t, env, "YISHAN_DAEMON_WS_URL=ws://127.0.0.1:4312/ws")
 
 	manager.SetDaemonWSEndpoint("")

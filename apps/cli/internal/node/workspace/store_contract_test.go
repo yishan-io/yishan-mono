@@ -37,7 +37,9 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 		t.Fatalf("create pull request: %v", err)
 	}
 
-	svc := NewService(Deps{Store: sqlite.NewStore(workspaceStore), Registry: instance.NewRegistry(files.NewFileService())})
+	svc := NewService(
+		Deps{Store: sqlite.NewStore(workspaceStore), Registry: instance.NewRegistry(files.NewFileService())},
+	)
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("hydrate manager: %v", err)
 	}
@@ -178,7 +180,13 @@ func openTestManagerStore(t *testing.T) (*Service, *sqlite.WorkspaceStore) {
 		t.Fatalf("migrate database: %v", err)
 	}
 	store := sqlite.NewWorkspaceStore(database)
-	return NewService(Deps{Store: sqlite.NewStore(store), Registry: instance.NewRegistry(files.NewFileService()), Terminals: terminal.NewManager()}), store
+	return NewService(
+		Deps{
+			Store:     sqlite.NewStore(store),
+			Registry:  instance.NewRegistry(files.NewFileService()),
+			Terminals: terminal.NewManager(),
+		},
+	), store
 }
 
 func TestHydrate_MissingWorktreeMarkedError(t *testing.T) {
@@ -224,7 +232,8 @@ func TestHydrate_MissingWorktreeMarkedError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateError) || persisted.Health == nil || *persisted.Health != string(workspace.HealthPathMissing) {
+	if persisted.State != string(workspace.StateError) || persisted.Health == nil ||
+		*persisted.Health != string(workspace.HealthPathMissing) {
 		t.Fatalf("expected persisted error/path-missing, got state=%q health=%v", persisted.State, persisted.Health)
 	}
 	if persisted.Status != "active" {
@@ -260,7 +269,8 @@ func TestHydrate_NonMissingOpenFailureMarkedError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateError) || persisted.Health == nil || *persisted.Health != string(workspace.HealthPathMissing) {
+	if persisted.State != string(workspace.StateError) || persisted.Health == nil ||
+		*persisted.Health != string(workspace.HealthPathMissing) {
 		t.Fatalf("expected persisted error/path-missing, got state=%q health=%v", persisted.State, persisted.Health)
 	}
 }
@@ -337,7 +347,11 @@ func TestHydrate_RestoresActiveWorkspaceAndRefreshesState(t *testing.T) {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
 	if persisted.State != string(workspace.StateActive) || (persisted.Health != nil && *persisted.Health != "") {
-		t.Fatalf("expected persisted active with cleared health, got state=%q health=%v", persisted.State, persisted.Health)
+		t.Fatalf(
+			"expected persisted active with cleared health, got state=%q health=%v",
+			persisted.State,
+			persisted.Health,
+		)
 	}
 }
 
@@ -370,7 +384,8 @@ func TestHydrate_PreservesNotWorktreeError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateError) || persisted.Health == nil || *persisted.Health != string(workspace.HealthNotWorktree) {
+	if persisted.State != string(workspace.StateError) || persisted.Health == nil ||
+		*persisted.Health != string(workspace.HealthNotWorktree) {
 		t.Fatalf("expected persisted error/not-worktree, got state=%q health=%v", persisted.State, persisted.Health)
 	}
 }

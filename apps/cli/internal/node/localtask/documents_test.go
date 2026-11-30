@@ -72,7 +72,10 @@ func TestService_WriteDocumentRejectsBlankContentAndUnknownTask(t *testing.T) {
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("WriteDocument blank content error = %v", err)
 	}
-	_, err = service.ReadDocument(context.Background(), rpc.LocalTaskReadDocumentParams{ID: "missing", Document: "notes"})
+	_, err = service.ReadDocument(
+		context.Background(),
+		rpc.LocalTaskReadDocumentParams{ID: "missing", Document: "notes"},
+	)
 	if !errors.Is(err, domain.ErrTaskNotFound) {
 		t.Fatalf("ReadDocument missing task error = %v", err)
 	}

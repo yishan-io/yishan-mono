@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
-	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 var logoutCmd = &cobra.Command{
@@ -33,11 +33,18 @@ func init() {
 	rootCmd.AddCommand(logoutCmd)
 }
 
-func executeLogout(revokeToken func(refreshToken string) error, stderrWriter interface{ Write([]byte) (int, error) }) error {
+func executeLogout(
+	revokeToken func(refreshToken string) error,
+	stderrWriter interface{ Write([]byte) (int, error) },
+) error {
 	refreshToken := strings.TrimSpace(appConfig.API.RefreshToken)
 	if refreshToken != "" {
 		if err := revokeToken(refreshToken); err != nil {
-			_, _ = fmt.Fprintf(stderrWriter, "Warning: failed to revoke refresh token on server; clearing local credentials anyway: %v\n", err)
+			_, _ = fmt.Fprintf(
+				stderrWriter,
+				"Warning: failed to revoke refresh token on server; clearing local credentials anyway: %v\n",
+				err,
+			)
 		}
 	}
 
@@ -124,8 +131,13 @@ func clearStaleUserID() error {
 }
 
 func printEnvCredentialNotice(stderrWriter interface{ Write([]byte) (int, error) }) {
-	if strings.TrimSpace(os.Getenv("YISHAN_API_TOKEN")) == "" && strings.TrimSpace(os.Getenv("YISHAN_API_REFRESH_TOKEN")) == "" {
+	if strings.TrimSpace(os.Getenv("YISHAN_API_TOKEN")) == "" &&
+		strings.TrimSpace(os.Getenv("YISHAN_API_REFRESH_TOKEN")) == "" {
 		return
 	}
-	_, _ = fmt.Fprintf(stderrWriter, "Note: environment-based API credentials are still set. Unset YISHAN_API_TOKEN/YISHAN_API_REFRESH_TOKEN to fully sign out this shell.\n")
+	_, _ = fmt.Fprintf(
+		stderrWriter,
+		"Note: environment-based API credentials are still set. Unset YISHAN_API_TOKEN/YISHAN_API_REFRESH_TOKEN to "+
+			"fully sign out this shell.\n",
+	)
 }

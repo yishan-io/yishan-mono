@@ -54,7 +54,11 @@ func TestParseOpenCodeModelLine_InvalidFormats(t *testing.T) {
 		want string
 	}{
 		{name: "simple provider/model", line: "opencode/gpt-5", want: "opencode/gpt-5"},
-		{name: "nested path with version", line: "amazon-bedrock/amazon.nova-lite-v1:0", want: "amazon-bedrock/amazon.nova-lite-v1:0"},
+		{
+			name: "nested path with version",
+			line: "amazon-bedrock/amazon.nova-lite-v1:0",
+			want: "amazon-bedrock/amazon.nova-lite-v1:0",
+		},
 		{name: "openrouter triple path", line: "openrouter/openai/gpt-5.5", want: "openrouter/openai/gpt-5.5"},
 		{name: "with trailing description", line: "provider/model-name Some description", want: "provider/model-name"},
 		{name: "empty", line: "", want: ""},

@@ -43,7 +43,13 @@ func (s *Service) prepareRetryRuntime(cleanup CleanupRequest) (workspace.Workspa
 	return ws, true
 }
 
-func (s *Service) abortRetry(cleanup CleanupRequest, ws workspace.Workspace, isRuntimeOpen bool, handle any, closeErr error) error {
+func (s *Service) abortRetry(
+	cleanup CleanupRequest,
+	ws workspace.Workspace,
+	isRuntimeOpen bool,
+	handle any,
+	closeErr error,
+) error {
 	restoreErr := s.restoreRetryRuntime(ws, isRuntimeOpen)
 	if restoreErr != nil {
 		// Keep the cleanup marker and its admission block: a partially restored
@@ -63,7 +69,10 @@ func (s *Service) restoreRetryRuntime(ws workspace.Workspace, isRuntimeOpen bool
 	}
 	if err := s.deps.Instances.WatchAndTrack(ws); err != nil {
 		if stateErr := s.deps.Instances.SetState(ws.ID, instance.StateClosing, instance.HealthOK); stateErr != nil {
-			return errors.Join(fmt.Errorf("restore retry workspace watchers: %w", err), fmt.Errorf("return retry workspace to closing: %w", stateErr))
+			return errors.Join(
+				fmt.Errorf("restore retry workspace watchers: %w", err),
+				fmt.Errorf("return retry workspace to closing: %w", stateErr),
+			)
 		}
 		return fmt.Errorf("restore retry workspace watchers: %w", err)
 	}
@@ -84,11 +93,26 @@ func (s *Service) finishRetry(ctx context.Context, cleanup CleanupRequest, close
 }
 
 func retryCloseRequest(cleanup CleanupRequest) workspace.CloseRequest {
-	return workspace.CloseRequest{WorkspaceID: cleanup.WorkspaceID, Branch: cleanup.Branch, RemoveBranch: cleanup.RemoveBranch, ForceWorktree: cleanup.ForceWorktree, ForceBranch: cleanup.ForceBranch, PostHook: cleanup.PostHook}
+	return workspace.CloseRequest{
+		WorkspaceID:   cleanup.WorkspaceID,
+		Branch:        cleanup.Branch,
+		RemoveBranch:  cleanup.RemoveBranch,
+		ForceWorktree: cleanup.ForceWorktree,
+		ForceBranch:   cleanup.ForceBranch,
+		PostHook:      cleanup.PostHook,
+	}
 }
 
 func retryClosePathRequest(cleanup CleanupRequest) workspace.ClosePathRequest {
-	return workspace.ClosePathRequest{WorkspaceID: cleanup.WorkspaceID, Path: cleanup.Path, Branch: cleanup.Branch, RemoveBranch: cleanup.RemoveBranch, ForceWorktree: cleanup.ForceWorktree, ForceBranch: cleanup.ForceBranch, PostHook: cleanup.PostHook}
+	return workspace.ClosePathRequest{
+		WorkspaceID:   cleanup.WorkspaceID,
+		Path:          cleanup.Path,
+		Branch:        cleanup.Branch,
+		RemoveBranch:  cleanup.RemoveBranch,
+		ForceWorktree: cleanup.ForceWorktree,
+		ForceBranch:   cleanup.ForceBranch,
+		PostHook:      cleanup.PostHook,
+	}
 }
 
 func terminalErrorsError(terminalErrors []string) error {

@@ -42,9 +42,24 @@ func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
 	}{
 		{"number", &workspace.WorkspacePullRequest{Number: 1}, &workspace.WorkspacePullRequest{Number: 2}, true},
 		{"title", &workspace.WorkspacePullRequest{Title: "a"}, &workspace.WorkspacePullRequest{Title: "b"}, true},
-		{"status", &workspace.WorkspacePullRequest{Status: "open"}, &workspace.WorkspacePullRequest{Status: "merged"}, true},
-		{"checks", &workspace.WorkspacePullRequest{Checks: []git.GitPullRequestCheck{{Name: "ci"}}}, &workspace.WorkspacePullRequest{Checks: []git.GitPullRequestCheck{{Name: "other"}}}, true},
-		{"deployments", &workspace.WorkspacePullRequest{Deployments: []git.GitPullRequestDeployment{{ID: 1}}}, &workspace.WorkspacePullRequest{Deployments: []git.GitPullRequestDeployment{{ID: 2}}}, true},
+		{
+			"status",
+			&workspace.WorkspacePullRequest{Status: "open"},
+			&workspace.WorkspacePullRequest{Status: "merged"},
+			true,
+		},
+		{
+			"checks",
+			&workspace.WorkspacePullRequest{Checks: []git.GitPullRequestCheck{{Name: "ci"}}},
+			&workspace.WorkspacePullRequest{Checks: []git.GitPullRequestCheck{{Name: "other"}}},
+			true,
+		},
+		{
+			"deployments",
+			&workspace.WorkspacePullRequest{Deployments: []git.GitPullRequestDeployment{{ID: 1}}},
+			&workspace.WorkspacePullRequest{Deployments: []git.GitPullRequestDeployment{{ID: 2}}},
+			true,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

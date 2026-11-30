@@ -84,7 +84,8 @@ func TestEncodeResult_ShapeMatchesV1(t *testing.T) {
 		Unnamed:     "u",
 	}
 	want := `{"kind":"k","pointer":null,"wait":1000000000,"at":"2026-01-02T03:04:05.000000006Z",` +
-		`"blob":"aGk=","raw":{"a":1},"labels":{"a":"1","b":"2"},"text":"\u003ca\u0026b\u003e�","upper":"UP:x","Unnamed":"u"}`
+		`"blob":"aGk=","raw":{"a":1},"labels":{"a":"1","b":"2"},` +
+		`"text":"\u003ca\u0026b\u003e�","upper":"UP:x","Unnamed":"u"}`
 	if got := encodeString(t, value); got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}

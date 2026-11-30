@@ -174,11 +174,19 @@ func TestFindSessionFile_ReturnsMatchingTranscriptPath(t *testing.T) {
 	}
 
 	targetPath := filepath.Join(sessionDir, "2026-07-10T10-00-00-000Z_session-target.jsonl")
-	if err := os.WriteFile(targetPath, []byte(`{"type":"session","version":3,"id":"session-target"}`), 0o644); err != nil {
+	if err := os.WriteFile(
+		targetPath,
+		[]byte(`{"type":"session","version":3,"id":"session-target"}`),
+		0o644,
+	); err != nil {
 		t.Fatalf("write target session: %v", err)
 	}
 	otherPath := filepath.Join(sessionDir, "2026-07-10T08-00-00-000Z_session-other.jsonl")
-	if err := os.WriteFile(otherPath, []byte(`{"type":"session","version":3,"id":"session-other"}`), 0o644); err != nil {
+	if err := os.WriteFile(
+		otherPath,
+		[]byte(`{"type":"session","version":3,"id":"session-other"}`),
+		0o644,
+	); err != nil {
 		t.Fatalf("write other session: %v", err)
 	}
 

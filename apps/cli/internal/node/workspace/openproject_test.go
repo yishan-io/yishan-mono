@@ -238,7 +238,10 @@ func TestWorkspaceOpenProject_FolderCreateThenSnapshotSkipsMetadataReconciliatio
 		t.Fatalf("folder snapshot reopen = %#v, want folder-1 skipped", result)
 	}
 
-	if _, err := s.RefreshPullRequest(context.Background(), workspace.RefreshPullRequestRequest{WorkspaceID: "folder-1"}); err != nil {
+	if _, err := s.RefreshPullRequest(
+		context.Background(),
+		workspace.RefreshPullRequestRequest{WorkspaceID: "folder-1"},
+	); err != nil {
 		t.Fatalf("RefreshPullRequest: %v", err)
 	}
 	if _, _, _, err := s.RefreshHealth(context.Background(), "folder-1"); err != nil {
@@ -278,7 +281,10 @@ func TestWorkspaceOpenProject_FolderSkipsGitInspection(t *testing.T) {
 	}
 	assertGitInspectionCalls(t, *inspectionCalls, 0)
 
-	if _, err := s.RefreshPullRequest(context.Background(), workspace.RefreshPullRequestRequest{WorkspaceID: "folder-1"}); err != nil {
+	if _, err := s.RefreshPullRequest(
+		context.Background(),
+		workspace.RefreshPullRequestRequest{WorkspaceID: "folder-1"},
+	); err != nil {
 		t.Fatalf("RefreshPullRequest: %v", err)
 	}
 	assertGitInspectionCalls(t, *inspectionCalls, 0)
@@ -332,7 +338,10 @@ func TestWorkspaceOpenProject_FolderReplacesKindlessTrackedRuntimeEntry(t *testi
 		t.Fatal("reconciled folder must remove the legacy Git watcher")
 	}
 
-	if _, err := s.RefreshPullRequest(context.Background(), workspace.RefreshPullRequestRequest{WorkspaceID: legacy.ID}); err != nil {
+	if _, err := s.RefreshPullRequest(
+		context.Background(),
+		workspace.RefreshPullRequestRequest{WorkspaceID: legacy.ID},
+	); err != nil {
 		t.Fatalf("RefreshPullRequest: %v", err)
 	}
 	assertGitInspectionCalls(t, inspectionCalls, 1)

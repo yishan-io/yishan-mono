@@ -56,7 +56,10 @@ func (h *Hub) Publish(event Event) {
 		select {
 		case subscriber <- event:
 		default:
-			log.Warn().Uint64("subscriberId", id).Str("topic", event.Topic).Msg("frontend event subscriber backlog full; dropping event")
+			log.Warn().
+				Uint64("subscriberId", id).
+				Str("topic", event.Topic).
+				Msg("frontend event subscriber backlog full; dropping event")
 		}
 	}
 }

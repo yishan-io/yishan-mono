@@ -30,7 +30,11 @@ func BuildCreateFailureClosePathRequest(created workspace.Workspace, targetBranc
 	}
 }
 
-func CleanupLocalWorkspaceCreateFailure(ctx context.Context, deps CleanupDependencies, closeReq workspace.ClosePathRequest) {
+func CleanupLocalWorkspaceCreateFailure(
+	ctx context.Context,
+	deps CleanupDependencies,
+	closeReq workspace.ClosePathRequest,
+) {
 	if strings.TrimSpace(closeReq.Path) == "" {
 		return
 	}
@@ -52,7 +56,12 @@ func CleanupLocalWorkspaceCreateFailure(ctx context.Context, deps CleanupDepende
 		if err := deps.CloseWorkspacePath(ctx, closeReq); err != nil {
 			if deps.MarkCleanupFailure != nil {
 				if markErr := deps.MarkCleanupFailure(closeReq.WorkspaceID, err); markErr != nil && deps.Warn != nil {
-					deps.Warn(closeReq.WorkspaceID, closeReq.Path, "failed to mark workspace create rollback cleanup failure", markErr)
+					deps.Warn(
+						closeReq.WorkspaceID,
+						closeReq.Path,
+						"failed to mark workspace create rollback cleanup failure",
+						markErr,
+					)
 				}
 			}
 			if deps.Warn != nil {
@@ -60,7 +69,12 @@ func CleanupLocalWorkspaceCreateFailure(ctx context.Context, deps CleanupDepende
 			}
 		} else if deps.RemoveRegisteredCleanup != nil {
 			if err := deps.RemoveRegisteredCleanup(closeReq.WorkspaceID); err != nil && deps.Warn != nil {
-				deps.Warn(closeReq.WorkspaceID, closeReq.Path, "failed to remove completed workspace create rollback cleanup", err)
+				deps.Warn(
+					closeReq.WorkspaceID,
+					closeReq.Path,
+					"failed to remove completed workspace create rollback cleanup",
+					err,
+				)
 			}
 		}
 	}

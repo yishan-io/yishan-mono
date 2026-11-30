@@ -64,7 +64,12 @@ type AgentHandler struct {
 }
 
 // Call implements Handler.
-func (h *AgentHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *AgentHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch {
 	case strings.HasPrefix(method, "pi."):
 		return h.callPi(ctx, connection, method, params)
@@ -77,7 +82,12 @@ func (h *AgentHandler) Call(ctx context.Context, connection *Connection, method 
 	}
 }
 
-func (h *AgentHandler) callPi(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *AgentHandler) callPi(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodPiStart:
 		var req PiStartParams
@@ -207,7 +217,11 @@ func (h *AgentHandler) callCustomizeTools(ctx context.Context, method string) (a
 	return nil, NewRPCError(CodeMethodNotFound, "unknown customize method: "+method)
 }
 
-func (h *AgentHandler) callCustomizeExtensions(ctx context.Context, method string, params json.RawMessage) (any, error) {
+func (h *AgentHandler) callCustomizeExtensions(
+	ctx context.Context,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodCustomizeExtensionsList:
 		return h.Customize.ExtensionsList(ctx)

@@ -83,7 +83,10 @@ func (r *scheduledJobsRuntime) launchRun(claim nodescheduledjob.Claim) {
 	}()
 }
 
-func (r *scheduledJobsRuntime) snapshot(ctx context.Context, protected []nodesystem.LocalScheduledJob) ([]nodesystem.LocalScheduledJob, error) {
+func (r *scheduledJobsRuntime) snapshot(
+	ctx context.Context,
+	protected []nodesystem.LocalScheduledJob,
+) ([]nodesystem.LocalScheduledJob, error) {
 	occurrences := make([]nodescheduledjob.ScheduledOccurrence, len(protected))
 	for index, job := range protected {
 		occurrences[index] = nodescheduledjob.ScheduledOccurrence{JobID: job.ID, NextRunAt: job.NextRunAt}
@@ -94,23 +97,50 @@ func (r *scheduledJobsRuntime) snapshot(ctx context.Context, protected []nodesys
 	}
 	jobs := make([]nodesystem.LocalScheduledJob, len(active))
 	for index, occurrence := range active {
-		jobs[index] = nodesystem.LocalScheduledJob{ID: occurrence.JobID, Status: "active", NextRunAt: occurrence.NextRunAt}
+		jobs[index] = nodesystem.LocalScheduledJob{
+			ID:        occurrence.JobID,
+			Status:    "active",
+			NextRunAt: occurrence.NextRunAt,
+		}
 	}
 	return jobs, nil
 }
 
-func (r *scheduledJobsRuntime) claim(ctx context.Context, jobID string, expected time.Time) (nodesystem.LocalSchedulerClaimResult, error) {
+func (r *scheduledJobsRuntime) claim(
+	ctx context.Context,
+	jobID string,
+	expected time.Time,
+) (nodesystem.LocalSchedulerClaimResult, error) {
 	claim, err := r.service.ClaimOccurrence(ctx, jobID, expected)
 	if err != nil {
 		return nodesystem.LocalSchedulerClaimResult{}, err
 	}
-	return nodesystem.LocalSchedulerClaimResult{JobID: claim.JobID, RunID: claim.RunID, ScheduledFor: claim.ScheduledFor,
-		Agent: claim.AgentKind, Prompt: claim.Prompt, Model: claim.Model, ProjectPath: claim.ProjectPath, NextRunAt: claim.NextRunAt}, nil
+	return nodesystem.LocalSchedulerClaimResult{
+		JobID:        claim.JobID,
+		RunID:        claim.RunID,
+		ScheduledFor: claim.ScheduledFor,
+		Agent:        claim.AgentKind,
+		Prompt:       claim.Prompt,
+		Model:        claim.Model,
+		ProjectPath:  claim.ProjectPath,
+		NextRunAt:    claim.NextRunAt,
+	}, nil
 }
 
 func (r *scheduledJobsRuntime) execute(ctx context.Context, result nodesystem.LocalSchedulerClaimResult) {
-	r.service.Execute(ctx, nodescheduledjob.Claim{JobID: result.JobID, RunID: result.RunID, ScheduledFor: result.ScheduledFor,
-		AgentKind: result.Agent, Prompt: result.Prompt, Model: result.Model, ProjectPath: result.ProjectPath, NextRunAt: result.NextRunAt})
+	r.service.Execute(
+		ctx,
+		nodescheduledjob.Claim{
+			JobID:        result.JobID,
+			RunID:        result.RunID,
+			ScheduledFor: result.ScheduledFor,
+			AgentKind:    result.Agent,
+			Prompt:       result.Prompt,
+			Model:        result.Model,
+			ProjectPath:  result.ProjectPath,
+			NextRunAt:    result.NextRunAt,
+		},
+	)
 }
 
 // Close stops the scheduler and waits for in-flight runs; their contexts are

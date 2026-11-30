@@ -23,7 +23,12 @@ type blockedListing struct {
 
 func newBlockedListing(t *testing.T) *blockedListing {
 	t.Helper()
-	b := &blockedListing{service: NewFileService(), root: t.TempDir(), entered: make(chan int, 32), release: make(chan error, 32)}
+	b := &blockedListing{
+		service: NewFileService(),
+		root:    t.TempDir(),
+		entered: make(chan int, 32),
+		release: make(chan error, 32),
+	}
 	b.service.gitCommand = scriptedGit("", "", "", false)
 	b.service.walkDir = func(string, fs.WalkDirFunc) error {
 		active := b.active.Add(1)
@@ -200,7 +205,12 @@ func TestRecursiveScan_RelinkRejectsOldSnapshot(t *testing.T) {
 	_, newer := b.join(t)
 	b.release <- nil
 	for _, joined := range []*recursiveScan{scan, newer} {
-		_, _, err := b.service.waitRecursiveScan(context.Background(), key, joined, func([]FileEntry) { t.Error("old lifecycle published") })
+		_, _, err := b.service.waitRecursiveScan(
+			context.Background(),
+			key,
+			joined,
+			func([]FileEntry) { t.Error("old lifecycle published") },
+		)
 		if err == nil {
 			t.Fatal("accepted old lifecycle")
 		}
@@ -267,7 +277,12 @@ func TestRecursiveScan_PublicProgressAndFreshFollowup(t *testing.T) {
 	progress := make(chan []FileEntry)
 	completed := make(chan error, 1)
 	go func() {
-		_, err := b.service.ListWithProgress(context.Background(), b.root, "", func(entries []FileEntry) { progress <- entries })
+		_, err := b.service.ListWithProgress(
+			context.Background(),
+			b.root,
+			"",
+			func(entries []FileEntry) { progress <- entries },
+		)
 		completed <- err
 	}()
 	for range 4 {
@@ -332,7 +347,12 @@ func TestRecursiveScan_ReplacedRootRejectsOldSnapshot(t *testing.T) {
 	_, newer := b.join(t)
 	b.release <- nil
 	for _, joined := range []*recursiveScan{scan, newer} {
-		_, _, err := b.service.waitRecursiveScan(context.Background(), key, joined, func([]FileEntry) { t.Error("old root published") })
+		_, _, err := b.service.waitRecursiveScan(
+			context.Background(),
+			key,
+			joined,
+			func([]FileEntry) { t.Error("old root published") },
+		)
 		if err == nil {
 			t.Fatal("accepted replaced root")
 		}

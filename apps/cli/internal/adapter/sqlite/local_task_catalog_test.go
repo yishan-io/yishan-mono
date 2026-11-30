@@ -21,7 +21,8 @@ func TestLocalTaskStore_RenameTagWithSameNormalizedKeyUpdatesCanonicalNameAndAli
 	if err != nil {
 		t.Fatalf("rename tag: %v", err)
 	}
-	if renamed.ID != created.ID || renamed.Name != "ALPHA" || !reflect.DeepEqual(renamed.Aliases, []string{"ALPHA", "Alpha"}) {
+	if renamed.ID != created.ID || renamed.Name != "ALPHA" ||
+		!reflect.DeepEqual(renamed.Aliases, []string{"ALPHA", "Alpha"}) {
 		t.Fatalf("renamed tag = %#v", renamed)
 	}
 }
@@ -71,12 +72,18 @@ func TestLocalTaskStore_RenameTagMergeRetainsRequestedAliasColorsReferencesAndOr
 func TestLocalTaskStore_UpdateTagColorRollsBackNewTagWhenColorUpdateFails(t *testing.T) {
 	ctx := context.Background()
 	store, _ := openTestLocalTaskStore(t)
-	if _, err := store.database.Exec(`CREATE TRIGGER abort_new_tag_color BEFORE UPDATE OF color ON local_task_tag_catalog
-		WHEN NEW.tag = 'Atomic' BEGIN SELECT RAISE(ABORT, 'color rejected'); END`); err != nil {
+	if _, err := store.database.Exec(
+		`CREATE TRIGGER abort_new_tag_color BEFORE UPDATE OF color ON local_task_tag_catalog
+		WHEN NEW.tag = 'Atomic' BEGIN SELECT RAISE(ABORT, 'color rejected'); END`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	color := "#3B82F6"
-	_, err := store.UpdateTagColor(ctx, "", localtask.TagColorUpdate{DisplayName: stringPointer("Atomic"), Color: &color})
+	_, err := store.UpdateTagColor(
+		ctx,
+		"",
+		localtask.TagColorUpdate{DisplayName: stringPointer("Atomic"), Color: &color},
+	)
 	if err == nil {
 		t.Fatal("expected color update to abort")
 	}
@@ -122,7 +129,10 @@ func TestLocalTaskStore_MergeTagsTransfersSourceColorAndPreservesReferenceOrder(
 	if err != nil {
 		t.Fatalf("get merged task: %v", err)
 	}
-	if !reflect.DeepEqual(loaded.TagRefs, []localtask.TagRef{{ID: first.ID, Name: "First"}, {ID: target.ID, Name: "Target"}}) {
+	if !reflect.DeepEqual(
+		loaded.TagRefs,
+		[]localtask.TagRef{{ID: first.ID, Name: "First"}, {ID: target.ID, Name: "Target"}},
+	) {
 		t.Fatalf("merged references = %#v", loaded.TagRefs)
 	}
 }
@@ -171,8 +181,12 @@ func TestLocalTaskStore_CreatesAndUpdatesTagReferencesWithTypedValidation(t *tes
 	if err != nil {
 		t.Fatalf("create second: %v", err)
 	}
-	if _, err := store.Create(ctx, localtask.Task{Title: "Unknown IDs", Status: localtask.StatusProgressing,
-		Priority: localtask.PriorityMedium, TagRefs: []localtask.TagRef{{ID: "missing"}}}); !errors.Is(err, localtask.ErrTagNotFound) {
+	if _, err := store.Create(ctx, localtask.Task{
+		Title:    "Unknown IDs",
+		Status:   localtask.StatusProgressing,
+		Priority: localtask.PriorityMedium,
+		TagRefs:  []localtask.TagRef{{ID: "missing"}},
+	}); !errors.Is(err, localtask.ErrTagNotFound) {
 		t.Fatalf("unknown create reference error = %v, want tag not found", err)
 	}
 	created, err := store.Create(ctx, localtask.Task{Title: "Created by IDs", Status: localtask.StatusProgressing,
@@ -186,7 +200,14 @@ func TestLocalTaskStore_CreatesAndUpdatesTagReferencesWithTypedValidation(t *tes
 	}
 
 	unknown := []localtask.TagRef{{ID: "missing"}}
-	if _, err := store.Update(ctx, created.ID, localtask.TaskUpdate{TagRefs: &unknown}); !errors.Is(err, localtask.ErrTagNotFound) {
+	if _, err := store.Update(
+		ctx,
+		created.ID,
+		localtask.TaskUpdate{TagRefs: &unknown},
+	); !errors.Is(
+		err,
+		localtask.ErrTagNotFound,
+	) {
 		t.Fatalf("unknown update reference error = %v, want tag not found", err)
 	}
 	persisted, err := store.Get(ctx, created.ID)

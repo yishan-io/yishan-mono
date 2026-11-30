@@ -162,7 +162,14 @@ func parsePiTranscriptLine(line string) (sessionMessage, string, string, bool) {
 
 	switch strings.TrimSpace(getStringValue(top, "type")) {
 	case "session":
-		return sessionMessage{}, getStringValue(top, "id", "sessionId", "session_id"), cleanPiCWD(getStringValue(top, "cwd")), false
+		return sessionMessage{}, getStringValue(
+				top,
+				"id",
+				"sessionId",
+				"session_id",
+			), cleanPiCWD(
+				getStringValue(top, "cwd"),
+			), false
 	case "message":
 		return parsePiTranscriptMessage(top)
 	default:
@@ -250,5 +257,6 @@ func piSessionMatchesWorkspace(sessionCWD string, workspacePath string) bool {
 	}
 	cleanWorkspacePath := filepath.Clean(workspacePath)
 	cleanSessionCWD := filepath.Clean(sessionCWD)
-	return cleanSessionCWD == cleanWorkspacePath || strings.HasPrefix(cleanSessionCWD, cleanWorkspacePath+string(filepath.Separator))
+	return cleanSessionCWD == cleanWorkspacePath ||
+		strings.HasPrefix(cleanSessionCWD, cleanWorkspacePath+string(filepath.Separator))
 }

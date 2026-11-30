@@ -20,12 +20,19 @@ func createProject(t *testing.T, svc *Service, req rpc.ProjectCreateParams) Proj
 func TestCreate_StoresProjectAndPrimaryWorkspaceLocally(t *testing.T) {
 	svc, _ := newLocalTestService(t)
 	created := createProject(t, svc, rpc.ProjectCreateParams{
-		OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", RepoURL: "git@github.com:Acme/Repo.git", LocalPath: "/src/repo",
+		OrganizationID: "org-1",
+		Name:           "Repo",
+		TaskPrefix:     "REPO",
+		RepoURL:        "git@github.com:Acme/Repo.git",
+		LocalPath:      "/src/repo",
 	})
-	if created.SourceType != "git" || created.RepoKey == nil || *created.RepoKey != "acme/repo" || *created.RepoProvider != "github" {
+	if created.SourceType != "git" || created.RepoKey == nil || *created.RepoKey != "acme/repo" ||
+		*created.RepoProvider != "github" {
 		t.Fatalf("unexpected created project: %#v", created.Project)
 	}
-	if len(created.Workspaces) != 1 || created.Workspaces[0].Kind != "primary" || created.Workspaces[0].NodeID != "node-1" || created.Workspaces[0].LocalPath != "/src/repo" {
+	if len(created.Workspaces) != 1 || created.Workspaces[0].Kind != "primary" ||
+		created.Workspaces[0].NodeID != "node-1" ||
+		created.Workspaces[0].LocalPath != "/src/repo" {
 		t.Fatalf("expected this node's primary workspace, got %#v", created.Workspaces)
 	}
 	if !created.ContextEnabled || created.Icon != "folder" {
@@ -35,7 +42,17 @@ func TestCreate_StoresProjectAndPrimaryWorkspaceLocally(t *testing.T) {
 
 func TestCreate_GitLocalProjectIsKeyedByItsOwnID(t *testing.T) {
 	svc, _ := newLocalTestService(t)
-	created := createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Local", TaskPrefix: "LOCA", SourceTypeHint: "git-local", LocalPath: "/src/local"})
+	created := createProject(
+		t,
+		svc,
+		rpc.ProjectCreateParams{
+			OrganizationID: "org-1",
+			Name:           "Local",
+			TaskPrefix:     "LOCA",
+			SourceTypeHint: "git-local",
+			LocalPath:      "/src/local",
+		},
+	)
 	if created.SourceType != "git-local" || created.RepoKey == nil || *created.RepoKey != created.ID {
 		t.Fatalf("unexpected git-local project: %#v", created.Project)
 	}
@@ -44,7 +61,10 @@ func TestCreate_GitLocalProjectIsKeyedByItsOwnID(t *testing.T) {
 func TestCreate_RejectsDuplicatePrefixInTheSameOrganization(t *testing.T) {
 	svc, _ := newLocalTestService(t)
 	createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "One", TaskPrefix: "REPO"})
-	if _, err := svc.Create(context.Background(), rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Two", TaskPrefix: "REPO"}); err == nil {
+	if _, err := svc.Create(
+		context.Background(),
+		rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Two", TaskPrefix: "REPO"},
+	); err == nil {
 		t.Fatal("expected a duplicate prefix to be rejected")
 	}
 	createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-2", Name: "Two", TaskPrefix: "REPO"})
@@ -66,37 +86,75 @@ func TestCreate_RejectsInvalidInput(t *testing.T) {
 
 func TestUpdate_MovesPrimaryWorkspace(t *testing.T) {
 	svc, _ := newLocalTestService(t)
-	created := createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/old"})
+	created := createProject(
+		t,
+		svc,
+		rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/old"},
+	)
 	name, path := "Renamed", "/new"
-	result, err := svc.Update(context.Background(), rpc.ProjectUpdateParams{OrganizationID: "org-1", ProjectID: created.ID, Name: &name, LocalPath: &path})
+	result, err := svc.Update(
+		context.Background(),
+		rpc.ProjectUpdateParams{OrganizationID: "org-1", ProjectID: created.ID, Name: &name, LocalPath: &path},
+	)
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
 	updated := result
-	if updated.Name != "Renamed" || updated.Workspaces[0].LocalPath != "/new" || updated.Workspaces[0].ID != created.Workspaces[0].ID {
+	if updated.Name != "Renamed" || updated.Workspaces[0].LocalPath != "/new" ||
+		updated.Workspaces[0].ID != created.Workspaces[0].ID {
 		t.Fatalf("unexpected update: %#v", updated)
 	}
-	if _, err := svc.Update(context.Background(), rpc.ProjectUpdateParams{OrganizationID: "org-2", ProjectID: created.ID, Name: &name}); err == nil {
+	if _, err := svc.Update(
+		context.Background(),
+		rpc.ProjectUpdateParams{OrganizationID: "org-2", ProjectID: created.ID, Name: &name},
+	); err == nil {
 		t.Fatal("expected a project from another organization to be rejected")
 	}
 }
 
 func TestDelete_RemovesProjectFromTheList(t *testing.T) {
 	svc, _ := newLocalTestService(t)
-	created := createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/src"})
-	if _, err := svc.Delete(context.Background(), rpc.ProjectRefParams{OrganizationID: "org-1", ProjectID: created.ID}); err != nil {
+	created := createProject(
+		t,
+		svc,
+		rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/src"},
+	)
+	if _, err := svc.Delete(
+		context.Background(),
+		rpc.ProjectRefParams{OrganizationID: "org-1", ProjectID: created.ID},
+	); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
 	if projects := listWithWorkspaces(t, svc); len(projects) != 0 {
 		t.Fatalf("deleted project must be gone, got %#v", projects)
 	}
-	createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/src"})
+	createProject(
+		t,
+		svc,
+		rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Repo", TaskPrefix: "REPO", LocalPath: "/src"},
+	)
 }
 
 func TestPromoteGit_OnlyPromotesGitLocalProjects(t *testing.T) {
 	svc, _ := newLocalTestService(t)
-	local := createProject(t, svc, rpc.ProjectCreateParams{OrganizationID: "org-1", Name: "Local", TaskPrefix: "LOCA", SourceTypeHint: "git-local"})
-	result, err := svc.PromoteGit(context.Background(), rpc.ProjectPromoteGitParams{OrganizationID: "org-1", ProjectID: local.ID, RemoteURL: "https://github.com/acme/local.git"})
+	local := createProject(
+		t,
+		svc,
+		rpc.ProjectCreateParams{
+			OrganizationID: "org-1",
+			Name:           "Local",
+			TaskPrefix:     "LOCA",
+			SourceTypeHint: "git-local",
+		},
+	)
+	result, err := svc.PromoteGit(
+		context.Background(),
+		rpc.ProjectPromoteGitParams{
+			OrganizationID: "org-1",
+			ProjectID:      local.ID,
+			RemoteURL:      "https://github.com/acme/local.git",
+		},
+	)
 	if err != nil {
 		t.Fatalf("promote: %v", err)
 	}
@@ -104,7 +162,14 @@ func TestPromoteGit_OnlyPromotesGitLocalProjects(t *testing.T) {
 	if promoted.SourceType != "git" || *promoted.RepoKey != "acme/local" || *promoted.RepoProvider != "github" {
 		t.Fatalf("unexpected promotion: %#v", promoted)
 	}
-	if _, err := svc.PromoteGit(context.Background(), rpc.ProjectPromoteGitParams{OrganizationID: "org-1", ProjectID: local.ID, RemoteURL: "https://github.com/acme/local.git"}); err == nil {
+	if _, err := svc.PromoteGit(
+		context.Background(),
+		rpc.ProjectPromoteGitParams{
+			OrganizationID: "org-1",
+			ProjectID:      local.ID,
+			RemoteURL:      "https://github.com/acme/local.git",
+		},
+	); err == nil {
 		t.Fatal("a git project must not be promoted again")
 	}
 }
@@ -121,7 +186,10 @@ func TestEnsureTaskPrefix_AssignsAFreeLegacyCandidate(t *testing.T) {
 			t.Fatalf("seed: %v", err)
 		}
 	}
-	result, err := svc.EnsureTaskPrefix(context.Background(), rpc.ProjectRefParams{OrganizationID: "org-1", ProjectID: "legacy"})
+	result, err := svc.EnsureTaskPrefix(
+		context.Background(),
+		rpc.ProjectRefParams{OrganizationID: "org-1", ProjectID: "legacy"},
+	)
 	if err != nil {
 		t.Fatalf("ensure: %v", err)
 	}

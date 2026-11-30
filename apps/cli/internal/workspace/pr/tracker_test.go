@@ -127,7 +127,10 @@ func TestWorkspacePRTracker_DisablesTrackingForNonGitHubRepository(t *testing.T)
 		return "feature/test", nil
 	}
 	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
-		return git.GitBranchPullRequestStatus{}, errors.New("none of the git remotes configured for this repository point to a known GitHub host. To tell gh about a new GitHub host, please use `gh auth login`")
+		return git.GitBranchPullRequestStatus{}, errors.New(
+			"none of the git remotes configured for this repository point to a known GitHub host. To tell gh about a " +
+				"new GitHub host, please use `gh auth login`",
+		)
 	}
 
 	tracker.RefreshWorkspaceByPath(ws.Path)
@@ -181,7 +184,9 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 	<-refreshStarted
 
 	tracker.StopTracking(ws.ID)
-	manager.Open(workspace.Workspace{ID: ws.ID, Path: ws.Path, Kind: workspace.KindFolder, State: workspace.StateActive})
+	manager.Open(
+		workspace.Workspace{ID: ws.ID, Path: ws.Path, Kind: workspace.KindFolder, State: workspace.StateActive},
+	)
 	close(releaseRefresh)
 	<-refreshDone
 
@@ -317,9 +322,15 @@ func TestWorkspacePRTracker_EnsureTrackedSkipsWorkspaceWithoutRemote(t *testing.
 func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	published := make(chan PullRequestUpdatedEvent, 1)
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService(), OnPullRequestUpdated: func(event PullRequestUpdatedEvent) {
-		published <- event
-	}})
+	tracker := New(
+		TrackerDeps{
+			Instances: manager,
+			Gits:      git.NewGitService(),
+			OnPullRequestUpdated: func(event PullRequestUpdatedEvent) {
+				published <- event
+			},
+		},
+	)
 	tracker.active[ws.ID] = ws
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil

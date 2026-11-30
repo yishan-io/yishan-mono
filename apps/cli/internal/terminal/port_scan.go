@@ -58,7 +58,10 @@ func (m *Manager) scanDetectedPorts(recentWindow time.Duration, workspaceScopeID
 		log.Debug().Err(err).Msg("[ports] listListeningTCPPorts error")
 		return nil
 	}
-	log.Debug().Int("trackedPIDs", len(trackedPIDs)).Int("listeningPorts", len(listeningPorts)).Msg("[ports] lsof result")
+	log.Debug().
+		Int("trackedPIDs", len(trackedPIDs)).
+		Int("listeningPorts", len(listeningPorts)).
+		Msg("[ports] lsof result")
 
 	out := make([]DetectedPort, 0, len(listeningPorts))
 	for _, port := range listeningPorts {
@@ -67,7 +70,11 @@ func (m *Manager) scanDetectedPorts(recentWindow time.Duration, workspaceScopeID
 			continue
 		}
 		session := sessionByPID[rootPID]
-		log.Debug().Str("sessionId", session.id).Str("workspaceId", session.workspaceID).Int("port", port.Port).Msg("[ports] detected port")
+		log.Debug().
+			Str("sessionId", session.id).
+			Str("workspaceId", session.workspaceID).
+			Int("port", port.Port).
+			Msg("[ports] detected port")
 		out = append(out, DetectedPort{
 			SessionID:   session.id,
 			WorkspaceID: session.workspaceID,

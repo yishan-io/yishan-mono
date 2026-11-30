@@ -63,7 +63,12 @@ func TestPiExtensionOps_InvokePiWithManagedEnv(t *testing.T) {
 			t.Fatalf("call %d: expected args %v, got %v", index, wantArgs[index], call.args)
 		}
 		if !strings.Contains(strings.Join(call.cmd.Env, "\n"), config.PiAgentDirEnvKey+"="+expectedAgentDir) {
-			t.Fatalf("call %d: expected managed pi env %s in %v", index, config.PiAgentDirEnvKey+"="+expectedAgentDir, call.cmd.Env)
+			t.Fatalf(
+				"call %d: expected managed pi env %s in %v",
+				index,
+				config.PiAgentDirEnvKey+"="+expectedAgentDir,
+				call.cmd.Env,
+			)
 		}
 	}
 }

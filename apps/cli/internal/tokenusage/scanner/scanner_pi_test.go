@@ -32,8 +32,17 @@ const piDirectCostFixture = `{"type":"session","version":3,"id":"session-3","tim
 func TestParsePiMessageActivityCountsAssistantUsageAndToolCalls(t *testing.T) {
 	t.Parallel()
 
-	rawLine := []byte(`{"type":"message","id":"assistant-1","timestamp":"2026-06-29T10:00:05.000Z","message":{"role":"assistant","content":[{"type":"text","text":"running"},{"type":"toolCall","id":"call-1","name":"bash","arguments":{"command":"pi --version"}}],"model":"gpt-5.5","usage":{"input":654,"output":16,"cacheRead":1536,"cacheWrite":0,"totalTokens":2206}}}`)
-	activity, ok := parsePiMessageActivity(mapFromJSON(t, rawLine), "session-1", "/tmp/pi-project", "gpt-5.5", "session-1", testPricingCatalog())
+	rawLine := []byte(
+		`{"type":"message","id":"assistant-1","timestamp":"2026-06-29T10:00:05.000Z","message":{"role":"assistant","content":[{"type":"text","text":"running"},{"type":"toolCall","id":"call-1","name":"bash","arguments":{"command":"pi --version"}}],"model":"gpt-5.5","usage":{"input":654,"output":16,"cacheRead":1536,"cacheWrite":0,"totalTokens":2206}}}`,
+	)
+	activity, ok := parsePiMessageActivity(
+		mapFromJSON(t, rawLine),
+		"session-1",
+		"/tmp/pi-project",
+		"gpt-5.5",
+		"session-1",
+		testPricingCatalog(),
+	)
 	if !ok {
 		t.Fatal("expected assistant activity to parse")
 	}
@@ -51,8 +60,17 @@ func TestParsePiMessageActivityCountsAssistantUsageAndToolCalls(t *testing.T) {
 func TestParsePiMessageActivityUsesDirectCostWhenPresent(t *testing.T) {
 	t.Parallel()
 
-	rawLine := []byte(`{"type":"message","id":"assistant-1","timestamp":"2026-06-29T10:00:05.000Z","message":{"role":"assistant","content":[{"type":"text","text":"done"}],"model":"gpt-5.6-terra","usage":{"input":100,"output":20,"cacheRead":0,"cacheWrite":0,"reasoning":5,"totalTokens":125,"cost":{"total":0.25}}}}`)
-	activity, ok := parsePiMessageActivity(mapFromJSON(t, rawLine), "session-1", "/tmp/pi-project", "gpt-5.6-terra", "session-1", testPricingCatalog())
+	rawLine := []byte(
+		`{"type":"message","id":"assistant-1","timestamp":"2026-06-29T10:00:05.000Z","message":{"role":"assistant","content":[{"type":"text","text":"done"}],"model":"gpt-5.6-terra","usage":{"input":100,"output":20,"cacheRead":0,"cacheWrite":0,"reasoning":5,"totalTokens":125,"cost":{"total":0.25}}}}`,
+	)
+	activity, ok := parsePiMessageActivity(
+		mapFromJSON(t, rawLine),
+		"session-1",
+		"/tmp/pi-project",
+		"gpt-5.6-terra",
+		"session-1",
+		testPricingCatalog(),
+	)
 	if !ok {
 		t.Fatal("expected assistant activity to parse")
 	}
@@ -237,7 +255,12 @@ func TestScanPiUsesDirectMessageSummationNotDeltas(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir, Catalog: testPricingCatalog()}
+	input := ScanInput{
+		RunID:       "test-run",
+		IngestedAt:  time.Now().UnixMilli(),
+		SessionRoot: tmpDir,
+		Catalog:     testPricingCatalog(),
+	}
 	rows, err := ScanPiHourlyUsage(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
@@ -261,7 +284,12 @@ func TestScanPiFallsBackToLatestModelChange(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir, Catalog: testPricingCatalog()}
+	input := ScanInput{
+		RunID:       "test-run",
+		IngestedAt:  time.Now().UnixMilli(),
+		SessionRoot: tmpDir,
+		Catalog:     testPricingCatalog(),
+	}
 	rows, err := ScanPiHourlyUsage(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
@@ -286,7 +314,12 @@ func TestScanPiPrefersDirectCostOverFallbackPricing(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir, Catalog: testPricingCatalog()}
+	input := ScanInput{
+		RunID:       "test-run",
+		IngestedAt:  time.Now().UnixMilli(),
+		SessionRoot: tmpDir,
+		Catalog:     testPricingCatalog(),
+	}
 	rows, err := ScanPiHourlyUsage(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
@@ -312,7 +345,12 @@ func TestScanPiPreservesExplicitZeroDirectCost(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir, Catalog: testPricingCatalog()}
+	input := ScanInput{
+		RunID:       "test-run",
+		IngestedAt:  time.Now().UnixMilli(),
+		SessionRoot: tmpDir,
+		Catalog:     testPricingCatalog(),
+	}
 	rows, err := ScanPiHourlyUsage(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)

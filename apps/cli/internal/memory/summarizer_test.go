@@ -52,7 +52,10 @@ func TestParseMemorySections_LegacyStructure(t *testing.T) {
 	sections := parseMemorySections(content)
 
 	if len(sections.LockedDecisions) != 2 {
-		t.Errorf("expected 2 locked decisions (My Decisions + pre-rename Locked Decisions), got %d", len(sections.LockedDecisions))
+		t.Errorf(
+			"expected 2 locked decisions (My Decisions + pre-rename Locked Decisions), got %d",
+			len(sections.LockedDecisions),
+		)
 	}
 	if len(sections.DurableDiscoveries) != 2 {
 		t.Errorf("expected 2 durable discoveries, got %d", len(sections.DurableDiscoveries))
@@ -404,8 +407,28 @@ func TestOverflowEntries_EmptyEntries(t *testing.T) {
 func TestSearchMemory_ScopeGlobal(t *testing.T) {
 	db := openTestDB(t)
 
-	db.UpsertFile(memoryFile{Path: "/ctx/MEMORY.md", ProjectPath: "/ctx", ProjectID: "p1", Type: FileTypeMemory, Body: "authentication flow", Fingerprint: "fp1", IndexedAt: 1})
-	db.UpsertFile(memoryFile{Path: "/global/MEMORY.md", ProjectPath: "/global", ProjectID: "", Type: FileTypeGlobal, Body: "authentication preference", Fingerprint: "fp2", IndexedAt: 1})
+	db.UpsertFile(
+		memoryFile{
+			Path:        "/ctx/MEMORY.md",
+			ProjectPath: "/ctx",
+			ProjectID:   "p1",
+			Type:        FileTypeMemory,
+			Body:        "authentication flow",
+			Fingerprint: "fp1",
+			IndexedAt:   1,
+		},
+	)
+	db.UpsertFile(
+		memoryFile{
+			Path:        "/global/MEMORY.md",
+			ProjectPath: "/global",
+			ProjectID:   "",
+			Type:        FileTypeGlobal,
+			Body:        "authentication preference",
+			Fingerprint: "fp2",
+			IndexedAt:   1,
+		},
+	)
 
 	results, err := db.SearchMemory(SearchInput{Query: "authentication", Scope: "global", Limit: 10})
 	if err != nil {
@@ -418,7 +441,16 @@ func TestSearchMemory_ScopeGlobal(t *testing.T) {
 
 func TestSearchMemory_DefaultLimit(t *testing.T) {
 	db := openTestDB(t)
-	db.UpsertFile(memoryFile{Path: "/ctx/a.md", ProjectPath: "/ctx", Type: FileTypeMemory, Body: "test content", Fingerprint: "fp", IndexedAt: 1})
+	db.UpsertFile(
+		memoryFile{
+			Path:        "/ctx/a.md",
+			ProjectPath: "/ctx",
+			Type:        FileTypeMemory,
+			Body:        "test content",
+			Fingerprint: "fp",
+			IndexedAt:   1,
+		},
+	)
 
 	results, err := db.SearchMemory(SearchInput{Query: "test", Limit: 0})
 	if err != nil {

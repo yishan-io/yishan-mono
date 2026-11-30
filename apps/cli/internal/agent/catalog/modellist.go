@@ -94,9 +94,14 @@ func (s *Service) fetchWithFallback(af *agentFetcher) ([]ModelInfo, FetchSource,
 			return models, SourceCLI, nil
 		}
 		if err != nil {
-			log.Warn().Err(err).Str("agentKind", af.cli.AgentKind()).Msg("CLI model fetch failed, trying static fallback")
+			log.Warn().
+				Err(err).
+				Str("agentKind", af.cli.AgentKind()).
+				Msg("CLI model fetch failed, trying static fallback")
 		} else {
-			log.Warn().Str("agentKind", af.cli.AgentKind()).Msg("CLI model fetch returned empty list, trying static fallback")
+			log.Warn().
+				Str("agentKind", af.cli.AgentKind()).
+				Msg("CLI model fetch returned empty list, trying static fallback")
 		}
 	}
 

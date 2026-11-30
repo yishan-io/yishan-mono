@@ -117,7 +117,11 @@ func startDaemon(_ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	log.Info().Int("pid", state.PID).Str("address", net.JoinHostPort(state.Host, strconv.Itoa(state.Port))).Str("log_file", logFile).Msg("daemon running")
+	log.Info().
+		Int("pid", state.PID).
+		Str("address", net.JoinHostPort(state.Host, strconv.Itoa(state.Port))).
+		Str("log_file", logFile).
+		Msg("daemon running")
 	return nil
 }
 
@@ -167,7 +171,10 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	log.Info().Int("pid", state.PID).Str("address", net.JoinHostPort(state.Host, strconv.Itoa(state.Port))).Msg("daemon restarted")
+	log.Info().
+		Int("pid", state.PID).
+		Str("address", net.JoinHostPort(state.Host, strconv.Itoa(state.Port))).
+		Msg("daemon restarted")
 	return nil
 
 }
@@ -247,8 +254,18 @@ func statusDaemon(_ *cobra.Command, _ []string) error {
 	}
 
 	return output.PrintRenderData(output.RenderData{
-		Title:   "daemon",
-		Columns: []string{"running", "pid", "address", "startedAt", "uptime", "lockPath", "lockHolderPID", "statePath", "logFile"},
+		Title: "daemon",
+		Columns: []string{
+			"running",
+			"pid",
+			"address",
+			"startedAt",
+			"uptime",
+			"lockPath",
+			"lockHolderPID",
+			"statePath",
+			"logFile",
+		},
 		Rows: []map[string]any{{
 			"running":       true,
 			"pid":           state.PID,
@@ -276,7 +293,8 @@ func init() {
 	daemonCmd.PersistentFlags().Bool("relay-enabled", true, "connect daemon to relay over outbound websocket")
 	daemonCmd.PersistentFlags().String("relay-url", "https://relay.yishan.io", "relay websocket URL (wss://.../ws)")
 	daemonCmd.PersistentFlags().String("relay-token", "", "static relay JWT for local dev (bypasses API token minting)")
-	daemonCmd.PersistentFlags().String("log-file", "", "daemon log file path (default: ~/.yishan/profiles/<profile>/logs/system.log)")
+	daemonCmd.PersistentFlags().
+		String("log-file", "", "daemon log file path (default: ~/.yishan/profiles/<profile>/logs/system.log)")
 
 	cobra.CheckErr(viper.BindPFlag("daemon_host", daemonCmd.PersistentFlags().Lookup("host")))
 	cobra.CheckErr(viper.BindPFlag("daemon_port", daemonCmd.PersistentFlags().Lookup("port")))

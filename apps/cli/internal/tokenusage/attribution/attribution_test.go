@@ -43,7 +43,15 @@ func TestResolveWorktree_ExactPrefixAndUnknown(t *testing.T) {
 // the literal unknown workspace are dropped (partial/unattributable input).
 func TestEnrichFromRegistry_DuplicateAndPartialInput(t *testing.T) {
 	registry := instance.NewRegistry(files.NewFileService())
-	registry.Open(workspace.Workspace{ID: "ws-1", Path: "/work/ws-1", OrgID: "org-1", ProjectID: "proj-1", State: workspace.StateActive})
+	registry.Open(
+		workspace.Workspace{
+			ID:        "ws-1",
+			Path:      "/work/ws-1",
+			OrgID:     "org-1",
+			ProjectID: "proj-1",
+			State:     workspace.StateActive,
+		},
+	)
 
 	rows := []record.UsageRecord{
 		// Duplicate input: two rows for the same open workspace.

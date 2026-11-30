@@ -18,7 +18,9 @@ func newPiAuthTestHandler(t *testing.T) *Service {
 	s := newTestHandler(t)
 	s.deps.PIAuth = piauth.NewStore(
 		t.TempDir(),
-		piauth.WithLockPolicy(piauth.LockPolicy{MaxAttempts: 3, MinDelay: 5 * time.Millisecond, MaxDelay: 10 * time.Millisecond}),
+		piauth.WithLockPolicy(
+			piauth.LockPolicy{MaxAttempts: 3, MinDelay: 5 * time.Millisecond, MaxDelay: 10 * time.Millisecond},
+		),
 		piauth.WithAmbientDetector(func(string) string { return "" }), // hermetic
 	)
 	return s
@@ -113,7 +115,12 @@ func TestPiProvider_InvalidParams(t *testing.T) {
 		})
 	}
 
-	_, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiRemoveProvider, mustJSON(t, map[string]any{"provider": "  "}))
+	_, err := s.callAgentRPCForTest(
+		context.Background(),
+		nil,
+		rpc.MethodPiRemoveProvider,
+		mustJSON(t, map[string]any{"provider": "  "}),
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 

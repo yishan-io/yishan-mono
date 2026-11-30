@@ -39,7 +39,11 @@ func (s *Service) GetDetails(ctx context.Context, req rpc.LocalTaskIDParams) (an
 	return domain.Details{Task: task, Workspaces: workspaces, Project: project}, nil
 }
 
-func (s *Service) resolveDetails(ctx context.Context, task domain.Task, links []domain.WorkspaceLink) ([]domain.WorkspaceDisplay, *domain.ProjectDisplay, error) {
+func (s *Service) resolveDetails(
+	ctx context.Context,
+	task domain.Task,
+	links []domain.WorkspaceLink,
+) ([]domain.WorkspaceDisplay, *domain.ProjectDisplay, error) {
 	resolved, err := s.resolveLinkedWorkspaces(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -74,7 +78,13 @@ func (s *Service) resolveLinkedWorkspaces(ctx context.Context) (map[string]resol
 
 func resolvedStoredWorkspace(stored workspace.StoredWorkspace) resolvedWorkspace {
 	return resolvedWorkspace{
-		display:                 domain.WorkspaceDisplay{ID: stored.ID, ProjectID: stored.ProjectID, Name: workspaceName(stored.Name, stored.LocalPath), Kind: workspaceDisplayKind(stored.Kind), Status: workspaceDisplayStatus(stored.Status)},
+		display: domain.WorkspaceDisplay{
+			ID:        stored.ID,
+			ProjectID: stored.ProjectID,
+			Name:      workspaceName(stored.Name, stored.LocalPath),
+			Kind:      workspaceDisplayKind(stored.Kind),
+			Status:    workspaceDisplayStatus(stored.Status),
+		},
 		organizationID:          stored.OrganizationID,
 		projectID:               stored.ProjectID,
 		persistedOrganizationID: stored.OrganizationID,
@@ -142,7 +152,10 @@ func workspaceName(name *string, localPath string) string {
 	return base
 }
 
-func linkedWorkspaceDisplays(links []domain.WorkspaceLink, resolved map[string]resolvedWorkspace) ([]domain.WorkspaceDisplay, resolvedWorkspace) {
+func linkedWorkspaceDisplays(
+	links []domain.WorkspaceLink,
+	resolved map[string]resolvedWorkspace,
+) ([]domain.WorkspaceDisplay, resolvedWorkspace) {
 	workspaces := make([]domain.WorkspaceDisplay, 0, len(links))
 	seen := make(map[string]struct{})
 	projectContext := resolvedWorkspace{}
@@ -166,7 +179,11 @@ func linkedWorkspaceDisplays(links []domain.WorkspaceLink, resolved map[string]r
 	return workspaces, projectContext
 }
 
-func selectProjectContext(task domain.Task, resolved map[string]resolvedWorkspace, linkedProjectContext resolvedWorkspace) resolvedWorkspace {
+func selectProjectContext(
+	task domain.Task,
+	resolved map[string]resolvedWorkspace,
+	linkedProjectContext resolvedWorkspace,
+) resolvedWorkspace {
 	if task.ProjectID == nil {
 		return linkedProjectContext
 	}

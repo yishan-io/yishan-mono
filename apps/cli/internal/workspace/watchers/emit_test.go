@@ -152,7 +152,18 @@ func TestBoundChangedPaths_KeepsSmallBatches(t *testing.T) {
 // Exercise the delegated branch operation with real Git, including detached HEAD.
 func TestReadCurrentBranch_HeadNameAndErrors(t *testing.T) {
 	w := newIgnoreTestWatcher(t)
-	args := []string{"-C", w.path, "-c", "user.name=Watcher Test", "-c", "user.email=watcher@example.test", "commit", "--allow-empty", "-m", "initial"}
+	args := []string{
+		"-C",
+		w.path,
+		"-c",
+		"user.name=Watcher Test",
+		"-c",
+		"user.email=watcher@example.test",
+		"commit",
+		"--allow-empty",
+		"-m",
+		"initial",
+	}
 	if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
 		t.Fatalf("commit: %s: %v", out, err)
 	}

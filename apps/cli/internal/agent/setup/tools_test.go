@@ -25,7 +25,11 @@ func TestParsePiToolCatalog_DeduplicatesNamesInOrder(t *testing.T) {
 }
 
 func TestParsePiToolCatalog_RejectsEmptyOrMissingCatalog(t *testing.T) {
-	for _, output := range [][]byte{[]byte("noise"), []byte(toolCatalogMarker + `[]`), []byte(toolCatalogMarker + `[""]`)} {
+	for _, output := range [][]byte{
+		[]byte("noise"),
+		[]byte(toolCatalogMarker + `[]`),
+		[]byte(toolCatalogMarker + `[""]`),
+	} {
 		if _, err := parsePiToolCatalog(output); err == nil {
 			t.Fatalf("parsePiToolCatalog(%q) succeeded, want error", output)
 		}
@@ -38,7 +42,16 @@ func TestLoadPiToolCatalog_ClosesInputAndWaitsForSessionShutdown(t *testing.T) {
 	}
 	homeDir := withPiHome(t)
 	binDir := t.TempDir()
-	argsPath, inputPath, collectorPath := filepath.Join(binDir, "args"), filepath.Join(binDir, "input"), filepath.Join(binDir, "collector")
+	argsPath, inputPath, collectorPath := filepath.Join(
+		binDir,
+		"args",
+	), filepath.Join(
+		binDir,
+		"input",
+	), filepath.Join(
+		binDir,
+		"collector",
+	)
 	workingDirPath, lifecyclePath := filepath.Join(binDir, "working-dir"), filepath.Join(binDir, "lifecycle")
 	writeCatalogPi(t, binDir, argsPath, inputPath, collectorPath, workingDirPath, lifecyclePath)
 	original := managedPiEnvBase
@@ -52,7 +65,12 @@ func TestLoadPiToolCatalog_ClosesInputAndWaitsForSessionShutdown(t *testing.T) {
 	if strings.Join(tools, ",") != "read,grep" {
 		t.Fatalf("tools = %v, want [read grep]", tools)
 	}
-	if got := string(mustReadFile(t, argsPath)); !strings.Contains(got, "--mode rpc --no-session --no-context-files --extension") {
+	if got := string(
+		mustReadFile(t, argsPath),
+	); !strings.Contains(
+		got,
+		"--mode rpc --no-session --no-context-files --extension",
+	) {
 		t.Fatalf("unexpected args: %q", got)
 	}
 	if got := string(mustReadFile(t, inputPath)); got != `{"type":"prompt","message":"/yishan-tool-catalog"}` {
@@ -135,7 +153,18 @@ func resetPiToolCatalogCache(t *testing.T) {
 
 func writeCatalogPi(t *testing.T, binDir, argsPath, inputPath, collectorPath, workingDirPath, lifecyclePath string) {
 	t.Helper()
-	script := "#!/bin/sh\nprintf '%s' \"$*\" > " + shellQuote(argsPath) + "\nIFS= read -r input; printf '%s' \"$input\" > " + shellQuote(inputPath) + "\nif IFS= read -r extra; then echo 'stdin did not close' >&2; exit 1; fi\nprintf '%s' \"${!#}\" > " + shellQuote(collectorPath) + "\npwd > " + shellQuote(workingDirPath) + "\nprintf 'session_shutdown' > " + shellQuote(lifecyclePath) + "\nprintf '" + toolCatalogMarker + `["read","grep","read"]\n'
+	script := "#!/bin/sh\nprintf '%s' \"$*\" > " + shellQuote(
+		argsPath,
+	) + "\nIFS= read -r input; printf '%s' \"$input\" > " + shellQuote(
+		inputPath,
+	) + "\nif IFS= read -r extra; then echo 'stdin did not close' >&2; exit 1; fi\nprintf '%s' \"${!#}\" " +
+		"> " + shellQuote(
+		collectorPath,
+	) + "\npwd > " + shellQuote(
+		workingDirPath,
+	) + "\nprintf 'session_shutdown' > " + shellQuote(
+		lifecyclePath,
+	) + "\nprintf '" + toolCatalogMarker + `["read","grep","read"]\n'
 `
 	if err := os.WriteFile(filepath.Join(binDir, "pi"), []byte(script), 0o755); err != nil {
 		t.Fatalf("write fake pi: %v", err)
@@ -167,7 +196,10 @@ func TestRunToolCatalogCollector_ReportsCommandFailure(t *testing.T) {
 	original := managedPiEnvBase
 	managedPiEnvBase = func() []string { return []string{"PATH=" + binDir} }
 	t.Cleanup(func() { managedPiEnvBase = original })
-	if _, err := loadPiToolCatalog(context.Background()); err == nil || !strings.Contains(err.Error(), "run pi tool catalog") {
+	if _, err := loadPiToolCatalog(
+		context.Background(),
+	); err == nil ||
+		!strings.Contains(err.Error(), "run pi tool catalog") {
 		t.Fatalf("error = %v, want contextual command failure", err)
 	}
 	if _, err := os.Stat(strings.TrimSpace(string(mustReadFile(t, collectorPath)))); !os.IsNotExist(err) {
@@ -188,7 +220,11 @@ func TestRunToolCatalogCollector_ReportsTimeout(t *testing.T) {
 	managedPiEnvBase = func() []string { return []string{"PATH=" + binDir} }
 	toolCatalogTimeout = 10 * time.Millisecond
 	t.Cleanup(func() { managedPiEnvBase, toolCatalogTimeout = originalEnv, originalTimeout })
-	if _, err := runToolCatalogCollector(context.Background(), "collector.ts"); err == nil || !strings.Contains(err.Error(), "context deadline exceeded") {
+	if _, err := runToolCatalogCollector(
+		context.Background(),
+		"collector.ts",
+	); err == nil ||
+		!strings.Contains(err.Error(), "context deadline exceeded") {
 		t.Fatalf("error = %v, want contextual timeout", err)
 	}
 }
@@ -201,7 +237,9 @@ func TestPiExtensionOperations_InvalidateToolCatalog(t *testing.T) {
 	execCommandContext = func(context.Context, string, ...string) *exec.Cmd { return exec.Command("true") }
 	t.Cleanup(func() { execCommandContext = originalExec })
 
-	for _, operation := range []func(context.Context, string) error{InstallPiExtension, UpdatePiExtension, RemovePiExtension} {
+	for _, operation := range []func(context.Context, string) error{
+		InstallPiExtension, UpdatePiExtension, RemovePiExtension,
+	} {
 		resetPiToolCatalogCache(t)
 		loads := 0
 		toolCatalogLoader = func(context.Context) ([]string, error) {

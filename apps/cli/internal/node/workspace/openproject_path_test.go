@@ -105,7 +105,14 @@ func TestWorkspaceOpenProject_InvalidChangedPathPreservesState(t *testing.T) {
 	}
 }
 
-func assertReconciledPath(t *testing.T, s *Service, store *sqlite.WorkspaceStore, before workspace.Workspace, oldRow sqlite.Workspace, newPath string) {
+func assertReconciledPath(
+	t *testing.T,
+	s *Service,
+	store *sqlite.WorkspaceStore,
+	before workspace.Workspace,
+	oldRow sqlite.Workspace,
+	newPath string,
+) {
 	t.Helper()
 	after, err := s.GetWorkspace(before.ID)
 	if err != nil {

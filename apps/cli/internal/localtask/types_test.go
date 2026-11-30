@@ -13,7 +13,10 @@ func TestValidateTask_RejectsMissingFieldsAndInvalidEnums(t *testing.T) {
 		{name: "missing id", task: Task{Title: "Task", Status: StatusProgressing, Priority: PriorityMedium}},
 		{name: "missing title", task: Task{ID: "task-1", Status: StatusProgressing, Priority: PriorityMedium}},
 		{name: "invalid status", task: Task{ID: "task-1", Title: "Task", Status: "other", Priority: PriorityMedium}},
-		{name: "invalid priority", task: Task{ID: "task-1", Title: "Task", Status: StatusProgressing, Priority: "other"}},
+		{
+			name: "invalid priority",
+			task: Task{ID: "task-1", Title: "Task", Status: StatusProgressing, Priority: "other"},
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -66,7 +69,18 @@ func TestValidateLinkStatus_AcceptsLifecycleStatuses(t *testing.T) {
 
 func TestTaskAndWorkspaceLink_JSONIncludesNullableFields(t *testing.T) {
 	taskKey := "TASK-1"
-	taskJSON, err := json.Marshal(Task{ID: "task-1", TaskKey: &taskKey, Title: "Task", Description: "", Status: StatusProgressing, Priority: PriorityMedium, Tags: []string{}, TagRefs: []TagRef{}})
+	taskJSON, err := json.Marshal(
+		Task{
+			ID:          "task-1",
+			TaskKey:     &taskKey,
+			Title:       "Task",
+			Description: "",
+			Status:      StatusProgressing,
+			Priority:    PriorityMedium,
+			Tags:        []string{},
+			TagRefs:     []TagRef{},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +89,9 @@ func TestTaskAndWorkspaceLink_JSONIncludesNullableFields(t *testing.T) {
 		t.Fatalf("encoded task = %s, want %s", taskJSON, wantTask)
 	}
 
-	linkJSON, err := json.Marshal(WorkspaceLink{ID: "link-1", LocalTaskID: "task-1", WorkspaceID: "workspace-1", Status: StatusProgressing})
+	linkJSON, err := json.Marshal(
+		WorkspaceLink{ID: "link-1", LocalTaskID: "task-1", WorkspaceID: "workspace-1", Status: StatusProgressing},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

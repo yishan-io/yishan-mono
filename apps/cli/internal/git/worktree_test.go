@@ -21,7 +21,14 @@ func TestGitServiceCreateAndRemoveWorktree(t *testing.T) {
 	runGit(t, root, "commit", "-m", "seed")
 
 	worktreePath := filepath.Join(t.TempDir(), "wt-feature")
-	if err := worktree.CreateWorktree(context.Background(), root, "feature/worktree", worktreePath, true, "HEAD"); err != nil {
+	if err := worktree.CreateWorktree(
+		context.Background(),
+		root,
+		"feature/worktree",
+		worktreePath,
+		true,
+		"HEAD",
+	); err != nil {
 		t.Fatalf("create worktree: %v", err)
 	}
 

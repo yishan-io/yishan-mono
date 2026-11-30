@@ -130,7 +130,12 @@ func TestIngress_CloseCancelsActualCommandAndPreventsNotifications(t *testing.T)
 	expectNoEvent(t, hub.events, watcherDebounce*2)
 }
 
-func installIngressGate(w *worktreeWatcher, entered chan struct{}, release <-chan struct{}, checks, active, peak *atomic.Int32) {
+func installIngressGate(
+	w *worktreeWatcher,
+	entered chan struct{},
+	release <-chan struct{},
+	checks, active, peak *atomic.Int32,
+) {
 	installGitCommand(w, func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		if args[2] == "check-ignore" {
 			n := active.Add(1)

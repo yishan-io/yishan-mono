@@ -213,7 +213,11 @@ func (db *DB) Reconcile(refs []WorkspaceRef, globalMemoryDir string) (reconcileR
 	return db.ReconcileWithTaskContexts(refs, globalMemoryDir, nil)
 }
 
-func (db *DB) ReconcileWithTaskContexts(refs []WorkspaceRef, globalMemoryDir string, taskContexts []TaskContextRef) (reconcileResult, error) {
+func (db *DB) ReconcileWithTaskContexts(
+	refs []WorkspaceRef,
+	globalMemoryDir string,
+	taskContexts []TaskContextRef,
+) (reconcileResult, error) {
 	diskFiles, err := scanWorkspaces(refs, globalMemoryDir, taskContexts)
 	if err != nil {
 		return reconcileResult{}, err

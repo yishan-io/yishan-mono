@@ -84,7 +84,10 @@ func TestRenameBranch_RecordsTheNewBranchOnTheRow(t *testing.T) {
 		t.Fatalf("open workspace: %v", err)
 	}
 
-	if _, err := svc.RenameBranch(ctx, rpc.GitRenameBranchParams{WorkspaceID: "ws", NextBranch: "new-branch"}); err != nil {
+	if _, err := svc.RenameBranch(
+		ctx,
+		rpc.GitRenameBranchParams{WorkspaceID: "ws", NextBranch: "new-branch"},
+	); err != nil {
 		t.Fatalf("rename branch: %v", err)
 	}
 

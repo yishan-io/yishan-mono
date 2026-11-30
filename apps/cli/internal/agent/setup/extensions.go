@@ -44,7 +44,11 @@ func ListPiExtensions() ([]PiExtensionInfo, error) {
 		return nil, err
 	}
 
-	extensions := make([]PiExtensionInfo, 0, len(settings.Packages)+len(settings.Extensions)+len(defaultPiExtensionNames))
+	extensions := make(
+		[]PiExtensionInfo,
+		0,
+		len(settings.Packages)+len(settings.Extensions)+len(defaultPiExtensionNames),
+	)
 	seenSources := make(map[string]bool, len(settings.Packages))
 	seenLocalNames := make(map[string]bool, len(settings.Extensions))
 

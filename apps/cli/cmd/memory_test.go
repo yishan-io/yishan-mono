@@ -164,7 +164,8 @@ func TestOpenAndReconcileMemoryDB_MigratesEmptyProfileDatabase(t *testing.T) {
 	}
 	defer database.Close()
 	var tableName string
-	if err := database.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'local_tasks'`).Scan(&tableName); err != nil {
+	if err := database.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'local_tasks'`).
+		Scan(&tableName); err != nil {
 		t.Fatalf("local_tasks migration was not applied: %v", err)
 	}
 }

@@ -85,7 +85,10 @@ func (s *session) capture() {
 			s.broadcast(Event{SessionID: s.id, Type: "output", Chunk: chunk, RawChunk: raw})
 			window := string(s.portScanTail) + chunk
 			if outputMentionsPorts(window) {
-				log.Debug().Str("sessionId", s.id).Str("chunk", chunk).Msg("[ports] output matches port pattern, requesting scan hint")
+				log.Debug().
+					Str("sessionId", s.id).
+					Str("chunk", chunk).
+					Msg("[ports] output matches port pattern, requesting scan hint")
 				s.portHintFn()
 			}
 			combined := append(s.portScanTail, raw...)

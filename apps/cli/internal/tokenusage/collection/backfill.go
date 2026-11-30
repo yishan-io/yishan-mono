@@ -44,17 +44,22 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 		log.Warn().Err(err).Str("source", source).Msg("failed to read token usage historical cost backfill cutoff")
 		return
 	}
-	updatedCount, err := store.BackfillEstimatedCost(context.Background(), startedAt, func(row sqlite.HourlyUsageRow) int64 {
-		uncachedInputTokens := reconstructedUncachedInputTokens(row)
-		return c.pricingCatalog.EstimateCost(
-			row.Model,
-			uncachedInputTokens,
-			row.OutputTokens,
-			row.CachedInputTokens,
-			row.CachedWriteTokens,
-			row.ReasoningTokens,
-		)
-	}, sqlite.CostBackfillOptions{RecomputeEstimated: force})
+	updatedCount, err := store.BackfillEstimatedCost(
+		context.Background(),
+		startedAt,
+		func(row sqlite.HourlyUsageRow) int64 {
+			uncachedInputTokens := reconstructedUncachedInputTokens(row)
+			return c.pricingCatalog.EstimateCost(
+				row.Model,
+				uncachedInputTokens,
+				row.OutputTokens,
+				row.CachedInputTokens,
+				row.CachedWriteTokens,
+				row.ReasoningTokens,
+			)
+		},
+		sqlite.CostBackfillOptions{RecomputeEstimated: force},
+	)
 	if err != nil {
 		log.Warn().Err(err).Str("source", source).Msg("token usage historical cost backfill failed")
 		return

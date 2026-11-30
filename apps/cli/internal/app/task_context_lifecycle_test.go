@@ -31,7 +31,10 @@ func TestBootstrap_RegistersPersistedTaskContextsAfterWorkspaceHydration(t *test
 	if err := os.Remove(filepath.Join(worktree, ".my-context", "task-context", "startup-task", "plan.md")); err != nil {
 		t.Fatal(err)
 	}
-	app.forwardMemoryFileChanges(worktree, []string{filepath.Join(".my-context", "task-context", "startup-task", "plan.md")})
+	app.forwardMemoryFileChanges(
+		worktree,
+		[]string{filepath.Join(".my-context", "task-context", "startup-task", "plan.md")},
+	)
 	results, err := app.memory.Search(context.Background(), "lifecycle registration phrase", "", "", 10)
 	if err != nil {
 		t.Fatal(err)
@@ -96,7 +99,10 @@ func openTaskContextWorkspace(t *testing.T, app *App, contextRoot string, worksp
 
 func closeTaskContextWorkspace(t *testing.T, app *App, workspaceID string) {
 	t.Helper()
-	if _, err := app.workspaceSvc.CloseLocal(context.Background(), workspace.CloseRequest{WorkspaceID: workspaceID}); err != nil {
+	if _, err := app.workspaceSvc.CloseLocal(
+		context.Background(),
+		workspace.CloseRequest{WorkspaceID: workspaceID},
+	); err != nil {
 		t.Fatalf("close workspace %q: %v", workspaceID, err)
 	}
 }
@@ -184,7 +190,10 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("Task Context was not registered after workspace create finalization; workspaces = %#v", app.registry.List())
+	t.Fatalf(
+		"Task Context was not registered after workspace create finalization; workspaces = %#v",
+		app.registry.List(),
+	)
 }
 
 func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) {
@@ -207,7 +216,10 @@ func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) 
 	}
 
 	newTitle := "New title"
-	if _, err := app.localTaskSvc.Update(context.Background(), rpc.LocalTaskUpdateParams{ID: created.ID, Title: &newTitle}); err != nil {
+	if _, err := app.localTaskSvc.Update(
+		context.Background(),
+		rpc.LocalTaskUpdateParams{ID: created.ID, Title: &newTitle},
+	); err != nil {
 		t.Fatalf("update Local Task: %v", err)
 	}
 	assertTaskContextSearchTitle(t, app.memory, "lifecycle registration phrase", newTitle)
@@ -293,7 +305,11 @@ func seedProjectTask(t *testing.T, database *sql.DB, taskID string) {
 	t.Helper()
 	projectID := "project-1"
 	_, err := sqlite.NewLocalTaskStore(database).Create(context.Background(), localtask.Task{
-		ID: taskID, ProjectID: &projectID, Title: "Project task", Status: localtask.StatusNew, Priority: localtask.PriorityMedium,
+		ID:        taskID,
+		ProjectID: &projectID,
+		Title:     "Project task",
+		Status:    localtask.StatusNew,
+		Priority:  localtask.PriorityMedium,
 	})
 	if err != nil {
 		t.Fatalf("seed Local Task: %v", err)
@@ -311,7 +327,13 @@ func seedProjectWorkspace(t *testing.T, database *sql.DB, worktree string) {
 	}
 }
 
-func assertIncrementalTaskContextAttribution(t *testing.T, service *memory.Service, planPath string, worktree string, taskID string) {
+func assertIncrementalTaskContextAttribution(
+	t *testing.T,
+	service *memory.Service,
+	planPath string,
+	worktree string,
+	taskID string,
+) {
 	t.Helper()
 	if err := service.OnFileChanged(planPath, worktree, "project-1"); err != nil {
 		t.Fatalf("incremental index: %v", err)
@@ -327,6 +349,9 @@ func assertIncrementalTaskContextAttribution(t *testing.T, service *memory.Servi
 
 type appTestKeyAllocator struct{}
 
-func (appTestKeyAllocator) AllocateTaskKey(_ context.Context, request nodelocaltask.KeyAllocationRequest) (string, error) {
+func (appTestKeyAllocator) AllocateTaskKey(
+	_ context.Context,
+	request nodelocaltask.KeyAllocationRequest,
+) (string, error) {
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }

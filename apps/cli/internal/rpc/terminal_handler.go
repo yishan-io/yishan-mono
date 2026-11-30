@@ -15,7 +15,12 @@ type TerminalHandler struct {
 }
 
 // Call implements Handler.
-func (h *TerminalHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *TerminalHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodTerminalStart:
 		var req terminal.StartRequest

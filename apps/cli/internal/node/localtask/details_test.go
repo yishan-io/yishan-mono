@@ -18,7 +18,11 @@ type detailProjectResolver struct {
 	calls   int
 }
 
-func (resolver *detailProjectResolver) ResolveTaskProject(_ context.Context, organizationID string, projectID string) (domain.ProjectDisplay, bool, error) {
+func (resolver *detailProjectResolver) ResolveTaskProject(
+	_ context.Context,
+	organizationID string,
+	projectID string,
+) (domain.ProjectDisplay, bool, error) {
 	resolver.calls++
 	if organizationID != "org-1" || projectID != "project-1" {
 		return domain.ProjectDisplay{}, false, nil
@@ -26,7 +30,10 @@ func (resolver *detailProjectResolver) ResolveTaskProject(_ context.Context, org
 	return resolver.project, resolver.isFound, nil
 }
 
-func (resolver *detailProjectResolver) ResolveTaskProjects(context.Context, map[string][]string) (map[string]domain.ProjectDisplay, error) {
+func (resolver *detailProjectResolver) ResolveTaskProjects(
+	context.Context,
+	map[string][]string,
+) (map[string]domain.ProjectDisplay, error) {
 	return map[string]domain.ProjectDisplay{}, nil
 }
 
@@ -55,7 +62,11 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 	}
 	details := value.(domain.Details)
 	if details.Task.ID != task.ID || len(details.Workspaces) != 1 || details.Workspaces[0] != (domain.WorkspaceDisplay{
-		ID: "workspace-1", ProjectID: "project-1", Name: "Feature branch", Kind: domain.WorkspaceDisplayKindManaged, Status: domain.WorkspaceDisplayStatusActive,
+		ID:        "workspace-1",
+		ProjectID: "project-1",
+		Name:      "Feature branch",
+		Kind:      domain.WorkspaceDisplayKindManaged,
+		Status:    domain.WorkspaceDisplayStatusActive,
 	}) || details.Project == nil || *details.Project != resolver.project || resolver.calls != 1 {
 		t.Fatalf("details = %#v, resolver calls = %d", details, resolver.calls)
 	}
@@ -86,14 +97,33 @@ func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testing.T) {
 	service, workspaceStore, repository := newTestService(t)
 	for _, localWorkspace := range []*sqlite.Workspace{
-		{ID: "task-project-workspace", OrganizationID: "org-1", ProjectID: "project-1", Kind: "folder", Status: "active", LocalPath: t.TempDir(), State: "active"},
-		{ID: "linked-workspace", OrganizationID: "org-2", ProjectID: "project-2", Kind: "folder", Status: "active", LocalPath: t.TempDir(), State: "active"},
+		{
+			ID:             "task-project-workspace",
+			OrganizationID: "org-1",
+			ProjectID:      "project-1",
+			Kind:           "folder",
+			Status:         "active",
+			LocalPath:      t.TempDir(),
+			State:          "active",
+		},
+		{
+			ID:             "linked-workspace",
+			OrganizationID: "org-2",
+			ProjectID:      "project-2",
+			Kind:           "folder",
+			Status:         "active",
+			LocalPath:      t.TempDir(),
+			State:          "active",
+		},
 	} {
 		if err := workspaceStore.Create(context.Background(), localWorkspace); err != nil {
 			t.Fatalf("create workspace: %v", err)
 		}
 	}
-	resolver := &detailProjectResolver{project: domain.ProjectDisplay{ID: "project-1", Name: "Task project"}, isFound: true}
+	resolver := &detailProjectResolver{
+		project: domain.ProjectDisplay{ID: "project-1", Name: "Task project"},
+		isFound: true,
+	}
 	service.deps.ProjectResolver = resolver
 	task := createProjectServiceTask(t, repository, "project-1")
 	if _, err := repository.LinkWorkspace(context.Background(), domain.WorkspaceLink{
@@ -133,8 +163,10 @@ func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal details: %v", err)
 	}
-	if strings.Contains(string(encoded), "deleted-workspace") || !strings.Contains(string(encoded), `"workspaces":[]`) ||
-		!strings.Contains(string(encoded), `"project":null`) || resolver.calls != 0 {
+	if strings.Contains(string(encoded), "deleted-workspace") ||
+		!strings.Contains(string(encoded), `"workspaces":[]`) ||
+		!strings.Contains(string(encoded), `"project":null`) ||
+		resolver.calls != 0 {
 		t.Fatalf("details JSON = %s, resolver calls = %d", encoded, resolver.calls)
 	}
 }

@@ -121,15 +121,33 @@ func assertSuccessfulCloseUnlinksLocalTaskWorkspace(t *testing.T, closeWorkspace
 
 func createLinkedCloseTask(t *testing.T, taskRepository *sqlite.LocalTaskStore, database *sql.DB, workspaceID string) {
 	t.Helper()
-	if _, err := taskRepository.Create(context.Background(), domainlocaltask.Task{ID: "task-1", Title: "Task", Status: domainlocaltask.StatusNew, Priority: domainlocaltask.PriorityMedium}); err != nil {
+	if _, err := taskRepository.Create(
+		context.Background(),
+		domainlocaltask.Task{
+			ID:       "task-1",
+			Title:    "Task",
+			Status:   domainlocaltask.StatusNew,
+			Priority: domainlocaltask.PriorityMedium,
+		},
+	); err != nil {
 		t.Fatalf("create Local Task: %v", err)
 	}
 	workspaceStore := sqlite.NewWorkspaceStore(database)
-	workspaceRow := &sqlite.Workspace{ID: workspaceID, NodeID: "node-1", Kind: string(workspace.KindWorktree), Status: "active", State: string(workspace.StateActive)}
+	workspaceRow := &sqlite.Workspace{
+		ID:     workspaceID,
+		NodeID: "node-1",
+		Kind:   string(workspace.KindWorktree),
+		Status: "active",
+		State:  string(workspace.StateActive),
+	}
 	if err := workspaceStore.Create(context.Background(), workspaceRow); err != nil {
 		t.Fatalf("create local workspace: %v", err)
 	}
-	link := domainlocaltask.WorkspaceLink{LocalTaskID: "task-1", WorkspaceID: workspaceID, Status: domainlocaltask.StatusProgressing}
+	link := domainlocaltask.WorkspaceLink{
+		LocalTaskID: "task-1",
+		WorkspaceID: workspaceID,
+		Status:      domainlocaltask.StatusProgressing,
+	}
 	if _, err := taskRepository.LinkWorkspace(context.Background(), link); err != nil {
 		t.Fatalf("link Local Task workspace: %v", err)
 	}
@@ -147,7 +165,10 @@ func TestCloseLocalNode_UsesAgentCleanupLifecycle(t *testing.T) {
 		func(any) { calls = append(calls, "abort") },
 		func(any) { calls = append(calls, "commit") },
 	)
-	if _, err := s.app.CloseLocal(context.Background(), workspaceCloseParams{WorkspaceID: "ws-agent-close"}); err != nil {
+	if _, err := s.app.CloseLocal(
+		context.Background(),
+		workspaceCloseParams{WorkspaceID: "ws-agent-close"},
+	); err != nil {
 		t.Fatalf("close local: %v", err)
 	}
 	if want := []string{"begin", "commit"}; !reflect.DeepEqual(calls, want) {

@@ -346,7 +346,10 @@ func validateCredential(provider string, credential CredentialInput) error {
 	}
 	for name, value := range credential.Env {
 		if !envVarNamePattern.MatchString(name) {
-			return fmt.Errorf("invalid environment variable name %q: use uppercase letters, numbers, or underscore", name)
+			return fmt.Errorf(
+				"invalid environment variable name %q: use uppercase letters, numbers, or underscore",
+				name,
+			)
 		}
 		if strings.TrimSpace(value) == "" {
 			return fmt.Errorf("environment variable %q cannot be empty", name)

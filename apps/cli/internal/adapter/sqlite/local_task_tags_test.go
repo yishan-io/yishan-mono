@@ -44,7 +44,8 @@ func TestLocalTaskStore_RollsBackTagWritesWhenTriggerAborts(t *testing.T) {
 	ctx := context.Background()
 	store, _ := openTestLocalTaskStore(t)
 	if _, err := store.database.Exec(`CREATE TRIGGER abort_bad_tag BEFORE INSERT ON local_task_tags
-		WHEN NEW.tag_id = (SELECT id FROM local_task_tag_catalog WHERE tag = 'abort') BEGIN SELECT RAISE(ABORT, 'tag rejected'); END`); err != nil {
+		WHEN NEW.tag_id = (SELECT id FROM local_task_tag_catalog WHERE tag = 'abort') BEGIN SELECT RAISE(ABORT, 'tag ` +
+		`rejected'); END`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.Create(ctx, localtask.Task{Title: "Rejected", Status: localtask.StatusProgressing,
@@ -52,7 +53,9 @@ func TestLocalTaskStore_RollsBackTagWritesWhenTriggerAborts(t *testing.T) {
 		t.Fatal("expected create to abort")
 	}
 	var taskCount int
-	if err := store.database.QueryRow(`SELECT COUNT(*) FROM local_tasks WHERE title = 'Rejected'`).Scan(&taskCount); err != nil || taskCount != 0 {
+	if err := store.database.QueryRow(`SELECT COUNT(*) FROM local_tasks WHERE title = 'Rejected'`).
+		Scan(&taskCount); err != nil ||
+		taskCount != 0 {
 		t.Fatalf("aborted task count = %d, %v; want 0", taskCount, err)
 	}
 
@@ -83,11 +86,22 @@ func TestLocalTaskStore_FiltersAndSearchesWithAllFoldedTags(t *testing.T) {
 	_ = createTaggedTask(t, store, "searchable second", []string{"alpha"})
 	createTaggedTask(t, store, "searchable third", []string{"BETA", "Gamma"})
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-tags")
-	if _, err := store.LinkWorkspace(ctx, localtask.WorkspaceLink{LocalTaskID: first.ID, WorkspaceID: "workspace-tags", Status: localtask.StatusProgressing}); err != nil {
+	if _, err := store.LinkWorkspace(
+		ctx,
+		localtask.WorkspaceLink{
+			LocalTaskID: first.ID,
+			WorkspaceID: "workspace-tags",
+			Status:      localtask.StatusProgressing,
+		},
+	); err != nil {
 		t.Fatal(err)
 	}
 
-	filter := localtask.TaskFilter{Status: statusPointer(localtask.StatusProgressing), Tags: []string{"ALPHA", "beta"}, WorkspaceID: stringPointer("workspace-tags")}
+	filter := localtask.TaskFilter{
+		Status:      statusPointer(localtask.StatusProgressing),
+		Tags:        []string{"ALPHA", "beta"},
+		WorkspaceID: stringPointer("workspace-tags"),
+	}
 	listed, err := store.List(ctx, filter)
 	if err != nil || len(listed) != 1 || listed[0].ID != first.ID {
 		t.Fatalf("AND filtered list = %#v, %v", listed, err)
@@ -119,28 +133,47 @@ func TestLocalTaskStore_HydratesTagBatchesAndListsDeterministicSuggestions(t *te
 	for index := 0; index <= sqliteBindChunkSize; index++ {
 		id := "batch-" + string(rune(index+1000))
 		if _, err := store.database.ExecContext(ctx, `INSERT INTO local_tasks
-			(id, title, description, status, priority, created_at, updated_at) VALUES (?, ?, '', 'progressing', 'medium', ?, ?)`,
+			(id, title, description, status, priority, created_at, updated_at) VALUES (?, ?, '', 'progressing', `+
+			`'medium', ?, ?)`,
 			id, id, fixtureTimestamp, fixtureTimestamp); err != nil {
 			t.Fatalf("insert task %d: %v", index, err)
 		}
 	}
 	firstChunkTaskID := "batch-" + string(rune(sqliteBindChunkSize-1+1000))
 	secondChunkTaskID := "batch-" + string(rune(sqliteBindChunkSize+1000))
-	if _, err := store.database.ExecContext(ctx, `INSERT INTO local_task_tag_catalog (id, normalized_tag, tag, created_at, updated_at) VALUES
-		('tag-first','first','first',datetime('now'),datetime('now')),('tag-second','second','second',datetime('now'),datetime('now')),
-		('tag-third','third','third',datetime('now'),datetime('now')),('tag-fourth','fourth','fourth',datetime('now'),datetime('now')),
-		('tag-zebra','zebra','Zebra',datetime('now'),datetime('now')),('tag-alpha','alpha','Alpha',datetime('now'),datetime('now'))`); err != nil {
+	if _, err := store.database.ExecContext(
+		ctx,
+		`INSERT INTO local_task_tag_catalog (id, normalized_tag, tag, created_at, updated_at) VALUES
+		('tag-first','first','first',datetime('now'),datetime('now')),
+		('tag-second','second','second',datetime('now'),datetime('now')),
+		('tag-third','third','third',datetime('now'),datetime('now')),
+		('tag-fourth','fourth','fourth',datetime('now'),datetime('now')),
+		('tag-zebra','zebra','Zebra',datetime('now'),datetime('now')),
+		('tag-alpha','alpha','Alpha',datetime('now'),datetime('now'))`,
+	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.database.ExecContext(ctx, `INSERT INTO local_task_tag_catalog_aliases (tag_id, tag) SELECT id, tag FROM local_task_tag_catalog`); err != nil {
+	if _, err := store.database.ExecContext(
+		ctx,
+		`INSERT INTO local_task_tag_catalog_aliases (tag_id, tag) SELECT id, tag FROM local_task_tag_catalog`,
+	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.database.ExecContext(ctx, `INSERT INTO local_task_tags (local_task_id, tag_id, position, created_at)
+	if _, err := store.database.ExecContext(
+		ctx,
+		`INSERT INTO local_task_tags (local_task_id, tag_id, position, created_at)
 		VALUES (?, 'tag-first', 0, datetime('now')), (?, 'tag-second', 1, datetime('now')),
 			(?, 'tag-third', 0, datetime('now')), (?, 'tag-fourth', 1, datetime('now')),
-			(?, 'tag-zebra', 0, datetime('now')), (?, 'tag-alpha', 0, datetime('now')), (?, 'tag-alpha', 0, datetime('now'))`,
-		firstChunkTaskID, firstChunkTaskID, secondChunkTaskID, secondChunkTaskID,
-		"batch-Ϩ", "batch-ϩ", "batch-Ϫ"); err != nil {
+			(?, 'tag-zebra', 0, datetime('now')), (?, 'tag-alpha', 0, datetime('now')), (?, 'tag-alpha', 0, `+
+			`datetime('now'))`,
+		firstChunkTaskID,
+		firstChunkTaskID,
+		secondChunkTaskID,
+		secondChunkTaskID,
+		"batch-Ϩ",
+		"batch-ϩ",
+		"batch-Ϫ",
+	); err != nil {
 		t.Fatal(err)
 	}
 	tasks, err := store.List(ctx, localtask.TaskFilter{})
@@ -191,13 +224,18 @@ func TestLocalTaskStore_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
 	store, _ := openTestLocalTaskStore(t)
 	created := createTaggedTask(t, store, "Colored", []string{" Alpha "})
 	catalog, err := store.ListTags(ctx)
-	if err != nil || !reflect.DeepEqual(withoutTagIDs(catalog), []localtask.Tag{{Key: "alpha", Name: "Alpha", Aliases: []string{"Alpha"}, Color: nil}}) {
+	if err != nil ||
+		!reflect.DeepEqual(
+			withoutTagIDs(catalog),
+			[]localtask.Tag{{Key: "alpha", Name: "Alpha", Aliases: []string{"Alpha"}, Color: nil}},
+		) {
 		t.Fatalf("initial catalog = %#v, %v", catalog, err)
 	}
 
 	color := "#3B82F6"
 	updated, err := store.UpdateTagColor(ctx, "alpha", localtask.TagColorUpdate{Color: &color})
-	if err != nil || updated.Color == nil || *updated.Color != color || !reflect.DeepEqual(updated.Aliases, []string{"Alpha"}) {
+	if err != nil || updated.Color == nil || *updated.Color != color ||
+		!reflect.DeepEqual(updated.Aliases, []string{"Alpha"}) {
 		t.Fatalf("set catalog color = %#v, %v", updated, err)
 	}
 	clear := []string{}
@@ -209,14 +247,35 @@ func TestLocalTaskStore_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
 		t.Fatalf("retained catalog = %#v, %v", catalog, err)
 	}
 
-	if _, err := store.UpdateTagColor(ctx, " Alpha", localtask.TagColorUpdate{Color: &color}); !errors.Is(err, localtask.ErrInvalidTagKey) {
+	if _, err := store.UpdateTagColor(
+		ctx,
+		" Alpha",
+		localtask.TagColorUpdate{Color: &color},
+	); !errors.Is(
+		err,
+		localtask.ErrInvalidTagKey,
+	) {
 		t.Fatalf("invalid key shape error = %v", err)
 	}
 	invalid := "magenta"
-	if _, err := store.UpdateTagColor(ctx, "alpha", localtask.TagColorUpdate{Color: &invalid}); !errors.Is(err, localtask.ErrInvalidTagColor) {
+	if _, err := store.UpdateTagColor(
+		ctx,
+		"alpha",
+		localtask.TagColorUpdate{Color: &invalid},
+	); !errors.Is(
+		err,
+		localtask.ErrInvalidTagColor,
+	) {
 		t.Fatalf("invalid color error = %v", err)
 	}
-	if _, err := store.UpdateTagColor(ctx, "missing", localtask.TagColorUpdate{Color: &color}); !errors.Is(err, localtask.ErrTagNotFound) {
+	if _, err := store.UpdateTagColor(
+		ctx,
+		"missing",
+		localtask.TagColorUpdate{Color: &color},
+	); !errors.Is(
+		err,
+		localtask.ErrTagNotFound,
+	) {
 		t.Fatalf("missing catalog entry error = %v", err)
 	}
 	cleared, err := store.UpdateTagColor(ctx, "alpha", localtask.TagColorUpdate{})
@@ -270,7 +329,8 @@ func TestLocalTaskStore_RollsBackCatalogAndAssignmentWritesTogether(t *testing.T
 	ctx := context.Background()
 	store, _ := openTestLocalTaskStore(t)
 	if _, err := store.database.Exec(`CREATE TRIGGER abort_catalog BEFORE INSERT ON local_task_tags
-		WHEN NEW.tag_id = (SELECT id FROM local_task_tag_catalog WHERE tag = 'abort') BEGIN SELECT RAISE(ABORT, 'tag rejected'); END`); err != nil {
+		WHEN NEW.tag_id = (SELECT id FROM local_task_tag_catalog WHERE tag = 'abort') BEGIN SELECT RAISE(ABORT, 'tag ` +
+		`rejected'); END`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.Create(ctx, localtask.Task{Title: "Rejected", Status: localtask.StatusProgressing,
@@ -316,7 +376,10 @@ func TestLocalTaskStore_PreservesCatalogIdentityAndColorAfterRestart(t *testing.
 	if err != nil || len(catalog) != 1 {
 		t.Fatalf("restarted catalog = %#v, %v", catalog, err)
 	}
-	if catalog[0].Key != "strasse" || catalog[0].Name != "Straße" || !reflect.DeepEqual(catalog[0].Aliases, []string{"STRASSE", "Straße"}) || catalog[0].Color == nil || *catalog[0].Color != color {
+	if catalog[0].Key != "strasse" || catalog[0].Name != "Straße" ||
+		!reflect.DeepEqual(catalog[0].Aliases, []string{"STRASSE", "Straße"}) ||
+		catalog[0].Color == nil ||
+		*catalog[0].Color != color {
 		t.Fatalf("restarted catalog entry = %#v", catalog[0])
 	}
 }
@@ -332,7 +395,14 @@ func TestLocalTaskStore_ColorRejectsInvalidHexAndClears(t *testing.T) {
 	}
 	for _, invalid := range []string{"#12345", "#a1b2c3", "blue", "#3B82F60"} {
 		v := invalid
-		if _, err := store.UpdateTagColor(ctx, "alpha", localtask.TagColorUpdate{Color: &v}); !errors.Is(err, localtask.ErrInvalidTagColor) {
+		if _, err := store.UpdateTagColor(
+			ctx,
+			"alpha",
+			localtask.TagColorUpdate{Color: &v},
+		); !errors.Is(
+			err,
+			localtask.ErrInvalidTagColor,
+		) {
 			t.Fatalf("invalid hex %q error = %v, want invalid color", invalid, err)
 		}
 	}
@@ -354,7 +424,11 @@ func TestLocalTaskStore_TagColorSurvivesDatabaseRestart(t *testing.T) {
 	store := NewLocalTaskStore(database)
 	createTaggedTask(t, store, "Colored", []string{"alpha"})
 	hex := "#123456"
-	if _, err := store.UpdateTagColor(context.Background(), "alpha", localtask.TagColorUpdate{Color: &hex}); err != nil {
+	if _, err := store.UpdateTagColor(
+		context.Background(),
+		"alpha",
+		localtask.TagColorUpdate{Color: &hex},
+	); err != nil {
 		t.Fatalf("set hex color: %v", err)
 	}
 	if err := database.Close(); err != nil {
@@ -383,19 +457,30 @@ func TestLocalTaskStore_EnsuresCatalogEntryAndAliasesWhenColoringNewDisplayTag(t
 	ctx := context.Background()
 	store, _ := openTestLocalTaskStore(t)
 	hex := "#3B82F6"
-	first, err := store.UpdateTagColor(ctx, "", localtask.TagColorUpdate{DisplayName: stringPointer(" Cafe\u0301 "), Color: &hex})
+	first, err := store.UpdateTagColor(
+		ctx,
+		"",
+		localtask.TagColorUpdate{DisplayName: stringPointer(" Cafe\u0301 "), Color: &hex},
+	)
 	if err != nil {
 		t.Fatalf("set new hex color: %v", err)
 	}
-	if first.Key != "café" || first.Name != "Café" || !reflect.DeepEqual(first.Aliases, []string{"Café"}) || first.Color == nil || *first.Color != hex {
+	if first.Key != "café" || first.Name != "Café" || !reflect.DeepEqual(first.Aliases, []string{"Café"}) ||
+		first.Color == nil ||
+		*first.Color != hex {
 		t.Fatalf("new catalog entry = %#v", first)
 	}
 	hex2 := "#123456"
-	second, err := store.UpdateTagColor(ctx, "", localtask.TagColorUpdate{DisplayName: stringPointer("CAFÉ"), Color: &hex2})
+	second, err := store.UpdateTagColor(
+		ctx,
+		"",
+		localtask.TagColorUpdate{DisplayName: stringPointer("CAFÉ"), Color: &hex2},
+	)
 	if err != nil {
 		t.Fatalf("set updated hex color: %v", err)
 	}
-	if second.Key != "café" || !reflect.DeepEqual(second.Aliases, []string{"CAFÉ", "Café"}) || second.Color == nil || *second.Color != hex2 {
+	if second.Key != "café" || !reflect.DeepEqual(second.Aliases, []string{"CAFÉ", "Café"}) || second.Color == nil ||
+		*second.Color != hex2 {
 		t.Fatalf("updated catalog entry = %#v", second)
 	}
 }
@@ -417,7 +502,11 @@ func TestLocalTaskStore_UsesStableTagIDsForReferencesFiltersAndCatalogMutations(
 		t.Fatalf("set refs: %v", err)
 	}
 	assigned, loadErr := store.Get(ctx, first.ID)
-	if loadErr != nil || !reflect.DeepEqual(assigned.TagRefs, []localtask.TagRef{{ID: alpha.ID, Name: "Alpha"}, {ID: beta.ID, Name: "BETA"}}) {
+	if loadErr != nil ||
+		!reflect.DeepEqual(
+			assigned.TagRefs,
+			[]localtask.TagRef{{ID: alpha.ID, Name: "Alpha"}, {ID: beta.ID, Name: "BETA"}},
+		) {
 		t.Fatalf("assigned refs = %#v, %v", assigned.TagRefs, loadErr)
 	}
 	listed, err := store.List(ctx, localtask.TaskFilter{TagIDs: []string{alpha.ID, beta.ID}})

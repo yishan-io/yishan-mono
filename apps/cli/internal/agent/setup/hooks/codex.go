@@ -63,18 +63,52 @@ func buildManagedCodexEvents(notifyScriptPath string, goos string) []struct {
 		name       string
 		definition codexHookDefinition
 	}{
-		{name: "SessionStart", definition: codexHookDefinition{Hooks: []codexHookCommand{{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "SessionStart")}}}},
-		{name: "UserPromptSubmit", definition: codexHookDefinition{Hooks: []codexHookCommand{{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "UserPromptSubmit")}}}},
-		{name: "Stop", definition: codexHookDefinition{Hooks: []codexHookCommand{{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "Stop")}}}},
-		{name: "Notification", definition: codexHookDefinition{Matcher: "*approval_request*", Hooks: []codexHookCommand{{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "PermissionRequest")}}}},
+		{
+			name: "SessionStart",
+			definition: codexHookDefinition{
+				Hooks: []codexHookCommand{
+					{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "SessionStart")},
+				},
+			},
+		},
+		{
+			name: "UserPromptSubmit",
+			definition: codexHookDefinition{
+				Hooks: []codexHookCommand{
+					{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "UserPromptSubmit")},
+				},
+			},
+		},
+		{
+			name: "Stop",
+			definition: codexHookDefinition{
+				Hooks: []codexHookCommand{
+					{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "Stop")},
+				},
+			},
+		},
+		{
+			name: "Notification",
+			definition: codexHookDefinition{
+				Matcher: "*approval_request*",
+				Hooks: []codexHookCommand{
+					{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "PermissionRequest")},
+				},
+			},
+		},
 	}
 }
 
 func buildCodexManagedCommand(notifyScriptPath string, goos string, eventName string) string {
 	if goos == "windows" {
-		return codexManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + quotePowerShellPath(notifyScriptPath) + " --agent codex --event " + eventName
+		return codexManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass " +
+			"-File " + quotePowerShellPath(
+			notifyScriptPath,
+		) + " --agent codex --event " + eventName
 	}
-	return codexManagedCommandMarker + " bash " + quoteShellPath(notifyScriptPath) + " --agent codex --event " + eventName
+	return codexManagedCommandMarker + " bash " + quoteShellPath(
+		notifyScriptPath,
+	) + " --agent codex --event " + eventName
 }
 
 func (codexHookInstaller) Remove(ctx hookSetupContext) error {

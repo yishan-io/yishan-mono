@@ -64,7 +64,12 @@ func TestService_GetContextDetailsResolvesMatchingOpenProjectWorkspace(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertContextDetails(t, contextValue.(domain.ContextDetails), filepath.Join(canonicalRoot, "task-context", task.ID), nil)
+	assertContextDetails(
+		t,
+		contextValue.(domain.ContextDetails),
+		filepath.Join(canonicalRoot, "task-context", task.ID),
+		nil,
+	)
 }
 
 func TestService_GetContextDetailsRejectsUnresolvableProjectContext(t *testing.T) {
@@ -83,7 +88,10 @@ func TestService_GetContextDetailsRejectsUnresolvableProjectContext(t *testing.T
 func createProjectServiceTask(t *testing.T, repository domain.Repository, projectID string) domain.Task {
 	t.Helper()
 	task, err := repository.Create(context.Background(), domain.Task{
-		ProjectID: &projectID, Title: "Project context", Status: domain.StatusProgressing, Priority: domain.PriorityMedium,
+		ProjectID: &projectID,
+		Title:     "Project context",
+		Status:    domain.StatusProgressing,
+		Priority:  domain.PriorityMedium,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +143,12 @@ func TestService_GetContextDetailsResolvesFolderTaskByWorkspaceID(t *testing.T) 
 	service, _, repository := newTestService(t)
 	folderID, folderKind, folderName := "folder-workspace-1", domain.ProjectKindFolder, "Folder context"
 	task, err := repository.Create(context.Background(), domain.Task{
-		ProjectID: &folderID, ProjectKind: &folderKind, ProjectName: &folderName, Title: "Folder context", Status: domain.StatusProgressing, Priority: domain.PriorityMedium,
+		ProjectID:   &folderID,
+		ProjectKind: &folderKind,
+		ProjectName: &folderName,
+		Title:       "Folder context",
+		Status:      domain.StatusProgressing,
+		Priority:    domain.PriorityMedium,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -153,7 +166,12 @@ func TestService_GetContextDetailsResolvesFolderTaskByWorkspaceID(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertContextDetails(t, contextValue.(domain.ContextDetails), filepath.Join(canonicalRoot, "task-context", task.ID), nil)
+	assertContextDetails(
+		t,
+		contextValue.(domain.ContextDetails),
+		filepath.Join(canonicalRoot, "task-context", task.ID),
+		nil,
+	)
 }
 
 func createContextWorkspace(t *testing.T) (string, string) {

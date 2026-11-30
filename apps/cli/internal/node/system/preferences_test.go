@@ -33,7 +33,11 @@ func TestPreferences_RPCContract(t *testing.T) {
 	cases := []struct{ method, params, want string }{
 		{"preferences.get", `{"scope":"opaque","key":"key"}`, `{"found":false}`},
 		{"preferences.set", `{"scope":"opaque","key":"key","value":null}`, `{"found":true,"value":null}`},
-		{"preferences.set", `{"scope":"opaque","key":"key","value":{"new":true},"initializeOnly":true}`, `{"found":true,"value":null}`},
+		{
+			"preferences.set",
+			`{"scope":"opaque","key":"key","value":{"new":true},"initializeOnly":true}`,
+			`{"found":true,"value":null}`,
+		},
 		{"preferences.get", `{"scope":"opaque","key":"key"}`, `{"found":true,"value":null}`},
 		{"preferences.set", `{"scope":"opaque","key":"key","value":[1,"two"]}`, `{"found":true,"value":[1,"two"]}`},
 		{"preferences.get", `{"scope":"opaque ","key":"key"}`, `{"found":false}`},
@@ -87,12 +91,24 @@ func TestPreferences_StoredValueResponseSerialization(t *testing.T) {
 				t.Fatal(err)
 			}
 			// Seed the exact bytes retained by the legacy migration.
-			if _, err := database.Exec(`INSERT INTO preferences(scope,key,value) VALUES(?,?,?)`, "scope", "key", raw); err != nil {
+			if _, err := database.Exec(
+				`INSERT INTO preferences(scope,key,value) VALUES(?,?,?)`,
+				"scope",
+				"key",
+				raw,
+			); err != nil {
 				t.Fatal(err)
 			}
-			handler := &rpc.PreferencesHandler{Services: NewService(Deps{Preferences: sqlite.NewPreferenceStore(database)})}
+			handler := &rpc.PreferencesHandler{
+				Services: NewService(Deps{Preferences: sqlite.NewPreferenceStore(database)}),
+			}
 			for _, method := range []string{rpc.MethodPreferencesGet, rpc.MethodPreferencesSet} {
-				result, err := handler.Call(context.Background(), nil, method, json.RawMessage(`{"scope":"scope","key":"key","value":123,"initializeOnly":true}`))
+				result, err := handler.Call(
+					context.Background(),
+					nil,
+					method,
+					json.RawMessage(`{"scope":"scope","key":"key","value":123,"initializeOnly":true}`),
+				)
 				assertStoredPreferenceResponse(t, raw, result, err)
 			}
 		})

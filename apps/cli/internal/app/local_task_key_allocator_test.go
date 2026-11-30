@@ -14,10 +14,20 @@ func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDB(t)
 	prefix := "PROJ"
-	if err := sqlite.NewProjectStore(database).Create(ctx, sqlite.Project{ID: "project-1", OrganizationID: "org-1", Name: "Project", SourceType: "unknown", TaskPrefix: &prefix}, nil); err != nil {
+	if err := sqlite.NewProjectStore(database).
+		Create(ctx, sqlite.Project{
+			ID:             "project-1",
+			OrganizationID: "org-1",
+			Name:           "Project",
+			SourceType:     "unknown",
+			TaskPrefix:     &prefix,
+		}, nil); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
-	allocator := newLocalKeyAllocator(nodeproject.NewService(nodeproject.Deps{Database: database}), sqlite.NewTaskKeyStore(database))
+	allocator := newLocalKeyAllocator(
+		nodeproject.NewService(nodeproject.Deps{Database: database}),
+		sqlite.NewTaskKeyStore(database),
+	)
 	projectID, missingID, folderID := "project-1", "deleted-project", "folder-1"
 	folderKind := localtask.ProjectKindFolder
 	cases := []struct {

@@ -51,7 +51,9 @@ func TestCloseIsIdempotent(t *testing.T) {
 // TestSyncNowSkipsInFlightAgents covers SyncNow's skip rule: an agent with a
 // running scan is not started a second time.
 func TestSyncNowSkipsInFlightAgents(t *testing.T) {
-	repo := &countingHourlyUsageRepository{stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}}}
+	repo := &countingHourlyUsageRepository{
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+	}
 	collector := newTestCollector(repo)
 	for _, kind := range tokenUsageScannableAgentKinds {
 		collector.inFlight[kind] = true

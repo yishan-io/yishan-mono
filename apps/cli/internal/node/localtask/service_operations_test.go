@@ -182,7 +182,10 @@ func TestService_ListWorkspaceLinksReturnsHistoryAndNotFound(t *testing.T) {
 	createWorkspace(t, workspaceStore, "workspace-1")
 	task := createServiceTask(t, repository, "Workspace history")
 	linkServiceTask(t, service, task.ID, "workspace-1")
-	linksValue, err := service.ListWorkspaceLinks(context.Background(), rpc.LocalTaskWorkspaceIDParams{WorkspaceID: "workspace-1"})
+	linksValue, err := service.ListWorkspaceLinks(
+		context.Background(),
+		rpc.LocalTaskWorkspaceIDParams{WorkspaceID: "workspace-1"},
+	)
 	if err != nil || len(linksValue.([]domain.WorkspaceLink)) != 1 {
 		t.Fatalf("ListWorkspaceLinks = %#v, %v", linksValue, err)
 	}

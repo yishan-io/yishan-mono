@@ -68,7 +68,12 @@ func TestFileServiceResolveCachedRepositoryPropagatesError(t *testing.T) {
 	svc := NewFileService()
 	sentinel := errors.New("stat failed")
 	svc.gitMarkerStat = func(string) (bool, error) { return false, sentinel }
-	_, err := svc.resolveCachedRepository(context.Background(), t.TempDir(), filepath.Join(t.TempDir(), "a"), map[string]string{})
+	_, err := svc.resolveCachedRepository(
+		context.Background(),
+		t.TempDir(),
+		filepath.Join(t.TempDir(), "a"),
+		map[string]string{},
+	)
 	if !errors.Is(err, sentinel) {
 		t.Fatalf("err=%v, want sentinel", err)
 	}

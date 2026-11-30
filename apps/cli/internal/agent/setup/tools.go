@@ -148,7 +148,15 @@ func writeToolCatalogCollector() (string, error) {
 func runToolCatalogCollector(ctx context.Context, collectorPath string) ([]string, error) {
 	commandCtx, cancel := context.WithTimeout(ctx, toolCatalogTimeout)
 	defer cancel()
-	cmd, err := newPiCommand(commandCtx, "--mode", "rpc", "--no-session", "--no-context-files", "--extension", collectorPath)
+	cmd, err := newPiCommand(
+		commandCtx,
+		"--mode",
+		"rpc",
+		"--no-session",
+		"--no-context-files",
+		"--extension",
+		collectorPath,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("start pi tool catalog: %w", err)
 	}

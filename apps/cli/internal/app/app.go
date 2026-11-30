@@ -159,10 +159,20 @@ func Bootstrap(cfg Config) (*App, error) {
 		Gits:      gitService,
 		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.WorkspacePullRequest) error {
 			return store.UpsertPR(ctx, &workspace.StoredPullRequest{
-				WorkspaceID: workspaceID, OrganizationID: nodeworkspace.PROrgID(registry, workspaceID), PRID: fmt.Sprintf("%d", pr.Number),
-				Title: nodeworkspace.OptionalString(pr.Title), URL: nodeworkspace.OptionalString(pr.URL), Branch: nodeworkspace.OptionalString(pr.Branch),
-				BaseBranch: nodeworkspace.OptionalString(pr.BaseBranch), State: nodeworkspace.PRState(pr),
-				Metadata: nodeworkspace.OptionalString(nodeworkspace.MarshalPRMetadata(pr)), DetectedAt: nodeworkspace.PRDetectedAt(pr),
+				WorkspaceID:    workspaceID,
+				OrganizationID: nodeworkspace.PROrgID(registry, workspaceID),
+				PRID:           fmt.Sprintf("%d", pr.Number),
+				Title: nodeworkspace.OptionalString(
+					pr.Title,
+				),
+				URL:        nodeworkspace.OptionalString(pr.URL),
+				Branch:     nodeworkspace.OptionalString(pr.Branch),
+				BaseBranch: nodeworkspace.OptionalString(pr.BaseBranch),
+				State:      nodeworkspace.PRState(pr),
+				Metadata: nodeworkspace.OptionalString(
+					nodeworkspace.MarshalPRMetadata(pr),
+				),
+				DetectedAt: nodeworkspace.PRDetectedAt(pr),
 				ResolvedAt: nodeworkspace.PRResolvedAt(pr),
 			})
 		},
@@ -251,7 +261,10 @@ func Bootstrap(cfg Config) (*App, error) {
 			refreshTaskContextRegistrations(context.Background(), memorySvc, localTaskSvc)
 		},
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
-			_, err := localTaskSvc.LinkWorkspace(ctx, rpc.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID})
+			_, err := localTaskSvc.LinkWorkspace(
+				ctx,
+				rpc.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+			)
 			return err
 		},
 		UnlinkLocalTaskWorkspace: localTaskSvc.UnlinkWorkspaceAssociations,

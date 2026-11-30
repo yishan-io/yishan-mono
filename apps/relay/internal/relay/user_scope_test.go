@@ -31,7 +31,8 @@ func TestSessionManager_SameNodeIDForTwoUsersStaysSeparate(t *testing.T) {
 	if !owner.isConnected() {
 		t.Fatal("another user's registration must not replace the owner's session")
 	}
-	if !mgr.IsOnline(SessionKey{UserID: "user-a", NodeID: "node-1"}) || !mgr.IsOnline(SessionKey{UserID: "user-b", NodeID: "node-1"}) {
+	if !mgr.IsOnline(SessionKey{UserID: "user-a", NodeID: "node-1"}) ||
+		!mgr.IsOnline(SessionKey{UserID: "user-b", NodeID: "node-1"}) {
 		t.Fatal("expected both sessions online under their own keys")
 	}
 	if got := mgr.ConnectedSessionsForUser("user-a"); len(got) != 1 || got[0].UserID != "user-a" {

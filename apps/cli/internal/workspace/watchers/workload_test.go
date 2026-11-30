@@ -27,7 +27,10 @@ func TestWorkload_Cold257AndExactWarmRerun(t *testing.T) {
 	assertWorkloadClassification(t, w, paths)
 	assertWorkloadCounts(t, "cold", readiness.Load(), checks.Load(), 1, 3)
 	assertWorkloadBatches(t, captures, paths)
-	t.Logf("cold input=257 distinct=257 readiness=1 check-ignore=3 total=4 batches=[128 128 1] old-per-miss-check-ignore=257")
+	t.Logf(
+		"cold input=257 distinct=257 readiness=1 check-ignore=3 total=4 batches=[128 128 1] " +
+			"old-per-miss-check-ignore=257",
+	)
 	beforeReadiness, beforeChecks := readiness.Load(), checks.Load()
 	assertWorkloadClassification(t, w, paths)
 	assertWorkloadCounts(t, "exact warm", readiness.Load()-beforeReadiness, checks.Load()-beforeChecks, 0, 0)
@@ -134,10 +137,17 @@ func TestWorkload_RepeatedIngressRetainsArrivals(t *testing.T) {
 	assertWorkloadArrivals(t, hub)
 	assertWorkloadCounts(t, "repeated ingress", readiness.Load(), checks.Load(), 1, 2)
 	if peak.Load() != 1 || classificationPeak.Load() != 1 {
-		t.Fatalf("peak async classifications=%d command constructors=%d, want 1/workspace", classificationPeak.Load(), peak.Load())
+		t.Fatalf(
+			"peak async classifications=%d command constructors=%d, want 1/workspace",
+			classificationPeak.Load(),
+			peak.Load(),
+		)
 	}
-	t.Logf("repeated input=%d distinct=2 (500/path) readiness=1 check-ignore=2 total=3 peak-async=1/workspace; pending+inflight duplicates suppressed, new arrival retained",
-		repeatsPerPath*2)
+	t.Logf(
+		"repeated input=%d distinct=2 (500/path) readiness=1 check-ignore=2 total=3 peak-async=1/workspace; "+
+			"pending+inflight duplicates suppressed, new arrival retained",
+		repeatsPerPath*2,
+	)
 }
 
 // Each classification owns a context canceled on return. Count live contexts at

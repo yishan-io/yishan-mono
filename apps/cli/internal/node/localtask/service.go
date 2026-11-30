@@ -114,8 +114,17 @@ func buildNewTask(req rpc.LocalTaskCreateParams) (domain.Task, error) {
 		taskID = req.ID
 	}
 	task := domain.Task{
-		ID: taskID, ProjectID: req.ProjectID, ProjectKind: req.ProjectKind, ProjectName: req.ProjectName,
-		OrganizationID: req.OrganizationID, Title: req.Title, Description: req.Description, Status: domain.StatusNew, Priority: req.Priority, Tags: req.Tags, TagRefs: req.TagRefs,
+		ID:             taskID,
+		ProjectID:      req.ProjectID,
+		ProjectKind:    req.ProjectKind,
+		ProjectName:    req.ProjectName,
+		OrganizationID: req.OrganizationID,
+		Title:          req.Title,
+		Description:    req.Description,
+		Status:         domain.StatusNew,
+		Priority:       req.Priority,
+		Tags:           req.Tags,
+		TagRefs:        req.TagRefs,
 	}
 	if task.Priority == "" {
 		task.Priority = domain.PriorityMedium
@@ -157,7 +166,12 @@ func (s *Service) Update(ctx context.Context, req rpc.LocalTaskUpdateParams) (an
 		return nil, err
 	}
 	update := domain.TaskUpdate{
-		Title: req.Title, Description: req.Description, Status: req.Status, Priority: req.Priority, Tags: req.Tags, TagRefs: req.TagRefs,
+		Title:       req.Title,
+		Description: req.Description,
+		Status:      req.Status,
+		Priority:    req.Priority,
+		Tags:        req.Tags,
+		TagRefs:     req.TagRefs,
 	}
 	if err := domain.ValidateTaskUpdate(update); err != nil {
 		return nil, err

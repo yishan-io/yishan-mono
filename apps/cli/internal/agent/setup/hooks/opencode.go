@@ -55,7 +55,8 @@ func buildOpenCodePluginContent(notifyScriptPath string, tabIDEnvKey string, plu
 	notifyPathLiteral, _ := json.Marshal(notifyScriptPath)
 	notifyCommand := "await $`bash ${notifyPath} --agent opencode --event ${hookEventName}`;"
 	if goos == "windows" {
-		notifyCommand = "await $`powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${notifyPath} --agent opencode --event ${hookEventName}`;"
+		notifyCommand = "await $`powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${notifyPath} --agent " +
+			"opencode --event ${hookEventName}`;"
 	}
 
 	var rendered bytes.Buffer

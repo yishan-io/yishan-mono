@@ -21,7 +21,12 @@ type Handle struct {
 }
 
 // NewHandle builds a handle for an instance with the shared services.
-func NewHandle(inst workspace.Workspace, files *files.FileService, gits *git.GitService, terminals *terminal.Manager) Handle {
+func NewHandle(
+	inst workspace.Workspace,
+	files *files.FileService,
+	gits *git.GitService,
+	terminals *terminal.Manager,
+) Handle {
 	return Handle{instance: inst, files: files, gits: gits, terminals: terminals}
 }
 
@@ -117,7 +122,10 @@ func (h Handle) GitBranchPullRequest(ctx context.Context, branch string) (git.Gi
 	return h.gits.BranchPullRequest(ctx, h.instance.Path, branch)
 }
 
-func (h Handle) RefreshGitBranchPullRequest(ctx context.Context, branch string) (git.GitBranchPullRequestStatus, error) {
+func (h Handle) RefreshGitBranchPullRequest(
+	ctx context.Context,
+	branch string,
+) (git.GitBranchPullRequestStatus, error) {
 	return h.gits.RefreshBranchPullRequest(ctx, h.instance.Path, branch)
 }
 
@@ -129,7 +137,10 @@ func (h Handle) GitBranchPullRequestLite(ctx context.Context, branch string) (gi
 	return h.gits.BranchPullRequestLite(ctx, h.instance.Path, branch)
 }
 
-func (h Handle) GitBranchPullRequestWithDetails(ctx context.Context, branch string) (git.GitBranchPullRequestStatus, error) {
+func (h Handle) GitBranchPullRequestWithDetails(
+	ctx context.Context,
+	branch string,
+) (git.GitBranchPullRequestStatus, error) {
 	return h.gits.BranchPullRequestWithDetails(ctx, h.instance.Path, branch)
 }
 
@@ -145,7 +156,11 @@ func (h Handle) GitReadCommitDiff(ctx context.Context, commitHash string, path s
 	return h.gits.ReadCommitDiff(ctx, h.instance.Path, commitHash, path)
 }
 
-func (h Handle) GitReadBranchComparisonDiff(ctx context.Context, targetBranch string, path string) (git.GitDiffContent, error) {
+func (h Handle) GitReadBranchComparisonDiff(
+	ctx context.Context,
+	targetBranch string,
+	path string,
+) (git.GitDiffContent, error) {
 	return h.gits.ReadBranchComparisonDiff(ctx, h.instance.Path, targetBranch, path)
 }
 
@@ -177,7 +192,13 @@ func (h Handle) GitPrClose(ctx context.Context, prNumber int) (string, error) {
 	return h.gits.ClosePullRequest(ctx, h.instance.Path, prNumber)
 }
 
-func (h Handle) GitCreateWorktree(ctx context.Context, branch string, worktreePath string, createBranch bool, fromRef string) error {
+func (h Handle) GitCreateWorktree(
+	ctx context.Context,
+	branch string,
+	worktreePath string,
+	createBranch bool,
+	fromRef string,
+) error {
 	return worktree.CreateWorktree(ctx, h.instance.Path, branch, worktreePath, createBranch, fromRef)
 }
 

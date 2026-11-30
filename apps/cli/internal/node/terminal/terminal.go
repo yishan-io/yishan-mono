@@ -52,13 +52,24 @@ func (s *Service) Subscribe(ctx context.Context, connection *rpc.Connection, req
 	if err != nil {
 		return nil, err
 	}
-	connection.AttachSubscription(req.SessionID, subscription.ID, subscription.Events, func(sessionID string, subscriptionID uint64) {
-		_, _ = s.deps.Terminals.Unsubscribe(term.UnsubscribeRequest{SessionID: sessionID, SubscriptionID: subscriptionID})
-	})
+	connection.AttachSubscription(
+		req.SessionID,
+		subscription.ID,
+		subscription.Events,
+		func(sessionID string, subscriptionID uint64) {
+			_, _ = s.deps.Terminals.Unsubscribe(
+				term.UnsubscribeRequest{SessionID: sessionID, SubscriptionID: subscriptionID},
+			)
+		},
+	)
 	return term.SubscribeResponse{Subscribed: true}, nil
 }
 
-func (s *Service) Unsubscribe(ctx context.Context, connection *rpc.Connection, req term.UnsubscribeRequest) (any, error) {
+func (s *Service) Unsubscribe(
+	ctx context.Context,
+	connection *rpc.Connection,
+	req term.UnsubscribeRequest,
+) (any, error) {
 	connection.DetachSubscription(req.SessionID)
 	return term.UnsubscribeResponse{Unsubscribed: true}, nil
 }

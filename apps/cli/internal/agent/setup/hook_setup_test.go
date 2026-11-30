@@ -140,7 +140,17 @@ func TestEnsureDefaultPiExtensionsUseManagedPiAgentDir(t *testing.T) {
 	}
 
 	expectedAgentDir := filepath.Join(homeDir, ".yishan", "pi", "agent")
-	expectedArgs := [][]string{{"install", piExtensionInstallSource(piNotifyExtensionName)}, {"install", piExtensionInstallSource(piSubagentsExtensionName)}, {"install", piExtensionInstallSource(piMemoryExtensionName)}, {"install", piExtensionInstallSource(piTaskExtensionName)}, {"install", piExtensionInstallSource(piDevFlowExtensionName)}, {"install", piExtensionInstallSource(piWorkspaceExtensionName)}, {"install", piExtensionInstallSource(piAskExtensionName)}, {"install", piExtensionInstallSource(piLspExtensionName)}, {"install", "npm:@yishan-io/pi-codegraph"}}
+	expectedArgs := [][]string{
+		{"install", piExtensionInstallSource(piNotifyExtensionName)},
+		{"install", piExtensionInstallSource(piSubagentsExtensionName)},
+		{"install", piExtensionInstallSource(piMemoryExtensionName)},
+		{"install", piExtensionInstallSource(piTaskExtensionName)},
+		{"install", piExtensionInstallSource(piDevFlowExtensionName)},
+		{"install", piExtensionInstallSource(piWorkspaceExtensionName)},
+		{"install", piExtensionInstallSource(piAskExtensionName)},
+		{"install", piExtensionInstallSource(piLspExtensionName)},
+		{"install", "npm:@yishan-io/pi-codegraph"},
+	}
 	for index, call := range calls {
 		if call.name != fakePiPath {
 			t.Fatalf("expected pi command resolved to %q, got %q", fakePiPath, call.name)

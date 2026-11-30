@@ -15,7 +15,12 @@ import (
 // registers the runtime instance. It is the local-provision engine the
 // application Service delegates to (the Instances port); it owns the create
 // steps (worktree, context link, setup hook) and their timeouts.
-func CreateWorkspace(registry *instance.Registry, ctx context.Context, req workspace.CreateRequest, report workspace.CreateProgressReporter) (workspace.Workspace, error) {
+func CreateWorkspace(
+	registry *instance.Registry,
+	ctx context.Context,
+	req workspace.CreateRequest,
+	report workspace.CreateProgressReporter,
+) (workspace.Workspace, error) {
 	reportProgress := func(stepID string, label string, status workspace.CreateProgressStatus, message string) {
 		if report == nil {
 			return
@@ -180,7 +185,12 @@ func makeSetupHookStep(req workspace.CreateRequest, ws *workspace.Workspace) cre
 
 // runCreateSteps executes each step in sequence, emitting progress events.
 // On step failure it emits the failed event and returns the error.
-func runCreateSteps(ctx context.Context, workspaceID string, steps []createProgressStep, reportProgress func(string, string, workspace.CreateProgressStatus, string)) error {
+func runCreateSteps(
+	ctx context.Context,
+	workspaceID string,
+	steps []createProgressStep,
+	reportProgress func(string, string, workspace.CreateProgressStatus, string),
+) error {
 	for _, step := range steps {
 		reportProgress(step.ID, step.Label, workspace.CreateProgressRunning, "")
 

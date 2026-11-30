@@ -84,7 +84,12 @@ func main() {
 
 	duration := time.Since(start)
 	totalCalls := workers * callsPerWorker
-	fmt.Printf("total_calls=%d duration_ms=%d calls_per_sec=%.2f\n", totalCalls, duration.Milliseconds(), float64(totalCalls)/duration.Seconds())
+	fmt.Printf(
+		"total_calls=%d duration_ms=%d calls_per_sec=%.2f\n",
+		totalCalls,
+		duration.Milliseconds(),
+		float64(totalCalls)/duration.Seconds(),
+	)
 }
 
 func readEnvInt(key string, fallback int) int {

@@ -67,7 +67,12 @@ func makeMsg(input, output, cacheRead, cacheWrite, reasoning int64) string {
 func makeMsgWithCost(input, output, cacheRead, cacheWrite, reasoning int64, costUSD float64) string {
 	return fmt.Sprintf(
 		`{"role":"assistant","cost":%.6f,"tokens":{"input":%d,"output":%d,"cache":{"read":%d,"write":%d},"reasoning":%d}}`,
-		costUSD, input, output, cacheRead, cacheWrite, reasoning,
+		costUSD,
+		input,
+		output,
+		cacheRead,
+		cacheWrite,
+		reasoning,
 	)
 }
 
@@ -288,7 +293,8 @@ func TestScanOpenCodeCollectsTurnsToolCallsAndSkills(t *testing.T) {
 	}
 	assistantTime := turnTime.Add(2 * time.Minute)
 
-	ddl := openCodeTestSchema + fmt.Sprintf(`
+	ddl := openCodeTestSchema + fmt.Sprintf(
+		`
 INSERT INTO session VALUES('ses-1', NULL, NULL, '/work/myproject', 'deepseek', %d, %d);
 INSERT INTO message VALUES('msg-user','ses-1',%d,%d,'{"role":"user"}');
 INSERT INTO part VALUES('part-user-1','msg-user','ses-1',%d,%d,'%s');
@@ -296,12 +302,22 @@ INSERT INTO message VALUES('msg-assistant','ses-1',%d,%d,'%s');
 INSERT INTO part VALUES('part-tool-1','msg-assistant','ses-1',%d,%d,'%s');
 INSERT INTO part VALUES('part-tool-2','msg-assistant','ses-1',%d,%d,'%s');
 `,
-		now.UnixMilli(), now.UnixMilli(),
-		turnTime.UnixMilli(), turnTime.UnixMilli(),
-		turnTime.UnixMilli(), turnTime.UnixMilli(), makeTextPart("YISHAN_COMMAND: ys-start\n\nStart a new task using the ys-start workflow."),
-		assistantTime.UnixMilli(), assistantTime.UnixMilli(), makeMsg(100, 10, 0, 0, 5),
-		assistantTime.UnixMilli(), assistantTime.UnixMilli(), makeToolPart("bash"),
-		assistantTime.UnixMilli(), assistantTime.UnixMilli(), makeToolPart("read"),
+		now.UnixMilli(),
+		now.UnixMilli(),
+		turnTime.UnixMilli(),
+		turnTime.UnixMilli(),
+		turnTime.UnixMilli(),
+		turnTime.UnixMilli(),
+		makeTextPart("YISHAN_COMMAND: ys-start\n\nStart a new task using the ys-start workflow."),
+		assistantTime.UnixMilli(),
+		assistantTime.UnixMilli(),
+		makeMsg(100, 10, 0, 0, 5),
+		assistantTime.UnixMilli(),
+		assistantTime.UnixMilli(),
+		makeToolPart("bash"),
+		assistantTime.UnixMilli(),
+		assistantTime.UnixMilli(),
+		makeToolPart("read"),
 	)
 	dbPath := createOpenCodeTestDB(t, ddl)
 
@@ -358,8 +374,10 @@ INSERT INTO message VALUES('msg-cost','ses-cost',%d,%d,'%s');
 		RunID:              "test",
 		IngestedAt:         now.UnixMilli(),
 		ScanSinceUnixMilli: now.Add(-2 * time.Hour).UnixMilli(),
-		Worktrees:          []record.WorktreeRef{{ProjectID: "proj-1", WorkspaceID: "ws-1", WorkspacePath: "/work/cost"}},
-		SessionRoot:        filepath.Dir(dbPath),
+		Worktrees: []record.WorktreeRef{
+			{ProjectID: "proj-1", WorkspaceID: "ws-1", WorkspacePath: "/work/cost"},
+		},
+		SessionRoot: filepath.Dir(dbPath),
 	}
 
 	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)

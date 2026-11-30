@@ -198,12 +198,16 @@ func buildConversationText(messages []sessionMessage) string {
 	return buf.String()
 }
 
-const summarizationPrompt = `Summarize the following AI coding conversation for a developer's project memory file. Extract only durable, high-value context that will matter in future sessions. Skip greetings, small talk, active work status, and raw tool outputs.
+const summarizationPrompt = `Summarize the following AI coding conversation for a developer's project memory file. ` +
+	`Extract only durable, high-value context that will matter in future sessions. Skip greetings, small talk, ` +
+	`active ` +
+	`work status, and raw tool outputs.
 
 Return ONLY valid JSON (no markdown fences, no other text):
 {
   "lockedDecisions": ["YYYY-MM-DD — <decision>. Why: <reason>."],
-  "durableDiscoveries": ["[Root Cause] YYYY-MM-DD — <durable discovery>", "[Invariant] YYYY-MM-DD — <durable discovery>"]
+  "durableDiscoveries": ["[Root Cause] YYYY-MM-DD — <durable discovery>", "[Invariant] YYYY-MM-DD — <durable ` +
+	`discovery>"]
 }
 
 Rules:
@@ -213,7 +217,8 @@ Rules:
 - Use normal English, not JSON-escaped newlines inside strings
 - Do NOT emit a handoff, task log, status note, or active thread summary
 - Durable discoveries must start with one label: [Root Cause], [Invariant], [Workflow Trap], [Env Trap], or [Test Trap]
-- Only include a durable discovery if it would likely save future debugging time, prevent a wrong fix, or avoid a repeated workflow mistake
+- Only include a durable discovery if it would likely save future debugging time, prevent a wrong fix, or avoid a ` +
+	`repeated workflow mistake
 - If an error was encountered, include it only when it produced a durable root cause or workflow/test/environment trap
 
 Existing memory content:
@@ -255,7 +260,12 @@ func truncate(s string, maxLen int) string {
 // mergeAndWrite merges extracted knowledge into MEMORY.md under the shared
 // cross-process memory lock. The file is re-read inside the lock so a long
 // summarization run cannot overwrite entries another writer stored meanwhile.
-func mergeAndWrite(memoryPath string, existingContent string, extracted extractedKnowledge, contextRoot string) ([]string, error) {
+func mergeAndWrite(
+	memoryPath string,
+	existingContent string,
+	extracted extractedKnowledge,
+	contextRoot string,
+) ([]string, error) {
 	var writtenPaths []string
 	err := withMemoryLock(memoryPath, func() error {
 		currentContent, err := readCurrentMemoryContent(memoryPath, existingContent)
@@ -285,7 +295,12 @@ func readCurrentMemoryContent(memoryPath string, existingContent string) (string
 	return string(content), nil
 }
 
-func mergeContentAndWrite(memoryPath string, existingContent string, extracted extractedKnowledge, contextRoot string) ([]string, error) {
+func mergeContentAndWrite(
+	memoryPath string,
+	existingContent string,
+	extracted extractedKnowledge,
+	contextRoot string,
+) ([]string, error) {
 	existing := parseMemorySections(existingContent)
 
 	for _, d := range extracted.LockedDecisions {
@@ -340,10 +355,14 @@ func parseMemorySections(content string) memorySections {
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		switch {
-		case strings.HasPrefix(trimmed, string(SectionLockedDecisions)), strings.HasPrefix(trimmed, "## Locked Decisions"), strings.HasPrefix(trimmed, "## My Decisions"):
+		case strings.HasPrefix(trimmed, string(SectionLockedDecisions)),
+			strings.HasPrefix(trimmed, "## Locked Decisions"),
+			strings.HasPrefix(trimmed, "## My Decisions"):
 			currentSection = "decisions"
 			continue
-		case strings.HasPrefix(trimmed, string(SectionDurableDiscoveries)), strings.HasPrefix(trimmed, "## What I Learned"), strings.HasPrefix(trimmed, "## Errors"):
+		case strings.HasPrefix(trimmed, string(SectionDurableDiscoveries)),
+			strings.HasPrefix(trimmed, "## What I Learned"),
+			strings.HasPrefix(trimmed, "## Errors"):
 			currentSection = "discoveries"
 			continue
 		case strings.HasPrefix(trimmed, "## "):

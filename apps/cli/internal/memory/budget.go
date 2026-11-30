@@ -83,7 +83,12 @@ func trimToBudget(content string, limit int, contextRoot string) (string, []stri
 	return buildMemoryMarkdown(sections), overflowPaths
 }
 
-func trimSectionKeepingLatestEntries(entries []string, keepCount int, contextRoot string, category string) ([]string, string) {
+func trimSectionKeepingLatestEntries(
+	entries []string,
+	keepCount int,
+	contextRoot string,
+	category string,
+) ([]string, string) {
 	if len(entries) <= keepCount {
 		return entries, ""
 	}

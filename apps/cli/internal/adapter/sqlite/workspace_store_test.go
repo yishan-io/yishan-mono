@@ -166,10 +166,16 @@ func TestWorkspaceStore_CreateFolder_MultipleFoldersSameNodeDoNotCollide(t *test
 	ctx := context.Background()
 	workspaceStore := openTestWorkspaceStore(t)
 
-	if _, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/folder-a", NodeID: "node-1"}); err != nil {
+	if _, err := workspaceStore.CreateFolder(
+		ctx,
+		FolderWorkspaceInput{LocalPath: "/tmp/folder-a", NodeID: "node-1"},
+	); err != nil {
 		t.Fatalf("create first folder workspace: %v", err)
 	}
-	if _, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/folder-b", NodeID: "node-1"}); err != nil {
+	if _, err := workspaceStore.CreateFolder(
+		ctx,
+		FolderWorkspaceInput{LocalPath: "/tmp/folder-b", NodeID: "node-1"},
+	); err != nil {
 		t.Fatalf("create second folder workspace on same node should not collide with unique index: %v", err)
 	}
 
@@ -211,13 +217,19 @@ func TestWorkspaceStore_CreateFolder_SamePathRejected(t *testing.T) {
 	ctx := context.Background()
 	workspaceStore := openTestWorkspaceStore(t)
 
-	if _, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/folder-dup", NodeID: "node-1"}); err != nil {
+	if _, err := workspaceStore.CreateFolder(
+		ctx,
+		FolderWorkspaceInput{LocalPath: "/tmp/folder-dup", NodeID: "node-1"},
+	); err != nil {
 		t.Fatalf("create first folder workspace: %v", err)
 	}
 	// A second folder row for the same live local path must be rejected by the
 	// partial unique index (idx_workspaces_local_folder_path) regardless of node
 	// or name, closing the GetByPath TOCTOU window at the DB layer.
-	if _, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/folder-dup", NodeID: "node-2"}); err == nil {
+	if _, err := workspaceStore.CreateFolder(
+		ctx,
+		FolderWorkspaceInput{LocalPath: "/tmp/folder-dup", NodeID: "node-2"},
+	); err == nil {
 		t.Fatal("expected duplicate folder path to be rejected by unique index")
 	}
 }

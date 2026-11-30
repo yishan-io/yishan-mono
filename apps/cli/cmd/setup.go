@@ -6,8 +6,8 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 
-	setup "yishan/apps/cli/internal/agent/setup"
 	"yishan/apps/cli/cmd/output"
+	setup "yishan/apps/cli/internal/agent/setup"
 )
 
 var setupCmd = &cobra.Command{

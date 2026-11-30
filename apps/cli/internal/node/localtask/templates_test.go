@@ -21,7 +21,11 @@ func TestTemplateStore_LoadDefaultsForMissingAndCorruptFiles(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			directory := t.TempDir()
 			if test.contents != "" {
-				if err := os.WriteFile(filepath.Join(directory, templatesFileName), []byte(test.contents), 0o600); err != nil {
+				if err := os.WriteFile(
+					filepath.Join(directory, templatesFileName),
+					[]byte(test.contents),
+					0o600,
+				); err != nil {
 					t.Fatalf("write corrupt file: %v", err)
 				}
 			}
@@ -38,11 +42,17 @@ func TestTemplateStore_LoadFallsBackToBuiltInAgentDefault(t *testing.T) {
 	directory := t.TempDir()
 	store := NewTemplateStore(directory)
 	custom := domain.Template{ID: "custom", Name: "Custom", Content: "Content"}
-	if err := store.Save(domain.TemplatesData{Templates: []domain.Template{custom}, AgentDefaultID: custom.ID}); err != nil {
+	if err := store.Save(
+		domain.TemplatesData{Templates: []domain.Template{custom}, AgentDefaultID: custom.ID},
+	); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 	path := filepath.Join(directory, templatesFileName)
-	if err := os.WriteFile(path, []byte(`{"templates":[{"id":"custom","name":"Custom","content":"Content"}],"agentDefaultId":"missing"}`), 0o600); err != nil {
+	if err := os.WriteFile(
+		path,
+		[]byte(`{"templates":[{"id":"custom","name":"Custom","content":"Content"}],"agentDefaultId":"missing"}`),
+		0o600,
+	); err != nil {
 		t.Fatalf("write templates: %v", err)
 	}
 	loaded, err := store.Load()
@@ -57,7 +67,9 @@ func TestTemplateStore_LoadFallsBackToBuiltInAgentDefault(t *testing.T) {
 func TestTemplateStore_SaveAndLoadCRUD(t *testing.T) {
 	store := NewTemplateStore(t.TempDir())
 	custom := domain.Template{ID: "custom", Name: "Custom", Content: "Describe work"}
-	if err := store.Save(domain.TemplatesData{Templates: []domain.Template{custom}, AgentDefaultID: "custom"}); err != nil {
+	if err := store.Save(
+		domain.TemplatesData{Templates: []domain.Template{custom}, AgentDefaultID: "custom"},
+	); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 	loaded, err := store.Load()
@@ -67,7 +79,9 @@ func TestTemplateStore_SaveAndLoadCRUD(t *testing.T) {
 	if len(loaded.Templates) != 2 || loaded.Templates[1] != custom || loaded.AgentDefaultID != custom.ID {
 		t.Fatalf("loaded templates = %#v", loaded)
 	}
-	if err := store.Save(domain.TemplatesData{Templates: []domain.Template{builtInTemplate, custom}, AgentDefaultID: "default"}); err != nil {
+	if err := store.Save(
+		domain.TemplatesData{Templates: []domain.Template{builtInTemplate, custom}, AgentDefaultID: "default"},
+	); err != nil {
 		t.Fatalf("Save with built-in: %v", err)
 	}
 }
@@ -76,7 +90,9 @@ func TestTemplateStore_SaveProtectsBuiltInTemplate(t *testing.T) {
 	store := NewTemplateStore(t.TempDir())
 	custom := domain.Template{ID: "custom", Name: "Custom", Content: "Content"}
 	replaced := domain.Template{ID: "default", Name: "Changed", Content: "Changed"}
-	if err := store.Save(domain.TemplatesData{Templates: []domain.Template{replaced, custom}, AgentDefaultID: "default"}); err != nil {
+	if err := store.Save(
+		domain.TemplatesData{Templates: []domain.Template{replaced, custom}, AgentDefaultID: "default"},
+	); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 	loaded, err := store.Load()
@@ -94,11 +110,42 @@ func TestTemplateStore_RejectsInvalidData(t *testing.T) {
 		name string
 		data domain.TemplatesData
 	}{
-		{name: "duplicate IDs", data: domain.TemplatesData{Templates: []domain.Template{valid, valid}, AgentDefaultID: "custom"}},
-		{name: "missing ID", data: domain.TemplatesData{Templates: []domain.Template{{Name: "Name", Content: "Content"}}, AgentDefaultID: "default"}},
-		{name: "long name", data: domain.TemplatesData{Templates: []domain.Template{{ID: "custom", Name: strings.Repeat("x", maxTemplateNameLength+1), Content: "Content"}}, AgentDefaultID: "custom"}},
-		{name: "long content", data: domain.TemplatesData{Templates: []domain.Template{{ID: "custom", Name: "Name", Content: strings.Repeat("x", maxTemplateContentLength+1)}}, AgentDefaultID: "custom"}},
-		{name: "invalid agent default", data: domain.TemplatesData{Templates: []domain.Template{valid}, AgentDefaultID: "missing"}},
+		{
+			name: "duplicate IDs",
+			data: domain.TemplatesData{
+				Templates:      []domain.Template{valid, valid},
+				AgentDefaultID: "custom",
+			},
+		},
+		{
+			name: "missing ID",
+			data: domain.TemplatesData{
+				Templates:      []domain.Template{{Name: "Name", Content: "Content"}},
+				AgentDefaultID: "default",
+			},
+		},
+		{
+			name: "long name",
+			data: domain.TemplatesData{
+				Templates: []domain.Template{
+					{ID: "custom", Name: strings.Repeat("x", maxTemplateNameLength+1), Content: "Content"},
+				},
+				AgentDefaultID: "custom",
+			},
+		},
+		{
+			name: "long content",
+			data: domain.TemplatesData{
+				Templates: []domain.Template{
+					{ID: "custom", Name: "Name", Content: strings.Repeat("x", maxTemplateContentLength+1)},
+				},
+				AgentDefaultID: "custom",
+			},
+		},
+		{
+			name: "invalid agent default",
+			data: domain.TemplatesData{Templates: []domain.Template{valid}, AgentDefaultID: "missing"},
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			err := NewTemplateStore(t.TempDir()).Save(test.data)
@@ -124,7 +171,10 @@ func TestTemplateStore_SaveAllowsOnlyBuiltInTemplate(t *testing.T) {
 func TestTemplateStore_SaveIsAtomic(t *testing.T) {
 	directory := t.TempDir()
 	store := NewTemplateStore(directory)
-	first := domain.TemplatesData{Templates: []domain.Template{{ID: "one", Name: "One", Content: "First"}}, AgentDefaultID: "one"}
+	first := domain.TemplatesData{
+		Templates:      []domain.Template{{ID: "one", Name: "One", Content: "First"}},
+		AgentDefaultID: "one",
+	}
 	if err := store.Save(first); err != nil {
 		t.Fatalf("initial Save: %v", err)
 	}
@@ -146,7 +196,9 @@ func TestTemplateStore_SaveIsAtomic(t *testing.T) {
 
 func assertDefaultTemplates(t *testing.T, templates domain.TemplatesData) {
 	t.Helper()
-	if templates.Version != templatesVersion || templates.AgentDefaultID != builtInTemplateID || len(templates.Templates) != 1 || templates.Templates[0] != builtInTemplate {
+	if templates.Version != templatesVersion || templates.AgentDefaultID != builtInTemplateID ||
+		len(templates.Templates) != 1 ||
+		templates.Templates[0] != builtInTemplate {
 		t.Fatalf("templates = %#v, want built-in defaults", templates)
 	}
 }

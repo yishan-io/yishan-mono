@@ -28,7 +28,10 @@ func (s *Service) ListProjection(ctx context.Context, req rpc.LocalTaskListProje
 	return domain.ListProjection{Tasks: tasks, ProjectsByID: projectsByID, Total: total}, nil
 }
 
-func (s *Service) resolveListProjects(ctx context.Context, tasks []domain.Task) (map[string]domain.ProjectDisplay, error) {
+func (s *Service) resolveListProjects(
+	ctx context.Context,
+	tasks []domain.Task,
+) (map[string]domain.ProjectDisplay, error) {
 	if s.deps.ProjectResolver == nil {
 		return map[string]domain.ProjectDisplay{}, nil
 	}
@@ -62,7 +65,11 @@ func projectIDsByOrganization(tasks []domain.Task) map[string][]string {
 	return projectIDsByOrganization
 }
 
-func (s *Service) listProjectionTasks(ctx context.Context, req rpc.LocalTaskListProjectionParams, filter domain.TaskFilter) ([]domain.Task, error) {
+func (s *Service) listProjectionTasks(
+	ctx context.Context,
+	req rpc.LocalTaskListProjectionParams,
+	filter domain.TaskFilter,
+) ([]domain.Task, error) {
 	if strings.TrimSpace(req.Query) == "" {
 		return s.deps.Repository.List(ctx, filter)
 	}

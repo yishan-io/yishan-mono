@@ -70,7 +70,11 @@ func (s *recordingLocalTaskService) LinkWorkspace(context.Context, LocalTaskLink
 func (s *recordingLocalTaskService) UnlinkWorkspace(context.Context, LocalTaskLinkIDParams) (any, error) {
 	return s.called(MethodLocalTaskUnlinkWorkspace)
 }
-func (s *recordingLocalTaskService) UpdateWorkspaceLinkStatus(context.Context, LocalTaskUpdateLinkStatusParams) (any, error) {
+
+func (s *recordingLocalTaskService) UpdateWorkspaceLinkStatus(
+	context.Context,
+	LocalTaskUpdateLinkStatusParams,
+) (any, error) {
 	return s.called(MethodLocalTaskUpdateWorkspaceLinkStatus)
 }
 func (s *recordingLocalTaskService) ListWorkspaceLinks(context.Context, LocalTaskWorkspaceIDParams) (any, error) {
@@ -178,7 +182,12 @@ func TestLocalTaskHandler_UpdateTagColorRequiresColor(t *testing.T) {
 	service := &recordingLocalTaskService{}
 	handler := &LocalTaskHandler{Services: service}
 
-	_, err := handler.Call(context.Background(), &Connection{}, MethodLocalTaskUpdateTagColor, json.RawMessage(`{"key":"first"}`))
+	_, err := handler.Call(
+		context.Background(),
+		&Connection{},
+		MethodLocalTaskUpdateTagColor,
+		json.RawMessage(`{"key":"first"}`),
+	)
 	if err == nil {
 		t.Fatal("Call succeeded without color")
 	}
@@ -215,7 +224,12 @@ func TestLocalTaskHandler_UpdateTagColorRequiresExactlyOneSelector(t *testing.T)
 		t.Run(params, func(t *testing.T) {
 			service := &recordingLocalTaskService{}
 			handler := &LocalTaskHandler{Services: service}
-			_, err := handler.Call(context.Background(), &Connection{}, MethodLocalTaskUpdateTagColor, json.RawMessage(params))
+			_, err := handler.Call(
+				context.Background(),
+				&Connection{},
+				MethodLocalTaskUpdateTagColor,
+				json.RawMessage(params),
+			)
 			var rpcErr *Error
 			if !errors.As(err, &rpcErr) || rpcErr.Code != CodeInvalidParams {
 				t.Fatalf("Call error = %v, want invalid params", err)
@@ -251,7 +265,12 @@ func TestLocalTaskHandler_UpdateTagColorRejectsLegacyCustomColor(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			service := &recordingLocalTaskService{}
 			handler := &LocalTaskHandler{Services: service}
-			_, err := handler.Call(context.Background(), &Connection{}, MethodLocalTaskUpdateTagColor, json.RawMessage(test.params))
+			_, err := handler.Call(
+				context.Background(),
+				&Connection{},
+				MethodLocalTaskUpdateTagColor,
+				json.RawMessage(test.params),
+			)
 			var rpcErr *Error
 			if !errors.As(err, &rpcErr) || rpcErr.Code != CodeInvalidParams {
 				t.Fatalf("Call error = %v, want invalid params (CodeInvalidParams)", err)

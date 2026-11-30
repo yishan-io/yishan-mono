@@ -387,7 +387,10 @@ func TestListAgentCLIDetectionStatusesRefreshesAfterTTLExpiry(t *testing.T) {
 	}
 
 	if statusByAgent["opencode"].Version != "9.9.9" {
-		t.Fatalf("expected refreshed opencode version 9.9.9 after TTL expiry, got %q", statusByAgent["opencode"].Version)
+		t.Fatalf(
+			"expected refreshed opencode version 9.9.9 after TTL expiry, got %q",
+			statusByAgent["opencode"].Version,
+		)
 	}
 }
 
@@ -416,7 +419,10 @@ func TestListAgentCLIDetectionStatusesUsesCachedResultWhenPathChangesWithinTTL(t
 	}
 
 	if statusByAgent["opencode"].Version != "0.11.3" {
-		t.Fatalf("expected cached result to be reused within TTL and stay at 0.11.3, got %q", statusByAgent["opencode"].Version)
+		t.Fatalf(
+			"expected cached result to be reused within TTL and stay at 0.11.3, got %q",
+			statusByAgent["opencode"].Version,
+		)
 	}
 }
 

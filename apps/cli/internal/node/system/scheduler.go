@@ -18,7 +18,11 @@ const agentExecTimeout = 5 * time.Minute
 // ---------------------------------------------------------------------------
 
 // RunAgent runs a scheduled agent process with a caller-bound timeout.
-func RunAgent(parent context.Context, agentKind, prompt, model, projectPath string, daemonWSEndpoint string) (string, error) {
+func RunAgent(
+	parent context.Context,
+	agentKind, prompt, model, projectPath string,
+	daemonWSEndpoint string,
+) (string, error) {
 	cmd, err := agentcmd.ResolveCommand(agentKind, prompt, model, false)
 	if err != nil {
 		return "", err
@@ -30,7 +34,12 @@ func RunAgent(parent context.Context, agentKind, prompt, model, projectPath stri
 	return runResolvedAgent(parent, cmd, env, projectPath, daemonWSEndpoint)
 }
 
-func runResolvedAgent(parent context.Context, cmd agentcmd.ResolvedCommand, env []string, projectPath, daemonWSEndpoint string) (string, error) {
+func runResolvedAgent(
+	parent context.Context,
+	cmd agentcmd.ResolvedCommand,
+	env []string,
+	projectPath, daemonWSEndpoint string,
+) (string, error) {
 	ctx, cancel := context.WithTimeout(parent, agentExecTimeout)
 	defer cancel()
 	execCmd := exec.CommandContext(ctx, cmd.ResolvedBinary, cmd.Args...)

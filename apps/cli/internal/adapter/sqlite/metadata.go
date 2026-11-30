@@ -18,6 +18,11 @@ func getMetadataKey(ctx context.Context, database *sql.DB, key string) (string, 
 }
 
 func setMetadataKey(ctx context.Context, database *sql.DB, key, value string) error {
-	_, err := database.ExecContext(ctx, `INSERT INTO _metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, value)
+	_, err := database.ExecContext(
+		ctx,
+		`INSERT INTO _metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+		key,
+		value,
+	)
 	return err
 }

@@ -19,10 +19,23 @@ const keptRunsPerJob = 200
 const interruptedErrorCode = "DAEMON_INTERRUPTED"
 
 // NewPendingRun builds a pending run of job.
-func NewPendingRun(job scheduledjob.Job, runID string, scheduledFor string, trigger string, now time.Time) scheduledjob.Run {
+func NewPendingRun(
+	job scheduledjob.Job,
+	runID string,
+	scheduledFor string,
+	trigger string,
+	now time.Time,
+) scheduledjob.Run {
 	return scheduledjob.Run{
-		ID: runID, JobID: job.ID, OrganizationID: job.OrganizationID, ProjectID: job.ProjectID, NodeID: job.NodeID,
-		ScheduledFor: scheduledFor, Trigger: trigger, Status: scheduledjob.RunPending, CreatedAt: scheduledjob.FormatTime(now),
+		ID:             runID,
+		JobID:          job.ID,
+		OrganizationID: job.OrganizationID,
+		ProjectID:      job.ProjectID,
+		NodeID:         job.NodeID,
+		ScheduledFor:   scheduledFor,
+		Trigger:        trigger,
+		Status:         scheduledjob.RunPending,
+		CreatedAt:      scheduledjob.FormatTime(now),
 	}
 }
 
@@ -69,7 +82,12 @@ func (store *ScheduledJobStore) MarkRunStarted(ctx context.Context, runID string
 
 // CompleteRun records a run's terminal result, updates the job's last-run
 // summary and prunes old history, in one transaction.
-func (store *ScheduledJobStore) CompleteRun(ctx context.Context, runID string, result scheduledjob.Result, at time.Time) error {
+func (store *ScheduledJobStore) CompleteRun(
+	ctx context.Context,
+	runID string,
+	result scheduledjob.Result,
+	at time.Time,
+) error {
 	tx, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin scheduled job run completion: %w", err)
@@ -84,9 +102,16 @@ func (store *ScheduledJobStore) CompleteRun(ctx context.Context, runID string, r
 	return nil
 }
 
-func completeRunInTx(ctx context.Context, tx *sql.Tx, runID string, result scheduledjob.Result, finishedAt string) error {
+func completeRunInTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	runID string,
+	result scheduledjob.Result,
+	finishedAt string,
+) error {
 	var jobID string
-	if err := tx.QueryRowContext(ctx, `SELECT job_id FROM scheduled_job_runs WHERE id = ?`, runID).Scan(&jobID); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT job_id FROM scheduled_job_runs WHERE id = ?`, runID).
+		Scan(&jobID); err != nil {
 		return fmt.Errorf("find scheduled job run %q: %w", runID, err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE scheduled_job_runs SET status = ?, finished_at = ?, response_body = ?,
@@ -114,7 +139,8 @@ func completeRunInTx(ctx context.Context, tx *sql.Tx, runID string, result sched
 func (store *ScheduledJobStore) InterruptUnfinishedRuns(ctx context.Context, nodeID string, at time.Time) error {
 	_, err := store.database.ExecContext(ctx, `UPDATE scheduled_job_runs SET status = 'failed', finished_at = ?,
 		error_code = ?, error_message = 'the daemon stopped before the run finished'
-		WHERE node_id = ? AND status IN ('pending', 'running')`, scheduledjob.FormatTime(at), interruptedErrorCode, nodeID)
+		WHERE node_id = ? AND status IN ('pending', `+
+		`'running')`, scheduledjob.FormatTime(at), interruptedErrorCode, nodeID)
 	if err != nil {
 		return fmt.Errorf("interrupt unfinished scheduled job runs: %w", err)
 	}

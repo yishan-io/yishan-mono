@@ -67,7 +67,10 @@ func TestCustomizeExtensionsRemove_OfficialRejected(t *testing.T) {
 	// as managed defaults by ListPiExtensions).
 	t.Setenv("HOME", t.TempDir())
 	handler := newSkillTestHandler(t)
-	_, err := handler.ExtensionsRemove(context.Background(), rpc.CustomizeExtensionSourceParams{Source: "npm:@yishan-io/pi-notify"})
+	_, err := handler.ExtensionsRemove(
+		context.Background(),
+		rpc.CustomizeExtensionSourceParams{Source: "npm:@yishan-io/pi-notify"},
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
@@ -156,19 +159,28 @@ func TestCustomizeAgentsList_OnCleanHome(t *testing.T) {
 
 func TestCustomizeAgentsCreate_MissingContent(t *testing.T) {
 	handler := newSkillTestHandler(t)
-	_, err := handler.AgentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{Name: "helper", Description: "d"})
+	_, err := handler.AgentsCreate(
+		context.Background(),
+		rpc.CustomizeAgentCreateParams{Name: "helper", Description: "d"},
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeAgentsCreate_InvalidName(t *testing.T) {
 	handler := newSkillTestHandler(t)
-	_, err := handler.AgentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{Name: "My Agent", Description: "d", Content: "body"})
+	_, err := handler.AgentsCreate(
+		context.Background(),
+		rpc.CustomizeAgentCreateParams{Name: "My Agent", Description: "d", Content: "body"},
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeAgentsCreate_ManagedNameRejected(t *testing.T) {
 	handler := newSkillTestHandler(t)
-	_, err := handler.AgentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{Name: "general", Description: "d", Content: "body"})
+	_, err := handler.AgentsCreate(
+		context.Background(),
+		rpc.CustomizeAgentCreateParams{Name: "general", Description: "d", Content: "body"},
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
@@ -250,9 +262,17 @@ func TestCustomizeAgentsUpdate_RejectsStaleContent(t *testing.T) {
 	if err := setup.UpdatePiAgent("helper", corrected); err != nil {
 		t.Fatal(err)
 	}
-	_, err = handler.callRPCForTest(context.Background(), rpc.MethodCustomizeAgentsUpdate, mustMarshalSkillParams(t, map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": original.Content}))
+	_, err = handler.callRPCForTest(
+		context.Background(),
+		rpc.MethodCustomizeAgentsUpdate,
+		mustMarshalSkillParams(
+			t,
+			map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": original.Content},
+		),
+	)
 	var rpcErr *rpc.Error
-	if !errors.As(err, &rpcErr) || rpcErr.Code != rpc.CodeInvalidParams || rpcErr.Message != setup.ErrStaleAgentDefinition.Error() {
+	if !errors.As(err, &rpcErr) || rpcErr.Code != rpc.CodeInvalidParams ||
+		rpcErr.Message != setup.ErrStaleAgentDefinition.Error() {
 		t.Fatalf("expected stale invalid-params error, got %v", err)
 	}
 	detail, err := setup.GetPiAgentDetail("helper")
@@ -262,7 +282,14 @@ func TestCustomizeAgentsUpdate_RejectsStaleContent(t *testing.T) {
 	if detail.Content != corrected {
 		t.Errorf("corrected content overwritten: %q", detail.Content)
 	}
-	result, err := handler.callRPCForTest(context.Background(), rpc.MethodCustomizeAgentsUpdate, mustMarshalSkillParams(t, map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": corrected}))
+	result, err := handler.callRPCForTest(
+		context.Background(),
+		rpc.MethodCustomizeAgentsUpdate,
+		mustMarshalSkillParams(
+			t,
+			map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": corrected},
+		),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

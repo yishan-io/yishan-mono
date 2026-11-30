@@ -11,7 +11,10 @@ func TestMigrate_020IndexesExistingAndUpdatedLocalTaskKeysForFTS(t *testing.T) {
 	applyMigrationFixture(t, database, "017_local_task_organization_context.sql")
 	applyMigrationFixture(t, database, "018_local_task_status_lifecycle.sql")
 	applyMigrationFixture(t, database, "019_local_task_keys.sql")
-	if _, err := database.Exec(`INSERT INTO local_tasks (id, task_key, title, status, priority) VALUES ('existing', 'TASK-438', 'Existing', 'new', 'medium')`); err != nil {
+	if _, err := database.Exec(
+		`INSERT INTO local_tasks (id, task_key, title, status, priority) VALUES ('existing', 'TASK-438', 'Existing', ` +
+			`'new', 'medium')`,
+	); err != nil {
 		t.Fatalf("seed keyed task: %v", err)
 	}
 	if err := Migrate(database); err != nil {
@@ -28,7 +31,9 @@ func TestMigrate_020IndexesExistingAndUpdatedLocalTaskKeysForFTS(t *testing.T) {
 func assertFTSKeyMatch(t *testing.T, database *sql.DB, key string, wantID string) {
 	t.Helper()
 	var taskID string
-	if err := database.QueryRow(`SELECT local_task_id FROM local_tasks_fts WHERE local_tasks_fts MATCH ?`, `"`+key+`"`).Scan(&taskID); err != nil || taskID != wantID {
+	if err := database.QueryRow(`SELECT local_task_id FROM local_tasks_fts WHERE local_tasks_fts MATCH ?`, `"`+key+`"`).
+		Scan(&taskID); err != nil ||
+		taskID != wantID {
 		t.Fatalf("FTS key %q = %q, %v; want %q", key, taskID, err, wantID)
 	}
 }

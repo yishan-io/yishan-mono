@@ -41,7 +41,8 @@ func shouldPreferExistingCost(existingRow, nextRow HourlyUsageRow) bool {
 
 // HourlyUsageRowKey returns the natural composite key for an hourly usage row.
 func HourlyUsageRowKey(row HourlyUsageRow) string {
-	return row.ProjectID + "\x00" + row.WorkspaceID + "\x00" + row.AgentKind + "\x00" + row.ModelNormalized + "\x00" + fmt.Sprintf("%d", row.BucketStartHourUTC)
+	return row.ProjectID + "\x00" + row.WorkspaceID + "\x00" + row.AgentKind + "\x00" +
+		row.ModelNormalized + "\x00" + fmt.Sprintf("%d", row.BucketStartHourUTC)
 }
 
 // AggregateScannedHourlyUsageRows sums records with the same persisted hourly key.
@@ -103,7 +104,11 @@ func MergeHourlyUsageRow(existingRow HourlyUsageRow, hasExisting bool, scannedRo
 
 // HourlyRowsMatchForSync returns true when two rows carry the same observable token state.
 // MergeImportedHourlyUsageRow merges one remote-imported row into existing local state.
-func MergeImportedHourlyUsageRow(existingRow HourlyUsageRow, hasExisting bool, importedRow HourlyUsageRow) HourlyUsageRow {
+func MergeImportedHourlyUsageRow(
+	existingRow HourlyUsageRow,
+	hasExisting bool,
+	importedRow HourlyUsageRow,
+) HourlyUsageRow {
 	if !hasExisting {
 		return importedRow
 	}

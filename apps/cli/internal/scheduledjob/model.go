@@ -155,7 +155,11 @@ func (definition Definition) validate() error {
 		max   int
 	}{
 		{"name", definition.Name, maxNameLength}, {"prompt", definition.Prompt, maxPromptLength},
-		{"cronExpression", definition.CronExpression, maxCronLength}, {"timezone", definition.Timezone, maxTimezoneLength},
+		{
+			"cronExpression",
+			definition.CronExpression,
+			maxCronLength,
+		}, {"timezone", definition.Timezone, maxTimezoneLength},
 	} {
 		if field.value == "" || len([]rune(field.value)) > field.max {
 			return fmt.Errorf("%s must be 1-%d characters", field.label, field.max)

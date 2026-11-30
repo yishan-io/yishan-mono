@@ -198,11 +198,22 @@ func parsePiLine(
 	lineType := getString(top, "type")
 	switch lineType {
 	case "session":
-		return piParsedActivity{}, firstNonEmptyPiValue(getString(top, "id", "sessionId", "session_id")), cleanCWDPath(getString(top, "cwd")), ""
+		return piParsedActivity{}, firstNonEmptyPiValue(
+				getString(top, "id", "sessionId", "session_id"),
+			), cleanCWDPath(
+				getString(top, "cwd"),
+			), ""
 	case "model_change":
 		return piParsedActivity{}, "", "", strings.TrimSpace(getString(top, "modelId", "model"))
 	case "message":
-		activity, ok := parsePiMessageActivity(top, currentSessionID, currentCWD, currentModel, fallbackSessionID, catalog)
+		activity, ok := parsePiMessageActivity(
+			top,
+			currentSessionID,
+			currentCWD,
+			currentModel,
+			fallbackSessionID,
+			catalog,
+		)
 		if !ok {
 			return piParsedActivity{}, "", "", ""
 		}

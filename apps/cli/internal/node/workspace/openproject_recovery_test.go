@@ -57,12 +57,15 @@ func newBlockingRecoveryCollector() (*collection.Collector, <-chan struct{}, fun
 	releaseScan := make(chan struct{})
 	scanFinished := make(chan struct{})
 	blockingScanner := scanner.NewRegistry()
-	blockingScanner.Register("pi", scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]record.UsageRecord, error) {
-		close(scanStarted)
-		<-releaseScan
-		close(scanFinished)
-		return nil, nil
-	}))
+	blockingScanner.Register(
+		"pi",
+		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]record.UsageRecord, error) {
+			close(scanStarted)
+			<-releaseScan
+			close(scanFinished)
+			return nil, nil
+		}),
+	)
 	collector := collection.NewCollector(
 		instance.NewRegistry(files.NewFileService()), nil, recoveryScanRepository{}, nil, blockingScanner,
 	)
@@ -75,9 +78,12 @@ func openFolderProjectAsync(s *Service, folderPath string) (<-chan rpc.Workspace
 	resultCh := make(chan rpc.WorkspaceOpenProjectResult, 1)
 	errorCh := make(chan error, 1)
 	go func() {
-		result, err := s.OpenProject(context.Background(), rpc.WorkspaceOpenProjectParams{Workspaces: []rpc.WorkspaceOpenProjectEntry{{
-			WorkspaceID: "folder-recovery", WorktreePath: folderPath, Kind: string(workspace.KindFolder),
-		}}})
+		result, err := s.OpenProject(
+			context.Background(),
+			rpc.WorkspaceOpenProjectParams{Workspaces: []rpc.WorkspaceOpenProjectEntry{{
+				WorkspaceID: "folder-recovery", WorktreePath: folderPath, Kind: string(workspace.KindFolder),
+			}}},
+		)
 		if err != nil {
 			errorCh <- err
 			return

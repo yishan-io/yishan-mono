@@ -34,7 +34,11 @@ func TestProjectStoreCreateStoresProjectAndPrimaryWorkspace(t *testing.T) {
 	ctx := context.Background()
 	_, store := openProjectTestStore(t)
 	project := testProject("p1", "PONE")
-	if err := store.Create(ctx, project, &PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"}); err != nil {
+	if err := store.Create(
+		ctx,
+		project,
+		&PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"},
+	); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	stored, err := store.Get(ctx, "p1")
@@ -48,7 +52,8 @@ func TestProjectStoreCreateStoresProjectAndPrimaryWorkspace(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("primary workspace: found=%v err=%v", found, err)
 	}
-	if primary.ID != "ws-1" || primary.LocalPath != "/repo" || primary.OrganizationID != "org-1" || primary.Kind != "primary" {
+	if primary.ID != "ws-1" || primary.LocalPath != "/repo" || primary.OrganizationID != "org-1" ||
+		primary.Kind != "primary" {
 		t.Fatalf("unexpected primary workspace: %#v", primary)
 	}
 }
@@ -79,7 +84,11 @@ func TestProjectStoreRejectsDuplicatePrefixAndRepo(t *testing.T) {
 func TestProjectStoreDeleteRemovesProjectAndPrimaryWorkspace(t *testing.T) {
 	ctx := context.Background()
 	_, store := openProjectTestStore(t)
-	if err := store.Create(ctx, testProject("p1", "PONE"), &PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"}); err != nil {
+	if err := store.Create(
+		ctx,
+		testProject("p1", "PONE"),
+		&PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"},
+	); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	if err := store.Delete(ctx, "p1"); err != nil {
@@ -123,10 +132,18 @@ func TestProjectStoreSetPrimaryWorkspaceMovesExistingRow(t *testing.T) {
 	ctx := context.Background()
 	_, store := openProjectTestStore(t)
 	project := testProject("p1", "PONE")
-	if err := store.Create(ctx, project, &PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/old"}); err != nil {
+	if err := store.Create(
+		ctx,
+		project,
+		&PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/old"},
+	); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if err := store.SetPrimaryWorkspace(ctx, project, PrimaryWorkspaceInput{ID: "ws-new", NodeID: "node-1", LocalPath: "/new"}); err != nil {
+	if err := store.SetPrimaryWorkspace(
+		ctx,
+		project,
+		PrimaryWorkspaceInput{ID: "ws-new", NodeID: "node-1", LocalPath: "/new"},
+	); err != nil {
 		t.Fatalf("set primary: %v", err)
 	}
 	primary, _, _ := store.PrimaryWorkspace(ctx, "p1", "node-1")

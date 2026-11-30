@@ -14,7 +14,14 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func assertPiStartObserverEnv(t *testing.T, env []string, workspaceID string, tabID string, paneID string, homeDir string) {
+func assertPiStartObserverEnv(
+	t *testing.T,
+	env []string,
+	workspaceID string,
+	tabID string,
+	paneID string,
+	homeDir string,
+) {
 	t.Helper()
 	assertEnvValue(t, env, "YISHAN_WORKSPACE_ID", workspaceID)
 	assertEnvValue(t, env, "YISHAN_TAB_ID", tabID)

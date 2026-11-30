@@ -22,7 +22,9 @@ func TestConnection_WriteFailureClosesConnection(t *testing.T) {
 		name  string
 		write func(*Connection) error
 	}{
-		{name: "JSON", write: func(connection *Connection) error { return connection.WriteJSON(map[string]string{"message": "test"}) }},
+		{name: "JSON", write: func(connection *Connection) error {
+			return connection.WriteJSON(map[string]string{"message": "test"})
+		}},
 		{name: "binary", write: func(connection *Connection) error { return connection.WriteBinary([]byte("test")) }},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -145,7 +147,11 @@ func newFailedWriteConnection(t *testing.T) (*Connection, *trackedConn) {
 			return
 		}
 		defer serverConn.Close()
-		if err := serverConn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, "closed"), time.Now().Add(time.Second)); err != nil {
+		if err := serverConn.WriteControl(
+			websocket.CloseMessage,
+			websocket.FormatCloseMessage(websocket.CloseNormalClosure, "closed"),
+			time.Now().Add(time.Second),
+		); err != nil {
 			t.Error(err)
 			return
 		}

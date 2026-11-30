@@ -55,11 +55,17 @@ func appendStatusChanges(sections *GitChangesBySection, line string, unstagedSta
 	}
 	if indexStatus != ' ' && indexStatus != '?' {
 		add, del := statValue(stagedStats[path])
-		sections.Staged = append(sections.Staged, gitChange{Path: path, Kind: mapStatusToKind(indexStatus), Additions: add, Deletions: del})
+		sections.Staged = append(
+			sections.Staged,
+			gitChange{Path: path, Kind: mapStatusToKind(indexStatus), Additions: add, Deletions: del},
+		)
 	}
 	if worktreeStatus != ' ' && worktreeStatus != '?' {
 		add, del := statValue(unstagedStats[path])
-		sections.Unstaged = append(sections.Unstaged, gitChange{Path: path, Kind: mapStatusToKind(worktreeStatus), Additions: add, Deletions: del})
+		sections.Unstaged = append(
+			sections.Unstaged,
+			gitChange{Path: path, Kind: mapStatusToKind(worktreeStatus), Additions: add, Deletions: del},
+		)
 	}
 }
 
@@ -205,7 +211,10 @@ func (s *GitService) RevertChanges(ctx context.Context, root string, paths []str
 	}
 
 	if len(tracked) > 0 {
-		if _, err := gitCommandCombined(ctx, root, append([]string{"restore", "--staged", "--worktree", "--"}, tracked...)...); err != nil {
+		if _, err := gitCommandCombined(
+			ctx,
+			root,
+			append([]string{"restore", "--staged", "--worktree", "--"}, tracked...)...); err != nil {
 			return err
 		}
 	}
@@ -218,7 +227,13 @@ func (s *GitService) RevertChanges(ctx context.Context, root string, paths []str
 	return nil
 }
 
-func (s *GitService) CommitChanges(ctx context.Context, root string, message string, amend bool, signoff bool) (string, error) {
+func (s *GitService) CommitChanges(
+	ctx context.Context,
+	root string,
+	message string,
+	amend bool,
+	signoff bool,
+) (string, error) {
 	if strings.TrimSpace(message) == "" {
 		return "", NewError(ErrCodeInvalidParams, "message is required")
 	}

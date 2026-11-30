@@ -12,7 +12,14 @@ func mergeHookIngressPayload(envelope hookIngressEvent, rawPayload hookIngressEv
 		envelope.Agent = rawPayload.Agent
 	}
 	if envelope.RawEventType == "" {
-		envelope.RawEventType = firstNonEmpty(rawPayload.RawEventType, rawPayload.Event, rawPayload.EventType, rawPayload.HookEvent, rawPayload.HookEventAlt, rawPayload.Type)
+		envelope.RawEventType = firstNonEmpty(
+			rawPayload.RawEventType,
+			rawPayload.Event,
+			rawPayload.EventType,
+			rawPayload.HookEvent,
+			rawPayload.HookEventAlt,
+			rawPayload.Type,
+		)
 	}
 	if envelope.WorkspaceID == "" {
 		envelope.WorkspaceID = rawPayload.WorkspaceID
@@ -37,7 +44,14 @@ func normalizeHookIngressPayload(payload hookIngressEvent) (normalizedHookEvent,
 		return normalizedHookEvent{}, false
 	}
 
-	rawEventType := firstNonEmpty(payload.RawEventType, payload.Event, payload.EventType, payload.HookEvent, payload.HookEventAlt, payload.Type)
+	rawEventType := firstNonEmpty(
+		payload.RawEventType,
+		payload.Event,
+		payload.EventType,
+		payload.HookEvent,
+		payload.HookEventAlt,
+		payload.Type,
+	)
 	if rawEventType == "" {
 		rawEventType = "unknown"
 	}
@@ -95,13 +109,17 @@ func normalizeHookEventType(rawEventType string) string {
 	if normalized == "launched" {
 		return "launched"
 	}
-	if strings.Contains(normalized, "start") || strings.Contains(normalized, "begin") || strings.Contains(normalized, "submit") {
+	if strings.Contains(normalized, "start") || strings.Contains(normalized, "begin") ||
+		strings.Contains(normalized, "submit") {
 		return "start"
 	}
-	if strings.Contains(normalized, "wait") || strings.Contains(normalized, "permission") || strings.Contains(normalized, "approval") {
+	if strings.Contains(normalized, "wait") || strings.Contains(normalized, "permission") ||
+		strings.Contains(normalized, "approval") {
 		return "wait_input"
 	}
-	if isFailedHookEvent(normalized) || strings.Contains(normalized, "stop") || strings.Contains(normalized, "complete") || strings.Contains(normalized, "end") {
+	if isFailedHookEvent(normalized) || strings.Contains(normalized, "stop") ||
+		strings.Contains(normalized, "complete") ||
+		strings.Contains(normalized, "end") {
 		return "stop"
 	}
 	return "unknown"
@@ -109,7 +127,9 @@ func normalizeHookEventType(rawEventType string) string {
 
 func isFailedHookEvent(rawEventType string) bool {
 	normalized := strings.ToLower(strings.TrimSpace(rawEventType))
-	return strings.Contains(normalized, "fail") || strings.Contains(normalized, "error") || strings.Contains(normalized, "interrupt") || strings.Contains(normalized, "abort")
+	return strings.Contains(normalized, "fail") || strings.Contains(normalized, "error") ||
+		strings.Contains(normalized, "interrupt") ||
+		strings.Contains(normalized, "abort")
 }
 
 func firstNonEmpty(values ...string) string {

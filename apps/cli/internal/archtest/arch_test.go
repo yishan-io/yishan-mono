@@ -86,8 +86,25 @@ var forbiddenEdges = []struct {
 	// Platform and shared vocabulary.
 	{
 		sourcePrefix: "platform",
-		targets:      []string{"cmd", "daemon", "app", "node", "rpc", "adapter", "agent", "workspace", "tokenusage", "memory", "localtask", "scheduledjob", "files", "git", "terminal", "events"},
-		reason:       "platform packages are the bottom layer and import only other platform packages",
+		targets: []string{
+			"cmd",
+			"daemon",
+			"app",
+			"node",
+			"rpc",
+			"adapter",
+			"agent",
+			"workspace",
+			"tokenusage",
+			"memory",
+			"localtask",
+			"scheduledjob",
+			"files",
+			"git",
+			"terminal",
+			"events",
+		},
+		reason: "platform packages are the bottom layer and import only other platform packages",
 	},
 	{
 		sourcePrefix: "events",
@@ -98,7 +115,11 @@ var forbiddenEdges = []struct {
 	// Capability owners: standalone local capabilities.
 	{sourcePrefix: "files", targets: aboveDomain, reason: "file services are a standalone capability"},
 	{sourcePrefix: "git", targets: aboveDomain, reason: "git services are a standalone capability"},
-	{sourcePrefix: "terminal", targets: aboveDomain, reason: "terminal services are a standalone capability and return domain errors, not RPC errors"},
+	{
+		sourcePrefix: "terminal",
+		targets:      aboveDomain,
+		reason:       "terminal services are a standalone capability and return domain errors, not RPC errors",
+	},
 	{
 		sourcePrefix: "git/exec",
 		targets:      []string{"git"},
@@ -109,13 +130,34 @@ var forbiddenEdges = []struct {
 	{
 		sourcePrefix: "workspace",
 		targets:      aboveDomain,
-		reason:       "the workspace domain depends only on interfaces and capabilities, never on transport, adapters or composition",
+		reason: "the workspace domain depends only on interfaces and capabilities, " +
+			"never on transport, adapters or composition",
 	},
-	{sourcePrefix: "agent", targets: aboveDomain, reason: "the agent domain does not depend on transport, adapters or composition"},
-	{sourcePrefix: "memory", targets: aboveDomain, reason: "the memory domain does not depend on transport, adapters or composition"},
-	{sourcePrefix: "localtask", targets: aboveDomain, reason: "the local task domain does not depend on transport, adapters or composition"},
-	{sourcePrefix: "scheduledjob", targets: aboveDomain, reason: "the scheduled job domain does not depend on transport, adapters or composition"},
-	{sourcePrefix: "tokenusage", targets: aboveDomain, reason: "token usage collection does not depend on transport, adapters or composition"},
+	{
+		sourcePrefix: "agent",
+		targets:      aboveDomain,
+		reason:       "the agent domain does not depend on transport, adapters or composition",
+	},
+	{
+		sourcePrefix: "memory",
+		targets:      aboveDomain,
+		reason:       "the memory domain does not depend on transport, adapters or composition",
+	},
+	{
+		sourcePrefix: "localtask",
+		targets:      aboveDomain,
+		reason:       "the local task domain does not depend on transport, adapters or composition",
+	},
+	{
+		sourcePrefix: "scheduledjob",
+		targets:      aboveDomain,
+		reason:       "the scheduled job domain does not depend on transport, adapters or composition",
+	},
+	{
+		sourcePrefix: "tokenusage",
+		targets:      aboveDomain,
+		reason:       "token usage collection does not depend on transport, adapters or composition",
+	},
 	{
 		sourcePrefix: "agent/kind",
 		targets:      []string{"agent"},
@@ -123,18 +165,37 @@ var forbiddenEdges = []struct {
 	},
 	{
 		sourcePrefix: "tokenusage/record",
-		targets:      []string{"tokenusage/collection", "tokenusage/scanner", "tokenusage/ingestion", "tokenusage/attribution", "tokenusage/pricing", "tokenusage/repository"},
-		reason:       "the normalized usage record is the leaf vocabulary; nothing may depend on it in reverse",
+		targets: []string{
+			"tokenusage/collection",
+			"tokenusage/scanner",
+			"tokenusage/ingestion",
+			"tokenusage/attribution",
+			"tokenusage/pricing",
+			"tokenusage/repository",
+		},
+		reason: "the normalized usage record is the leaf vocabulary; nothing may depend on it in reverse",
 	},
 	{
 		sourcePrefix: "tokenusage/pricing",
-		targets:      []string{"tokenusage/collection", "tokenusage/scanner", "tokenusage/ingestion", "tokenusage/attribution", "tokenusage/repository"},
-		reason:       "pricing is a leaf owner; it must not reach into scanners or the collector",
+		targets: []string{
+			"tokenusage/collection",
+			"tokenusage/scanner",
+			"tokenusage/ingestion",
+			"tokenusage/attribution",
+			"tokenusage/repository",
+		},
+		reason: "pricing is a leaf owner; it must not reach into scanners or the collector",
 	},
 	{
 		sourcePrefix: "tokenusage/attribution",
-		targets:      []string{"tokenusage/collection", "tokenusage/scanner", "tokenusage/ingestion", "tokenusage/pricing", "tokenusage/repository"},
-		reason:       "attribution is a leaf owner; it must not reach into scanners or the collector",
+		targets: []string{
+			"tokenusage/collection",
+			"tokenusage/scanner",
+			"tokenusage/ingestion",
+			"tokenusage/pricing",
+			"tokenusage/repository",
+		},
+		reason: "attribution is a leaf owner; it must not reach into scanners or the collector",
 	},
 	{
 		sourcePrefix: "tokenusage/scanner",
@@ -148,8 +209,14 @@ var forbiddenEdges = []struct {
 	},
 	{
 		sourcePrefix: "tokenusage/repository",
-		targets:      []string{"tokenusage/collection", "tokenusage/scanner", "tokenusage/ingestion", "tokenusage/attribution", "tokenusage/pricing"},
-		reason:       "the repository is persistence-only; it converts records, it does not scan or orchestrate",
+		targets: []string{
+			"tokenusage/collection",
+			"tokenusage/scanner",
+			"tokenusage/ingestion",
+			"tokenusage/attribution",
+			"tokenusage/pricing",
+		},
+		reason: "the repository is persistence-only; it converts records, it does not scan or orchestrate",
 	},
 
 	// Edge adapters translate between the outside world and domain vocabulary.
@@ -173,14 +240,16 @@ var forbiddenEdges = []struct {
 	{
 		sourcePrefix: "rpc",
 		targets:      append([]string{"adapter"}, aboveTransport...),
-		reason:       "the transport defines service interfaces and maps domain errors; it never depends on services, adapters or composition",
+		reason: "the transport defines service interfaces and maps domain errors; " +
+			"it never depends on services, adapters or composition",
 	},
 
 	// Application services. Sibling node/* imports are checked separately.
 	{
 		sourcePrefix: "node",
 		targets:      []string{"cmd", "daemon", "app", "adapter"},
-		reason:       "node services receive stores and clients from the composition root instead of importing adapters, daemon or app",
+		reason: "node services receive stores and clients from the composition root " +
+			"instead of importing adapters, daemon or app",
 	},
 
 	// Composition, host and CLI.
@@ -191,13 +260,40 @@ var forbiddenEdges = []struct {
 	},
 	{
 		sourcePrefix: "daemon",
-		targets:      []string{"cmd", "node", "rpc", "agent", "workspace", "tokenusage", "memory", "localtask", "scheduledjob", "files", "git", "terminal", "adapter/sqlite"},
-		reason:       "the daemon host runs the process and serves app; everything else comes from app",
+		targets: []string{
+			"cmd",
+			"node",
+			"rpc",
+			"agent",
+			"workspace",
+			"tokenusage",
+			"memory",
+			"localtask",
+			"scheduledjob",
+			"files",
+			"git",
+			"terminal",
+			"adapter/sqlite",
+		},
+		reason: "the daemon host runs the process and serves app; everything else comes from app",
 	},
 	{
 		sourcePrefix: "cmd",
-		targets:      []string{"app", "node", "adapter/sqlite", "agent", "workspace", "tokenusage", "memory", "localtask", "scheduledjob", "files", "git", "terminal"},
-		reason:       "CLI commands talk to the daemon over RPC instead of reaching into its packages",
+		targets: []string{
+			"app",
+			"node",
+			"adapter/sqlite",
+			"agent",
+			"workspace",
+			"tokenusage",
+			"memory",
+			"localtask",
+			"scheduledjob",
+			"files",
+			"git",
+			"terminal",
+		},
+		reason: "CLI commands talk to the daemon over RPC instead of reaching into its packages",
 	},
 }
 
@@ -244,17 +340,24 @@ func TestForbiddenImports(t *testing.T) {
 	sort.Strings(unexpected)
 	sort.Strings(resolved)
 	if len(unexpected) > 0 {
-		t.Errorf("dependency contract violated (fix the import; do not add it to knownViolations):\n%s", strings.Join(unexpected, "\n"))
+		t.Errorf(
+			"dependency contract violated (fix the import; do not add it to knownViolations):\n%s",
+			strings.Join(unexpected, "\n"),
+		)
 	}
 	if len(resolved) > 0 {
-		t.Errorf("known violations no longer occur; remove them from knownViolations:\n%s", strings.Join(resolved, "\n"))
+		t.Errorf(
+			"known violations no longer occur; remove them from knownViolations:\n%s",
+			strings.Join(resolved, "\n"),
+		)
 	}
 }
 
 // forbiddenReason reports whether sourcePkg importing target breaks a rule.
 func forbiddenReason(sourcePkg string, target string) (string, bool) {
 	if siblingNodeImport(sourcePkg, target) {
-		return "node services do not import each other; the composition root wires collaborators through interfaces", true
+		return "node services do not import each other; " +
+			"the composition root wires collaborators through interfaces", true
 	}
 	for _, edge := range forbiddenEdges {
 		if !hasPathPrefix(sourcePkg, edge.sourcePrefix) || hasPathPrefix(target, edge.sourcePrefix) {

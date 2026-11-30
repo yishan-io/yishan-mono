@@ -30,10 +30,16 @@ func (s *Service) executePlan(ctx context.Context, prepared CreatePlan) {
 
 // executeLocalCreate runs the local provision pipeline and its finalize
 // step (watcher registration, local+cloud record finalization, completion).
-func (s *Service) executeLocalCreate(ctx context.Context, prepared CreatePlan, reportProgress workspace.CreateProgressReporter) error {
+func (s *Service) executeLocalCreate(
+	ctx context.Context,
+	prepared CreatePlan,
+	reportProgress workspace.CreateProgressReporter,
+) error {
 	return ExecuteLocalCreate(ctx, prepared.WorkspaceID, *prepared.LocalCreate, ExecuteLocalCreateDependencies{
 		Now: s.deps.Now,
-		CreateWorkspaceWithProgress: func(ctx context.Context, req workspace.CreateRequest, report workspace.CreateProgressReporter) (workspace.Workspace, error) {
+		CreateWorkspaceWithProgress: func(
+			ctx context.Context, req workspace.CreateRequest, report workspace.CreateProgressReporter,
+		) (workspace.Workspace, error) {
 			return s.deps.Instances.CreateWorkspaceWithProgress(ctx, req, report)
 		},
 		RollbackRegistration: func(ctx context.Context) {

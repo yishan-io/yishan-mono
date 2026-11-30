@@ -61,7 +61,10 @@ func TestBuildCombinedTranscript_limitsMessagesPerSession(t *testing.T) {
 func TestBuildCombinedTranscript_stripsSkillInvocations(t *testing.T) {
 	sessions := []*sessionMessages{
 		{Messages: []sessionMessage{
-			{Role: "user", Content: "YISHAN_COMMAND: ys-research\n\nResearch the current task using the ys-research workflow."},
+			{
+				Role:    "user",
+				Content: "YISHAN_COMMAND: ys-research\n\nResearch the current task using the ys-research workflow.",
+			},
 			{Role: "assistant", Content: "I'll research now..."},
 			{Role: "user", Content: "looks good, ship it"},
 		}},
@@ -79,7 +82,11 @@ func TestBuildCombinedTranscript_stripsSkillInvocations(t *testing.T) {
 func TestBuildCombinedTranscript_stripsPersonaBlock(t *testing.T) {
 	sessions := []*sessionMessages{
 		{Messages: []sessionMessage{
-			{Role: "user", Content: "## Developer Persona (.yishan/memory/PERSONA.md)\n\nPrefers bun...\n\n---\n\nFix the shortcut bug"},
+			{
+				Role: "user",
+				Content: "## Developer Persona (.yishan/memory/PERSONA.md)\n\nPrefers bun...\n\n---\n\nFix the " +
+					"shortcut bug",
+			},
 			{Role: "assistant", Content: "I'll look at the shortcut handler"},
 		}},
 	}
@@ -121,7 +128,8 @@ func TestStripYishanInjectedContent_realUserMessage(t *testing.T) {
 }
 
 func TestStripYishanInjectedContent_skillInvocation(t *testing.T) {
-	msg := "YISHAN_COMMAND: ys-research\n\nResearch the current task using the ys-research workflow.\nRead .my-context/tasks/state.json..."
+	msg := "YISHAN_COMMAND: ys-research\n\nResearch the current task using the ys-research workflow.\nRead " +
+		".my-context/tasks/state.json..."
 	got := stripYishanInjectedContent(msg)
 	if got != "" {
 		t.Errorf("skill invocation should be stripped entirely, got %q", got)
@@ -130,7 +138,8 @@ func TestStripYishanInjectedContent_skillInvocation(t *testing.T) {
 
 func TestStripYishanInjectedContent_personaBlockPrepended(t *testing.T) {
 	// Plugin prepends persona block, then "---", then real user message.
-	msg := "## Developer Persona (.yishan/memory/PERSONA.md)\n\nPrefers bun...\n\n---\n\nFix the keyboard shortcut ordering bug"
+	msg := "## Developer Persona (.yishan/memory/PERSONA.md)\n\nPrefers bun...\n\n---\n\nFix the keyboard shortcut " +
+		"ordering bug"
 	got := stripYishanInjectedContent(msg)
 	if got != "Fix the keyboard shortcut ordering bug" {
 		t.Errorf("should return only the real user content after ---: %q", got)

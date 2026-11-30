@@ -11,7 +11,12 @@ type LocalTaskHandler struct {
 }
 
 // Call implements Handler.
-func (h *LocalTaskHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *LocalTaskHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	switch method {
 	case MethodLocalTaskCreate:
 		return callLocalTask(ctx, params, h.Services.Create)
@@ -74,7 +79,11 @@ func (h *LocalTaskHandler) Call(ctx context.Context, connection *Connection, met
 	}
 }
 
-func callLocalTask[Params any](ctx context.Context, params json.RawMessage, call func(context.Context, Params) (any, error)) (any, error) {
+func callLocalTask[Params any](
+	ctx context.Context,
+	params json.RawMessage,
+	call func(context.Context, Params) (any, error),
+) (any, error) {
 	var req Params
 	if err := DecodeParams(params, &req); err != nil {
 		return nil, err
@@ -82,7 +91,11 @@ func callLocalTask[Params any](ctx context.Context, params json.RawMessage, call
 	return call(ctx, req)
 }
 
-func callLocalTaskUpdateTagColor(ctx context.Context, params json.RawMessage, call func(context.Context, LocalTaskUpdateTagColorParams) (any, error)) (any, error) {
+func callLocalTaskUpdateTagColor(
+	ctx context.Context,
+	params json.RawMessage,
+	call func(context.Context, LocalTaskUpdateTagColorParams) (any, error),
+) (any, error) {
 	var fields map[string]json.RawMessage
 	if err := DecodeParams(params, &fields); err != nil {
 		return nil, err

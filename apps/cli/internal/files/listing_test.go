@@ -65,7 +65,11 @@ func TestFileServiceRecursiveListInsideIgnoredPathIncludesDescendants(t *testing
 	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".opencode/\n"), 0o644); err != nil {
 		t.Fatalf("write gitignore: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".opencode", "agents", "main.md"), []byte("agent\n"), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(root, ".opencode", "agents", "main.md"),
+		[]byte("agent\n"),
+		0o644,
+	); err != nil {
 		t.Fatalf("write ignored descendant: %v", err)
 	}
 
@@ -360,7 +364,11 @@ func TestFileServiceRecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T
 	if err := os.WriteFile(filepath.Join(root, "src", "app", "main.go"), []byte("package main\n"), 0o644); err != nil {
 		t.Fatalf("write source: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "ignored-dir", "nested", "data.bin"), []byte("binary"), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(root, "ignored-dir", "nested", "data.bin"),
+		[]byte("binary"),
+		0o644,
+	); err != nil {
 		t.Fatalf("write ignored file: %v", err)
 	}
 

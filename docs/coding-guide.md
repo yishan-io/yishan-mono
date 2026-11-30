@@ -432,6 +432,8 @@ check a concrete output value or a specific side effect.
 - **300 lines**: a React component. If it exceeds this, extract sub-components or hooks.
 - **150 lines**: a custom hook. If it exceeds this, split into focused hooks.
 - **40 lines** (Go): a single function. If it exceeds this, extract named sub-functions.
+- **120 columns** (Go): a single line, with a tab counted as 4. `golangci-lint fmt` wraps code (golines);
+  the `lll` linter fails on the rest. Wrap long strings with `+` and rewrap long comments.
 
 ### When to split a TypeScript file
 - The file contains two or more exported symbols that are independently importable and

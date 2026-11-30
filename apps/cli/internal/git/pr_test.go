@@ -17,11 +17,15 @@ func TestGitServiceBranchPullRequest(t *testing.T) {
 	ghBinPath := filepath.Join(ghBinDir, "gh")
 	ghScript := "#!/bin/sh\n" +
 		"if [ \"$1\" = \"pr\" ] && [ \"$2\" = \"list\" ]; then\n" +
-		"  printf '[{\"number\":123,\"title\":\"Test PR\",\"url\":\"https://github.com/acme/repo/pull/123\",\"state\":\"OPEN\",\"reviewDecision\":\"REVIEW_REQUIRED\",\"isDraft\":false,\"mergedAt\":null,\"headRefName\":\"feature/alpha\",\"baseRefName\":\"main\",\"headRefOid\":\"abc123\"}]'\n" +
+		"  printf '[{\"number\":123,\"title\":\"Test " +
+		"PR\",\"url\":\"https://github.com/acme/repo/pull/123\",\"state\":\"OPEN\"," +
+		"\"reviewDecision\":\"REVIEW_REQUIRED\",\"isDraft\":false,\"mergedAt\":null," +
+		"\"headRefName\":\"feature/alpha\",\"baseRefName\":\"main\",\"headRefOid\":\"abc123\"}]'\n" +
 		"  exit 0\n" +
 		"fi\n" +
 		"if [ \"$1\" = \"pr\" ] && [ \"$2\" = \"checks\" ]; then\n" +
-		"  printf '[{\"name\":\"CI\",\"workflow\":\"build\",\"state\":\"SUCCESS\",\"description\":\"All good\",\"link\":\"https://ci.example.com/run/1\"}]'\n" +
+		"  printf '[{\"name\":\"CI\",\"workflow\":\"build\",\"state\":\"SUCCESS\",\"description\":\"All " +
+		"good\",\"link\":\"https://ci.example.com/run/1\"}]'\n" +
 		"  exit 0\n" +
 		"fi\n" +
 		"if [ \"$1\" = \"api\" ] && [ \"$2\" = \"repos/{owner}/{repo}\" ]; then\n" +
@@ -29,11 +33,14 @@ func TestGitServiceBranchPullRequest(t *testing.T) {
 		"  exit 0\n" +
 		"fi\n" +
 		"if [ \"$1\" = \"api\" ] && [ \"$2\" = \"repos/acme/repo/deployments\" ]; then\n" +
-		"  printf '[{\"id\":99,\"environment\":\"production\",\"description\":\"Deploy\",\"original_payload\":\"{}\",\"created_at\":\"2026-01-01T00:00:00Z\",\"updated_at\":\"2026-01-01T00:01:00Z\"}]'\n" +
+		"  printf " +
+		"'[{\"id\":99,\"environment\":\"production\",\"description\":\"Deploy\",\"original_payload\":\"{}\"," +
+		"\"created_at\":\"2026-01-01T00:00:00Z\",\"updated_at\":\"2026-01-01T00:01:00Z\"}]'\n" +
 		"  exit 0\n" +
 		"fi\n" +
 		"if [ \"$1\" = \"api\" ] && [ \"$2\" = \"repos/acme/repo/deployments/99/statuses\" ]; then\n" +
-		"  printf '[{\"state\":\"success\",\"environment_url\":\"https://prod.example.com\",\"description\":\"Live\"}]'\n" +
+		"  printf " +
+		"'[{\"state\":\"success\",\"environment_url\":\"https://prod.example.com\",\"description\":\"Live\"}]'\n" +
 		"  exit 0\n" +
 		"fi\n" +
 		"exit 1\n"
@@ -89,7 +96,9 @@ func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T)
 	ghBinPath := filepath.Join(ghBinDir, "gh")
 	ghScript := "#!/bin/sh\n" +
 		"if [ \"$1\" = \"pr\" ] && [ \"$2\" = \"list\" ]; then\n" +
-		"  printf '[{\"number\":123,\"title\":\"Test PR\",\"url\":\"https://github.com/acme/repo/pull/123\",\"state\":\"OPEN\",\"headRefName\":\"feature/alpha\",\"baseRefName\":\"main\",\"headRefOid\":\"abc123\"}]'\n" +
+		"  printf '[{\"number\":123,\"title\":\"Test " +
+		"PR\",\"url\":\"https://github.com/acme/repo/pull/123\",\"state\":\"OPEN\"," +
+		"\"headRefName\":\"feature/alpha\",\"baseRefName\":\"main\",\"headRefOid\":\"abc123\"}]'\n" +
 		"  exit 0\n" +
 		"fi\n" +
 		"if [ \"$1\" = \"api\" ] && [ \"$2\" = \"repos/{owner}/{repo}/commits/abc123/check-runs\" ]; then\n" +

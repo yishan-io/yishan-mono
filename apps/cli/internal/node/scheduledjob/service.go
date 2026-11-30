@@ -94,8 +94,15 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 		return nil, invalidParams(err.Error())
 	}
 	now := s.now()
-	job := domain.Job{ID: uuid.Must(uuid.NewV7()).String(), OrganizationID: req.OrganizationID, ProjectID: req.ProjectID,
-		NodeID: s.deps.NodeID, Status: domain.StatusActive, CreatedAt: domain.FormatTime(now), UpdatedAt: domain.FormatTime(now)}
+	job := domain.Job{
+		ID:             uuid.Must(uuid.NewV7()).String(),
+		OrganizationID: req.OrganizationID,
+		ProjectID:      req.ProjectID,
+		NodeID:         s.deps.NodeID,
+		Status:         domain.StatusActive,
+		CreatedAt:      domain.FormatTime(now),
+		UpdatedAt:      domain.FormatTime(now),
+	}
 	applyDefinition(&job, definition)
 	if err := s.scheduleNext(&job, now); err != nil {
 		return nil, err

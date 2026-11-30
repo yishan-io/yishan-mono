@@ -243,7 +243,14 @@ func (m *SessionManager) Register(conn *websocket.Conn, identity auth.NodeIdenti
 		log.Info().Str("nodeId", identity.NodeID).Msg("replacing existing connection")
 		existing.Close(wsCloseReplaced, "replaced by new connection")
 		existing.markDisconnected()
-		m.emit(SessionEvent{Type: "replaced", NodeID: identity.NodeID, UserID: identity.UserID, DaemonVersion: identity.DaemonVersion})
+		m.emit(
+			SessionEvent{
+				Type:          "replaced",
+				NodeID:        identity.NodeID,
+				UserID:        identity.UserID,
+				DaemonVersion: identity.DaemonVersion,
+			},
+		)
 	}
 
 	log.Info().
@@ -252,7 +259,14 @@ func (m *SessionManager) Register(conn *websocket.Conn, identity auth.NodeIdenti
 		Str("remoteAddr", session.remoteAddr()).
 		Str("localAddr", session.localAddr()).
 		Msg("node connected")
-	m.emit(SessionEvent{Type: "connected", NodeID: identity.NodeID, UserID: identity.UserID, DaemonVersion: identity.DaemonVersion})
+	m.emit(
+		SessionEvent{
+			Type:          "connected",
+			NodeID:        identity.NodeID,
+			UserID:        identity.UserID,
+			DaemonVersion: identity.DaemonVersion,
+		},
+	)
 	return session
 }
 

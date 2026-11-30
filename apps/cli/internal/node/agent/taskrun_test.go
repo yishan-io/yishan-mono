@@ -161,7 +161,11 @@ while IFS= read -r line; do
   printf '%%s\n' "$line" > %q.tmp && mv %q.tmp %q
   printf '%%s\n' '{"type":"session_info","name":"fake-pi-task-run"}'
 done
-`, markerPath, markerPath, markerPath, markerPath+".args", markerPath+".args", markerPath+".args", markerPath+".prompt", markerPath+".prompt", markerPath+".prompt")
+`,
+		markerPath, markerPath, markerPath,
+		markerPath+".args", markerPath+".args", markerPath+".args",
+		markerPath+".prompt", markerPath+".prompt", markerPath+".prompt",
+	)
 	if err := os.WriteFile(fakePi, []byte(fakePiScript), 0o755); err != nil {
 		t.Fatalf("write fake pi binary: %v", err)
 	}

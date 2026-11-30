@@ -26,7 +26,11 @@ type Router struct {
 
 // NewRouter creates an empty router.
 func NewRouter() *Router {
-	return &Router{handlers: make(map[string]Handler), methods: make(map[string]methodEntry), tableNamespaces: make(map[string]bool)}
+	return &Router{
+		handlers:        make(map[string]Handler),
+		methods:         make(map[string]methodEntry),
+		tableNamespaces: make(map[string]bool),
+	}
 }
 
 // Register binds a namespace (or bare method name) to a handler.

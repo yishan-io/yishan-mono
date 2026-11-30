@@ -20,25 +20,43 @@ func (t *Tracker) shouldTrackWorkspacePullRequest(ws workspace.Workspace) bool {
 
 	inspect, err := t.inspectResolver(ctx, ws.Path)
 	if err != nil {
-		log.Debug().Err(err).Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("workspace PR tracking disabled because workspace inspection failed")
+		log.Debug().
+			Err(err).
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Msg("workspace PR tracking disabled because workspace inspection failed")
 		return false
 	}
 	if !inspect.IsGitRepository {
-		log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("workspace PR tracking disabled because workspace is not a git repository")
+		log.Debug().
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Msg("workspace PR tracking disabled because workspace is not a git repository")
 		return false
 	}
 	branch := strings.TrimSpace(inspect.CurrentBranch)
 	if branch == "" || branch == "HEAD" {
-		log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Str("branch", branch).Msg("workspace PR tracking disabled because current branch is unavailable")
+		log.Debug().
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Str("branch", branch).
+			Msg("workspace PR tracking disabled because current branch is unavailable")
 		return false
 	}
 	remoteURL := strings.TrimSpace(inspect.RemoteURL)
 	if remoteURL == "" {
-		log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("workspace PR tracking disabled because no git remote is configured")
+		log.Debug().
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Msg("workspace PR tracking disabled because no git remote is configured")
 		return false
 	}
 	if !isSupportedPullRequestProviderRemote(remoteURL) {
-		log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Str("remoteUrl", remoteURL).Msg("workspace PR tracking disabled because provider is not supported")
+		log.Debug().
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Str("remoteUrl", remoteURL).
+			Msg("workspace PR tracking disabled because provider is not supported")
 		return false
 	}
 	return true

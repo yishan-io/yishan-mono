@@ -23,7 +23,12 @@ type ScheduledJobHandler struct {
 }
 
 // Call implements Handler.
-func (h *ScheduledJobHandler) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (h *ScheduledJobHandler) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	refCalls := map[string]func(context.Context, ScheduledJobRefParams) (any, error){
 		MethodScheduledJobPause: h.Services.Pause, MethodScheduledJobResume: h.Services.Resume,
 		MethodScheduledJobDelete: h.Services.Delete, MethodScheduledJobRunNow: h.Services.RunNow,
@@ -35,11 +40,20 @@ func (h *ScheduledJobHandler) Call(ctx context.Context, connection *Connection, 
 	case MethodScheduledJobList:
 		return decodeAndCall(params, func(req ScheduledJobListParams) (any, error) { return h.Services.List(ctx, req) })
 	case MethodScheduledJobCreate:
-		return decodeAndCall(params, func(req ScheduledJobCreateParams) (any, error) { return h.Services.Create(ctx, req) })
+		return decodeAndCall(
+			params,
+			func(req ScheduledJobCreateParams) (any, error) { return h.Services.Create(ctx, req) },
+		)
 	case MethodScheduledJobUpdate:
-		return decodeAndCall(params, func(req ScheduledJobUpdateParams) (any, error) { return h.Services.Update(ctx, req) })
+		return decodeAndCall(
+			params,
+			func(req ScheduledJobUpdateParams) (any, error) { return h.Services.Update(ctx, req) },
+		)
 	case MethodScheduledJobListRuns:
-		return decodeAndCall(params, func(req ScheduledJobListRunsParams) (any, error) { return h.Services.ListRuns(ctx, req) })
+		return decodeAndCall(
+			params,
+			func(req ScheduledJobListRunsParams) (any, error) { return h.Services.ListRuns(ctx, req) },
+		)
 	default:
 		return nil, NewRPCError(CodeMethodNotFound, "unknown scheduledJob method: "+method)
 	}

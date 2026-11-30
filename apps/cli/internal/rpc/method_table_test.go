@@ -30,7 +30,8 @@ func newTableRouter() *Router {
 }
 
 func TestRegister_DecodesParamsAndCallsTypedFunction(t *testing.T) {
-	got, err := newTableRouter().Call(context.Background(), &Connection{}, "demo.greet", json.RawMessage(`{"name":"ann"}`))
+	params := json.RawMessage(`{"name":"ann"}`)
+	got, err := newTableRouter().Call(context.Background(), &Connection{}, "demo.greet", params)
 	if err != nil {
 		t.Fatalf("Call: %v", err)
 	}
@@ -98,7 +99,11 @@ func TestHandleMessage_EncodesNilListResultAsEmptyArray(t *testing.T) {
 	router := NewRouter()
 	RegisterNoParams(router, "demo.list", func(context.Context) (tableRes, error) { return tableRes{}, nil })
 	server := &Server{Handler: router}
-	resp := server.HandleMessage(context.Background(), &Connection{}, []byte(`{"jsonrpc":"2.0","id":1,"method":"demo.list"}`))
+	resp := server.HandleMessage(
+		context.Background(),
+		&Connection{},
+		[]byte(`{"jsonrpc":"2.0","id":1,"method":"demo.list"}`),
+	)
 	wire, err := json.Marshal(resp)
 	if err != nil {
 		t.Fatal(err)

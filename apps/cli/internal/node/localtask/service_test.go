@@ -21,12 +21,16 @@ func TestService_CreateDefaultsAndCompletesTask(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 	created := createdValue.(domain.Task)
-	if created.ID == "" || created.Status != domain.StatusNew || created.Priority != domain.PriorityMedium || created.Tags == nil {
+	if created.ID == "" || created.Status != domain.StatusNew || created.Priority != domain.PriorityMedium ||
+		created.Tags == nil {
 		t.Fatalf("created task = %#v", created)
 	}
 
 	completed := domain.StatusDone
-	updatedValue, err := service.Update(context.Background(), rpc.LocalTaskUpdateParams{ID: created.ID, Status: &completed})
+	updatedValue, err := service.Update(
+		context.Background(),
+		rpc.LocalTaskUpdateParams{ID: created.ID, Status: &completed},
+	)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -48,7 +52,8 @@ func TestService_CreatePersistsProjectOrganizationContext(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 	created := createdValue.(domain.Task)
-	if created.ProjectID == nil || *created.ProjectID != projectID || created.OrganizationID == nil || *created.OrganizationID != organizationID {
+	if created.ProjectID == nil || *created.ProjectID != projectID || created.OrganizationID == nil ||
+		*created.OrganizationID != organizationID {
 		t.Fatalf("created task = %#v", created)
 	}
 }
@@ -58,7 +63,10 @@ func TestService_CreateNotifiesTaskContextLifecycle(t *testing.T) {
 	calls := 0
 	service.deps.TaskContextsChanged = func() { calls++ }
 
-	if _, err := service.Create(context.Background(), rpc.LocalTaskCreateParams{Title: "Register context"}); err != nil {
+	if _, err := service.Create(
+		context.Background(),
+		rpc.LocalTaskCreateParams{Title: "Register context"},
+	); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 	if calls != 1 {
@@ -77,7 +85,10 @@ func TestService_UpdateTitleNotifiesTaskContextLifecycle(t *testing.T) {
 	}
 
 	newTitle := "New title"
-	if _, err := service.Update(context.Background(), rpc.LocalTaskUpdateParams{ID: task.ID, Title: &newTitle}); err != nil {
+	if _, err := service.Update(
+		context.Background(),
+		rpc.LocalTaskUpdateParams{ID: task.ID, Title: &newTitle},
+	); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
 	if notifiedTaskID != task.ID || notifiedTitle != newTitle {
@@ -152,7 +163,9 @@ func newTestService(t *testing.T) (*Service, *sqlite.WorkspaceStore, *sqlite.Loc
 	}
 	workspaceStore := sqlite.NewWorkspaceStore(database)
 	repository := sqlite.NewLocalTaskStore(database)
-	service := NewService(Deps{Repository: repository, WorkspaceStore: sqlite.NewStore(workspaceStore), KeyAllocator: testKeyAllocator{}})
+	service := NewService(
+		Deps{Repository: repository, WorkspaceStore: sqlite.NewStore(workspaceStore), KeyAllocator: testKeyAllocator{}},
+	)
 	return service, workspaceStore, repository
 }
 
@@ -285,7 +298,10 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 	}
 
 	invalid := "magenta"
-	_, err = service.UpdateTagColor(context.Background(), rpc.LocalTaskUpdateTagColorParams{Key: "first", Color: &invalid})
+	_, err = service.UpdateTagColor(
+		context.Background(),
+		rpc.LocalTaskUpdateTagColorParams{Key: "first", Color: &invalid},
+	)
 	if !errors.Is(err, domain.ErrInvalidTagColor) {
 		t.Fatalf("invalid color error = %v, want invalid tag color", err)
 	}
@@ -297,7 +313,10 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateTag: %v", err)
 	}
-	if _, err := service.Create(context.Background(), rpc.LocalTaskCreateParams{Title: "Tagged", TagRefs: []domain.TagRef{{ID: first.ID}}}); err != nil {
+	if _, err := service.Create(
+		context.Background(),
+		rpc.LocalTaskCreateParams{Title: "Tagged", TagRefs: []domain.TagRef{{ID: first.ID}}},
+	); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 	listValue, err := service.List(context.Background(), rpc.LocalTaskListParams{TagIDs: []string{first.ID}})
@@ -307,7 +326,13 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 	if len(listValue.([]domain.Task)) != 1 {
 		t.Fatalf("List tag IDs = %#v, want one task", listValue)
 	}
-	searchValue, err := service.Search(context.Background(), rpc.LocalTaskSearchParams{Query: "Tagged", LocalTaskListParams: rpc.LocalTaskListParams{TagIDs: []string{first.ID}}})
+	searchValue, err := service.Search(
+		context.Background(),
+		rpc.LocalTaskSearchParams{
+			Query:               "Tagged",
+			LocalTaskListParams: rpc.LocalTaskListParams{TagIDs: []string{first.ID}},
+		},
+	)
 	if err != nil {
 		t.Fatalf("Search: %v", err)
 	}
@@ -356,7 +381,13 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 			}
 		})
 	}
-	if _, err := service.List(context.Background(), rpc.LocalTaskListParams{TagIDs: []string{" tag-1 "}}); !errors.Is(err, domain.ErrInvalidTag) {
+	if _, err := service.List(
+		context.Background(),
+		rpc.LocalTaskListParams{TagIDs: []string{" tag-1 "}},
+	); !errors.Is(
+		err,
+		domain.ErrInvalidTag,
+	) {
 		t.Fatalf("List invalid tag ID error = %v, want invalid tag", err)
 	}
 }
@@ -372,7 +403,10 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 		t.Fatalf("create second tag: %v", err)
 	}
 	refs := []domain.TagRef{{ID: first.ID}}
-	createdValue, err := service.Create(context.Background(), rpc.LocalTaskCreateParams{Title: "Tag IDs", TagRefs: refs})
+	createdValue, err := service.Create(
+		context.Background(),
+		rpc.LocalTaskCreateParams{Title: "Tag IDs", TagRefs: refs},
+	)
 	if err != nil {
 		t.Fatalf("create with references: %v", err)
 	}
@@ -381,20 +415,32 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 		t.Fatalf("created refs = %#v", created.TagRefs)
 	}
 	updatedRefs := []domain.TagRef{{ID: second.ID}}
-	updatedValue, err := service.Update(context.Background(), rpc.LocalTaskUpdateParams{ID: created.ID, TagRefs: &updatedRefs})
+	updatedValue, err := service.Update(
+		context.Background(),
+		rpc.LocalTaskUpdateParams{ID: created.ID, TagRefs: &updatedRefs},
+	)
 	if err != nil {
 		t.Fatalf("update with references: %v", err)
 	}
-	if updated := updatedValue.(domain.Task); !slices.Equal(updated.TagRefs, []domain.TagRef{{ID: second.ID, Name: "Second"}}) {
+	if updated := updatedValue.(domain.Task); !slices.Equal(
+		updated.TagRefs,
+		[]domain.TagRef{{ID: second.ID, Name: "Second"}},
+	) {
 		t.Fatalf("updated refs = %#v", updated.TagRefs)
 	}
 
 	emptyLegacy := []string{}
-	_, err = service.Create(context.Background(), rpc.LocalTaskCreateParams{Title: "Mixed tags", Tags: emptyLegacy, TagRefs: updatedRefs})
+	_, err = service.Create(
+		context.Background(),
+		rpc.LocalTaskCreateParams{Title: "Mixed tags", Tags: emptyLegacy, TagRefs: updatedRefs},
+	)
 	if !errors.Is(err, domain.ErrInvalidTag) {
 		t.Fatalf("mixed create error = %v, want invalid tag", err)
 	}
-	_, err = service.Update(context.Background(), rpc.LocalTaskUpdateParams{ID: created.ID, Tags: &emptyLegacy, TagRefs: &updatedRefs})
+	_, err = service.Update(
+		context.Background(),
+		rpc.LocalTaskUpdateParams{ID: created.ID, Tags: &emptyLegacy, TagRefs: &updatedRefs},
+	)
 	if !errors.Is(err, domain.ErrInvalidTag) {
 		t.Fatalf("mixed update error = %v, want invalid tag", err)
 	}
@@ -413,7 +459,10 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	}
 	second := secondValue.(domain.Tag)
 
-	renamedValue, err := service.RenameTag(context.Background(), rpc.LocalTaskRenameTagParams{ID: second.ID, Name: "First"})
+	renamedValue, err := service.RenameTag(
+		context.Background(),
+		rpc.LocalTaskRenameTagParams{ID: second.ID, Name: "First"},
+	)
 	if err != nil {
 		t.Fatalf("RenameTag merge: %v", err)
 	}
@@ -429,32 +478,74 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	if deleted := deletedValue.(rpc.LocalTaskDeleteTagResult); deleted.DeletedTagID != first.ID {
 		t.Fatalf("DeleteTag response = %#v", deleted)
 	}
-	if _, err := service.DeleteTag(context.Background(), rpc.LocalTaskDeleteTagParams{ID: second.ID}); !errors.Is(err, domain.ErrTagNotFound) {
+	if _, err := service.DeleteTag(
+		context.Background(),
+		rpc.LocalTaskDeleteTagParams{ID: second.ID},
+	); !errors.Is(
+		err,
+		domain.ErrTagNotFound,
+	) {
 		t.Fatalf("DeleteTag stale ID error = %v, want tag not found", err)
 	}
-	if _, err := service.RenameTag(context.Background(), rpc.LocalTaskRenameTagParams{ID: second.ID, Name: "Renamed"}); !errors.Is(err, domain.ErrTagNotFound) {
+	if _, err := service.RenameTag(
+		context.Background(),
+		rpc.LocalTaskRenameTagParams{ID: second.ID, Name: "Renamed"},
+	); !errors.Is(
+		err,
+		domain.ErrTagNotFound,
+	) {
 		t.Fatalf("RenameTag stale ID error = %v, want tag not found", err)
 	}
 	blue := "#3B82F6"
-	if _, err := service.UpdateTagColor(context.Background(), rpc.LocalTaskUpdateTagColorParams{ID: second.ID, Color: &blue}); !errors.Is(err, domain.ErrTagNotFound) {
+	if _, err := service.UpdateTagColor(
+		context.Background(),
+		rpc.LocalTaskUpdateTagColorParams{ID: second.ID, Color: &blue},
+	); !errors.Is(
+		err,
+		domain.ErrTagNotFound,
+	) {
 		t.Fatalf("UpdateTagColor stale ID error = %v, want tag not found", err)
 	}
 }
 
 func TestService_TagMutationsRejectInvalidParameters(t *testing.T) {
 	service, _, _ := newTestService(t)
-	if _, err := service.CreateTag(context.Background(), rpc.LocalTaskCreateTagParams{Name: " "}); !errors.Is(err, domain.ErrInvalidTask) {
+	if _, err := service.CreateTag(
+		context.Background(),
+		rpc.LocalTaskCreateTagParams{Name: " "},
+	); !errors.Is(
+		err,
+		domain.ErrInvalidTask,
+	) {
 		t.Fatalf("CreateTag invalid name error = %v, want invalid task", err)
 	}
 	for _, id := range []string{"", " tag-1 ", "\t"} {
-		if _, err := service.RenameTag(context.Background(), rpc.LocalTaskRenameTagParams{ID: id, Name: "Name"}); !errors.Is(err, domain.ErrInvalidTag) {
+		if _, err := service.RenameTag(
+			context.Background(),
+			rpc.LocalTaskRenameTagParams{ID: id, Name: "Name"},
+		); !errors.Is(
+			err,
+			domain.ErrInvalidTag,
+		) {
 			t.Fatalf("RenameTag invalid ID %q error = %v, want invalid tag", id, err)
 		}
-		if _, err := service.DeleteTag(context.Background(), rpc.LocalTaskDeleteTagParams{ID: id}); !errors.Is(err, domain.ErrInvalidTag) {
+		if _, err := service.DeleteTag(
+			context.Background(),
+			rpc.LocalTaskDeleteTagParams{ID: id},
+		); !errors.Is(
+			err,
+			domain.ErrInvalidTag,
+		) {
 			t.Fatalf("DeleteTag invalid ID %q error = %v, want invalid tag", id, err)
 		}
 		blue := "#3B82F6"
-		if _, err := service.UpdateTagColor(context.Background(), rpc.LocalTaskUpdateTagColorParams{ID: id, Color: &blue}); !errors.Is(err, domain.ErrInvalidTag) {
+		if _, err := service.UpdateTagColor(
+			context.Background(),
+			rpc.LocalTaskUpdateTagColorParams{ID: id, Color: &blue},
+		); !errors.Is(
+			err,
+			domain.ErrInvalidTag,
+		) {
 			t.Fatalf("UpdateTagColor invalid ID %q error = %v, want invalid tag", id, err)
 		}
 	}

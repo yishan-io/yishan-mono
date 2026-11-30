@@ -66,7 +66,14 @@ func Create(ctx context.Context, req CreateRequest, paths CreatePaths) (string, 
 		// object name" errors (stale packed-ref divergence or a local branch
 		// with the same slash-delimited name as the remote ref).
 		resolved := resolveRef(ctx, paths.SourcePath, sourceBranch)
-		if err := CreateWorktree(ctx, paths.SourcePath, req.TargetBranch, paths.WorktreePath, true, resolved); err != nil {
+		if err := CreateWorktree(
+			ctx,
+			paths.SourcePath,
+			req.TargetBranch,
+			paths.WorktreePath,
+			true,
+			resolved,
+		); err != nil {
 			return "", err
 		}
 		return paths.WorktreePath, nil
@@ -89,7 +96,14 @@ func Create(ctx context.Context, req CreateRequest, paths CreatePaths) (string, 
 // CreateWorktree adds a git worktree at the given path. With createBranch it
 // creates the branch from fromRef (default HEAD); otherwise it checks out the
 // existing branch.
-func CreateWorktree(ctx context.Context, root string, branch string, worktreePath string, createBranch bool, fromRef string) error {
+func CreateWorktree(
+	ctx context.Context,
+	root string,
+	branch string,
+	worktreePath string,
+	createBranch bool,
+	fromRef string,
+) error {
 	if strings.TrimSpace(branch) == "" {
 		return NewError(ErrCodeInvalidParams, "branch is required")
 	}

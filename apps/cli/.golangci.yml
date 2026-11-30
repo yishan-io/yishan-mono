@@ -6,7 +6,14 @@ version: "2"
 linters:
   # standard = errcheck, govet, ineffassign, staticcheck, unused.
   default: standard
+  enable:
+    # Lines longer than the limit set below.
+    - lll
   settings:
+    lll:
+      # Go lines are at most 120 columns, counting a tab as 4.
+      line-length: 120
+      tab-width: 4
     errcheck:
       exclude-functions:
         # Deferred rollback after a successful commit always returns
@@ -33,8 +40,38 @@ linters:
       # Unchecked Close/Flush/Remove/print calls on cleanup paths.
       - std-error-handling
     rules:
+      # A long URL in a comment cannot be wrapped.
+      - linters:
+          - lll
+        source: '^\s*//.*https?://\S+\s*$'
+      # Raw-string JSON fixtures in tests cannot be wrapped without changing
+      # the fixture text.
+      - path: _test\.go
+        linters:
+          - lll
+        source: '`\{"|^\{"'
+      # A struct tag cannot be split across lines.
+      - linters:
+          - lll
+        source: '\x60(json|yaml|jsonschema):"'
+      # A go:generate directive must stay on one line.
+      - linters:
+          - lll
+        source: '^\s*//go:generate '
       # Tests assert on behavior; unchecked errors in setup and cleanup there
       # are noise, not bugs.
       - path: _test\.go
         linters:
           - errcheck
+
+formatters:
+  enable:
+    # Same formatting as `gofmt`.
+    - gofmt
+    # Wraps code lines longer than max-len; comments and strings need a hand fix.
+    - golines
+  settings:
+    golines:
+      # Matches the lll limit above.
+      max-len: 120
+      tab-len: 4

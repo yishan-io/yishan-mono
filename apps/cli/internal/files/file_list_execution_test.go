@@ -17,7 +17,11 @@ func TestFileServiceList_OperationalGitFailureDoesNotWalk(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".git"), []byte("gitdir: missing-metadata\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "visible.txt"), []byte("must not return partial success"), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(root, "visible.txt"),
+		[]byte("must not return partial success"),
+		0o644,
+	); err != nil {
 		t.Fatal(err)
 	}
 	entries, err := NewFileService().List(context.Background(), root, "", true)
@@ -59,8 +63,25 @@ func TestFileServiceList_GitFailureClassification(t *testing.T) {
 		available, wantError, wantWalk bool
 	}{
 		{"success", "printf true", "printf 'visible.txt\\0'", "exit 0", true, false, false},
-		{"non-git", "printf 'fatal: not a git repository (or any of the parent directories): .git\\n'; exit 128", "", "", true, false, true},
-		{"mount-boundary", "printf 'fatal: not a git repository (or any parent up to mount point /)\\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\\n'; exit 128", "", "", true, false, true},
+		{
+			"non-git",
+			"printf 'fatal: not a git repository (or any of the parent directories): .git\\n'; exit 128",
+			"",
+			"",
+			true,
+			false,
+			true,
+		},
+		{
+			"mount-boundary",
+			"printf 'fatal: not a git repository (or any parent up to mount point /)\\nStopping at filesystem " +
+				"boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\\n'; exit 128",
+			"",
+			"",
+			true,
+			false,
+			true,
+		},
 		{"unavailable", "", "", "", false, false, true},
 		{"operational-probe-128", "echo fatal: permission denied; exit 128", "", "", true, true, false},
 		{"operational-list-128", "printf true", "echo fatal: index corrupt >&2; exit 128", "", true, true, false},
@@ -68,7 +89,15 @@ func TestFileServiceList_GitFailureClassification(t *testing.T) {
 	}
 	for _, scenario := range cases {
 		t.Run(scenario.name, func(t *testing.T) {
-			assertGitListingScenario(t, scenario.probe, scenario.normal, scenario.ignored, scenario.available, scenario.wantError, scenario.wantWalk)
+			assertGitListingScenario(
+				t,
+				scenario.probe,
+				scenario.normal,
+				scenario.ignored,
+				scenario.available,
+				scenario.wantError,
+				scenario.wantWalk,
+			)
 		})
 	}
 }
@@ -173,12 +202,16 @@ func TestFileServiceList_CancellationStopsSubsequentOperations(t *testing.T) {
 			calls := 0
 			svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 				calls++
-				if (stage == "probe" && calls == 1) || (stage == "normal" && calls == 2) || (stage == "ignored" && calls == 3) {
+				if (stage == "probe" && calls == 1) || (stage == "normal" && calls == 2) ||
+					(stage == "ignored" && calls == 3) {
 					cancel()
 				}
 				return exec.CommandContext(ctx, "/bin/sh", "-c", "printf true"), stage != "walk"
 			}
-			svc.walkDir = func(root string, visit fs.WalkDirFunc) error { cancel(); return filepath.WalkDir(root, visit) }
+			svc.walkDir = func(root string, visit fs.WalkDirFunc) error {
+				cancel()
+				return filepath.WalkDir(root, visit)
+			}
 			if stage == "before" {
 				cancel()
 			}

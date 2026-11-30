@@ -43,8 +43,16 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 	}{
 		{name: "defaults omitted kind to pi", wantAgentKind: "pi"},
 		{name: "trims Pi kind", agentKind: " pi ", wantAgentKind: "pi"},
-		{name: "rejects Pi subagent definition", agentKind: "builder", wantErr: "unsupported task-run agent kind \"builder\""},
-		{name: "rejects other agent CLI", agentKind: "opencode", wantErr: "unsupported task-run agent kind \"opencode\""},
+		{
+			name:      "rejects Pi subagent definition",
+			agentKind: "builder",
+			wantErr:   "unsupported task-run agent kind \"builder\"",
+		},
+		{
+			name:      "rejects other agent CLI",
+			agentKind: "opencode",
+			wantErr:   "unsupported task-run agent kind \"opencode\"",
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -182,8 +190,20 @@ func TestPrepare_DirectCreateSkipsRegistrationWhenOrgMissing(t *testing.T) {
 func TestPrepare_RejectsCreateOnAnotherNode(t *testing.T) {
 	service := newPrepareTestService(nil)
 	for _, command := range []CreateCommand{
-		{OrganizationID: "org-1", ProjectID: "proj-1", NodeID: "node-remote", Branch: "feature/x", SourceBranch: "main"},
-		{OrganizationID: "org-1", ProjectID: "proj-1", NodeID: "node-remote", SourcePath: "/tmp/repo", TargetBranch: "feature/x"},
+		{
+			OrganizationID: "org-1",
+			ProjectID:      "proj-1",
+			NodeID:         "node-remote",
+			Branch:         "feature/x",
+			SourceBranch:   "main",
+		},
+		{
+			OrganizationID: "org-1",
+			ProjectID:      "proj-1",
+			NodeID:         "node-remote",
+			SourcePath:     "/tmp/repo",
+			TargetBranch:   "feature/x",
+		},
 	} {
 		_, err := service.prepare(context.Background(), command)
 		if err == nil || !strings.Contains(err.Error(), "workspaces are created on this machine") {

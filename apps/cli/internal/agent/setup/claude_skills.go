@@ -136,7 +136,10 @@ func installClaudeSkill(root, name string, result *ClaudeSkillsResult) error {
 		return nil
 	}
 	if managed {
-		if current, readErr := os.ReadFile(filepath.Join(target, claudeSkillMarkerFile)); readErr == nil && strings.TrimSpace(string(current)) == digest {
+		if current, readErr := os.ReadFile(
+			filepath.Join(target, claudeSkillMarkerFile),
+		); readErr == nil &&
+			strings.TrimSpace(string(current)) == digest {
 			result.Unchanged = append(result.Unchanged, name)
 			return nil
 		}

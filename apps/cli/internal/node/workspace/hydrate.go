@@ -54,7 +54,8 @@ func (s *Service) Hydrate(ctx context.Context) error {
 			s.registerErrorWorkspace(storedWorkspace, workspace.HealthNotWorktree)
 			continue
 		}
-		if storedWorkspace.State != string(workspace.StateActive) || (storedWorkspace.Health != nil && *storedWorkspace.Health != "") {
+		if storedWorkspace.State != string(workspace.StateActive) ||
+			(storedWorkspace.Health != nil && *storedWorkspace.Health != "") {
 			s.persistState(ctx, storedWorkspace.ID, string(workspace.StateActive), "")
 		}
 		if err := s.hydratePullRequest(ctx, storedWorkspace.ID); err != nil {
@@ -117,8 +118,13 @@ func canonicalizeWorkspacePath(path string) string {
 }
 
 func (s *Service) hydrate(storedWorkspace workspace.StoredWorkspace) error {
-	_, err := s.Open(workspace.OpenRequest{ID: storedWorkspace.ID, Path: storedWorkspace.LocalPath,
-		OrgID: storedWorkspace.OrganizationID, ProjectID: storedWorkspace.ProjectID, Kind: workspace.Kind(storedWorkspace.Kind)})
+	_, err := s.Open(workspace.OpenRequest{
+		ID:        storedWorkspace.ID,
+		Path:      storedWorkspace.LocalPath,
+		OrgID:     storedWorkspace.OrganizationID,
+		ProjectID: storedWorkspace.ProjectID,
+		Kind:      workspace.Kind(storedWorkspace.Kind),
+	})
 	if err != nil {
 		return fmt.Errorf("restore workspace %q: %w", storedWorkspace.ID, err)
 	}
@@ -143,7 +149,9 @@ func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) er
 	return nil
 }
 
-func parsePersistedPullRequest(persistedPullRequest workspace.StoredPullRequest) (*workspace.WorkspacePullRequest, error) {
+func parsePersistedPullRequest(
+	persistedPullRequest workspace.StoredPullRequest,
+) (*workspace.WorkspacePullRequest, error) {
 	pullRequest := &workspace.WorkspacePullRequest{}
 	if persistedPullRequest.Metadata != nil {
 		if err := json.Unmarshal([]byte(*persistedPullRequest.Metadata), pullRequest); err != nil {
