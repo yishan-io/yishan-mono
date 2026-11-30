@@ -43,35 +43,48 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
+// Register binds the Overview methods to their typed implementations.
+func (s *Service) Register(router *rpc.Router) {
+	rpc.Register(router, rpc.MethodOverviewTokenUsage, s.TokenUsage)
+	rpc.Register(router, rpc.MethodOverviewModelBreakdown, s.ModelBreakdown)
+	rpc.Register(router, rpc.MethodOverviewWorkspaceInsights, s.WorkspaceInsights)
+}
+
 var rangeDays = map[string]int{"7d": 7, "30d": 30, "90d": 90}
 
 // TokenUsage returns the usage series and totals for the requested scope.
-func (s *Service) TokenUsage(ctx context.Context, request rpc.OverviewTokenUsageParams) (any, error) {
+func (s *Service) TokenUsage(
+	ctx context.Context, request rpc.OverviewTokenUsageParams,
+) (sqlite.OverviewTokenUsageResult, error) {
 	filter, err := s.filter(request.OverviewQueryParams)
 	if err != nil {
-		return nil, err
+		return sqlite.OverviewTokenUsageResult{}, err
 	}
 	granularity, err := parseGranularity(request.Granularity)
 	if err != nil {
-		return nil, err
+		return sqlite.OverviewTokenUsageResult{}, err
 	}
 	return s.deps.Store.GetTokenUsageSeries(ctx, filter, granularity)
 }
 
 // ModelBreakdown returns per-model usage for the requested scope.
-func (s *Service) ModelBreakdown(ctx context.Context, request rpc.OverviewQueryParams) (any, error) {
+func (s *Service) ModelBreakdown(
+	ctx context.Context, request rpc.OverviewQueryParams,
+) (sqlite.OverviewModelBreakdownResult, error) {
 	filter, err := s.filter(request)
 	if err != nil {
-		return nil, err
+		return sqlite.OverviewModelBreakdownResult{}, err
 	}
 	return s.deps.Store.GetModelBreakdown(ctx, filter)
 }
 
 // WorkspaceInsights returns closed/primary workspace statistics.
-func (s *Service) WorkspaceInsights(ctx context.Context, request rpc.OverviewQueryParams) (any, error) {
+func (s *Service) WorkspaceInsights(
+	ctx context.Context, request rpc.OverviewQueryParams,
+) (sqlite.OverviewWorkspaceInsightsResult, error) {
 	filter, err := s.filter(request)
 	if err != nil {
-		return nil, err
+		return sqlite.OverviewWorkspaceInsightsResult{}, err
 	}
 	return s.deps.Store.GetWorkspaceInsights(ctx, filter)
 }

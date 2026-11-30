@@ -564,6 +564,87 @@ export type OKResult = {
   ok: boolean;
 };
 
+export type OverviewClosedWorkspaceItem = {
+  id: string;
+  projectId: string;
+  projectName: string;
+  branch: string | null;
+  createdAt: string;
+  closedAt: string;
+  lifetimeHours: number;
+  totalTokens: number;
+  totalCostUsd: number;
+};
+
+export type OverviewModelBreakdownItem = {
+  modelNormalized: string;
+  agentKind: string;
+  totalTokens: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalCostUsd: number;
+  percentage: number;
+};
+
+export type OverviewModelBreakdownResult = {
+  models: OverviewModelBreakdownItem[];
+};
+
+export type OverviewPrimaryWorkspaceItem = {
+  id: string;
+  projectId: string;
+  projectName: string;
+  branch: string | null;
+  createdAt: string;
+  totalTokens: number;
+  totalCostUsd: number;
+};
+
+export type OverviewQueryParams = {
+  range: string;
+  projectId?: string;
+  organizationId?: string;
+};
+
+export type OverviewTokenUsageParams = {
+  range: string;
+  projectId?: string;
+  organizationId?: string;
+  granularity?: string;
+};
+
+export type OverviewTokenUsageResult = {
+  series: OverviewTokenUsageSeriesItem[];
+  cachedTotal: number;
+  cachedWriteTotal: number;
+  uncachedTotal: number;
+  grandTotal: number;
+  turnTotal: number;
+  toolCallTotal: number;
+  totalCostUsd: number;
+};
+
+export type OverviewTokenUsageSeriesItem = {
+  bucketStartUtc: string;
+  totalTokens: number;
+  inputTokens: number;
+  outputTokens: number;
+  cachedInputTokens: number;
+  cachedWriteTokens: number;
+  turnCount: number;
+  toolCallCount: number;
+  totalCostUsd: number;
+};
+
+export type OverviewWorkspaceInsightsResult = {
+  closedWorkspaceCount: number;
+  averageLifetimeHours: number | null;
+  lastClosedWorkspaces: OverviewClosedWorkspaceItem[];
+  primaryWorkspaceCount: number;
+  primaryWorkspaceTokens: number;
+  topPrimaryWorkspaces: OverviewPrimaryWorkspaceItem[];
+};
+
 export type Project = {
   id: string;
   name: string;
@@ -1102,6 +1183,9 @@ export type DaemonMethods = {
   "localTask.updateTagColor": { params: LocalTaskUpdateTagColorParams; result: Tag };
   "localTask.updateWorkspaceLinkStatus": { params: LocalTaskUpdateLinkStatusParams; result: WorkspaceLink };
   "localTask.writeDocument": { params: LocalTaskWriteDocumentParams; result: LocalTaskDocumentWriteResult };
+  "overview.modelBreakdown": { params: OverviewQueryParams; result: OverviewModelBreakdownResult };
+  "overview.tokenUsage": { params: OverviewTokenUsageParams; result: OverviewTokenUsageResult };
+  "overview.workspaceInsights": { params: OverviewQueryParams; result: OverviewWorkspaceInsightsResult };
   "project.create": { params: ProjectCreateParams; result: ProjectWithWorkspaces };
   "project.delete": { params: ProjectRefParams; result: OKResult };
   "project.ensureTaskPrefix": { params: ProjectRefParams; result: Project };

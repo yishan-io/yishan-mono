@@ -1,67 +1,32 @@
-export type TokenUsageSeriesItem = {
-  bucketStartUtc: string;
-  totalTokens: number;
-  inputTokens: number;
-  outputTokens: number;
-  cachedInputTokens: number;
-  cachedWriteTokens: number;
-  turnCount: number;
-  toolCallCount: number;
-  totalCostUsd: number;
-};
+import type {
+  OverviewClosedWorkspaceItem,
+  OverviewModelBreakdownItem,
+  OverviewPrimaryWorkspaceItem,
+  OverviewTokenUsageResult,
+  OverviewTokenUsageSeriesItem,
+  OverviewWorkspaceInsightsResult,
+} from "@shared/contracts/generated/daemon";
 
-export type OverviewTokenUsageResponse = {
-  series: TokenUsageSeriesItem[];
-  cachedTotal: number;
-  cachedWriteTotal: number;
-  uncachedTotal: number;
-  grandTotal: number;
-  turnTotal: number;
-  toolCallTotal: number;
-  totalCostUsd: number;
-};
+/** One token-usage time-series bucket returned by the daemon. */
+export type TokenUsageSeriesItem = OverviewTokenUsageSeriesItem;
 
-export type ModelBreakdownItem = {
-  modelNormalized: string;
-  agentKind: string;
-  totalTokens: number;
-  inputTokens: number;
-  outputTokens: number;
-  totalCostUsd: number;
-  percentage: number;
-};
+/** Token-usage series and totals returned by the daemon. */
+export type OverviewTokenUsageResponse = OverviewTokenUsageResult;
 
-export type ClosedWorkspaceItem = {
-  id: string;
-  projectId: string;
-  projectName: string;
-  branch: string | null;
-  createdAt: string;
-  closedAt: string;
-  lifetimeHours: number;
-  totalTokens: number;
-  totalCostUsd: number;
-};
+/** One model's usage returned by the daemon. */
+export type ModelBreakdownItem = OverviewModelBreakdownItem;
 
-export type PrimaryWorkspaceItem = {
-  id: string;
-  projectId: string;
-  projectName: string;
-  branch: string | null;
-  createdAt: string;
-  totalTokens: number;
-  totalCostUsd: number;
-};
+/** One closed workspace returned by the daemon. */
+export type ClosedWorkspaceItem = OverviewClosedWorkspaceItem;
 
-export type WorkspaceInsightsResult = {
-  closedWorkspaceCount: number;
-  averageLifetimeHours: number | null;
-  lastClosedWorkspaces: ClosedWorkspaceItem[];
-  primaryWorkspaceCount: number;
-  primaryWorkspaceTokens: number;
-  topPrimaryWorkspaces: PrimaryWorkspaceItem[];
-};
+/** One primary workspace returned by the daemon. */
+export type PrimaryWorkspaceItem = OverviewPrimaryWorkspaceItem;
 
+/** Workspace statistics returned by the daemon. */
+export type WorkspaceInsightsResult = OverviewWorkspaceInsightsResult;
+
+/** Time ranges offered by the Overview UI. */
 export type OverviewTimeRange = "7d" | "30d" | "90d";
 
+/** Bucket sizes offered by the Overview UI. */
 export type OverviewGranularity = "hour" | "day";

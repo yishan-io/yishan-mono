@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const request = vi.hoisted(() => vi.fn<(method: string, params?: unknown) => Promise<unknown>>());
-vi.mock("@renderer/rpc", () => ({ request }));
+vi.mock("@renderer/rpc", () => ({ call: request }));
 
 import {
   getOverviewModelBreakdown,
