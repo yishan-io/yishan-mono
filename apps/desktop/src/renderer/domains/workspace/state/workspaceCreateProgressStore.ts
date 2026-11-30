@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import type { WorkspaceItem } from "../workspaceTypes";
 
@@ -39,110 +40,70 @@ function createDefaultSteps(): WorkspaceCreateProgressStep[] {
   return DEFAULT_CREATE_STEPS.map((step) => ({ ...step }));
 }
 
-export const workspaceCreateProgressStore = create<WorkspaceCreateProgressStoreState>()((set) => ({
-  progressByWorkspaceId: {},
-  startWorkspaceCreateProgress: (workspaceId) => {
-    const normalizedWorkspaceId = workspaceId.trim();
-    if (!normalizedWorkspaceId) {
-      return;
-    }
-
-    set((state) => {
-      if (state.progressByWorkspaceId[normalizedWorkspaceId]) {
-        return state;
+export const workspaceCreateProgressStore = create<WorkspaceCreateProgressStoreState>()(
+  immer((set) => ({
+    progressByWorkspaceId: {},
+    startWorkspaceCreateProgress: (workspaceId) => {
+      const normalizedWorkspaceId = workspaceId.trim();
+      if (!normalizedWorkspaceId) {
+        return;
       }
 
-      return {
-        progressByWorkspaceId: {
-          ...state.progressByWorkspaceId,
-          [normalizedWorkspaceId]: {
-            workspaceId: normalizedWorkspaceId,
-            steps: createDefaultSteps(),
-            updatedAt: new Date().toISOString(),
-            isComplete: false,
-          },
-        },
-      };
-    });
-  },
-  applyWorkspaceCreateProgressEvent: (event) => {
-    const workspaceId = event.workspaceId.trim();
-    const stepId = event.stepId.trim();
-    if (!workspaceId || !stepId) {
-      return;
-    }
-
-    set((state) => {
-      const existingRecord = state.progressByWorkspaceId[workspaceId];
-      const existingSteps = existingRecord?.steps ?? createDefaultSteps();
-      const stepIndex = existingSteps.findIndex((step) => step.id === stepId);
-      const nextStep: WorkspaceCreateProgressStep = {
-        id: stepId,
-        label: event.label.trim() || stepId,
-        status: event.status,
-        message: event.message?.trim() || undefined,
-      };
-      const nextSteps =
-        stepIndex >= 0
-          ? existingSteps.map((step, index) => (index === stepIndex ? nextStep : step))
-          : [...existingSteps, nextStep];
-      return {
-        progressByWorkspaceId: {
-          ...state.progressByWorkspaceId,
-          [workspaceId]: {
-            workspaceId,
-            steps: nextSteps,
-            updatedAt: event.createdAt,
-            isComplete: existingRecord?.isComplete ?? false,
-          },
-        },
-      };
-    });
-  },
-  clearWorkspaceCreateProgress: (workspaceId) => {
-    const normalizedWorkspaceId = workspaceId.trim();
-    if (!normalizedWorkspaceId) {
-      return;
-    }
-
-    set((state) => {
-      if (!state.progressByWorkspaceId[normalizedWorkspaceId]) {
-        return state;
+      set((state) => {
+        state.progressByWorkspaceId[normalizedWorkspaceId] ??= {
+          workspaceId: normalizedWorkspaceId,
+          steps: createDefaultSteps(),
+          updatedAt: new Date().toISOString(),
+          isComplete: false,
+        };
+      });
+    },
+    applyWorkspaceCreateProgressEvent: (event) => {
+      const workspaceId = event.workspaceId.trim();
+      const stepId = event.stepId.trim();
+      if (!workspaceId || !stepId) {
+        return;
       }
 
-      const nextProgressByWorkspaceId = { ...state.progressByWorkspaceId };
-      delete nextProgressByWorkspaceId[normalizedWorkspaceId];
-      return {
-        progressByWorkspaceId: nextProgressByWorkspaceId,
-      };
-    });
-  },
-  reconcileHydratedWorkspaceCreateProgress: (workspaces) => {
-    set((state) => {
-      const nextProgressByWorkspaceId = { ...state.progressByWorkspaceId };
-      let changed = false;
+      set((state) => {
+        const record = (state.progressByWorkspaceId[workspaceId] ??= {
+          workspaceId,
+          steps: createDefaultSteps(),
+          updatedAt: event.createdAt,
+          isComplete: false,
+        });
+        const nextStep: WorkspaceCreateProgressStep = {
+          id: stepId,
+          label: event.label.trim() || stepId,
+          status: event.status,
+          message: event.message?.trim() || undefined,
+        };
+        const stepIndex = record.steps.findIndex((step) => step.id === stepId);
+        if (stepIndex >= 0) record.steps[stepIndex] = nextStep;
+        else record.steps.push(nextStep);
+        record.updatedAt = event.createdAt;
+      });
+    },
+    clearWorkspaceCreateProgress: (workspaceId) => {
+      const normalizedWorkspaceId = workspaceId.trim();
+      if (!normalizedWorkspaceId) {
+        return;
+      }
 
-      for (const workspace of workspaces) {
-        const normalizedWorkspaceId = workspace.id.trim();
-        if (!normalizedWorkspaceId || workspace.status !== "active" || !workspace.worktreePath?.trim()) {
-          continue;
+      set((state) => {
+        delete state.progressByWorkspaceId[normalizedWorkspaceId];
+      });
+    },
+    reconcileHydratedWorkspaceCreateProgress: (workspaces) => {
+      set((state) => {
+        for (const workspace of workspaces) {
+          const normalizedWorkspaceId = workspace.id.trim();
+          if (!normalizedWorkspaceId || workspace.status !== "active" || !workspace.worktreePath?.trim()) {
+            continue;
+          }
+          delete state.progressByWorkspaceId[normalizedWorkspaceId];
         }
-
-        if (!nextProgressByWorkspaceId[normalizedWorkspaceId]) {
-          continue;
-        }
-
-        delete nextProgressByWorkspaceId[normalizedWorkspaceId];
-        changed = true;
-      }
-
-      if (!changed) {
-        return state;
-      }
-
-      return {
-        progressByWorkspaceId: nextProgressByWorkspaceId,
-      };
-    });
-  },
-}));
+      });
+    },
+  })),
+);

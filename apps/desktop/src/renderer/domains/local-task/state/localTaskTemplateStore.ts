@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
 import type { LocalTaskTemplate } from "../localTaskTypes";
 
 /** The daemon always includes this immutable template as its first template. */
@@ -32,7 +33,13 @@ type LocalTaskTemplateStoreState = {
   setSelectedTemplateId: (id: string) => void;
 };
 
-export const localTaskTemplateStore = create<LocalTaskTemplateStoreState>()((set) => ({
-  selectedTemplateId: "",
-  setSelectedTemplateId: (selectedTemplateId) => set({ selectedTemplateId }),
-}));
+export const localTaskTemplateStore = create<LocalTaskTemplateStoreState>()(
+  immer((set) => ({
+    selectedTemplateId: "",
+    setSelectedTemplateId: (selectedTemplateId) => {
+      set((state) => {
+        state.selectedTemplateId = selectedTemplateId;
+      });
+    },
+  })),
+);

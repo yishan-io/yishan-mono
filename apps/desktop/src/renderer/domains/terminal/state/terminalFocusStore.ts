@@ -1,7 +1,8 @@
 import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
 
 type TerminalFocusStoreState = {
-  pendingTabIds: Set<string>;
+  pendingTabIds: Record<string, true>;
   /** Records one new terminal tab that should receive focus after its view attaches. */
   requestFocus: (tabId: string) => void;
   /** Consumes one pending focus request for a mounted terminal view. */
@@ -11,24 +12,29 @@ type TerminalFocusStoreState = {
 };
 
 /** Stores transient focus intent between tab creation and terminal-view attachment. */
-export const terminalFocusStore = create<TerminalFocusStoreState>((set, get) => ({
-  pendingTabIds: new Set<string>(),
-  requestFocus: (tabId) => {
-    set((state) => ({ pendingTabIds: new Set(state.pendingTabIds).add(tabId) }));
-  },
-  consumeFocus: (tabId) => {
-    if (!get().pendingTabIds.has(tabId)) {
-      return false;
-    }
-
-    set((state) => {
-      const pendingTabIds = new Set(state.pendingTabIds);
-      pendingTabIds.delete(tabId);
-      return { pendingTabIds };
-    });
-    return true;
-  },
-  retainOpenTabs: (openTabIds) => {
-    set((state) => ({ pendingTabIds: new Set([...state.pendingTabIds].filter((tabId) => openTabIds.has(tabId))) }));
-  },
-}));
+export const terminalFocusStore = create<TerminalFocusStoreState>()(
+  immer((set, get) => ({
+    pendingTabIds: {},
+    requestFocus: (tabId) => {
+      set((state) => {
+        state.pendingTabIds[tabId] = true;
+      });
+    },
+    consumeFocus: (tabId) => {
+      if (!get().pendingTabIds[tabId]) {
+        return false;
+      }
+      set((state) => {
+        delete state.pendingTabIds[tabId];
+      });
+      return true;
+    },
+    retainOpenTabs: (openTabIds) => {
+      set((state) => {
+        for (const tabId of Object.keys(state.pendingTabIds)) {
+          if (!openTabIds.has(tabId)) delete state.pendingTabIds[tabId];
+        }
+      });
+    },
+  })),
+);

@@ -50,7 +50,7 @@ export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const placeholderRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const hasPendingAutoFocus = terminalFocusStore((state) => state.pendingTabIds.has(tabId));
+  const hasPendingAutoFocus = terminalFocusStore((state) => Boolean(state.pendingTabIds[tabId]));
 
   // Stable refs that point into the registry entry — these survive remount.
   const xtermRef = useRef<Terminal | null>(null);

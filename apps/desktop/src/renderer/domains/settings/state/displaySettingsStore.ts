@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { immer } from "zustand/middleware/immer";
 import type { AppThemePreference } from "./themePreference";
 
 export const DISPLAY_SETTINGS_STORE_STORAGE_KEY = "yishan-display-settings-store";
@@ -47,7 +48,7 @@ export type DisplaySettingsState = {
  */
 export const displaySettingsStore = create<DisplaySettingsState>()(
   persist(
-    (set) => ({
+    immer((set) => ({
       themePreference: "system" as AppThemePreference,
       markdownThemePreference: "inherit" as MarkdownThemePreference,
       markdownPreviewFontSize: "medium" as MarkdownPreviewFontSize,
@@ -57,27 +58,41 @@ export const displaySettingsStore = create<DisplaySettingsState>()(
       agentChatWidth: "fixed" as AgentChatWidth,
 
       setThemePreference: (themePreference) => {
-        set({ themePreference });
+        set((state) => {
+          state.themePreference = themePreference;
+        });
       },
       setMarkdownThemePreference: (markdownThemePreference) => {
-        set({ markdownThemePreference });
+        set((state) => {
+          state.markdownThemePreference = markdownThemePreference;
+        });
       },
       setMarkdownPreviewFontSize: (markdownPreviewFontSize) => {
-        set({ markdownPreviewFontSize });
+        set((state) => {
+          state.markdownPreviewFontSize = markdownPreviewFontSize;
+        });
       },
       setMarkdownPreviewWidth: (markdownPreviewWidth) => {
-        set({ markdownPreviewWidth });
+        set((state) => {
+          state.markdownPreviewWidth = markdownPreviewWidth;
+        });
       },
       setIsMarkdownOutlineVisible: (isMarkdownOutlineVisible) => {
-        set({ isMarkdownOutlineVisible });
+        set((state) => {
+          state.isMarkdownOutlineVisible = isMarkdownOutlineVisible;
+        });
       },
       setLinkTarget: (linkTarget) => {
-        set({ linkTarget });
+        set((state) => {
+          state.linkTarget = linkTarget;
+        });
       },
       setAgentChatWidth: (agentChatWidth) => {
-        set({ agentChatWidth });
+        set((state) => {
+          state.agentChatWidth = agentChatWidth;
+        });
       },
-    }),
+    })),
     {
       name: DISPLAY_SETTINGS_STORE_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),

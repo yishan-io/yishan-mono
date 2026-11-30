@@ -156,6 +156,7 @@ output) are RPC subscriptions in the Domain's `daemon/` client.
   hold client state only; server data is in react-query.
 - React consumers subscribe with `store(selector)`; non-React consumers read
   `store.getState()` and call `store.getState().action()`.
+- Every Store uses the immer middleware; actions change the draft.
 - Store actions are synchronous, preserve invariants and own no I/O,
   subscriptions or cross-Domain coordination.
 - Keep a selector only for reused or complex pure derivation. Do not add
