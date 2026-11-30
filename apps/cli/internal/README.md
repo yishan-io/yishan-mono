@@ -29,11 +29,9 @@ Rules on top of the layering:
 - Domain owners may use each other and capabilities (for example `tokenusage`
   reads `workspace/instance`).
 
-`internal/archtest` enforces the contract over `internal/` and `cmd/`
-(`TestForbiddenImports`). Violations that existed when it was introduced are
-listed in `knownViolations` with the reason they exist. That list may only
-shrink: the test fails on any new violation and on any listed violation that no
-longer occurs. Fix the import instead of adding an entry.
+During the CLI package moves, automated checks for package dependencies are
+paused. The other lint checks still run. After the packages reach their final
+layout, `depguard` will check imports against the new rules.
 
 ## Packages
 
@@ -70,7 +68,6 @@ longer occurs. Fix the import instead of adding an entry.
 | `platform/logging` | Platform | Log files |
 | `platform/release` | Platform | Version and self-update |
 | `platform/lockfile` | Platform | Advisory inter-process lock file |
-| `archtest` | Test only | Dependency contract test |
 
 ## Errors
 

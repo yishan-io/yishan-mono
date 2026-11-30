@@ -1,8 +1,7 @@
 // Package setup owns agent installation, extension setup, and skill
 // discovery for the Yishan-managed pi environment. It is the single owner of
 // these policies: no other package discovers skills or extensions, and no
-// RPC or daemon code lives here (param decoding stays in the node RPC
-// services; the archtest forbids agent → rpc/daemon/node imports).
+// RPC or daemon code lives here. The node RPC services decode parameters.
 //
 // Three concepts partition the package (Phase 15):
 //

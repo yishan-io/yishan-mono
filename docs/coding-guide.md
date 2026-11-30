@@ -282,10 +282,10 @@ db/schema.ts      Table definitions, type exports
 
 ### Package structure and dependency contract (cli)
 
-`apps/cli/internal/README.md` is the package map and dependency contract;
-`internal/archtest` enforces it over `internal/` and `cmd/`, with existing
-violations in a `knownViolations` list that may only shrink. Do not add an
-entry to that list: fix the import.
+See `apps/cli/internal/README.md` for the package map and dependency rules.
+Automated checks for package dependencies are paused during the CLI package
+moves. The other lint checks still run. After the moves, `depguard` will check
+imports against the new rules.
 
 ### Workspace lifecycle layering (cli daemon)
 - `internal/app` is the only composition root: `app.Bootstrap` builds the
@@ -664,9 +664,9 @@ go vet ./...
   scanners do not access the database; attribution and pricing each have one
   owner. The `tokenusage` root package is a facade: `Service`,
   `NewCollectorWithRepository`.
-- archtest enforces the sub-package boundaries (record/pricing/attribution are
-  leaves; scanner must not import collection/ingestion/repository; the
-  collector never imports provider parse code).
+- `record`, `pricing`, and `attribution` are leaf packages. The `scanner` package
+  must not import `collection`, `ingestion`, or `repository`. The collector must
+  not import provider parser code.
 
 ### Agent setup ownership (cli)
 - `internal/agent/setup` is the single owner of agent installation, extension
