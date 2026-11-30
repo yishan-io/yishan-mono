@@ -11,8 +11,8 @@ import (
 
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/cloudapi/session"
-	"yishan/apps/cli/internal/daemon"
-	daemonclient "yishan/apps/cli/internal/daemon/client"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -23,12 +23,12 @@ type daemonAuthSyncRPCClient interface {
 	Call(ctx context.Context, method string, params any, out any) error
 }
 
-var resolveDaemonStatePathForAuthSync = daemon.ResolveStateFilePath
-var loadDaemonStateForAuthSync = daemon.LoadState
-var isDaemonProcessRunningForAuthSync = daemon.IsProcessRunning
-var probeDaemonHealthForAuthSync = daemon.ProbeHealth
+var resolveDaemonStatePathForAuthSync = daemonruntime.ResolveStateFilePath
+var loadDaemonStateForAuthSync = daemonruntime.LoadState
+var isDaemonProcessRunningForAuthSync = daemonruntime.IsProcessRunning
+var probeDaemonHealthForAuthSync = daemonctl.ProbeHealth
 var newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
-	return daemonclient.New(wsURL, "")
+	return daemonctl.New(wsURL, "")
 }
 var persistAuthTokensLocallyForAuthSync = func(update cloudapi.TokenUpdate) error {
 	return session.New(&appConfig).PersistAuthTokens(update)

@@ -13,7 +13,8 @@ import (
 	"github.com/spf13/viper"
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/daemon"
-	daemonclient "yishan/apps/cli/internal/daemon/client"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/daemonctl"
 )
 
 var daemonCmd = &cobra.Command{
@@ -75,7 +76,7 @@ var daemonStatusCmd = &cobra.Command{
 }
 
 func runDaemon(_ *cobra.Command, _ []string) error {
-	statePath, err := daemon.ResolveStateFilePath(appConfig.ConfigPath)
+	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return err
 	}
@@ -96,7 +97,7 @@ func runDaemon(_ *cobra.Command, _ []string) error {
 }
 
 func startDaemon(_ *cobra.Command, _ []string) error {
-	statePath, err := daemon.ResolveStateFilePath(appConfig.ConfigPath)
+	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return err
 	}
@@ -106,8 +107,11 @@ func startDaemon(_ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	state, err := daemon.StartDaemon(daemon.StartConfig{
-		Run:              buildRunConfig("", false),
+	state, err := daemonctl.StartDaemon(daemonctl.StartConfig{
+		Host:             appConfig.Daemon.Host,
+		Port:             appConfig.Daemon.Port,
+		RelayEnabled:     appConfig.Daemon.RelayEnabled,
+		RelayURL:         appConfig.Daemon.RelayURL,
 		ConfigPath:       appConfig.ConfigPath,
 		LogLevel:         appConfig.LogLevel,
 		LogFile:          logFile,
@@ -126,14 +130,14 @@ func startDaemon(_ *cobra.Command, _ []string) error {
 }
 
 func stopDaemon(_ *cobra.Command, _ []string) error {
-	statePath, err := daemon.ResolveStateFilePath(appConfig.ConfigPath)
+	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return err
 	}
 
-	state, err := daemon.Stop(statePath, 10*time.Second)
+	state, err := daemonctl.Stop(statePath, 10*time.Second)
 	if err != nil {
-		if errors.Is(err, daemon.ErrNotRunning) {
+		if errors.Is(err, daemonctl.ErrNotRunning) {
 			return nil
 		}
 		return err
@@ -145,7 +149,7 @@ func stopDaemon(_ *cobra.Command, _ []string) error {
 }
 
 func restartDaemon(_ *cobra.Command, _ []string) error {
-	statePath, err := daemon.ResolveStateFilePath(appConfig.ConfigPath)
+	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return err
 	}
@@ -155,9 +159,12 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	state, err := daemon.Restart(
-		daemon.StartConfig{
-			Run:              buildRunConfig("", false),
+	state, err := daemonctl.Restart(
+		daemonctl.StartConfig{
+			Host:             appConfig.Daemon.Host,
+			Port:             appConfig.Daemon.Port,
+			RelayEnabled:     appConfig.Daemon.RelayEnabled,
+			RelayURL:         appConfig.Daemon.RelayURL,
 			ConfigPath:       appConfig.ConfigPath,
 			LogLevel:         appConfig.LogLevel,
 			LogFile:          logFile,
@@ -180,8 +187,7 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 }
 
 // buildRunConfig assembles a daemon.RunConfig from the current appConfig.
-// logFilePath is only meaningful when running in the foreground (daemon run);
-// pass an empty string when building a config for StartDetached.
+// It is used by the foreground daemon run command.
 func buildRunConfig(logFilePath string, hasCustomLogFile bool) daemon.RunConfig {
 	return daemon.RunConfig{
 		Host:                  appConfig.Daemon.Host,
@@ -203,24 +209,24 @@ func resolveLogFilePath() (string, bool, error) {
 	if logFile := viper.GetString("daemon_log_file"); logFile != "" {
 		return logFile, true, nil
 	}
-	logFile, err := daemon.ResolveLogFilePath(appConfig.ConfigPath)
+	logFile, err := daemonruntime.ResolveLogFilePath(appConfig.ConfigPath)
 	return logFile, false, err
 }
 
 func statusDaemon(_ *cobra.Command, _ []string) error {
-	statePath, err := daemon.ResolveStateFilePath(appConfig.ConfigPath)
+	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return err
 	}
 
-	lockPath, err := daemon.ResolveLockFilePath(appConfig.ConfigPath)
+	lockPath, err := daemonruntime.ResolveLockFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return err
 	}
 
 	logFile, _, _ := resolveLogFilePath()
 
-	state, err := daemon.LoadState(statePath)
+	state, err := daemonruntime.LoadState(statePath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return output.PrintRenderData(output.RenderData{
@@ -236,8 +242,8 @@ func statusDaemon(_ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	if !daemon.IsProcessRunning(state.PID) {
-		if removeErr := daemon.RemoveState(statePath); removeErr != nil {
+	if !daemonruntime.IsProcessRunning(state.PID) {
+		if removeErr := daemonruntime.RemoveState(statePath); removeErr != nil {
 			log.Warn().Err(removeErr).Str("state_path", statePath).Msg("failed to remove stale daemon state file")
 		}
 
@@ -273,7 +279,7 @@ func statusDaemon(_ *cobra.Command, _ []string) error {
 			"startedAt":     state.StartedAt.UTC().Format(time.RFC3339),
 			"uptime":        time.Since(state.StartedAt).Round(time.Second).String(),
 			"lockPath":      lockPath,
-			"lockHolderPID": daemon.LockHolderPID(lockPath),
+			"lockHolderPID": daemonruntime.LockHolderPID(lockPath),
 			"statePath":     statePath,
 			"logFile":       logFile,
 		}},
@@ -305,23 +311,23 @@ func init() {
 }
 
 // resolveDaemonClient loads the daemon state file and returns a JSON-RPC
-// client pointed at the running daemon. Returns daemon.ErrNotRunning if no
+// client pointed at the running daemon. Returns daemonctl.ErrNotRunning if no
 // healthy daemon process is found, which maps to exit code 6.
-func resolveDaemonClient() (*daemonclient.Client, error) {
-	statePath, err := daemon.ResolveStateFilePath(appConfig.ConfigPath)
+func resolveDaemonClient() (*daemonctl.Client, error) {
+	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
 
-	state, err := daemon.LoadState(statePath)
+	state, err := daemonruntime.LoadState(statePath)
 	if err != nil {
-		return nil, daemon.ErrNotRunning
+		return nil, daemonctl.ErrNotRunning
 	}
 
-	if !daemon.IsProcessRunning(state.PID) {
-		return nil, daemon.ErrNotRunning
+	if !daemonruntime.IsProcessRunning(state.PID) {
+		return nil, daemonctl.ErrNotRunning
 	}
 
 	wsURL := "ws://" + net.JoinHostPort(state.Host, strconv.Itoa(state.Port)) + "/ws"
-	return daemonclient.New(wsURL, ""), nil
+	return daemonctl.New(wsURL, ""), nil
 }

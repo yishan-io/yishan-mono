@@ -10,10 +10,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/daemonctl"
 	eventbus "yishan/apps/cli/internal/events"
 
-	"yishan/apps/cli/internal/daemon"
-	daemonclient "yishan/apps/cli/internal/daemon/client"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 
@@ -68,7 +68,7 @@ type workspaceCreateWaitResult struct {
 }
 
 var newPersistentDaemonRPCClient = func(ctx context.Context, wsURL string) (persistentDaemonRPCClient, error) {
-	return daemonclient.NewPersistent(ctx, wsURL, "")
+	return daemonctl.NewPersistent(ctx, wsURL, "")
 }
 
 func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
@@ -200,22 +200,22 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 }
 
 func resolvePersistentDaemonRPCClient(ctx context.Context) (persistentDaemonRPCClient, error) {
-	statePath, err := daemon.ResolveStateFilePath(appConfig.ConfigPath)
+	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
 	if err != nil {
 		return nil, fmt.Errorf("resolve daemon state: %w", err)
 	}
 
-	state, err := daemon.LoadState(statePath)
+	state, err := daemonruntime.LoadState(statePath)
 	if err != nil {
 		return nil, fmt.Errorf("daemon not running: %w\n\nStart the daemon with: yishan daemon start", err)
 	}
-	if !daemon.IsProcessRunning(state.PID) {
+	if !daemonruntime.IsProcessRunning(state.PID) {
 		return nil, fmt.Errorf(
 			"daemon process not running (pid %d)\n\nRestart the daemon with: yishan daemon restart",
 			state.PID,
 		)
 	}
-	if !daemon.ProbeHealth(state, 250*time.Millisecond) {
+	if !daemonctl.ProbeHealth(state, 250*time.Millisecond) {
 		return nil, fmt.Errorf(
 			"daemon is not responding on %s:%d\n\nRestart the daemon with: yishan daemon restart",
 			state.Host,

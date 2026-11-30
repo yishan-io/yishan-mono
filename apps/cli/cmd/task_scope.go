@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	daemonclient "yishan/apps/cli/internal/daemon/client"
+	"yishan/apps/cli/internal/daemonctl"
 )
 
 // taskScope is the frozen project scope of one Local Task command. A nil
@@ -96,6 +96,6 @@ func (scope taskScope) describe() string {
 
 // isRPCCode reports whether err carries the given daemon JSON-RPC code.
 func isRPCCode(err error, code int) bool {
-	var rpcErr *daemonclient.RPCError
+	var rpcErr *daemonctl.RPCError
 	return errors.As(err, &rpcErr) && rpcErr.Code == code
 }

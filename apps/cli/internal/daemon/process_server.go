@@ -11,13 +11,14 @@ import (
 
 	agentsetup "yishan/apps/cli/internal/agent/setup"
 	"yishan/apps/cli/internal/app"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	hook "yishan/apps/cli/internal/node/hook"
 
 	"github.com/rs/zerolog/log"
 )
 
 func saveDaemonState(cfg RunConfig, dr *daemonRuntime) error {
-	if err := saveState(dr.statePath, RuntimeState{
+	if err := daemonruntime.SaveState(dr.statePath, daemonruntime.RuntimeState{
 		PID:       os.Getpid(),
 		Host:      cfg.Host,
 		Port:      dr.actualPort,
@@ -56,7 +57,7 @@ func startServing(cfg RunConfig, dr *daemonRuntime) (*shutdownContext, error) {
 	go handleShutdownSignal(stop, cancelShutdown, dr.app, dr.server)
 
 	startLog := log.Info()
-	if os.Getenv(detachedEnvKey) == "1" {
+	if os.Getenv(daemonruntime.DetachedEnvKey) == "1" {
 		startLog = log.Debug()
 	}
 	startLog.Str("address", dr.actualAddr).Msg("daemon server started")

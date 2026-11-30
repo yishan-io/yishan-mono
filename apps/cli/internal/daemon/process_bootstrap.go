@@ -13,6 +13,7 @@ import (
 
 	"yishan/apps/cli/internal/app"
 	"yishan/apps/cli/internal/cloudapi/session"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	hook "yishan/apps/cli/internal/node/hook"
 	nodeid "yishan/apps/cli/internal/node/id"
 	"yishan/apps/cli/internal/platform/config"
@@ -69,7 +70,7 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *session.Session) 
 }
 
 func checkNotAlreadyRunning(statePath string) error {
-	state, err := LoadState(statePath)
+	state, err := daemonruntime.LoadState(statePath)
 	if err == nil {
 		return fmt.Errorf("daemon already running at %s (pid %d)",
 			net.JoinHostPort(state.Host, strconv.Itoa(state.Port)), state.PID)

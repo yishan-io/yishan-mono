@@ -6,8 +6,7 @@ import (
 	"net/http"
 
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/daemon"
-	daemonclient "yishan/apps/cli/internal/daemon/client"
+	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -15,7 +14,7 @@ import (
 // ClassifyError maps a command error to a short machine-readable code.
 // The codes are intentionally stable strings that agents can match on.
 func ClassifyError(err error) string {
-	if errors.Is(err, daemon.ErrNotRunning) {
+	if errors.Is(err, daemonctl.ErrNotRunning) {
 		return "daemon_not_running"
 	}
 	for _, classify := range errorClassifiers {
@@ -56,7 +55,7 @@ func classifyUsageError(err error) string {
 
 // classifyRPCError maps the daemon JSON-RPC wire codes used by task calls.
 func classifyRPCError(err error) string {
-	var rpcErr *daemonclient.RPCError
+	var rpcErr *daemonctl.RPCError
 	if !errors.As(err, &rpcErr) {
 		return ""
 	}

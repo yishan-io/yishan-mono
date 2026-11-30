@@ -1,17 +1,11 @@
 //go:build windows
 
-package daemon
+package runtime
 
 import (
 	"os"
 	"syscall"
 )
-
-func sysProcAttr() *syscall.SysProcAttr {
-	return &syscall.SysProcAttr{
-		CreationFlags: 0x00000008, // DETACHED_PROCESS
-	}
-}
 
 func IsProcessRunning(pid int) bool {
 	if pid <= 0 {

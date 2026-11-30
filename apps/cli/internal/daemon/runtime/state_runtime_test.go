@@ -1,4 +1,4 @@
-package daemon
+package runtime
 
 import (
 	"os"
@@ -15,7 +15,7 @@ func TestLoadState_AllowsRunningCurrentProcess(t *testing.T) {
 		Port:      43123,
 		StartedAt: time.Now().UTC(),
 	}
-	if err := saveState(statePath, state); err != nil {
+	if err := SaveState(statePath, state); err != nil {
 		t.Fatalf("save state: %v", err)
 	}
 
@@ -36,7 +36,7 @@ func TestLoadState_RemovesStaleStateFileForDeadProcess(t *testing.T) {
 		Port:      43123,
 		StartedAt: time.Now().UTC(),
 	}
-	if err := saveState(statePath, state); err != nil {
+	if err := SaveState(statePath, state); err != nil {
 		t.Fatalf("save state: %v", err)
 	}
 
@@ -60,10 +60,10 @@ func TestRemoveOwnedState_RemovesOnlyOwnedState(t *testing.T) {
 		Port:      43123,
 		StartedAt: time.Now().UTC(),
 	}
-	if err := saveState(statePath, other); err != nil {
+	if err := SaveState(statePath, other); err != nil {
 		t.Fatalf("save state: %v", err)
 	}
-	removeOwnedState(statePath, os.Getpid())
+	RemoveOwnedState(statePath, os.Getpid())
 	if _, err := os.Stat(statePath); err != nil {
 		t.Fatalf("state belonging to another daemon was removed: %v", err)
 	}
@@ -75,15 +75,15 @@ func TestRemoveOwnedState_RemovesOnlyOwnedState(t *testing.T) {
 		Port:      43124,
 		StartedAt: time.Now().UTC(),
 	}
-	if err := saveState(statePath, owned); err != nil {
+	if err := SaveState(statePath, owned); err != nil {
 		t.Fatalf("save state: %v", err)
 	}
-	removeOwnedState(statePath, os.Getpid())
+	RemoveOwnedState(statePath, os.Getpid())
 	if _, err := os.Stat(statePath); !os.IsNotExist(err) {
 		t.Fatalf("owned state file not removed: %v", err)
 	}
 }
 
 func TestRemoveOwnedState_MissingFileIsNoOp(t *testing.T) {
-	removeOwnedState(filepath.Join(t.TempDir(), StateFileName), os.Getpid()) // must not error
+	RemoveOwnedState(filepath.Join(t.TempDir(), StateFileName), os.Getpid()) // must not error
 }

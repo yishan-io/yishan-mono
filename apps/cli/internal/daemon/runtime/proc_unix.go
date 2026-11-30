@@ -1,12 +1,8 @@
 //go:build !windows
 
-package daemon
+package runtime
 
 import "syscall"
-
-func sysProcAttr() *syscall.SysProcAttr {
-	return &syscall.SysProcAttr{Setsid: true}
-}
 
 func IsProcessRunning(pid int) bool {
 	if pid <= 0 {

@@ -9,7 +9,9 @@ Higher layers may import lower ones, never the reverse:
 
 ```text
 cmd            CLI commands; talk to the daemon over RPC
-daemon         process host: lock, state file, HTTP serving, daemon client
+daemonctl      daemon process control and RPC client
+daemon/runtime shared state, lock, and log paths
+daemon         process host: lock, state file, HTTP serving
 app            composition root: builds and wires everything below
 node/*         application services, one per RPC namespace group
 rpc            JSON-RPC transport: protocol, server, router, handlers
@@ -38,7 +40,9 @@ layout, `depguard` will check imports against the new rules.
 | Package | Role | Owns |
 |---|---|---|
 | `cmd`, `cmd/output` | CLI | Cobra commands; output formatting and exit codes |
-| `daemon`, `daemon/client` | Host | Process lifecycle, lock and state file, HTTP serving, user_id backfill; JSON-RPC daemon client |
+| `daemon` | Host | Process lifecycle, HTTP serving, and user ID backfill |
+| `daemon/runtime` | Shared | State file format, profile lock, and default log paths |
+| `daemonctl` | CLI | Background process control, health checks, and JSON-RPC client |
 | `app` | Composition | Service graph, background loops, startup and shutdown |
 | `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes and `MapRPCError` |
 | `node/workspace` | Application | `workspace.*`, `file.*`, `git.*`: workspace lifecycle, health, hydrate, watchers |

@@ -1,4 +1,4 @@
-package daemon
+package runtime
 
 import (
 	"errors"
@@ -22,11 +22,11 @@ func ResolveLockFilePath(configPath string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return lockFilePathForState(statePath), nil
+	return LockFilePathForState(statePath), nil
 }
 
-// lockFilePathForState returns the lock file path next to a daemon state file.
-func lockFilePathForState(statePath string) string {
+// LockFilePathForState returns the lock file path next to a daemon state file.
+func LockFilePathForState(statePath string) string {
 	return filepath.Join(filepath.Dir(statePath), lockFileName)
 }
 
@@ -37,10 +37,10 @@ type daemonLock struct {
 	file *os.File
 }
 
-// acquireDaemonLock takes the profile lock, returning errDaemonLocked when
+// AcquireDaemonLock takes the profile lock, returning errDaemonLocked when
 // another live daemon holds it. The holder PID is written to the lock file
 // for diagnostics; it is best-effort and never relied on for correctness.
-func acquireDaemonLock(path string) (*daemonLock, error) {
+func AcquireDaemonLock(path string) (*daemonLock, error) {
 	file, err := tryAcquireDaemonLock(path)
 	if err != nil {
 		return nil, err
@@ -58,8 +58,8 @@ func (l *daemonLock) Release() {
 	l.file = nil
 }
 
-// isLockHeld reports whether another live daemon currently holds the lock.
-func isLockHeld(path string) bool {
+// IsLockHeld reports whether another live daemon currently holds the lock.
+func IsLockHeld(path string) bool {
 	file, err := tryAcquireDaemonLock(path)
 	if err != nil {
 		return errors.Is(err, errDaemonLocked)

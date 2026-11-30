@@ -1,4 +1,4 @@
-package daemon
+package runtime
 
 import (
 	"encoding/json"
@@ -14,6 +14,9 @@ import (
 )
 
 const StateFileName = "daemon.state.json"
+
+// DetachedEnvKey marks a daemon started in the background.
+const DetachedEnvKey = "YISHAN_DAEMON_DETACHED"
 
 type RuntimeState struct {
 	PID       int       `json:"pid"`
@@ -59,7 +62,7 @@ func LoadState(path string) (RuntimeState, error) {
 	return state, nil
 }
 
-func saveState(path string, state RuntimeState) error {
+func SaveState(path string, state RuntimeState) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("create daemon state dir for %q: %w", path, err)
 	}
@@ -90,14 +93,14 @@ func RemoveState(path string) error {
 	return nil
 }
 
-// removeOwnedState removes the daemon state file only when it still records
+// RemoveOwnedState removes the daemon state file only when it still records
 // pid as the owner. A dying daemon must never delete the state of a
 // replacement daemon that started on the same profile before this one fully
 // exited: unconditional removal orphans the survivor (state missing while the
 // daemon is alive), which makes the next start/restart unable to find it and
 // — once the lock file is also gone — spawn a twin that fights it over the
 // relay nodeId.
-func removeOwnedState(path string, pid int) {
+func RemoveOwnedState(path string, pid int) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		if !os.IsNotExist(err) {

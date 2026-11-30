@@ -11,16 +11,13 @@ import (
 
 	"yishan/apps/cli/internal/app"
 	"yishan/apps/cli/internal/cloudapi/session"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/logging"
 	"yishan/apps/cli/internal/rpc/relay"
 
 	"github.com/rs/zerolog/log"
 )
-
-var ErrNotRunning = errors.New("daemon is not running")
-
-const detachedEnvKey = "YISHAN_DAEMON_DETACHED"
 
 type RunConfig struct {
 	Host                  string
@@ -84,7 +81,7 @@ func Run(cfg RunConfig, statePath string, runtime *session.Session) error {
 	// Enforce a single daemon per profile: hold the exclusive profile lock for
 	// the lifetime of this process. If another live daemon holds it, refuse to
 	// start instead of stacking a duplicate on the same profile.
-	lock, err := acquireDaemonLock(lockFilePathForState(statePath))
+	lock, err := daemonruntime.AcquireDaemonLock(daemonruntime.LockFilePathForState(statePath))
 	if err != nil {
 		return err
 	}

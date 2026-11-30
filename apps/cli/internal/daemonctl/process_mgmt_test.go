@@ -1,22 +1,24 @@
-package daemon
+package daemonctl
 
 import (
 	"errors"
 	"os"
 	"testing"
 	"time"
+
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 )
 
 func TestPlanStartDecisions(t *testing.T) {
-	liveState := &RuntimeState{PID: 200, Host: "127.0.0.1", Port: 43123}
-	otherState := &RuntimeState{PID: 300, Host: "127.0.0.1", Port: 43124}
+	liveState := &daemonruntime.RuntimeState{PID: 200, Host: "127.0.0.1", Port: 43123}
+	otherState := &daemonruntime.RuntimeState{PID: 300, Host: "127.0.0.1", Port: 43124}
 
 	tests := []struct {
 		name         string
 		lockHeld     bool
 		holderPID    int
 		holderAlive  bool
-		state        *RuntimeState
+		state        *daemonruntime.RuntimeState
 		stateHealthy bool
 		wantDecision startDecision
 		wantPID      int
@@ -153,10 +155,10 @@ func TestStopPIDReturnsNotRunningForDeadPID(t *testing.T) {
 
 func TestResolveStopPIDPrefersLiveLockHolder(t *testing.T) {
 	dir := t.TempDir()
-	lockPath := dir + "/" + lockFileName
-	statePath := dir + "/" + StateFileName
+	statePath := dir + "/" + daemonruntime.StateFileName
+	lockPath := daemonruntime.LockFilePathForState(statePath)
 
-	lock, err := acquireDaemonLock(lockPath)
+	lock, err := daemonruntime.AcquireDaemonLock(lockPath)
 	if err != nil {
 		t.Fatalf("acquire lock: %v", err)
 	}
@@ -172,11 +174,11 @@ func TestResolveStopPIDPrefersLiveLockHolder(t *testing.T) {
 // file belongs to some other process and must not be stopped.
 func TestResolveStopPIDIgnoresStateRecordWithoutLock(t *testing.T) {
 	dir := t.TempDir()
-	lockPath := dir + "/" + lockFileName
-	statePath := dir + "/" + StateFileName
+	statePath := dir + "/" + daemonruntime.StateFileName
+	lockPath := daemonruntime.LockFilePathForState(statePath)
 
-	state := RuntimeState{PID: os.Getpid(), Host: "127.0.0.1", Port: 43123}
-	if err := saveState(statePath, state); err != nil {
+	state := daemonruntime.RuntimeState{PID: os.Getpid(), Host: "127.0.0.1", Port: 43123}
+	if err := daemonruntime.SaveState(statePath, state); err != nil {
 		t.Fatalf("save state: %v", err)
 	}
 
@@ -187,7 +189,8 @@ func TestResolveStopPIDIgnoresStateRecordWithoutLock(t *testing.T) {
 
 func TestResolveStopPIDReturnsZeroWhenNothingOwnsProfile(t *testing.T) {
 	dir := t.TempDir()
-	if pid := resolveStopPID(dir+"/"+lockFileName, dir+"/"+StateFileName); pid != 0 {
+	statePath := dir + "/" + daemonruntime.StateFileName
+	if pid := resolveStopPID(daemonruntime.LockFilePathForState(statePath), statePath); pid != 0 {
 		t.Fatalf("resolveStopPID: got %d, want 0", pid)
 	}
 }

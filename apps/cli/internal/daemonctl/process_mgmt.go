@@ -1,4 +1,4 @@
-package daemon
+package daemonctl
 
 import (
 	"errors"
@@ -13,10 +13,17 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 )
 
+var ErrNotRunning = errors.New("daemon is not running")
+
 type StartConfig struct {
-	Run              RunConfig
+	Host             string
+	Port             int
+	RelayEnabled     bool
+	RelayURL         string
 	ConfigPath       string
 	LogLevel         string
 	LogFile          string
@@ -63,7 +70,7 @@ func planStart(
 	lockHeld bool,
 	holderPID int,
 	holderAlive bool,
-	state *RuntimeState,
+	state *daemonruntime.RuntimeState,
 	stateHealthy bool,
 ) (startDecision, int) {
 	if !lockHeld {
@@ -96,14 +103,17 @@ func planStart(
 // resolveStartAction inspects the profile lock and state files and returns
 // what StartDaemon must do before spawning, plus the pid to stop when the
 // decision is startReplace.
-func resolveStartAction(lockPath, statePath string, probeTimeout time.Duration) (startDecision, int, RuntimeState) {
-	lockHeld := isLockHeld(lockPath)
-	holderPID := LockHolderPID(lockPath)
+func resolveStartAction(
+	lockPath, statePath string,
+	probeTimeout time.Duration,
+) (startDecision, int, daemonruntime.RuntimeState) {
+	lockHeld := daemonruntime.IsLockHeld(lockPath)
+	holderPID := daemonruntime.LockHolderPID(lockPath)
 
-	loaded, err := LoadState(statePath)
-	var state RuntimeState
+	loaded, err := daemonruntime.LoadState(statePath)
+	var state daemonruntime.RuntimeState
 	var stateHealthy bool
-	var statePtr *RuntimeState
+	var statePtr *daemonruntime.RuntimeState
 	if err == nil {
 		state = loaded
 		stateHealthy = ProbeHealth(state, probeTimeout)
@@ -113,7 +123,7 @@ func resolveStartAction(lockPath, statePath string, probeTimeout time.Duration) 
 	decision, pid := planStart(
 		lockHeld,
 		holderPID,
-		holderPID > 0 && IsProcessRunning(holderPID),
+		holderPID > 0 && daemonruntime.IsProcessRunning(holderPID),
 		statePtr,
 		stateHealthy,
 	)
@@ -126,8 +136,8 @@ func resolveStartAction(lockPath, statePath string, probeTimeout time.Duration) 
 // unhealthy or unverifiable one is stopped and replaced, and a new daemon is
 // never spawned while a live holder exists — even when daemon.state.json is
 // missing or stale.
-func StartDaemon(cfg StartConfig, statePath string) (RuntimeState, error) {
-	lockPath := lockFilePathForState(statePath)
+func StartDaemon(cfg StartConfig, statePath string) (daemonruntime.RuntimeState, error) {
+	lockPath := daemonruntime.LockFilePathForState(statePath)
 
 	decision, pid, existing := resolveStartAction(lockPath, statePath, daemonStartProbeTimeout)
 	switch decision {
@@ -140,10 +150,10 @@ func StartDaemon(cfg StartConfig, statePath string) (RuntimeState, error) {
 	case startReplace:
 		log.Warn().Int("pid", pid).Msg("stopping existing daemon before start")
 		if err := stopPID(pid, daemonStartStopTimeout); err != nil && !errors.Is(err, ErrNotRunning) {
-			return RuntimeState{}, err
+			return daemonruntime.RuntimeState{}, err
 		}
 	case startRefuse:
-		return RuntimeState{}, fmt.Errorf(
+		return daemonruntime.RuntimeState{}, fmt.Errorf(
 			"start daemon: another daemon holds the profile lock %q; run 'yishan daemon status' to inspect",
 			lockPath,
 		)
@@ -151,7 +161,7 @@ func StartDaemon(cfg StartConfig, statePath string) (RuntimeState, error) {
 
 	for attempt := 0; attempt < daemonStartMaxAttempts; attempt++ {
 		if _, err := StartDetached(cfg); err != nil {
-			return RuntimeState{}, err
+			return daemonruntime.RuntimeState{}, err
 		}
 
 		state, err := waitForReady(statePath, daemonStartReadyTimeout)
@@ -173,21 +183,21 @@ func StartDaemon(cfg StartConfig, statePath string) (RuntimeState, error) {
 			return existing, nil
 		case startReplace:
 			if stopErr := stopPID(pid, daemonStartStopTimeout); stopErr != nil && !errors.Is(stopErr, ErrNotRunning) {
-				return RuntimeState{}, stopErr
+				return daemonruntime.RuntimeState{}, stopErr
 			}
 			continue
 		case startRefuse:
-			return RuntimeState{}, fmt.Errorf(
+			return daemonruntime.RuntimeState{}, fmt.Errorf(
 				"start daemon: %w (another daemon holds the profile lock %q; run 'yishan daemon status' to inspect)",
 				err,
 				lockPath,
 			)
 		default:
-			return RuntimeState{}, err
+			return daemonruntime.RuntimeState{}, err
 		}
 	}
 
-	return RuntimeState{}, errors.New("failed to start daemon after multiple attempts")
+	return daemonruntime.RuntimeState{}, errors.New("failed to start daemon after multiple attempts")
 }
 
 // stopProcess sends SIGTERM to pid and waits up to timeout for the process
@@ -203,7 +213,7 @@ func stopProcess(pid int, timeout time.Duration) error {
 
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		if !IsProcessRunning(pid) {
+		if !daemonruntime.IsProcessRunning(pid) {
 			return nil
 		}
 		time.Sleep(200 * time.Millisecond)
@@ -217,17 +227,17 @@ func stopProcess(pid int, timeout time.Duration) error {
 // recorded process is no longer alive. The state file is left in place: it
 // is an address book written at start, and stale entries are cleaned by
 // readers (LoadState, statusDaemon).
-func Stop(statePath string, timeout time.Duration) (RuntimeState, error) {
-	state, err := LoadState(statePath)
+func Stop(statePath string, timeout time.Duration) (daemonruntime.RuntimeState, error) {
+	state, err := daemonruntime.LoadState(statePath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return RuntimeState{}, ErrNotRunning
+			return daemonruntime.RuntimeState{}, ErrNotRunning
 		}
-		return RuntimeState{}, fmt.Errorf("load daemon state: %w", err)
+		return daemonruntime.RuntimeState{}, fmt.Errorf("load daemon state: %w", err)
 	}
 
 	if err := stopProcess(state.PID, timeout); err != nil {
-		return RuntimeState{}, err
+		return daemonruntime.RuntimeState{}, err
 	}
 	return state, nil
 }
@@ -241,7 +251,7 @@ func stopPID(pid int, timeout time.Duration) error {
 	if pid <= 0 {
 		return ErrNotRunning
 	}
-	if !IsProcessRunning(pid) {
+	if !daemonruntime.IsProcessRunning(pid) {
 		return ErrNotRunning
 	}
 	return stopProcess(pid, timeout)
@@ -254,11 +264,11 @@ func StartDetached(cfg StartConfig) (int, error) {
 	}
 
 	args := []string{"daemon", "run"}
-	args = append(args, "--host", cfg.Run.Host)
-	args = append(args, "--port", strconv.Itoa(cfg.Run.Port))
-	args = append(args, "--relay-enabled="+strconv.FormatBool(cfg.Run.RelayEnabled))
-	if cfg.Run.RelayURL != "" {
-		args = append(args, "--relay-url", cfg.Run.RelayURL)
+	args = append(args, "--host", cfg.Host)
+	args = append(args, "--port", strconv.Itoa(cfg.Port))
+	args = append(args, "--relay-enabled="+strconv.FormatBool(cfg.RelayEnabled))
+	if cfg.RelayURL != "" {
+		args = append(args, "--relay-url", cfg.RelayURL)
 	}
 	if cfg.ConfigPath != "" {
 		args = append(args, "--config", cfg.ConfigPath)
@@ -275,7 +285,7 @@ func StartDetached(cfg StartConfig) (int, error) {
 	}
 
 	command := exec.Command(executable, args...)
-	command.Env = append(os.Environ(), detachedEnvKey+"=1")
+	command.Env = append(os.Environ(), daemonruntime.DetachedEnvKey+"=1")
 	devNull, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
 	if err != nil {
 		return 0, fmt.Errorf("open %s for daemon stdio: %w", os.DevNull, err)
@@ -325,7 +335,7 @@ func StartDetached(cfg StartConfig) (int, error) {
 // ProbeHealth performs a live HTTP GET to the daemon's /healthz endpoint.
 // It returns true only if the daemon responds with HTTP 200 within the given timeout.
 // Unlike a simple state predicate, this function performs network I/O.
-func ProbeHealth(state RuntimeState, timeout time.Duration) bool {
+func ProbeHealth(state daemonruntime.RuntimeState, timeout time.Duration) bool {
 	if state.Host == "" || state.Port <= 0 {
 		return false
 	}
@@ -340,17 +350,17 @@ func ProbeHealth(state RuntimeState, timeout time.Duration) bool {
 	return resp.StatusCode == http.StatusOK
 }
 
-func waitForReady(statePath string, timeout time.Duration) (RuntimeState, error) {
+func waitForReady(statePath string, timeout time.Duration) (daemonruntime.RuntimeState, error) {
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		state, err := LoadState(statePath)
-		if err == nil && IsProcessRunning(state.PID) && ProbeHealth(state, 250*time.Millisecond) {
+		state, err := daemonruntime.LoadState(statePath)
+		if err == nil && daemonruntime.IsProcessRunning(state.PID) && ProbeHealth(state, 250*time.Millisecond) {
 			return state, nil
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
 
-	return RuntimeState{}, fmt.Errorf("timed out waiting for daemon to become ready")
+	return daemonruntime.RuntimeState{}, fmt.Errorf("timed out waiting for daemon to become ready")
 }
 
 // resolveStopPID returns the pid of the daemon that currently owns the
@@ -358,14 +368,14 @@ func waitForReady(statePath string, timeout time.Duration) (RuntimeState, error)
 // can be identified from the lock file, otherwise the state-recorded daemon.
 // It returns 0 when no daemon holds the lock.
 func resolveStopPID(lockPath, statePath string) int {
-	if !isLockHeld(lockPath) {
+	if !daemonruntime.IsLockHeld(lockPath) {
 		return 0
 	}
-	if holderPID := LockHolderPID(lockPath); holderPID > 0 && IsProcessRunning(holderPID) {
+	if holderPID := daemonruntime.LockHolderPID(lockPath); holderPID > 0 && daemonruntime.IsProcessRunning(holderPID) {
 		return holderPID
 	}
 	// The lock is held but the holder is not recorded in the lock file.
-	state, err := LoadState(statePath)
+	state, err := daemonruntime.LoadState(statePath)
 	if err != nil {
 		return 0
 	}
@@ -379,17 +389,17 @@ func Restart(
 	statePath string,
 	stopTimeout time.Duration,
 	readyTimeout time.Duration,
-) (RuntimeState, error) {
-	lockPath := lockFilePathForState(statePath)
+) (daemonruntime.RuntimeState, error) {
+	lockPath := daemonruntime.LockFilePathForState(statePath)
 
 	if pid := resolveStopPID(lockPath, statePath); pid > 0 {
 		if err := stopPID(pid, stopTimeout); err != nil && !errors.Is(err, ErrNotRunning) {
-			return RuntimeState{}, err
+			return daemonruntime.RuntimeState{}, err
 		}
 	}
 
 	if _, err := StartDetached(cfg); err != nil {
-		return RuntimeState{}, err
+		return daemonruntime.RuntimeState{}, err
 	}
 
 	return waitForReady(statePath, readyTimeout)

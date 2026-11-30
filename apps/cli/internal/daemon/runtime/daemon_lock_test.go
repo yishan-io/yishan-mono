@@ -1,4 +1,4 @@
-package daemon
+package runtime
 
 import (
 	"errors"
@@ -10,13 +10,13 @@ import (
 func TestAcquireDaemonLockExcludesSecondHolder(t *testing.T) {
 	path := filepath.Join(t.TempDir(), lockFileName)
 
-	lock, err := acquireDaemonLock(path)
+	lock, err := AcquireDaemonLock(path)
 	if err != nil {
 		t.Fatalf("first acquire failed: %v", err)
 	}
 	defer lock.Release()
 
-	if _, err := acquireDaemonLock(path); !errors.Is(err, errDaemonLocked) {
+	if _, err := AcquireDaemonLock(path); !errors.Is(err, errDaemonLocked) {
 		t.Fatalf("second acquire: got %v, want errDaemonLocked", err)
 	}
 }
@@ -24,14 +24,14 @@ func TestAcquireDaemonLockExcludesSecondHolder(t *testing.T) {
 func TestDaemonLockReleaseAllowsReacquire(t *testing.T) {
 	path := filepath.Join(t.TempDir(), lockFileName)
 
-	lock, err := acquireDaemonLock(path)
+	lock, err := AcquireDaemonLock(path)
 	if err != nil {
 		t.Fatalf("acquire failed: %v", err)
 	}
 	lock.Release()
 	lock.Release() // double release is a no-op
 
-	lock, err = acquireDaemonLock(path)
+	lock, err = AcquireDaemonLock(path)
 	if err != nil {
 		t.Fatalf("reacquire after release failed: %v", err)
 	}
@@ -45,7 +45,7 @@ func TestDaemonLockRecordsHolderPID(t *testing.T) {
 		t.Fatalf("missing lock file: got holder pid %d, want 0", pid)
 	}
 
-	lock, err := acquireDaemonLock(path)
+	lock, err := AcquireDaemonLock(path)
 	if err != nil {
 		t.Fatalf("acquire failed: %v", err)
 	}
@@ -59,18 +59,18 @@ func TestDaemonLockRecordsHolderPID(t *testing.T) {
 func TestIsLockHeld(t *testing.T) {
 	path := filepath.Join(t.TempDir(), lockFileName)
 
-	if isLockHeld(path) {
-		t.Fatal("isLockHeld on free lock: want false")
+	if IsLockHeld(path) {
+		t.Fatal("IsLockHeld on free lock: want false")
 	}
 
-	lock, err := acquireDaemonLock(path)
+	lock, err := AcquireDaemonLock(path)
 	if err != nil {
 		t.Fatalf("acquire failed: %v", err)
 	}
 	defer lock.Release()
 
-	if !isLockHeld(path) {
-		t.Fatal("isLockHeld on held lock: want true")
+	if !IsLockHeld(path) {
+		t.Fatal("IsLockHeld on held lock: want true")
 	}
 }
 

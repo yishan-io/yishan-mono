@@ -11,7 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	daemonclient "yishan/apps/cli/internal/daemon/client"
+	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -213,12 +213,12 @@ func TestClassifyError_MapsUsageValidationAndServerCodes(t *testing.T) {
 		t.Fatalf("usage error code = %q", code)
 	}
 	if code := ClassifyError(
-		&daemonclient.RPCError{Code: rpc.CodeServerError, Message: "boom"},
+		&daemonctl.RPCError{Code: rpc.CodeServerError, Message: "boom"},
 	); code != "server_error" {
 		t.Fatalf("server error code = %q", code)
 	}
 	if code := ClassifyError(
-		&daemonclient.RPCError{Code: rpc.CodePathRestricted, Message: "path"},
+		&daemonctl.RPCError{Code: rpc.CodePathRestricted, Message: "path"},
 	); code != "permission_denied" {
 		t.Fatalf("restricted path code = %q", code)
 	}
@@ -353,7 +353,7 @@ func TestRunTaskRead_RejectsCrossScopeTaskAndUnknownID(t *testing.T) {
 
 	client.handle = func(method string, _ any, _ any) error {
 		if method == rpc.MethodLocalTaskGet || method == rpc.MethodLocalTaskSearch {
-			return &daemonclient.RPCError{Code: rpc.CodeNotFound, Message: "local task not found"}
+			return &daemonctl.RPCError{Code: rpc.CodeNotFound, Message: "local task not found"}
 		}
 		return nil
 	}
@@ -371,7 +371,7 @@ func TestLoadScopedTask_FallsBackToStableKey(t *testing.T) {
 	client := &fakeTaskDaemonClient{handle: func(method string, _ any, out any) error {
 		switch method {
 		case rpc.MethodLocalTaskGet:
-			return &daemonclient.RPCError{Code: rpc.CodeNotFound, Message: "local task not found"}
+			return &daemonctl.RPCError{Code: rpc.CodeNotFound, Message: "local task not found"}
 		case rpc.MethodLocalTaskSearch:
 			keyed := scopedTestTask()
 			keyed.TaskKey = stringPointer("YISHAN-12")
