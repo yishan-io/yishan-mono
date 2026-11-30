@@ -1,5 +1,5 @@
 /**
- * Project feature vocabulary (Phase 3 split of features/workbench/types.ts).
+ * Project feature vocabulary.
  */
 export type WorkspaceProjectCommand = {
   name: string;

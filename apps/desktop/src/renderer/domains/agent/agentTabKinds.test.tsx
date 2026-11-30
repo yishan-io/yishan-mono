@@ -1,60 +1,31 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";
-import { agentSessionStore } from "./state/agentSessionStore";
-
-const flows = vi.hoisted(() => ({ closeAgentSession: vi.fn() }));
-vi.mock("./agentSessionFlows", () => flows);
-vi.mock("./features/agent-chat/chat/AgentChatView", () => ({ AgentChatView: () => null }));
-
-const initialState = agentSessionStore.getState();
+import { agentChatStore } from "./state/agentChatStore";
 
 afterEach(() => {
-  agentSessionStore.setState(initialState, true);
-  vi.clearAllMocks();
+  cleanup();
+  agentChatStore.setState({ sessionsByTabId: {} });
 });
 
 describe("agent tab kinds", () => {
-  it("shows full chats and sub-agent views as tabs of their own kind, keyed by session id", () => {
-    const chat = agentSessionStore.getState().open({ workspaceId: "w1", cwd: "/a", title: "Plan" });
-    agentSessionStore.getState().add({
-      id: "child-1",
-      workspaceId: "w1",
-      cwd: "/a",
-      title: "Builder",
-      view: "subagent",
-      parentSessionId: chat,
-      status: "live",
+  it("focuses the composer of a revealed chat but nothing in a sub-agent view", () => {
+    expect(agentChatTabKind.focusTarget).toBe("agent-composer");
+    expect(agentSubagentTabKind.focusTarget).toBeUndefined();
+  });
+
+  it("shows a spinner as the tab icon only while the chat's turn runs", () => {
+    agentChatStore.getState().initSession("tab-1", "session-1");
+    render(<span>{agentChatTabKind.renderIcon?.({ key: "tab-1", title: "Chat" })}</span>);
+    expect(screen.queryByTestId("cli-spinner")).toBeNull();
+
+    cleanup();
+    act(() => {
+      agentChatStore.getState().setSessionState("tab-1", "running");
     });
-
-    expect(agentChatTabKind.kind).toBe("agent-chat");
-    expect(agentChatTabKind.getSessions()).toEqual([{ key: chat, workspaceId: "w1", title: "Plan", reveal: true }]);
-    expect(agentSubagentTabKind.kind).toBe("agent-subagent");
-    expect(agentSubagentTabKind.getSessions()).toEqual([
-      { key: "child-1", workspaceId: "w1", title: "Builder", reveal: undefined },
-    ]);
-  });
-
-  it("keeps chats mounted in the background and notifies on store changes", () => {
-    const listener = vi.fn();
-    const unsubscribe = agentChatTabKind.subscribe(listener);
-
-    agentSessionStore.getState().open({ workspaceId: "w1", cwd: "/a" });
-
-    expect(agentChatTabKind.keepMounted).toBe(true);
-    expect(agentSubagentTabKind.keepMounted).toBe(true);
-    expect(listener).toHaveBeenCalled();
-    unsubscribe();
-  });
-
-  it("ends the chat when its tab is closed and drops the reveal request once revealed", () => {
-    const id = agentSessionStore.getState().open({ workspaceId: "w1", cwd: "/a" });
-
-    agentChatTabKind.onRevealed?.(id);
-    expect(agentSessionStore.getState().sessions[id]?.reveal).toBe(false);
-
-    agentChatTabKind.onClose(id);
-    expect(flows.closeAgentSession).toHaveBeenCalledWith(id);
+    render(<span>{agentChatTabKind.renderIcon?.({ key: "tab-1", title: "Chat" })}</span>);
+    expect(screen.getByTestId("cli-spinner")).toBeTruthy();
   });
 });

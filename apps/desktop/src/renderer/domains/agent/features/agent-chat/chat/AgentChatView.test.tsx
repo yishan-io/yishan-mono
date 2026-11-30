@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { TabsProvider } from "@renderer/app/contracts/tabs";
-import { requestTabFocus } from "@renderer/domains/workbench";
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { requestTabFocus, tabFocusApi } from "@renderer/app/runtime/tabFocusIntent";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -432,7 +432,7 @@ function AgentChatView(props: LegacyChatViewProps): ReactElement {
     });
   }
   return (
-    <TabsProvider value={{ openInOppositePane: mocked.openInOppositePane }}>
+    <TabsProvider value={{ ...inertTabsApi, focus: tabFocusApi, openInOppositePane: mocked.openInOppositePane }}>
       <RealAgentChatView sessionId={props.tabId} isActive={props.isActive} />
     </TabsProvider>
   );

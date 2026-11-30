@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 
-import { TabsProvider } from "@renderer/app/contracts/tabs";
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { fileTreeStore } from "@renderer/domains/files";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
+
+const initialFileTreeState = fileTreeStore.getState();
+
+beforeEach(() => {
+  fileTreeStore.setState({ requestSelectFolderInFileTree: mocked.selectFolderInFileTree });
+});
 
 const mocked = vi.hoisted(() => ({
   openBrowser: vi.fn((): string | undefined => undefined),
@@ -45,11 +52,9 @@ vi.mock("../../../../../domains/workspace/state/workspaceLookups", async () =>
     () => mocked.workspaceState.workspaces as never,
   ),
 );
-vi.mock("../../../../../domains/workspace/commands/workspaceCommands", () => ({
-  selectFolderInFileTree: mocked.selectFolderInFileTree,
-}));
 afterEach(() => {
   cleanup();
+  fileTreeStore.setState(initialFileTreeState, true);
   vi.clearAllMocks();
   mocked.workspaceState.workspaces = [];
   mocked.workspaceState.selectedWorkspaceId = "";
@@ -239,7 +244,7 @@ describe("AgentMarkdownContent", () => {
     mocked.openChatFileTab.mockResolvedValueOnce("file-key");
 
     const { container } = renderWithAppTheme(
-      <TabsProvider value={{ openInOppositePane: mocked.openInOppositePane }}>
+      <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: mocked.openInOppositePane }}>
         <AgentMarkdownContent content="`apps/desktop/src/index.ts`" workspacePath="/project" />
       </TabsProvider>,
     );
@@ -373,7 +378,7 @@ describe("AgentMarkdownContent", () => {
     mocked.openBrowser.mockReturnValueOnce("browser-key");
 
     const { container } = renderWithAppTheme(
-      <TabsProvider value={{ openInOppositePane: mocked.openInOppositePane }}>
+      <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: mocked.openInOppositePane }}>
         <AgentMarkdownContent content="[docs](https://example.com/docs)" workspacePath="/project" />
       </TabsProvider>,
     );

@@ -13,7 +13,7 @@ import { DialogRegistrationContext } from "./contracts/dialogs";
 import { AppUpdateSnackbar } from "./features/launch/AppUpdateSnackbar";
 import { AuthSessionExpiredSnackbar } from "./features/launch/AuthSessionExpiredSnackbar";
 import { AppRoutes } from "./routes/AppRoutes";
-import { dialogRegistration } from "./workbench/popupStore";
+import { dialogRegistration } from "./state/popupStore";
 
 // Initialize the app-wide i18next instance before any provider renders
 // (previously a module-scope side effect in i18n.ts; explicit here so importing

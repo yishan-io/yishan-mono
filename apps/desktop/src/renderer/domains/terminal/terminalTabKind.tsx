@@ -1,5 +1,7 @@
 import { Box } from "@mui/material";
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
+import { AgentIcon } from "@renderer/domains/agent";
+import { LuSquareTerminal } from "react-icons/lu";
 import { TerminalView } from "./features/terminal-tab/TerminalView";
 import { terminalSessionStore } from "./state/terminalSessionStore";
 import { closeTerminalSession } from "./terminalSessionFlows";
@@ -7,6 +9,7 @@ import { closeTerminalSession } from "./terminalSessionFlows";
 /** Terminal sessions as tabs: one tab per session in the terminal session store. */
 export const terminalTabKind: TabKindDefinition = {
   kind: "terminal",
+  focusTarget: "terminal",
   subscribe: (listener) => terminalSessionStore.subscribe(listener),
   getSessions: () =>
     Object.values(terminalSessionStore.getState().sessions).map((session) => ({
@@ -23,6 +26,8 @@ export const terminalTabKind: TabKindDefinition = {
         <TerminalView tabId={key} focusRequestKey={view.focusRequestKey} />
       </Box>
     ) : null,
+  renderIcon: (tab) =>
+    tab.icon ? <AgentIcon agentKind={tab.icon as never} context="tabMenu" /> : <LuSquareTerminal size={14} />,
   onClose: closeTerminalSession,
   onRevealed: (key) => terminalSessionStore.getState().update(key, { reveal: false }),
 };

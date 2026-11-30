@@ -1,17 +1,17 @@
-import type { WorkbenchTab } from "@renderer/domains/workbench";
+import type { Tab } from "@renderer/app/state/tabs";
 import { Fragment, useCallback } from "react";
-import { findTabKind } from "../../workbench/tabKinds";
+import { findTabKind } from "../../registry/tabKinds";
 
 type TabContentRendererProps = {
   focusContentRequestKey: number;
 };
 
-type RenderTabContent = (tab: WorkbenchTab, isSelected: boolean, isInActivePane: boolean) => React.ReactNode;
+type RenderTabContent = (tab: Tab, isSelected: boolean, isInActivePane: boolean) => React.ReactNode;
 
 /** Returns a stable callback that renders the content panel for one workspace tab. */
 export function useTabContentRenderer({ focusContentRequestKey }: TabContentRendererProps): RenderTabContent {
   return useCallback(
-    (tab: WorkbenchTab, isSelected: boolean, isInActivePane: boolean) => {
+    (tab: Tab, isSelected: boolean, isInActivePane: boolean) => {
       const shouldFocusContent = isSelected && isInActivePane;
 
       const def = findTabKind(tab.kind);

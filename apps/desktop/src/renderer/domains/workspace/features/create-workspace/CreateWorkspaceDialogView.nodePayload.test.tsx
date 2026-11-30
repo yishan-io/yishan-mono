@@ -72,10 +72,6 @@ vi.mock("@renderer/domains/agent", async (importOriginal) => {
   };
 });
 
-vi.mock("../../../domains/workbench", () => ({
-  useDialogRegistration: () => {},
-}));
-
 vi.mock("./useCreateWorkspaceDialogState", () => ({
   useCreateWorkspaceDialogState: () => ({
     selectedProjectId: "repo-1",

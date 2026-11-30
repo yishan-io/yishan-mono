@@ -4,7 +4,7 @@ import { sessionStore } from "@renderer/domains/session";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { overlayPanelStore } from "../../workbench/overlayPanelStore";
+import { overlayPanelStore } from "../../state/overlayPanelStore";
 import { LeftPaneView } from "./LeftPaneView";
 
 const snapshotMock = vi.hoisted(() => vi.fn(async () => {}));

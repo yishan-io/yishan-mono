@@ -194,10 +194,9 @@ vi.mock("../../../domains/workspace/features/rename-workspace/RenameWorkspaceDia
     open ? <div data-testid="rename-workspace-dialog" /> : null,
 }));
 
-// ProjectDeleteDialogView deep-imports the workbench index (useDialogRegistration),
-// which eagerly imports the files index.
+// ProjectDeleteDialogView registers its dialog and imports Domain indexes eagerly.
 // Loading it inside the async project mock factory would deadlock vitest on the
-// workbench↔files module cycle, so stub it here: render the confirm button and
+// resulting module cycle, so stub it here: render the confirm button and
 // forward onConfirm (the one project-deletion test only asserts deleteProject
 // is called; the i18n mock returns the key as-is).
 vi.mock("../../../domains/project/features/project-delete/ProjectDeleteDialogView", () => ({
@@ -328,12 +327,6 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
     }),
   });
   return { workspaceSelectionStore: navStore };
-});
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-  };
 });
 
 vi.mock("../../../domains/git/state/gitProjectionStore", () => {

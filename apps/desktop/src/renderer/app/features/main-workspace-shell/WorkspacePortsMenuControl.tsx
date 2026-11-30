@@ -1,7 +1,6 @@
+import { tabStore } from "@renderer/app/state/tabStore";
 import { terminalRpc, terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
 import type { TerminalDetectedPort } from "@renderer/domains/terminal";
-import { setSelectedTab } from "@renderer/domains/workbench";
-import { tabStore } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { subscribeDaemonEvent } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -129,7 +128,7 @@ export function WorkspacePortsMenuControl() {
           const target = terminalSessionByDaemonId.get(sessionId);
           if (target) {
             workspaceSelectionStore.getState().activateWorkspace({ workspaceId: target.workspaceId });
-            setSelectedTab(target.id);
+            tabStore.getState().selectTab(target.id);
           }
           closePortsMenu();
         }}

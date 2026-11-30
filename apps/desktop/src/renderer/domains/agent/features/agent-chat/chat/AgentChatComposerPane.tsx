@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
+import { type TabFocusRequest, useTabs } from "@renderer/app/contracts/tabs";
 import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/settings";
-import { TAB_FOCUS_REQUEST_EVENT, consumeTabFocus, getTabFocusRequest } from "@renderer/domains/workbench";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
@@ -111,43 +111,38 @@ function AgentChatComposerPaneComponent({
     composerRef.current?.focus();
   }, []);
 
+  const tabFocus = useTabs().focus;
+
   useEffect(() => {
-    const handleFocusRequest = (event: Event) => {
-      const request = event as CustomEvent<{ tabId: string; target?: string }>;
-      if (request.detail.target !== "agent-composer" || request.detail.tabId !== tabId) {
+    const handleFocusRequest = (requestedTabId: string, request: TabFocusRequest) => {
+      if (request.target !== "agent-composer" || requestedTabId !== tabId) {
         return;
       }
       if (sessionState === "starting" || !isActive) {
         return;
       }
 
-      const requestKind = getTabFocusRequest(tabId)?.kind;
-      if (requestKind === "auto" && !isReadyForAutoFocus) {
+      if (request.kind === "auto" && !isReadyForAutoFocus) {
         return;
       }
 
       focusComposer();
-      if (requestKind) {
-        consumeTabFocus(tabId);
-      }
+      tabFocus.consume(tabId);
     };
 
-    window.addEventListener(TAB_FOCUS_REQUEST_EVENT, handleFocusRequest);
-    return () => {
-      window.removeEventListener(TAB_FOCUS_REQUEST_EVENT, handleFocusRequest);
-    };
-  }, [focusComposer, isActive, isReadyForAutoFocus, sessionState, tabId]);
+    return tabFocus.subscribe(handleFocusRequest);
+  }, [focusComposer, isActive, isReadyForAutoFocus, sessionState, tabFocus, tabId]);
 
   useEffect(() => {
-    const request = getTabFocusRequest(tabId);
+    const request = tabFocus.get(tabId);
     const requestKind = request?.target === "agent-composer" ? request.kind : undefined;
     if (!requestKind || sessionState === "starting" || !isActive || (requestKind === "auto" && !isReadyForAutoFocus)) {
       return;
     }
 
     focusComposer();
-    consumeTabFocus(tabId);
-  }, [focusComposer, isActive, isReadyForAutoFocus, sessionState, tabId]);
+    tabFocus.consume(tabId);
+  }, [focusComposer, isActive, isReadyForAutoFocus, sessionState, tabFocus, tabId]);
 
   const { openAddProviderDialog, providerCredentialDialogProps } = useAgentChatProviderAdd({
     tabId,

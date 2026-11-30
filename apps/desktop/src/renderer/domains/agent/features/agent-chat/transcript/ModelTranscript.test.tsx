@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { TabsProvider } from "@renderer/app/contracts/tabs";
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,7 +35,7 @@ function getSession(tabId = PARENT_TAB) {
 }
 function renderPane(tabId = PARENT_TAB, isDetail = false) {
   return renderWithAppTheme(
-    <TabsProvider value={{ openInOppositePane: navigation.open }}>
+    <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: navigation.open }}>
       <TranscriptPane
         tabId={tabId}
         cwd="/project"

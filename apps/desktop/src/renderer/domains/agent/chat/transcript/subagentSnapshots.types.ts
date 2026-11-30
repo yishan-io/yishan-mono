@@ -26,7 +26,7 @@ export type SubagentSnapshot = SubagentLiveTranscript & {
   activity: "unknown" | "running" | "terminal" | "interrupted";
 };
 
-/** Receiver-selected detail identity; no workbench reads inside store mutations. */
+/** Receiver-selected detail identity; no shell reads inside store mutations. */
 export type SubagentDetailTarget = {
   tabId: string;
   childSessionId: string;

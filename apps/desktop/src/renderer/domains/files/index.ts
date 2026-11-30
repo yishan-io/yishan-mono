@@ -39,6 +39,7 @@ export {
   type FileTreeDragEntry,
 } from "./features/file-manager/file-tree/dataTransfer";
 export { getFileTreeIcon } from "./ui/fileTreeIcons";
+export { FileTabIcon } from "./ui/FileTabIcon";
 export { FileTree } from "./features/file-manager/file-tree";
 export { buildHighlightedPathSegments, splitFilePathForDisplay } from "./ui/filePathDisplay";
 export { FileEditor } from "./features/file-editor/FileEditor";

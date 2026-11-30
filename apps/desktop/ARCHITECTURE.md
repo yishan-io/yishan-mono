@@ -16,12 +16,12 @@ The detailed Domain specification is
 
 | Path | Owner | Examples |
 |---|---|---|
-| `app/` | Assembly only, no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `events/`, `runtime/`, `features/` (screens that lay out several Domains, such as the shell and the project/workspace navigator), `selectors.ts` |
+| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, tab bar and split panes, the project/workspace navigator), `state/` (tab, split-pane, layout and popup Stores), `commands/` (tab and pane commands), `events/` (starters of store-following syncs), `registry/` (the tab kind and right panel lists), `runtime/`, `contracts/`, `selectors.ts` |
 | `domains/` | Product behavior, split by Domain | see the list below |
 | `api/`, `rpc/` | Transport | REST transport (`restClient`), daemon JSON-RPC transport core |
 | `events/` | The two event sources | `subscribeDaemonEvent` (daemon WebSocket), `subscribeHostEvent` (main process); payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
 | `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
-| `ui/` | Domain-free stateless presentation | primitive controls, layout, typography, code themes |
+| `ui/` | Domain-free stateless presentation | primitive controls, layout (`SplitPaneLayout`, `ColumnSeparator`, `TabPanel`), typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection, host bridge |
 | `shortcuts/` | Keybinding framework | metadata, runner, display, overrides |
 
@@ -31,9 +31,10 @@ Business-neutral primitives used by both processes live in `src/shared`
 Do not create root `helpers/`, `utils/`, `common/`, `services/`, `stores/`,
 `commands/`, `runtime/`, `components/` or generic `shared/` buckets.
 
-The Renderer has 15 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
+The Renderer has 14 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
 `notification`, `organization`, `overview`, `project`, `scheduled-job`,
-`session`, `settings`, `terminal`, `workbench`, `workspace`.
+`session`, `settings`, `terminal`, `workspace`. The tab system is not a Domain: it
+is part of `app/` (see [Tabs](#tabs)).
 
 ## Domain Layers
 
@@ -184,12 +185,16 @@ boundary adapter (daemon/, api/, host/, persistence/) -> transport + DTO mapping
 ```
 
 Domains never import `app`, except `app/contracts/`: the interfaces App
-offers to Domains (for example `useDialogRegistration`, the pane visibility
-context, the tab kind definition, and `useTabs()` for asking where a tab
-goes). `app/contracts/` holds types,
-contexts and hooks only, imports no Domain and no other app code, and App
-provides the implementations. Nothing deep-imports another Domain's
-internals.
+offers to Domains. `app/contracts/` holds types, contexts and hooks only,
+imports no Domain and no other app code, and App provides the
+implementations. Nothing deep-imports another Domain's internals.
+
+| Contract | What a Domain gets |
+|---|---|
+| `dialogs` | `useDialogRegistration`: tells App a dialog is open (popup tracking) |
+| `paneVisibility` | the side panes' collapsed state and toggles for views placed in the shell |
+| `tabs` | `TabKindDefinition` and `TabSession` (a Domain's sessions shown as tabs), `useTabs()` (one stable API: select a tab, open one in the opposite pane, `focus` — read and consume the request to take focus when a tab is revealed), `useSelectedTab()` (which tab is shown, read through a subscription) |
+| `rightPanels` | `RightPanelDefinition`: a Domain's right pane panel |
 
 ## What belongs in app
 
@@ -211,12 +216,51 @@ changes (a subscription) or read its data (a query):
 - Server data loads through queries and is refreshed by invalidation, not by
   a load flow that writes into several Domains.
 - A Domain keeps its own state valid against data it depends on, for example
-  workbench navigation re-selecting when the selected workspace disappears.
+  workspace navigation re-selecting when the selected workspace disappears.
 - Each tab kind's behavior (rendering, cleanup on close) belongs to its
-  Domain; `app` registers the kinds, and callers open and close tabs through
-  hooks.
+  Domain; `app` registers the kinds and keeps one tab per session.
 
 Code that touches only one Domain belongs in that Domain.
+
+The shell follows the same layers as the rest of `app`:
+
+| Layer | Holds |
+|---|---|
+| `state/` | `tabStore`, `splitPaneStore`, `layoutStore`, `overlayPanelStore`, `popupStore`, the pure state helpers in `state/tabs/` and `state/split-pane/`, and `paneSelectors` |
+| `commands/` | tab and pane commands (`tabCommands`, `tabCloseHandler`, `paneCommands`) and the `tabsApi` implementation |
+| `events/` | syncs started at startup that follow stores: `tabSessionSync`, `activationSync`, `workspaceTabSync` |
+| `registry/` | `tabKinds` and `rightPanels`: the lists App assembles from the Domains |
+| `features/` | `workspace-tabs/` (split panes, tab bar), `tab-content/` (surfaces for tab content), `main-workspace-shell/` (pane layout, right pane) |
+| `runtime/` | `tabFocusIntent` and the other shell runtime |
+
+## Tabs
+
+Tabs follow Domain sessions. A tab holds only placement: its pane, order,
+selection and pinned state. The session it shows lives in the Domain.
+
+- A Domain that shows something as tabs owns a session Store (one entry per
+  terminal, chat, open file, browser page, diff) and exports one
+  `TabKindDefinition` (`app/contracts/tabs`): how to subscribe to its
+  sessions, list them (key, workspace, title, icon, modified and preview
+  marks, `reveal`), render one, end one (`onClose`), and optionally its icon,
+  focus target, `keepMounted`, promotion out of preview.
+- Opening a session is the Domain adding it to its own Store; closing a tab
+  asks the Domain to end the session. Subscriptions, runtimes and daemon
+  events change only Domain state; they import nothing tab-related.
+- `app/registry/tabKinds.ts` lists the kinds; `app/events/tabSessionSync.ts`
+  keeps one tab per session (adds, removes, projects title and icon, reveals
+  and selects, requests focus).
+- Each workspace has one preview slot shared by the kinds that can preview
+  (file, media, diff): a new preview replaces the old one in its place, also
+  across kinds (`tabSessionSync` ends the other kind's session).
+- Domain views ask for placement through `useTabs()` and read focus requests
+  through `useTabs().focus`; they never touch the tab Store, which only
+  `app/` imports.
+- The right pane works the same way: each Domain exports a
+  `RightPanelDefinition`, `app/registry/rightPanels.ts` lists them, and
+  `layoutStore` keeps the selected panel id per workspace.
+- `workspaceTabSync` drops the tabs and right pane state of workspaces that
+  leave the loaded list.
 
 Root capabilities and their dependency rules:
 
@@ -237,8 +281,8 @@ listed in the architecture test.
 `src/renderer/architecture.test.ts` scans production files and enforces:
 
 - the layer and import rules above (R1–R28: UI and transport, State layer,
-  shared UI, Workbench stays product-free outside `commands/`, cross-Domain
-  imports only through `index.ts`, no `app` imports from Domains, the RPC
+  shared UI, cross-Domain imports only through `index.ts`, no `app` imports
+  from Domains except `app/contracts`, the RPC
   whitelist, leaf capabilities, no generic buckets, no technical indexes, no
   `Utils`/`Helpers` file names, synchronous Store actions, business-free
   Domain UI);
@@ -250,7 +294,11 @@ listed in the architecture test.
 - **R30, file size**: 300 lines for `.tsx` files and 500 for other files;
 - **R31, query keys** are defined only in Domain `queries/` files;
 - **R32, `queries/` stays React-free** so commands and event bindings can use
-  it.
+  it;
+- **R33, Domain `subscriptions/` and `runtime/` import nothing tab-related**
+  (`app/contracts/tabs`);
+- **R34, the tab store is imported only inside `app/`** (never by Domains or
+  other root units; `app/contracts` is excluded).
 
 R29, R30 and R31 started with existing violations, recorded in
 `src/renderer/architecture.debt.ts`. Those lists only shrink: the test fails on

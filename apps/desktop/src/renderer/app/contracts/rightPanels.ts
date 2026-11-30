@@ -4,7 +4,7 @@ import type { ComponentType, ReactNode } from "react";
  * The right pane follows Domain panels. Each Domain defines one
  * RightPanelDefinition per panel it owns; App lists them in order, shows one
  * icon button per available panel, and renders every panel through its
- * definition. Which panel is selected stays in the Workbench layout state,
+ * definition. Which panel is selected stays in App's layout store,
  * keyed by panel id.
  */
 

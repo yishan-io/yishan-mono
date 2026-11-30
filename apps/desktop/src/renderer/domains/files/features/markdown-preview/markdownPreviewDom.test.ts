@@ -20,17 +20,6 @@ vi.mock("@renderer/domains/files/workspaceFileUrl", async (importOriginal) => ({
     buildWorkspaceFileUrlMock(options),
 }));
 
-vi.mock("@renderer/domains/workbench", () => ({
-  TAB_FOCUS_REQUEST_EVENT: "yishan-tab-focus-request",
-  createFixedRuntimeLayer: vi.fn(() => ({
-    register: vi.fn(),
-    attach: vi.fn(),
-    detach: vi.fn(),
-    remove: vi.fn(),
-    refresh: vi.fn(),
-  })),
-}));
-
 vi.mock("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
   enqueueWorkspaceErrorNotice: (notice: { title: string; message: string }) => enqueueWorkspaceErrorNoticeMock(notice),
 }));

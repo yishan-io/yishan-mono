@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+
+const selectedFileTab = { kind: "file", key: "tab-file-1", workspaceId: "workspace-1" };
 import { fileSessionStore } from "@renderer/domains/files/state/fileSessionStore";
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { projectStore } from "@renderer/domains/project/state/projectStore";
@@ -232,10 +235,6 @@ vi.mock("@renderer/domains/project/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("@renderer/domains/workbench/state/tabStore", () => ({
-  tabStore: mocks.workspaceStore,
-}));
-
 vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
   workspaceSelectionStore: mocks.navStore,
 }));
@@ -251,30 +250,15 @@ vi.mock("./file-tree", () => ({
   },
 }));
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  const navState = () => ({
-    activeProjectId: ((mocks.stateRef.current as Record<string, unknown>).selectedProjectId as string) ?? "",
-    activeWorkspaceId: (mocks.stateRef.current.selectedWorkspaceId as string) ?? "",
-  });
-  const navStore = Object.assign(
-    vi.fn((selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>
-      selector(navState()),
-    ),
-    { getState: navState },
-  );
-  return {
-    ...actual,
-    tabStore: mocks.workspaceStore,
-    createFixedRuntimeLayer: vi.fn(() => ({
-      register: vi.fn(),
-      attach: vi.fn(),
-      detach: vi.fn(),
-      remove: vi.fn(),
-      refresh: vi.fn(),
-    })),
-  };
-});
+vi.mock("@renderer/ui/runtimeLayer/createFixedRuntimeLayer", () => ({
+  createFixedRuntimeLayer: vi.fn(() => ({
+    register: vi.fn(),
+    attach: vi.fn(),
+    detach: vi.fn(),
+    remove: vi.fn(),
+    refresh: vi.fn(),
+  })),
+}));
 
 vi.mock("@renderer/ui/components/ConfirmationDialog", () => ({
   ConfirmationDialog: ({
@@ -540,45 +524,37 @@ describe("FileManagerView file search", () => {
   });
 
   it("reveals the selected file tab in the tree", async () => {
-    const originalSelectedTabId = mocks.stateRef.current.selectedTabId;
-    const originalTabs = mocks.stateRef.current.tabs;
-
-    try {
-      mocks.stateRef.current.tabs = [
-        { id: "tab-file-1", workspaceId: "workspace-1", kind: "file", title: "Button.tsx", pinned: false, data: {} },
-      ];
-      fileSessionStore.setState({
-        sessions: {
-          "tab-file-1": {
-            key: "tab-file-1",
-            workspaceId: "workspace-1",
-            path: "src/components/Button.tsx",
-            view: "file",
-            preview: false,
-            reveal: false,
-            isLoaded: true,
-            content: "",
-            savedContent: "",
-            isDeleted: false,
-            isIgnored: false,
-          },
-        },
-      });
-      mocks.stateRef.current.selectedTabId = "tab-file-1";
-
-      render(<FileManagerView />);
-
-      await waitFor(() => {
-        expect(getFileTreeProps().selectionRequest).toMatchObject({
+    fileSessionStore.setState({
+      sessions: {
+        "tab-file-1": {
+          key: "tab-file-1",
+          workspaceId: "workspace-1",
           path: "src/components/Button.tsx",
-          requestId: expect.any(Number),
-          focus: false,
-        });
+          view: "file",
+          preview: false,
+          reveal: false,
+          isLoaded: true,
+          content: "",
+          savedContent: "",
+          isDeleted: false,
+          isIgnored: false,
+        },
+      },
+    });
+
+    render(
+      <TabsProvider value={{ ...inertTabsApi, getSelectedTab: () => selectedFileTab }}>
+        <FileManagerView />
+      </TabsProvider>,
+    );
+
+    await waitFor(() => {
+      expect(getFileTreeProps().selectionRequest).toMatchObject({
+        path: "src/components/Button.tsx",
+        requestId: expect.any(Number),
+        focus: false,
       });
-    } finally {
-      mocks.stateRef.current.selectedTabId = originalSelectedTabId;
-      mocks.stateRef.current.tabs = originalTabs;
-    }
+    });
   });
 
   it("keeps changed-path selector fallback stable when workspace path is unavailable", async () => {
@@ -592,7 +568,7 @@ describe("FileManagerView file search", () => {
       render(<FileManagerView />);
 
       await waitFor(() => {
-        expect(mocks.workspaceStore).toHaveBeenCalled();
+        expect(screen.getByTestId("repo-file-tree")).toBeTruthy();
       });
 
       const markerChangedPaths = ["src/changed.ts"];

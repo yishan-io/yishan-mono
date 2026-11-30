@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
 import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
+import { layoutStore } from "@renderer/app/state/layoutStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { layoutStore } from "@renderer/domains/workbench";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileSessionKey, fileSessionStore } from "../../../domains/files/state/fileSessionStore";
-import type { SplitPaneNode } from "../../../domains/workbench/split-pane";
+import type { SplitPaneNode } from "../../state/split-pane";
 import { MainPaneView } from "./MainPaneView";
 
 type MockLeafPane = {
@@ -107,10 +107,8 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   });
   return { workspaceSelectionStore: navStore };
 });
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
+vi.mock("@renderer/app/features/workspace-tabs/RightPaneTabBar", () => {
   return {
-    ...actual,
     RightPaneTabBar: ({
       tabs,
       onSelectTab,
@@ -154,8 +152,8 @@ vi.mock("../../../domains/project/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../../domains/workbench/state/tabStore", () => ({
-  tabStore: mocked.workspaceStore,
+vi.mock("../../state/tabStore", () => ({
+  tabStore: Object.assign(mocked.workspaceStore, { getState: () => mocked.stateRef.current }),
 }));
 
 vi.mock("../../../domains/agent/state/chatStore", () => ({
@@ -187,7 +185,7 @@ vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal)
   }),
 }));
 
-vi.mock("../../../domains/workbench/features/workspace-tabs/pane/TabBar", () => ({
+vi.mock("../workspace-tabs/pane/TabBar", () => ({
   TabBar: ({
     tabs,
     onCreateTab,
@@ -201,7 +199,7 @@ vi.mock("../../../domains/workbench/features/workspace-tabs/pane/TabBar", () => 
   ),
 }));
 
-vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitPaneGroup", () => ({
+vi.mock("../workspace-tabs/pane/SplitPaneGroup", () => ({
   SplitPaneGroup: ({
     pane,
     tabs,
@@ -223,7 +221,7 @@ vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitPaneGroup"
   ),
 }));
 
-vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitPaneContainer", () => ({
+vi.mock("../workspace-tabs/pane/SplitPaneContainer", () => ({
   SplitPaneContainer: ({
     node,
     renderPane,
@@ -244,7 +242,7 @@ vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitPaneContai
   },
 }));
 
-vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitDropZone", () => ({
+vi.mock("../workspace-tabs/pane/SplitDropZone", () => ({
   SplitDropZone: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   resolveDropResult: () => null,
 }));
@@ -253,7 +251,7 @@ vi.mock("./RightPaneView", () => ({
   RightPaneView: () => <div data-testid="mock-right-pane-view" />,
 }));
 
-vi.mock("../../../domains/workbench/state/splitPaneStore", () => {
+vi.mock("../../state/splitPaneStore", () => {
   // Builds a root pane for a given workspace from the current test state.
   function buildRootPaneForWorkspace(workspaceId: string): MockLeafPane {
     const state = mocked.stateRef.current as Record<string, unknown>;
@@ -448,7 +446,6 @@ describe("MainPaneView", () => {
           title: "main.sqlite",
           pinned: false,
           kind: "file",
-          data: {},
         },
       ],
       selectedTabId: fileSessionKey("workspace-1", "data/main.sqlite"),
@@ -478,7 +475,6 @@ describe("MainPaneView", () => {
           title: "big.log",
           pinned: false,
           kind: "file",
-          data: {},
         },
       ],
       selectedTabId: fileSessionKey("workspace-1", "logs/big.log"),
@@ -1004,7 +1000,6 @@ describe("MainPaneView", () => {
           title: "Terminal",
           pinned: false,
           kind: "terminal",
-          data: {},
         },
       ],
       activateWorkspace,
@@ -1096,7 +1091,6 @@ describe("MainPaneView", () => {
             title: "Terminal",
             pinned: false,
             kind: "terminal",
-            data: {},
           },
         ],
         listDetectedPorts,

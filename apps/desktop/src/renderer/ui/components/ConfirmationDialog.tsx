@@ -26,7 +26,7 @@ export type ConfirmationDialogProps = {
  * Renders a generic two-button confirmation dialog.
  *
  * Business-neutral root UI: dialogs that need popup registration (for example
- * Workbench popup tracking) apply it at the Consumer with their own hook.
+ * popup tracking) apply it at the Consumer with their own hook.
  */
 export function ConfirmationDialog({
   open,

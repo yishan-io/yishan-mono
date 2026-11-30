@@ -3,7 +3,6 @@
 import { projectStore } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { tabStore } from "@renderer/domains/workbench";
 import { getWorkspaces } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -33,14 +32,12 @@ vi.mock("../state/workspaceLifecycleNoticeStore", () => ({
 
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
-const initialTabStoreState = tabStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
   workspaceSelectionStore.setState(initialSelectionState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
   vi.clearAllMocks();
@@ -48,8 +45,6 @@ afterEach(() => {
 
 describe("createWorkspace acceptance", () => {
   it("does not add or activate the accepted workspace", async () => {
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     seedProjects([
       {
@@ -93,6 +88,5 @@ describe("createWorkspace acceptance", () => {
       activeWorkspaceId: "workspace-existing",
       activeProjectId: "project-existing",
     });
-    expect(resolveTabForWorkspace).not.toHaveBeenCalled();
   });
 });

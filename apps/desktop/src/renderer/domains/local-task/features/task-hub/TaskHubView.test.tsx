@@ -95,19 +95,6 @@ vi.mock("@renderer/domains/project", async (importOriginal) => ({
   renderProjectIcon: (iconId: string | undefined) => `project-icon-${iconId}`,
   supportsGitFeatures: (sourceType?: string) => sourceType !== "unknown",
 }));
-vi.mock("@renderer/domains/workbench", () => ({
-  TAB_FOCUS_REQUEST_EVENT: "yishan-tab-focus-request",
-  PaneHeader: ({ children }: { children: React.ReactNode }) => children,
-  PaneToggleButton: () => null,
-  useWorkspacePaneVisibilityContext: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
-  createFixedRuntimeLayer: () => ({
-    register: vi.fn(),
-    attach: vi.fn(),
-    detach: vi.fn(),
-    remove: vi.fn(),
-    refresh: vi.fn(),
-  }),
-}));
 vi.mock("../tags/LocalTaskTagsInlineEditor", () => ({
   LocalTaskTagsInlineEditor: () => null,
 }));

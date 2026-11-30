@@ -1,6 +1,4 @@
 import { Alert, Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
-import { tabStore } from "@renderer/domains/workbench";
-import { closeTab } from "@renderer/domains/workbench";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { terminalRpc } from "../../daemon/daemonTerminalClient";

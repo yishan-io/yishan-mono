@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -115,15 +116,6 @@ const mocked = vi.hoisted(() => {
     removeTerminalTitleHandler: (handlerIndex: number) => {
       terminalTitleHandlers[handlerIndex] = undefined;
     },
-  };
-});
-
-vi.mock("@renderer/domains/workbench", async () => {
-  const { createFixedRuntimeLayer } = await import("../../../../domains/workbench/runtime/runtimeSurfaceLayer");
-  return {
-    TAB_FOCUS_REQUEST_EVENT: "yishan-tab-focus-request",
-    createFixedRuntimeLayer,
-    setSelectedTab: mocked.selectTab,
   };
 });
 
@@ -332,7 +324,11 @@ describe("TerminalView", () => {
 
     stubTerminalBrowserApis();
 
-    render(<TerminalView tabId="terminal-tab-1" />);
+    render(
+      <TabsProvider value={{ ...inertTabsApi, select: mocked.selectTab, openInOppositePane: vi.fn() }}>
+        <TerminalView tabId="terminal-tab-1" />
+      </TabsProvider>,
+    );
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });

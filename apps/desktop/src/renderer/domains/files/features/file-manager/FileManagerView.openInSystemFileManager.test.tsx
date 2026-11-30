@@ -241,10 +241,6 @@ vi.mock("@renderer/domains/session", () => ({
   sessionStore: { getState: () => ({ selectedOrganizationId: "org-1" }) },
 }));
 
-vi.mock("@renderer/domains/workbench/state/tabStore", () => ({
-  tabStore: mocks.workspaceStore,
-}));
-
 vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
   workspaceSelectionStore: mocks.navStore,
 }));
@@ -260,30 +256,15 @@ vi.mock("./file-tree", () => ({
   },
 }));
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  const navState = () => ({
-    activeProjectId: (mocks.stateRef.current.selectedProjectId as string) ?? "",
-    activeWorkspaceId: (mocks.stateRef.current.selectedWorkspaceId as string) ?? "",
-  });
-  const navStore = Object.assign(
-    vi.fn((selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>
-      selector(navState()),
-    ),
-    { getState: navState },
-  );
-  return {
-    ...actual,
-    tabStore: mocks.workspaceStore,
-    createFixedRuntimeLayer: vi.fn(() => ({
-      register: vi.fn(),
-      attach: vi.fn(),
-      detach: vi.fn(),
-      remove: vi.fn(),
-      refresh: vi.fn(),
-    })),
-  };
-});
+vi.mock("@renderer/ui/runtimeLayer/createFixedRuntimeLayer", () => ({
+  createFixedRuntimeLayer: vi.fn(() => ({
+    register: vi.fn(),
+    attach: vi.fn(),
+    detach: vi.fn(),
+    remove: vi.fn(),
+    refresh: vi.fn(),
+  })),
+}));
 
 vi.mock("@renderer/ui/components/ConfirmationDialog", () => ({
   ConfirmationDialog: ({

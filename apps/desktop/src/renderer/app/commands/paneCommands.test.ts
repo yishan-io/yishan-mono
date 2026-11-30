@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+
+import { fileTreeStore } from "@renderer/domains/files";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { afterEach, describe, expect, it } from "vitest";
+import { layoutStore } from "../state/layoutStore";
+import { focusWorkspaceFileTree } from "./paneCommands";
+
+const initialFileTreeStoreState = fileTreeStore.getState();
+const initialLayoutStoreState = layoutStore.getState();
+const initialSelectionState = workspaceSelectionStore.getState();
+
+afterEach(() => {
+  fileTreeStore.setState(initialFileTreeStoreState, true);
+  layoutStore.setState(initialLayoutStoreState, true);
+  workspaceSelectionStore.setState(initialSelectionState, true);
+  document.body.replaceChildren();
+});
+
+describe("pane commands", () => {
+  it("shows files pane and focuses file tree when requested", () => {
+    workspaceSelectionStore.setState({
+      activeWorkspaceId: "ws-test",
+    });
+    layoutStore.setState({
+      isRightPaneHiddenByWorkspaceId: { "ws-test": true },
+      rightPaneTabByWorkspaceId: { "ws-test": "changes" },
+    });
+
+    const treeArea = document.createElement("div");
+    treeArea.setAttribute("data-testid", "repo-file-tree-area");
+    treeArea.tabIndex = -1;
+    const treeItem = document.createElement("div");
+    treeItem.setAttribute("role", "treeitem");
+    treeItem.tabIndex = 0;
+    treeArea.appendChild(treeItem);
+    document.body.appendChild(treeArea);
+
+    focusWorkspaceFileTree();
+
+    expect(layoutStore.getState().isRightPaneHiddenByWorkspaceId["ws-test"]).toBe(false);
+    expect(layoutStore.getState().rightPaneTabByWorkspaceId["ws-test"]).toBe("files");
+    expect(document.activeElement).toBe(treeItem);
+
+    treeArea.remove();
+  });
+});

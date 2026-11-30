@@ -5,7 +5,6 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { removeWorkspace } from "./workspaceCaches";
 import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
@@ -34,7 +33,6 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
     }),
 }));
 
-const initialTabStoreState = tabStore.getState();
 const initialChatStoreState = chatStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
 
@@ -55,7 +53,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  tabStore.setState(initialTabStoreState, true);
   chatStore.setState(initialChatStoreState, true);
   workspaceSelectionStore.setState(initialSelectionState, true);
   vi.clearAllMocks();
@@ -67,8 +64,6 @@ vi.mock("../state/workspaceOrder", () => ({ getNavigatorWorkspaceIds: () => navi
 
 describe("workspace close selection", () => {
   it("activates the ordered managed predecessor before resolving tabs after an active close", async () => {
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     seedWorkspaces([
       {
         id: "workspace-a",
@@ -102,12 +97,9 @@ describe("workspace close selection", () => {
     });
     // The replacement is activated (the shell shows its tab), then the closed workspace's tabs are resolved.
     expect(workspaceSelectionStore.getState().activation.id).toBe("workspace-a");
-    expect(resolveTabForWorkspace).toHaveBeenCalledExactlyOnceWith("workspace-a");
   });
 
   it("activates a managed replacement with its project after closing an active folder", async () => {
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     seedWorkspaces([
       {
         id: "workspace-managed",
@@ -145,12 +137,9 @@ describe("workspace close selection", () => {
     });
     // The replacement is activated (the shell shows its tab), then the closed workspace's tabs are resolved.
     expect(workspaceSelectionStore.getState().activation.id).toBe("workspace-managed");
-    expect(resolveTabForWorkspace).toHaveBeenCalledExactlyOnceWith("workspace-managed");
   });
 
-  it("preserves Workbench context when closing a non-active managed workspace", async () => {
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
+  it("preserves the active context when closing a non-active managed workspace", async () => {
     seedWorkspaces([
       {
         id: "workspace-active",
@@ -182,12 +171,9 @@ describe("workspace close selection", () => {
       activeWorkspaceId: "workspace-active",
       activeProjectId: "project-active",
     });
-    expect(resolveTabForWorkspace).toHaveBeenLastCalledWith("workspace-active");
   });
 
   it("clears only the active workspace when closing the last active workspace", async () => {
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     seedWorkspaces([
       {
         id: "workspace-1",
@@ -209,7 +195,6 @@ describe("workspace close selection", () => {
       activeWorkspaceId: "",
       activeProjectId: "project-1",
     });
-    expect(resolveTabForWorkspace).toHaveBeenLastCalledWith("");
   });
 
   it("preserves a new selection made while deleting an initially active folder", async () => {
@@ -219,8 +204,6 @@ describe("workspace close selection", () => {
         resolveDaemonDelete = () => resolve(undefined);
       }),
     );
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     seedWorkspaces([
       {
         id: "workspace-replacement",
@@ -267,7 +250,6 @@ describe("workspace close selection", () => {
       activeWorkspaceId: "workspace-other",
       activeProjectId: "project-other",
     });
-    expect(resolveTabForWorkspace).toHaveBeenLastCalledWith("workspace-other");
   });
 
   it("selects a replacement when a folder becomes active while deletion is pending", async () => {
@@ -277,8 +259,6 @@ describe("workspace close selection", () => {
         resolveDaemonDelete = () => resolve(undefined);
       }),
     );
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     seedWorkspaces([
       {
         id: "workspace-other",
@@ -315,7 +295,6 @@ describe("workspace close selection", () => {
       activeWorkspaceId: "workspace-other",
       activeProjectId: "project-other",
     });
-    expect(resolveTabForWorkspace).toHaveBeenLastCalledWith("workspace-other");
   });
 
   it("uses the current workspace order after deferred folder deletion while reconciling original tabs", async () => {
@@ -325,9 +304,7 @@ describe("workspace close selection", () => {
         resolveDaemonDelete = () => resolve(undefined);
       }),
     );
-    const resolveTabForWorkspace = vi.fn();
     const removeWorkspaceTaskCounts = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     chatStore.setState({ removeWorkspaceTaskCounts });
     seedWorkspaces([
       {
@@ -375,7 +352,6 @@ describe("workspace close selection", () => {
       activeWorkspaceId: "workspace-b",
       activeProjectId: "project-b",
     });
-    expect(resolveTabForWorkspace).toHaveBeenLastCalledWith("workspace-b");
     // Each removal cleans up after itself.
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-a"]);
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["folder-1"]);

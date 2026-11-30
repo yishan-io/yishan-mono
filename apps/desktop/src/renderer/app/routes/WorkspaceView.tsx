@@ -13,34 +13,30 @@ import {
 
 import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
 import { TabsProvider } from "@renderer/app/contracts/tabs";
+import { useWorkspacePaneVisibility } from "@renderer/app/features/main-workspace-shell/useWorkspacePaneVisibility";
+import { layoutStore } from "@renderer/app/state/layoutStore";
+import { tabStore } from "@renderer/app/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
 import { terminalRpc } from "@renderer/domains/terminal";
 import {
-  SplitPaneLayout,
-  layoutStore,
-  setSelectedTab,
-  tabStore,
-  useWorkspacePaneVisibility,
-} from "@renderer/domains/workbench";
-import {
   WorkspaceLifecycleNoticeView,
   getWorkspaces,
   refreshWorkspaceLists,
-  toggleLeftPaneVisibility,
-  toggleRightPaneVisibility,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { SplitPaneLayout } from "@renderer/ui/components/SplitPaneLayout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { closeTabWithCleanup } from "../../app/commands/tabCloseHandler";
 import { useSelectedWorkspaceWithProject } from "../../app/selectors";
+import { toggleLeftPaneVisibility, toggleRightPaneVisibility } from "../commands/paneCommands";
+import { closeTabWithCleanup } from "../commands/tabCloseHandler";
+import { tabsApi } from "../commands/tabsApi";
 import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
-import { overlayPanelStore } from "../workbench/overlayPanelStore";
-import { tabsApi } from "../workbench/tabsApi";
+import { overlayPanelStore } from "../state/overlayPanelStore";
 import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
 import {
@@ -92,7 +88,7 @@ export function WorkspaceView() {
       toggleRightPaneVisibility,
       deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
       undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
-      selectTab: setSelectedTab,
+      selectTab: (tabId) => tabStore.getState().selectTab(tabId),
       closeTab: closeTabWithCleanup,
       listActivePiSessions,
       listTerminalSessions: (params) => terminalRpc().listSessions(params),

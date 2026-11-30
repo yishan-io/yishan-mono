@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
+import { splitPaneStore } from "../../../app/state/splitPaneStore";
+import { tabStore } from "../../../app/state/tabStore";
 import { cancelSubagentRun } from "../commands/agentChatSubagentCommands";
 import { agentChatStore } from "../state/agentChatStore";
 import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";

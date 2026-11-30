@@ -1,7 +1,6 @@
 import { openBrowser, reloadWebview } from "@renderer/domains/browser";
 
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
-import { requestTabFocus } from "@renderer/domains/workbench";
 import { getNavigatorWorkspaceIds, getWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { ACTIONS } from "../../shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "../../shared/contracts/externalApps";
@@ -152,7 +151,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    requestTabFocus(selectedTab.id, "agent-composer", "manual");
+    context.commands.focusAgentComposer(selectedTab.id);
     event.preventDefault();
     return true;
   }

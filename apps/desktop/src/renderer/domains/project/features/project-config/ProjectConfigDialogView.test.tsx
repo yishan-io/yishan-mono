@@ -25,7 +25,7 @@ vi.mock("@renderer/domains/project", async () => {
   const projectIcons = await import("../../ui/projectIcons");
   // The snapshot readers the workspace lookups use, built from modules with
   // no domain imports: importing state/projectLookups here would load the
-  // session -> organization -> workbench -> workspace chain, which waits on
+  // session -> organization -> workspace chain, which waits on
   // this very mock.
   const { EMPTY_PROJECT_SNAPSHOT, projectKeys } = await import("../../queries/projectKeys");
   const { useQueryCacheData } = await import("@renderer/useQueryCacheData");

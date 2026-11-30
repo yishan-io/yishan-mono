@@ -6,7 +6,7 @@ import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
+import { tabStore } from "../../state/tabStore";
 import { WorkspacePortsMenuControl } from "./WorkspacePortsMenuControl";
 
 const mocked = vi.hoisted(() => ({
@@ -46,14 +46,6 @@ vi.mock("@renderer/events", async (importOriginal) => ({
         )
       : () => undefined,
 }));
-
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    activateWorkspace: mocked.activateWorkspace,
-  };
-});
 
 let navigateToSettings: (() => void) | null = null;
 
@@ -140,7 +132,6 @@ describe("WorkspacePortsMenuControl", () => {
           title: "Terminal",
           pinned: false,
           kind: "terminal",
-          data: {},
         },
       ],
       selectedTabId: "terminal-tab-1",

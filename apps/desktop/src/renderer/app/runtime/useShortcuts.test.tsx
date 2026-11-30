@@ -15,14 +15,13 @@ const mocks = vi.hoisted(() => ({
         title: "Tab 1",
         pinned: false,
         kind: "session",
-        data: {},
       },
     ],
     selectedWorkspaceId: "workspace-1",
     selectedTabId: "tab-1",
     selectedTabIdByWorkspaceId: {},
     getWorkspaceTabs: vi.fn(() => [
-      { id: "tab-1", workspaceId: "workspace-1", title: "Tab 1", pinned: false, kind: "session", data: {} },
+      { id: "tab-1", workspaceId: "workspace-1", title: "Tab 1", pinned: false, kind: "session" },
     ]),
     setSelectedWorkspaceId: vi.fn(),
     selectTab: vi.fn(),
@@ -54,7 +53,7 @@ vi.mock("../../shortcuts/keybindings", () => ({
   getShortcutDefinitions: mocks.getShortcutDefinitions,
 }));
 
-vi.mock("../../domains/workbench/state/tabStore", () => ({
+vi.mock("../state/tabStore", () => ({
   tabStore: (selector: (state: typeof mocks.tabStoreState) => unknown) => selector(mocks.tabStoreState),
 }));
 

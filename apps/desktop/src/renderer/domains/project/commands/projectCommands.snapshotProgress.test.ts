@@ -4,7 +4,6 @@ import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "@renderer/domain
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 
 const apiMocks = vi.hoisted(() => ({
@@ -44,13 +43,11 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
     }),
 }));
 
-const initialTabStoreState = tabStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceCreateProgressState = workspaceCreateProgressStore.getState();
 
 afterEach(() => {
   localStorage.clear();
-  tabStore.setState(initialTabStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressState, true);
   vi.clearAllMocks();

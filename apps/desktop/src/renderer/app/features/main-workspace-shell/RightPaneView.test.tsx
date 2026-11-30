@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { layoutStore } from "@renderer/app/state/layoutStore";
 import { fileTreeStore } from "@renderer/domains/files";
-import { layoutStore } from "@renderer/domains/workbench";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -222,7 +222,7 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
   ),
 }));
 
-vi.mock("../../../domains/workbench/state/layoutStore", () => ({
+vi.mock("../../state/layoutStore", () => ({
   DEFAULT_RIGHT_PANE_TAB: "files",
   layoutStore: Object.assign(
     (selector: (state: Record<string, unknown>) => unknown) => selector(layoutStoreState.current),

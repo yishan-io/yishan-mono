@@ -46,8 +46,6 @@ const RULES = {
   "R6-state-layer": "State files must not import transport, electron, Commands, Runtime or another Domain's State",
   "R8-infra-ui": "api/ and rpc/ must not import Domain UI, app routes or shared ui",
   "R9-shared-ui": "Shared ui/ must not import Domains, app, api, rpc or main-process code",
-  "R10-workspace-state-workbench": "Workspace State must not import Workbench",
-  "R11-workbench-product": "Workbench (outside commands/) must not value-import product Domains",
   "R12-store-action-async": "Store actions must stay synchronous",
   "R13-getter-file": "Domain State must not add *Getter(s) files",
   "R14-cross-domain-deep": "Domains import other Domains only through their root index.ts",
@@ -68,6 +66,8 @@ const RULES = {
   "R27-utils-suffix": "Files must not end in Utils or Helpers",
   "R28-domain-ui-business": "Domain ui/ must not value-import State, Commands, transport, Runtime or Subscriptions",
   "R32-queries-react-free": "Domain queries/ must not import React or Domain views and hooks",
+  "R33-subscriptions-runtime-tabs": "Domain subscriptions/ and runtime/ must not import anything tab-related",
+  "R34-tab-store-in-app": "The tab store is imported only inside app (never by Domains or other root units)",
 } as const;
 
 type RuleName = keyof typeof RULES;
@@ -184,17 +184,6 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   }
   if (isUnder(rel, "ui") && (isUnder(relT, "domains") || isUnder(relT, "app") || isTransport || isMain))
     push("R9-shared-ui");
-  if (rel.startsWith("domains/workspace/state/") && isUnder(relT, "domains/workbench"))
-    push("R10-workspace-state-workbench");
-  if (
-    !imp.isTypeOnly &&
-    srcDomain === "workbench" &&
-    !rel.startsWith("domains/workbench/commands/") &&
-    tgtDomain !== undefined &&
-    tgtDomain !== "workbench"
-  ) {
-    push("R11-workbench-product");
-  }
   if (srcDomain && tgtDomain && srcDomain !== tgtDomain && tgtRest !== "" && tgtRest !== "index.ts") {
     push("R14-cross-domain-deep");
   }
@@ -222,6 +211,12 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   if (rel.startsWith("../shared/") && relT !== "" && !relT.startsWith("../shared/")) push("R22-shared-leaf");
   if (REMOVED_ROOT_DIRECTORIES.some((dir) => isUnder(relT, dir))) push("R23-removed-root-dirs");
   if (isUnder(rel, "platform") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R24-platform-leaf");
+  if (/^domains\/[^/]+\/(subscriptions|runtime)\//.test(rel) && /^app\/contracts\/tab/.test(relT)) {
+    push("R33-subscriptions-runtime-tabs");
+  }
+  if (isUnder(relT, "app/state/tabStore") && !(isUnder(rel, "app") && !isUnder(rel, "app/contracts"))) {
+    push("R34-tab-store-in-app");
+  }
   if (/^domains\/[^/]+\/queries\//.test(rel)) {
     const isReact = imp.spec === "react" || imp.spec === "react-dom" || imp.spec.startsWith("react/");
     if (isReact || /^domains\/[^/]+\/(ui|features|hooks)\//.test(relT)) push("R32-queries-react-free");

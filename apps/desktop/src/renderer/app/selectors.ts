@@ -11,8 +11,8 @@ import type { WorkspaceProjectRecord } from "@renderer/domains/project";
  * derived value; callers wrap in useMemo when subscribing.
  */
 
+import { layoutStore } from "@renderer/app/state/layoutStore";
 import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/project";
-import { layoutStore } from "@renderer/domains/workbench";
 import type { WorkspaceItem } from "@renderer/domains/workspace";
 import { getWorkspace, getWorkspaces, useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 

@@ -2,7 +2,6 @@ import { getProjects } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 // @vitest-environment jsdom
 import { sessionStore } from "@renderer/domains/session";
-import { tabStore } from "@renderer/domains/workbench";
 import { getWorkspaces, startWorkspaceListSync, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";
@@ -23,7 +22,6 @@ vi.mock("@renderer/rpc/client", () => ({
 const initial = {
   project: projectStore.getState(),
   session: sessionStore.getState(),
-  tabs: tabStore.getState(),
   navigation: workspaceSelectionStore.getState(),
 };
 let stopListSync = () => {};
@@ -56,29 +54,16 @@ beforeEach(() => {
       worktreePath: "/missing",
     })),
   );
-  tabStore.setState({
-    tabs: ["primary", "child", "unrelated"].map((workspaceId) => ({
-      id: `tab-${workspaceId}`,
-      workspaceId,
-      title: workspaceId,
-      pinned: false,
-      kind: "file" as const,
-      data: {},
-    })),
-    selectedTabId: "",
-    selectedTabIdByWorkspaceId: {},
-  });
   stopListSync = startWorkspaceListSync();
 });
 afterEach(() => {
   stopListSync();
   projectStore.setState(initial.project, true);
   sessionStore.setState(initial.session, true);
-  tabStore.setState(initial.tabs, true);
   workspaceSelectionStore.setState(initial.navigation, true);
   localStorage.clear();
 });
-it("deletes stable IDs without a directory/RPC prerequisite, then removes only owned records and tabs", async () => {
+it("deletes stable IDs without a directory/RPC prerequisite, then removes only owned records", async () => {
   let finish!: () => void;
   mocks.projectRpc.mockReturnValueOnce(
     new Promise<void>((resolve) => {
@@ -95,7 +80,6 @@ it("deletes stable IDs without a directory/RPC prerequisite, then removes only o
   await deleting;
   expect(getProjects().map((project) => project.id)).toEqual(["other"]);
   expect(getWorkspaces().map((workspace) => workspace.id)).toEqual(["unrelated"]);
-  expect(tabStore.getState().tabs.map((tab) => tab.workspaceId)).toEqual(["unrelated"]);
   expect(mocks.request).not.toHaveBeenCalled();
 });
 // Whatever was selected, the selection moves to the first shown project and
@@ -106,7 +90,7 @@ it.each([
   ["project", "unrelated", "other", "unrelated"],
   ["other", "child", "other", "unrelated"],
 ])(
-  "deletion reconciles active selection %s / %s without creating orphan tabs",
+  "deletion reconciles active selection %s / %s ",
   async (activeProjectId, activeWorkspaceId, expectedProjectId, expectedWorkspaceId) => {
     let finish!: () => void;
     mocks.projectRpc.mockReturnValueOnce(
@@ -121,7 +105,6 @@ it.each([
     await deleting;
     expect(workspaceSelectionStore.getState().activeProjectId).toBe(expectedProjectId);
     expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe(expectedWorkspaceId);
-    expect(tabStore.getState().tabs.map((tab) => tab.workspaceId)).toEqual(["unrelated"]);
     expect(mocks.request).not.toHaveBeenCalled();
   },
 );
@@ -130,7 +113,6 @@ it("retains all records on API rejection", async () => {
   await expect(deleteProject("project")).rejects.toThrow("offline");
   expect(getProjects()).toHaveLength(2);
   expect(getWorkspaces()).toHaveLength(3);
-  expect(tabStore.getState().tabs).toHaveLength(3);
   expect(workspaceSelectionStore.getState().activeProjectId).toBe("project");
   expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("primary");
 });

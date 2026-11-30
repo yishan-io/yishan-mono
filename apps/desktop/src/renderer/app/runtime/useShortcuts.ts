@@ -1,20 +1,11 @@
-import { closeTabWithCleanup } from "@renderer/app/commands/tabCloseHandler";
-import { popupStore } from "@renderer/app/workbench/popupStore";
+import { popupStore } from "@renderer/app/state/popupStore";
+import { splitPaneStore } from "@renderer/app/state/splitPaneStore";
+import { tabStore } from "@renderer/app/state/tabStore";
 import { agentSessionStore } from "@renderer/domains/agent";
 import { fileTreeStore } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { setSelectedTab } from "@renderer/domains/workbench";
-import { splitPaneStore, tabStore } from "@renderer/domains/workbench";
-import {
-  activateWorkspacePane,
-  closeWorkspace,
-  focusWorkspaceFileTree,
-  openCreateWorkspaceDialog,
-  toggleLeftPaneVisibility,
-  toggleRightPaneVisibility,
-  workspaceSelectionStore,
-} from "@renderer/domains/workspace";
+import { closeWorkspace, openCreateWorkspaceDialog, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +13,15 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { getShortcutDefinitions } from "../../shortcuts/keybindings";
 import { compileShortcutDefinitions } from "../../shortcuts/shortcutRunner";
 import type { ShortcutActionRegistry } from "../../shortcuts/types";
+import {
+  activateWorkspacePane,
+  focusWorkspaceFileTree,
+  toggleLeftPaneVisibility,
+  toggleRightPaneVisibility,
+} from "../commands/paneCommands";
+import { closeTabWithCleanup } from "../commands/tabCloseHandler";
 import { startShortcutRuntime } from "./shortcutRuntime";
+import { requestTabFocus } from "./tabFocusIntent";
 
 const WORKSPACE_ROUTE = "/";
 
@@ -46,7 +45,8 @@ const shortcutActions: ShortcutActionRegistry = {
     terminalSessionStore.getState().open(input);
   },
   openWorkspaceFileSearch: () => fileTreeStore.getState().requestFileSearch(),
-  selectTab: setSelectedTab,
+  selectTab: (tabId) => tabStore.getState().selectTab(tabId),
+  focusAgentComposer: (tabId) => requestTabFocus(tabId, "agent-composer", "manual"),
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
   undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),

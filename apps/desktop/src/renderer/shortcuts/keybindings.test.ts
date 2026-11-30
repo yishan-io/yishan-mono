@@ -2,9 +2,9 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIONS } from "../../shared/contracts/actions";
+import type { SplitPaneStoreState } from "../app/state/splitPaneStore";
+import type { TabStoreState } from "../app/state/tabStore";
 import { projectStore } from "../domains/project/state/projectStore";
-import type { SplitPaneStoreState } from "../domains/workbench/state/splitPaneStore";
-import type { TabStoreState } from "../domains/workbench/state/tabStore";
 
 const initialProjectStoreState = projectStore.getState();
 
@@ -35,7 +35,6 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
           title: "Tab 1",
           pinned: false,
           kind: "terminal",
-          data: {},
         },
       ],
       selectedTabId: "tab-1",
@@ -47,7 +46,6 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
           title: "Tab 1",
           pinned: false,
           kind: "terminal",
-          data: {},
         },
       ]),
       resolveTabForWorkspace: vi.fn(),
@@ -120,6 +118,7 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
       setRightPaneWidth: vi.fn(),
       toggleLeftPaneVisibility: vi.fn(),
       toggleRightPaneVisibility: vi.fn(),
+      focusAgentComposer: vi.fn(),
       activateWorkspacePane: vi.fn(),
       openCreateWorkspaceDialog: vi.fn(),
       focusWorkspaceFileTree: vi.fn(),
@@ -275,8 +274,7 @@ describe("getShortcutDefinitions", () => {
     );
     expect(focusAgentChatComposer).toBeTruthy();
 
-    const handler = vi.fn();
-    window.addEventListener("yishan-tab-focus-request", handler);
+    const focusAgentComposer = vi.fn();
     const context = createShortcutContext({
       tabStoreState: {
         ...createShortcutContext().tabStoreState,
@@ -287,20 +285,16 @@ describe("getShortcutDefinitions", () => {
             title: "Agent Chat",
             pinned: false,
             kind: "agent-chat",
-            data: {},
           },
         ],
         selectedTabId: "tab-agent-chat",
       } as TabStoreState,
+      commands: { ...createShortcutContext().commands, focusAgentComposer },
     });
 
     focusAgentChatComposer?.run(context, new KeyboardEvent("keydown", { key: "l", metaKey: true }));
 
-    expect(handler).toHaveBeenCalledTimes(1);
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<{ tabId: string; target: string; kind: string }>).detail).toEqual(
-      { tabId: "tab-agent-chat", target: "agent-composer", kind: "manual" },
-    );
-    window.removeEventListener("yishan-tab-focus-request", handler);
+    expect(focusAgentComposer).toHaveBeenCalledExactlyOnceWith("tab-agent-chat");
   });
 
   it("reloads the active browser tab from Cmd+R shortcut", async () => {
@@ -323,7 +317,6 @@ describe("getShortcutDefinitions", () => {
             title: "Browser",
             pinned: false,
             kind: "browser",
-            data: {},
           },
         ],
       } as TabStoreState,
@@ -388,7 +381,6 @@ describe("getShortcutDefinitions", () => {
             title: "App.tsx",
             pinned: false,
             kind: "file",
-            data: {},
           },
         ],
       } as TabStoreState,
@@ -435,7 +427,6 @@ describe("getShortcutDefinitions", () => {
             title: "App.tsx",
             pinned: false,
             kind: "file",
-            data: {},
           },
         ],
       } as TabStoreState,
@@ -735,7 +726,6 @@ describe("getShortcutDefinitions", () => {
             title: "Tab 1",
             pinned: false,
             kind: "browser",
-            data: {},
           },
           {
             id: "tab-2",
@@ -743,7 +733,6 @@ describe("getShortcutDefinitions", () => {
             title: "Tab 2",
             pinned: false,
             kind: "browser",
-            data: {},
           },
         ]),
       },
@@ -793,7 +782,6 @@ describe("getShortcutDefinitions", () => {
             title: "Pinned",
             pinned: true,
             kind: "browser",
-            data: {},
           },
           {
             id: "tab-2",
@@ -801,7 +789,6 @@ describe("getShortcutDefinitions", () => {
             title: "Regular",
             pinned: false,
             kind: "browser",
-            data: {},
           },
         ]),
       },

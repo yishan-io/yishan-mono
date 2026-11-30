@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import { agentSessionStore } from "../../../domains/agent/state/agentSessionStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
@@ -141,20 +140,17 @@ function createTerminalSessionChangedHarness() {
   };
 }
 
-const initialTabStoreState = tabStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
 
 describe("createWorkspaceEventHandlers", () => {
   beforeEach(() => {
-    tabStore.setState(initialTabStoreState, true);
     agentSessionStore.setState(initialAgentSessionState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
   afterEach(() => {
-    tabStore.setState(initialTabStoreState, true);
     agentSessionStore.setState(initialAgentSessionState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
@@ -772,12 +768,6 @@ describe("createWorkspaceEventHandlers", () => {
         worktreePath: "",
       },
     ]);
-    tabStore.setState({
-      ...tabStore.getState(),
-      tabs: [],
-      selectedTabId: "",
-      selectedTabIdByWorkspaceId: {},
-    });
 
     const startBindings = createWorkspaceEventHandlers({
       subscribe: testBus.subscribe,

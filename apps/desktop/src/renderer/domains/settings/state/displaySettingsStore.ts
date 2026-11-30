@@ -43,7 +43,7 @@ export type DisplaySettingsState = {
 
 /**
  * Stores persisted display preferences (theme, markdown preview, link-open
- * target). Moved from Workbench `layoutStore` (desktop6-adjust.md Target
+ * target). Moved from the layout store (desktop6-adjust.md Target
  * State: Markdown, Theme, and Link preferences belong to Settings).
  */
 export const displaySettingsStore = create<DisplaySettingsState>()(

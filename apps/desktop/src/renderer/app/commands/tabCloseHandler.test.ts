@@ -9,8 +9,8 @@ import {
 } from "@renderer/domains/terminal/runtime/terminalCloseTombstones";
 import { terminalSessionStore } from "@renderer/domains/terminal/state/terminalSessionStore";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { splitPaneStore } from "../../domains/workbench/state/splitPaneStore";
-import { tabStore } from "../../domains/workbench/state/tabStore";
+import { splitPaneStore } from "../state/splitPaneStore";
+import { tabStore } from "../state/tabStore";
 import {
   closeAllTabsWithCleanup,
   closeOtherTabsWithCleanup,
@@ -28,15 +28,11 @@ const rpcMocks = vi.hoisted(() => ({
   closeAllTabs: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    closeTab: rpcMocks.closeTab,
-    closeOtherTabs: rpcMocks.closeOtherTabs,
-    closeAllTabs: rpcMocks.closeAllTabs,
-  };
-});
+vi.mock("./tabCommands", () => ({
+  closeTab: rpcMocks.closeTab,
+  closeOtherTabs: rpcMocks.closeOtherTabs,
+  closeAllTabs: rpcMocks.closeAllTabs,
+}));
 
 vi.mock("../../domains/agent/runtime/agentSessionRuntime", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../domains/agent/runtime/agentSessionRuntime")>()),
@@ -81,7 +77,6 @@ function seedAgentChat(
     title: "Agent Chat",
     pinned: options.pinned ?? false,
     kind: view === "full" ? ("agent-chat" as const) : ("agent-subagent" as const),
-    data: {},
   };
 }
 
@@ -99,7 +94,6 @@ function seedTerminal(id: string, options: { daemonSessionId?: string; pinned?: 
     title: options.title ?? "Terminal",
     pinned: options.pinned ?? false,
     kind: "terminal" as const,
-    data: {},
   };
 }
 
@@ -294,7 +288,7 @@ describe("tabCloseHandler", () => {
       .getState()
       .open({ workspaceId: "workspace-1", path: "a.ts", view: "file", preview: false, content: "a" });
     tabStore.setState({
-      tabs: [{ id: key, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file", data: {} }],
+      tabs: [{ id: key, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file" }],
     });
 
     closeTabWithCleanup(key);
@@ -317,8 +311,8 @@ describe("tabCloseHandler", () => {
     });
     tabStore.setState({
       tabs: [
-        { id: fileKey, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file", data: {} },
-        { id: diffKey, workspaceId: "workspace-1", title: "diff: b.ts", pinned: false, kind: "diff", data: {} },
+        { id: fileKey, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file" },
+        { id: diffKey, workspaceId: "workspace-1", title: "diff: b.ts", pinned: false, kind: "diff" },
       ],
     });
 

@@ -13,18 +13,17 @@ import { startDiffSessionSync } from "@renderer/domains/git";
 import { startProgressingCountSync } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
-import { setActiveWorkspaceIdReader } from "@renderer/domains/workbench";
 import {
   startWorkspaceEventHandlers,
   startWorkspaceListReloadOnIdentityChange,
   startWorkspaceListSync,
-  workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { subscribeHostEvent } from "@renderer/events";
-import { startActivationSync } from "../workbench/activationSync";
-import { tabKinds } from "../workbench/tabKinds";
-import { startTabSessionSync } from "../workbench/tabSessionSync";
+import { tabKinds } from "../registry/tabKinds";
+import { startActivationSync } from "./activationSync";
 import { startQueryBindings } from "./queryBindings";
+import { startTabSessionSync } from "./tabSessionSync";
+import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
 /** Starts all event handlers and returns one teardown function. */
 export function startBackendEventHandlers() {
@@ -38,7 +37,8 @@ export function startBackendEventHandlers() {
 
   const stopQueryBindings = startQueryBindings();
   const stopWorkspaceListSync = startWorkspaceListSync();
-  setActiveWorkspaceIdReader(() => workspaceSelectionStore.getState().activeWorkspaceId);
+  const stopWorkspaceTabSync = startWorkspaceTabSync();
+  const stopFileTreeRevealSync = startFileTreeRevealSync();
   const stopActivationSync = startActivationSync();
   const stopTabSessionSync = startTabSessionSync(tabKinds);
   const stopScopeReload = startWorkspaceListReloadOnIdentityChange();
@@ -53,6 +53,8 @@ export function startBackendEventHandlers() {
     stopWebviewOpenUrl();
     stopQueryBindings();
     stopWorkspaceListSync();
+    stopWorkspaceTabSync();
+    stopFileTreeRevealSync();
     stopActivationSync();
     stopTabSessionSync();
     stopScopeReload();

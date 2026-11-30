@@ -11,7 +11,6 @@ import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { projectStore } from "../state/projectStore";
 import {
   copyProjectTaskPrefix,
@@ -92,7 +91,6 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
 }));
 
 const initialProjectStoreState = projectStore.getState();
-const initialTabStoreState = tabStore.getState();
 const initialChatStoreState = chatStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
@@ -124,7 +122,6 @@ beforeEach(() => {
 afterEach(() => {
   localStorage.clear();
   projectStore.setState(initialProjectStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
   chatStore.setState(initialChatStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
@@ -134,9 +131,6 @@ afterEach(() => {
 describe("projectCommands", () => {
   it("loads backend snapshot and hydrates store", async () => {
     followWorkspaceListChanges();
-    const retainWorkspaceTabs = vi.fn().mockReturnValue([]);
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
@@ -164,8 +158,6 @@ describe("projectCommands", () => {
     // the workspace store (D8: workspace store no longer holds projects).
     expect(getProjects()).toEqual([expect.objectContaining({ id: "project-1", name: "Project 1" })]);
     expect(getWorkspaces()).toEqual([]);
-    expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
-    expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
   });
 
   it("leaves a project the daemon reports hidden out of the navigator while hydrating its workspaces", async () => {
@@ -966,11 +958,8 @@ describe("projectCommands", () => {
   });
 
   it("deletes backend project and then removes project from store", async () => {
-    const retainWorkspaceTabs = vi.fn().mockReturnValue(["tab-1"]);
-    const resolveTabForWorkspace = vi.fn();
     const removeWorkspaceTaskCounts = vi.fn();
 
-    tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
     chatStore.setState({ removeWorkspaceTaskCounts });
 
     seedProjects([
@@ -997,8 +986,6 @@ describe("projectCommands", () => {
     expect(apiMocks.deleteProject).toHaveBeenCalledWith("org-1", "repo-1");
     expect(getProjects().map((project) => project.id)).toEqual(["repo-2"]);
     expect(getWorkspaces()).toEqual([]);
-    expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
-    expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
   });
 

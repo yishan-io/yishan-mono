@@ -134,13 +134,6 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
       overlayPanel: null,
     }),
 }));
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    useWorkspacePaneVisibilityContext: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
-  };
-});
 
 vi.mock("../../../domains/project/state/projectLookups", async () =>
   (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(

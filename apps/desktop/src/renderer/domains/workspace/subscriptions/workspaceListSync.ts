@@ -1,6 +1,6 @@
+import { chatStore } from "@renderer/domains/agent";
 import { type WorkspaceProjectRecord, getProjects, getVisibleProjectIds } from "@renderer/domains/project";
 import { rendererQueryClient } from "@renderer/queryClient";
-import { syncTabStoreWithWorkspace } from "../commands/workspaceTabSync";
 import { resolveNavigationSelection } from "../navigationSelection";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
@@ -28,8 +28,8 @@ function reconcileNavigationSelection(projects: WorkspaceProjectRecord[], worksp
 /**
  * Follows the loaded workspace list, whatever changed it (a refetch, a close,
  * a deletion, a daemon event): the navigation selection moves off projects
- * and workspaces that are no longer shown, the tabs and agent sessions of
- * workspaces that are gone are cleaned up, and the create progress of
+ * and workspaces that are no longer shown, the task counts of workspaces that
+ * are gone are cleaned up, and the create progress of
  * workspaces that are now ready is cleared. Nothing runs until the list is
  * loaded, so tabs restored at start survive until the first load.
  */
@@ -50,6 +50,9 @@ export function startWorkspaceListSync(): () => void {
     reconcileNavigationSelection(projects, workspaces);
     if (!workspacesChanged) return;
     workspaceCreateProgressStore.getState().reconcileHydratedWorkspaceCreateProgress(workspaces);
-    void syncTabStoreWithWorkspace(removedFrom);
+    const removedWorkspaceIds = removedFrom
+      .filter((workspace) => !workspaces.some((next) => next.id === workspace.id))
+      .map((workspace) => workspace.id);
+    if (removedWorkspaceIds.length > 0) chatStore.getState().removeWorkspaceTaskCounts(removedWorkspaceIds);
   });
 }

@@ -2,8 +2,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
+import { tabStore } from "../../../app/state/tabStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
 import {

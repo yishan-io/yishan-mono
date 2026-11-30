@@ -1,28 +1,21 @@
-import { closeAllTabs, closeOtherTabs, closeTab, tabStore } from "@renderer/domains/workbench";
-import type { WorkbenchTab } from "@renderer/domains/workbench";
-import type { CloseTabOptions } from "@renderer/domains/workbench";
-import { findTabKind } from "../workbench/tabKinds";
+import { findTabKind } from "../registry/tabKinds";
+import { tabStore } from "../state/tabStore";
+import type { Tab } from "../state/tabs";
+import { closeAllTabs, closeOtherTabs, closeTab } from "./tabCommands";
+
 /**
- * App Tab-close handler (desktop6-adjust.md W5 task 10-11).
- *
- * UI composition code — not a Flow. Owns resource-specific cleanup when a
- * Workbench Tab is closed, then removes the Tab through the Workbench
- * remove-Tab command. Workbench Commands stay presentation-only.
- *
- * Command direction:
- *   Workbench Tab UI
- *     -> App Tab-close handler
- *         -> Agent, Terminal, Files, or Git cleanup Command
- *         -> Workbench remove-Tab Command
+ * Closing tabs. A tab follows a Domain session, so closing it asks the Domain
+ * to end the session (`onClose`); the tab closes with it. Only a tab whose kind
+ * is unknown is removed directly.
  */
 
 /** Ends the sessions of tabs that follow one; their tabs close with them. */
-function closeSessionTabs(tabs: WorkbenchTab[]): void {
+function closeSessionTabs(tabs: Tab[]): void {
   for (const tab of tabs) findTabKind(tab.kind)?.onClose(tab.id);
 }
 
-/** Releases product resources for one tab, then removes it via Workbench. */
-export function closeTabWithCleanup(tabId: string, options?: CloseTabOptions): void {
+/** Ends the session of one tab (the tab closes with it). */
+export function closeTabWithCleanup(tabId: string): void {
   const tab = tabStore.getState().tabs.find((tab) => tab.id === tabId);
   if (!tab) {
     return;
@@ -34,10 +27,10 @@ export function closeTabWithCleanup(tabId: string, options?: CloseTabOptions): v
     sessionKind.onClose(tab.id);
     return;
   }
-  closeTab(tabId, options);
+  closeTab(tabId);
 }
 
-/** Releases product resources for unpinned sibling tabs, then removes them via Workbench. */
+/** Releases product resources for unpinned sibling tabs, then removes them. */
 export function closeOtherTabsWithCleanup(tabId: string): void {
   const tabs = tabStore.getState().tabs;
   const target = tabs.find((tab) => tab.id === tabId);
@@ -51,7 +44,7 @@ export function closeOtherTabsWithCleanup(tabId: string): void {
   closeOtherTabs(tabId);
 }
 
-/** Releases product resources for all unpinned workspace tabs, then removes them via Workbench. */
+/** Releases product resources for all unpinned workspace tabs, then removes them. */
 export function closeAllTabsWithCleanup(tabId: string): void {
   const tabs = tabStore.getState().tabs;
   const target = tabs.find((tab) => tab.id === tabId);

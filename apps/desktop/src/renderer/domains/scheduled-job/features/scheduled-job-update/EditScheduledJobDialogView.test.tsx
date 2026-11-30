@@ -27,10 +27,6 @@ vi.mock("../../daemon/scheduledJobDaemonClient", () => ({
   updateScheduledJob: mocked.updateScheduledJob,
 }));
 
-vi.mock("../../../domains/workbench", () => ({
-  useDialogRegistration: () => {},
-}));
-
 const initialSessionState = sessionStore.getState();
 
 const baseJob: ScheduledJobRecord = {

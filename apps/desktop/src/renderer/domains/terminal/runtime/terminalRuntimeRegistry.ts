@@ -1,4 +1,4 @@
-import { createFixedRuntimeLayer } from "@renderer/domains/workbench";
+import { createFixedRuntimeLayer } from "@renderer/ui/runtimeLayer/createFixedRuntimeLayer";
 import { Terminal } from "@xterm/xterm";
 import { createTerminalLinkHandler, loadTerminalAddons } from "./terminalAddons";
 import {

@@ -1,9 +1,9 @@
 import { Badge } from "@mui/material";
 import type { RightPanelDefinition } from "@renderer/app/contracts/rightPanels";
-import type { RightPaneTabDef } from "@renderer/domains/workbench";
+import type { RightPaneTabDef } from "@renderer/app/features/workspace-tabs/RightPaneTabBar";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { availableRightPanels, rightPanels } from "../../workbench/rightPanels";
+import { availableRightPanels, rightPanels } from "../../registry/rightPanels";
 
 function useNoBadge(): number {
   return 0;

@@ -4,6 +4,7 @@ import { openBrowser, openLink } from "@renderer/domains/browser";
 import {
   MermaidPortal,
   extractMermaidBlocks,
+  fileTreeStore,
   isAbsoluteUrl,
   markdownService,
   resolveRelativePath,
@@ -12,7 +13,7 @@ import {
 } from "@renderer/domains/files";
 import { editorSettingsStore } from "@renderer/domains/settings";
 import { useCodeTheme } from "@renderer/domains/settings";
-import { getWorkspaces, selectFolderInFileTree } from "@renderer/domains/workspace";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -107,7 +108,7 @@ function looksLikeFolderPath(text: string): boolean {
 function openFolderInFileTree(href: string, workspacePath: string): void {
   const resolvedPath = resolveRelativePath(workspacePath, getFilePath(href));
   // Strip workspacePath prefix to get the workspace-relative path expected by the file tree.
-  selectFolderInFileTree(toWorkspaceRelativePath(resolvedPath, workspacePath));
+  fileTreeStore.getState().requestSelectFolderInFileTree(toWorkspaceRelativePath(resolvedPath, workspacePath));
 }
 
 /** Renders assistant response text as sanitized markdown HTML. */

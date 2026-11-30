@@ -2,6 +2,7 @@ import { Box } from "@mui/material";
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
 import { BrowserView } from "./features/browse/BrowserView";
 import { browserSessionStore } from "./state/browserSessionStore";
+import { FaviconIcon } from "./ui/FaviconIcon";
 
 /** One browser page; it stays mounted while hidden (its URL bar state and webview live on). */
 function BrowserTab({ sessionKey, active }: { sessionKey: string; active: boolean }) {
@@ -27,6 +28,7 @@ export const browserTabKind: TabKindDefinition = {
       reveal: session.reveal,
     })),
   render: (key, view) => <BrowserTab sessionKey={key} active={view.active} />,
+  renderIcon: (tab) => <FaviconIcon url={tab.icon} size={14} />,
   onClose: (key) => browserSessionStore.getState().remove(key),
   onRevealed: (key) => browserSessionStore.getState().clearReveal(key),
 };

@@ -8,9 +8,7 @@
 /**
  * Top-level units (a Domain, or a root directory such as api/ or shortcuts/)
  * that import each other, counting static and dynamic imports. Fixes are
- * listed in the desktop cleanup inventory (structure decisions 3 and 4), for
- * example a Workbench tab registry instead of tabCommands importing agent,
- * files and git.
+ * listed in the desktop cleanup inventory (structure decisions 3 and 4).
  */
 export const DOMAIN_CYCLE_DEBT: readonly string[] = [
   "api <-> domains/session",
@@ -19,13 +17,11 @@ export const DOMAIN_CYCLE_DEBT: readonly string[] = [
   "domains/agent <-> domains/workspace",
   "domains/files <-> domains/git",
   "domains/files <-> domains/project",
-  "domains/files <-> domains/workbench",
   "domains/files <-> domains/workspace",
   "domains/files <-> shortcuts",
   "domains/git <-> domains/project",
   "domains/git <-> domains/workspace",
   "domains/project <-> domains/workspace",
-  "domains/workbench <-> shortcuts",
 ];
 
 /** Files over the limit: 300 lines for .tsx, 500 lines for other files. */
@@ -49,9 +45,6 @@ export const OVERSIZED_FILE_DEBT: readonly string[] = [
   "domains/overview/features/overview-dashboard/WorkspaceInsightsView.tsx",
   "domains/project/features/create-project/CreateProjectFormView.tsx",
   "domains/settings/features/settings-shell/ThemePreferencePicker.tsx",
-  "domains/workbench/features/workspace-tabs/WorkspaceSplitPaneView.tsx",
-  "domains/workbench/features/workspace-tabs/pane/TabBar.tsx",
-  "domains/workbench/features/workspace-tabs/pane/TabBarMenus.tsx",
   "domains/workspace/features/create-workspace/BranchDropdown.tsx",
 ];
 

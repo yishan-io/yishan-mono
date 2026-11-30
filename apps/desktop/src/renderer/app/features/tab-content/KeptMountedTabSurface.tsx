@@ -1,14 +1,14 @@
 import { Box } from "@mui/material";
-import type { WorkspaceTabPlacement } from "@renderer/domains/workbench";
-import type { WorkbenchTab } from "@renderer/domains/workbench";
+import type { WorkspaceTabPlacement } from "@renderer/app/features/workspace-tabs/useWorkspaceTabPlacements";
+import type { Tab } from "@renderer/app/state/tabs";
 import { memo } from "react";
 import type { MutableRefObject } from "react";
-import { findTabKind } from "../../workbench/tabKinds";
+import { findTabKind } from "../../registry/tabKinds";
 
 type SurfaceRect = NonNullable<WorkspaceTabPlacement["rect"]>;
 
 type KeptMountedTabSurfaceProps = {
-  tab: WorkbenchTab;
+  tab: Tab;
   isWorkspaceActive: boolean;
   isDraggingSplit: boolean;
   isSelected: boolean;

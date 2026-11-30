@@ -1,6 +1,5 @@
 import { chatStore } from "@renderer/domains/agent/state/chatStore";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { tabStore } from "@renderer/domains/workbench/state/tabStore";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
@@ -21,7 +20,6 @@ const workspace = (id: string, extra: Partial<WorkspaceItem> = {}): WorkspaceIte
   ...extra,
 });
 
-const initialTabs = tabStore.getState();
 const initialChat = chatStore.getState();
 const initialProgress = workspaceCreateProgressStore.getState();
 const initialNavigation = workspaceSelectionStore.getState();
@@ -29,53 +27,36 @@ let stop = () => {};
 
 afterEach(() => {
   stop();
-  tabStore.setState(initialTabs, true);
   chatStore.setState(initialChat, true);
   workspaceCreateProgressStore.setState(initialProgress, true);
   workspaceSelectionStore.setState(initialNavigation, true);
 });
 
 function spyOnCleanup() {
-  const retainWorkspaceTabs = vi.fn().mockReturnValue([]);
   const removeWorkspaceTaskCounts = vi.fn();
-  tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace: vi.fn() });
   chatStore.setState({ removeWorkspaceTaskCounts });
-  return { retainWorkspaceTabs, removeWorkspaceTaskCounts };
+  return { removeWorkspaceTaskCounts };
 }
 
 describe("startWorkspaceListSync", () => {
-  it("waits for the first load, then keeps only the loaded workspaces' tabs", () => {
-    const { retainWorkspaceTabs } = spyOnCleanup();
-    stop = startWorkspaceListSync();
-
-    // Projects alone are not the whole list yet: the folders are still loading.
-    seedProjects([{ id: "project-1", name: "One" }]);
-    expect(retainWorkspaceTabs).not.toHaveBeenCalled();
-
-    seedWorkspaces([workspace("workspace-1")]);
-    expect(retainWorkspaceTabs).toHaveBeenLastCalledWith(["workspace-1"], expect.anything());
-  });
-
   it("cleans up after a workspace that disappears", () => {
     seedWorkspaces([workspace("workspace-1"), workspace("workspace-2")]);
-    const { retainWorkspaceTabs, removeWorkspaceTaskCounts } = spyOnCleanup();
+    const { removeWorkspaceTaskCounts } = spyOnCleanup();
     stop = startWorkspaceListSync();
 
     removeWorkspace("workspace-1");
 
-    expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
-    expect(retainWorkspaceTabs).toHaveBeenCalledWith(["workspace-2"], expect.anything());
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
   });
 
   it("does nothing when the list is unchanged", () => {
     seedWorkspaces([workspace("workspace-1")]);
-    const { retainWorkspaceTabs } = spyOnCleanup();
+    const { removeWorkspaceTaskCounts } = spyOnCleanup();
     stop = startWorkspaceListSync();
 
     seedWorkspaces([workspace("workspace-1")]);
 
-    expect(retainWorkspaceTabs).not.toHaveBeenCalled();
+    expect(removeWorkspaceTaskCounts).not.toHaveBeenCalled();
   });
 
   it("clears the create progress of a workspace that became ready", () => {
@@ -91,20 +72,15 @@ describe("startWorkspaceListSync", () => {
     expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-1"]).toBeUndefined();
   });
 
-  it("moves the selection off a workspace that disappears, before its tabs are cleaned up", () => {
+  it("moves the selection off a workspace that disappears", () => {
     seedProjects([{ id: "project-1", name: "One" }]);
     seedWorkspaces([workspace("workspace-1"), workspace("workspace-2")]);
     workspaceSelectionStore.setState({ activeProjectId: "project-1", activeWorkspaceId: "workspace-2" });
-    const { retainWorkspaceTabs } = spyOnCleanup();
-    retainWorkspaceTabs.mockImplementation(() => {
-      expect(workspaceSelectionStore.getState().activeWorkspaceId).toBe("workspace-1");
-      return [];
-    });
+    spyOnCleanup();
     stop = startWorkspaceListSync();
 
     removeWorkspace("workspace-2");
 
-    expect(retainWorkspaceTabs).toHaveBeenCalledOnce();
     expect(workspaceSelectionStore.getState()).toMatchObject({
       activeProjectId: "project-1",
       activeWorkspaceId: "workspace-1",
@@ -121,7 +97,7 @@ describe("startWorkspaceListSync", () => {
       workspace("workspace-2", { projectId: "project-2", repoId: "project-2" }),
     ]);
     workspaceSelectionStore.setState({ activeProjectId: "project-2", activeWorkspaceId: "workspace-2" });
-    const { retainWorkspaceTabs } = spyOnCleanup();
+    const { removeWorkspaceTaskCounts } = spyOnCleanup();
     stop = startWorkspaceListSync();
 
     seedProjects(
@@ -136,6 +112,6 @@ describe("startWorkspaceListSync", () => {
       activeProjectId: "project-1",
       activeWorkspaceId: "workspace-1",
     });
-    expect(retainWorkspaceTabs).not.toHaveBeenCalled();
+    expect(removeWorkspaceTaskCounts).not.toHaveBeenCalled();
   });
 });

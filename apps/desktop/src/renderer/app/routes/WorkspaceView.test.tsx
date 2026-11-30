@@ -9,9 +9,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../domains/project/state/projectStore";
 import { sessionStore } from "../../domains/session/state/sessionStore";
-import { layoutStore } from "../../domains/workbench/state/layoutStore";
-import { tabStore } from "../../domains/workbench/state/tabStore";
-import { overlayPanelStore } from "../workbench/overlayPanelStore";
+import { layoutStore } from "../state/layoutStore";
+import { overlayPanelStore } from "../state/overlayPanelStore";
+import { tabStore } from "../state/tabStore";
 import { WorkspaceView } from "./WorkspaceView";
 
 const commandMocks = vi.hoisted(() => ({
@@ -96,16 +96,9 @@ vi.mock("@renderer/domains/git", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    openTab: commandMocks.openTab,
-    setSelectedTab: commandMocks.selectTab,
-    WorkspacePaneVisibilityProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-    useWorkspacePaneVisibility: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
-  };
-});
+vi.mock("../features/main-workspace-shell/useWorkspacePaneVisibility", () => ({
+  useWorkspacePaneVisibility: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
+}));
 
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();

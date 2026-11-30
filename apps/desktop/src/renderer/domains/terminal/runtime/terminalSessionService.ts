@@ -1,4 +1,3 @@
-import { TAB_FOCUS_REQUEST_EVENT } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { subscribeDaemonConnectionStatus } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -25,7 +24,7 @@ import {
 } from "./terminalRuntimeRegistry";
 import type { TerminalRuntimeEntry, TerminalTabData } from "./terminalRuntimeRegistry";
 import { TerminalSessionOrchestrator } from "./terminalSessionOrchestrator";
-import { formatTerminalCommandTitle, formatTerminalPathTitle, resolveTerminalWorkspacePath } from "./terminalTitle";
+import { formatTerminalCommandTitle, formatTerminalPathTitle } from "./terminalTitle";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -68,21 +67,6 @@ subscribeDaemonConnectionStatus((status) => {
   daemonReconnectSeen = false;
   reconnectAllTerminalSessions();
 });
-
-// ─── Workbench tab-focus bridge (desktop8 Phase 32) ──────────────────────────
-// Workbench records content-agnostic tab-focus intents; the Terminal Domain
-// interprets intents targeting terminal tabs by feeding its focus store.
-
-// Guarded: the module also loads outside a browser (tests in a node environment).
-if (typeof window !== "undefined") {
-  window.addEventListener(TAB_FOCUS_REQUEST_EVENT, (event) => {
-    const detail = (event as CustomEvent<{ tabId?: string; target?: string }>).detail;
-    if (detail?.target !== "terminal" || !detail.tabId) {
-      return;
-    }
-    terminalFocusStore.getState().requestFocus(detail.tabId);
-  });
-}
 
 // ─── Public API ────────────────────────────────────────────────────────────────
 

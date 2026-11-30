@@ -11,7 +11,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar, LuClock3, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
-import { overlayPanelStore } from "../../workbench/overlayPanelStore";
+import { overlayPanelStore } from "../../state/overlayPanelStore";
 import { AppMenuView } from "../app-menu/AppMenuView";
 import { ProjectFilterPopoverView } from "../project-workspace-navigator/ProjectFilterPopoverView";
 import { WorkspaceNavigatorView } from "../project-workspace-navigator/WorkspaceNavigatorView";

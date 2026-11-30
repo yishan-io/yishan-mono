@@ -1,15 +1,18 @@
-import type { closeTab, setSelectedTab } from "@renderer/domains/workbench";
-import type {
-  activateWorkspacePane,
-  closeWorkspace,
-  focusWorkspaceFileTree,
-  openCreateWorkspaceDialog,
-  toggleLeftPaneVisibility,
-  toggleRightPaneVisibility,
-} from "@renderer/domains/workspace";
+import type { closeWorkspace, openCreateWorkspaceDialog } from "@renderer/domains/workspace";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
-import type { SplitPaneStoreState } from "../domains/workbench/state/splitPaneStore";
-import type { TabStoreState } from "../domains/workbench/state/tabStore";
+
+/** The part of a tab the shortcuts read; App passes its tab store state. */
+export type ShortcutTabState = {
+  tabs: { id: string; kind: string }[];
+  selectedTabId: string;
+  getWorkspaceTabs: (workspaceId: string) => { id: string; pinned: boolean }[];
+};
+
+/** The part of the split-pane layout the shortcuts read and change; App passes its split-pane store state. */
+export type ShortcutSplitPaneState = {
+  getActivePane: (workspaceId: string) => { id: string; tabIds: string[] } | null | undefined;
+  selectTab: (workspaceId: string, paneId: string, tabId: string) => void;
+};
 
 /**
  * Narrow action registry for the shortcut runtime (Desktop 11 Phase 46).
@@ -18,11 +21,11 @@ import type { TabStoreState } from "../domains/workbench/state/tabStore";
  * App command surface.
  */
 export type ShortcutActionRegistry = {
-  activateWorkspacePane: typeof activateWorkspacePane;
-  closeTab: typeof closeTab;
+  activateWorkspacePane: (pane: string) => void;
+  closeTab: (tabId: string) => void;
   closeWorkspace: typeof closeWorkspace;
   deleteSelectedFileTreeEntry: () => void;
-  focusWorkspaceFileTree: typeof focusWorkspaceFileTree;
+  focusWorkspaceFileTree: () => void;
   openCreateWorkspaceDialog: typeof openCreateWorkspaceDialog;
   openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
   /** Opens a new agent chat in the workspace (its tab appears and is selected). */
@@ -30,9 +33,11 @@ export type ShortcutActionRegistry = {
   /** Opens a new terminal session in the workspace (its tab appears and is selected). */
   openTerminal: (input: { workspaceId: string; title: string }) => void;
   openWorkspaceFileSearch: () => void;
-  selectTab: typeof setSelectedTab;
-  toggleLeftPaneVisibility: typeof toggleLeftPaneVisibility;
-  toggleRightPaneVisibility: typeof toggleRightPaneVisibility;
+  selectTab: (tabId: string) => void;
+  /** Asks the selected agent chat to focus its composer. */
+  focusAgentComposer: (tabId: string) => void;
+  toggleLeftPaneVisibility: () => void;
+  toggleRightPaneVisibility: () => void;
   undoFileTreeOperation: () => void;
 };
 
@@ -50,9 +55,9 @@ export type ShortContext = {
   pathname: string;
   isWorkspaceRoute: boolean;
   isPopupOpen: boolean;
-  tabStoreState: TabStoreState;
+  tabStoreState: ShortcutTabState;
   activeWorkspaceId: string;
-  splitPaneStoreState: SplitPaneStoreState;
+  splitPaneStoreState: ShortcutSplitPaneState;
   terminalTabTitle: string;
   commands: ShortcutActionRegistry;
   navigate: (path: string) => void;

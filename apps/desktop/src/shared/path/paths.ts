@@ -1,8 +1,8 @@
 /**
  * Domain-free path helpers (desktop6-adjust.md W1).
  *
- * `getFileName` moved here from `features/workbench/model/tabs.ts` so that
- * Workspace Model and State can use it without importing Workbench. It is a
+ * `getFileName` moved here from an old tab module so that
+ * Workspace Model and State can use it without importing the tab system. It is a
  * pure string utility with no product behavior.
  */
 

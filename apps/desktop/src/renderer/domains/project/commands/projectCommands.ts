@@ -1,5 +1,3 @@
-import { resolveTabForWorkspace } from "@renderer/domains/workbench";
-
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import type { ProjectWithWorkspacesRecord } from "../api/types";
@@ -127,7 +125,7 @@ export async function createProject(input: {
   const resolvedProjectDefaultBranch = primaryWorkspace?.branch ?? inferredDefaultBranch ?? null;
 
   // The daemon has the project now; load it with its workspaces, then
-  // activate it (the active context is Workbench-owned).
+  // activate it (the active context is the workspace Domain's).
   await refreshProjectSnapshot();
   workspaceSelectionStore.getState().activateProject({ projectId: project.id });
 
@@ -147,8 +145,6 @@ export async function createProject(input: {
       }
     }
   }
-
-  resolveTabForWorkspace(workspaceSelectionStore.getState().activeWorkspaceId);
 
   // Ensure the context folder and symlinks are created for the new project's
   // known worktree paths. Without this, the `.my-context` directory is never

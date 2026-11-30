@@ -20,7 +20,7 @@ import type { TerminalWriteQueue } from "./terminalWriteQueue";
  */
 export type TerminalRuntimeState = "idle" | "attaching" | "attached" | "detached" | "disposing" | "disposed";
 
-/** The terminal-relevant tab fields owned by the caller (workbench renders the tab). */
+/** The terminal-relevant tab fields owned by the caller (App renders the tab). */
 export type TerminalTabData = {
   workspaceId: string;
   worktreePath?: string;

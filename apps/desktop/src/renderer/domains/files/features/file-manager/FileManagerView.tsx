@@ -1,6 +1,6 @@
 import { Alert, Box } from "@mui/material";
+import { useSelectedTab } from "@renderer/app/contracts/tabs";
 import { gitProjectionStore, listGitChanges } from "@renderer/domains/git";
-import { tabStore } from "@renderer/domains/workbench";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -122,9 +122,8 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const selectFolderInFileTreePath = fileTreeStore((state) => state.selectFolderInFileTreePath);
   const selectFolderInFileTreeRequestId = fileTreeStore((state) => state.selectFolderInFileTreeRequestId);
   const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
-  const selectedTabId = tabStore((state) => state.selectedTabId);
-  const tabs = tabStore((state) => state.tabs);
-  const selectedFilePath = fileSessionStore((state) => state.sessions[selectedTabId]?.path);
+  const selectedTab = useSelectedTab();
+  const selectedFilePath = fileSessionStore((state) => state.sessions[selectedTab?.key ?? ""]?.path);
   const lastRevealedTabIdRef = useRef("");
   const lastAppliedFolderSelectionRequestIdRef = useRef(0);
 
@@ -168,19 +167,23 @@ export function FileManagerView(_props: FileManagerViewProps) {
   }, [ops.fileTreeSelectionRequest]);
 
   useEffect(() => {
-    const selectedTab = tabs.find((tab) => tab.id === selectedTabId && tab.workspaceId === selectedWorkspaceId);
-    if (!selectedTab || selectedTab.kind !== "file" || !selectedFilePath) {
+    if (
+      !selectedTab ||
+      selectedTab.workspaceId !== selectedWorkspaceId ||
+      selectedTab.kind !== "file" ||
+      !selectedFilePath
+    ) {
       lastRevealedTabIdRef.current = "";
       return;
     }
 
-    if (lastRevealedTabIdRef.current === selectedTab.id) {
+    if (lastRevealedTabIdRef.current === selectedTab.key) {
       return;
     }
 
-    lastRevealedTabIdRef.current = selectedTab.id;
+    lastRevealedTabIdRef.current = selectedTab.key;
     ops.revealFileInTree(selectedFilePath);
-  }, [ops, selectedTabId, selectedWorkspaceId, tabs, selectedFilePath]);
+  }, [ops, selectedTab, selectedWorkspaceId, selectedFilePath]);
 
   useEffect(() => {
     if (

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { tabStore } from "@renderer/app/state/tabStore";
 import { restoreAgentChatSessionsFromDaemon } from "@renderer/domains/agent";
 import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionStore";
 import { chatStore } from "@renderer/domains/agent/state/chatStore";
-import { tabStore } from "@renderer/domains/workbench/state/tabStore";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeTabWithCleanup } from "./tabCloseHandler";
@@ -56,9 +56,7 @@ describe("tab close recovery", () => {
       status: "live",
     });
     tabStore.setState({
-      tabs: [
-        { id: "chat-1", workspaceId: "workspace-1", title: "Agent Chat", pinned: false, kind: "agent-chat", data: {} },
-      ],
+      tabs: [{ id: "chat-1", workspaceId: "workspace-1", title: "Agent Chat", pinned: false, kind: "agent-chat" }],
     });
 
     closeTabWithCleanup("chat-1");

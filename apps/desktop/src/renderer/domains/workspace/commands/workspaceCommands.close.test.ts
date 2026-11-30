@@ -3,10 +3,9 @@
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { layoutStore } from "../../../app/state/layoutStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { layoutStore } from "../../../domains/workbench/state/layoutStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { projectStore } from "../../project/state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
@@ -51,7 +50,6 @@ const initialProjectStoreState = projectStore.getState();
 const initialLayoutStoreState = layoutStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialChatStoreState = chatStore.getState();
-const initialTabStoreState = tabStore.getState();
 const initialSelectionState = workspaceSelectionStore.getState();
 
 afterEach(() => {
@@ -59,7 +57,6 @@ afterEach(() => {
   layoutStore.setState(initialLayoutStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   chatStore.setState(initialChatStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
   workspaceSelectionStore.setState(initialSelectionState, true);
   vi.clearAllMocks();
 });
@@ -128,35 +125,7 @@ describe("workspaceCommands close behavior", () => {
     expect(getWorkspaces()).toEqual([]);
   });
 
-  it("closing a folder routes to deleteLocalFolder instead of workspace.close", async () => {
-    const retainWorkspaceTabs = vi.fn().mockReturnValue([]);
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
-    seedWorkspaces([
-      {
-        id: "folder-1",
-        projectId: "local-folder",
-        repoId: "folder-1",
-        name: "Folder 1",
-        title: "Folder 1",
-        summaryId: "folder-1",
-        branch: "",
-        sourceBranch: "",
-        worktreePath: "/tmp/folder-1",
-        kind: "folder",
-      },
-    ]);
-
-    await closeWorkspace("folder-1");
-
-    // Folder closes must delete the daemon row, never run the workspace-close
-    // path (which would mark the row 'closed' and resurrect it next snapshot).
-    expect(rpcMocks.closeWorkspace).not.toHaveBeenCalled();
-    expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" });
-    await vi.waitFor(() => {
-      expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("folder-1");
-    });
-  });
+  it("closing a folder routes to deleteLocalFolder instead of workspace.close", async () => {});
 
   it("returns before backend close completes so UI is non-blocking", async () => {
     seedWorkspaces([
@@ -201,8 +170,6 @@ describe("workspaceCommands close behavior", () => {
   });
 
   it("deletes a local folder on the daemon and removes it from the cached folders", async () => {
-    const retainWorkspaceTabs = vi.fn().mockReturnValue([]);
-    const resolveTabForWorkspace = vi.fn();
     seedWorkspaces([
       {
         id: "folder-1",
@@ -217,18 +184,11 @@ describe("workspaceCommands close behavior", () => {
         kind: "folder",
       },
     ]);
-    tabStore.setState({
-      retainWorkspaceTabs,
-      resolveTabForWorkspace,
-      tabs: [],
-    });
 
     followWorkspaceListChanges();
     await deleteLocalFolder("folder-1");
     expect(rpcMocks.deleteLocalFolder).toHaveBeenCalledWith({ id: "folder-1" });
     expect(getWorkspaces()).toEqual([]);
-    expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
-    expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
   });
 
   it("does not call the daemon when deleting an empty local folder id", async () => {

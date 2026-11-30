@@ -1,4 +1,5 @@
-import { popupStore } from "@renderer/app/workbench/popupStore";
+import { popupStore } from "@renderer/app/state/popupStore";
+import { tabStore } from "@renderer/app/state/tabStore";
 import {
   agentSessionStore,
   type listActivePiSessions,
@@ -11,13 +12,10 @@ import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-t
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import type { TerminalSessionSummary } from "@renderer/domains/terminal";
 import { restoreTerminalSessionsFromDaemon, terminalSessionStore } from "@renderer/domains/terminal";
-import { type closeTab, type setSelectedTab, tabStore } from "@renderer/domains/workbench";
 import {
   type WorkspaceSelectionState,
   getWorkspace,
   resolveWorkspaceProjectId,
-  type toggleLeftPaneVisibility,
-  type toggleRightPaneVisibility,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
@@ -31,12 +29,12 @@ import { parseWorkspaceSessionNavigationPath } from "./workspaceNavigation";
 /** The command surface the workspace route needs to compose (Desktop 11 Phase 46). */
 export type WorkspaceViewCommands = {
   activateWorkspace: WorkspaceSelectionState["activateWorkspace"];
-  toggleLeftPaneVisibility: typeof toggleLeftPaneVisibility;
-  toggleRightPaneVisibility: typeof toggleRightPaneVisibility;
+  toggleLeftPaneVisibility: () => void;
+  toggleRightPaneVisibility: () => void;
   deleteSelectedFileTreeEntry: () => void;
   undoFileTreeOperation: () => void;
-  selectTab: typeof setSelectedTab;
-  closeTab: typeof closeTab;
+  selectTab: (tabId: string) => void;
+  closeTab: (tabId: string) => void;
   listActivePiSessions: typeof listActivePiSessions;
   listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
   setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;

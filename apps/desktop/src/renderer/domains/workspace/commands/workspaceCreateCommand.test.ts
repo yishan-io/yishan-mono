@@ -18,7 +18,6 @@ vi.mock("@renderer/domains/project", () => ({
   projectStore: { getState: () => mocks.projectState },
   getProjects: () => mocks.projectState.projects,
 }));
-vi.mock("@renderer/domains/workbench", () => ({ activateWorkspace: mocks.activateWorkspace }));
 vi.mock("@renderer/domains/session", () => ({ sessionStore: { getState: () => mocks.sessionState } }));
 vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
   workspaceCreateProgressStore: {

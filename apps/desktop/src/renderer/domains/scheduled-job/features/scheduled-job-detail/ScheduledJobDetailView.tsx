@@ -1,6 +1,6 @@
 import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
-import { SplitPaneLayout } from "@renderer/domains/workbench";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { SplitPaneLayout } from "@renderer/ui/components/SplitPaneLayout";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuPanelLeft, LuPause, LuPencil, LuPlay, LuTrash2, LuZap } from "react-icons/lu";
 import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";

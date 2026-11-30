@@ -3,7 +3,7 @@
  * feature (Phase 12, desktop5.md). Owns the shared `lifecycleBySessionKey` map
  * and the workspace-level agent status derivation. The Notification handler
  * (observer-status recording from `notification.event`), the Terminal handler
- * (`clearAgentStatusForSession` when a session ends), and the Workbench tab commands
+ * (`clearAgentStatusForSession` when a session ends), and App's tab commands
  * consume this surface instead of importing Agent event internals.
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";

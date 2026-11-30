@@ -6,7 +6,6 @@ import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscrip
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { projectStore } from "../../project/state/projectStore";
 import { getWorkspaces } from "../state/workspaceLookups";
@@ -57,14 +56,12 @@ vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
 
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
-const initialTabStoreState = tabStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
 const initialChatStoreState = chatStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
   chatStore.setState(initialChatStoreState, true);
   vi.clearAllMocks();
@@ -73,8 +70,6 @@ afterEach(() => {
 describe("workspaceCommands", () => {
   it("calls backend service without adding or activating a workspace", async () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     seedProjects([
       {
         id: "repo-1",
@@ -125,7 +120,6 @@ describe("workspaceCommands", () => {
         isComplete: false,
       }),
     );
-    expect(resolveTabForWorkspace).not.toHaveBeenCalled();
     expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
   });
 
@@ -218,10 +212,7 @@ describe("workspaceCommands", () => {
   });
 
   it("deletes local workspace immediately and closes backend workspace in background", async () => {
-    const retainWorkspaceTabs = vi.fn().mockReturnValue(["tab-1"]);
-    const resolveTabForWorkspace = vi.fn();
     const removeWorkspaceTaskCounts = vi.fn();
-    tabStore.setState({ retainWorkspaceTabs, resolveTabForWorkspace });
     chatStore.setState({ removeWorkspaceTaskCounts });
     seedWorkspaces([
       {
@@ -239,8 +230,6 @@ describe("workspaceCommands", () => {
     followWorkspaceListChanges();
     await closeWorkspace("workspace-1");
     expect(getWorkspaces()).toEqual([]);
-    expect(retainWorkspaceTabs).toHaveBeenCalledTimes(1);
-    expect(resolveTabForWorkspace).toHaveBeenCalledTimes(1);
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
 
     await vi.waitFor(() => {

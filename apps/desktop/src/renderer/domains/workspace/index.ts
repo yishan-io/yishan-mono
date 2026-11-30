@@ -18,17 +18,12 @@ export {
   useWorkspaces,
 } from "./state/workspaceLookups";
 export {
-  activateWorkspacePane,
   closeWorkspace,
   createWorkspace,
   deleteLocalFolder,
-  focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
   reorderWorkspace,
-  selectFolderInFileTree,
   subscribeOpenCreateWorkspaceDialog,
-  toggleLeftPaneVisibility,
-  toggleRightPaneVisibility,
 } from "./commands/workspaceCommands";
 export { applyLocalFolderImport } from "./commands/localFolderCommands";
 export {
