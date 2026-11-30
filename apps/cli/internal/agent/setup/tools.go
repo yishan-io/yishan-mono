@@ -52,7 +52,7 @@ func cachedPiTools() ([]string, chan struct{}) {
 	piToolCatalogCache.RLock()
 	defer piToolCatalogCache.RUnlock()
 	if time.Now().Before(piToolCatalogCache.expiresAt) {
-		return append([]string(nil), piToolCatalogCache.tools...), nil
+		return append([]string{}, piToolCatalogCache.tools...), nil
 	}
 	return nil, piToolCatalogCache.loading
 }
@@ -79,7 +79,7 @@ func loadAndCachePiTools(ctx context.Context) ([]string, error) {
 	if !isPiToolCatalogGenerationCurrent(generation) {
 		return ListPiTools(ctx)
 	}
-	return append([]string(nil), tools...), nil
+	return append([]string{}, tools...), nil
 }
 
 func isPiToolCatalogGenerationCurrent(generation uint64) bool {

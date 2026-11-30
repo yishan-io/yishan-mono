@@ -114,6 +114,10 @@ func (m *Manager) publishPortsChanged(ports []DetectedPort) {
 	if listener == nil {
 		return
 	}
+	// The ports reach the frontend as JSON, where no ports must be [] rather than null.
+	if ports == nil {
+		ports = []DetectedPort{}
+	}
 	listener(ports)
 }
 
