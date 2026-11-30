@@ -4,8 +4,8 @@ import (
 	"os"
 	"strings"
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/logging"
 	"yishan/apps/cli/internal/platform/version"
@@ -100,8 +100,8 @@ func initConfig() {
 	}
 }
 
-func apiClientSession() *session.Session {
-	return session.New(&appConfig)
+func apiClientSession() *account.Session {
+	return account.New(&appConfig)
 }
 
 // activeLogFileWriter holds the current daemon log file writer so it can be

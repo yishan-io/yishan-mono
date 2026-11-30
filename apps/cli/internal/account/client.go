@@ -1,6 +1,6 @@
-// Package session owns cloud authentication state: the cloud API client,
+// Package account owns cloud authentication state: the cloud API client,
 // token persistence and refresh, and auth status.
-package session
+package account
 
 import (
 	"errors"
@@ -98,6 +98,12 @@ func (r *Session) APIClient() *cloudapi.Client {
 		return r.clearAuthStateAtGeneration(generation)
 	})
 	return client
+}
+
+// UploadHourlyUsage sends one batch using the current account credentials.
+func (r *Session) UploadHourlyUsage(orgID string, rows []cloudapi.TokenUsageHourlyRowInput) error {
+	_, err := r.APIClient().UpsertTokenUsageHourly(orgID, rows)
+	return err
 }
 
 func (r *Session) APIConfigured() bool {

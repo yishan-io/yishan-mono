@@ -310,7 +310,6 @@ func newWatchTestApp(t *testing.T, store workspace.WorkspaceStore) *App {
 		prTracker:    prTracker,
 		contextStore: contextstore.NewStore(""),
 		workspaceSvc: workspaceSvc,
-		Session:      nil,
 		NodeID:       "node-1",
 		logFilePath:  filepath.Join(t.TempDir(), "daemon.log"),
 		serverCtx:    context.Background(),

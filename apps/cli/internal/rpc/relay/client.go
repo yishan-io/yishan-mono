@@ -16,7 +16,6 @@ import (
 	relayprotocol "yishan/packages/relay-protocol-go"
 
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/platform/version"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -36,10 +35,16 @@ const (
 	tokenEarlyRefreshWindow = 60 * time.Second
 )
 
+// TokenSource supplies user authentication for the relay connection.
+type TokenSource interface {
+	APIConfigured() bool
+	EnsureFreshAccessToken() (accessToken, expiresAt string, err error)
+}
+
 // ClientConfig wires the relay client. Server handles incoming JSON-RPC and
 // binary terminal frames on the relay connection (remote control).
 type ClientConfig struct {
-	Session     *session.Session
+	Session     TokenSource
 	NodeID      string
 	URL         string
 	StaticToken string
@@ -52,7 +57,7 @@ type ClientConfig struct {
 // Client is the relay WebSocket client: the reconnect loop, the per-session
 // read loop, the connection handle, and the connection status. It is the single owner of the relay connection state.
 type Client struct {
-	runtime     *session.Session
+	runtime     TokenSource
 	nodeID      string
 	url         string
 	staticToken string

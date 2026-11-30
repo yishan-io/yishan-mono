@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"time"
 
+	"yishan/apps/cli/internal/account"
 	hook "yishan/apps/cli/internal/agent/hook"
-	"yishan/apps/cli/internal/cloudapi/session"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
@@ -20,7 +20,7 @@ import (
 	"yishan/apps/cli/internal/rpc/relay"
 )
 
-func bootstrapDaemon(cfg RunConfig, statePath string, runtime *session.Session) (*daemonRuntime, error) {
+func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) (*daemonRuntime, error) {
 	if err := checkNotAlreadyRunning(statePath); err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *session.Session) 
 	// daemon only re-resolves on restart; token syncs update credential.yaml
 	// but open handles stay on the boot-time account.
 	credentialPath := filepath.Join(filepath.Dir(statePath), "credential.yaml")
-	ensureUserIDForAccountResolution(runtime, credentialPath)
+	account.EnsureUserIDForAccountResolution(runtime, credentialPath)
 	if err := switchRuntimeLogFile(&cfg, credentialPath); err != nil {
 		_ = listener.Close() // listener is not owned by a daemon runtime yet
 		return nil, fmt.Errorf("switch daemon runtime log file: %w", err)
@@ -107,7 +107,7 @@ func resolveDaemonID(statePath string) (string, error) {
 func buildHandler(
 	cfg RunConfig,
 	statePath string,
-	runtime *session.Session,
+	runtime *account.Session,
 	daemonID string,
 	daemonWSEndpoint string,
 ) (*App, *relay.Status, error) {

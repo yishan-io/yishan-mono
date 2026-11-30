@@ -1,4 +1,4 @@
-package session
+package account
 
 import (
 	"encoding/json"

@@ -2,11 +2,10 @@ package cmd
 
 import (
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/cloudapi"
 )
 
 func renderWorkspacesList(
-	response cloudapi.ListWorkspacesResponse,
+	response localWorkspaceList,
 	includeAll bool,
 	includeProjectColumn bool,
 	projectNames map[string]string,

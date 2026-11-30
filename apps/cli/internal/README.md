@@ -39,7 +39,7 @@ layout, `depguard` will check imports against the new rules.
 | Package | Role | Owns |
 |---|---|---|
 | `cmd`, `cmd/output` | CLI | Cobra commands; output formatting and exit codes |
-| `daemon` | Host and composition | Service setup, process lifecycle, HTTP serving, and user ID backfill |
+| `daemon` | Host and composition | Service setup, process lifecycle, and HTTP serving |
 | `daemon/runtime` | Shared | State file format, profile lock, and default log paths |
 | `daemonctl` | CLI | Background process control, health checks, and JSON-RPC client |
 | `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes and `MapRPCError` |
@@ -64,7 +64,9 @@ layout, `depguard` will check imports against the new rules.
 | `tokenusage` | Domain | Facade; `record/`, `scanner/`, `ingestion/`, `attribution/`, `pricing/`, `repository/`, `collection/` |
 | `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |
 | `events` | Infrastructure | Event hub (package name `eventbus`) for frontend events |
-| `cloudapi` | Infrastructure | Cloud API client and DTOs; `session/` (auth state, token refresh), `login/` (OAuth browser flow) |
+| `account` | Feature | Login state, token storage and refresh, user ID backfill, and authentication RPC |
+| `account/login` | Feature | Browser OAuth flow |
+| `cloudapi` | Infrastructure | Cloud API client and DTOs |
 | `platform/sqlite` | Platform | `yishan.db` stores, embedded migrations, row conversion |
 | `rpc/relay` | Transport | Relay envelopes and relay client |
 | `platform/config` | Platform | Profiles, credential and settings files, account data dir |

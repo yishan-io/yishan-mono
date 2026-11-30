@@ -9,12 +9,12 @@ import (
 	"database/sql"
 	"fmt"
 
+	"yishan/apps/cli/internal/account"
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/agent/hook"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	piauth "yishan/apps/cli/internal/agent/pi/home"
-	"yishan/apps/cli/internal/cloudapi/session"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
@@ -31,6 +31,7 @@ import (
 	"yishan/apps/cli/internal/rpc/relay"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
+	"yishan/apps/cli/internal/tokenusage/collection"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"
 	"yishan/apps/cli/internal/workspace/instance"
@@ -43,7 +44,7 @@ import (
 // graph. The database, runtime, and paths are resolved by the daemon process
 // layer (account-scoped); Bootstrap composes the services around them.
 type Config struct {
-	Session     *session.Session
+	Session     *account.Session
 	NodeID      string
 	LogFilePath string
 	// AgentStderr captures managed agent process stderr. It follows the active
@@ -97,7 +98,6 @@ type App struct {
 	cleanupStore *sqlite.WorkspaceCleanupStore
 	contextStore *contextstore.Store
 	database     *sql.DB
-	Session      *session.Session
 	NodeID       string
 	logFilePath  string
 
@@ -186,11 +186,17 @@ func Bootstrap(cfg Config) (*App, error) {
 		prTracker.StopTracking(workspaceID)
 	})
 
+	var usageUploader collection.UsageUploader
+	var relayTokens relay.TokenSource
+	if cfg.Session != nil {
+		usageUploader = cfg.Session
+		relayTokens = cfg.Session
+	}
 	tokenUsage := cfg.TokenUsage
 	if tokenUsage == nil {
 		tokenUsage = tokenusage.NewCollectorWithRepository(
 			registry,
-			cfg.Session,
+			usageUploader,
 			sqlite.NewHourlyUsageStore(cfg.Database),
 			cfg.EnvDir,
 		)
@@ -244,7 +250,6 @@ func Bootstrap(cfg Config) (*App, error) {
 		PRTracker:    prTracker,
 		CleanupStore: cleanupStore,
 		Database:     cfg.Database,
-		Session:      cfg.Session,
 		NodeID:       cfg.NodeID,
 		LogFilePath:  cfg.LogFilePath,
 		ServerCtx:    context.Background(),
@@ -298,7 +303,6 @@ func Bootstrap(cfg Config) (*App, error) {
 		Workspace: workspaceSvc,
 		Terminals: terminals,
 		Events:    events,
-		Session:   cfg.Session,
 		NodeID:    cfg.NodeID,
 	})
 
@@ -328,7 +332,6 @@ func Bootstrap(cfg Config) (*App, error) {
 		cleanupStore:  cleanupStore,
 		contextStore:  contextStore,
 		database:      cfg.Database,
-		Session:       cfg.Session,
 		NodeID:        cfg.NodeID,
 		logFilePath:   cfg.LogFilePath,
 		serverCtx:     context.Background(),
@@ -355,7 +358,6 @@ func Bootstrap(cfg Config) (*App, error) {
 
 	systemSvc := nodesystem.NewService(nodesystem.Deps{
 		Preferences:  sqlite.NewPreferenceStore(cfg.Database),
-		Session:      cfg.Session,
 		Events:       events,
 		ModelList:    modelList,
 		Memory:       memorySvc,
@@ -367,6 +369,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	app.router = rpc.NewRouter()
 	workspaceSvc.Register(app.router)
 	systemSvc.Register(app.router)
+	cfg.Session.Register(app.router)
 	terminalSvc.Register(app.router)
 	projectSvc.Register(app.router)
 	localTaskSvc.Register(app.router)
@@ -376,7 +379,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	app.rpcServer = rpc.NewServer(appHandler{router: app.router, agent: agentSvc})
 	app.rpcServer.BinaryFrameHandler = terminalSvc
 	app.relay = relay.NewClient(relay.ClientConfig{
-		Session: cfg.Session, NodeID: cfg.NodeID, URL: cfg.RelayURL, StaticToken: cfg.RelayToken, Server: app.rpcServer,
+		Session: relayTokens, NodeID: cfg.NodeID, URL: cfg.RelayURL, StaticToken: cfg.RelayToken, Server: app.rpcServer,
 	})
 
 	// Constructing LocalScheduler starts its internal workers. Defer that until

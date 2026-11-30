@@ -11,7 +11,6 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 
 	modellist "yishan/apps/cli/internal/agent/catalog"
-	"yishan/apps/cli/internal/cloudapi/session"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/memory"
@@ -27,7 +26,6 @@ type PreferenceStore interface {
 // Deps are the explicit dependencies of the system application service.
 type Deps struct {
 	Preferences PreferenceStore
-	Session     *session.Session
 	Events      *eventbus.Hub
 	ModelList   *modellist.Service
 

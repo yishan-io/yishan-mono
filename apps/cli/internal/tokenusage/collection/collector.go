@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"yishan/apps/cli/internal/cloudapi/session"
+	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/repository"
@@ -16,13 +16,19 @@ import (
 
 var tokenUsageScannableAgentKinds = agentkind.WithTokenTracking
 
+// UsageUploader uploads hourly usage when an account is configured.
+type UsageUploader interface {
+	APIConfigured() bool
+	UploadHourlyUsage(orgID string, rows []cloudapi.TokenUsageHourlyRowInput) error
+}
+
 // Collector owns the token-usage collection lifecycle: it starts the
 // background loops, accepts scan triggers, and shuts every loop down in
 // Close. Scan, sync, backfill, and schedule behavior live in their own files.
 type Collector struct {
 	mu                   sync.Mutex
 	registry             *instance.Registry
-	runtime              *session.Session
+	runtime              UsageUploader
 	repo                 repository.HourlyUsageRepository
 	pricingCatalog       pricing.Catalog
 	scanners             *scanner.Registry
@@ -41,7 +47,7 @@ type Collector struct {
 // registry that maps agent kinds to their providers.
 func NewCollector(
 	registry *instance.Registry,
-	runtime *session.Session,
+	runtime UsageUploader,
 	repo repository.HourlyUsageRepository,
 	pricingCatalog pricing.Catalog,
 	scanners *scanner.Registry,

@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"yishan/apps/cli/internal/cloudapi/session"
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
@@ -31,7 +31,7 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 	}))
 	defer server.Close()
 
-	runtime := session.New(&config.Config{API: config.APIConfig{BaseURL: server.URL, Token: "test-token"}})
+	runtime := account.New(&config.Config{API: config.APIConfig{BaseURL: server.URL, Token: "test-token"}})
 	handler := newTestService(t, runtime, "node-1")
 
 	database, err := sqlite.Open(t.TempDir())

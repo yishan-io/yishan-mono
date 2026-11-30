@@ -32,11 +32,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/account"
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/agent/hook"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
-	"yishan/apps/cli/internal/cloudapi/session"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
@@ -102,17 +102,17 @@ const apiWorkspaceRecord = `{"workspace":{"id":"ws-record","organizationId":"org
 // newWorkspaceAPIStub serves the workspace CRUD endpoints for org-1/project-1
 // and records every request. Unknown paths 404 (usage-collector scans and
 // similar best-effort calls tolerate this).
-func newTestService(t *testing.T, runtime *session.Session, nodeID string) *Service {
+func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Service {
 	return newTestServiceWithInspectResolver(t, runtime, nodeID, nil)
 }
 
-func newTestServiceWithAgent(t *testing.T, runtime *session.Session, nodeID string) (*Service, *nodeagent.Service) {
+func newTestServiceWithAgent(t *testing.T, runtime *account.Session, nodeID string) (*Service, *nodeagent.Service) {
 	return newTestServiceWithAgentAndInspectResolver(t, runtime, nodeID, nil)
 }
 
 func newTestServiceWithInspectResolver(
 	t *testing.T,
-	runtime *session.Session,
+	runtime *account.Session,
 	nodeID string,
 	inspectResolver func(context.Context, string) (git.GitInspectResult, error),
 ) *Service {
@@ -122,7 +122,7 @@ func newTestServiceWithInspectResolver(
 
 func newTestServiceWithAgentAndInspectResolver(
 	t *testing.T,
-	runtime *session.Session,
+	runtime *account.Session,
 	nodeID string,
 	inspectResolver func(context.Context, string) (git.GitInspectResult, error),
 ) (*Service, *nodeagent.Service) {
@@ -156,7 +156,6 @@ func newTestServiceWithAgentAndInspectResolver(
 		Events:      events,
 		Watchers:    watchers,
 		PRTracker:   prTracker,
-		Session:     runtime,
 		NodeID:      nodeID,
 		LogFilePath: filepath.Join(root, "daemon.log"),
 		ServerCtx:   context.Background(),

@@ -7,8 +7,8 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/account/login"
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/cloudapi/login"
 )
 
 var loginCmd = &cobra.Command{

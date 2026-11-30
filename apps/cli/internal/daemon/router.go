@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"yishan/apps/cli/internal/account"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	nodescheduledjob "yishan/apps/cli/internal/node/scheduledjob"
@@ -19,6 +20,7 @@ func MethodTable() []rpc.MethodInfo {
 	router := rpc.NewRouter()
 	(*nodeworkspace.Service)(nil).Register(router)
 	(*nodesystem.Service)(nil).Register(router)
+	(*account.Session)(nil).Register(router)
 	(*nodeterminal.Service)(nil).Register(router)
 	(*nodeproject.Service)(nil).Register(router)
 	(*nodelocaltask.Service)(nil).Register(router)

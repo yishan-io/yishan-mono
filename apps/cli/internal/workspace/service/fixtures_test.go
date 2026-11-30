@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"yishan/apps/cli/internal/cloudapi/session"
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
@@ -37,8 +37,8 @@ func newWorkspaceAPIStub(t *testing.T, recorder *apiCallRecorder) *httptest.Serv
 	return server
 }
 
-func apiConfiguredRuntime(server *httptest.Server) *session.Session {
-	return session.New(&config.Config{API: config.APIConfig{BaseURL: server.URL, Token: "test-token"}})
+func apiConfiguredRuntime(server *httptest.Server) *account.Session {
+	return account.New(&config.Config{API: config.APIConfig{BaseURL: server.URL, Token: "test-token"}})
 }
 
 func openMigratedTestDB(t *testing.T) *sql.DB {
@@ -58,7 +58,7 @@ func openMigratedTestDB(t *testing.T) *sql.DB {
 // returns every event collected (including the terminal one). Fails the test
 // on timeout so async create goroutines cannot hang the suite.
 
-func newBehaviorHandler(t *testing.T, runtime *session.Session, nodeID string, database *sql.DB) *Service {
+func newBehaviorHandler(t *testing.T, runtime *account.Session, nodeID string, database *sql.DB) *Service {
 	t.Helper()
 	s := newTestService(t, runtime, nodeID)
 	s.setTestDatabase(database)

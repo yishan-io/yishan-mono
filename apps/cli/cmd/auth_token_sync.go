@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/cloudapi/session"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/rpc"
@@ -31,7 +31,7 @@ var newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
 	return daemonctl.New(wsURL, "")
 }
 var persistAuthTokensLocallyForAuthSync = func(update cloudapi.TokenUpdate) error {
-	return session.New(&appConfig).PersistAuthTokens(update)
+	return account.New(&appConfig).PersistAuthTokens(update)
 }
 
 type authTokenPersistenceResult struct {

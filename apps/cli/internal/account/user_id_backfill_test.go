@@ -1,4 +1,4 @@
-package daemon
+package account
 
 import (
 	"net/http"
@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/platform/config"
 
 	"github.com/spf13/viper"
@@ -29,7 +28,7 @@ func TestEnsureUserIDForAccountResolution_BackfillsFromWhoAmI(t *testing.T) {
 		t.Fatalf("seed credential: %v", err)
 	}
 
-	runtime := session.New(&config.Config{
+	runtime := New(&config.Config{
 		ConfigPath: configPath,
 		API: config.APIConfig{
 			BaseURL: server.URL,
@@ -37,7 +36,7 @@ func TestEnsureUserIDForAccountResolution_BackfillsFromWhoAmI(t *testing.T) {
 		},
 	})
 
-	ensureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserIDForAccountResolution(runtime, configPath)
 
 	if got := config.ReadUserIDFromConfig(configPath); got != "user_from_whoami" {
 		t.Fatalf("user_id = %q, want %q", got, "user_from_whoami")
@@ -57,7 +56,7 @@ func TestEnsureUserIDForAccountResolution_SwallowsWhoAmIError(t *testing.T) {
 		t.Fatalf("seed credential: %v", err)
 	}
 
-	runtime := session.New(&config.Config{
+	runtime := New(&config.Config{
 		ConfigPath: configPath,
 		API: config.APIConfig{
 			BaseURL: server.URL,
@@ -66,7 +65,7 @@ func TestEnsureUserIDForAccountResolution_SwallowsWhoAmIError(t *testing.T) {
 	})
 
 	// Must not error — boot proceeds with the env-root fallback.
-	ensureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserIDForAccountResolution(runtime, configPath)
 
 	if got := config.ReadUserIDFromConfig(configPath); got != "" {
 		t.Fatalf("user_id = %q, want empty after failed backfill", got)
@@ -87,7 +86,7 @@ func TestEnsureUserIDForAccountResolution_SkipsWhenUserIDPresent(t *testing.T) {
 		t.Fatalf("seed credential: %v", err)
 	}
 
-	runtime := session.New(&config.Config{
+	runtime := New(&config.Config{
 		ConfigPath: configPath,
 		API: config.APIConfig{
 			BaseURL: server.URL,
@@ -95,7 +94,7 @@ func TestEnsureUserIDForAccountResolution_SkipsWhenUserIDPresent(t *testing.T) {
 		},
 	})
 
-	ensureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserIDForAccountResolution(runtime, configPath)
 
 	if got := config.ReadUserIDFromConfig(configPath); got != "user_known" {
 		t.Fatalf("user_id = %q, want %q", got, "user_known")
@@ -124,7 +123,7 @@ func TestEnsureUserIDForAccountResolution_RevalidatesEnvCredentialUserID(t *test
 		t.Fatalf("seed credential: %v", err)
 	}
 
-	runtime := session.New(&config.Config{
+	runtime := New(&config.Config{
 		ConfigPath: configPath,
 		API: config.APIConfig{
 			BaseURL: server.URL,
@@ -132,7 +131,7 @@ func TestEnsureUserIDForAccountResolution_RevalidatesEnvCredentialUserID(t *test
 		},
 	})
 
-	ensureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserIDForAccountResolution(runtime, configPath)
 
 	if got := config.ReadUserIDFromConfig(configPath); got != "user_from_whoami_v2" {
 		t.Fatalf("user_id = %q, want revalidated %q", got, "user_from_whoami_v2")
@@ -155,7 +154,7 @@ func TestEnsureUserIDForAccountResolution_KeepsStaleUserIDWhenRevalidationFails(
 		t.Fatalf("seed credential: %v", err)
 	}
 
-	runtime := session.New(&config.Config{
+	runtime := New(&config.Config{
 		ConfigPath: configPath,
 		API: config.APIConfig{
 			BaseURL: server.URL,
@@ -163,7 +162,7 @@ func TestEnsureUserIDForAccountResolution_KeepsStaleUserIDWhenRevalidationFails(
 		},
 	})
 
-	ensureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserIDForAccountResolution(runtime, configPath)
 
 	// Boot proceeds with the previous user_id (env-root fallback semantics);
 	// the revalidation is retried on the next boot.

@@ -13,9 +13,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"yishan/apps/cli/internal/account"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/cloudapi/session"
 	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
@@ -238,9 +238,9 @@ func (routerTestKeyAllocator) AllocateTaskKey(
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }
 
-func TestSystemMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
+func TestAccountMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 	cfg := &config.Config{ConfigPath: filepath.Join(t.TempDir(), "credential.yaml")}
-	service := nodesystem.NewService(nodesystem.Deps{Session: session.New(cfg)})
+	service := account.New(cfg)
 	router := rpc.NewRouter()
 	service.Register(router)
 	expiry := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
@@ -252,7 +252,7 @@ func TestSystemMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := router.Call(context.Background(), nil, rpc.MethodAppGetAccessToken, nil)
-	if err != nil || got != (nodesystem.AccessTokenResult{AccessToken: "test-access", AccessTokenExpiresAt: expiry}) {
+	if err != nil || got != (account.AccessTokenResult{AccessToken: "test-access", AccessTokenExpiresAt: expiry}) {
 		t.Fatal("access-token round trip did not preserve the typed response")
 	}
 	for _, method := range []string{rpc.MethodAppLogout, rpc.MethodAppReloadAuthConfig} {
@@ -298,6 +298,7 @@ func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
 func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
 	router := rpc.NewRouter()
 	nodesystem.NewService(nodesystem.Deps{}).Register(router)
+	(*account.Session)(nil).Register(router)
 	for _, test := range []struct{ method, params string }{
 		{rpc.MethodAgentListModels, `{}`},
 		{rpc.MethodAgentListModels, `{"agentKind":" "}`},
@@ -314,6 +315,7 @@ func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
 func TestSystemMethods_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T) {
 	router := rpc.NewRouter()
 	nodesystem.NewService(nodesystem.Deps{}).Register(router)
+	(*account.Session)(nil).Register(router)
 	registered := map[string]bool{}
 	for _, method := range router.Methods() {
 		registered[method.Name] = method.Result != nil

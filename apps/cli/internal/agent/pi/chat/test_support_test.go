@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"yishan/apps/cli/internal/account"
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
-	"yishan/apps/cli/internal/cloudapi/session"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
@@ -37,7 +37,7 @@ func defaultTestWorkspaceResolver(workspaceID string) (workspace.Workspace, erro
 
 // newTestService builds an agent application service for tests with a router
 // wired for the pi/skill/customize namespaces.
-func newTestService(t *testing.T, runtime *session.Session, nodeID string) *Service {
+func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Service {
 	t.Helper()
 	events := eventbus.NewHub()
 	terminals := term.NewManager()

@@ -152,7 +152,7 @@ func (c *Collector) syncRowsForOrg(orgID string, rows []sqlite.HourlyUsageRow) e
 		if c.runtime == nil {
 			return nil
 		}
-		if _, err := c.runtime.APIClient().UpsertTokenUsageHourly(orgID, rowInputs[start:end]); err != nil {
+		if err := c.runtime.UploadHourlyUsage(orgID, rowInputs[start:end]); err != nil {
 			return err
 		}
 	}

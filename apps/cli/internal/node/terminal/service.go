@@ -6,7 +6,6 @@
 package terminal
 
 import (
-	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/events"
 	term "yishan/apps/cli/internal/terminal"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
@@ -21,7 +20,6 @@ type Deps struct {
 	Workspace *nodeworkspace.Service
 	Terminals *term.Manager
 	Events    *eventbus.Hub
-	Session   *session.Session
 	NodeID    string
 }
 

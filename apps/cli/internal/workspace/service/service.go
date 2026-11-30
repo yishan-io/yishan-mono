@@ -11,7 +11,6 @@ import (
 	"sync"
 
 	"yishan/apps/cli/internal/agent/hook"
-	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -44,7 +43,6 @@ type Deps struct {
 	PRTracker    *workspaceprtracker.Tracker
 	CleanupStore *sqlite.WorkspaceCleanupStore
 	Database     *sql.DB
-	Session      *session.Session
 	NodeID       string
 	LogFilePath  string
 

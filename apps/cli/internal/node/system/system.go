@@ -6,10 +6,7 @@ import (
 
 	catalog "yishan/apps/cli/internal/agent/catalog"
 	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
-	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/rpc"
-
-	"github.com/rs/zerolog/log"
 )
 
 // DaemonPingResult acknowledges that the daemon is reachable.
@@ -28,18 +25,6 @@ type CLIToolMutationResult struct {
 	Status clidetector.Status `json:"status"`
 }
 
-// AccessTokenResult contains the current access token and its optional expiry.
-type AccessTokenResult struct {
-	AccessToken          string `json:"accessToken"`
-	AccessTokenExpiresAt string `json:"accessTokenExpiresAt,omitempty"`
-}
-
-// AuthStatusResult reports authentication without returning credentials.
-type AuthStatusResult struct {
-	Authenticated        bool   `json:"authenticated"`
-	AccessTokenExpiresAt string `json:"accessTokenExpiresAt,omitempty"`
-}
-
 // Register binds system-owned methods and the renderer context methods.
 func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodDaemonPing, func(context.Context) (DaemonPingResult, error) {
@@ -52,15 +37,6 @@ func (s *Service) Register(router *rpc.Router) {
 		})
 	rpc.Register(router, rpc.MethodCLIToolInstall, s.CLIToolInstall)
 	rpc.Register(router, rpc.MethodCLIToolUninstall, s.CLIToolUninstall)
-	rpc.Register(router, rpc.MethodAppPersistAuthTokens, s.AppPersistAuthTokens)
-	rpc.RegisterNoParams(router, rpc.MethodAppGetAccessToken, s.AppGetAccessToken)
-	rpc.RegisterNoParams(router, rpc.MethodAppCheckAuthStatus, s.AppCheckAuthStatus)
-	rpc.RegisterNoParams(router, rpc.MethodAppLogout, func(context.Context) (rpc.OKResult, error) {
-		return rpc.OKResult{OK: true}, s.deps.Session.ClearAuthState()
-	})
-	rpc.RegisterNoParams(router, rpc.MethodAppReloadAuthConfig, func(context.Context) (rpc.OKResult, error) {
-		return rpc.OKResult{OK: true}, s.deps.Session.ReloadAuthConfig()
-	})
 	rpc.Register(router, rpc.MethodAgentListModels, s.AgentListModels)
 	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.Config)
 	rpc.Register(router, rpc.MethodMemoryUpdateConfig, s.SetConfig)
@@ -111,35 +87,6 @@ func (s *Service) CLIToolUninstall(
 		return CLIToolMutationResult{}, err
 	}
 	return CLIToolMutationResult{OK: true, Status: status}, nil
-}
-
-func (s *Service) AppPersistAuthTokens(ctx context.Context, req cloudapi.TokenUpdate) (rpc.OKResult, error) {
-	req.AccessToken = strings.TrimSpace(req.AccessToken)
-	req.RefreshToken = strings.TrimSpace(req.RefreshToken)
-	if req.AccessToken == "" {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "accessToken is required")
-	}
-	if err := s.deps.Session.PersistAuthTokens(req); err != nil {
-		return rpc.OKResult{}, err
-	}
-	return rpc.OKResult{OK: true}, nil
-}
-
-func (s *Service) AppGetAccessToken(ctx context.Context) (AccessTokenResult, error) {
-	accessToken, expiresAt, err := s.deps.Session.EnsureFreshAccessToken()
-	if err != nil {
-		return AccessTokenResult{}, err
-	}
-	return AccessTokenResult{AccessToken: accessToken, AccessTokenExpiresAt: expiresAt}, nil
-}
-
-func (s *Service) AppCheckAuthStatus(ctx context.Context) (AuthStatusResult, error) {
-	authenticated, expiresAt, err := s.deps.Session.CheckAuthStatus()
-	if err != nil {
-		log.Warn().Err(err).Msg("failed to check authentication status")
-		return AuthStatusResult{Authenticated: false}, nil
-	}
-	return AuthStatusResult{Authenticated: authenticated, AccessTokenExpiresAt: expiresAt}, nil
 }
 
 func (s *Service) AgentListModels(

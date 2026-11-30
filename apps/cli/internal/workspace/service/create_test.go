@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 	"time"
-	"yishan/apps/cli/internal/cloudapi/session"
+	"yishan/apps/cli/internal/account"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	"yishan/apps/cli/internal/platform/config"
@@ -331,7 +331,7 @@ func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 	initDispatchWorkspaceTestGitRepoWithCommit(t, sourceRepo)
 
 	database := openMigratedTestDB(t)
-	unreachableRuntime := session.New(
+	unreachableRuntime := account.New(
 		&config.Config{API: config.APIConfig{BaseURL: "http://127.0.0.1:1", Token: "test-token"}},
 	)
 	s := newBehaviorHandler(t, unreachableRuntime, "node-1", database)

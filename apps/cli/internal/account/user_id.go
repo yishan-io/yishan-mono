@@ -1,15 +1,14 @@
-package daemon
+package account
 
 import (
 	"strings"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
-	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/platform/config"
 )
 
-// ensureUserIDForAccountResolution backfills a missing user_id in
+// EnsureUserIDForAccountResolution backfills a missing user_id in
 // credential.yaml from WhoAmI when tokens are present (env-var credentials
 // carry no cached user_id), and revalidates a user_id
 // that was backfilled from env-var credentials: env tokens are never
@@ -17,7 +16,7 @@ import (
 // otherwise pin the current env account to the wrong data dir. Errors are
 // swallowed so boot proceeds with the env-root fallback; the backfill is
 // retried on the next boot.
-func ensureUserIDForAccountResolution(runtime *session.Session, configPath string) {
+func EnsureUserIDForAccountResolution(runtime *Session, configPath string) {
 	if runtime == nil || !runtime.APIConfigured() {
 		return
 	}
@@ -30,7 +29,7 @@ func ensureUserIDForAccountResolution(runtime *session.Session, configPath strin
 	resolveAndPersistUserID(runtime, configPath)
 }
 
-func resolveAndPersistUserID(runtime *session.Session, configPath string) {
+func resolveAndPersistUserID(runtime *Session, configPath string) {
 	me, err := runtime.APIClient().WhoAmI()
 	if err != nil {
 		log.Warn().Err(err).Msg("could not resolve user id for account data dir; falling back to profile root")

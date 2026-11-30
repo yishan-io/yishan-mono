@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/cloudapi/session"
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 )
@@ -29,10 +29,10 @@ func dirtyRow(orgID string, bucket time.Time) sqlite.HourlyUsageRow {
 	}
 }
 
-// testRuntime builds a session.Session pointed at the test HTTP server so
+// testRuntime builds a account.Session pointed at the test HTTP server so
 // syncPending reaches the cloud API path.
-func testRuntime(server *httptest.Server) *session.Session {
-	return session.New(&config.Config{
+func testRuntime(server *httptest.Server) *account.Session {
+	return account.New(&config.Config{
 		API: config.APIConfig{
 			BaseURL:      server.URL,
 			Token:        "access-token",
@@ -129,7 +129,7 @@ func TestSyncPendingWithoutLoginPrunesInsteadOfUploading(t *testing.T) {
 		},
 	}
 	collector := newTestCollector(repo)
-	collector.runtime = session.New(&config.Config{API: config.APIConfig{BaseURL: "http://127.0.0.1:1"}})
+	collector.runtime = account.New(&config.Config{API: config.APIConfig{BaseURL: "http://127.0.0.1:1"}})
 
 	collector.syncPending("test")
 

@@ -9,7 +9,7 @@ import (
 	"os"
 	"os/signal"
 
-	"yishan/apps/cli/internal/cloudapi/session"
+	"yishan/apps/cli/internal/account"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/logging"
@@ -72,7 +72,7 @@ func (sc *shutdownContext) cleanup() {
 	sc.cancel()
 }
 
-func Run(cfg RunConfig, statePath string, runtime *session.Session) error {
+func Run(cfg RunConfig, statePath string, runtime *account.Session) error {
 	if runtime == nil {
 		return fmt.Errorf("runtime is required")
 	}

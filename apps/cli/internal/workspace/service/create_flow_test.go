@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"yishan/apps/cli/internal/cloudapi/session"
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -42,7 +42,7 @@ func TestWorkspaceCreate_RejectsInvalidTaskRunBeforePublishingStart(t *testing.T
 
 func newWorkspaceCreateFlowTestHandler(t *testing.T, baseURL string) *Service {
 	t.Helper()
-	runtime := session.New(&config.Config{API: config.APIConfig{BaseURL: baseURL, Token: "test-token"}})
+	runtime := account.New(&config.Config{API: config.APIConfig{BaseURL: baseURL, Token: "test-token"}})
 	handler := newTestService(t, runtime, "node-local")
 	return handler
 }
