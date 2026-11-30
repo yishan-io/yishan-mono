@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"fmt"
-	"sort"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -123,27 +122,4 @@ func (s *Service) fetchWithFallback(af *agentFetcher) ([]ModelInfo, FetchSource,
 		agentKind = af.cli.AgentKind()
 	}
 	return nil, SourceError, fmt.Errorf("no models available for %q", agentKind)
-}
-
-func (s *Service) ListAllModels(forceRefresh bool) []AgentModelList {
-	agentKinds := make([]string, 0, len(s.fetchers))
-	for kind := range s.fetchers {
-		agentKinds = append(agentKinds, kind)
-	}
-	sort.Strings(agentKinds)
-
-	results := make([]AgentModelList, 0, len(agentKinds))
-	for _, agentKind := range agentKinds {
-		list, err := s.ListModels(agentKind, forceRefresh)
-		if err != nil {
-			results = append(results, AgentModelList{
-				AgentKind: agentKind,
-				Models:    nil,
-				Source:    string(SourceError),
-			})
-			continue
-		}
-		results = append(results, *list)
-	}
-	return results
 }

@@ -363,7 +363,6 @@ func Bootstrap(cfg Config) (*App, error) {
 		Session:      cfg.Session,
 		Events:       events,
 		ModelList:    modelList,
-		TokenUsage:   tokenUsage,
 		Memory:       memorySvc,
 		TaskContexts: localTaskSvc,
 		Registry:     registry,

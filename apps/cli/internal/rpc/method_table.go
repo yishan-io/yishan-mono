@@ -53,6 +53,18 @@ func RegisterNoParams[Res any](router *Router, name string, fn func(ctx context.
 	})
 }
 
+// RegisterConnNoParams binds a connection-aware method that ignores params.
+func RegisterConnNoParams[Res any](
+	router *Router, name string, fn func(context.Context, *Connection) (Res, error),
+) {
+	router.addMethod(methodEntry{
+		info: MethodInfo{Name: name, Result: resultType[Res]()},
+		call: func(ctx context.Context, connection *Connection, _ json.RawMessage) (any, error) {
+			return fn(ctx, connection)
+		},
+	})
+}
+
 // RegisterOptionalParams binds a method whose params may be absent: missing
 // params decode to the zero Req. Present params must still be valid.
 func RegisterOptionalParams[Req, Res any](

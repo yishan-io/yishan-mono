@@ -5,14 +5,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
+	"yishan/apps/cli/internal/adapter/cloud"
+	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/sqlite"
+	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
+	nodesystem "yishan/apps/cli/internal/node/system"
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -226,6 +233,88 @@ func (routerTestKeyAllocator) AllocateTaskKey(
 	request nodelocaltask.KeyAllocationRequest,
 ) (string, error) {
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
+}
+
+func TestSystemMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
+	cfg := &config.Config{ConfigPath: filepath.Join(t.TempDir(), "credential.yaml")}
+	service := nodesystem.NewService(nodesystem.Deps{Session: session.New(cfg)})
+	router := buildNamespaceRouter(routerServices{System: service})
+	expiry := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+	payload, err := json.Marshal(cloud.TokenUpdate{AccessToken: " test-access ", AccessTokenExpiresAt: expiry})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := router.Call(context.Background(), nil, rpc.MethodAppPersistAuthTokens, payload); err != nil {
+		t.Fatal(err)
+	}
+	got, err := router.Call(context.Background(), nil, rpc.MethodAppGetAccessToken, nil)
+	if err != nil || got != (nodesystem.AccessTokenResult{AccessToken: "test-access", AccessTokenExpiresAt: expiry}) {
+		t.Fatal("access-token round trip did not preserve the typed response")
+	}
+	for _, method := range []string{rpc.MethodAppLogout, rpc.MethodAppReloadAuthConfig} {
+		got, err := router.Call(context.Background(), nil, method, nil)
+		if err != nil || got != (rpc.OKResult{OK: true}) {
+			t.Fatalf("%s: acknowledgement = %#v, %v", method, got, err)
+		}
+	}
+	status, err := router.Call(context.Background(), nil, rpc.MethodAppCheckAuthStatus, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire, err := json.Marshal(status)
+	if err != nil || string(wire) != `{"authenticated":false}` {
+		t.Fatalf("logged-out status = %s, %v", wire, err)
+	}
+}
+
+func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
+	router := buildNamespaceRouter(routerServices{})
+	for _, test := range []struct{ method, params string }{
+		{rpc.MethodAgentListModels, `{}`},
+		{rpc.MethodAgentListModels, `{"agentKind":" "}`},
+		{rpc.MethodCLIToolInstall, `{"toolId":""}`},
+		{rpc.MethodAppPersistAuthTokens, `{"accessToken":" "}`},
+	} {
+		_, err := router.Call(context.Background(), nil, test.method, json.RawMessage(test.params))
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+			t.Fatalf("%s %s: %v", test.method, test.params, err)
+		}
+	}
+}
+
+func TestSystemMethods_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T) {
+	router := buildNamespaceRouter(routerServices{})
+	registered := map[string]bool{}
+	for _, method := range router.Methods() {
+		registered[method.Name] = method.Result != nil
+	}
+	for _, name := range []string{
+		rpc.MethodDaemonPing, rpc.MethodFrontendEventsStream, rpc.MethodAgentListModels,
+		rpc.MethodCLIToolListStatuses, rpc.MethodCLIToolInstall, rpc.MethodCLIToolUninstall,
+		rpc.MethodAppPersistAuthTokens, rpc.MethodAppGetAccessToken, rpc.MethodAppCheckAuthStatus,
+		rpc.MethodAppLogout, rpc.MethodAppReloadAuthConfig,
+	} {
+		if !registered[name] {
+			t.Errorf("missing typed method %s", name)
+		}
+	}
+	for _, name := range []string{"agent.listDetectionStatuses", "integration.githubStatus", "tokenUsage.debugState"} {
+		_, err := router.Call(context.Background(), nil, name, nil)
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+			t.Errorf("removed %s: %v", name, err)
+		}
+	}
+}
+
+func TestSystemMethods_EventStreamAcceptsMissingParamsAndClosedConnection(t *testing.T) {
+	service := nodesystem.NewService(nodesystem.Deps{Events: eventbus.NewHub()})
+	router := buildNamespaceRouter(routerServices{System: service})
+	connection := rpc.NewConnection(nil)
+	connection.Close()
+	got, err := router.Call(context.Background(), connection, rpc.MethodFrontendEventsStream, nil)
+	if err != nil || got != (nodesystem.FrontendEventsStreamResult{Subscribed: true}) {
+		t.Fatalf("stream acknowledgement = %#v, %v", got, err)
+	}
 }
 
 func TestMethodTable_RegistersLocalTaskMethods(t *testing.T) {

@@ -467,7 +467,12 @@ type ContextSetActiveFileParams struct {
 
 type SystemAgentListModelsParams struct {
 	AgentKind    string `json:"agentKind"`
-	ForceRefresh bool   `json:"forceRefresh"`
+	ForceRefresh bool   `json:"forceRefresh,omitempty"`
+}
+
+// SystemRefreshParams optionally refreshes CLI detection instead of using its cache.
+type SystemRefreshParams struct {
+	Refresh bool `json:"refresh,omitempty"`
 }
 
 type SystemCLIToolInstallParams struct {

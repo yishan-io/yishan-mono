@@ -1,4 +1,5 @@
-import { request } from "@renderer/rpc";
+import { call, request } from "@renderer/rpc";
+import type { SystemAgentListModelsParams } from "@shared/contracts/generated/daemon";
 import type {
   AgentDefinitionCreateInput,
   AgentDefinitionDetail,
@@ -93,14 +94,9 @@ export async function removePiProvider(input: { provider: string }): Promise<{ o
 
 // ─── agent ───────────────────────────────────────────────────────────────────
 
-export async function listAgentDetectionStatuses(input?: unknown): Promise<unknown> {
-  return request("agent.listDetectionStatuses", input ?? {});
-}
-export async function listAgentModels(input?: {
-  agentKind?: string;
-  forceRefresh?: boolean;
-}): Promise<AgentModelsResult> {
-  return (await request("agent.listModels", input ?? {})) as AgentModelsResult;
+/** Lists one agent's models; agentKind is required by the daemon. */
+export async function listAgentModels(input: SystemAgentListModelsParams): Promise<AgentModelsResult> {
+  return call("agent.listModels", input);
 }
 
 // ─── agent global config (external directory permission) ────────────────────

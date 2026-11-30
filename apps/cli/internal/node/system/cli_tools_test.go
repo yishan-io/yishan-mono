@@ -2,13 +2,35 @@ package system
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
 
 	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
 	clitoolinstall "yishan/apps/cli/internal/agent/catalog/install"
+	"yishan/apps/cli/internal/rpc"
 )
+
+func TestCLIToolListStatuses_OptionalRefreshParams(t *testing.T) {
+	previous := cliToolRegistry
+	cliToolRegistry = clidetector.NewRegistry()
+	t.Cleanup(func() { cliToolRegistry = previous })
+	router := rpc.NewRouter()
+	var service *Service
+	service.Register(router)
+	for _, params := range []json.RawMessage{nil, json.RawMessage(`{}`), json.RawMessage(`{"refresh":true}`)} {
+		got, err := router.Call(context.Background(), nil, rpc.MethodCLIToolListStatuses, params)
+		if err != nil || len(got.([]clidetector.Status)) != 0 {
+			t.Fatalf("params %s: result = %#v, %v", params, got, err)
+		}
+	}
+	_, err := router.Call(context.Background(), nil, rpc.MethodCLIToolListStatuses,
+		json.RawMessage(`{"refresh":"yes"}`))
+	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+		t.Fatalf("invalid refresh: %v", err)
+	}
+}
 
 func TestInstallCLIToolRejectsUnknownTool(t *testing.T) {
 	t.Parallel()

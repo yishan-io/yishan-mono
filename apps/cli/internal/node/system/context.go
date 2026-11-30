@@ -8,15 +8,6 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// Register registers the context.* methods. They read or update the renderer
-// context store.
-func (s *Service) Register(router *rpc.Router) {
-	rpc.RegisterNoParams(router, rpc.MethodContextGetState, s.getContextState)
-	rpc.Register(router, rpc.MethodContextSetCurrentOrg, s.setCurrentOrg)
-	rpc.Register(router, rpc.MethodContextSetActiveProject, s.setActiveProject)
-	rpc.Register(router, rpc.MethodContextSetActiveFile, s.setActiveFile)
-}
-
 func (s *Service) getContextState(context.Context) (contextstore.ContextState, error) {
 	return s.deps.ContextStore.GetState(), nil
 }

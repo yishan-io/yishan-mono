@@ -5,6 +5,29 @@
 // (apps/cli/internal/rpc/method_table.go). A list or map is never null; an
 // optional property is one Go omits when empty; a nullable one is a Go pointer.
 
+export type AccessTokenResult = {
+  accessToken: string;
+  accessTokenExpiresAt?: string;
+};
+
+export type AgentModelList = {
+  agentKind: string;
+  models: ModelInfo[];
+  source: string;
+  fetchedAt: number;
+  cacheExpiry: number;
+};
+
+export type AuthStatusResult = {
+  authenticated: boolean;
+  accessTokenExpiresAt?: string;
+};
+
+export type CLIToolMutationResult = {
+  ok: boolean;
+  status: Status;
+};
+
 export type CloseCommand = {
   workspaceId: string;
   organizationId?: string;
@@ -62,6 +85,10 @@ export type CreateCommand = {
   taskRun?: TaskRunConfig;
   kind?: string;
   branch?: string;
+};
+
+export type DaemonPingResult = {
+  status: string;
 };
 
 export type Details = {
@@ -160,6 +187,10 @@ export type FileWriteParams = {
   path: string;
   content: string;
   mode?: number;
+};
+
+export type FrontendEventsStreamResult = {
+  subscribed: boolean;
 };
 
 export type GitBranchDiffParams = {
@@ -584,6 +615,13 @@ export type LocalTaskWriteDocumentParams = {
   content: string;
 };
 
+export type ModelInfo = {
+  id: string;
+  name: string;
+  reasoning: boolean;
+  thinkingLevelMap?: Record<string, string | null>;
+};
+
 export type OKResult = {
   ok: boolean;
 };
@@ -938,6 +976,21 @@ export type StartResponse = {
   sessionId: string;
 };
 
+export type Status = {
+  toolId: string;
+  category: string;
+  label: string;
+  installed: boolean;
+  version?: string;
+  authenticated?: boolean;
+  account?: string;
+  statusDetail: string;
+  supportsToggle?: boolean;
+  resolvedPath?: string;
+  managedInstall?: boolean;
+  latestVersion?: string;
+};
+
 export type StopRequest = {
   sessionId: string;
 };
@@ -966,6 +1019,23 @@ export type SyncContextLinkResult = {
   updated: string[];
   skipped: string[];
   errors: Record<string, string>;
+};
+
+export type SystemAgentListModelsParams = {
+  agentKind: string;
+  forceRefresh?: boolean;
+};
+
+export type SystemCLIToolInstallParams = {
+  toolId: string;
+};
+
+export type SystemCLIToolUninstallParams = {
+  toolId: string;
+};
+
+export type SystemRefreshParams = {
+  refresh?: boolean;
 };
 
 export type Tag = {
@@ -1009,6 +1079,14 @@ export type Template = {
   id: string;
   name: string;
   content: string;
+};
+
+export type TokenUpdate = {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt: string;
+  refreshTokenExpiresAt: string;
+  userId?: string;
 };
 
 export type UnsubscribeRequest = {
@@ -1208,10 +1286,21 @@ export type WorkspaceRenameResult = {
 };
 
 export type DaemonMethods = {
+  "agent.listModels": { params: SystemAgentListModelsParams; result: AgentModelList };
+  "app.checkAuthStatus": { params: undefined; result: AuthStatusResult };
+  "app.getAccessToken": { params: undefined; result: AccessTokenResult };
+  "app.logout": { params: undefined; result: OKResult };
+  "app.persistAuthTokens": { params: TokenUpdate; result: OKResult };
+  "app.reloadAuthConfig": { params: undefined; result: OKResult };
+  "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };
+  "cliTools.listStatuses": { params: SystemRefreshParams; result: Status[] };
+  "cliTools.uninstall": { params: SystemCLIToolUninstallParams; result: CLIToolMutationResult };
   "context.getState": { params: undefined; result: ContextState };
   "context.setActiveFile": { params: ContextSetActiveFileParams; result: OKResult };
   "context.setActiveProject": { params: ContextSetActiveProjectParams; result: OKResult };
   "context.setCurrentOrg": { params: ContextSetCurrentOrgParams; result: OKResult };
+  "daemon.ping": { params: undefined; result: DaemonPingResult };
+  "events.frontendStream": { params: undefined; result: FrontendEventsStreamResult };
   "file.delete": { params: FileDeleteParams; result: FileDeleteResult };
   "file.diff": { params: FileReadParams; result: GitDiffContent };
   "file.list": { params: FileListParams; result: FileListResult };

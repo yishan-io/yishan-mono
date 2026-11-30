@@ -17,7 +17,6 @@ import (
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/node/context"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
@@ -38,7 +37,6 @@ type Deps struct {
 	Session     *session.Session
 	Events      *eventbus.Hub
 	ModelList   *modellist.Service
-	TokenUsage  tokenusage.Service
 
 	Memory       *memory.Service
 	TaskContexts TaskContextSource

@@ -57,6 +57,27 @@ func TestRegisterNoParams_IgnoresParams(t *testing.T) {
 	}
 }
 
+func TestRegisterConnNoParams_ForwardsContextAndConnection(t *testing.T) {
+	router := NewRouter()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	connection := NewConnection(nil)
+	defer connection.Close()
+	RegisterConnNoParams(router, "demo.stream", func(gotCtx context.Context, gotConn *Connection) (bool, error) {
+		return gotCtx == ctx && gotConn == connection, nil
+	})
+	for _, params := range []json.RawMessage{nil, json.RawMessage(`{}`), json.RawMessage(`ignored`)} {
+		got, err := router.Call(ctx, connection, "demo.stream", params)
+		if err != nil || got != true {
+			t.Fatalf("params %s: result = %v, %v", params, got, err)
+		}
+	}
+	methods := router.Methods()
+	if methods[0].Params != nil || methods[0].Result != reflect.TypeFor[bool]() {
+		t.Fatalf("method types = %+v", methods[0])
+	}
+}
+
 func TestRegister_ServiceErrorsMapToServerError(t *testing.T) {
 	_, err := newTableRouter().Call(context.Background(), &Connection{}, "demo.fail", json.RawMessage(`{}`))
 	if got := MapRPCError(err); got == nil || got.Code != CodeServerError {

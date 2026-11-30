@@ -1,3 +1,5 @@
+import type { AgentModelList, ModelInfo } from "@shared/contracts/generated/daemon";
+
 /**
  * Agent wire DTOs (desktop7 Phase 26). Owned by the Agent Domain
  * Infrastructure; the daemon payload shapes are the transport contract.
@@ -148,21 +150,11 @@ export type PiActiveSessionSummary = {
   title?: string;
 };
 
-export type AgentModelInfo = {
-  id: string;
-  name: string;
-  reasoning?: boolean;
-  /** Per-level provider mapping; a null value marks the level as unsupported. */
-  thinkingLevelMap?: Record<string, string | null>;
-};
+/** One model from the daemon-owned model catalog. */
+export type AgentModelInfo = ModelInfo;
 
-export type AgentModelsResult = {
-  agentKind: string;
-  models: AgentModelInfo[];
-  source: string;
-  fetchedAt: number;
-  cacheExpiry: number;
-};
+/** One agent's model catalog, including cache metadata. */
+export type AgentModelsResult = AgentModelList;
 
 export type PiProviderStatus = {
   provider: string;
