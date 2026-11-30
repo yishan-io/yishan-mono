@@ -1,4 +1,4 @@
-package memory
+package transcript
 
 import (
 	"bufio"
@@ -15,7 +15,7 @@ import (
 
 const maxPiSessionScanLineBytes = 1024 * 1024
 
-func (r *agentDBReader) readPiSession(workspacePath string) (*sessionMessages, error) {
+func (r *Reader) readPiSession(workspacePath string) (*Session, error) {
 	roots, err := resolvePiSessionRoots()
 	if err != nil {
 		return nil, err
@@ -112,7 +112,7 @@ func listPiTranscriptFiles(roots []string) ([]string, error) {
 	return paths, nil
 }
 
-func readPiTranscript(filePath string, workspacePath string) (*sessionMessages, error) {
+func readPiTranscript(filePath string, workspacePath string) (*Session, error) {
 	fileHandle, err := os.Open(filePath)
 	if err != nil {
 		return nil, fmt.Errorf("open pi session file %s: %w", filePath, err)
@@ -121,7 +121,7 @@ func readPiTranscript(filePath string, workspacePath string) (*sessionMessages, 
 
 	sessionID := strings.TrimSuffix(filepath.Base(filePath), ".jsonl")
 	sessionCWD := ""
-	messages := make([]sessionMessage, 0, 32)
+	messages := make([]Message, 0, 32)
 
 	scanner := bufio.NewScanner(fileHandle)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxPiSessionScanLineBytes)
@@ -148,21 +148,21 @@ func readPiTranscript(filePath string, workspacePath string) (*sessionMessages, 
 	}
 
 	if !piSessionMatchesWorkspace(sessionCWD, workspacePath) {
-		return &sessionMessages{SessionID: sessionID}, nil
+		return &Session{SessionID: sessionID}, nil
 	}
 
-	return &sessionMessages{SessionID: sessionID, Messages: messages}, nil
+	return &Session{SessionID: sessionID, Messages: messages}, nil
 }
 
-func parsePiTranscriptLine(line string) (sessionMessage, string, string, bool) {
+func parsePiTranscriptLine(line string) (Message, string, string, bool) {
 	var top map[string]any
 	if err := json.Unmarshal([]byte(line), &top); err != nil {
-		return sessionMessage{}, "", "", false
+		return Message{}, "", "", false
 	}
 
 	switch strings.TrimSpace(getStringValue(top, "type")) {
 	case "session":
-		return sessionMessage{}, getStringValue(
+		return Message{}, getStringValue(
 				top,
 				"id",
 				"sessionId",
@@ -173,28 +173,28 @@ func parsePiTranscriptLine(line string) (sessionMessage, string, string, bool) {
 	case "message":
 		return parsePiTranscriptMessage(top)
 	default:
-		return sessionMessage{}, "", "", false
+		return Message{}, "", "", false
 	}
 }
 
-func parsePiTranscriptMessage(top map[string]any) (sessionMessage, string, string, bool) {
+func parsePiTranscriptMessage(top map[string]any) (Message, string, string, bool) {
 	messageMap, ok := top["message"].(map[string]any)
 	if !ok {
-		return sessionMessage{}, "", "", false
+		return Message{}, "", "", false
 	}
 
 	role := strings.TrimSpace(getStringValue(messageMap, "role"))
 	if role != "user" && role != "assistant" {
-		return sessionMessage{}, "", cleanPiCWD(getStringValue(top, "cwd")), false
+		return Message{}, "", cleanPiCWD(getStringValue(top, "cwd")), false
 	}
 
 	content := extractPiTranscriptText(messageMap["content"])
 	if content == "" {
-		return sessionMessage{}, "", cleanPiCWD(getStringValue(top, "cwd")), false
+		return Message{}, "", cleanPiCWD(getStringValue(top, "cwd")), false
 	}
 
 	timestamp, _ := time.Parse(time.RFC3339Nano, getStringValue(top, "timestamp"))
-	return sessionMessage{
+	return Message{
 		Role:      role,
 		Content:   content,
 		Timestamp: timestamp,

@@ -7,21 +7,23 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"yishan/apps/cli/internal/agent/transcript"
 )
 
 // failingDateReader simulates a session-read failure inside the persona batch.
 type failingDateReader struct{}
 
-func (failingDateReader) ReadSessionsForDate(agent string, date time.Time) ([]*sessionMessages, error) {
+func (failingDateReader) ReadSessionsForDate(agent string, date time.Time) ([]*transcript.Session, error) {
 	return nil, errors.New("read sessions failed")
 }
 
 // stubSessionReader returns a fixed session set for persona batch tests.
 type stubSessionReader struct {
-	sessions []*sessionMessages
+	sessions []*transcript.Session
 }
 
-func (s stubSessionReader) ReadSessionsForDate(agent string, date time.Time) ([]*sessionMessages, error) {
+func (s stubSessionReader) ReadSessionsForDate(agent string, date time.Time) ([]*transcript.Session, error) {
 	return s.sessions, nil
 }
 
@@ -55,7 +57,7 @@ func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 			},
 		},
 		dbReader: stubSessionReader{
-			sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}},
+			sessions: []*transcript.Session{{Messages: []transcript.Message{{Role: "user", Content: "hello"}}}},
 		},
 	}
 
@@ -73,7 +75,7 @@ func TestPersonaBatchAgentNotFoundIsHandled(t *testing.T) {
 			},
 		},
 		dbReader: stubSessionReader{
-			sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}},
+			sessions: []*transcript.Session{{Messages: []transcript.Message{{Role: "user", Content: "hello"}}}},
 		},
 	}
 
@@ -94,7 +96,7 @@ func TestPersonaBatchWritesWhenExtractionSucceeds(t *testing.T) {
 			},
 		},
 		dbReader: stubSessionReader{
-			sessions: []*sessionMessages{{Messages: []sessionMessage{{Role: "user", Content: "hello"}}}},
+			sessions: []*transcript.Session{{Messages: []transcript.Message{{Role: "user", Content: "hello"}}}},
 		},
 	}
 

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/agent/transcript"
 )
 
 // personaSummarizeResult is returned by personaSummarizer.SummarizeForPersona.
@@ -58,7 +60,7 @@ const maxPersonaSessions = 10
 // merges them using replace-on-contradiction semantics, and writes the result back.
 func (p *personaSummarizer) SummarizeForPersona(
 	sourceAgent string,
-	sessions []*sessionMessages,
+	sessions []*transcript.Session,
 ) (personaSummarizeResult, error) {
 	if !p.Enabled() {
 		return personaSummarizeResult{Skipped: true}, nil
@@ -137,7 +139,7 @@ func (p *personaSummarizer) SummarizeForPersona(
 // Sessions are separated by a marker line so the LLM can see session boundaries.
 // Yishan-injected context blocks (persona, project memory, skill invocations) are
 // stripped from user messages before concatenation so they don't pollute extraction.
-func buildCombinedTranscript(sessions []*sessionMessages) string {
+func buildCombinedTranscript(sessions []*transcript.Session) string {
 	var buf strings.Builder
 	written := 0
 	for _, s := range sessions {

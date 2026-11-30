@@ -9,7 +9,7 @@ import (
 // Shared application contract types for the memory package. Workflow-specific
 // types live near their behavior: DB row types in db.go, reconcile input in
 // reconcile.go, search result in search.go, session transcript types in
-// agent_reader.go, summarizer types in summarizer.go, persona types in
+// agent/transcript, summarizer types in summarizer.go, persona types in
 // persona_sections.go / persona_summarizer.go, budget limits in budget.go.
 
 // ErrAgentNotFound is returned by RunAgentFunc when the agent binary cannot be

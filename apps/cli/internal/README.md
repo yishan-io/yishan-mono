@@ -57,6 +57,7 @@ layout, `depguard` will check imports against the new rules.
 | `agent` | Domain | `command/`, `setup/` (managed environment and hooks), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
 | `agent/env` | Domain | Environment rules for managed child processes. The daemon supplies these rules to `terminal`. |
 | `agent/run` | Domain | Runs one agent prompt and captures output for jobs, memory, and persona |
+| `agent/transcript` | Domain | Reads local OpenCode, Claude, and Pi conversation text |
 | `agent/pi/home` | Domain | Managed pi paths and credentials |
 | `agent/pi/chat/session` | Domain | Pi chat session registry |
 | `agent/pi/chat/process` | Domain | Pi chat subprocesses and session history |

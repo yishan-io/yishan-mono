@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"yishan/apps/cli/internal/agent/transcript"
 )
 
 func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
@@ -29,8 +31,8 @@ func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
 		},
 	)
 
-	result, err := ps.SummarizeForPersona("opencode", []*sessionMessages{{
-		Messages: []sessionMessage{{Role: "user", Content: "hello"}},
+	result, err := ps.SummarizeForPersona("opencode", []*transcript.Session{{
+		Messages: []transcript.Message{{Role: "user", Content: "hello"}},
 	}})
 	if err != nil {
 		t.Fatalf("SummarizeForPersona: %v", err)

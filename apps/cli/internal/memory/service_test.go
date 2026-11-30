@@ -13,6 +13,8 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/agent/transcript"
 )
 
 func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.T) {
@@ -89,8 +91,8 @@ func TestSummarizeSession_BinaryNotFoundLogsDebugNotWarn(t *testing.T) {
 	}
 	// Inject a fake reader that returns a real session so runAgent is reached.
 	svc.summarizer.dbReader = fakeSessionReader2{
-		session: &sessionMessages{
-			Messages: []sessionMessage{{Role: "user", Content: "hello"}},
+		session: &transcript.Session{
+			Messages: []transcript.Message{{Role: "user", Content: "hello"}},
 		},
 	}
 
@@ -121,8 +123,8 @@ func TestRunSummarize_FailureLogIncludesSourceAndSummarizerAgents(t *testing.T) 
 		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
 	}
 	svc.summarizer.dbReader = fakeSessionReader2{
-		session: &sessionMessages{
-			Messages: []sessionMessage{{Role: "user", Content: "hello"}},
+		session: &transcript.Session{
+			Messages: []transcript.Message{{Role: "user", Content: "hello"}},
 		},
 	}
 
@@ -192,11 +194,11 @@ func (f levelFilter) WriteLevel(l zerolog.Level, p []byte) (int, error) {
 }
 
 type fakeSessionReader2 struct {
-	session *sessionMessages
+	session *transcript.Session
 	err     error
 }
 
-func (r fakeSessionReader2) ReadRecentSession(_ string, _ string) (*sessionMessages, error) {
+func (r fakeSessionReader2) ReadRecentSession(_ string, _ string) (*transcript.Session, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
@@ -210,7 +212,7 @@ func TestPersonaService_MaybeRunBatch_DateGate(t *testing.T) {
 	// Verify the date-gate: after advancing past today's date, lastExtractionDate updates.
 	ps := &personaService{
 		summarizer:         &personaSummarizer{enabled: false}, // disabled — no LLM calls
-		dbReader:           newAgentDBReader(),
+		dbReader:           transcript.NewReader(),
 		lastExtractionDate: "2026-06-18", // simulate last run was yesterday
 	}
 
@@ -232,7 +234,7 @@ func TestPersonaService_MaybeRunBatch_DateGate(t *testing.T) {
 func TestPersonaService_MaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
 	ps := &personaService{
 		summarizer: &personaSummarizer{enabled: false, runAgent: nil},
-		dbReader:   newAgentDBReader(),
+		dbReader:   transcript.NewReader(),
 	}
 	// Should not panic even with nil runAgent.
 	ps.maybeRunBatch("opencode")

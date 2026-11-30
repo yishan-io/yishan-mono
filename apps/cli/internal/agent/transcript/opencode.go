@@ -1,4 +1,4 @@
-package memory
+package transcript
 
 import (
 	"context"
@@ -12,52 +12,9 @@ import (
 	"time"
 
 	_ "modernc.org/sqlite"
-	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
-// sessionMessages is one session transcript: its id and the message list.
-type sessionMessages struct {
-	SessionID string
-	Messages  []sessionMessage
-}
-
-// sessionMessage is one message in a session transcript.
-type sessionMessage struct {
-	Role      string
-	Content   string
-	Timestamp time.Time
-}
-
-type agentDBReader struct{}
-
-func newAgentDBReader() *agentDBReader {
-	return &agentDBReader{}
-}
-
-// ReadRecentSession reads the most recent session for the given agent that
-// matches workspacePath. Returns an error for agents whose session format is
-// not supported.
-func (r *agentDBReader) ReadRecentSession(agent string, workspacePath string) (*sessionMessages, error) {
-	switch strings.ToLower(agent) {
-	case agentkind.OpenCode:
-		return r.readOpenCodeSession(workspacePath)
-	case agentkind.Claude:
-		return r.readClaudeSession(workspacePath)
-	case agentkind.Pi:
-		return r.readPiSession(workspacePath)
-	case agentkind.Codex, agentkind.Gemini, agentkind.Copilot, agentkind.Cursor:
-		// These agents either store no local conversation text (gemini, copilot,
-		// cursor) or store only token usage data without message content
-		// (codex .jsonl format). Summarization is not supported for them.
-		return nil, fmt.Errorf("agent %q does not store readable conversation text locally", agent)
-	default:
-		return nil, fmt.Errorf("unknown agent kind: %q", agent)
-	}
-}
-
-// ── opencode ─────────────────────────────────────────────────────────────────
-
-func (r *agentDBReader) readOpenCodeSession(workspacePath string) (*sessionMessages, error) {
+func (r *Reader) readOpenCodeSession(workspacePath string) (*Session, error) {
 	dataDir, err := resolveOpenCodeDataDir()
 	if err != nil {
 		return nil, err
@@ -135,7 +92,7 @@ func listFilesByMtime(dir string, nameFilter func(string) bool) ([]string, error
 	return paths, nil
 }
 
-func readOpenCodeMessages(dbPath string, workspacePath string) (*sessionMessages, error) {
+func readOpenCodeMessages(dbPath string, workspacePath string) (*Session, error) {
 	conn, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("open opencode db %s: %w", dbPath, err)
@@ -163,7 +120,7 @@ func readOpenCodeMessages(dbPath string, workspacePath string) (*sessionMessages
 	}
 	defer rows.Close()
 
-	var messages []sessionMessage
+	var messages []Message
 	for rows.Next() {
 		var messageDataJSON, partDataJSON string
 		var timeCreated int64
@@ -178,7 +135,7 @@ func readOpenCodeMessages(dbPath string, workspacePath string) (*sessionMessages
 		if role == "unknown" {
 			continue
 		}
-		messages = append(messages, sessionMessage{
+		messages = append(messages, Message{
 			Role:      role,
 			Content:   content,
 			Timestamp: time.UnixMilli(timeCreated),
@@ -188,7 +145,7 @@ func readOpenCodeMessages(dbPath string, workspacePath string) (*sessionMessages
 		return nil, err
 	}
 
-	return &sessionMessages{SessionID: sessionID, Messages: messages}, nil
+	return &Session{SessionID: sessionID, Messages: messages}, nil
 }
 
 func findLatestOpenCodeSessionID(conn *sql.DB, workspacePath string) (string, error) {
@@ -246,109 +203,114 @@ func extractOpenCodePartText(dataJSON string) string {
 	return strings.TrimSpace(parsed.Text)
 }
 
-// ── claude ───────────────────────────────────────────────────────────────────
-
-func (r *agentDBReader) readClaudeSession(workspacePath string) (*sessionMessages, error) {
-	homeDir, err := os.UserHomeDir()
+// readOpenCodeSessionsForDate returns all sessions recorded on the given UTC date
+// from the single opencode SQLite database. Each session is returned as a separate
+// *Session so the caller can process them independently.
+func (r *Reader) readOpenCodeSessionsForDate(date time.Time) ([]*Session, error) {
+	dataDir, err := resolveOpenCodeDataDir()
 	if err != nil {
-		return nil, fmt.Errorf("resolve user home dir: %w", err)
+		return nil, err
 	}
 
-	roots := []string{
-		filepath.Join(homeDir, ".claude", "projects"),
-		filepath.Join(homeDir, ".claude", "transcripts"),
-	}
-
-	var jsonlFiles []string
-	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return nil
-			}
-			if !d.IsDir() && strings.HasSuffix(d.Name(), ".jsonl") {
-				jsonlFiles = append(jsonlFiles, path)
-			}
-			return nil
-		})
-		if err != nil && !os.IsNotExist(err) {
-			return nil, fmt.Errorf("walk claude transcripts %s: %w", root, err)
-		}
-	}
-
-	if len(jsonlFiles) == 0 {
-		return nil, fmt.Errorf("no claude transcript files found")
-	}
-
-	// Sort newest-first by mtime.
-	sort.Slice(jsonlFiles, func(i, j int) bool {
-		iInfo, iErr := os.Stat(jsonlFiles[i])
-		jInfo, jErr := os.Stat(jsonlFiles[j])
-		if iErr != nil || jErr != nil {
-			return false
-		}
-		return iInfo.ModTime().After(jInfo.ModTime())
+	dbPaths, err := listFilesByMtime(dataDir, func(name string) bool {
+		return strings.HasPrefix(name, "opencode") && strings.HasSuffix(name, ".db")
 	})
+	if err != nil || len(dbPaths) == 0 {
+		return nil, fmt.Errorf("no opencode databases found in %s", dataDir)
+	}
 
-	// Try files newest-first; stop at first one that has messages for this workspace.
-	for _, f := range jsonlFiles {
-		session, err := readClaudeTranscript(f, workspacePath)
-		if err != nil {
+	// opencode uses a single DB — use the newest one.
+	dbPath := dbPaths[len(dbPaths)-1]
+	conn, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		return nil, fmt.Errorf("open opencode db %s: %w", dbPath, err)
+	}
+	defer conn.Close()
+	conn.SetMaxOpenConns(1)
+
+	startMs, endMs := dayBoundsMs(date)
+
+	// Collect session IDs in a first pass and close the rows before querying
+	// messages. SQLite with MaxOpenConns(1) does not support two concurrent
+	// active result sets on the same connection.
+	sessionIDs, err := queryOpenCodeSessionIDsForDate(conn, startMs, endMs)
+	if err != nil {
+		return nil, err
+	}
+
+	var results []*Session
+	for _, sid := range sessionIDs {
+		msgs, err := readOpenCodeMessagesForSession(conn, sid)
+		if err != nil || len(msgs.Messages) == 0 {
 			continue
 		}
-		if len(session.Messages) > 0 {
-			return session, nil
+		if isSummarizeJobSession(msgs) {
+			continue
 		}
+		results = append(results, msgs)
 	}
-
-	return nil, fmt.Errorf("no claude session found for workspace %s", workspacePath)
+	return results, nil
 }
 
-func readClaudeTranscript(filePath string, workspacePath string) (*sessionMessages, error) {
-	data, err := os.ReadFile(filePath)
+// queryOpenCodeSessionIDsForDate fetches session IDs within [startMs, endMs]
+// and returns them fully materialized so the caller can reuse the connection.
+func queryOpenCodeSessionIDsForDate(conn *sql.DB, startMs, endMs int64) ([]string, error) {
+	rows, err := conn.QueryContext(context.Background(),
+		`SELECT id FROM session WHERE time_created BETWEEN ? AND ? ORDER BY time_created ASC`,
+		startMs, endMs)
 	if err != nil {
-		return nil, fmt.Errorf("read claude transcript %s: %w", filePath, err)
+		return nil, fmt.Errorf("query opencode sessions for date: %w", err)
 	}
+	defer rows.Close()
 
-	sessionID := strings.TrimSuffix(filepath.Base(filePath), ".jsonl")
-	var messages []sessionMessage
-
-	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" {
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
 			continue
 		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
 
-		var record struct {
-			Role      string `json:"role"`
-			Content   string `json:"content"`
-			Timestamp string `json:"timestamp"`
-			CWD       string `json:"cwd"`
-		}
-		if err := json.Unmarshal([]byte(line), &record); err != nil {
+// readOpenCodeMessagesForSession reads all text messages for a specific session ID.
+func readOpenCodeMessagesForSession(conn *sql.DB, sessionID string) (*Session, error) {
+	rows, err := conn.QueryContext(context.Background(), `SELECT m.data, p.data, m.time_created
+		FROM message m
+		JOIN part p ON p.message_id = m.id
+		WHERE m.session_id = ?
+		  AND p.session_id = m.session_id
+		ORDER BY m.time_created ASC, p.id ASC
+		LIMIT 200`, sessionID)
+	if err != nil {
+		return nil, fmt.Errorf("query messages for session %s: %w", sessionID, err)
+	}
+	defer rows.Close()
+
+	var messages []Message
+	for rows.Next() {
+		var messageDataJSON, partDataJSON string
+		var timeCreated int64
+		if err := rows.Scan(&messageDataJSON, &partDataJSON, &timeCreated); err != nil {
 			continue
 		}
-
-		// Filter by workspace if specified.
-		if workspacePath != "" && record.CWD != "" {
-			if !strings.HasPrefix(record.CWD, workspacePath) {
-				continue
-			}
-		}
-
-		if record.Role != "user" && record.Role != "assistant" {
+		content := extractOpenCodePartText(partDataJSON)
+		if content == "" {
 			continue
 		}
-		if record.Content == "" {
+		role := extractOpenCodeRole(messageDataJSON)
+		if role == "unknown" {
 			continue
 		}
-
-		ts, _ := time.Parse(time.RFC3339Nano, record.Timestamp)
-		messages = append(messages, sessionMessage{
-			Role:      record.Role,
-			Content:   record.Content,
-			Timestamp: ts,
+		messages = append(messages, Message{
+			Role:      role,
+			Content:   content,
+			Timestamp: time.UnixMilli(timeCreated),
 		})
 	}
-
-	return &sessionMessages{SessionID: sessionID, Messages: messages}, nil
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return &Session{SessionID: sessionID, Messages: messages}, nil
 }

@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/agent/transcript"
 )
 
 // builtInSummarizerAgentKind is the fixed agent used for post-session memory summarization.
@@ -33,7 +35,7 @@ type extractedKnowledge struct {
 
 // sessionReader reads one session transcript for summarization.
 type sessionReader interface {
-	ReadRecentSession(agent string, workspacePath string) (*sessionMessages, error)
+	ReadRecentSession(agent string, workspacePath string) (*transcript.Session, error)
 }
 
 // summarizeResult is the outcome of one session summarization run.
@@ -78,7 +80,7 @@ func newSummarizer(cfg SummarizerConfig, runAgent RunAgentFunc) *summarizer {
 		enabled:  cfg.Enabled,
 		model:    cfg.Model,
 		runAgent: runAgent,
-		dbReader: newAgentDBReader(),
+		dbReader: transcript.NewReader(),
 	}
 }
 
@@ -186,7 +188,7 @@ func (s *summarizer) SummarizeSession(sessionAgent string, workspacePath string)
 	result.WrittenPaths = writtenPaths
 	return result, nil
 }
-func buildConversationText(messages []sessionMessage) string {
+func buildConversationText(messages []transcript.Message) string {
 	var buf strings.Builder
 	recentMessages := messages
 	if len(messages) > 40 {

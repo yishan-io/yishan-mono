@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	agentrun "yishan/apps/cli/internal/agent/run"
+	"yishan/apps/cli/internal/agent/transcript"
 	"yishan/apps/cli/internal/memory"
 )
 
@@ -70,7 +71,7 @@ Requires the summarizer to be configured (memory.summarizer.enabled = true in pr
 		}
 
 		yesterday := time.Now().UTC().AddDate(0, 0, -1)
-		reader := memory.NewAgentDBReaderForCLI()
+		reader := transcript.NewReader()
 		sessions, err := reader.ReadSessionsForDate(agent, yesterday)
 		if err != nil {
 			return fmt.Errorf("read sessions for %s on %s: %w", agent, yesterday.Format("2006-01-02"), err)

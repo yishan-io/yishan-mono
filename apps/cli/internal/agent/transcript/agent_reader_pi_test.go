@@ -1,4 +1,4 @@
-package memory
+package transcript
 
 import (
 	"os"
@@ -57,7 +57,7 @@ func TestReadPiSession_UsesLatestMatchingReadableSession(t *testing.T) {
 		t.Fatalf("chtimes readable fixture: %v", err)
 	}
 
-	reader := newAgentDBReader()
+	reader := NewReader()
 	session, err := reader.readPiSession("/tmp/pi-project")
 	if err != nil {
 		t.Fatalf("readPiSession: %v", err)

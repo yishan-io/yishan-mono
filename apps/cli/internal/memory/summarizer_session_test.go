@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"yishan/apps/cli/internal/agent/transcript"
 )
 
 func TestSummarizeSession_SkipsWhenReaderFails(t *testing.T) {
@@ -50,8 +52,8 @@ func TestSummarizeSession_BuildsConversationAndWritesMemory(t *testing.T) {
 		},
 	)
 	summarizer.dbReader = fakeSessionReader{
-		session: &sessionMessages{
-			Messages: []sessionMessage{
+		session: &transcript.Session{
+			Messages: []transcript.Message{
 				{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)},
 				{Role: "assistant", Content: "world", Timestamp: time.UnixMilli(2000)},
 			},
@@ -95,8 +97,8 @@ func TestSummarizeSession_UsesPiWhenNoAgentOverrideConfigured(t *testing.T) {
 		},
 	)
 	summarizer.dbReader = fakeSessionReader{
-		session: &sessionMessages{
-			Messages: []sessionMessage{{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)}},
+		session: &transcript.Session{
+			Messages: []transcript.Message{{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)}},
 		},
 	}
 
@@ -116,11 +118,11 @@ func TestSummarizeSession_UsesPiWhenNoAgentOverrideConfigured(t *testing.T) {
 }
 
 type fakeSessionReader struct {
-	session *sessionMessages
+	session *transcript.Session
 	err     error
 }
 
-func (r fakeSessionReader) ReadRecentSession(_ string, _ string) (*sessionMessages, error) {
+func (r fakeSessionReader) ReadRecentSession(_ string, _ string) (*transcript.Session, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
@@ -141,7 +143,7 @@ func TestSummarizeSession_WorktreeGone(t *testing.T) {
 			return `{"lockedDecisions":["2026-06-23 — Worktree gone. Why: test."],"durableDiscoveries":[],"openQuestions":[]}`, nil
 		},
 	)
-	summarizer.dbReader = fakeSessionReader{session: &sessionMessages{Messages: []sessionMessage{
+	summarizer.dbReader = fakeSessionReader{session: &transcript.Session{Messages: []transcript.Message{
 		{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)},
 	}}}
 

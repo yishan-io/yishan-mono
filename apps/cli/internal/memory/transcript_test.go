@@ -3,6 +3,8 @@ package memory
 import (
 	"strings"
 	"testing"
+
+	"yishan/apps/cli/internal/agent/transcript"
 )
 
 func TestBuildCombinedTranscript_empty(t *testing.T) {
@@ -13,8 +15,8 @@ func TestBuildCombinedTranscript_empty(t *testing.T) {
 }
 
 func TestBuildCombinedTranscript_singleSession(t *testing.T) {
-	sessions := []*sessionMessages{
-		{Messages: []sessionMessage{
+	sessions := []*transcript.Session{
+		{Messages: []transcript.Message{
 			{Role: "user", Content: "hello"},
 			{Role: "assistant", Content: "hi there"},
 		}},
@@ -29,9 +31,9 @@ func TestBuildCombinedTranscript_singleSession(t *testing.T) {
 }
 
 func TestBuildCombinedTranscript_multipleSessions(t *testing.T) {
-	sessions := []*sessionMessages{
-		{Messages: []sessionMessage{{Role: "user", Content: "session 1"}}},
-		{Messages: []sessionMessage{{Role: "user", Content: "session 2"}}},
+	sessions := []*transcript.Session{
+		{Messages: []transcript.Message{{Role: "user", Content: "session 1"}}},
+		{Messages: []transcript.Message{{Role: "user", Content: "session 2"}}},
 	}
 	result := buildCombinedTranscript(sessions)
 	if !strings.Contains(result, "session boundary") {
@@ -43,11 +45,11 @@ func TestBuildCombinedTranscript_multipleSessions(t *testing.T) {
 }
 
 func TestBuildCombinedTranscript_limitsMessagesPerSession(t *testing.T) {
-	msgs := make([]sessionMessage, 50)
+	msgs := make([]transcript.Message, 50)
 	for i := range msgs {
-		msgs[i] = sessionMessage{Role: "user", Content: "msg"}
+		msgs[i] = transcript.Message{Role: "user", Content: "msg"}
 	}
-	sessions := []*sessionMessages{{Messages: msgs}}
+	sessions := []*transcript.Session{{Messages: msgs}}
 	result := buildCombinedTranscript(sessions)
 	// Should contain at most 30 messages (each "**user**: msg\n\n").
 	count := strings.Count(result, "**user**: msg")
@@ -59,8 +61,8 @@ func TestBuildCombinedTranscript_limitsMessagesPerSession(t *testing.T) {
 // ── stripYishanInjectedContent ───────────────────────────────────────────────
 
 func TestBuildCombinedTranscript_stripsSkillInvocations(t *testing.T) {
-	sessions := []*sessionMessages{
-		{Messages: []sessionMessage{
+	sessions := []*transcript.Session{
+		{Messages: []transcript.Message{
 			{
 				Role:    "user",
 				Content: "YISHAN_COMMAND: ys-research\n\nResearch the current task using the ys-research workflow.",
@@ -80,8 +82,8 @@ func TestBuildCombinedTranscript_stripsSkillInvocations(t *testing.T) {
 }
 
 func TestBuildCombinedTranscript_stripsPersonaBlock(t *testing.T) {
-	sessions := []*sessionMessages{
-		{Messages: []sessionMessage{
+	sessions := []*transcript.Session{
+		{Messages: []transcript.Message{
 			{
 				Role: "user",
 				Content: "## Developer Persona (.yishan/memory/PERSONA.md)\n\nPrefers bun...\n\n---\n\nFix the " +
@@ -102,8 +104,8 @@ func TestBuildCombinedTranscript_stripsPersonaBlock(t *testing.T) {
 func TestBuildCombinedTranscript_dropsEntirelyStrippedMessages(t *testing.T) {
 	// A session where all user messages are skill invocations should produce
 	// a transcript with only assistant messages (or be empty if no content).
-	sessions := []*sessionMessages{
-		{Messages: []sessionMessage{
+	sessions := []*transcript.Session{
+		{Messages: []transcript.Message{
 			{Role: "user", Content: "Read ~/.config/opencode/skills/ys-build/SKILL.md and build."},
 			{Role: "assistant", Content: "Building now..."},
 		}},

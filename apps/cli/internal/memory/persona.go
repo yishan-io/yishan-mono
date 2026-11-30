@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/agent/transcript"
 )
 
 // personaFilePath returns the canonical path to the user's global PERSONA.md file.
@@ -25,21 +27,6 @@ func PersonaFilePath() (string, error) {
 	return personaFilePath()
 }
 
-// cliAgentDBReader wraps the package agentDBReader for use by CLI commands;
-// NewAgentDBReaderForCLI is the only way to construct it.
-type cliAgentDBReader struct {
-	r *agentDBReader
-}
-
-// NewAgentDBReaderForCLI creates a cliAgentDBReader for use in CLI commands.
-func NewAgentDBReaderForCLI() *cliAgentDBReader {
-	return &cliAgentDBReader{r: newAgentDBReader()}
-}
-
-func (a *cliAgentDBReader) ReadSessionsForDate(agent string, date time.Time) ([]*sessionMessages, error) {
-	return a.r.ReadSessionsForDate(agent, date)
-}
-
 // BuildEmptyPersonaMarkdown returns an empty PERSONA.md with all five section headings.
 // Used by `yishan persona clear` and `yishan setup` to initialise the persona file.
 func BuildEmptyPersonaMarkdown() string {
@@ -47,9 +34,9 @@ func BuildEmptyPersonaMarkdown() string {
 }
 
 // sessionDateReader reads the session transcripts for one calendar date; the
-// concrete agentDBReader implements it, and tests substitute a stub.
+// transcript reader implements it, and tests substitute a stub.
 type sessionDateReader interface {
-	ReadSessionsForDate(agent string, date time.Time) ([]*sessionMessages, error)
+	ReadSessionsForDate(agent string, date time.Time) ([]*transcript.Session, error)
 }
 
 // personaService manages the daily persona batch extraction state. The
@@ -64,7 +51,7 @@ type personaService struct {
 func newPersonaService(cfg SummarizerConfig, runAgent RunAgentFunc) *personaService {
 	return &personaService{
 		summarizer: NewPersonaSummarizer(cfg, runAgent),
-		dbReader:   newAgentDBReader(),
+		dbReader:   transcript.NewReader(),
 	}
 }
 
