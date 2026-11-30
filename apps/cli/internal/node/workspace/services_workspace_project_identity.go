@@ -14,7 +14,14 @@ import (
 // cannot claim a path already owned by another workspace.
 func (s *Service) reconcileOpenedProjectIdentity(ctx context.Context, req *workspace.OpenRequest, path string) error {
 	for _, existing := range s.deps.Registry.List() {
-		if err := reconcileOpenedProjectOwner(req, path, existing.ID, existing.Path, existing.ProjectID, existing.OrgID); err != nil {
+		if err := reconcileOpenedProjectOwner(
+			req,
+			path,
+			existing.ID,
+			existing.Path,
+			existing.ProjectID,
+			existing.OrgID,
+		); err != nil {
 			return err
 		}
 	}
@@ -26,7 +33,14 @@ func (s *Service) reconcileOpenedProjectIdentity(ctx context.Context, req *works
 		return fmt.Errorf("read opened workspace ownership: %w", err)
 	}
 	for _, row := range rows {
-		if err := reconcileOpenedProjectOwner(req, path, row.ID, row.LocalPath, row.ProjectID, row.OrganizationID); err != nil {
+		if err := reconcileOpenedProjectOwner(
+			req,
+			path,
+			row.ID,
+			row.LocalPath,
+			row.ProjectID,
+			row.OrganizationID,
+		); err != nil {
 			return err
 		}
 	}
@@ -48,7 +62,10 @@ func reconcileOpenedProjectOwner(req *workspace.OpenRequest, path, id, ownedPath
 	} {
 		requested, existing := strings.TrimSpace(*ownership.requested), strings.TrimSpace(ownership.existing)
 		if requested != "" && existing != "" && requested != existing {
-			return workspace.NewError(workspace.ErrCodeInvalidParams, "workspace ownership does not match existing workspace")
+			return workspace.NewError(
+				workspace.ErrCodeInvalidParams,
+				"workspace ownership does not match existing workspace",
+			)
 		}
 		if requested == "" {
 			requested = existing

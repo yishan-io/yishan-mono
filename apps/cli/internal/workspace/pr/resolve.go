@@ -28,17 +28,32 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 	if err != nil {
 		if shouldDisableTrackingForBranchError(err) {
 			t.setRefreshedWorkspacePullRequest(ws, nil, false)
-			log.Debug().Err(err).Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("workspace PR refresh disabled tracking because branch could not be resolved")
+			log.Debug().
+				Err(err).
+				Str("workspaceId", ws.ID).
+				Str("path", ws.Path).
+				Msg("workspace PR refresh disabled tracking because branch could not be resolved")
 			return nil
 		}
-		log.Warn().Err(err).Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("workspace PR refresh failed to resolve branch")
+		log.Warn().
+			Err(err).
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Msg("workspace PR refresh failed to resolve branch")
 		return err
 	}
 	branch = strings.TrimSpace(branch)
-	log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Str("branch", branch).Msg("workspace PR refresh resolved branch")
+	log.Debug().
+		Str("workspaceId", ws.ID).
+		Str("path", ws.Path).
+		Str("branch", branch).
+		Msg("workspace PR refresh resolved branch")
 	if branch == "" || branch == "HEAD" {
 		t.setRefreshedWorkspacePullRequest(ws, nil, true)
-		log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("workspace PR refresh cleared PR because branch is empty or detached")
+		log.Debug().
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Msg("workspace PR refresh cleared PR because branch is empty or detached")
 		return nil
 	}
 
@@ -46,15 +61,29 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 	if err != nil {
 		if shouldErrDisableTracking(err) {
 			t.setRefreshedWorkspacePullRequest(ws, nil, false)
-			log.Debug().Err(err).Str("workspaceId", ws.ID).Str("path", ws.Path).Str("branch", branch).Msg("workspace PR refresh disabled tracking for repository without PR support")
+			log.Debug().
+				Err(err).
+				Str("workspaceId", ws.ID).
+				Str("path", ws.Path).
+				Str("branch", branch).
+				Msg("workspace PR refresh disabled tracking for repository without PR support")
 			return nil
 		}
-		log.Warn().Err(err).Str("workspaceId", ws.ID).Str("path", ws.Path).Str("branch", branch).Msg("workspace PR refresh failed to resolve pull request")
+		log.Warn().
+			Err(err).
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Str("branch", branch).
+			Msg("workspace PR refresh failed to resolve pull request")
 		return err
 	}
 	if !pr.Found {
 		t.setRefreshedWorkspacePullRequest(ws, nil, true)
-		log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Str("branch", branch).Msg("workspace PR refresh found no pull request")
+		log.Debug().
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Str("branch", branch).
+			Msg("workspace PR refresh found no pull request")
 		return nil
 	}
 
@@ -90,7 +119,11 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 // setRefreshedWorkspacePullRequest applies a resolved PR state to the instance
 // registry, publishes the typed update on meaningful change, maintains the
 // active-tracking set, and hands persistence to the background hooks.
-func (t *Tracker) setRefreshedWorkspacePullRequest(ws workspace.Workspace, pr *workspace.WorkspacePullRequest, keepActive bool) {
+func (t *Tracker) setRefreshedWorkspacePullRequest(
+	ws workspace.Workspace,
+	pr *workspace.WorkspacePullRequest,
+	keepActive bool,
+) {
 	previousPullRequest, didApply := t.applyRefreshedPullRequest(ws, pr, keepActive)
 	if !didApply {
 		return

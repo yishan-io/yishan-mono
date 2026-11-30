@@ -59,7 +59,8 @@ func TestFileServiceCRUD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("recursive list: %v", err)
 	}
-	if len(recursiveEntries) != 3 || recursiveEntries[0].Path != "dir" || recursiveEntries[1].Path != "dir/sub" || recursiveEntries[2].Path != "dir/sub/a.txt" {
+	if len(recursiveEntries) != 3 || recursiveEntries[0].Path != "dir" || recursiveEntries[1].Path != "dir/sub" ||
+		recursiveEntries[2].Path != "dir/sub/a.txt" {
 		t.Fatalf("unexpected recursive list result: %+v", recursiveEntries)
 	}
 

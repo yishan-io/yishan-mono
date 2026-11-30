@@ -1,4 +1,5 @@
-import { type WorkspaceProjectRecord, supportsGitFeatures } from "@renderer/domains/project";
+import { projectPath, supportsGitFeatures } from "@renderer/domains/project";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createWorkspaceForLocalTask } from "../../commands/localTaskWorkspaceCommands";
 import type { LocalTask } from "../../localTaskTypes";
@@ -12,7 +13,7 @@ type TaskHubWorkspaceCreation = {
 /** Provides per-task creation state and availability for Task Hub workspace launches. */
 export function useTaskHubWorkspaceCreation(
   tasks: LocalTask[],
-  projects: WorkspaceProjectRecord[],
+  projects: ProjectWithWorkspaces[],
 ): TaskHubWorkspaceCreation {
   const [creatingTaskIds, setCreatingTaskIds] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
@@ -40,13 +41,13 @@ export function useTaskHubWorkspaceCreation(
     const projectsById = new Map(projects.map((project) => [project.id, project]));
     return new Set(
       tasks.flatMap((task) => {
-        if (!task.projectId || task.key === null) return task.projectId ? [task.id] : [];
+        if (!task.projectId || !task.key) return task.projectId ? [task.id] : [];
         const project = projectsById.get(task.projectId);
         if (!project) return [task.id];
         const canStartWorkspace =
           supportsGitFeatures(project.sourceType) &&
-          Boolean(project.repoKey?.trim() || project.key?.trim()) &&
-          Boolean(project.localPath?.trim() || project.path?.trim());
+          Boolean(project.repoKey?.trim() || project.id) &&
+          Boolean(projectPath(project));
         return canStartWorkspace ? [] : [task.id];
       }),
     );

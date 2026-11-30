@@ -1,7 +1,5 @@
 package workspace
 
-import "time"
-
 // Workspace create domain types: the runtime create request and its progress
 // vocabulary. The provision engine (workspace/application) consumes these; the
 // JSON-RPC layer converts its transport params into a CreateRequest.
@@ -56,6 +54,3 @@ type CreateProgressEvent struct {
 
 // CreateProgressReporter receives step progress events.
 type CreateProgressReporter func(CreateProgressEvent)
-
-// createStepTimeouts maps step IDs to their timeout durations.
-type createStepTimeouts map[string]time.Duration

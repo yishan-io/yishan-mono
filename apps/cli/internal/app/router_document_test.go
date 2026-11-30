@@ -29,7 +29,7 @@ func (registry routerTestRegistry) Get(workspaceID string) (workspace.Workspace,
 
 func (registry routerTestRegistry) List() []workspace.Workspace { return registry.workspaces }
 
-func TestBuildNamespaceRouter_WritesTaskContextDocuments(t *testing.T) {
+func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
@@ -56,11 +56,17 @@ func TestBuildNamespaceRouter_WritesTaskContextDocuments(t *testing.T) {
 		WorkspaceStore: sqlite.NewStore(workspaceStore),
 		KeyAllocator:   routerTestKeyAllocator{},
 	})
-	router := buildNamespaceRouter(nil, nil, nil, nil, nil, localTaskService, nil, nil)
+	router := rpc.NewRouter()
+	localTaskService.Register(router)
 	created := createRoutedProjectTask(t, router)
 	contextDirectory := resolvedContextDirectory(t, contextRoot, created.ID)
 
-	writeRoutedDocument(t, router, rpc.MethodLocalTaskWriteDocument, `{"id":"`+created.ID+`","document":"plan","content":"# Plan\n"}`)
+	writeRoutedDocument(
+		t,
+		router,
+		rpc.MethodLocalTaskWriteDocument,
+		`{"id":"`+created.ID+`","document":"plan","content":"# Plan\n"}`,
+	)
 	writeRoutedDocument(t, router, rpc.MethodLocalTaskAppendNote, `{"id":"`+created.ID+`","content":"first note\n"}`)
 	writeRoutedDocument(t, router, rpc.MethodLocalTaskAppendNote, `{"id":"`+created.ID+`","content":"second note\n"}`)
 

@@ -6,8 +6,8 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// handleRelayMessage answers relay heartbeat pings. Returns true if the message was consumed and should not be passed to the rpc
-// server.
+// handleRelayMessage answers relay heartbeat pings. Returns true if the message was consumed and should not be passed
+// to the rpc server.
 func (*Client) handleRelayMessage(connState *rpc.Connection, payload []byte) bool {
 	var msg struct {
 		Method string          `json:"method"`

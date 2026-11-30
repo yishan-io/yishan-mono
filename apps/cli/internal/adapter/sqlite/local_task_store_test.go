@@ -12,7 +12,16 @@ func TestLocalTaskStore_CreateUpdateAndSearch(t *testing.T) {
 	ctx := context.Background()
 	store, workspaceStore := openTestLocalTaskStore(t)
 	projectID := "project-1"
-	task, err := store.Create(ctx, localtask.Task{ProjectID: &projectID, Title: "Repair SQLite migration", Description: "Durable metadata", Status: localtask.StatusProgressing, Priority: localtask.PriorityHigh})
+	task, err := store.Create(
+		ctx,
+		localtask.Task{
+			ProjectID:   &projectID,
+			Title:       "Repair SQLite migration",
+			Description: "Durable metadata",
+			Status:      localtask.StatusProgressing,
+			Priority:    localtask.PriorityHigh,
+		},
+	)
 	if err != nil {
 		t.Fatalf("create local task: %v", err)
 	}
@@ -20,10 +29,17 @@ func TestLocalTaskStore_CreateUpdateAndSearch(t *testing.T) {
 		t.Fatalf("created task = %#v", task)
 	}
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
-	if _, err := store.LinkWorkspace(ctx, localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusProgressing}); err != nil {
+	if _, err := store.LinkWorkspace(
+		ctx,
+		localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusProgressing},
+	); err != nil {
 		t.Fatalf("link workspace: %v", err)
 	}
-	results, err := store.Search(ctx, "durable metadata", localtask.TaskFilter{WorkspaceID: stringPointer("workspace-1")})
+	results, err := store.Search(
+		ctx,
+		"durable metadata",
+		localtask.TaskFilter{WorkspaceID: stringPointer("workspace-1")},
+	)
 	if err != nil || len(results) != 1 || results[0].ID != task.ID {
 		t.Fatalf("search results = %#v, %v", results, err)
 	}
@@ -47,32 +63,58 @@ func TestLocalTaskStore_PersistsFolderProjectMetadata(t *testing.T) {
 		t.Fatalf("create folder task: %v", err)
 	}
 	loaded, err := store.Get(context.Background(), created.ID)
-	if err != nil || loaded.ProjectKind == nil || *loaded.ProjectKind != localtask.ProjectKindFolder || loaded.ProjectName == nil || *loaded.ProjectName != projectName {
+	if err != nil || loaded.ProjectKind == nil || *loaded.ProjectKind != localtask.ProjectKindFolder ||
+		loaded.ProjectName == nil ||
+		*loaded.ProjectName != projectName {
 		t.Fatalf("loaded folder task = %#v, %v", loaded, err)
 	}
 }
 
 func TestLocalTaskStore_CreateDefaultsToNew(t *testing.T) {
 	store, _ := openTestLocalTaskStore(t)
-	task, err := store.Create(context.Background(), localtask.Task{Title: "Default lifecycle", Priority: localtask.PriorityMedium})
+	task, err := store.Create(
+		context.Background(),
+		localtask.Task{Title: "Default lifecycle", Priority: localtask.PriorityMedium},
+	)
 	if err != nil || task.Status != localtask.StatusNew {
 		t.Fatalf("created task = %#v, %v", task, err)
 	}
 }
 
-func TestLocalTaskStore_SearchMatchesTaskKeysIncludingBackfilledKeys(t *testing.T) {
+func TestLocalTaskStore_SearchMatchesTaskKeys(t *testing.T) {
 	ctx := context.Background()
 	store, _ := openTestLocalTaskStore(t)
 	keyed := "TASK-438"
-	created, err := store.Create(ctx, localtask.Task{TaskKey: &keyed, Title: "Title only", Status: localtask.StatusNew, Priority: localtask.PriorityMedium})
+	created, err := store.Create(
+		ctx,
+		localtask.Task{
+			TaskKey:  &keyed,
+			Title:    "Title only",
+			Status:   localtask.StatusNew,
+			Priority: localtask.PriorityMedium,
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	legacy := createTestLocalTask(t, store, "Legacy task")
-	if updated, err := store.SetTaskKeyIfEmpty(ctx, legacy.ID, "TASK-439"); err != nil || !updated {
-		t.Fatalf("SetTaskKeyIfEmpty = %t, %v", updated, err)
+	otherKey := "TASK-439"
+	other, err := store.Create(
+		ctx,
+		localtask.Task{
+			TaskKey:  &otherKey,
+			Title:    "Other task",
+			Status:   localtask.StatusNew,
+			Priority: localtask.PriorityMedium,
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, test := range []struct{ query, wantID string }{{"438", created.ID}, {"439", legacy.ID}, {"Title", created.ID}} {
+	for _, test := range []struct{ query, wantID string }{
+		{"438", created.ID},
+		{"439", other.ID},
+		{"Title", created.ID},
+	} {
 		results, err := store.Search(ctx, test.query, localtask.TaskFilter{})
 		if err != nil || len(results) != 1 || results[0].ID != test.wantID {
 			t.Fatalf("Search(%q) = %#v, %v", test.query, results, err)
@@ -106,7 +148,12 @@ func TestLocalTaskStore_UpdatePreservesCompletedAtAcrossLifecycle(t *testing.T) 
 		t.Fatal(err)
 	}
 	const original = "2026-08-24 12:34:56"
-	if _, err := store.database.ExecContext(ctx, `UPDATE local_tasks SET completed_at = ? WHERE id = ?`, original, task.ID); err != nil {
+	if _, err := store.database.ExecContext(
+		ctx,
+		`UPDATE local_tasks SET completed_at = ? WHERE id = ?`,
+		original,
+		task.ID,
+	); err != nil {
 		t.Fatal(err)
 	}
 	stillCompleted, err := store.Update(ctx, task.ID, localtask.TaskUpdate{Status: &completed})
@@ -125,7 +172,10 @@ func TestLocalTaskStore_UpdatesUniformLinkLifecycle(t *testing.T) {
 	store, workspaceStore := openTestLocalTaskStore(t)
 	task := createTestLocalTask(t, store, "History task")
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
-	link, err := store.LinkWorkspace(ctx, localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusProgressing})
+	link, err := store.LinkWorkspace(
+		ctx,
+		localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusProgressing},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +190,14 @@ func TestLocalTaskStore_UpdatesUniformLinkLifecycle(t *testing.T) {
 	if err := store.UnlinkWorkspace(ctx, link.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.UpdateWorkspaceLinkStatus(ctx, link.ID, localtask.StatusProgressing); !errors.Is(err, localtask.ErrInvalidLink) {
+	if _, err := store.UpdateWorkspaceLinkStatus(
+		ctx,
+		link.ID,
+		localtask.StatusProgressing,
+	); !errors.Is(
+		err,
+		localtask.ErrInvalidLink,
+	) {
 		t.Fatalf("update unlinked history error = %v", err)
 	}
 }
@@ -150,18 +207,27 @@ func TestLocalTaskStore_ReusesActivePairAndPreservesHistory(t *testing.T) {
 	store, workspaceStore := openTestLocalTaskStore(t)
 	task := createTestLocalTask(t, store, "Pair task")
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
-	link, err := store.LinkWorkspace(ctx, localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusProgressing})
+	link, err := store.LinkWorkspace(
+		ctx,
+		localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusProgressing},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	repeated, err := store.LinkWorkspace(ctx, localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusCancelled})
+	repeated, err := store.LinkWorkspace(
+		ctx,
+		localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusCancelled},
+	)
 	if err != nil || repeated != link {
 		t.Fatalf("repeat link = %#v, %v; want %#v", repeated, err, link)
 	}
 	if err := store.UnlinkWorkspace(ctx, link.ID); err != nil {
 		t.Fatal(err)
 	}
-	relinked, err := store.LinkWorkspace(ctx, localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusProgressing})
+	relinked, err := store.LinkWorkspace(
+		ctx,
+		localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: localtask.StatusProgressing},
+	)
 	if err != nil || relinked.ID == link.ID || relinked.UnlinkedAt != nil {
 		t.Fatalf("relink after unlink = %#v, %v", relinked, err)
 	}
@@ -174,30 +240,21 @@ func TestLocalTaskStore_ReusesActivePairAndPreservesHistory(t *testing.T) {
 func TestLocalTaskStore_ValidatesTasksAndLinks(t *testing.T) {
 	ctx := context.Background()
 	store, workspaceStore := openTestLocalTaskStore(t)
-	_, err := store.Create(ctx, localtask.Task{Title: "", Status: localtask.StatusProgressing, Priority: localtask.PriorityMedium})
+	_, err := store.Create(
+		ctx,
+		localtask.Task{Title: "", Status: localtask.StatusProgressing, Priority: localtask.PriorityMedium},
+	)
 	if !errors.Is(err, localtask.ErrInvalidTask) {
 		t.Fatalf("invalid task error = %v", err)
 	}
 	task := createTestLocalTask(t, store, "Valid task")
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
-	_, err = store.LinkWorkspace(ctx, localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: "invalid"})
+	_, err = store.LinkWorkspace(
+		ctx,
+		localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: "invalid"},
+	)
 	if !errors.Is(err, localtask.ErrInvalidLink) {
 		t.Fatalf("invalid link error = %v", err)
-	}
-}
-
-func TestLocalTaskLegacyImportMarker(t *testing.T) {
-	store, _ := openTestLocalTaskStore(t)
-	isComplete, err := LocalTaskLegacyImportCompleted(context.Background(), store.database, "project-1")
-	if err != nil || isComplete {
-		t.Fatalf("initial import marker = %t, %v", isComplete, err)
-	}
-	if err := MarkLocalTaskLegacyImportCompleted(context.Background(), store.database, "project-1"); err != nil {
-		t.Fatalf("mark legacy import: %v", err)
-	}
-	isComplete, err = LocalTaskLegacyImportCompleted(context.Background(), store.database, "project-1")
-	if err != nil || !isComplete {
-		t.Fatalf("completed import marker = %t, %v", isComplete, err)
 	}
 }
 
@@ -216,7 +273,10 @@ func openTestLocalTaskStore(t *testing.T) (*LocalTaskStore, *WorkspaceStore) {
 
 func createTestLocalTask(t *testing.T, store *LocalTaskStore, title string) localtask.Task {
 	t.Helper()
-	task, err := store.Create(context.Background(), localtask.Task{Title: title, Status: localtask.StatusProgressing, Priority: localtask.PriorityMedium})
+	task, err := store.Create(
+		context.Background(),
+		localtask.Task{Title: title, Status: localtask.StatusProgressing, Priority: localtask.PriorityMedium},
+	)
 	if err != nil {
 		t.Fatalf("create test local task: %v", err)
 	}
@@ -225,7 +285,16 @@ func createTestLocalTask(t *testing.T, store *LocalTaskStore, title string) loca
 
 func createLocalTaskWorkspace(t *testing.T, workspaceStore *WorkspaceStore, workspaceID string) {
 	t.Helper()
-	err := workspaceStore.Create(context.Background(), &Workspace{ID: workspaceID, Kind: "folder", Status: "active", LocalPath: "/tmp/" + workspaceID, State: "active"})
+	err := workspaceStore.Create(
+		context.Background(),
+		&Workspace{
+			ID:        workspaceID,
+			Kind:      "folder",
+			Status:    "active",
+			LocalPath: "/tmp/" + workspaceID,
+			State:     "active",
+		},
+	)
 	if err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
@@ -243,15 +312,28 @@ func hasUnlinkedWorkspaceLink(links []localtask.WorkspaceLink) bool {
 func TestLocalTaskStore_ListAndSearchMatchAnyRequestedStatus(t *testing.T) {
 	ctx := context.Background()
 	store, _ := openTestLocalTaskStore(t)
-	newTask, err := store.Create(ctx, localtask.Task{Title: "New matching task", Status: localtask.StatusNew, Priority: localtask.PriorityMedium})
+	newTask, err := store.Create(
+		ctx,
+		localtask.Task{Title: "New matching task", Status: localtask.StatusNew, Priority: localtask.PriorityMedium},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	doneTask, err := store.Create(ctx, localtask.Task{Title: "Done matching task", Status: localtask.StatusDone, Priority: localtask.PriorityMedium})
+	doneTask, err := store.Create(
+		ctx,
+		localtask.Task{Title: "Done matching task", Status: localtask.StatusDone, Priority: localtask.PriorityMedium},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Create(ctx, localtask.Task{Title: "Cancelled matching task", Status: localtask.StatusCancelled, Priority: localtask.PriorityMedium}); err != nil {
+	if _, err := store.Create(
+		ctx,
+		localtask.Task{
+			Title:    "Cancelled matching task",
+			Status:   localtask.StatusCancelled,
+			Priority: localtask.PriorityMedium,
+		},
+	); err != nil {
 		t.Fatal(err)
 	}
 	filter := localtask.TaskFilter{Statuses: []localtask.Status{localtask.StatusNew, localtask.StatusDone}}
@@ -259,7 +341,12 @@ func TestLocalTaskStore_ListAndSearchMatchAnyRequestedStatus(t *testing.T) {
 	assertSearchTaskIDs(t, mustSearchLocalTasks(t, store, ctx, "matching", filter), []string{doneTask.ID, newTask.ID})
 }
 
-func mustListLocalTasks(t *testing.T, store *LocalTaskStore, ctx context.Context, filter localtask.TaskFilter) []localtask.Task {
+func mustListLocalTasks(
+	t *testing.T,
+	store *LocalTaskStore,
+	ctx context.Context,
+	filter localtask.TaskFilter,
+) []localtask.Task {
 	t.Helper()
 	tasks, err := store.List(ctx, filter)
 	if err != nil {
@@ -268,7 +355,13 @@ func mustListLocalTasks(t *testing.T, store *LocalTaskStore, ctx context.Context
 	return tasks
 }
 
-func mustSearchLocalTasks(t *testing.T, store *LocalTaskStore, ctx context.Context, query string, filter localtask.TaskFilter) []localtask.SearchResult {
+func mustSearchLocalTasks(
+	t *testing.T,
+	store *LocalTaskStore,
+	ctx context.Context,
+	query string,
+	filter localtask.TaskFilter,
+) []localtask.SearchResult {
 	t.Helper()
 	results, err := store.Search(ctx, query, filter)
 	if err != nil {

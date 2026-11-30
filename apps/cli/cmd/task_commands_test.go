@@ -57,7 +57,11 @@ func useFakeTaskDaemon(t *testing.T, client *fakeTaskDaemonClient) {
 	t.Cleanup(func() { newTaskDaemonClient = original })
 }
 
-func newTestTaskCommand(name string, run func(*cobra.Command, []string) error, register func(*cobra.Command)) *cobra.Command {
+func newTestTaskCommand(
+	name string,
+	run func(*cobra.Command, []string) error,
+	register func(*cobra.Command),
+) *cobra.Command {
 	command := &cobra.Command{Use: name, RunE: run, Args: cobra.ArbitraryArgs}
 	command.SetOut(io.Discard)
 	command.SetErr(io.Discard)
@@ -130,7 +134,8 @@ func TestBuildTaskDescription_SectionsAndExclusivity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("buildTaskDescription: %v", err)
 	}
-	want := "## Goal\n\nRepair login\n\n## Context\n\nLogin fails after upgrade.\n\n## Acceptance Criteria\n\n- Login works"
+	want := "## Goal\n\nRepair login\n\n## Context\n\nLogin fails after upgrade.\n\n" +
+		"## Acceptance Criteria\n\n- Login works"
 	if description != want {
 		t.Fatalf("description = %q, want %q", description, want)
 	}
@@ -207,10 +212,14 @@ func TestClassifyError_MapsUsageValidationAndServerCodes(t *testing.T) {
 	if code := ClassifyError(newUsageError("--title is required")); code != "validation_error" {
 		t.Fatalf("usage error code = %q", code)
 	}
-	if code := ClassifyError(&daemonclient.RPCError{Code: rpc.CodeServerError, Message: "boom"}); code != "server_error" {
+	if code := ClassifyError(
+		&daemonclient.RPCError{Code: rpc.CodeServerError, Message: "boom"},
+	); code != "server_error" {
 		t.Fatalf("server error code = %q", code)
 	}
-	if code := ClassifyError(&daemonclient.RPCError{Code: rpc.CodePathRestricted, Message: "path"}); code != "permission_denied" {
+	if code := ClassifyError(
+		&daemonclient.RPCError{Code: rpc.CodePathRestricted, Message: "path"},
+	); code != "permission_denied" {
 		t.Fatalf("restricted path code = %q", code)
 	}
 }
@@ -334,7 +343,11 @@ func TestRunTaskRead_RejectsCrossScopeTaskAndUnknownID(t *testing.T) {
 	useFakeTaskDaemon(t, client)
 
 	command := newTestTaskCommand("read", runTaskRead, registerTaskReadFlags)
-	if err := runTaskRead(command, []string{"task-1"}); err == nil || !strings.Contains(err.Error(), "does not belong") {
+	if err := runTaskRead(
+		command,
+		[]string{"task-1"},
+	); err == nil ||
+		!strings.Contains(err.Error(), "does not belong") {
 		t.Fatalf("cross scope error = %v", err)
 	}
 

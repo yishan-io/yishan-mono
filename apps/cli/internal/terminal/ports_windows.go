@@ -14,7 +14,8 @@ func listProcesses() ([]processInfo, error) {
 		"powershell",
 		"-NoProfile",
 		"-Command",
-		"Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name | ConvertTo-Csv -NoTypeInformation",
+		"Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name | "+
+			"ConvertTo-Csv -NoTypeInformation",
 	).Output()
 	if err != nil {
 		return nil, err

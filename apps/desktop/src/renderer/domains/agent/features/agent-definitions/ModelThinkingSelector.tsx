@@ -2,7 +2,7 @@ import { Box, Typography } from "@mui/material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentModel } from "../../chat/agentChatTypes";
-import { listAgentModels } from "../../commands/agentCommands";
+import { listAgentModels } from "../../daemon/daemonAgentProcedures";
 import {
   clampThinkingLevel,
   formatSupportedThinkingLevels,
@@ -77,7 +77,7 @@ export function ModelThinkingSelector({
 
   useEffect(() => {
     let cancelled = false;
-    listAgentModels(AGENT_MODEL_KIND)
+    listAgentModels({ agentKind: AGENT_MODEL_KIND })
       .then((result) => {
         if (cancelled) return;
         setModels(

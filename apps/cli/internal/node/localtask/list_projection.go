@@ -10,25 +10,31 @@ import (
 )
 
 // ListProjection returns Task Hub rows with project display metadata resolved in bulk.
-func (s *Service) ListProjection(ctx context.Context, req rpc.LocalTaskListProjectionParams) (any, error) {
+func (s *Service) ListProjection(
+	ctx context.Context,
+	req rpc.LocalTaskListProjectionParams,
+) (domain.ListProjection, error) {
 	filter := taskFilter(req.LocalTaskListParams)
 	if err := s.validateFilter(ctx, filter); err != nil {
-		return nil, err
+		return domain.ListProjection{}, err
 	}
 	tasks, err := s.listProjectionTasks(ctx, req, filter)
 	if err != nil {
-		return nil, err
+		return domain.ListProjection{}, err
 	}
 	total := len(tasks)
 	projectsByID, err := s.resolveListProjects(ctx, tasks)
 	if err != nil {
-		return nil, err
+		return domain.ListProjection{}, err
 	}
 	tasks = projectPage(tasks, req.Offset, req.Limit)
 	return domain.ListProjection{Tasks: tasks, ProjectsByID: projectsByID, Total: total}, nil
 }
 
-func (s *Service) resolveListProjects(ctx context.Context, tasks []domain.Task) (map[string]domain.ProjectDisplay, error) {
+func (s *Service) resolveListProjects(
+	ctx context.Context,
+	tasks []domain.Task,
+) (map[string]domain.ProjectDisplay, error) {
 	if s.deps.ProjectResolver == nil {
 		return map[string]domain.ProjectDisplay{}, nil
 	}
@@ -62,7 +68,11 @@ func projectIDsByOrganization(tasks []domain.Task) map[string][]string {
 	return projectIDsByOrganization
 }
 
-func (s *Service) listProjectionTasks(ctx context.Context, req rpc.LocalTaskListProjectionParams, filter domain.TaskFilter) ([]domain.Task, error) {
+func (s *Service) listProjectionTasks(
+	ctx context.Context,
+	req rpc.LocalTaskListProjectionParams,
+	filter domain.TaskFilter,
+) ([]domain.Task, error) {
 	if strings.TrimSpace(req.Query) == "" {
 		return s.deps.Repository.List(ctx, filter)
 	}

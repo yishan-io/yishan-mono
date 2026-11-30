@@ -3,21 +3,21 @@ import { LuCircle, LuCircleCheck, LuCircleX, LuLink2Off } from "react-icons/lu";
 import { RiProgress4Line } from "react-icons/ri";
 import type { LocalTaskStatus } from "../localTaskTypes";
 
-const STATUS_ICONS = {
+const STATUS_ICONS: Record<string, typeof LuCircle> = {
   new: LuCircle,
   progressing: RiProgress4Line,
   done: LuCircleCheck,
   cancelled: LuCircleX,
   unlinked: LuLink2Off,
-} as const;
+};
 
-const STATUS_COLORS = {
+const STATUS_COLORS: Record<string, string> = {
   new: "text.secondary",
   progressing: "warning.light",
   done: "success.main",
   cancelled: "error.main",
   unlinked: "text.disabled",
-} as const;
+};
 
 /** Status meanings shown by a Local Task or its workspace relationship. */
 export type LocalTaskStatusIconStatus = LocalTaskStatus | "unlinked";
@@ -30,7 +30,9 @@ type LocalTaskStatusIconProps = {
 
 /** Renders an accessible, tooltip-labelled icon for a Local Task status. */
 export function LocalTaskStatusIcon({ status, label, size = 15 }: LocalTaskStatusIconProps) {
-  const StatusIcon = STATUS_ICONS[status];
+  // The daemon validates task statuses; the UI additionally supports "unlinked".
+  // biome-ignore lint/style/noNonNullAssertion: the daemon-owned status is a known icon key.
+  const StatusIcon = STATUS_ICONS[status]!;
 
   const icon = (
     <Box

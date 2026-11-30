@@ -11,8 +11,8 @@ import (
 // collector reports closed in DebugState.
 func TestCloseStopsTimersAndRejectsNewWork(t *testing.T) {
 	collector := newTestCollector(&stubHourlyUsageRepository{})
-	collector.Trigger("gemini", "test")
-	if _, ok := collector.timers["gemini"]; !ok {
+	collector.Trigger(testAgentKind, "test")
+	if _, ok := collector.timers[testAgentKind]; !ok {
 		t.Fatal("expected a debounce timer before Close")
 	}
 
@@ -27,12 +27,12 @@ func TestCloseStopsTimersAndRejectsNewWork(t *testing.T) {
 	}
 
 	// Triggers after Close are no-ops and must not resurrect timers.
-	collector.Trigger("gemini", "test")
+	collector.Trigger(testAgentKind, "test")
 	collector.SyncNow("test")
 	if collector.closed != true {
 		t.Fatal("expected collector to stay closed")
 	}
-	if _, ok := collector.timers["gemini"]; ok {
+	if _, ok := collector.timers[testAgentKind]; ok {
 		t.Fatal("expected no timer after Close")
 	}
 }
@@ -51,7 +51,9 @@ func TestCloseIsIdempotent(t *testing.T) {
 // TestSyncNowSkipsInFlightAgents covers SyncNow's skip rule: an agent with a
 // running scan is not started a second time.
 func TestSyncNowSkipsInFlightAgents(t *testing.T) {
-	repo := &countingHourlyUsageRepository{stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}}}
+	repo := &countingHourlyUsageRepository{
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+	}
 	collector := newTestCollector(repo)
 	for _, kind := range tokenUsageScannableAgentKinds {
 		collector.inFlight[kind] = true

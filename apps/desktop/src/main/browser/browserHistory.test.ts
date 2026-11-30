@@ -3,7 +3,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BrowserHistoryEntry } from "../bridge/browser";
+import type { BrowserHistoryEntry } from "../../shared/contracts/desktopBridge/browser";
 import { appendBrowserHistoryEntry, flushBrowserHistoryPruneCheck, loadBrowserHistoryGroups } from "./browserHistory";
 
 vi.mock("electron", () => ({

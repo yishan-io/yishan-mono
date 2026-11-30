@@ -1,7 +1,7 @@
 import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
 import type { WorkspaceNotificationTone } from "@renderer/domains/notification";
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 /**
  * Composed screen read models.
  *
@@ -11,58 +11,52 @@ import type { WorkspaceProjectRecord } from "@renderer/domains/project";
  * derived value; callers wrap in useMemo when subscribing.
  */
 
-import { projectStore } from "@renderer/domains/project";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { layoutStore } from "@renderer/domains/workbench";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
-import { workspaceStore } from "@renderer/domains/workspace";
-
-/** Resolves a workspace's owning project id (folder workspaces use their repo id). */
-function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
-  return workspace.projectId ?? workspace.repoId;
-}
+import { layoutStore } from "@renderer/app/state/layoutStore";
+import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/project";
+import {
+  getWorkspace,
+  getWorkspaces,
+  resolveWorkspaceProjectId,
+  useWorkspace,
+  workspaceSelectionStore,
+} from "@renderer/domains/workspace";
 
 /** All projects + open workspaces (entity join). */
 export function selectProjectTree(): {
-  projects: WorkspaceProjectRecord[];
-  workspaces: WorkspaceItem[];
+  projects: ProjectWithWorkspaces[];
+  workspaces: WorkspaceRecord[];
 } {
   return {
-    projects: projectStore.getState().projects,
-    workspaces: workspaceStore.getState().workspaces,
+    projects: getProjects(),
+    workspaces: getWorkspaces(),
   };
 }
 
 /** The workspace list ordered by the display filter. */
 export function selectWorkspaceList(): {
-  workspaces: WorkspaceItem[];
+  workspaces: WorkspaceRecord[];
   displayProjectIds: string[];
 } {
   return {
-    workspaces: workspaceStore.getState().workspaces,
-    displayProjectIds: projectStore.getState().displayProjectIds,
+    workspaces: getWorkspaces(),
+    displayProjectIds: getVisibleProjectIds(),
   };
 }
 
 /** Selected workspace with its owning project (composed screen model). */
 export function selectSelectedWorkspaceWithProject(): {
-  selectedWorkspace: WorkspaceItem | undefined;
-  selectedProject: WorkspaceProjectRecord | undefined;
+  selectedWorkspace: WorkspaceRecord | undefined;
+  selectedProject: ProjectWithWorkspaces | undefined;
   selectedProjectId: string;
   selectedWorkspaceId: string;
 } {
-  const workspaceState = workspaceStore.getState();
-  const selectedWorkspace = workspaceState.workspaces.find(
-    (w) => w.id === workbenchNavigationStore.getState().activeWorkspaceId,
-  );
-  const selectedProject = selectedWorkspace
-    ? projectStore.getState().projects.find((p) => p.id === resolveWorkspaceProjectId(selectedWorkspace))
-    : undefined;
+  const selectedWorkspace = getWorkspace(workspaceSelectionStore.getState().activeWorkspaceId);
+  const selectedProject = getProjectOfWorkspace(selectedWorkspace);
   return {
     selectedWorkspace,
     selectedProject,
-    selectedProjectId: workbenchNavigationStore.getState().activeProjectId,
-    selectedWorkspaceId: workbenchNavigationStore.getState().activeWorkspaceId,
+    selectedProjectId: workspaceSelectionStore.getState().activeProjectId,
+    selectedWorkspaceId: workspaceSelectionStore.getState().activeWorkspaceId,
   };
 }
 
@@ -84,22 +78,11 @@ export function selectWorkspaceProjection(workspaceId: string): {
 
 /** React subscription hook: selected workspace + owning project, re-renders on either store change. */
 export function useSelectedWorkspaceWithProject(): ReturnType<typeof selectSelectedWorkspaceWithProject> {
-  const selectedWorkspaceId = useWorkspaceSelectedId();
-  const selectedProjectId = useProjectStoreSelectedProjectId();
-  const selectedWorkspace = workspaceStore((s) => s.workspaces.find((w) => w.id === selectedWorkspaceId));
-  const projects = projectStore((state) => state.projects);
-  const selectedProject = selectedWorkspace
-    ? projects.find((p) => p.id === resolveWorkspaceProjectId(selectedWorkspace))
-    : undefined;
+  const selectedWorkspaceId = workspaceSelectionStore((s) => s.activeWorkspaceId);
+  const selectedProjectId = workspaceSelectionStore((s) => s.activeProjectId);
+  const selectedWorkspace = useWorkspace(selectedWorkspaceId);
+  const selectedProject = useProject(selectedWorkspace ? resolveWorkspaceProjectId(selectedWorkspace) : undefined);
   return { selectedWorkspace, selectedProject, selectedProjectId, selectedWorkspaceId };
-}
-
-function useWorkspaceSelectedId(): string {
-  return workbenchNavigationStore((s) => s.activeWorkspaceId);
-}
-
-function useProjectStoreSelectedProjectId(): string {
-  return workbenchNavigationStore((s) => s.activeProjectId);
 }
 
 /**

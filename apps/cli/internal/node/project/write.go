@@ -13,19 +13,25 @@ import (
 
 // Create stores a new project, and this node's primary workspace when a
 // local path is given.
-func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (any, error) {
+func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (ProjectWithWorkspaces, error) {
 	project, primary, err := s.buildNewProject(req)
 	if err != nil {
-		return nil, err
+		return ProjectWithWorkspaces{}, err
 	}
 	if err := s.store().Create(ctx, project, primary); err != nil {
-		return nil, toRPCError(err, project.ID)
+		return ProjectWithWorkspaces{}, toRPCError(err, project.ID)
 	}
 	return s.loadWithWorkspaces(ctx, project.ID)
 }
 
 func (s *Service) buildNewProject(req rpc.ProjectCreateParams) (sqlite.Project, *sqlite.PrimaryWorkspaceInput, error) {
-	organizationID, name, prefix := strings.TrimSpace(req.OrganizationID), strings.TrimSpace(req.Name), strings.TrimSpace(req.TaskPrefix)
+	organizationID, name, prefix := strings.TrimSpace(
+		req.OrganizationID,
+	), strings.TrimSpace(
+		req.Name,
+	), strings.TrimSpace(
+		req.TaskPrefix,
+	)
 	if s.deps.Database == nil {
 		return sqlite.Project{}, nil, fmt.Errorf("project storage is not available")
 	}
@@ -50,7 +56,11 @@ func (s *Service) buildNewProject(req rpc.ProjectCreateParams) (sqlite.Project, 
 	if localPath == "" {
 		return project, nil, nil
 	}
-	return project, &sqlite.PrimaryWorkspaceInput{ID: uuid.Must(uuid.NewV7()).String(), NodeID: s.deps.NodeID, LocalPath: localPath}, nil
+	return project, &sqlite.PrimaryWorkspaceInput{
+		ID:        uuid.Must(uuid.NewV7()).String(),
+		NodeID:    s.deps.NodeID,
+		LocalPath: localPath,
+	}, nil
 }
 
 // applySource derives source type and repository identity the way
@@ -79,22 +89,22 @@ func applySource(project *sqlite.Project, sourceTypeHint string, repoURL string)
 }
 
 // Update applies configuration changes and an optional primary path move.
-func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (any, error) {
+func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (ProjectWithWorkspaces, error) {
 	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
 	if err != nil {
-		return nil, err
+		return ProjectWithWorkspaces{}, err
 	}
 	update, err := buildProjectUpdate(req)
 	if err != nil {
-		return nil, err
+		return ProjectWithWorkspaces{}, err
 	}
 	if req.LocalPath != nil {
 		if err := s.movePrimaryWorkspace(ctx, project, *req.LocalPath); err != nil {
-			return nil, err
+			return ProjectWithWorkspaces{}, err
 		}
 	}
 	if _, err := s.store().Update(ctx, project.ID, update); err != nil {
-		return nil, toRPCError(err, project.ID)
+		return ProjectWithWorkspaces{}, toRPCError(err, project.ID)
 	}
 	return s.loadWithWorkspaces(ctx, project.ID)
 }
@@ -102,7 +112,7 @@ func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (any,
 func buildProjectUpdate(req rpc.ProjectUpdateParams) (sqlite.ProjectUpdate, error) {
 	update := sqlite.ProjectUpdate{
 		Icon: req.Icon, Color: req.Color, SetupScript: req.SetupScript, PostScript: req.PostScript,
-		ContextEnabled: req.ContextEnabled,
+		ContextEnabled: req.ContextEnabled, Hidden: req.Hidden,
 	}
 	if req.Name != nil {
 		name := strings.TrimSpace(*req.Name)
@@ -117,7 +127,13 @@ func buildProjectUpdate(req rpc.ProjectUpdateParams) (sqlite.ProjectUpdate, erro
 			if strings.TrimSpace(command.Name) == "" || strings.TrimSpace(command.Command) == "" {
 				return sqlite.ProjectUpdate{}, invalidParams("project commands need a name and a command")
 			}
-			commands = append(commands, sqlite.ProjectCommand{Name: strings.TrimSpace(command.Name), Command: strings.TrimSpace(command.Command)})
+			commands = append(
+				commands,
+				sqlite.ProjectCommand{
+					Name:    strings.TrimSpace(command.Name),
+					Command: strings.TrimSpace(command.Command),
+				},
+			)
 		}
 		update.Commands = &commands
 	}
@@ -129,7 +145,11 @@ func (s *Service) movePrimaryWorkspace(ctx context.Context, project sqlite.Proje
 	if localPath == "" {
 		return invalidParams("localPath cannot be empty")
 	}
-	primary := sqlite.PrimaryWorkspaceInput{ID: uuid.Must(uuid.NewV7()).String(), NodeID: s.deps.NodeID, LocalPath: localPath}
+	primary := sqlite.PrimaryWorkspaceInput{
+		ID:        uuid.Must(uuid.NewV7()).String(),
+		NodeID:    s.deps.NodeID,
+		LocalPath: localPath,
+	}
 	if err := s.store().SetPrimaryWorkspace(ctx, project, primary); err != nil {
 		return fmt.Errorf("move primary workspace: %w", err)
 	}
@@ -137,46 +157,51 @@ func (s *Service) movePrimaryWorkspace(ctx context.Context, project sqlite.Proje
 }
 
 // Delete removes the project and this node's primary workspace row.
-func (s *Service) Delete(ctx context.Context, req rpc.ProjectRefParams) (any, error) {
+func (s *Service) Delete(ctx context.Context, req rpc.ProjectRefParams) (rpc.OKResult, error) {
 	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
 	if err != nil {
-		return nil, err
+		return rpc.OKResult{}, err
 	}
 	if err := s.store().Delete(ctx, project.ID); err != nil {
-		return nil, toRPCError(err, project.ID)
+		return rpc.OKResult{}, toRPCError(err, project.ID)
 	}
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }
 
 // PromoteGit turns a git-local project into a git project once its checkout
 // has an origin remote.
-func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParams) (any, error) {
+func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParams) (sqlite.Project, error) {
 	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
 	if err != nil {
-		return nil, err
+		return sqlite.Project{}, err
 	}
 	if project.SourceType != "git-local" {
-		return nil, invalidParams("only git-local projects can be promoted")
+		return sqlite.Project{}, invalidParams("only git-local projects can be promoted")
 	}
 	remoteURL := strings.TrimSpace(req.RemoteURL)
 	source, err := inferRepoSource(remoteURL)
 	if err != nil {
-		return nil, invalidParams(err.Error())
+		return sqlite.Project{}, invalidParams(err.Error())
 	}
 	sourceType := "git"
-	update := sqlite.ProjectUpdate{SourceType: &sourceType, RepoURL: &remoteURL, RepoProvider: &source.Provider, RepoKey: &source.Key}
+	update := sqlite.ProjectUpdate{
+		SourceType:   &sourceType,
+		RepoURL:      &remoteURL,
+		RepoProvider: &source.Provider,
+		RepoKey:      &source.Key,
+	}
 	updated, err := s.store().Update(ctx, project.ID, update)
 	if err != nil {
-		return nil, toRPCError(err, project.ID)
+		return sqlite.Project{}, toRPCError(err, project.ID)
 	}
 	return updated, nil
 }
 
 // EnsureTaskPrefix assigns a legacy project's task prefix locally.
-func (s *Service) EnsureTaskPrefix(ctx context.Context, req rpc.ProjectRefParams) (any, error) {
+func (s *Service) EnsureTaskPrefix(ctx context.Context, req rpc.ProjectRefParams) (sqlite.Project, error) {
 	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
 	if err != nil {
-		return nil, err
+		return sqlite.Project{}, err
 	}
 	return s.ensureTaskPrefix(ctx, project)
 }
@@ -191,16 +216,43 @@ func (s *Service) ownedProject(ctx context.Context, organizationID string, proje
 	if err != nil {
 		return sqlite.Project{}, toRPCError(err, projectID)
 	}
-	if organizationID = strings.TrimSpace(organizationID); organizationID != "" && project.OrganizationID != organizationID {
+	if organizationID = strings.TrimSpace(
+		organizationID,
+	); organizationID != "" &&
+		project.OrganizationID != organizationID {
 		return sqlite.Project{}, projectNotFound(projectID)
 	}
 	return project, nil
 }
 
-func (s *Service) loadWithWorkspaces(ctx context.Context, projectID string) (any, error) {
+func (s *Service) loadWithWorkspaces(ctx context.Context, projectID string) (ProjectWithWorkspaces, error) {
 	project, err := s.store().Get(ctx, projectID)
 	if err != nil {
-		return nil, toRPCError(err, projectID)
+		return ProjectWithWorkspaces{}, toRPCError(err, projectID)
 	}
 	return s.withWorkspaces(ctx, project)
+}
+
+// Reorder stores the organization's project order.
+func (s *Service) Reorder(ctx context.Context, req rpc.ProjectReorderParams) (rpc.OKResult, error) {
+	organizationID := strings.TrimSpace(req.OrganizationID)
+	if organizationID == "" || s.deps.Database == nil {
+		return rpc.OKResult{}, invalidParams("organizationId is required")
+	}
+	if err := s.store().Reorder(ctx, organizationID, req.ProjectIDs); err != nil {
+		return rpc.OKResult{}, fmt.Errorf("reorder projects: %w", err)
+	}
+	return rpc.OKResult{OK: true}, nil
+}
+
+// ReorderWorkspaces stores the order of the listed workspaces within their
+// project or folder group.
+func (s *Service) ReorderWorkspaces(ctx context.Context, req rpc.ProjectReorderWorkspacesParams) (rpc.OKResult, error) {
+	if s.deps.Database == nil {
+		return rpc.OKResult{}, invalidParams("no local database")
+	}
+	if err := s.store().ReorderWorkspaces(ctx, req.WorkspaceIDs); err != nil {
+		return rpc.OKResult{}, fmt.Errorf("reorder workspaces: %w", err)
+	}
+	return rpc.OKResult{OK: true}, nil
 }

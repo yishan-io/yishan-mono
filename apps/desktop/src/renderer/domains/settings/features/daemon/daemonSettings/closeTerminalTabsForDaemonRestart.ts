@@ -1,31 +1,23 @@
-import { closeTerminalSession } from "@renderer/domains/terminal";
-import { tabStore } from "@renderer/domains/workbench";
-import { closeAllTerminalTabs } from "@renderer/domains/workbench";
+import { endTerminalSession, terminalRpc, terminalSessionStore } from "@renderer/domains/terminal";
 
-/** Closes all open terminal sessions and tabs before a daemon restart. */
+/** Closes every terminal session before a daemon restart; their tabs close with them. */
 export async function closeTerminalTabsForDaemonRestart() {
-  const terminalTabs = tabStore.getState().tabs.filter((tab) => tab.kind === "terminal");
-  const sessionIds = [
-    ...new Set(
-      terminalTabs
-        .map((tab) => (tab.kind === "terminal" ? tab.data.sessionId?.trim() : undefined))
-        .filter((id): id is string => Boolean(id)),
-    ),
+  const sessions = Object.values(terminalSessionStore.getState().sessions);
+  const daemonSessionIds = [
+    ...new Set(sessions.map((session) => session.daemonSessionId).filter((id): id is string => Boolean(id))),
   ];
 
   const closeErrors: string[] = [];
-  for (const sessionId of sessionIds) {
+  for (const sessionId of daemonSessionIds) {
     try {
-      await closeTerminalSession({ sessionId });
+      await terminalRpc().closeSession({ sessionId });
     } catch (error) {
       closeErrors.push(sessionId);
       console.warn("[DaemonSettingsView] Failed to close terminal session", sessionId, error);
     }
   }
 
-  if (terminalTabs.length > 0) {
-    closeAllTerminalTabs();
-  }
+  for (const session of sessions) endTerminalSession(session.id);
 
   return closeErrors;
 }

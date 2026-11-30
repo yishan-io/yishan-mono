@@ -2,6 +2,7 @@ import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material"
 import { CenteredSpinner } from "@renderer/ui/components/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/components/StatusIndicator";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
+import type { DaemonInfoResult } from "@shared/contracts/desktopBridge/daemon";
 import { useTranslation } from "react-i18next";
 import { LuRefreshCw } from "react-icons/lu";
 import {
@@ -10,7 +11,6 @@ import {
   SettingsRows,
   SettingsSectionHeader,
 } from "../../../../../ui/components/SettingsPrimitives";
-import type { DaemonInfoResult } from "../../../host/daemonHost";
 
 type DaemonConnectionSectionProps = {
   daemonInfo: DaemonInfoResult | null;

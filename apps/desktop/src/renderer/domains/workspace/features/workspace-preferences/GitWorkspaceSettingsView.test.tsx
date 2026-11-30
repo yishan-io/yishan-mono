@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
+import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import { GitWorkspaceSettingsView } from "./GitWorkspaceSettingsView";
 
 const mocked = vi.hoisted(() => ({
@@ -40,58 +41,40 @@ vi.mock("@renderer/domains/git", async () => {
 });
 
 const initialWorkspaceSettingsState = workspaceSettingsStore.getState();
-const initialWorkspaceState = workspaceStore.getState();
 
 describe("GitWorkspaceSettingsView", () => {
   beforeEach(() => {
-    workspaceStore.setState(
+    seedWorkspaces([
       {
-        ...initialWorkspaceState,
-        workspaces: [
-          {
-            id: "workspace-1",
-            repoId: "repo-1",
-            name: "Workspace One",
-            title: "Workspace One",
-            sourceBranch: "main",
-            branch: "main",
-            summaryId: "workspace-1",
-            worktreePath: "/tmp/worktrees-1",
-          },
-          {
-            id: "workspace-author-1",
-            repoId: "repo-1",
-            name: "Workspace Author One",
-            title: "Workspace Author One",
-            sourceBranch: "main",
-            branch: "main",
-            summaryId: "workspace-author-1",
-            worktreePath: "/tmp/repo-1",
-          },
-        ],
+        id: "workspace-1",
+        name: "Workspace One",
+        sourceBranch: "main",
+        branch: "main",
+        localPath: "/tmp/worktrees-1",
       },
-      true,
-    );
-    workbenchNavigationStore.setState({ activeProjectId: "repo-1" });
-    projectStore.setState({
-      projects: [
-        {
-          id: "repo-1",
-          key: "repo-1",
-          name: "Repo One",
-          path: "/tmp/repo-1",
-          localPath: "/tmp/repo-1",
-          worktreePath: "/tmp/worktrees-1",
-          missing: false,
-        },
-      ],
-    });
+      {
+        id: "workspace-author-1",
+        projectId: "repo-1",
+        name: "Workspace Author One",
+        sourceBranch: "main",
+        branch: "main",
+        localPath: "/tmp/repo-1",
+      },
+    ]);
+    workspaceSelectionStore.setState({ activeProjectId: "repo-1" });
+    seedProjects([
+      {
+        id: "repo-1",
+        name: "Repo One",
+        localPath: "/tmp/repo-1",
+        repoKey: "repo-1",
+      },
+    ]);
     mocked.getGitAuthorName.mockResolvedValue("Alice Chen");
   });
 
   afterEach(() => {
     workspaceSettingsStore.setState(initialWorkspaceSettingsState, true);
-    workspaceStore.setState(initialWorkspaceState, true);
     cleanup();
     vi.clearAllMocks();
   });

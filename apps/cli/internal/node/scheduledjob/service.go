@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	domain "yishan/apps/cli/internal/scheduledjob"
@@ -29,11 +28,6 @@ type Deps struct {
 	Database *sql.DB
 	// NodeID identifies this daemon; jobs only run on their own node.
 	NodeID string
-	// Session is used only by the one-time import from api-service.
-	Session *session.Session
-	// EnsureProjectsImported imports an organization's projects first, so
-	// imported jobs find their project.
-	EnsureProjectsImported func(ctx context.Context, organizationID string)
 	// RunAgent executes a run's agent.
 	RunAgent RunAgentFunc
 	// ScheduleChanged tells the scheduler to re-read the active jobs.
@@ -58,6 +52,18 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
+// Register binds the scheduled-job methods to their typed implementations.
+func (s *Service) Register(router *rpc.Router) {
+	rpc.Register(router, rpc.MethodScheduledJobList, s.List)
+	rpc.Register(router, rpc.MethodScheduledJobCreate, s.Create)
+	rpc.Register(router, rpc.MethodScheduledJobUpdate, s.Update)
+	rpc.Register(router, rpc.MethodScheduledJobPause, s.Pause)
+	rpc.Register(router, rpc.MethodScheduledJobResume, s.Resume)
+	rpc.Register(router, rpc.MethodScheduledJobDelete, s.Delete)
+	rpc.Register(router, rpc.MethodScheduledJobListRuns, s.ListRuns)
+	rpc.Register(router, rpc.MethodScheduledJobRunNow, s.RunNow)
+}
+
 // SetRuntime attaches the scheduler hooks, which are composed after the
 // service.
 func (s *Service) SetRuntime(scheduleChanged func(), launchRun func(Claim)) {
@@ -79,7 +85,7 @@ func (s *Service) scheduleChanged() {
 }
 
 // List returns an organization's jobs.
-func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) (any, error) {
+func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]domain.Job, error) {
 	if strings.TrimSpace(req.OrganizationID) == "" {
 		return nil, invalidParams("organizationId is required")
 	}
@@ -87,27 +93,34 @@ func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) (any
 }
 
 // Create adds a job for a project of this node and schedules its first run.
-func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) (any, error) {
+func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) (domain.Job, error) {
 	if err := s.requireLocalNode(req.NodeID); err != nil {
-		return nil, err
+		return domain.Job{}, err
 	}
 	if err := s.requireProject(ctx, req.OrganizationID, req.ProjectID); err != nil {
-		return nil, err
+		return domain.Job{}, err
 	}
 	definition, err := domain.Definition{Name: req.Name, AgentKind: req.AgentKind, Prompt: req.Prompt, Model: req.Model,
 		Command: req.Command, CronExpression: req.CronExpression, Timezone: req.Timezone}.Normalize()
 	if err != nil {
-		return nil, invalidParams(err.Error())
+		return domain.Job{}, invalidParams(err.Error())
 	}
 	now := s.now()
-	job := domain.Job{ID: uuid.Must(uuid.NewV7()).String(), OrganizationID: req.OrganizationID, ProjectID: req.ProjectID,
-		NodeID: s.deps.NodeID, Status: domain.StatusActive, CreatedAt: domain.FormatTime(now), UpdatedAt: domain.FormatTime(now)}
+	job := domain.Job{
+		ID:             uuid.Must(uuid.NewV7()).String(),
+		OrganizationID: req.OrganizationID,
+		ProjectID:      req.ProjectID,
+		NodeID:         s.deps.NodeID,
+		Status:         domain.StatusActive,
+		CreatedAt:      domain.FormatTime(now),
+		UpdatedAt:      domain.FormatTime(now),
+	}
 	applyDefinition(&job, definition)
 	if err := s.scheduleNext(&job, now); err != nil {
-		return nil, err
+		return domain.Job{}, err
 	}
 	if err := s.store().CreateJob(ctx, job); err != nil {
-		return nil, err
+		return domain.Job{}, err
 	}
 	s.scheduleChanged()
 	return job, nil
@@ -115,70 +128,70 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 
 // Update edits a job's definition. The next run is recomputed when the
 // schedule changed or the job is active.
-func (s *Service) Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) (any, error) {
+func (s *Service) Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) (domain.Job, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
-		return nil, err
+		return domain.Job{}, err
 	}
 	if req.NodeID != nil {
 		if err := s.requireLocalNode(*req.NodeID); err != nil {
-			return nil, err
+			return domain.Job{}, err
 		}
 	}
 	definition, err := mergeDefinition(job, req).Normalize()
 	if err != nil {
-		return nil, invalidParams(err.Error())
+		return domain.Job{}, invalidParams(err.Error())
 	}
 	scheduleChanged := definition.CronExpression != job.CronExpression || definition.Timezone != job.Timezone
 	applyDefinition(&job, definition)
 	if scheduleChanged || job.Status == domain.StatusActive {
 		if err := s.scheduleNext(&job, s.now()); err != nil {
-			return nil, err
+			return domain.Job{}, err
 		}
 	}
 	return s.save(ctx, job)
 }
 
 // Pause stops a job from being scheduled; manual runs stay possible.
-func (s *Service) Pause(ctx context.Context, req rpc.ScheduledJobRefParams) (any, error) {
+func (s *Service) Pause(ctx context.Context, req rpc.ScheduledJobRefParams) (domain.Job, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
-		return nil, err
+		return domain.Job{}, err
 	}
 	job.Status = domain.StatusPaused
 	return s.save(ctx, job)
 }
 
 // Resume reactivates a job from its next future occurrence.
-func (s *Service) Resume(ctx context.Context, req rpc.ScheduledJobRefParams) (any, error) {
+func (s *Service) Resume(ctx context.Context, req rpc.ScheduledJobRefParams) (domain.Job, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
-		return nil, err
+		return domain.Job{}, err
 	}
 	job.Status = domain.StatusActive
 	if err := s.scheduleNext(&job, s.now()); err != nil {
-		return nil, err
+		return domain.Job{}, err
 	}
 	return s.save(ctx, job)
 }
 
 // Delete removes a job and its runs.
-func (s *Service) Delete(ctx context.Context, req rpc.ScheduledJobRefParams) (any, error) {
+func (s *Service) Delete(ctx context.Context, req rpc.ScheduledJobRefParams) (rpc.OKResult, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
-		return nil, err
+		return rpc.OKResult{}, err
 	}
 	if err := s.store().DeleteJob(ctx, job.ID); err != nil {
-		return nil, toRPCError(err, job.ID)
+		return rpc.OKResult{}, toRPCError(err, job.ID)
 	}
 	s.scheduleChanged()
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }
 
-func (s *Service) save(ctx context.Context, job domain.Job) (any, error) {
+func (s *Service) save(ctx context.Context, job domain.Job) (domain.Job, error) {
 	job.UpdatedAt = domain.FormatTime(s.now())
 	if err := s.store().SaveJob(ctx, job); err != nil {
-		return nil, toRPCError(err, job.ID)
+		return domain.Job{}, toRPCError(err, job.ID)
 	}
 	s.scheduleChanged()
 	return job, nil

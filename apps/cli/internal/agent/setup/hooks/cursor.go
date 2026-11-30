@@ -14,9 +14,8 @@ import (
 var cursorHookScriptTemplate string
 
 const (
-	cursorManagedCommandMarker       = "YISHAN_MANAGED_HOOK=cursor"
-	cursorLegacyManagedCommandMarker = "yishan-managed-hook=cursor"
-	cursorHookScriptFileName         = "cursor-hook.sh"
+	cursorManagedCommandMarker = "YISHAN_MANAGED_HOOK=cursor"
+	cursorHookScriptFileName   = "cursor-hook.sh"
 )
 
 type cursorHookInstaller struct{}
@@ -31,9 +30,13 @@ func (cursorHookInstaller) Install(ctx hookSetupContext) error {
 
 func ensureCursorHookScript(notifyScriptPath string, goos string) (string, error) {
 	hookPath := filepath.Join(filepath.Dir(notifyScriptPath), cursorHookScriptFileName)
-	notifyForwardCommand := "bash " + quoteShellPath(notifyScriptPath) + " --agent cursor --event \"$event_name\" >/dev/null 2>&1 || true"
+	notifyForwardCommand := "bash " + quoteShellPath(
+		notifyScriptPath,
+	) + " --agent cursor --event \"$event_name\" >/dev/null 2>&1 || true"
 	if goos == "windows" {
-		notifyForwardCommand = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + quotePowerShellPath(notifyScriptPath) + " --agent cursor --event \"$event_name\" >/dev/null 2>&1 || true"
+		notifyForwardCommand = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + quotePowerShellPath(
+			notifyScriptPath,
+		) + " --agent cursor --event \"$event_name\" >/dev/null 2>&1 || true"
 	}
 
 	var rendered bytes.Buffer
@@ -92,7 +95,7 @@ func ensureCursorHookSettings(cursorHookScriptPath string, homeDir string, goos 
 				continue
 			}
 			command, _ := entryMap["command"].(string)
-			if strings.Contains(command, cursorManagedCommandMarker) || strings.Contains(command, cursorLegacyManagedCommandMarker) {
+			if strings.Contains(command, cursorManagedCommandMarker) {
 				continue
 			}
 			filtered = append(filtered, entry)
@@ -106,7 +109,10 @@ func ensureCursorHookSettings(cursorHookScriptPath string, homeDir string, goos 
 
 func buildCursorManagedCommand(cursorHookScriptPath string, goos string, eventName string) string {
 	if goos == "windows" {
-		return cursorManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + quotePowerShellPath(cursorHookScriptPath) + " " + eventName
+		return cursorManagedCommandMarker + " powershell.exe -NoProfile -ExecutionPolicy Bypass " +
+			"-File " + quotePowerShellPath(
+			cursorHookScriptPath,
+		) + " " + eventName
 	}
 	return cursorManagedCommandMarker + " bash " + quoteShellPath(cursorHookScriptPath) + " " + eventName
 }
@@ -136,7 +142,7 @@ func (cursorHookInstaller) Remove(ctx hookSetupContext) error {
 				continue
 			}
 			command, _ := entryMap["command"].(string)
-			if strings.Contains(command, cursorManagedCommandMarker) || strings.Contains(command, cursorLegacyManagedCommandMarker) {
+			if strings.Contains(command, cursorManagedCommandMarker) {
 				continue
 			}
 			filtered = append(filtered, entry)

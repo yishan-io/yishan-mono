@@ -23,20 +23,30 @@ func TestPiSessionExit_ForwardsSessionEndOnProcessExit(t *testing.T) {
 	}
 
 	connState, clientConn := newTestWSConnState(t)
-	if _, err := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiStart, mustMarshalJSON(t, map[string]any{
-		"sessionId":   "session-1",
-		"tabId":       "tab-1",
-		"workspaceId": "workspace-1",
-		"cwd":         cwd,
-	})); err != nil {
+	if _, err := s.callAgentRPCForTest(
+		context.Background(),
+		connState,
+		rpc.MethodPiStart,
+		mustMarshalJSON(t, map[string]any{
+			"sessionId":   "session-1",
+			"tabId":       "tab-1",
+			"workspaceId": "workspace-1",
+			"cwd":         cwd,
+		}),
+	); err != nil {
 		t.Fatalf("pi.start: %v", err)
 	}
 
 	// Stopping the process triggers the exit hook, which must notify the
 	// desktop that the session ended.
-	if _, err := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiStop, mustMarshalJSON(t, map[string]any{
-		"sessionId": "session-1",
-	})); err != nil {
+	if _, err := s.callAgentRPCForTest(
+		context.Background(),
+		connState,
+		rpc.MethodPiStop,
+		mustMarshalJSON(t, map[string]any{
+			"sessionId": "session-1",
+		}),
+	); err != nil {
 		t.Fatalf("pi.stop: %v", err)
 	}
 
@@ -87,12 +97,17 @@ func TestPiSessionExit_SkipsSessionSupersededByNewerProcess(t *testing.T) {
 
 	connState, clientConn := newTestWSConnState(t)
 	for _, sessionID := range []string{"session-1", "session-2"} {
-		if _, err := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiStart, mustMarshalJSON(t, map[string]any{
-			"sessionId":   sessionID,
-			"tabId":       "tab-1",
-			"workspaceId": "workspace-1",
-			"cwd":         cwd,
-		})); err != nil {
+		if _, err := s.callAgentRPCForTest(
+			context.Background(),
+			connState,
+			rpc.MethodPiStart,
+			mustMarshalJSON(t, map[string]any{
+				"sessionId":   sessionID,
+				"tabId":       "tab-1",
+				"workspaceId": "workspace-1",
+				"cwd":         cwd,
+			}),
+		); err != nil {
 			t.Fatalf("pi.start %s: %v", sessionID, err)
 		}
 	}

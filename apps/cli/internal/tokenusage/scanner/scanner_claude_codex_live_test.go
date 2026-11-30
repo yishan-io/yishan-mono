@@ -11,14 +11,23 @@ import (
 )
 
 func TestLiveClaudeActivityCounts(t *testing.T) {
-	transcriptPath := "/Users/zhex/.claude/projects/-Users-zhex--yishan-worktrees-yishan-io-yishan-mono-pr-check-improve/96cf01cd-3e83-4d8d-a47a-98b34fceca48.jsonl"
+	transcriptPath := "/Users/zhex/.claude/projects/" +
+		"-Users-zhex--yishan-worktrees-yishan-io-yishan-mono-pr-check-improve/" +
+		"96cf01cd-3e83-4d8d-a47a-98b34fceca48.jsonl"
 	if _, err := os.Stat(transcriptPath); os.IsNotExist(err) {
 		t.Skip("claude live transcript not present")
 	}
 
 	buckets := make(map[hourlyKey]*hourlyAccumulator)
 	input := ScanInput{RunID: "live-claude", IngestedAt: time.Now().UnixMilli()}
-	if err := scanClaudeTranscriptFile(context.Background(), transcriptPath, input, nil, buckets, make(map[string]pendingClaudeUsage)); err != nil {
+	if err := scanClaudeTranscriptFile(
+		context.Background(),
+		transcriptPath,
+		input,
+		nil,
+		buckets,
+		make(map[string]pendingClaudeUsage),
+	); err != nil {
 		t.Fatalf("scanClaudeTranscriptFile: %v", err)
 	}
 
@@ -45,7 +54,8 @@ func TestLiveClaudeActivityCounts(t *testing.T) {
 }
 
 func TestLiveCodexActivityCounts(t *testing.T) {
-	sessionPath := "/Users/zhex/.codex/sessions/2025/12/29/rollout-2025-12-29T17-14-41-019b6850-c067-7c70-a1a4-8182a2a5ab63.jsonl"
+	sessionPath := "/Users/zhex/.codex/sessions/2025/12/29/" +
+		"rollout-2025-12-29T17-14-41-019b6850-c067-7c70-a1a4-8182a2a5ab63.jsonl"
 	if _, err := os.Stat(sessionPath); os.IsNotExist(err) {
 		t.Skip("codex live session not present")
 	}
@@ -173,8 +183,10 @@ func directCodexActivityCounts(sessionPath string) (int64, int64, int64, error) 
 
 func TestLiveFixturesPathsExist(t *testing.T) {
 	for _, path := range []string{
-		"/Users/zhex/.claude/projects/-Users-zhex--yishan-worktrees-yishan-io-yishan-mono-pr-check-improve/96cf01cd-3e83-4d8d-a47a-98b34fceca48.jsonl",
-		"/Users/zhex/.codex/sessions/2025/12/29/rollout-2025-12-29T17-14-41-019b6850-c067-7c70-a1a4-8182a2a5ab63.jsonl",
+		"/Users/zhex/.claude/projects/-Users-zhex--yishan-worktrees-yishan-io-yishan-mono-pr-check-improve/" +
+			"96cf01cd-3e83-4d8d-a47a-98b34fceca48.jsonl",
+		"/Users/zhex/.codex/sessions/2025/12/29/" +
+			"rollout-2025-12-29T17-14-41-019b6850-c067-7c70-a1a4-8182a2a5ab63.jsonl",
 	} {
 		if _, err := os.Stat(filepath.Clean(path)); err == nil {
 			return

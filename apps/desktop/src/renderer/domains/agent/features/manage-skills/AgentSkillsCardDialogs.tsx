@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PiFlowArrowBold, PiXBold } from "react-icons/pi";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
-import { addSkill, getSkillDetail } from "../../commands/agentSkillCommands";
+import { addAgentSkill, getAgentSkillDetail } from "../../daemon/daemonAgentProcedures";
 import type { SkillDetail, SkillInfo } from "../../daemon/daemonAgentTypes";
 
 const DIALOG_SIZE = { xs: "100%", sm: 800 };
@@ -33,7 +33,7 @@ export function SkillDetailDialog({ skill, onClose }: SkillDetailDialogProps) {
 
   useEffect(() => {
     let cancelled = false;
-    getSkillDetail(skill.name)
+    getAgentSkillDetail({ name: skill.name })
       .then((result) => {
         if (!cancelled) {
           setDetail(result);
@@ -146,7 +146,7 @@ export function AddSkillDialog({ onClose, onAdded }: AddSkillDialogProps) {
     setIsSubmitting(true);
     setError(null);
     try {
-      await addSkill(trimmed);
+      await addAgentSkill({ source: trimmed });
       onAdded();
       onClose();
     } catch (addError) {

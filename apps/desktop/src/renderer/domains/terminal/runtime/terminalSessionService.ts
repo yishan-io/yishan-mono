@@ -1,18 +1,10 @@
-import { bindTerminalTabSession, closeTab, renameTab } from "@renderer/domains/workbench";
-import { TAB_FOCUS_REQUEST_EVENT } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
+import { subscribeDaemonConnectionStatus } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import {
-  closeTerminalSession,
-  createTerminalSession,
-  listTerminalSessions,
-  readTerminalOutput,
-  resizeTerminal,
-  subscribeTerminalOutput,
-  writeTerminalInput,
-} from "../../../domains/terminal/commands/terminalCommands";
-import { subscribeDaemonConnectionStatus } from "../daemon/daemonTerminalClient";
+import { terminalRpc } from "../daemon/daemonTerminalClient";
 import { terminalFocusStore } from "../state/terminalFocusStore";
+import { terminalSessionStore } from "../state/terminalSessionStore";
+import { endTerminalSession } from "../terminalSessionFlows";
 import {
   shouldClearTerminalOutputShortcut,
   shouldReleaseCommandWForTabCloseShortcut,
@@ -32,7 +24,7 @@ import {
 } from "./terminalRuntimeRegistry";
 import type { TerminalRuntimeEntry, TerminalTabData } from "./terminalRuntimeRegistry";
 import { TerminalSessionOrchestrator } from "./terminalSessionOrchestrator";
-import { formatTerminalCommandTitle, formatTerminalPathTitle, resolveTerminalWorkspacePath } from "./terminalTitle";
+import { formatTerminalCommandTitle, formatTerminalPathTitle } from "./terminalTitle";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -76,18 +68,6 @@ subscribeDaemonConnectionStatus((status) => {
   reconnectAllTerminalSessions();
 });
 
-// ─── Workbench tab-focus bridge (desktop8 Phase 32) ──────────────────────────
-// Workbench records content-agnostic tab-focus intents; the Terminal Domain
-// interprets intents targeting terminal tabs by feeding its focus store.
-
-window.addEventListener(TAB_FOCUS_REQUEST_EVENT, (event) => {
-  const detail = (event as CustomEvent<{ tabId?: string; target?: string }>).detail;
-  if (detail?.target !== "terminal" || !detail.tabId) {
-    return;
-  }
-  terminalFocusStore.getState().requestFocus(detail.tabId);
-});
-
 // ─── Public API ────────────────────────────────────────────────────────────────
 
 /**
@@ -123,7 +103,7 @@ function handleTerminalSessionFailure(tabId: string, error: unknown): void {
     title: "Failed to create terminal session",
     message,
   });
-  closeTab(tabId);
+  endTerminalSession(tabId);
 }
 
 /**
@@ -152,13 +132,15 @@ export function sendTerminalResize(tabId: string): void {
     return;
   }
 
-  void resizeTerminal({
-    sessionId: entry.sessionId,
-    cols: entry.terminal.cols,
-    rows: entry.terminal.rows,
-  }).catch((error) => {
-    reportTerminalAsyncError("resize terminal", error);
-  });
+  void terminalRpc()
+    .resize({
+      sessionId: entry.sessionId,
+      cols: entry.terminal.cols,
+      rows: entry.terminal.rows,
+    })
+    .catch((error) => {
+      reportTerminalAsyncError("resize terminal", error);
+    });
 }
 
 /**
@@ -173,7 +155,7 @@ export function handleReattach(tabId: string): void {
 
   if (entry.exited && !entry.didRequestClose) {
     entry.didRequestClose = true;
-    closeTab(tabId);
+    endTerminalSession(tabId);
   }
 }
 
@@ -266,9 +248,11 @@ function setupInputForwarding(entry: TerminalRuntimeEntry): void {
       return;
     }
 
-    void writeTerminalInput({ sessionId, data }).catch((error) => {
-      reportTerminalAsyncError("write terminal input", error);
-    });
+    void terminalRpc()
+      .writeInput({ sessionId, data })
+      .catch((error) => {
+        reportTerminalAsyncError("write terminal input", error);
+      });
   });
 }
 
@@ -281,16 +265,16 @@ function setupTitleTracking(entry: TerminalRuntimeEntry, tabId: string): void {
 async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: string): Promise<void> {
   const orchestrator = new TerminalSessionOrchestrator(
     {
-      createTerminalSession,
-      listTerminalSessions,
-      readTerminalOutput,
-      resizeTerminal,
-      writeTerminalInput,
-      closeTerminalSession,
+      createTerminalSession: (params) => terminalRpc().createSession(params),
+      listTerminalSessions: (params) => terminalRpc().listSessions(params),
+      readTerminalOutput: (params) => terminalRpc().readOutput(params),
+      resizeTerminal: (params) => terminalRpc().resize(params),
+      writeTerminalInput: (params) => terminalRpc().writeInput(params),
+      closeTerminalSession: (params) => terminalRpc().closeSession(params),
     },
     entry.tabData,
     (boundTabId, sessionId) => {
-      bindTerminalTabSession(boundTabId, sessionId);
+      terminalSessionStore.getState().update(boundTabId, { daemonSessionId: sessionId });
       setTerminalSessionId(boundTabId, sessionId);
     },
   );
@@ -327,53 +311,53 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
   }
 
   // Subscribe to live output — this subscription survives detach/attach.
-  const subscription = await subscribeTerminalOutput({
-    sessionId: restored.sessionId,
-    onData: (payload) => {
-      // Guard against stale callbacks if runtime was disposed.
-      if (getTerminalRuntime(tabId) !== entry) {
-        return;
-      }
-
-      if (payload.sessionId !== entry.sessionId) {
-        return;
-      }
-
-      if (payload.type === "output") {
-        if (payload.nextIndex <= entry.readIndex) {
+  const subscription = await terminalRpc().subscribeOutput(
+    { sessionId: restored.sessionId },
+    {
+      onData: (payload) => {
+        // Guard against stale callbacks if runtime was disposed.
+        if (getTerminalRuntime(tabId) !== entry) {
           return;
         }
-        entry.readIndex = payload.nextIndex;
-        updateTerminalReadIndex(tabId, payload.nextIndex);
 
-        const { chunk } = payload;
-        reportTerminalOutputPerf(tabId, chunk instanceof Uint8Array ? chunk.byteLength : chunk.length);
-        if (chunk instanceof Uint8Array) {
-          if (chunk.byteLength > 0) {
+        if (payload.sessionId !== entry.sessionId) {
+          return;
+        }
+
+        if (payload.type === "output") {
+          if (payload.nextIndex <= entry.readIndex) {
+            return;
+          }
+          entry.readIndex = payload.nextIndex;
+          updateTerminalReadIndex(tabId, payload.nextIndex);
+
+          const { chunk } = payload;
+          reportTerminalOutputPerf(tabId, chunk instanceof Uint8Array ? chunk.byteLength : chunk.length);
+          if (chunk instanceof Uint8Array) {
+            if (chunk.byteLength > 0) {
+              entry.writeQueue.enqueue(chunk);
+            }
+          } else if (typeof chunk === "string" && chunk.length > 0) {
             entry.writeQueue.enqueue(chunk);
           }
-        } else if (typeof chunk === "string" && chunk.length > 0) {
-          entry.writeQueue.enqueue(chunk);
+          return;
         }
-        return;
-      }
 
-      // Exit event.
-      if (entry.didRequestClose) {
-        return;
-      }
-      entry.didRequestClose = true;
-      entry.exited = true;
+        // Exit event.
+        if (entry.didRequestClose) {
+          return;
+        }
+        entry.didRequestClose = true;
+        entry.exited = true;
 
-      if (entry.state === "attached" || entry.state === "attaching") {
-        closeTab(tabId);
-      }
-      // If detached, handleReattach will close on next attach.
+        // The shell is gone: the session ends, and its tab with it.
+        endTerminalSession(tabId);
+      },
+      onError: (error) => {
+        reportTerminalAsyncError("subscribe terminal output", error);
+      },
     },
-    onError: (error) => {
-      reportTerminalAsyncError("subscribe terminal output", error);
-    },
-  });
+  );
 
   // Guard: reject stale subscription if runtime was disposed during async subscribe.
   if (getTerminalRuntime(tabId) !== entry) {
@@ -387,9 +371,7 @@ async function resolveAndSubscribeSession(entry: TerminalRuntimeEntry, tabId: st
   if (restored.exited && !entry.didRequestClose) {
     entry.didRequestClose = true;
     entry.exited = true;
-    if (entry.state === "attached" || entry.state === "attaching") {
-      closeTab(tabId);
-    }
+    endTerminalSession(tabId);
   }
 }
 
@@ -399,7 +381,7 @@ function applyTitleFromCommand(tabId: string, command: string): void {
     return;
   }
   lastAppliedTitleByTabId.set(tabId, title);
-  renameTab(tabId, title);
+  terminalSessionStore.getState().update(tabId, { title });
 }
 
 function applyTitleFromPath(tabId: string, path: string | undefined): void {
@@ -408,7 +390,7 @@ function applyTitleFromPath(tabId: string, path: string | undefined): void {
     return;
   }
   lastAppliedTitleByTabId.set(tabId, title);
-  renameTab(tabId, title);
+  terminalSessionStore.getState().update(tabId, { title });
 }
 
 function reportTerminalOutputPerf(tabId: string, chunkBytes: number): void {

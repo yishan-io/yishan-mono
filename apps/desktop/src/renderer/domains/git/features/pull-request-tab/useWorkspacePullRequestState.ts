@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { WorkspacePullRequestRecord } from "../../api/types";
-import { listPullRequestHistory, refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
+import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
 import type { GitPullRequest } from "../../pull-request/gitPullRequestTypes";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaceRpc, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 
 export type WorkspacePullRequestState = {
   selectedWorkspaceId: string;
@@ -18,14 +17,14 @@ export type WorkspacePullRequestState = {
 
 /** Returns live and historical pull request state for the currently selected workspace. */
 export function useWorkspacePullRequestState(enabled = true): WorkspacePullRequestState {
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const pullRequest = gitProjectionStore((state) => state.pullRequestByWorkspaceId)[selectedWorkspaceId];
-  const workspace = workspaceStore((state) => state.workspaces).find((w) => w.id === selectedWorkspaceId);
+  const workspace = useWorkspaces().find((w) => w.id === selectedWorkspaceId);
 
   const [historicalPullRequests, setHistoricalPullRequests] = useState<WorkspacePullRequestRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const worktreePath = workspace?.worktreePath;
+  const worktreePath = workspace?.localPath;
 
   // Track whether we've already attempted an on-demand daemon refresh for this workspace
   // to avoid repeated calls while the tab stays open.
@@ -40,7 +39,8 @@ export function useWorkspacePullRequestState(enabled = true): WorkspacePullReque
     let cancelled = false;
     setIsLoading(true);
 
-    listPullRequestHistory(selectedWorkspaceId)
+    getWorkspaceRpc()
+      .then((workspaceRpc) => workspaceRpc.listPullRequests(selectedWorkspaceId))
       .then((records) => {
         if (!cancelled) {
           setHistoricalPullRequests(records);

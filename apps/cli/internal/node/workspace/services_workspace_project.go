@@ -8,6 +8,8 @@ import (
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+
+	"github.com/rs/zerolog/log"
 )
 
 func normalizeWorkspaceOpenProjectPath(path string) string {
@@ -62,7 +64,10 @@ func (s *Service) openProjectWorkspace(ctx context.Context, entry rpc.WorkspaceO
 // reconcileProjectWorkspace holds an operation-scoped claim through the fresh
 // read, validation, ownership checks, persistence, runtime registration and monitoring.
 // Legacy Open/create do not participate; this is not a global reservation.
-func (s *Service) reconcileProjectWorkspace(ctx context.Context, entry rpc.WorkspaceOpenProjectEntry) (workspace.Workspace, bool, error) {
+func (s *Service) reconcileProjectWorkspace(
+	ctx context.Context,
+	entry rpc.WorkspaceOpenProjectEntry,
+) (workspace.Workspace, bool, error) {
 	s.openProjectMu.Lock()
 	defer s.openProjectMu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -75,13 +80,18 @@ func (s *Service) reconcileProjectWorkspace(ctx context.Context, entry rpc.Works
 		didOpen = err == nil
 	}
 	if err == nil && opened.State == workspace.StateActive && strings.TrimSpace(opened.Path) != "" {
-		s.WatchAndTrack(opened)
+		if err := s.WatchAndTrack(opened); err != nil {
+			log.Warn().Err(err).Str("workspaceId", opened.ID).Msg("failed to watch opened workspace")
+		}
 	}
 	return opened, didOpen, err
 }
 
 // reopenProjectWorkspace validates and persists before replacing any runtime state.
-func (s *Service) reopenProjectWorkspace(ctx context.Context, entry rpc.WorkspaceOpenProjectEntry) (workspace.Workspace, error) {
+func (s *Service) reopenProjectWorkspace(
+	ctx context.Context,
+	entry rpc.WorkspaceOpenProjectEntry,
+) (workspace.Workspace, error) {
 	req := workspace.OpenRequest{ID: strings.TrimSpace(entry.WorkspaceID), Path: strings.TrimSpace(entry.WorktreePath),
 		ProjectID: entry.ProjectID, OrgID: entry.OrgID, Kind: workspaceOpenProjectKind(entry.Kind)}
 	existing, hasExisting := s.deps.Registry.Get(req.ID)

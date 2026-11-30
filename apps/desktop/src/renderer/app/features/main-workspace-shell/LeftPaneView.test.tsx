@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
 
-import { localTaskStore } from "@renderer/domains/local-task";
 import { sessionStore } from "@renderer/domains/session";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { overlayPanelStore } from "../../state/overlayPanelStore";
 import { LeftPaneView } from "./LeftPaneView";
 
 const snapshotMock = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("../../../app/commands/workspaceSnapshotFlow", () => ({ loadWorkspaceSnapshot: snapshotMock }));
+const progressingCount = vi.hoisted(() => ({ value: 0 }));
+vi.mock("@renderer/domains/local-task", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/local-task")>()),
+  useProgressingLocalTaskCount: () => progressingCount.value,
+}));
+vi.mock("@renderer/domains/workspace/queries/workspaceListRefresh", () => ({ refreshWorkspaceLists: snapshotMock }));
 
 const mocked = vi.hoisted(() => {
   const setDisplayProjectIds = vi.fn((repoIds: string[]) => {
@@ -17,15 +22,28 @@ const mocked = vi.hoisted(() => {
   const setOrganizationDisplayProjectIds = vi.fn((_organizationId: string, repoIds: string[]) => {
     stateRef.current.displayProjectIds = repoIds;
   });
+  const setProjectsHidden = vi.fn((hiddenById: Record<string, boolean>) => {
+    for (const project of stateRef.current.projects) {
+      const hidden = hiddenById[project.id];
+      if (hidden !== undefined) project.hidden = hidden;
+    }
+    stateRef.current.displayProjectIds = stateRef.current.projects
+      .filter((project) => !project.hidden)
+      .map((project) => project.id);
+  });
 
   const stateRef: {
     current: {
-      projects: Array<{ id: string; name: string; path: string }>;
-      workspaces: Array<{ id: string; repoId: string; name: string; branch: string }>;
+      projects: Array<{
+        id: string;
+        name: string;
+        workspaces: Array<{ kind: string; localPath: string }>;
+        hidden?: boolean;
+      }>;
+      workspaces: Array<{ id: string; projectId: string; name: string; branch: string }>;
       displayProjectIds: string[];
       setDisplayProjectIds: (repoIds: string[]) => void;
       setOrganizationDisplayProjectIds: (organizationId: string, repoIds: string[]) => void;
-      setOrderedWorkspaceIds: (ids: string[]) => void;
     };
   } = {
     current: {
@@ -34,7 +52,6 @@ const mocked = vi.hoisted(() => {
       displayProjectIds: [],
       setDisplayProjectIds,
       setOrganizationDisplayProjectIds,
-      setOrderedWorkspaceIds: () => {},
     },
   };
 
@@ -46,28 +63,32 @@ const mocked = vi.hoisted(() => {
   return {
     setDisplayProjectIds,
     setOrganizationDisplayProjectIds,
+    setProjectsHidden,
     stateRef,
     workspaceStore,
   };
 });
 
 // Keep filter commands real; only daemon IO is replaced.
-vi.mock("@renderer/rpc/client", () => ({
-  subscribeConnectionStatus: vi.fn(() => () => {}),
-  request: vi.fn(async (method: string, params?: { value?: unknown }) => {
-    if (method === "preferences.get") {
-      return {
-        found: true,
-        value: { isInitialized: true, displayProjectIds: [...mocked.stateRef.current.displayProjectIds] },
-      };
-    }
-    if (method === "preferences.set") {
-      return { found: true, value: params?.value };
-    }
-    if (method === "workspace.closeProject" || method === "workspace.openProject") return {};
-    throw new Error(`Unexpected daemon RPC: ${method}`);
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
+    subscribeConnectionStatus: vi.fn(() => () => {}),
+    request: vi.fn(async (method: string, params?: { value?: unknown }) => {
+      if (method === "preferences.get") {
+        return {
+          found: true,
+          value: { isInitialized: true, displayProjectIds: [...mocked.stateRef.current.displayProjectIds] },
+        };
+      }
+      if (method === "preferences.set") {
+        return { found: true, value: params?.value };
+      }
+      if (method === "workspace.closeProject" || method === "workspace.openProject") return {};
+      if (method === "project.update") return {};
+      throw new Error(`Unexpected daemon RPC: ${method}`);
+    }),
   }),
-}));
+);
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -109,6 +130,21 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+vi.mock("../../../domains/project/state/projectLookups", async () =>
+  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+    () => mocked.stateRef.current.projects as never,
+    () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
+  ),
+);
+vi.mock("../../../domains/project/commands/projectCache", () => ({
+  refreshProjects: vi.fn(),
+  updateCachedProjects: (recipe: (draft: Array<{ id: string; hidden?: boolean }>) => void) => {
+    const draft = mocked.stateRef.current.projects.map((project) => ({ ...project }));
+    recipe(draft);
+    mocked.stateRef.current.projects = draft as typeof mocked.stateRef.current.projects;
+    mocked.stateRef.current.displayProjectIds = draft.filter((project) => !project.hidden).map((project) => project.id);
+  },
+}));
 vi.mock("../../../domains/project/state/projectStore", () => {
   const projectStore = (
     selector: (state: {
@@ -117,6 +153,7 @@ vi.mock("../../../domains/project/state/projectStore", () => {
       setDisplayProjectIds: (ids: string[]) => void;
       setOrganizationDisplayProjectIds: (organizationId: string, ids: string[]) => void;
       hydrateOrganizationProjectFilter: (organizationId: string, ids: string[]) => void;
+      setProjectsHidden: (hiddenById: Record<string, boolean>) => void;
     }) => unknown,
   ) =>
     selector({
@@ -125,6 +162,7 @@ vi.mock("../../../domains/project/state/projectStore", () => {
       setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
       setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
       hydrateOrganizationProjectFilter: mocked.setOrganizationDisplayProjectIds,
+      setProjectsHidden: mocked.setProjectsHidden,
     });
   (
     projectStore as unknown as {
@@ -134,6 +172,7 @@ vi.mock("../../../domains/project/state/projectStore", () => {
         setDisplayProjectIds: (ids: string[]) => void;
         setOrganizationDisplayProjectIds: (organizationId: string, ids: string[]) => void;
         hydrateOrganizationProjectFilter: (organizationId: string, ids: string[]) => void;
+        setProjectsHidden: (hiddenById: Record<string, boolean>) => void;
       };
     }
   ).getState = () => ({
@@ -142,13 +181,10 @@ vi.mock("../../../domains/project/state/projectStore", () => {
     setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
     setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
     hydrateOrganizationProjectFilter: mocked.setOrganizationDisplayProjectIds,
+    setProjectsHidden: mocked.setProjectsHidden,
   });
   return { projectStore };
 });
-
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocked.workspaceStore,
-}));
 
 vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
@@ -186,35 +222,31 @@ vi.mock("@renderer/app/features/project-workspace-navigator/WorkspaceNavigatorVi
   ),
 }));
 
-vi.mock("./LeftPaneResourceUsageControl", () => ({
-  LeftPaneResourceUsageControl: () => <div data-testid="left-pane-resource-usage-control" />,
-}));
-
 describe("LeftPaneView deletion", () => {
   beforeEach(() => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     mocked.stateRef.current = {
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
-      workspaces: [{ id: "workspace-1", repoId: "repo-1", name: "Feature A", branch: "feature-a" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
+      workspaces: [{ id: "workspace-1", projectId: "repo-1", name: "Feature A", branch: "feature-a" }],
       displayProjectIds: ["repo-1"],
       setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
       setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
-      setOrderedWorkspaceIds: () => {},
     };
   });
 
   afterEach(() => {
+    progressingCount.value = 0;
     cleanup();
     vi.clearAllMocks();
   });
 
-  it("opts into diagnostics only when manual refresh is clicked", async () => {
+  it("refreshes the workspace lists when manual refresh is clicked", async () => {
     render(<LeftPaneView />);
     expect(snapshotMock).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "project.actions.refresh" }));
     });
-    expect(snapshotMock).toHaveBeenCalledExactlyOnceWith({ diagnostics: true, throwOnError: true });
+    expect(snapshotMock).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
@@ -260,13 +292,13 @@ describe("LeftPaneView deletion", () => {
     mocked.stateRef.current = {
       ...mocked.stateRef.current,
       projects: [
-        { id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Client Portal", path: "/tmp/client-portal" },
+        { id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        { id: "repo-2", name: "Client Portal", workspaces: [{ kind: "primary", localPath: "/tmp/client-portal" }] },
       ],
       displayProjectIds: ["repo-1", "repo-2"],
       workspaces: [
-        { id: "workspace-1", repoId: "repo-1", name: "Feature A", branch: "feature-a" },
-        { id: "workspace-2", repoId: "repo-2", name: "Billing Queue", branch: "feature-billing" },
+        { id: "workspace-1", projectId: "repo-1", name: "Feature A", branch: "feature-a" },
+        { id: "workspace-2", projectId: "repo-2", name: "Billing Queue", branch: "feature-billing" },
       ],
     };
 
@@ -305,8 +337,13 @@ describe("LeftPaneView deletion", () => {
     mocked.stateRef.current = {
       ...mocked.stateRef.current,
       projects: [
-        { id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Client Portal", path: "/tmp/client-portal" },
+        { id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        {
+          id: "repo-2",
+          name: "Client Portal",
+          workspaces: [{ kind: "primary", localPath: "/tmp/client-portal" }],
+          hidden: true,
+        },
       ],
       displayProjectIds: ["repo-1"],
     };
@@ -335,8 +372,8 @@ describe("LeftPaneView deletion", () => {
   });
 
   it("shows the progressing-task badge immediately under Overview and opens only the Task Hub", () => {
-    localTaskStore.setState({ progressingTaskCount: 7 });
-    workbenchNavigationStore.getState().setOverlayPanel(null);
+    progressingCount.value = 7;
+    overlayPanelStore.getState().setOverlayPanel(null);
     render(<LeftPaneView />);
 
     const overviewButton = screen.getByRole("button", { name: "overview.title" });
@@ -348,7 +385,7 @@ describe("LeftPaneView deletion", () => {
     expect(taskCount.classList.contains("MuiBadge-colorPrimary")).toBe(false);
 
     fireEvent.click(tasksButton);
-    expect(workbenchNavigationStore.getState().overlayPanel).toBe("tasks");
+    expect(overlayPanelStore.getState().overlayPanel).toBe("tasks");
     expect(screen.queryByRole("list", { name: "localTask.title" })).toBeNull();
   });
 

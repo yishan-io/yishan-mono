@@ -67,21 +67,18 @@ func (e *summarizeSessionError) Unwrap() error {
 }
 
 type summarizer struct {
-	enabled   bool
-	agentKind string // fixed built-in summarizer agent (Pi)
-	model     string // optional model override
-	runAgent  RunAgentFunc
-	dbReader  sessionReader
+	enabled  bool
+	model    string // optional model override
+	runAgent RunAgentFunc
+	dbReader sessionReader
 }
 
 func newSummarizer(cfg SummarizerConfig, runAgent RunAgentFunc) *summarizer {
-	normalizedCfg := normalizeSummarizerConfig(cfg)
 	return &summarizer{
-		enabled:   normalizedCfg.Enabled,
-		agentKind: normalizedCfg.AgentKind,
-		model:     normalizedCfg.Model,
-		runAgent:  runAgent,
-		dbReader:  newAgentDBReader(),
+		enabled:  cfg.Enabled,
+		model:    cfg.Model,
+		runAgent: runAgent,
+		dbReader: newAgentDBReader(),
 	}
 }
 
@@ -90,14 +87,12 @@ func (s *summarizer) Enabled() bool {
 }
 
 func (s *summarizer) UpdateConfig(cfg SummarizerConfig) {
-	normalizedCfg := normalizeSummarizerConfig(cfg)
-	s.enabled = normalizedCfg.Enabled
-	s.agentKind = normalizedCfg.AgentKind
-	s.model = normalizedCfg.Model
+	s.enabled = cfg.Enabled
+	s.model = cfg.Model
 }
 
 func (s *summarizer) resolveSummarizeAgent() string {
-	return s.agentKind
+	return builtInSummarizerAgentKind
 }
 
 // SummarizeSession runs the full summarize pipeline for the given workspace.
@@ -198,17 +193,21 @@ func buildConversationText(messages []sessionMessage) string {
 		recentMessages = messages[len(messages)-40:]
 	}
 	for _, msg := range recentMessages {
-		buf.WriteString(fmt.Sprintf("**%s**: %s\n\n", msg.Role, msg.Content))
+		fmt.Fprintf(&buf, "**%s**: %s\n\n", msg.Role, msg.Content)
 	}
 	return buf.String()
 }
 
-const summarizationPrompt = `Summarize the following AI coding conversation for a developer's project memory file. Extract only durable, high-value context that will matter in future sessions. Skip greetings, small talk, active work status, and raw tool outputs.
+const summarizationPrompt = `Summarize the following AI coding conversation for a developer's project memory file. ` +
+	`Extract only durable, high-value context that will matter in future sessions. Skip greetings, small talk, ` +
+	`active ` +
+	`work status, and raw tool outputs.
 
 Return ONLY valid JSON (no markdown fences, no other text):
 {
   "lockedDecisions": ["YYYY-MM-DD — <decision>. Why: <reason>."],
-  "durableDiscoveries": ["[Root Cause] YYYY-MM-DD — <durable discovery>", "[Invariant] YYYY-MM-DD — <durable discovery>"]
+  "durableDiscoveries": ["[Root Cause] YYYY-MM-DD — <durable discovery>", "[Invariant] YYYY-MM-DD — <durable ` +
+	`discovery>"]
 }
 
 Rules:
@@ -218,7 +217,8 @@ Rules:
 - Use normal English, not JSON-escaped newlines inside strings
 - Do NOT emit a handoff, task log, status note, or active thread summary
 - Durable discoveries must start with one label: [Root Cause], [Invariant], [Workflow Trap], [Env Trap], or [Test Trap]
-- Only include a durable discovery if it would likely save future debugging time, prevent a wrong fix, or avoid a repeated workflow mistake
+- Only include a durable discovery if it would likely save future debugging time, prevent a wrong fix, or avoid a ` +
+	`repeated workflow mistake
 - If an error was encountered, include it only when it produced a durable root cause or workflow/test/environment trap
 
 Existing memory content:
@@ -239,27 +239,15 @@ func parseExtractedJSON(text string) (extractedKnowledge, error) {
 	var raw struct {
 		LockedDecisions    []string `json:"lockedDecisions"`
 		DurableDiscoveries []string `json:"durableDiscoveries"`
-
-		// Transition fallback for older prompts.
-		Decisions []string `json:"decisions"`
-		Learned   []string `json:"learned"`
-		Errors    []string `json:"errors"`
 	}
 	if err := json.Unmarshal([]byte(text), &raw); err != nil {
 		return extractedKnowledge{}, fmt.Errorf("parse extracted json: %w (%s)", err, truncate(text, 200))
 	}
 
 	return extractedKnowledge{
-		LockedDecisions:    firstNonEmptySlice(raw.LockedDecisions, raw.Decisions),
-		DurableDiscoveries: firstNonEmptySlice(raw.DurableDiscoveries, append(raw.Learned, raw.Errors...)),
+		LockedDecisions:    raw.LockedDecisions,
+		DurableDiscoveries: raw.DurableDiscoveries,
 	}, nil
-}
-
-func firstNonEmptySlice(preferred []string, fallback []string) []string {
-	if len(preferred) > 0 {
-		return preferred
-	}
-	return fallback
 }
 
 func truncate(s string, maxLen int) string {
@@ -272,7 +260,12 @@ func truncate(s string, maxLen int) string {
 // mergeAndWrite merges extracted knowledge into MEMORY.md under the shared
 // cross-process memory lock. The file is re-read inside the lock so a long
 // summarization run cannot overwrite entries another writer stored meanwhile.
-func mergeAndWrite(memoryPath string, existingContent string, extracted extractedKnowledge, contextRoot string) ([]string, error) {
+func mergeAndWrite(
+	memoryPath string,
+	existingContent string,
+	extracted extractedKnowledge,
+	contextRoot string,
+) ([]string, error) {
 	var writtenPaths []string
 	err := withMemoryLock(memoryPath, func() error {
 		currentContent, err := readCurrentMemoryContent(memoryPath, existingContent)
@@ -302,7 +295,12 @@ func readCurrentMemoryContent(memoryPath string, existingContent string) (string
 	return string(content), nil
 }
 
-func mergeContentAndWrite(memoryPath string, existingContent string, extracted extractedKnowledge, contextRoot string) ([]string, error) {
+func mergeContentAndWrite(
+	memoryPath string,
+	existingContent string,
+	extracted extractedKnowledge,
+	contextRoot string,
+) ([]string, error) {
 	existing := parseMemorySections(existingContent)
 
 	for _, d := range extracted.LockedDecisions {
@@ -357,10 +355,14 @@ func parseMemorySections(content string) memorySections {
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		switch {
-		case strings.HasPrefix(trimmed, string(SectionLockedDecisions)), strings.HasPrefix(trimmed, "## Locked Decisions"), strings.HasPrefix(trimmed, "## My Decisions"):
+		case strings.HasPrefix(trimmed, string(SectionLockedDecisions)),
+			strings.HasPrefix(trimmed, "## Locked Decisions"),
+			strings.HasPrefix(trimmed, "## My Decisions"):
 			currentSection = "decisions"
 			continue
-		case strings.HasPrefix(trimmed, string(SectionDurableDiscoveries)), strings.HasPrefix(trimmed, "## What I Learned"), strings.HasPrefix(trimmed, "## Errors"):
+		case strings.HasPrefix(trimmed, string(SectionDurableDiscoveries)),
+			strings.HasPrefix(trimmed, "## What I Learned"),
+			strings.HasPrefix(trimmed, "## Errors"):
 			currentSection = "discoveries"
 			continue
 		case strings.HasPrefix(trimmed, "## "):

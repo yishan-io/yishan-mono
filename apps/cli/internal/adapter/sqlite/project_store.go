@@ -10,8 +10,12 @@ import (
 )
 
 const projectColumns = `id, organization_id, name, source_type, repo_provider, repo_url, repo_key,
-	icon, color, setup_script, post_script, commands, context_enabled, task_prefix,
+	icon, color, setup_script, post_script, commands, context_enabled, task_prefix, hidden,
 	created_by_user_id, created_at, updated_at`
+
+// sortOrderClause orders rows by their stored position; rows without one
+// follow in creation order.
+const sortOrderClause = `sort_order IS NULL, sort_order, created_at, id`
 
 // ProjectStore persists daemon-owned projects and their host-local primary
 // workspace rows.
@@ -38,26 +42,6 @@ func (store *ProjectStore) Create(ctx context.Context, project Project, primary 
 	})
 }
 
-// Import inserts projects (and their primary rows) that are not stored yet.
-// Existing rows are left untouched so a re-run never overwrites local edits.
-func (store *ProjectStore) Import(ctx context.Context, projects []Project, primaries map[string]PrimaryWorkspaceInput) error {
-	return store.withTx(ctx, func(tx *sql.Tx) error {
-		for _, project := range projects {
-			if err := insertProject(ctx, tx, project, true); err != nil {
-				return err
-			}
-			primary, ok := primaries[project.ID]
-			if !ok {
-				continue
-			}
-			if err := insertPrimaryWorkspaceIfMissing(ctx, tx, project, primary); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
 // Get returns a project by ID.
 func (store *ProjectStore) Get(ctx context.Context, projectID string) (Project, error) {
 	project, err := scanProject(store.database.QueryRowContext(ctx,
@@ -71,10 +55,50 @@ func (store *ProjectStore) Get(ctx context.Context, projectID string) (Project, 
 	return project, nil
 }
 
-// ListByOrganization returns the organization's projects in creation order.
+// ListByOrganization returns the organization's projects in their stored
+// order; projects without a position follow in creation order.
 func (store *ProjectStore) ListByOrganization(ctx context.Context, organizationID string) ([]Project, error) {
 	return store.list(ctx, `SELECT `+projectColumns+` FROM projects
-		WHERE organization_id = ? ORDER BY created_at, id`, organizationID)
+		WHERE organization_id = ? ORDER BY `+sortOrderClause, organizationID)
+}
+
+// Reorder stores projectIDs as the organization's project order. Projects of
+// the organization that are not listed lose their position and sort last.
+func (store *ProjectStore) Reorder(ctx context.Context, organizationID string, projectIDs []string) error {
+	return store.withTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(
+			ctx,
+			`UPDATE projects SET sort_order = NULL WHERE organization_id = ?`,
+			organizationID,
+		); err != nil {
+			return fmt.Errorf("clear project order: %w", err)
+		}
+		for position, projectID := range projectIDs {
+			if _, err := tx.ExecContext(ctx, `UPDATE projects SET sort_order = ? WHERE id = ? AND organization_id = ?`,
+				position, projectID, organizationID); err != nil {
+				return fmt.Errorf("set project order: %w", err)
+			}
+		}
+		return nil
+	})
+}
+
+// ReorderWorkspaces stores workspaceIDs, in order, as the position of each
+// workspace within its project or folder group.
+func (store *ProjectStore) ReorderWorkspaces(ctx context.Context, workspaceIDs []string) error {
+	return store.withTx(ctx, func(tx *sql.Tx) error {
+		for position, workspaceID := range workspaceIDs {
+			if _, err := tx.ExecContext(
+				ctx,
+				`UPDATE workspaces SET sort_order = ? WHERE id = ?`,
+				position,
+				workspaceID,
+			); err != nil {
+				return fmt.Errorf("set workspace order: %w", err)
+			}
+		}
+		return nil
+	})
 }
 
 // Update applies update to a project.
@@ -107,10 +131,18 @@ func (store *ProjectStore) Delete(ctx context.Context, projectID string) error {
 		if err := requireAffected(result, projectID); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM workspaces WHERE project_id = ? AND kind = 'primary'`, projectID); err != nil {
+		if _, err := tx.ExecContext(
+			ctx,
+			`DELETE FROM workspaces WHERE project_id = ? AND kind = 'primary'`,
+			projectID,
+		); err != nil {
 			return fmt.Errorf("delete primary workspaces: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM task_key_counters WHERE scope = ?`, ProjectTaskKeyScope(projectID)); err != nil {
+		if _, err := tx.ExecContext(
+			ctx,
+			`DELETE FROM task_key_counters WHERE scope = ?`,
+			ProjectTaskKeyScope(projectID),
+		); err != nil {
 			return fmt.Errorf("delete task key counter: %w", err)
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM scheduled_jobs WHERE project_id = ?`, projectID); err != nil {
@@ -121,7 +153,11 @@ func (store *ProjectStore) Delete(ctx context.Context, projectID string) error {
 }
 
 // PrimaryWorkspace returns the live primary workspace of projectID on nodeID.
-func (store *ProjectStore) PrimaryWorkspace(ctx context.Context, projectID string, nodeID string) (Workspace, bool, error) {
+func (store *ProjectStore) PrimaryWorkspace(
+	ctx context.Context,
+	projectID string,
+	nodeID string,
+) (Workspace, bool, error) {
 	workspace, err := scanWorkspace(store.database.QueryRowContext(ctx, `SELECT `+workspaceColumns+` FROM workspaces
 		WHERE project_id = ? AND node_id = ? AND kind = 'primary' AND status IN ('active', 'provisioning')
 		ORDER BY created_at, id LIMIT 1`, projectID, nodeID))
@@ -135,7 +171,11 @@ func (store *ProjectStore) PrimaryWorkspace(ctx context.Context, projectID strin
 }
 
 // SetPrimaryWorkspace creates or moves the project's primary workspace row.
-func (store *ProjectStore) SetPrimaryWorkspace(ctx context.Context, project Project, primary PrimaryWorkspaceInput) error {
+func (store *ProjectStore) SetPrimaryWorkspace(
+	ctx context.Context,
+	project Project,
+	primary PrimaryWorkspaceInput,
+) error {
 	return store.withTx(ctx, func(tx *sql.Tx) error {
 		return upsertPrimaryWorkspace(ctx, tx, project, primary)
 	})
@@ -186,13 +226,14 @@ func insertProject(ctx context.Context, tx *sql.Tx, project Project, ignoreExist
 		verb = "INSERT OR IGNORE"
 	}
 	_, err = tx.ExecContext(ctx, verb+` INTO projects (`+projectColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 			COALESCE(NULLIF(?, ''), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))`,
 		project.ID, project.OrganizationID, project.Name, defaultString(project.SourceType, "unknown"),
 		project.RepoProvider, project.RepoURL, project.RepoKey, defaultString(project.Icon, "folder"),
 		defaultString(project.Color, "#1E66F5"), project.SetupScript, project.PostScript, commands,
-		project.ContextEnabled, project.TaskPrefix, project.CreatedByUserID, project.CreatedAt, project.UpdatedAt)
+		project.ContextEnabled, project.TaskPrefix, project.Hidden, project.CreatedByUserID, project.CreatedAt,
+		project.UpdatedAt)
 	return wrapProjectWriteError("insert project", err)
 }
 
@@ -209,10 +250,17 @@ func upsertPrimaryWorkspace(ctx context.Context, tx *sql.Tx, project Project, pr
 	return insertPrimaryWorkspaceIfMissing(ctx, tx, project, primary)
 }
 
-func insertPrimaryWorkspaceIfMissing(ctx context.Context, tx *sql.Tx, project Project, primary PrimaryWorkspaceInput) error {
+func insertPrimaryWorkspaceIfMissing(
+	ctx context.Context,
+	tx *sql.Tx,
+	project Project,
+	primary PrimaryWorkspaceInput,
+) error {
 	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO workspaces
-		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state, health, name, created_at, updated_at)
-		VALUES (?, ?, ?, ?, 'primary', 'active', NULL, NULL, ?, 'active', NULL, NULL, datetime('now'), datetime('now'))`,
+		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state, health, `+
+		`name, created_at, updated_at)
+		VALUES (?, ?, ?, ?, 'primary', 'active', NULL, NULL, ?, 'active', NULL, NULL, datetime('now'), `+
+		`datetime('now'))`,
 		primary.ID, project.OrganizationID, project.ID, primary.NodeID, primary.LocalPath)
 	if err != nil {
 		return fmt.Errorf("insert primary workspace: %w", err)
@@ -243,6 +291,9 @@ func projectUpdateAssignments(update ProjectUpdate) ([]string, []any, error) {
 	if update.ContextEnabled != nil {
 		add("context_enabled", *update.ContextEnabled)
 	}
+	if update.Hidden != nil {
+		add("hidden", *update.Hidden)
+	}
 	if update.Commands != nil {
 		commands, err := encodeProjectCommands(*update.Commands)
 		if err != nil {
@@ -259,7 +310,7 @@ func scanProject(scanner interface{ Scan(...any) error }) (Project, error) {
 	err := scanner.Scan(&project.ID, &project.OrganizationID, &project.Name, &project.SourceType,
 		&project.RepoProvider, &project.RepoURL, &project.RepoKey, &project.Icon, &project.Color,
 		&project.SetupScript, &project.PostScript, &commands, &project.ContextEnabled, &project.TaskPrefix,
-		&project.CreatedByUserID, &project.CreatedAt, &project.UpdatedAt)
+		&project.Hidden, &project.CreatedByUserID, &project.CreatedAt, &project.UpdatedAt)
 	if err != nil {
 		return Project{}, err
 	}

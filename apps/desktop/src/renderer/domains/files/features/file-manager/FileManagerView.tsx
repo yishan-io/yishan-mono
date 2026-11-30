@@ -1,21 +1,21 @@
 import { Alert, Box } from "@mui/material";
+import { useSelectedTab } from "@renderer/app/contracts/tabs";
 import { gitProjectionStore, listGitChanges } from "@renderer/domains/git";
-import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { ContextMenu } from "@renderer/ui/components/ContextMenu";
 import { useDetectedExternalAppIds } from "../../hooks/useDetectedExternalAppIds";
+import { fileSessionStore } from "../../state/fileSessionStore";
 import { FileTree } from "./file-tree";
 import { FileTreeToolbar } from "./file-tree/FileTreeToolbar";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
-import { projectStore } from "@renderer/domains/project";
+import { projectStore, useLastUsedExternalAppId } from "@renderer/domains/project";
 
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { setExpandedFileTreeItems, setSelectedEntryPath } from "../../commands/fileTreeCommands";
 import {
   findExternalAppPreset,
   getExternalAppMenuEntries,
@@ -40,12 +40,10 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const ops = useFileTreeOperations();
   const rendererPlatform = getRendererPlatform();
   const canOpenInExternalApp = isExternalAppPlatformSupported(rendererPlatform);
-  const lastUsedExternalAppId = projectStore((state) => state.lastUsedExternalAppId);
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
-  const selectedWorkspace = workspaceStore((state) =>
-    state.workspaces.find((workspace) => workspace.id === selectedWorkspaceId),
-  );
-  const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath?.trim() ?? "";
+  const lastUsedExternalAppId = useLastUsedExternalAppId();
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspace = useWorkspace(selectedWorkspaceId);
+  const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath?.trim() ?? "";
   const isSelectedWorkspaceActive = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
   const workspaceGitRefreshVersion = gitProjectionStore((state) => {
     if (!selectedWorkspaceWorktreePath) {
@@ -124,8 +122,8 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const selectFolderInFileTreePath = fileTreeStore((state) => state.selectFolderInFileTreePath);
   const selectFolderInFileTreeRequestId = fileTreeStore((state) => state.selectFolderInFileTreeRequestId);
   const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
-  const selectedTabId = tabStore((state) => state.selectedTabId);
-  const tabs = tabStore((state) => state.tabs);
+  const selectedTab = useSelectedTab();
+  const selectedFilePath = fileSessionStore((state) => state.sessions[selectedTab?.key ?? ""]?.path);
   const lastRevealedTabIdRef = useRef("");
   const lastAppliedFolderSelectionRequestIdRef = useRef(0);
 
@@ -138,14 +136,14 @@ export function FileManagerView(_props: FileManagerViewProps) {
         return;
       }
 
-      setExpandedFileTreeItems(selectedWorkspaceId, items);
+      fileTreeStore.getState().setExpandedFileTreeItems(selectedWorkspaceId, items);
     },
     [selectedWorkspaceId],
   );
 
   useEffect(() => {
     return () => {
-      setSelectedEntryPath("");
+      fileTreeStore.getState().setSelectedEntryPath("");
     };
   }, []);
 
@@ -165,23 +163,27 @@ export function FileManagerView(_props: FileManagerViewProps) {
       return;
     }
 
-    setSelectedEntryPath(ops.fileTreeSelectionRequest.path);
+    fileTreeStore.getState().setSelectedEntryPath(ops.fileTreeSelectionRequest.path);
   }, [ops.fileTreeSelectionRequest]);
 
   useEffect(() => {
-    const selectedTab = tabs.find((tab) => tab.id === selectedTabId && tab.workspaceId === selectedWorkspaceId);
-    if (!selectedTab || selectedTab.kind !== "file") {
+    if (
+      !selectedTab ||
+      selectedTab.workspaceId !== selectedWorkspaceId ||
+      selectedTab.kind !== "file" ||
+      !selectedFilePath
+    ) {
       lastRevealedTabIdRef.current = "";
       return;
     }
 
-    if (lastRevealedTabIdRef.current === selectedTab.id) {
+    if (lastRevealedTabIdRef.current === selectedTab.key) {
       return;
     }
 
-    lastRevealedTabIdRef.current = selectedTab.id;
-    ops.revealFileInTree(selectedTab.data.path);
-  }, [ops, selectedTabId, selectedWorkspaceId, tabs]);
+    lastRevealedTabIdRef.current = selectedTab.key;
+    ops.revealFileInTree(selectedFilePath);
+  }, [ops, selectedTab, selectedWorkspaceId, selectedFilePath]);
 
   useEffect(() => {
     if (
@@ -316,19 +318,19 @@ export function FileManagerView(_props: FileManagerViewProps) {
         onExpandedItemsChange={handleExpandedItemsChange}
         onEnsurePathLoaded={ops.ensurePathLoaded}
         onSelectEntry={({ path, isDirectory, isMultiSelectOperation }) => {
-          setSelectedEntryPath(path);
+          fileTreeStore.getState().setSelectedEntryPath(path);
           if (isDirectory || isMultiSelectOperation) {
             return;
           }
 
-          void ops.openWorkspaceFile(path, { temporary: true });
+          ops.openWorkspaceFile(path, { temporary: true });
         }}
         onOpenEntry={({ path, isDirectory }) => {
           if (isDirectory) {
             return;
           }
 
-          void ops.openWorkspaceFile(path);
+          ops.openWorkspaceFile(path);
         }}
         onCreateEntry={async ({ path, isDirectory }) => {
           if (isDirectory) {

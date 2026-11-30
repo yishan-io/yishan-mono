@@ -137,7 +137,12 @@ func (s *Server) HandleClientWebSocket(w http.ResponseWriter, r *http.Request) {
 	for {
 		msgType, payload, err := conn.ReadMessage()
 		if err != nil {
-			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseNormalClosure, websocket.CloseAbnormalClosure) {
+			if websocket.IsUnexpectedCloseError(
+				err,
+				websocket.CloseGoingAway,
+				websocket.CloseNormalClosure,
+				websocket.CloseAbnormalClosure,
+			) {
 				log.Error().Err(err).Str("nodeId", nodeID).Msg("client websocket read failed")
 			}
 			return
@@ -192,7 +197,12 @@ func (s *Server) readLoop(session *NodeSession) {
 	for {
 		msgType, payload, err := session.conn.ReadMessage()
 		if err != nil {
-			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseNormalClosure, websocket.CloseAbnormalClosure) {
+			if websocket.IsUnexpectedCloseError(
+				err,
+				websocket.CloseGoingAway,
+				websocket.CloseNormalClosure,
+				websocket.CloseAbnormalClosure,
+			) {
 				log.Error().Err(err).Str("nodeId", nodeID).Msg("websocket read failed")
 			}
 			return

@@ -1,340 +1,111 @@
-import { request } from "@renderer/rpc";
-import {
-  asRecord,
-  readOptionalBoolean,
-  readOptionalString,
-  readOptionalStringArray,
-} from "@shared/validation/primitiveReaders";
-
-export type GitWorktreeInput = {
-  workspaceId: string;
-};
-
-export type GitInspectInput = {
-  workspaceId: string;
-};
-
-export type GitInspectPathInput = {
-  path: string;
-};
-
-export type GitPathsInput = {
-  workspaceId: string;
-  relativePaths: string[];
-};
-
-export type GitCommitInput = {
-  workspaceId: string;
-  message: string;
-  amend?: boolean;
-  signoff?: boolean;
-};
-
-export type GitTargetBranchInput = {
-  workspaceId: string;
-  targetBranch: string;
-};
-
-export type GitCommitDiffInput = {
-  workspaceId: string;
-  commitHash: string;
-  relativePath: string;
-};
-
-export type GitBranchDiffInput = {
-  workspaceId: string;
-  targetBranch: string;
-  relativePath: string;
-};
-
-export type GitRenameBranchInput = {
-  workspaceId: string;
-  nextBranch: string;
-};
-
-export type GitPrMergeInput = {
-  workspaceId: string;
-  prNumber: number;
-  method?: "merge" | "squash" | "rebase";
-  deleteBranch?: boolean;
-};
-
-export type GitPrCloseInput = {
-  workspaceId: string;
-  prNumber: number;
-};
-
-export type GitChange = {
-  path: string;
-  kind: string;
-  additions: number;
-  deletions: number;
-};
-
-export type GitChangesBySection = {
-  unstaged: GitChange[];
-  staged: GitChange[];
-  untracked: GitChange[];
-};
-
-export type GitStatusOperationResponse = {
-  tracked?: boolean;
-  unstaged?: boolean;
-  reverted?: boolean;
-  renamed?: boolean;
-};
-
-export type GitInspectResponse = {
-  isGitRepository: boolean;
-  repositoryRoot?: string;
-  remoteUrl?: string;
-  currentBranch?: string;
-};
-
-export type GitBranchStatusResponse = {
-  hasUpstream: boolean;
-  aheadCount: number;
-};
-
-export type GitCommitFile = {
-  path: string;
-  oldPath?: string;
-  status: string; // "A" | "M" | "D" | "R" | "C" | ...
-};
-
-export type GitCommit = {
-  hash: string;
-  shortHash: string;
-  authorName: string;
-  committedAt: string;
-  subject: string;
-  changedFiles: GitCommitFile[];
-};
-
-export type GitCommitComparisonResponse = {
-  currentBranch: string;
-  targetBranch: string;
-  allChangedFiles: GitCommitFile[];
-  commits: GitCommit[];
-};
-
-export type GitBranchDiffSummaryResponse = {
-  fileCount: number;
-  additions: number;
-  deletions: number;
-  files: string[];
-};
-
-export type GitDiffContentResponse = {
-  oldContent: string;
-  newContent: string;
-};
-
-export type GitBranchListResponse = {
-  currentBranch: string;
-  branches: string[];
-  localBranches?: string[];
-  remoteBranches?: string[];
-  worktreeBranches?: string[];
-};
+import { type DaemonCall, call } from "@renderer/rpc";
+import type {
+  GitBranchDiffParams,
+  GitBranchDiffSummary,
+  GitBranchList,
+  GitBranchStatus,
+  GitChangesBySection,
+  GitCommitComparison,
+  GitCommitDiffParams,
+  GitCommitParams,
+  GitDiffContent,
+  GitInspectParams,
+  GitInspectPathParams,
+  GitInspectResult,
+  GitOutputResult,
+  GitPathsParams,
+  GitPrCloseParams,
+  GitPrMergeParams,
+  GitRenameBranchParams,
+  GitRenameBranchResult,
+  GitRevertResult,
+  GitStatusParams,
+  GitTargetBranchParams,
+  GitTrackResult,
+  GitUnstageResult,
+} from "@shared/contracts/generated/daemon";
 
 /**
- * Git wire DTOs (desktop7 Phase 25). Owned by the Git Domain Infrastructure;
- * the daemon payload shapes are the transport contract.
+ * Git namespace methods for the daemon RPC client. Params and results are the generated types of
+ * the Go method table, so the compiler checks both sides of every call.
  */
-
-type InvokeFn = (method: string, params?: unknown) => Promise<unknown>;
-
-function readRequiredWorkspaceId(input: unknown): string {
-  const workspaceId = readOptionalString(asRecord(input)?.workspaceId);
-  if (!workspaceId) {
-    throw new Error("workspaceId is required");
-  }
-  return workspaceId;
-}
-
-/** Git namespace methods for the daemon RPC client. */
 export class DaemonGitClient {
-  private readonly invoke: InvokeFn;
+  constructor(private readonly invoke: DaemonCall) {}
 
-  constructor(invoke: InvokeFn) {
-    this.invoke = invoke;
+  listChanges(params: GitStatusParams): Promise<GitChangesBySection> {
+    return this.invoke("git.listChanges", params);
   }
 
-  async listChanges(input: GitWorktreeInput): Promise<GitChangesBySection> {
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.listChanges", { workspaceId })) as GitChangesBySection;
+  inspect(params: GitInspectParams): Promise<GitInspectResult> {
+    return this.invoke("git.inspect", params);
   }
 
-  async inspect(input: GitInspectInput): Promise<GitInspectResponse> {
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.inspect", { workspaceId })) as GitInspectResponse;
+  inspectPath(params: GitInspectPathParams): Promise<GitInspectResult> {
+    return this.invoke("git.inspectPath", params);
   }
 
-  async inspectPath(input: GitInspectPathInput): Promise<GitInspectResponse> {
-    const record = asRecord(input);
-    const path = readOptionalString(record?.path);
-    if (!path) {
-      throw new Error("path is required");
-    }
-    return (await this.invoke("git.inspectPath", { path })) as GitInspectResponse;
+  trackChanges(params: GitPathsParams): Promise<GitTrackResult> {
+    return this.invoke("git.track", params);
   }
 
-  async trackChanges(input: GitPathsInput): Promise<GitStatusOperationResponse> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.track", {
-      workspaceId,
-      paths: readOptionalStringArray(record?.relativePaths) ?? [],
-    })) as GitStatusOperationResponse;
+  unstageChanges(params: GitPathsParams): Promise<GitUnstageResult> {
+    return this.invoke("git.unstage", params);
   }
 
-  async unstageChanges(input: GitPathsInput): Promise<GitStatusOperationResponse> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.unstage", {
-      workspaceId,
-      paths: readOptionalStringArray(record?.relativePaths) ?? [],
-    })) as GitStatusOperationResponse;
+  revertChanges(params: GitPathsParams): Promise<GitRevertResult> {
+    return this.invoke("git.revert", params);
   }
 
-  async revertChanges(input: GitPathsInput): Promise<GitStatusOperationResponse> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.revert", {
-      workspaceId,
-      paths: readOptionalStringArray(record?.relativePaths) ?? [],
-    })) as GitStatusOperationResponse;
+  commitChanges(params: GitCommitParams): Promise<string> {
+    return this.invoke("git.commit", params);
   }
 
-  async commitChanges(input: GitCommitInput): Promise<string> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.commit", {
-      workspaceId,
-      message: readOptionalString(record?.message) || "",
-      amend: readOptionalBoolean(record?.amend),
-      signoff: readOptionalBoolean(record?.signoff),
-    })) as string;
+  getBranchStatus(params: GitStatusParams): Promise<GitBranchStatus> {
+    return this.invoke("git.branchStatus", params);
   }
 
-  async getBranchStatus(input: GitWorktreeInput): Promise<GitBranchStatusResponse> {
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.branchStatus", { workspaceId })) as GitBranchStatusResponse;
+  listCommitsToTarget(params: GitTargetBranchParams): Promise<GitCommitComparison> {
+    return this.invoke("git.commitsToTarget", params);
   }
 
-  async listCommitsToTarget(input: GitTargetBranchInput): Promise<GitCommitComparisonResponse> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    const targetBranch = readOptionalString(record?.targetBranch);
-    if (!targetBranch) {
-      throw new Error("targetBranch is required");
-    }
-    return (await this.invoke("git.commitsToTarget", {
-      workspaceId,
-      targetBranch,
-    })) as GitCommitComparisonResponse;
+  getBranchDiffSummary(params: GitTargetBranchParams): Promise<GitBranchDiffSummary> {
+    return this.invoke("git.branchDiffSummary", params);
   }
 
-  async getBranchDiffSummary(input: GitTargetBranchInput): Promise<GitBranchDiffSummaryResponse> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    const targetBranch = readOptionalString(record?.targetBranch);
-    if (!targetBranch) {
-      throw new Error("targetBranch is required");
-    }
-    return (await this.invoke("git.branchDiffSummary", {
-      workspaceId,
-      targetBranch,
-    })) as GitBranchDiffSummaryResponse;
+  readCommitDiff(params: GitCommitDiffParams): Promise<GitDiffContent> {
+    return this.invoke("git.commitDiff", params);
   }
 
-  async readCommitDiff(input: GitCommitDiffInput): Promise<GitDiffContentResponse> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    const commitHash = readOptionalString(record?.commitHash);
-    const relativePath = readOptionalString(record?.relativePath);
-    if (!commitHash || !relativePath) {
-      throw new Error("commitHash and relativePath are required");
-    }
-    return (await this.invoke("git.commitDiff", {
-      workspaceId,
-      commitHash,
-      path: relativePath,
-    })) as GitDiffContentResponse;
+  readBranchComparisonDiff(params: GitBranchDiffParams): Promise<GitDiffContent> {
+    return this.invoke("git.branchDiff", params);
   }
 
-  async readBranchComparisonDiff(input: GitBranchDiffInput): Promise<GitDiffContentResponse> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    const targetBranch = readOptionalString(record?.targetBranch);
-    const relativePath = readOptionalString(record?.relativePath);
-    if (!targetBranch || !relativePath) {
-      throw new Error("targetBranch and relativePath are required");
-    }
-    return (await this.invoke("git.branchDiff", {
-      workspaceId,
-      targetBranch,
-      path: relativePath,
-    })) as GitDiffContentResponse;
+  listBranches(params: GitStatusParams): Promise<GitBranchList> {
+    return this.invoke("git.branches", params);
   }
 
-  async listBranches(input: GitWorktreeInput): Promise<GitBranchListResponse> {
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.branches", { workspaceId })) as GitBranchListResponse;
+  pushBranch(params: GitStatusParams): Promise<string> {
+    return this.invoke("git.push", params);
   }
 
-  async pushBranch(input: GitWorktreeInput): Promise<string> {
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.push", { workspaceId })) as string;
+  publishBranch(params: GitStatusParams): Promise<string> {
+    return this.invoke("git.publish", params);
   }
 
-  async publishBranch(input: GitWorktreeInput): Promise<string> {
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.publish", { workspaceId })) as string;
+  renameBranch(params: GitRenameBranchParams): Promise<GitRenameBranchResult> {
+    return this.invoke("git.renameBranch", params);
   }
 
-  async renameBranch(input: GitRenameBranchInput): Promise<GitStatusOperationResponse> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    const nextBranch = readOptionalString(record?.nextBranch);
-    if (!nextBranch) {
-      throw new Error("nextBranch is required");
-    }
-    return (await this.invoke("git.renameBranch", { workspaceId, nextBranch })) as GitStatusOperationResponse;
+  getAuthorName(params: GitStatusParams): Promise<string> {
+    return this.invoke("git.authorName", params);
   }
 
-  async getAuthorName(input: GitWorktreeInput): Promise<string> {
-    const workspaceId = readRequiredWorkspaceId(input);
-    return (await this.invoke("git.authorName", { workspaceId })) as string;
+  mergePullRequest(params: GitPrMergeParams): Promise<GitOutputResult> {
+    return this.invoke("git.prMerge", params);
   }
 
-  async mergePullRequest(input: GitPrMergeInput): Promise<{ output: string }> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    const prNumber = record?.prNumber;
-    if (typeof prNumber !== "number" || prNumber <= 0) {
-      throw new Error("prNumber is required");
-    }
-    return (await this.invoke("git.prMerge", {
-      workspaceId,
-      prNumber,
-      method: readOptionalString(record?.method),
-      deleteBranch: readOptionalBoolean(record?.deleteBranch),
-    })) as { output: string };
-  }
-
-  async closePullRequest(input: GitPrCloseInput): Promise<{ output: string }> {
-    const record = asRecord(input);
-    const workspaceId = readRequiredWorkspaceId(input);
-    const prNumber = record?.prNumber;
-    if (typeof prNumber !== "number" || prNumber <= 0) {
-      throw new Error("prNumber is required");
-    }
-    return (await this.invoke("git.prClose", {
-      workspaceId,
-      prNumber,
-    })) as { output: string };
+  closePullRequest(params: GitPrCloseParams): Promise<GitOutputResult> {
+    return this.invoke("git.prClose", params);
   }
 }
 
@@ -344,9 +115,9 @@ let cachedGitRpc: DaemonGitClient | null = null;
  * Lazily resolves the git Domain RPC adapter over the root transport
  * (dependency direction: Domain RPC adapter → root RPC transport).
  */
-export async function getGitRpc(): Promise<DaemonGitClient> {
+export function gitRpc(): DaemonGitClient {
   if (!cachedGitRpc) {
-    cachedGitRpc = new DaemonGitClient(request);
+    cachedGitRpc = new DaemonGitClient(call);
   }
   return cachedGitRpc;
 }

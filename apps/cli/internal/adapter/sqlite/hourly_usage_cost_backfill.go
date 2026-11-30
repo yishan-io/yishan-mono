@@ -26,7 +26,9 @@ type CostBackfillOptions struct {
 
 func (s *HourlyUsageStore) EnsureCostBackfillStartedAt(ctx context.Context, startedAt int64) (int64, error) {
 	var existing string
-	err := s.database.QueryRowContext(ctx, `SELECT value FROM _metadata WHERE key = ?`, hourlyUsageCostBackfillStartedAtMetadataKey).Scan(&existing)
+	err := s.database.QueryRowContext(ctx, `SELECT value FROM _metadata WHERE key = `+
+		`?`, hourlyUsageCostBackfillStartedAtMetadataKey).
+		Scan(&existing)
 	if err == nil {
 		parsed, parseErr := strconv.ParseInt(existing, 10, 64)
 		if parseErr != nil {
@@ -40,7 +42,12 @@ func (s *HourlyUsageStore) EnsureCostBackfillStartedAt(ctx context.Context, star
 	if startedAt <= 0 {
 		startedAt = time.Now().UTC().UnixMilli()
 	}
-	if _, err := s.database.ExecContext(ctx, `INSERT INTO _metadata (key, value) VALUES (?, ?)`, hourlyUsageCostBackfillStartedAtMetadataKey, strconv.FormatInt(startedAt, 10)); err != nil {
+	if _, err := s.database.ExecContext(
+		ctx,
+		`INSERT INTO _metadata (key, value) VALUES (?, ?)`,
+		hourlyUsageCostBackfillStartedAtMetadataKey,
+		strconv.FormatInt(startedAt, 10),
+	); err != nil {
 		return 0, fmt.Errorf("write usage cost backfill started-at metadata: %w", err)
 	}
 	return startedAt, nil
@@ -57,7 +64,8 @@ func (s *HourlyUsageStore) CostBackfillCompleted(ctx context.Context) (bool, err
 // MarkCostBackfillCompleted records the current backfill version as complete.
 func (s *HourlyUsageStore) MarkCostBackfillCompleted(ctx context.Context) error {
 	_, err := s.database.ExecContext(ctx, `INSERT INTO _metadata (key, value) VALUES (?, ?)
-		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, hourlyUsageCostBackfillCompletedMetadataKey, UsageCostBackfillVersion)
+		ON CONFLICT(key) DO UPDATE SET value = `+
+		`excluded.value`, hourlyUsageCostBackfillCompletedMetadataKey, UsageCostBackfillVersion)
 	if err != nil {
 		return fmt.Errorf("write usage cost backfill completed metadata: %w", err)
 	}
@@ -81,11 +89,15 @@ func (s *HourlyUsageStore) BackfillEstimatedCost(
 
 	queryRows, err := tx.QueryContext(ctx, `SELECT project_id, workspace_id, workspace_path, organization_id,
 		agent_kind, model, model_normalized, bucket_start_hour_utc, input_tokens, output_tokens,
-		cached_input_tokens, cached_write_tokens, reasoning_tokens, total_tokens, total_cost_micros_usd, cost_source, event_count,
+		cached_input_tokens, cached_write_tokens, reasoning_tokens, total_tokens, total_cost_micros_usd, `+
+		`cost_source, `+
+		`event_count,
 		session_count, turn_count, tool_call_count, attribution_confidence, scanner_source_kind,
 		scanner_source_id, ingested_at, run_id, updated_at, is_dirty, last_synced_at
 		FROM token_usage_hourly
-		WHERE total_tokens > 0 AND bucket_start_hour_utc < ? AND cost_source != ? AND (? = 1 OR total_cost_micros_usd = 0)`, updatedBefore, CostSourceDirect, boolToInteger(options.RecomputeEstimated))
+		WHERE total_tokens > 0 AND bucket_start_hour_utc < ? AND cost_source != ? AND (? = 1 OR `+
+		`total_cost_micros_usd `+
+		`= 0)`, updatedBefore, CostSourceDirect, boolToInteger(options.RecomputeEstimated))
 	if err != nil {
 		return 0, fmt.Errorf("query usage cost backfill candidates: %w", err)
 	}

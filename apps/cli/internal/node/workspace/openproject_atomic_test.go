@@ -41,11 +41,19 @@ type pauseRelinkConn struct {
 	connector *pauseRelinkConnector
 }
 
-func (c *pauseRelinkConn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
+func (c *pauseRelinkConn) QueryContext(
+	ctx context.Context,
+	query string,
+	args []driver.NamedValue,
+) (driver.Rows, error) {
 	return c.Conn.(driver.QueryerContext).QueryContext(ctx, query, args)
 }
 
-func (c *pauseRelinkConn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
+func (c *pauseRelinkConn) ExecContext(
+	ctx context.Context,
+	query string,
+	args []driver.NamedValue,
+) (driver.Result, error) {
 	if strings.HasPrefix(query, "UPDATE workspaces") && !c.connector.didPause.Swap(true) {
 		close(c.connector.reached)
 		select {
@@ -108,11 +116,23 @@ func newConcurrentRelinkFixture(t *testing.T) (*Service, *sqlite.WorkspaceStore,
 	target := evalSymlinks(t, t.TempDir())
 	entries := make([]rpc.WorkspaceOpenProjectEntry, 2)
 	for index, id := range []string{"relink-first", "relink-second"} {
-		row := sqlite.Workspace{ID: id, ProjectID: id, NodeID: "node-1", Kind: "primary", Status: "active", LocalPath: t.TempDir()}
+		row := sqlite.Workspace{
+			ID:        id,
+			ProjectID: id,
+			NodeID:    "node-1",
+			Kind:      "primary",
+			Status:    "active",
+			LocalPath: t.TempDir(),
+		}
 		if err := store.Create(context.Background(), &row); err != nil {
 			t.Fatal(err)
 		}
-		entries[index] = rpc.WorkspaceOpenProjectEntry{WorkspaceID: id, ProjectID: id, WorktreePath: target, Kind: "primary"}
+		entries[index] = rpc.WorkspaceOpenProjectEntry{
+			WorkspaceID:  id,
+			ProjectID:    id,
+			WorktreePath: target,
+			Kind:         "primary",
+		}
 	}
 	t.Cleanup(s.deps.PRTracker.Stop)
 	return s, store, entries

@@ -128,7 +128,11 @@ func resolveOpenCodeDataDir(sessionRoot string) (string, error) {
 // The scan window is pushed into SQL (m.time_created >= scanSinceMillis) so
 // that SQLite can skip old rows efficiently. scanSinceMillis == 0 means no
 // window (full scan).
-func queryOpenCodeMessageRows(ctx context.Context, databasePath string, scanSinceMillis int64) ([]openCodeMessageRow, error) {
+func queryOpenCodeMessageRows(
+	ctx context.Context,
+	databasePath string,
+	scanSinceMillis int64,
+) ([]openCodeMessageRow, error) {
 	windowClause := ""
 	if scanSinceMillis > 0 {
 		windowClause = "AND m.time_created >= " + strconv.FormatInt(scanSinceMillis, 10)
@@ -332,7 +336,8 @@ func applyOpenCodeMessageRow(
 		CachedInputTokens: msgRow.TokensCacheRead,
 		CachedWriteTokens: msgRow.TokensCacheWrite,
 		ReasoningTokens:   msgRow.TokensReasoning,
-		TotalTokens:       msgRow.TokensInput + msgRow.TokensCacheRead + msgRow.TokensCacheWrite + msgRow.TokensOutput + msgRow.TokensReasoning,
+		TotalTokens: msgRow.TokensInput + msgRow.TokensCacheRead + msgRow.TokensCacheWrite +
+			msgRow.TokensOutput + msgRow.TokensReasoning,
 	}
 	if msgRow.HasCost {
 		delta.TotalCostMicrosUSD = msgRow.CostMicrosUSD

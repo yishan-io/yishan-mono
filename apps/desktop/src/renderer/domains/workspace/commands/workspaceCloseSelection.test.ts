@@ -1,17 +1,16 @@
+import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
-import type { WorkspaceItem } from "../workspaceTypes";
 import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
 
-function createWorkspace(id: string): WorkspaceItem {
-  return {
+function createWorkspace(id: string): WorkspaceRecord {
+  return buildWorkspace({
     id,
-    repoId: `project-${id}`,
+    projectId: `project-${id}`,
     name: `Workspace ${id}`,
-    title: `Workspace ${id}`,
     sourceBranch: "main",
     branch: id,
-    summaryId: id,
-  };
+  });
 }
 
 describe("resolveWorkspaceAfterClose", () => {

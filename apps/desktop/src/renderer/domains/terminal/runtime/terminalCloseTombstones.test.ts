@@ -16,10 +16,10 @@ describe("terminalCloseTombstones (moves to terminal/runtime after P30)", () => 
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
-  it("returns true while the tombstone is fresh (consume is not one-shot; TTL expiry removes it)", () => {
+  it("answers one hit per close: consuming a fresh tombstone removes it", () => {
     recordExplicitlyClosedTerminalTabId("tab-1");
     expect(consumeExplicitlyClosedTerminalTabId("tab-1")).toBe(true);
-    expect(consumeExplicitlyClosedTerminalTabId("tab-1")).toBe(true);
+    expect(consumeExplicitlyClosedTerminalTabId("tab-1")).toBe(false);
   });
 
   it("ignores empty or whitespace tab ids", () => {

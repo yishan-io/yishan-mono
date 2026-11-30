@@ -10,98 +10,88 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// SkillService implementation. Each method performs one skill operation via
-// the setup package; RPC decoding happens in the agent handler.
+// SkillListResult preserves the skill-list envelope.
+type SkillListResult struct {
+	Skills []setup.SkillInfo `json:"skills"`
+}
 
-func (s *Service) List(ctx context.Context) (any, error) {
+func (s *Service) List(ctx context.Context) (SkillListResult, error) {
 	skills, err := setup.ListSkills(s.activeWorkspaceRoot())
 	if err != nil {
-		return nil, fmt.Errorf("list skills: %w", err)
+		return SkillListResult{}, fmt.Errorf("list skills: %w", err)
 	}
-	return map[string]any{"skills": skills}, nil
+	return SkillListResult{Skills: skills}, nil
 }
 
-func (s *Service) Info(ctx context.Context, req rpc.SkillNameParams) (any, error) {
+func (s *Service) Detail(ctx context.Context, req rpc.SkillNameParams) (setup.SkillDetail, error) {
 	name, err := requireSkillName(req.Name)
 	if err != nil {
-		return nil, err
-	}
-	info, err := setup.GetSkillInfo(name, s.activeWorkspaceRoot())
-	if err != nil {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
-	}
-	return info, nil
-}
-
-func (s *Service) Detail(ctx context.Context, req rpc.SkillNameParams) (any, error) {
-	name, err := requireSkillName(req.Name)
-	if err != nil {
-		return nil, err
+		return setup.SkillDetail{}, err
 	}
 	detail, err := setup.GetSkillDetail(name, s.activeWorkspaceRoot())
 	if err != nil {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
+		return setup.SkillDetail{}, rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
 	}
-	return detail, nil
+	return *detail, nil
 }
 
-func (s *Service) Add(ctx context.Context, req rpc.SkillSourceParams) (any, error) {
+func (s *Service) Add(ctx context.Context, req rpc.SkillSourceParams) (rpc.AddedResult, error) {
 	source, err := requireSkillSource(req.Source)
 	if err != nil {
-		return nil, err
+		return rpc.AddedResult{}, err
 	}
 	commandCtx, cancel := context.WithTimeout(ctx, managedCommandTimeout)
 	defer cancel()
 	if err := setup.AddSkill(commandCtx, source); err != nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "add skill: "+err.Error())
+		return rpc.AddedResult{}, rpc.NewRPCError(rpc.CodeServerError, "add skill: "+err.Error())
 	}
-	return map[string]any{"added": true}, nil
+	return rpc.AddedResult{Added: true}, nil
 }
 
 // SkillRemove implements skill.remove with the desktop gating: only
 // user-installed global skills (~/.agents/skills, CLI-managed) may be removed.
-func (s *Service) Remove(ctx context.Context, req rpc.SkillNameParams) (any, error) {
+func (s *Service) Remove(ctx context.Context, req rpc.SkillNameParams) (rpc.RemovedResult, error) {
 	name, err := requireSkillName(req.Name)
 	if err != nil {
-		return nil, err
+		return rpc.RemovedResult{}, err
 	}
 	if rejectErr := s.skillLifecycleTargetError(name); rejectErr != nil {
-		return nil, rejectErr
+		return rpc.RemovedResult{}, rejectErr
 	}
 	commandCtx, cancel := context.WithTimeout(ctx, managedCommandTimeout)
 	defer cancel()
 	if err := setup.RemoveSkill(commandCtx, name); err != nil {
 		if errors.Is(err, setup.ErrInvalidSkillName) {
-			return nil, rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
+			return rpc.RemovedResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
 		}
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "remove skill: "+err.Error())
+		return rpc.RemovedResult{}, rpc.NewRPCError(rpc.CodeServerError, "remove skill: "+err.Error())
 	}
-	return map[string]any{"removed": true}, nil
+	return rpc.RemovedResult{Removed: true}, nil
 }
 
-func (s *Service) Update(ctx context.Context, req rpc.SkillNameParams) (any, error) {
+func (s *Service) Update(ctx context.Context, req rpc.SkillNameParams) (rpc.UpdatedResult, error) {
 	name, err := requireSkillName(req.Name)
 	if err != nil {
-		return nil, err
+		return rpc.UpdatedResult{}, err
 	}
 	if rejectErr := s.skillLifecycleTargetError(name); rejectErr != nil {
-		return nil, rejectErr
+		return rpc.UpdatedResult{}, rejectErr
 	}
 	commandCtx, cancel := context.WithTimeout(ctx, managedCommandTimeout)
 	defer cancel()
 	if err := setup.UpdateSkill(commandCtx, name); err != nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "update skill: "+err.Error())
+		return rpc.UpdatedResult{}, rpc.NewRPCError(rpc.CodeServerError, "update skill: "+err.Error())
 	}
-	return map[string]any{"updated": true}, nil
+	return rpc.UpdatedResult{Updated: true}, nil
 }
 
-func (s *Service) UpdateAll(ctx context.Context) (any, error) {
+func (s *Service) UpdateAll(ctx context.Context) (rpc.UpdatedResult, error) {
 	commandCtx, cancel := context.WithTimeout(ctx, managedCommandTimeout)
 	defer cancel()
 	if err := setup.UpdateAllSkills(commandCtx); err != nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "update all skills: "+err.Error())
+		return rpc.UpdatedResult{}, rpc.NewRPCError(rpc.CodeServerError, "update all skills: "+err.Error())
 	}
-	return map[string]any{"updated": true}, nil
+	return rpc.UpdatedResult{Updated: true}, nil
 }
 
 func requireSkillName(name string) (string, error) {
@@ -131,10 +121,16 @@ func (s *Service) skillLifecycleTargetError(name string) error {
 		return nil
 	}
 	if info.Official {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, "official skills ship inside Yishan packages and are updated via the extensions panel")
+		return rpc.NewRPCError(
+			rpc.CodeInvalidParams,
+			"official skills ship inside Yishan packages and are updated via the extensions panel",
+		)
 	}
 	if info.SourceKind != setup.SkillSourceGlobal {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("%s skills are managed by their source and cannot be updated or removed here", info.SourceKind))
+		return rpc.NewRPCError(
+			rpc.CodeInvalidParams,
+			fmt.Sprintf("%s skills are managed by their source and cannot be updated or removed here", info.SourceKind),
+		)
 	}
 	return nil
 }
@@ -143,8 +139,7 @@ func (s *Service) skillLifecycleTargetError(name string) error {
 // selected in the desktop, or "" when none is selected (used to surface
 // project-level skills in the skill list).
 func (s *Service) activeWorkspaceRoot() string {
-	state := s.deps.ContextStore.GetState()
-	workspaceID, _ := state["activeWorkspaceId"].(string)
+	workspaceID := s.deps.ContextStore.GetState().ActiveWorkspaceID
 	if workspaceID == "" {
 		return ""
 	}

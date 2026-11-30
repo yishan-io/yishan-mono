@@ -100,7 +100,11 @@ func (s *FileService) ReadDiff(ctx context.Context, root string, path string) (g
 	return git.GitDiffContent{OldContent: oldContent, NewContent: string(newBytes)}, nil
 }
 
-func (s *FileService) readDiffForDeletedFile(ctx context.Context, root string, fullPath string) (git.GitDiffContent, error) {
+func (s *FileService) readDiffForDeletedFile(
+	ctx context.Context,
+	root string,
+	fullPath string,
+) (git.GitDiffContent, error) {
 	relPath, err := filepath.Rel(root, fullPath)
 	if err != nil {
 		return git.GitDiffContent{}, err

@@ -1,37 +1,40 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { agentSessionStore } from "../../../state/agentSessionStore";
 import { RecentAgentSessions } from "./RecentAgentSessions";
 
 const mocks = vi.hoisted(() => ({
   fetchSessionHistory: vi.fn(),
-  openTab: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/workbench", () => ({
-  openTab: mocks.openTab,
-}));
-
-vi.mock("../../../commands/agentChatSessionHistory", () => ({
-  fetchSessionHistory: mocks.fetchSessionHistory,
+vi.mock("../../../daemon/daemonAgentProcedures", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  listPiSessions: mocks.fetchSessionHistory,
 }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) =>
       (
-        {
+        ({
           "launch.recent.title": "Recent agent sessions",
           "launch.recent.defaultTitle": "Agent Chat",
           "launch.recent.now": "now",
-        } as Record<string, string>
+        }) as Record<string, string>
       )[key] ?? key,
   }),
 }));
 
+const initialAgentSessionState = agentSessionStore.getState();
+
+afterEach(() => {
+  agentSessionStore.setState(initialAgentSessionState, true);
+});
+
 describe("RecentAgentSessions", () => {
-  it("opens the selected session as an agent-chat tab", async () => {
+  it("opens the selected session as an agent chat in the session store", async () => {
     mocks.fetchSessionHistory.mockResolvedValueOnce([
       { sessionId: "history-1", timestamp: new Date().toISOString(), previewText: "Review the implementation" },
     ]);
@@ -40,12 +43,16 @@ describe("RecentAgentSessions", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /Review the implementation/ }));
 
-    expect(mocks.openTab).toHaveBeenCalledWith({
+    expect(agentSessionStore.getState().sessions["history-1"]).toMatchObject({
+      id: "history-1",
       workspaceId: "workspace-1",
-      kind: "agent-chat",
       title: "Review the implementation",
       cwd: "/tmp/project",
-      sessionId: "history-1",
+      view: "full",
+      status: "live",
+      reveal: true,
     });
+    // A history session resumes; it is not a fresh chat.
+    expect(agentSessionStore.getState().sessions["history-1"]?.fresh).toBeUndefined();
   });
 });

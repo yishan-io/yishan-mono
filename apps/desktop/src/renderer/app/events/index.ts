@@ -1,194 +1,71 @@
-import { resetAgentLifecycleState } from "@renderer/domains/agent";
-import { openLink } from "@renderer/domains/browser";
 /**
- * Event composition — starts all feature event handlers and returns a
- * combined teardown. This replaces `backendEventStoreBindings.ts`.
+ * Event composition — starts every event handler and returns one teardown.
  *
- * Transport decoding lives in `backendEventAdapter.ts`, event selection in
- * `backendEventRouter.ts` (+ per-family selectors). Each feature handler
- * receives its router subscriptions from here (dependency injection), so
- * Domains never import app (Domains plan D7/D8).
+ * Each Domain subscribes to the daemon events it owns itself
+ * (`subscribeDaemonEvent`) and reacts to the data it depends on; App only
+ * starts and stops them.
  */
-import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
-import { incrementGitRefreshVersion } from "@renderer/domains/git";
-import {
-  refreshLocalTaskHub,
-  refreshProgressingLocalTaskCount,
-  refreshSelectedWorkspaceTaskContextForFileChanges,
-  refreshSelectedWorkspaceTasks,
-  selectLocalTaskWorkspace,
-} from "@renderer/domains/local-task";
+import { resetAgentLifecycleState } from "@renderer/domains/agent";
+import { startAgentWorkspaceSync } from "@renderer/domains/agent";
+import { openLink, startBrowserSessionSync } from "@renderer/domains/browser";
+import { startFileSessionSync } from "@renderer/domains/files";
+import { startDiffSessionSync } from "@renderer/domains/git";
+import { startProgressingCountSync } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { createWorkbenchEventHandlers } from "@renderer/domains/workbench";
-import { createWorkspaceEventHandlers, workspaceStore } from "@renderer/domains/workspace";
-import { subscribeBackendEvent } from "@renderer/events";
-import { subscribeDesktopRpcEvent } from "../../events/desktopRpcEventBus";
-import { loadWorkspaceSnapshot } from "../commands/workspaceSnapshotFlow";
+import {
+  startWorkspaceEventHandlers,
+  startWorkspaceListReloadOnIdentityChange,
+  startWorkspaceListSync,
+} from "@renderer/domains/workspace";
+import { subscribeHostEvent } from "@renderer/events";
+import { tabKinds } from "../registry/tabKinds";
+import { startActivationSync } from "./activationSync";
+import { startQueryBindings } from "./queryBindings";
+import { startTabSessionSync } from "./tabSessionSync";
+import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
-async function loadWorkspaceSnapshotAndLocalTasks(): Promise<void> {
-  await loadWorkspaceSnapshot();
-  const selectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-  await Promise.all([refreshProgressingLocalTaskCount(), selectLocalTaskWorkspace(selectedWorkspaceId || null)]);
-}
-
-/** Subscribes to webview new-window requests forwarded by the main process. */
-function subscribeWebviewOpenUrlHandler(): () => void {
-  return subscribeDesktopRpcEvent((event) => {
-    if (event.method !== "webviewOpenUrl") {
-      return;
-    }
-    const payload = event.payload as { url?: string } | undefined;
-    const url = payload?.url;
-    if (url) {
-      void openLink({ url });
-    }
-  });
-}
-
-/**
- * Starts all feature event handlers and returns one teardown function.
- * Mirrors the former `startBackendEventStoreBindings` behavior exactly.
- */
+/** Starts all event handlers and returns one teardown function. */
 export function startBackendEventHandlers() {
-  // App composes the backend-event subscriptions + the workspace-snapshot
-  // flow into the Workspace handler (Workspace never imports app; D8).
-  const stopWorkspaceEventHandlers = createWorkspaceEventHandlers({
-    incrementFileTreeRefreshVersion,
-    incrementGitRefreshVersion,
-    subscribeGitChanged: (listener) =>
-      subscribeBackendEvent("git.changed", (event) => {
-        if (event.source !== "gitChanged") {
-          return;
-        }
-        listener(
-          event.payload.workspaceId,
-          event.payload.workspaceWorktreePath,
-          event.payload.affectsBranch ?? true,
-          event.payload.currentBranch,
-        );
-      }),
-    subscribeWorkspaceFilesChanged: (listener) =>
-      subscribeBackendEvent("workspace.files.changed", (event) => {
-        if (event.source !== "workspaceFilesChanged") {
-          return;
-        }
-        listener(event.payload.workspaceId, event.payload.workspaceWorktreePath, event.payload.changedRelativePaths);
-        const workspaceId =
-          event.payload.workspaceId ??
-          workspaceStore
-            .getState()
-            .workspaces.find((workspace) => workspace.worktreePath?.trim() === event.payload.workspaceWorktreePath)?.id;
-        if (workspaceId) {
-          void refreshSelectedWorkspaceTaskContextForFileChanges(workspaceId, event.payload.changedRelativePaths);
-        }
-      }),
-    subscribeWorkspaceCreateStarted: (listener) =>
-      subscribeBackendEvent("workspace.create.started", (event) => {
-        if (event.source !== "workspaceCreateStarted") {
-          return;
-        }
-        listener(event.payload);
-      }),
-    subscribeWorkspaceCreateProgress: (listener) =>
-      subscribeBackendEvent("workspace.create.progress", (event) => {
-        if (event.source !== "workspaceCreateProgress") {
-          return;
-        }
-        listener(event.payload);
-      }),
-    subscribeWorkspaceCreateCompleted: (listener) =>
-      subscribeBackendEvent("workspace.create.completed", (event) => {
-        if (event.source !== "workspaceCreateCompleted") {
-          return;
-        }
-        listener(event.payload);
-      }),
-    subscribeWorkspaceCreateFailed: (listener) =>
-      subscribeBackendEvent("workspace.create.failed", (event) => {
-        if (event.source !== "workspaceCreateFailed") {
-          return;
-        }
-        listener(event.payload);
-      }),
-    subscribeWorkspacePullRequestUpdated: (listener) =>
-      subscribeBackendEvent("workspace.pull_request.updated", (event) => {
-        if (event.source !== "workspacePullRequestUpdated") {
-          return;
-        }
-        listener(event.payload);
-      }),
-    subscribeWorkspaceSnapshotChanged: (listener) =>
-      subscribeBackendEvent("workspace.snapshot.changed", (event) => {
-        if (event.source !== "workspaceSnapshotChanged") {
-          return;
-        }
-        listener(event.payload);
-      }),
-    subscribeWorkspaceStateChanged: (listener) =>
-      subscribeBackendEvent("workspace.state.changed", (event) => {
-        if (event.source !== "workspaceStateChanged") {
-          return;
-        }
-        listener(event.payload);
-      }),
-    loadWorkspaceSnapshot: loadWorkspaceSnapshotAndLocalTasks,
-  })();
-  const stopNotificationEventHandlers = createNotificationEventHandlers({
-    subscribeInAppNotification: (listener) =>
-      subscribeBackendEvent("notification.event", (event) => {
-        if (event.source !== "notificationEvent") {
-          return;
-        }
-        listener(event.payload);
-      }),
-  })();
-  const stopTerminalEventHandlers = createTerminalEventHandlers({
-    subscribeTerminalSessionChanged: (listener) =>
-      subscribeBackendEvent("terminal.session.changed", (event) => {
-        if (event.source !== "terminalSessionChanged") {
-          return;
-        }
-        listener(event.payload);
-      }),
-    subscribeTerminalAgentChanged: (listener) =>
-      subscribeBackendEvent("terminal.agent.changed", (event) => {
-        if (event.source !== "terminalAgentChanged") {
-          return;
-        }
-        listener(event.payload);
-      }),
-  })();
-  // App composes the backend-event subscription into the Workbench handler
-  // (Workbench never imports app; Domains plan D7).
-  const stopWorkbenchEventHandlers = createWorkbenchEventHandlers({
-    subscribeOpenBrowserUrl: (listener) =>
-      subscribeBackendEvent("open.browser.url", (event) => {
-        if (event.source !== "openBrowserUrl") {
-          return;
-        }
-        listener(event.payload);
-      }),
-  })();
+  const stopWorkspaceEventHandlers = startWorkspaceEventHandlers();
+  const stopNotificationEventHandlers = createNotificationEventHandlers({})();
+  const stopTerminalEventHandlers = createTerminalEventHandlers({})();
+  const stopAgentWorkspaceSync = startAgentWorkspaceSync();
+  const stopFileSessionSync = startFileSessionSync();
+  const stopDiffSessionSync = startDiffSessionSync();
+  const stopBrowserSessionSync = startBrowserSessionSync();
 
-  const stopLocalTaskChanged = subscribeBackendEvent("localTask.changed", (event) => {
-    if (event.source !== "localTaskChanged") {
-      return;
-    }
-    const selectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-    void refreshLocalTaskHub();
-    void refreshSelectedWorkspaceTasks(selectedWorkspaceId ?? undefined);
+  const stopQueryBindings = startQueryBindings();
+  const stopWorkspaceListSync = startWorkspaceListSync();
+  const stopWorkspaceTabSync = startWorkspaceTabSync();
+  const stopFileTreeRevealSync = startFileTreeRevealSync();
+  const stopActivationSync = startActivationSync();
+  const stopTabSessionSync = startTabSessionSync(tabKinds);
+  const stopScopeReload = startWorkspaceListReloadOnIdentityChange();
+  const stopProgressingCountSync = startProgressingCountSync();
+
+  // A webview asking for a new window opens the link in the app instead.
+  const stopWebviewOpenUrl = subscribeHostEvent("webview.url.open", ({ url }) => {
+    void openLink({ url });
   });
 
-  const stopWebviewOpenUrl = subscribeWebviewOpenUrlHandler();
   return () => {
     stopWebviewOpenUrl();
-    stopLocalTaskChanged();
+    stopQueryBindings();
+    stopWorkspaceListSync();
+    stopWorkspaceTabSync();
+    stopFileTreeRevealSync();
+    stopActivationSync();
+    stopTabSessionSync();
+    stopScopeReload();
+    stopProgressingCountSync();
     stopWorkspaceEventHandlers();
     stopNotificationEventHandlers();
     stopTerminalEventHandlers();
-    stopWorkbenchEventHandlers();
+    stopAgentWorkspaceSync();
+    stopFileSessionSync();
+    stopDiffSessionSync();
+    stopBrowserSessionSync();
     resetAgentLifecycleState();
   };
 }

@@ -15,14 +15,13 @@ const mocks = vi.hoisted(() => ({
         title: "Tab 1",
         pinned: false,
         kind: "session",
-        data: {},
       },
     ],
     selectedWorkspaceId: "workspace-1",
     selectedTabId: "tab-1",
     selectedTabIdByWorkspaceId: {},
     getWorkspaceTabs: vi.fn(() => [
-      { id: "tab-1", workspaceId: "workspace-1", title: "Tab 1", pinned: false, kind: "session", data: {} },
+      { id: "tab-1", workspaceId: "workspace-1", title: "Tab 1", pinned: false, kind: "session" },
     ]),
     setSelectedWorkspaceId: vi.fn(),
     selectTab: vi.fn(),
@@ -42,38 +41,6 @@ const mocks = vi.hoisted(() => ({
     refreshFileTabFromDisk: vi.fn(),
     refreshDiffTabContent: vi.fn(),
   },
-  workspaceStoreState: {
-    projects: [],
-    workspaces: [],
-    gitChangesCountByWorkspaceId: {},
-    gitChangeTotalsByWorkspaceId: {},
-    gitRefreshVersionByWorktreePath: {},
-    fileTreeChangedRelativePathsByWorktreePath: {},
-    selectedProjectId: "",
-    selectedWorkspaceId: "workspace-1",
-    displayProjectIds: [],
-    leftWidth: 300,
-    rightWidth: 360,
-    fileTreeRefreshVersion: 0,
-    setSelectedProjectId: vi.fn(),
-    setSelectedWorkspaceId: vi.fn(),
-    setDisplayProjectIds: vi.fn(),
-    setLastUsedExternalAppId: vi.fn(),
-    setLeftPaneWidth: vi.fn(),
-    setRightPaneWidth: vi.fn(),
-    load: vi.fn(),
-    createProject: vi.fn(),
-    deleteProject: vi.fn(),
-    updateProjectConfig: vi.fn(),
-    incrementFileTreeRefreshVersion: vi.fn(),
-    addWorkspace: vi.fn(),
-    closeWorkspace: vi.fn(),
-    renameWorkspace: vi.fn(),
-    renameWorkspaceBranch: vi.fn(),
-    setWorkspaceGitChangesCount: vi.fn(),
-    setWorkspaceGitChangeTotals: vi.fn(),
-    incrementGitRefreshVersion: vi.fn(),
-  },
   commandHandlers: {
     createTab: vi.fn(),
     closeTab: vi.fn(),
@@ -86,12 +53,7 @@ vi.mock("../../shortcuts/keybindings", () => ({
   getShortcutDefinitions: mocks.getShortcutDefinitions,
 }));
 
-vi.mock("../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: typeof mocks.workspaceStoreState) => unknown) =>
-    selector(mocks.workspaceStoreState),
-}));
-
-vi.mock("../../domains/workbench/state/tabStore", () => ({
+vi.mock("../state/tabStore", () => ({
   tabStore: (selector: (state: typeof mocks.tabStoreState) => unknown) => selector(mocks.tabStoreState),
 }));
 
@@ -130,6 +92,7 @@ describe("useShortcuts", () => {
   });
 
   afterEach(() => {
+    mocks.tabStoreState.selectedTabId = "tab-1";
     vi.clearAllMocks();
   });
 
@@ -174,7 +137,7 @@ describe("useShortcuts", () => {
       </MemoryRouter>,
     );
 
-    mocks.workspaceStoreState.selectedWorkspaceId = "workspace-2";
+    mocks.tabStoreState.selectedTabId = "tab-2";
     rerender(
       <MemoryRouter initialEntries={["/"]}>
         <HookHarness />
@@ -186,8 +149,8 @@ describe("useShortcuts", () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
-        workspaceStoreState: expect.objectContaining({
-          selectedWorkspaceId: "workspace-2",
+        tabStoreState: expect.objectContaining({
+          selectedTabId: "tab-2",
         }),
       }),
     );

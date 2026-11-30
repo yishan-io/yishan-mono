@@ -27,7 +27,10 @@ const MicrosPerUSD = 1_000_000
 type Catalog interface {
 	// EstimateCost returns the estimated cost in micros-USD for the given
 	// token counts, or 0 when the model is not priced.
-	EstimateCost(model string, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens int64) int64
+	EstimateCost(
+		model string,
+		inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens int64,
+	) int64
 	// HasPrices reports whether the catalog currently holds any prices.
 	HasPrices() bool
 	// RefreshIfStaleAsync refreshes the remote prices when stale, invoking

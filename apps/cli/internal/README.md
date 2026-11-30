@@ -1,85 +1,104 @@
 # internal — CLI daemon package map
 
-Current after Phases 13–21 (cli-refactor-5). Every top-level package has one
-role; `adapter/` and `platform/` roots contain no Go files and only classify
-their children.
+Every package has one role. `adapter/`, `node/` and `platform/` contain no Go
+files of their own; they group their children.
 
 ## Dependency contract
 
+Higher layers may import lower ones, never the reverse:
+
 ```text
-daemon -> app
-app -> node services + rpc + adapters + platform + domain owners
-rpc -> service interfaces + domain error mappers
-node services -> domain owners + capability interfaces
-adapters -> domain vocabulary
-domain owners -X-> rpc, daemon, app, adapters
-capability owners -X-> rpc, daemon, app
+cmd            CLI commands; talk to the daemon over RPC
+daemon         process host: lock, state file, HTTP serving, daemon client
+app            composition root: builds and wires everything below
+node/*         application services, one per RPC namespace group
+rpc            JSON-RPC transport: protocol, server, router, handlers
+adapter/*      edge adapters: cloud API, SQLite, relay
+domain owners  workspace, agent, memory, localtask, scheduledjob, tokenusage
+capabilities   files, git, terminal
+events         application event hub
+platform/*     config, shell environment, logging, release, lock files
 ```
 
-Enforced by `internal/archtest` (`TestForbiddenImports`).
+Rules on top of the layering:
 
-## Package roles
+- `agent/kind` and `node/id` are shared vocabulary that any package may import.
+- Adapters use domain vocabulary, never `workspace/application` orchestration.
+- `node/*` services do not import each other or adapters; `app` injects stores,
+  clients and collaborators.
+- Domain owners may use each other and capabilities (for example `tokenusage`
+  reads `workspace/instance`).
+
+`internal/archtest` enforces the contract over `internal/` and `cmd/`
+(`TestForbiddenImports`). Violations that existed when it was introduced are
+listed in `knownViolations` with the reason they exist. That list may only
+shrink: the test fails on any new violation and on any listed violation that no
+longer occurs. Fix the import instead of adding an entry.
+
+## Packages
 
 | Package | Role | Owns |
 |---|---|---|
-| `app` | Composition | Service graph construction, startup/shutdown; `appHandler` (router + desktop-connection tracking), relay client hook removed (remote control reuses the rpc server) |
-| `daemon` | Host | Process lifecycle, lock, state file, HTTP serving, daemon client |
-| `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes + `MapRPCError` |
-| `node/workspace` | Application boundary | `workspace.*`, `file.*`, `git.*` namespaces + workspace lifecycle application ops (create/close/folder/health/hydrate/persist/relay/watch) |
-| `node/agent` | Application boundary | `pi.*`, `skill.*`, `customize.*` + task runs, pi session registry, desktop-connection tracking |
-| `node/terminal` | Application boundary | `terminal.*` + remote stream state, binary terminal frames |
-| `node/project` | Application boundary | `project.*` (list, preferences) |
-| `node/overview` | Application boundary | `overview.*` — per-device usage analytics (token series, model breakdown, workspace insights) from local SQLite |
-| `node/system` | Application boundary | `system.*`, `memory.*`, `context.*` + CLI tool detection, scheduled jobs, memory-summarizer runner |
-| `node/hook` | Application boundary | Agent hook HTTP ingress (pi notify bridge), usage tracker |
-| `node/context` | Application boundary | Renderer-pushed desktop context store |
-| `workspace` | Domain owner | Workspace types + lifecycle rules; `application/` (create/close orchestration), `instance/`, `pr/`, `watchers/`, `worktree/` |
-| `agent` | Domain owner | `session/`, `process/`, `command/`, `setup/`, `auth/`, `catalog/`, `kind/` |
-| `tokenusage` | Domain owner | `collection/`, `scanner/`, `attribution/`, `pricing/`, `repository/` |
-| `memory` | Domain owner | Store, reconcile, summarizer, persona |
-| `files` `git` `terminal` | Capability owners | Standalone local capabilities (standalone = not workspace internals) |
-| `adapter/cloud` | Edge adapter | `cloud.Client` HTTP operations + DTOs; `session/` (auth state), `login/` |
-| `adapter/sqlite` | Edge adapter | SQLite store + migrations + row conversion |
-| `adapter/relay` | Edge adapter | Relay envelopes + relay client |
-| `platform/config` | Platform | Environment config reading |
-| `platform/shellenv` | Platform | Shell environment resolution |
-| `platform/logging` | Platform | Log file management |
-| `platform/release` | Platform | Version + self-update |
-| `eventbus` | Infrastructure | Application event publication and subscription (frontend event hub) |
-| `archtest` | Test-only | Forbidden-import architecture test |
+| `cmd`, `cmd/output` | CLI | Cobra commands; output formatting and exit codes |
+| `daemon`, `daemon/client` | Host | Process lifecycle, lock and state file, HTTP serving, user_id backfill; JSON-RPC daemon client |
+| `app` | Composition | Service graph, background loops, startup and shutdown |
+| `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes and `MapRPCError` |
+| `node/workspace` | Application | `workspace.*`, `file.*`, `git.*`: workspace lifecycle, health, hydrate, watchers |
+| `node/agent` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |
+| `node/terminal` | Application | `terminal.*` and binary terminal frames |
+| `node/project` | Application | `project.*` |
+| `node/localtask` | Application | `localTask.*` |
+| `node/scheduledjob` | Application | `scheduledJob.*` |
+| `node/overview` | Application | `overview.*`: per-device usage analytics |
+| `node/system` | Application | `system.*`, `memory.*`, `context.*`, token usage; local scheduler; memory summarizer runner |
+| `node/hook` | Application | Agent hook HTTP ingress (pi notify bridge), usage tracker |
+| `node/context` | Application | Desktop context store (active project, workspace, file, org) |
+| `node/id` | Vocabulary | This daemon's node id |
+| `workspace` | Domain | Workspace types and rules; `application/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
+| `agent` | Domain | `session/` (pi session registry), `process/` (agent subprocesses, session history), `command/`, `setup/` (managed pi environment, hooks), `auth/` (pi credentials), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
+| `memory` | Domain | Memory file index, session summarizer, persona |
+| `localtask` | Domain | Local task lifecycle and persistence contract |
+| `scheduledjob` | Domain | Cron schedules, job and run records |
+| `tokenusage` | Domain | Facade; `record/`, `scanner/`, `ingestion/`, `attribution/`, `pricing/`, `repository/`, `collection/` |
+| `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |
+| `events` | Infrastructure | Event hub (package name `eventbus`) for frontend events |
+| `adapter/cloud` | Edge adapter | Cloud API client and DTOs; `session/` (auth state, token refresh), `login/` (OAuth browser flow) |
+| `adapter/sqlite` | Edge adapter | `yishan.db` stores, embedded migrations, row conversion |
+| `adapter/relay` | Edge adapter | Relay envelopes and relay client |
+| `platform/config` | Platform | Profiles, credential and settings files, account data dir |
+| `platform/shellenv` | Platform | Login shell environment and managed runtime env |
+| `platform/logging` | Platform | Log files |
+| `platform/release` | Platform | Version and self-update |
+| `platform/lockfile` | Platform | Advisory inter-process lock file |
+| `archtest` | Test only | Dependency contract test |
 
-## Archtest rules (source → forbidden targets)
+## Errors
 
-- `workspace` → daemon, rpc, agent, adapter/cloud, adapter/sqlite,
-  adapter/relay, node (the workspace domain depends only on interfaces)
-- `rpc` → daemon, node, agent
-- `files` / `git` / `terminal` → daemon, rpc, agent, node
-  (standalone capabilities, domain errors only)
-- `workspace/worktree` → daemon, rpc, agent, node
-- `agent` → daemon, node, rpc
-- `adapter/cloud` / `adapter/sqlite` → daemon, rpc, node, agent
-- `adapter/relay` → daemon, node, agent (may use rpc transport types)
-- `node` → daemon, app (node services never import the composition root)
-- `node/id`, `agent/kind`, `git/exec` → their owner package (no reverse import)
-- `tokenusage` subpackages → each other's orchestrators (leaf owners)
-- `memory`, `eventbus` → daemon, rpc, node, agent
+- Domain and capability owners return their own typed errors
+  (`workspace.Error`, `files.Error`, `git.Error`, `worktree.Error`,
+  `terminal.Error`).
+- `rpc` owns the JSON-RPC numeric codes; `rpc.MapRPCError` maps domain errors
+  to them. `cmd/output` owns process exit codes.
+- Known gap: some node services still return `rpc.NewRPCError` directly, and
+  the five domain error types are near-duplicates (cleanup inventory, decision
+  3).
 
-## Error ownership
+## Checks
 
-- Domain/capability owners return their own errors: `workspace.Error`,
-  `files.Error`, `git.Error`, `worktree.Error`, `terminal.Error`.
-- `rpc.MapRPCError` maps domain errors to wire codes; `rpc` owns the
-  JSON-RPC numeric codes; `cmd/output` owns process exit-code policy
-  (`CodeToExitCode`).
-- Services never return raw `error` strings; typed `AppError`-style domain
-  errors only.
+Run from `apps/cli`:
 
-## Test filename and ownership rules
+```bash
+go vet ./...
+go test ./...
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+```
 
-- Unit test = production-file stem; use-case test = use-case name
-  (`create_test.go`); contract test = port name (`store_contract_test.go`);
-  integration test = flow name; support = `test_support_test.go`.
-- No test file exceeds 500 lines — split by behavior, not line count.
-- Test names never reference removed owners (`Manager`, `Dispatch`, `Handle`
-  RPC prefixes).
-- Per-file owner matrix: `internal/test-ownership.md` (Phase 17A).
+The linter only sees files built for the current GOOS. Before deleting code it
+reports as unused, also run it with `GOOS=linux` and `GOOS=windows` (and
+`CGO_ENABLED=0`): some helpers are only used by `!darwin` files.
+
+## Tests
+
+- Unit test file = production file stem; use-case test = use-case name
+  (`create_test.go`); shared helpers = `test_support_test.go`.
+- No test file over 500 lines; split by behavior.

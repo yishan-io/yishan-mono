@@ -58,9 +58,7 @@ func newTestService(t *testing.T, runtime *session.Session, nodeID string) *Serv
 		ServerCtx:            context.Background(),
 	})
 	router := rpc.NewRouter()
-	router.Register("pi", &rpc.AgentHandler{Pi: svc, Skill: svc, Customize: svc})
-	router.Register("skill", &rpc.AgentHandler{Pi: svc, Skill: svc, Customize: svc})
-	router.Register("customize", &rpc.AgentHandler{Pi: svc, Skill: svc, Customize: svc})
+	svc.Register(router)
 	svc.router = router
 	return svc
 }
@@ -79,7 +77,12 @@ func (s *Service) callRPCForTest(ctx context.Context, method string, params json
 
 // callAgentRPCForTest routes an agent-namespace method (pi./skill./customize.)
 // through the namespace router with an explicit connection.
-func (s *Service) callAgentRPCForTest(ctx context.Context, conn *rpc.Connection, method string, params json.RawMessage) (any, error) {
+func (s *Service) callAgentRPCForTest(
+	ctx context.Context,
+	conn *rpc.Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	return s.router.Call(ctx, conn, method, params)
 }
 

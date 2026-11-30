@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { overviewStore } from "../../../../domains/overview/state/overviewStore";
+import { useOverviewModelBreakdown } from "../../hooks/useOverviewData";
 import { formatTokens } from "./tokenFormatting";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
@@ -40,10 +40,10 @@ const thNumericSx = { ...thSx, textAlign: "right" as const };
 
 export function ModelBreakdownView() {
   const { t } = useTranslation();
-  const models = overviewStore((state) => state.modelBreakdown);
-  const loadState = overviewStore((state) => state.modelBreakdownLoadState);
+  const { data, isPending } = useOverviewModelBreakdown();
+  const models = data?.models ?? [];
 
-  if (loadState === "loading" || loadState === "idle") {
+  if (isPending) {
     return (
       <Box>
         <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>

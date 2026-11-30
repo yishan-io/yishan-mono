@@ -1,52 +1,54 @@
 import { Box } from "@mui/material";
-import { AgentChatRecoveryCoordinator, listActivePiSessions } from "@renderer/domains/agent";
-import { openEntryInExternalApp } from "@renderer/domains/files";
+import { listActivePiSessions } from "@renderer/domains/agent";
+import { fileTreeStore } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
-import { TaskHubView, refreshProgressingLocalTaskCount, selectLocalTaskWorkspace } from "@renderer/domains/local-task";
+import { TaskHubView, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { OverviewView } from "@renderer/domains/overview";
-import { CreateProjectDialogView, projectStore, useGitLocalProjectPromotion } from "@renderer/domains/project";
+import {
+  CreateProjectDialogView,
+  useGitLocalProjectPromotion,
+  useIsProjectsLoaded,
+  useProjects,
+} from "@renderer/domains/project";
 
+import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
+import { TabsProvider } from "@renderer/app/contracts/tabs";
+import { useWorkspacePaneVisibility } from "@renderer/app/features/main-workspace-shell/useWorkspacePaneVisibility";
+import { layoutStore } from "@renderer/app/state/layoutStore";
+import { tabStore } from "@renderer/app/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
-import { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
-import { listTerminalSessions, setActiveWorkspace } from "@renderer/domains/terminal";
-import {
-  SplitPaneLayout,
-  WorkspacePaneVisibilityProvider,
-  activateWorkspace,
-  layoutStore,
-  openTab,
-  resizeLeftPane,
-  setSelectedTab,
-  tabStore,
-  useWorkspacePaneVisibility,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
+import { terminalRpc } from "@renderer/domains/terminal";
 import {
   WorkspaceLifecycleNoticeView,
-  deleteSelectedFileTreeEntry,
-  toggleLeftPaneVisibility,
-  toggleRightPaneVisibility,
-  undoFileTreeOperation,
-  workspaceStore,
+  getWorkspaces,
+  refreshWorkspaceLists,
+  workspaceSelectionStore,
 } from "@renderer/domains/workspace";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { SplitPaneLayout } from "@renderer/ui/components/SplitPaneLayout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { closeTabWithCleanup } from "../../app/commands/tabCloseHandler";
-import { loadWorkspaceSnapshot } from "../../app/commands/workspaceSnapshotFlow";
 import { useSelectedWorkspaceWithProject } from "../../app/selectors";
+import { toggleLeftPaneVisibility, toggleRightPaneVisibility } from "../commands/paneCommands";
+import { closeTabWithCleanup } from "../commands/tabCloseHandler";
+import { tabsApi } from "../commands/tabsApi";
 import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
+import { overlayPanelStore } from "../state/overlayPanelStore";
 import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
 import {
   type WorkspaceViewCommands,
+  useCloseOverlayOnOrganizationChange,
   useElementWidthObserver,
   useWorkspaceAppActions,
   useWorkspaceBootstrap,
   useWorkspaceGitRefreshQueue,
 } from "./workspaceHooks";
+
+/** The loaded workspaces, for the tab recovery coordinators. */
 
 const LEFT_MIN_WIDTH = 240;
 const MAIN_MIN_WIDTH = 520;
@@ -63,17 +65,17 @@ export function WorkspaceView() {
   const layoutRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(1400);
   const [isCreateRepoOpen, setIsCreateRepoOpen] = useState(false);
-  const paneVisibility = useWorkspacePaneVisibility();
+  const paneVisibility = useWorkspacePaneVisibility(workspaceSelectionStore((state) => state.activeWorkspaceId));
   const leftWidth = layoutStore((state) => state.leftWidth);
-  const projects = projectStore((state) => state.projects);
-  const isProjectsLoaded = projectStore((state) => state.isProjectsLoaded);
+  const projects = useProjects();
+  const isProjectsLoaded = useIsProjectsLoaded();
   const { selectedWorkspaceId, selectedWorkspace } = useSelectedWorkspaceWithProject();
-  const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath;
+  const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath;
   const workspaceGitRefreshVersion = gitProjectionStore((state) =>
     selectedWorkspaceWorktreePath ? (state.gitRefreshVersionByWorktreePath?.[selectedWorkspaceWorktreePath] ?? 0) : 0,
   );
-  const overlayPanel = workbenchNavigationStore((state) => state.overlayPanel);
-  const closeOverlayPanel = workbenchNavigationStore((state) => state.closeOverlayPanel);
+  const overlayPanel = overlayPanelStore((state) => state.overlayPanel);
+  const closeOverlayPanel = overlayPanelStore((state) => state.closeOverlayPanel);
   const selectedOrganizationId = sessionStore((state) => state.selectedOrganizationId);
   // The command surface must stay referentially stable across renders: the
   // bootstrap effect keys on `cmd`, and a fresh object every render would
@@ -81,29 +83,25 @@ export function WorkspaceView() {
   // merge). The action members are stable module-level functions.
   const cmd: WorkspaceViewCommands = useMemo(
     () => ({
-      activateWorkspace,
+      activateWorkspace: workspaceSelectionStore.getState().activateWorkspace,
       toggleLeftPaneVisibility,
       toggleRightPaneVisibility,
-      deleteSelectedFileTreeEntry,
-      undoFileTreeOperation,
-      selectTab: setSelectedTab,
+      deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
+      undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
+      selectTab: (tabId) => tabStore.getState().selectTab(tabId),
       closeTab: closeTabWithCleanup,
-      openTab,
       listActivePiSessions,
-      listTerminalSessions,
-      setActiveWorkspace,
-      openEntryInExternalApp,
+      listTerminalSessions: (params) => terminalRpc().listSessions(params),
+      setActiveWorkspace: (params) => terminalRpc().setActiveWorkspace(params),
+      openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
       refreshWorkspaceGitChanges,
       refreshProgressingLocalTaskCount,
-      selectLocalTaskWorkspace,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists,
     }),
     [],
   );
   useAllWorkspacesGitSync();
   useGitLocalProjectPromotion();
-  const [terminalRecoveryCoordinator] = useState(() => new TerminalRecoveryCoordinator(tabStore, workspaceStore));
-  const [agentChatRecoveryCoordinator] = useState(() => new AgentChatRecoveryCoordinator(tabStore, workspaceStore));
   const { leftCollapsed, onToggleLeftPane } = paneVisibility;
 
   const handleCloseOverlayPanel = useCallback(() => {
@@ -111,7 +109,8 @@ export function WorkspaceView() {
   }, [closeOverlayPanel]);
 
   useWorkspaceAppActions({ cmd, navigate });
-  useWorkspaceBootstrap({ cmd, terminalRecoveryCoordinator, agentChatRecoveryCoordinator, selectedOrganizationId });
+  useWorkspaceBootstrap({ cmd, selectedOrganizationId });
+  useCloseOverlayOnOrganizationChange(selectedOrganizationId, closeOverlayPanel);
   useElementWidthObserver({
     elementRef: layoutRef,
     onWidthChange: setContainerWidth,
@@ -124,7 +123,6 @@ export function WorkspaceView() {
   });
   useEffect(() => {
     // fire-and-forget: command state owns load failures and stale-request protection.
-    void cmd.selectLocalTaskWorkspace(selectedWorkspaceId || null);
     void cmd.setActiveWorkspace({ workspaceId: selectedWorkspaceId || undefined });
   }, [cmd, selectedWorkspaceId]);
 
@@ -150,7 +148,7 @@ export function WorkspaceView() {
       const { startX, startWidth } = leftDragRef.current;
       const delta = clientX - startX;
       const nextWidth = clamp(startWidth + delta, LEFT_MIN_WIDTH, maxLeftWidth);
-      resizeLeftPane(nextWidth);
+      layoutStore.getState().setLeftPaneWidth(nextWidth);
     },
     [maxLeftWidth],
   );
@@ -191,7 +189,9 @@ export function WorkspaceView() {
         }
       >
         <Box sx={{ position: "relative", width: "100%", height: "100%", minWidth: 0 }}>
-          <MainPaneView />
+          <TabsProvider value={tabsApi}>
+            <MainPaneView />
+          </TabsProvider>
           {overlayPanel === "scheduledJob" ? (
             <RouteOverlay>
               <ScheduledJobView onClose={handleCloseOverlayPanel} />

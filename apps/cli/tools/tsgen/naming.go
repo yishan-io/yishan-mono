@@ -1,0 +1,76 @@
+package main
+
+import (
+	"fmt"
+	"reflect"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// reservedNames cannot be used for a generated type: they are emitted by the
+// generator itself or are TypeScript globals the output relies on.
+var reservedNames = map[string]bool{
+	"DaemonMethods": true, "Record": true, "Date": true, "Array": true, "Promise": true,
+}
+
+var identifierPattern = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
+
+func propertyName(name string) string {
+	if identifierPattern.MatchString(name) {
+		return name
+	}
+	return fmt.Sprintf("%q", name)
+}
+
+// tsNames are the explicit TS names of Go types, keyed by "pkgpath.Type". A name
+// collision between two Go types is an error until a human picks the TS name of
+// (at least) one of them here.
+var tsNames = map[string]string{
+	"yishan/apps/cli/internal/adapter/sqlite.Workspace":     "WorkspaceRecord",  // the stored row
+	"yishan/apps/cli/internal/workspace.Workspace":          "Workspace",        // the runtime workspace
+	"yishan/apps/cli/internal/agent/process.SessionSummary": "PiSessionSummary", // not the terminal session summary
+}
+
+// goKey is the key of t in tsNames.
+func goKey(t reflect.Type) string {
+	return t.PkgPath() + "." + t.Name()
+}
+
+// assignNames gives every discovered struct a TS name: its entry in tsNames, or
+// the Go type name. Two types with the same name are an error that names both.
+func (g *generator) assignNames() error {
+	byName := map[string]reflect.Type{}
+	for _, t := range g.structs {
+		name, ok := tsNames[goKey(t)]
+		if !ok {
+			name = baseName(t)
+		}
+		if reservedNames[name] {
+			return fmt.Errorf("type %s: the name %q is reserved", goKey(t), name)
+		}
+		if other, dup := byName[name]; dup {
+			return fmt.Errorf(
+				"types %s and %s both map to the TS name %s: pick a name for one in tsNames (naming.go)",
+				goKey(other), goKey(t), name,
+			)
+		}
+		byName[name] = t
+		g.names[t] = name
+	}
+	return nil
+}
+
+// baseName is the Go type name with an upper-case first letter, because an
+// unexported Go type (gitChange) can still be part of the wire shape.
+func baseName(t reflect.Type) string {
+	name := t.Name()
+	return strings.ToUpper(name[:1]) + name[1:]
+}
+
+// sortedStructs lists the discovered structs ordered by TS name.
+func (g *generator) sortedStructs() []reflect.Type {
+	list := append([]reflect.Type(nil), g.structs...)
+	sort.Slice(list, func(i, j int) bool { return g.names[list[i]] < g.names[list[j]] })
+	return list
+}

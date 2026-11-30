@@ -3,7 +3,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
-import { updateLocalTaskTagColor } from "../../commands/localTaskCommands";
+import { useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskTagCatalogEntry, LocalTaskTagRef } from "../../localTaskTypes";
 import { LocalTaskTagChip } from "../../ui/LocalTaskTagChip";
 import { LocalTaskTagSelector } from "./LocalTaskTagSelector";
@@ -30,6 +30,7 @@ export function LocalTaskTagsInlineEditor({
   onCreateTag,
   isMutationLoading = false,
 }: LocalTaskTagsInlineEditorProps) {
+  const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
   const { t } = useTranslation();
   const [anchorPosition, setAnchorPosition] = useState<{ top: number; left: number } | null>(null);
   const [selectorRevision, setSelectorRevision] = useState(0);
@@ -94,9 +95,12 @@ export function LocalTaskTagsInlineEditor({
   );
 
   // Bridge for LocalTaskTagColorPicker: first arg is a catalog ID (resolved inside the picker).
-  const handleTagColorChange = useCallback(async (tagId: string, color: string | null) => {
-    await updateLocalTaskTagColor(tagId, color);
-  }, []);
+  const handleTagColorChange = useCallback(
+    async (tagId: string, color: string | null) => {
+      await updateLocalTaskTagColor({ id: tagId, color });
+    },
+    [updateLocalTaskTagColor],
+  );
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap", minWidth: 0 }}>

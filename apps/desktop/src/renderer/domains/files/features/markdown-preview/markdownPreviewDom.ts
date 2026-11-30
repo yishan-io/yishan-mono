@@ -1,7 +1,6 @@
 import { openLink } from "@renderer/domains/browser";
-import { openTab, openTabInOppositePane } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
-import { buildWorkspaceFileUrl } from "../../commands/fileCommands";
+import { buildWorkspaceFileUrl } from "../../workspaceFileUrl";
 import { type MarkdownOutlineData, extractMarkdownOutline } from "./markdownOutlineTree";
 import { getTaskListItemChecked, isAbsoluteUrl, resolveRelativePath, toggleTaskListItem } from "./markdownTransform";
 
@@ -77,15 +76,19 @@ function resolveWorkspaceImageUrls(container: HTMLElement, worktreePath: string,
   return false;
 }
 
-function openWorkspaceFileInOppositePane(href: string, fileDir: string): void {
-  const cleanPath = href.replace(/[?#].*$/, "");
-  const resolvedPath = resolveRelativePath(fileDir, cleanPath);
-  if (resolvedPath) {
-    openTabInOppositePane({ kind: "file", path: resolvedPath });
-  }
-}
+/** Opens a workspace file a markdown link points to; `opposite` shows it beside the preview. */
+export type OpenMarkdownFile = (path: string, options: { opposite: boolean }) => void;
 
-function attachLinkHandlers(container: HTMLElement, worktreePath: string | undefined, fileDir: string): void {
+/** Shows a web page in a browser tab beside the preview. */
+export type OpenMarkdownUrlBeside = (url: string) => void;
+
+function attachLinkHandlers(
+  container: HTMLElement,
+  worktreePath: string | undefined,
+  fileDir: string,
+  openFile: OpenMarkdownFile,
+  openUrlBeside: OpenMarkdownUrlBeside,
+): void {
   const links = Array.from(container.querySelectorAll("a[href]"));
   for (const link of links) {
     link.addEventListener("click", (event: Event) => {
@@ -101,8 +104,7 @@ function attachLinkHandlers(container: HTMLElement, worktreePath: string | undef
       if (isAbsoluteUrl(href)) {
         if (isOppositeOpen) {
           // Open external URL in a browser tab on the opposite pane
-          const workspaceId = undefined; // resolveActiveWorkspaceId is handled internally by openTabInOppositePane
-          openTabInOppositePane({ kind: "browser", url: href });
+          openUrlBeside(href);
         } else {
           void openMarkdownLink(href);
         }
@@ -113,14 +115,9 @@ function attachLinkHandlers(container: HTMLElement, worktreePath: string | undef
         return;
       }
 
-      if (isOppositeOpen) {
-        openWorkspaceFileInOppositePane(href, fileDir);
-      } else {
-        const cleanPath = href.replace(/[?#].*$/, "");
-        const resolvedPath = resolveRelativePath(fileDir, cleanPath);
-        if (resolvedPath) {
-          openTab({ kind: "file", path: resolvedPath });
-        }
+      const resolvedPath = resolveRelativePath(fileDir, href.replace(/[?#].*$/, ""));
+      if (resolvedPath) {
+        openFile(resolvedPath, { opposite: isOppositeOpen });
       }
     });
   }
@@ -164,6 +161,8 @@ export function postProcessMarkdownPreview({
   canEdit,
   content,
   onContentChange,
+  openFile,
+  openUrlBeside,
 }: {
   container: HTMLElement;
   html: string;
@@ -172,6 +171,8 @@ export function postProcessMarkdownPreview({
   canEdit: boolean;
   content: string;
   onContentChange?: (content: string) => void;
+  openFile: OpenMarkdownFile;
+  openUrlBeside: OpenMarkdownUrlBeside;
 }): {
   mermaidBlocks: Array<{ id: string; code: string }>;
   outlineData: MarkdownOutlineData | null;
@@ -187,7 +188,7 @@ export function postProcessMarkdownPreview({
     };
   }
 
-  attachLinkHandlers(container, worktreePath, fileDir);
+  attachLinkHandlers(container, worktreePath, fileDir, openFile, openUrlBeside);
   attachTaskListHandlers(container, content, canEdit, onContentChange);
 
   return {

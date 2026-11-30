@@ -59,7 +59,13 @@ func TestReconcileWithTaskContexts_SkipsOrphanTopLevelTaskContext(t *testing.T) 
 	); err != nil {
 		t.Fatal(err)
 	}
-	for _, relativePath := range []string{"plan.md", "notes.md", "outcome.md", "task.md", filepath.Join("research", "detail.md")} {
+	for _, relativePath := range []string{
+		"plan.md",
+		"notes.md",
+		"outcome.md",
+		"task.md",
+		filepath.Join("research", "detail.md"),
+	} {
 		assertIndexed(t, db, filepath.Join(orphanRoot, relativePath), false)
 	}
 	canonicalNestedPath, err := filepath.EvalSymlinks(nestedPath)
@@ -106,10 +112,19 @@ func TestReplaceTaskContexts_PurgesOnlyUnregisteredTaskContextRows(t *testing.T)
 func TestSearch_TaskContextAttributionAndMetadataFTSIsolation(t *testing.T) {
 	db := openTestDB(t)
 	taskRoot := t.TempDir()
-	if err := os.WriteFile(filepath.Join(taskRoot, "plan.md"), []byte("quartz implementation detail"), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(taskRoot, "plan.md"),
+		[]byte("quartz implementation detail"),
+		0o644,
+	); err != nil {
 		t.Fatal(err)
 	}
-	ref := TaskContextRef{Directory: taskRoot, TaskID: "task-7", TaskTitle: "Unsearchable title", ProjectID: "project-7"}
+	ref := TaskContextRef{
+		Directory: taskRoot,
+		TaskID:    "task-7",
+		TaskTitle: "Unsearchable title",
+		ProjectID: "project-7",
+	}
 	if _, err := db.ReconcileWithTaskContexts(nil, "", []TaskContextRef{ref}); err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +163,8 @@ func TestSearch_ExistingMemoryResultShapeIsPreserved(t *testing.T) {
 		t.Fatalf("Search = %#v, %v", results, err)
 	}
 	result := results[0]
-	if result.Path != "/ctx/MEMORY.md" || result.Source != "" || result.TaskID != "" || result.TaskTitle != "" || result.DocumentType != "" {
+	if result.Path != "/ctx/MEMORY.md" || result.Source != "" || result.TaskID != "" || result.TaskTitle != "" ||
+		result.DocumentType != "" {
 		t.Fatalf("existing Memory result changed: %#v", result)
 	}
 }

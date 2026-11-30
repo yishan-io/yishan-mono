@@ -56,7 +56,9 @@ func openMigrationTestDatabase(t *testing.T) *sql.DB {
 
 func applyMigrationsThrough010(t *testing.T, database *sql.DB) {
 	t.Helper()
-	if _, err := database.Exec(`CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`); err != nil {
+	if _, err := database.Exec(
+		`CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+	); err != nil {
 		t.Fatalf("create migration table: %v", err)
 	}
 	for _, name := range migrationNamesThrough010 {
@@ -87,11 +89,18 @@ func applyMigrationFixture(t *testing.T, database *sql.DB, name string) {
 
 func seedPre011WorkspaceLinks(t *testing.T, database *sql.DB) {
 	t.Helper()
-	if _, err := database.Exec(`INSERT INTO workspaces (id, node_id, kind, status, local_path, state) VALUES ('workspace-1', 'node-1', 'folder', 'active', '/tmp/workspace-1', 'active')`); err != nil {
+	if _, err := database.Exec(
+		`INSERT INTO workspaces (id, node_id, kind, status, local_path, state) VALUES ('workspace-1', 'node-1', ` +
+			`'folder', 'active', '/tmp/workspace-1', 'active')`,
+	); err != nil {
 		t.Fatalf("seed workspace: %v", err)
 	}
 	for _, taskID := range []string{"task-active", "task-paused", "task-completed", "task-unlinked"} {
-		if _, err := database.Exec(`INSERT INTO local_tasks (id, title, status, priority) VALUES (?, ?, 'active', 'medium')`, taskID, taskID); err != nil {
+		if _, err := database.Exec(
+			`INSERT INTO local_tasks (id, title, status, priority) VALUES (?, ?, 'active', 'medium')`,
+			taskID,
+			taskID,
+		); err != nil {
 			t.Fatalf("seed task %s: %v", taskID, err)
 		}
 	}
@@ -102,7 +111,16 @@ func seedPre011WorkspaceLinks(t *testing.T, database *sql.DB) {
 		{"link-unlinked", "task-unlinked", "related", "completed", "2026-08-20 04:00:00", "2026-08-21 04:00:00"},
 	}
 	for _, link := range links {
-		if _, err := database.Exec(`INSERT INTO local_task_workspace_links (id, local_task_id, workspace_id, role, status, linked_at, unlinked_at) VALUES (?, ?, 'workspace-1', ?, ?, ?, NULLIF(?, ''))`, link.id, link.taskID, link.role, link.status, link.linkedAt, link.unlinkedAt); err != nil {
+		if _, err := database.Exec(
+			`INSERT INTO local_task_workspace_links (id, local_task_id, workspace_id, role, status, linked_at, `+
+				`unlinked_at) VALUES (?, ?, 'workspace-1', ?, ?, ?, NULLIF(?, ''))`,
+			link.id,
+			link.taskID,
+			link.role,
+			link.status,
+			link.linkedAt,
+			link.unlinkedAt,
+		); err != nil {
 			t.Fatalf("seed link %s: %v", link.id, err)
 		}
 	}
@@ -119,7 +137,10 @@ func assert011Schema(t *testing.T, database *sql.DB) {
 
 func assert011LinksPreserved(t *testing.T, database *sql.DB) {
 	t.Helper()
-	rows, err := database.Query(`SELECT id, local_task_id, workspace_id, status, linked_at, COALESCE(unlinked_at, '') FROM local_task_workspace_links ORDER BY id`)
+	rows, err := database.Query(
+		`SELECT id, local_task_id, workspace_id, status, linked_at, COALESCE(unlinked_at, '') FROM ` +
+			`local_task_workspace_links ORDER BY id`,
+	)
 	if err != nil {
 		t.Fatalf("query upgraded links: %v", err)
 	}
@@ -148,13 +169,23 @@ func assert011LinksPreserved(t *testing.T, database *sql.DB) {
 func assert011ForeignKeysAndActivePair(t *testing.T, database *sql.DB) {
 	t.Helper()
 	assertForeignKeyCheckEmpty(t, database)
-	if _, err := database.Exec(`INSERT INTO local_task_workspace_links (id, local_task_id, workspace_id, status) VALUES ('duplicate', 'task-active', 'workspace-1', 'active')`); err == nil {
+	if _, err := database.Exec(
+		`INSERT INTO local_task_workspace_links (id, local_task_id, workspace_id, status) VALUES ('duplicate', ` +
+			`'task-active', 'workspace-1', 'active')`,
+	); err == nil {
 		t.Fatal("expected duplicate active pair to fail")
 	}
-	if _, err := database.Exec(`INSERT INTO local_task_workspace_links (id, local_task_id, workspace_id, status) VALUES ('bad-fk', 'missing-task', 'workspace-1', 'active')`); err == nil {
+	if _, err := database.Exec(
+		`INSERT INTO local_task_workspace_links (id, local_task_id, workspace_id, status) VALUES ('bad-fk', ` +
+			`'missing-task', 'workspace-1', 'active')`,
+	); err == nil {
 		t.Fatal("expected local task foreign key to fail")
 	}
-	if _, err := database.Exec(`INSERT INTO local_task_workspace_links (id, local_task_id, workspace_id, status) VALUES ('bad-workspace-fk', 'task-unlinked', 'missing-workspace', 'active')`); err == nil {
+	if _, err := database.Exec(
+		`INSERT INTO local_task_workspace_links (id, local_task_id, workspace_id, status) VALUES ` +
+			`('bad-workspace-fk', ` +
+			`'task-unlinked', 'missing-workspace', 'active')`,
+	); err == nil {
 		t.Fatal("expected workspace foreign key to fail")
 	}
 }
@@ -179,7 +210,9 @@ func assertMigrationCount(t *testing.T, database *sql.DB, want int) {
 func assertColumnAbsent(t *testing.T, database *sql.DB, tableName, columnName string) {
 	t.Helper()
 	var count int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM pragma_table_info(?) WHERE name = ?`, tableName, columnName).Scan(&count); err != nil || count != 0 {
+	if err := database.QueryRow(`SELECT COUNT(*) FROM pragma_table_info(?) WHERE name = ?`, tableName, columnName).
+		Scan(&count); err != nil ||
+		count != 0 {
 		t.Fatalf("column %s.%s count = %d, %v; want absent", tableName, columnName, count, err)
 	}
 }
@@ -187,7 +220,9 @@ func assertColumnAbsent(t *testing.T, database *sql.DB, tableName, columnName st
 func assertIndexExists(t *testing.T, database *sql.DB, name string) {
 	t.Helper()
 	var count int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, name).Scan(&count); err != nil || count != 1 {
+	if err := database.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, name).
+		Scan(&count); err != nil ||
+		count != 1 {
 		t.Fatalf("index %s count = %d, %v; want present", name, count, err)
 	}
 }
@@ -195,7 +230,9 @@ func assertIndexExists(t *testing.T, database *sql.DB, name string) {
 func assertIndexAbsent(t *testing.T, database *sql.DB, name string) {
 	t.Helper()
 	var count int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, name).Scan(&count); err != nil || count != 0 {
+	if err := database.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, name).
+		Scan(&count); err != nil ||
+		count != 0 {
 		t.Fatalf("index %s count = %d, %v; want absent", name, count, err)
 	}
 }
@@ -231,7 +268,12 @@ func assert018LinksMapped(t *testing.T, database *sql.DB) {
 		t.Fatalf("query migrated links: %v", err)
 	}
 	defer rows.Close()
-	want := map[string]string{"link-active": "progressing", "link-paused": "cancelled", "link-completed": "done", "link-unlinked": "done"}
+	want := map[string]string{
+		"link-active":    "progressing",
+		"link-paused":    "cancelled",
+		"link-completed": "done",
+		"link-unlinked":  "done",
+	}
 	for rows.Next() {
 		var id, status string
 		if err := rows.Scan(&id, &status); err != nil {
@@ -257,33 +299,6 @@ func assert012ExistingDataPreserved(t *testing.T, database *sql.DB) {
 	var tagCount int
 	if err := database.QueryRow(`SELECT COUNT(*) FROM local_task_tags`).Scan(&tagCount); err != nil || tagCount != 3 {
 		t.Fatalf("local task tag count = %d, %v; want 3", tagCount, err)
-	}
-	assertForeignKeyCheckEmpty(t, database)
-}
-
-func assert012TagConstraintsAndCascade(t *testing.T, database *sql.DB) {
-	t.Helper()
-	if _, err := database.Exec(`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position) VALUES ('task-active', 'Alpha', 'alpha', 0)`); err != nil {
-		t.Fatalf("insert tag: %v", err)
-	}
-	for _, query := range []string{
-		`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position) VALUES ('task-active', 'ALPHA', 'alpha', 1)`,
-		`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position) VALUES ('task-active', 'Beta', 'beta', 0)`,
-		`INSERT INTO local_task_tags (local_task_id, tag, normalized_tag, position) VALUES ('missing-task', 'Beta', 'beta', 0)`,
-	} {
-		if _, err := database.Exec(query); err == nil {
-			t.Fatalf("expected constrained insert to fail: %s", query)
-		}
-	}
-	if _, err := database.Exec(`DELETE FROM local_task_workspace_links WHERE local_task_id = 'task-active'`); err != nil {
-		t.Fatalf("remove task links before task deletion: %v", err)
-	}
-	if _, err := database.Exec(`DELETE FROM local_tasks WHERE id = 'task-active'`); err != nil {
-		t.Fatalf("delete task with tags: %v", err)
-	}
-	var tagCount int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM local_task_tags WHERE local_task_id = 'task-active'`).Scan(&tagCount); err != nil || tagCount != 0 {
-		t.Fatalf("cascaded tag count = %d, %v; want 0", tagCount, err)
 	}
 	assertForeignKeyCheckEmpty(t, database)
 }
@@ -324,7 +339,11 @@ func assert013CatalogBackfill(t *testing.T, database *sql.DB) {
 	if got, want := fmt.Sprint(entries), "[alpha|First beta|Beta]"; got != want {
 		t.Fatalf("catalog entries = %s, want %s", got, want)
 	}
-	aliasRows, err := database.Query(`SELECT catalog.normalized_tag, aliases.tag FROM local_task_tag_catalog_aliases aliases JOIN local_task_tag_catalog catalog ON catalog.id = aliases.tag_id ORDER BY catalog.normalized_tag, aliases.tag`)
+	aliasRows, err := database.Query(
+		`SELECT catalog.normalized_tag, aliases.tag FROM local_task_tag_catalog_aliases aliases JOIN ` +
+			`local_task_tag_catalog catalog ON catalog.id = aliases.tag_id ORDER BY catalog.normalized_tag, ` +
+			`aliases.tag`,
+	)
 	if err != nil {
 		t.Fatalf("query catalog aliases: %v", err)
 	}
@@ -349,14 +368,25 @@ func assert013ColorConstraint(t *testing.T, database *sql.DB) {
 	t.Helper()
 	// After migration 016 the constraint accepts canonical uppercase #RRGGBB or NULL.
 	for _, color := range []any{"#F59E0B", "#3B82F6", "#22C55E", "#A855F7", "#EF4444", "#14B8A6", nil} {
-		if _, err := database.Exec(`INSERT INTO local_task_tag_catalog (id, normalized_tag, tag, color, created_at, updated_at) VALUES (?, ?, ?, ?, datetime('now'), datetime('now'))`,
-			fmt.Sprintf("id-color-%v", color), fmt.Sprintf("color-%v", color), "Color", color); err != nil {
+		if _, err := database.Exec(
+			`INSERT INTO local_task_tag_catalog (id, normalized_tag, tag, color, created_at, updated_at) VALUES (?, `+
+				`?, ?, ?, datetime('now'), datetime('now'))`,
+			fmt.Sprintf("id-color-%v", color),
+			fmt.Sprintf("color-%v", color),
+			"Color",
+			color,
+		); err != nil {
 			t.Fatalf("insert valid catalog color %v: %v", color, err)
 		}
 	}
 	for _, invalid := range []string{"magenta", "blue", "#3b82f6", "#3B82F"} {
-		if _, err := database.Exec(`INSERT INTO local_task_tag_catalog (id, normalized_tag, tag, color, created_at, updated_at) VALUES (?, ?, 'Color', ?, datetime('now'), datetime('now'))`,
-			"id-inv-"+invalid, "inv-"+invalid, invalid); err == nil {
+		if _, err := database.Exec(
+			`INSERT INTO local_task_tag_catalog (id, normalized_tag, tag, color, created_at, updated_at) VALUES (?, `+
+				`?, 'Color', ?, datetime('now'), datetime('now'))`,
+			"id-inv-"+invalid,
+			"inv-"+invalid,
+			invalid,
+		); err == nil {
 			t.Fatalf("expected invalid catalog color %q to fail", invalid)
 		}
 	}
@@ -365,7 +395,9 @@ func assert013ColorConstraint(t *testing.T, database *sql.DB) {
 func assertTableAbsent(t *testing.T, database *sql.DB, tableName string) {
 	t.Helper()
 	var count int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tableName).Scan(&count); err != nil || count != 0 {
+	if err := database.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tableName).
+		Scan(&count); err != nil ||
+		count != 0 {
 		t.Fatalf("table %s count = %d, %v; want absent", tableName, count, err)
 	}
 }

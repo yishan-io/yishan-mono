@@ -49,7 +49,11 @@ type WorkspaceRecords interface {
 // Instances owns the runtime instances of open workspaces (the manager today,
 // the instance registry in Phase 3).
 type Instances interface {
-	CreateWorkspaceWithProgress(ctx context.Context, req workspace.CreateRequest, report workspace.CreateProgressReporter) (workspace.Workspace, error)
+	CreateWorkspaceWithProgress(
+		ctx context.Context,
+		req workspace.CreateRequest,
+		report workspace.CreateProgressReporter,
+	) (workspace.Workspace, error)
 	StopWorkspaceTerminals(workspaceID string) []string
 	CloseWorkspace(ctx context.Context, req workspace.CloseRequest) (workspace.CloseResult, error)
 	CloseWorkspacePath(ctx context.Context, req workspace.ClosePathRequest) (workspace.CloseResult, error)

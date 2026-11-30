@@ -14,7 +14,8 @@ import (
 
 const workspacePullRequestPollInterval = 5 * time.Minute
 
-const ghUnknownGitHubHostErrorFragment = "none of the git remotes configured for this repository point to a known github host"
+const ghUnknownGitHubHostErrorFragment = "none of the git remotes configured for this repository point to a known " +
+	"github host"
 
 // Tracker owns the pull-request polling lifecycle: the poll loop, the
 // active-tracking set, and refresh coordination (one in-flight refresh per
@@ -76,9 +77,14 @@ func New(deps TrackerDeps) *Tracker {
 			return tracker.gits.Inspect(ctx, root)
 		}
 	}
-	tracker.detailResolver = func(ctx context.Context, root string, branch string) (git.GitBranchPullRequestStatus, error) {
+	tracker.detailResolver = func(
+		ctx context.Context, root string, branch string,
+	) (git.GitBranchPullRequestStatus, error) {
 		if _, ok := tracker.instances.GetByPath(root); !ok {
-			return git.GitBranchPullRequestStatus{}, workspace.NewError(workspace.ErrCodeNotFound, "workspace not found")
+			return git.GitBranchPullRequestStatus{}, workspace.NewError(
+				workspace.ErrCodeNotFound,
+				"workspace not found",
+			)
 		}
 		return tracker.gits.BranchPullRequestWithDetails(ctx, root, branch)
 	}
@@ -148,17 +154,27 @@ func (t *Tracker) RefreshWorkspaceByPath(worktreePath string) {
 	_, tracked := t.active[ws.ID]
 	t.mu.Unlock()
 	if !tracked {
-		log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("workspace PR refresh skipped because workspace is no longer active")
+		log.Debug().
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Msg("workspace PR refresh skipped because workspace is no longer active")
 		return
 	}
 
 	if !t.beginRefresh(ws.ID) {
-		log.Debug().Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("workspace PR refresh skipped because another refresh is already running")
+		log.Debug().
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Msg("workspace PR refresh skipped because another refresh is already running")
 		return
 	}
 	defer t.endRefresh(ws.ID)
 	if err := t.refreshWorkspace(ws); err != nil {
-		log.Debug().Err(err).Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("failed to refresh workspace pull request state")
+		log.Debug().
+			Err(err).
+			Str("workspaceId", ws.ID).
+			Str("path", ws.Path).
+			Msg("failed to refresh workspace pull request state")
 	}
 }
 
@@ -191,7 +207,11 @@ func (t *Tracker) pollLoop() {
 			}
 
 			if err := t.refreshWorkspace(ws); err != nil {
-				log.Debug().Err(err).Str("workspaceId", ws.ID).Str("path", ws.Path).Msg("failed to poll workspace pull request state")
+				log.Debug().
+					Err(err).
+					Str("workspaceId", ws.ID).
+					Str("path", ws.Path).
+					Msg("failed to poll workspace pull request state")
 			}
 			t.endRefresh(ws.ID)
 		}

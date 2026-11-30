@@ -2,9 +2,9 @@ import { Box } from "@mui/material";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
-import { setSelectedTab as selectTab } from "@renderer/domains/workbench";
-import { memo, useEffect, useMemo, useRef } from "react";
-import { consumeTerminalTabFocus } from "../../commands/terminalCommands";
+import { useTabs } from "@renderer/app/contracts/tabs";
+import { useWorkspace } from "@renderer/domains/workspace";
+import { memo, useEffect, useRef } from "react";
 import {
   attachTerminalRuntime,
   detachTerminalRuntime,
@@ -14,20 +14,15 @@ import {
 } from "../../runtime/terminalRuntimeRegistry";
 import { initTerminalSessionLifecycle } from "../../runtime/terminalSessionService";
 import { terminalFocusStore } from "../../state/terminalFocusStore";
+import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSearchPanel } from "./TerminalSearchPanel";
 import { useTerminalFileDrop } from "./useTerminalFileDrop";
 import { useTerminalSearchState } from "./useTerminalSearchState";
 import { useTerminalWakeRecovery } from "./useTerminalWakeRecovery";
 
 type TerminalViewProps = {
+  /** The terminal session's id (also its tab's id). */
   tabId: string;
-  tabData: {
-    workspaceId: string;
-    worktreePath?: string;
-    paneId?: string;
-    launchCommand?: string;
-    agentKind?: string;
-  };
   focusRequestKey?: number;
 };
 
@@ -40,14 +35,24 @@ type TerminalViewProps = {
  * 3. Detaches on unmount (terminal stays alive in offscreen parking area).
  * 4. Manages UI-only concerns: search panel, drag/drop overlay, focus, keyboard shortcuts.
  */
-export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRequestKey = 0 }: TerminalViewProps) {
-  // Stable identity: effects below key on `cmd`; a fresh object every render
-  // would re-run them on each render (and re-subscribe/re-focus terminals).
-  const cmd = useMemo(() => ({ consumeTerminalTabFocus, selectTab }), []);
+export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey = 0 }: TerminalViewProps) {
+  const session = terminalSessionStore((state) => state.sessions[tabId]);
+  const worktreePath = useWorkspace(session?.workspaceId)?.localPath;
+  // Seeds a runtime that does not exist yet; the session keeps the live values.
+  const tabData = {
+    workspaceId: session?.workspaceId ?? "",
+    worktreePath,
+    paneId: session?.paneId,
+    launchCommand: session?.launchCommand,
+    agentKind: session?.agentKind,
+  };
+  useViewedWhileFocused(tabId);
+  const { select: selectTab } = useTabs();
+  const tabFocus = useTabs().focus;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const placeholderRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const hasPendingAutoFocus = terminalFocusStore((state) => state.pendingTabIds.has(tabId));
+  const hasPendingAutoFocus = terminalFocusStore((state) => Boolean(state.pendingTabIds[tabId]));
 
   // Stable refs that point into the registry entry — these survive remount.
   const xtermRef = useRef<Terminal | null>(null);
@@ -64,6 +69,7 @@ export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRe
 
   // ─── Attach/Detach Lifecycle ────────────────────────────────────────────────
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attach once per tab; tabData only seeds a runtime that does not exist yet, so its changes must not detach and re-attach the terminal.
   useEffect(() => {
     const placeholder = placeholderRef.current;
     if (!placeholder) {
@@ -87,11 +93,23 @@ export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRe
     };
   }, [tabId]);
 
+  // A terminal tab that was just revealed asks for focus: the request waits in the focus store until the view is attached.
   useEffect(() => {
-    if (hasPendingAutoFocus && consumeTerminalTabFocus(tabId)) {
+    const apply = (requestedTabId: string, request: { target: string }) => {
+      if (requestedTabId !== tabId || request.target !== "terminal") return;
+      tabFocus.consume(tabId);
+      terminalFocusStore.getState().requestFocus(tabId);
+    };
+    const pending = tabFocus.get(tabId);
+    if (pending) apply(tabId, pending);
+    return tabFocus.subscribe(apply);
+  }, [tabFocus, tabId]);
+
+  useEffect(() => {
+    if (hasPendingAutoFocus && terminalFocusStore.getState().consumeFocus(tabId)) {
       requestTerminalRuntimeFocus(tabId);
     }
-  }, [cmd, hasPendingAutoFocus, tabId]);
+  }, [hasPendingAutoFocus, tabId]);
 
   useEffect(() => {
     if (focusRequestKey <= 0) {
@@ -114,7 +132,7 @@ export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRe
     return () => {
       hostElement.removeEventListener("mousedown", handleMouseDown);
     };
-  }, [cmd, tabId]);
+  }, [selectTab, tabId]);
 
   useTerminalWakeRecovery(tabId);
 
@@ -217,3 +235,23 @@ export const TerminalView = memo(function TerminalView({ tabId, tabData, focusRe
     </Box>
   );
 });
+
+/** Marks the session as viewed while its view is mounted in a focused, visible window. */
+function useViewedWhileFocused(sessionId: string): void {
+  useEffect(() => {
+    const update = () =>
+      terminalSessionStore
+        .getState()
+        .setViewed(sessionId, document.hasFocus() && document.visibilityState === "visible");
+    update();
+    window.addEventListener("focus", update);
+    window.addEventListener("blur", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.removeEventListener("focus", update);
+      window.removeEventListener("blur", update);
+      document.removeEventListener("visibilitychange", update);
+      terminalSessionStore.getState().setViewed(sessionId, false);
+    };
+  }, [sessionId]);
+}

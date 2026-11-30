@@ -2,7 +2,8 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { overviewStore } from "../../../../domains/overview/state/overviewStore";
+import type { OverviewTokenUsageResponse } from "../../daemon/overviewDaemonTypes";
+import { overviewStore } from "../../state/overviewStore";
 import { DailyCostChartView } from "./DailyCostChartView";
 
 let chartDataset: unknown;
@@ -21,6 +22,29 @@ vi.mock("react-i18next", () => ({
     t: (key: string) => key,
   }),
 }));
+
+const tokenUsageQuery = vi.hoisted(() => ({ current: { isPending: false, data: undefined as unknown } }));
+
+vi.mock("../../hooks/useOverviewData", () => ({
+  useOverviewTokenUsage: () => tokenUsageQuery.current,
+}));
+
+const EMPTY_TOKEN_USAGE: OverviewTokenUsageResponse = {
+  series: [],
+  cachedTotal: 0,
+  cachedWriteTotal: 0,
+  uncachedTotal: 0,
+  grandTotal: 0,
+  turnTotal: 0,
+  toolCallTotal: 0,
+  totalCostUsd: 0,
+};
+
+/** Merges fields into the mocked token-usage query result, like the old store setState. */
+function setTokenUsage(fields: Partial<OverviewTokenUsageResponse>) {
+  const previous = (tokenUsageQuery.current.data as OverviewTokenUsageResponse | undefined) ?? EMPTY_TOKEN_USAGE;
+  tokenUsageQuery.current = { isPending: false, data: { ...previous, ...fields } };
+}
 
 const initialOverviewState = overviewStore.getState();
 
@@ -44,9 +68,8 @@ describe("DailyCostChartView", () => {
     vi.setSystemTime(new Date("2026-08-22T12:00:00.000Z"));
     chartDataset = undefined;
     chartXAxis = undefined;
-    overviewStore.setState({
-      tokenUsageLoadState: "loaded",
-      tokenUsageSeries: [],
+    setTokenUsage({
+      series: [],
       totalCostUsd: 0,
     });
   });
@@ -55,16 +78,17 @@ describe("DailyCostChartView", () => {
     vi.useRealTimers();
     cleanup();
     overviewStore.setState(initialOverviewState, true);
+    tokenUsageQuery.current = { isPending: false, data: undefined };
   });
 
   it("aggregates costs by UTC day and includes the first partial day", () => {
-    overviewStore.setState({
-      tokenUsageSeries: [
+    overviewStore.setState({ timeRange: "7d" });
+    setTokenUsage({
+      series: [
         makeBucket("2026-08-21T23:00:00.000Z", 0.5),
         makeBucket("2026-08-22T01:00:00.000Z", 0.25),
         makeBucket("2026-08-22T23:00:00.000Z", 0.75),
       ],
-      timeRange: "7d",
       totalCostUsd: 1.5,
     });
 

@@ -1,3 +1,11 @@
+import type {
+  SetActiveWorkspaceResponse as DaemonSetActiveWorkspaceResponse,
+  DetectedPort,
+  ListSessionsRequest,
+  SessionSummary,
+  StartResponse,
+} from "@shared/contracts/generated/daemon";
+
 /**
  * Terminal wire DTOs (desktop8 Phase 33: split from the terminal RPC client).
  *
@@ -40,25 +48,19 @@ export type TerminalReadOutputInput = {
   fromIndex: number;
 };
 
-export type TerminalListSessionsInput = {
-  includeExited?: boolean;
-};
+export type TerminalListSessionsInput = ListSessionsRequest;
 
 export type SetActiveWorkspaceInput = {
   workspaceId?: string;
 };
 
-export type TerminalCreateSessionResponse = {
-  sessionId: string;
-};
+export type TerminalCreateSessionResponse = StartResponse;
 
 export type TerminalMutationOkResponse = {
   ok: true;
 };
 
-export type SetActiveWorkspaceResponse = {
-  updated: boolean;
-};
+export type SetActiveWorkspaceResponse = DaemonSetActiveWorkspaceResponse;
 
 export type TerminalReadOutputResponse = {
   nextIndex: number;
@@ -79,34 +81,9 @@ export type TerminalStreamEvent =
       exitCode?: number;
     };
 
-export type TerminalDetectedPort = {
-  sessionId: string;
-  workspaceId: string;
-  pid: number;
-  port: number;
-  address: string;
-  processName: string;
-};
+export type TerminalDetectedPort = DetectedPort;
 
-export type TerminalResourceUsageSnapshot = {
-  processes: Array<{
-    sessionId: string;
-    workspaceId: string;
-    pid: number;
-    processName: string;
-    cpuPercent: number;
-    memoryBytes: number;
-  }>;
-};
-
-export type TerminalSessionSummary = {
-  sessionId: string;
-  workspaceId: string;
-  pid: number;
-  status: "running" | "exited";
-  startedAt?: string;
-  exitedAt?: string;
-};
+export type TerminalSessionSummary = SessionSummary;
 
 export type TerminalSessionLifecycleEvent = {
   type: "session.started" | "session.exited" | "session.updated";

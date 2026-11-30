@@ -38,7 +38,13 @@ func TestResolveRuntimeLogFilePath_UsesAccountPathAfterUserIDResolves(t *testing
 	if err != nil {
 		t.Fatalf("resolveRuntimeLogFilePath: %v", err)
 	}
-	want := filepath.Join(filepath.Dir(credentialPath), config.AccountDirName, "user_123", LogDirName, RuntimeLogFileName)
+	want := filepath.Join(
+		filepath.Dir(credentialPath),
+		config.AccountDirName,
+		"user_123",
+		LogDirName,
+		RuntimeLogFileName,
+	)
 	if got != want {
 		t.Fatalf("runtime log path = %q, want %q", got, want)
 	}
@@ -124,7 +130,13 @@ func TestSwitchRuntimeLogFile_ChangesWriterAfterAccountResolution(t *testing.T) 
 		t.Fatalf("switchRuntimeLogFile: %v", err)
 	}
 
-	want := filepath.Join(filepath.Dir(credentialPath), config.AccountDirName, "user_123", LogDirName, RuntimeLogFileName)
+	want := filepath.Join(
+		filepath.Dir(credentialPath),
+		config.AccountDirName,
+		"user_123",
+		LogDirName,
+		RuntimeLogFileName,
+	)
 	if cfg.LogFilePath != want {
 		t.Fatalf("config log path = %q, want %q", cfg.LogFilePath, want)
 	}

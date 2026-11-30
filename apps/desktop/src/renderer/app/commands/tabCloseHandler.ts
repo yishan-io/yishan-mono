@@ -1,91 +1,36 @@
-import { chatStore, clearTerminalAgentStatus, stopPiSession } from "@renderer/domains/agent";
-import { removeFileTabContent } from "@renderer/domains/files";
-import { removeDiffTabContent } from "@renderer/domains/git";
-import { closeTerminalSession } from "@renderer/domains/terminal";
-import { recordExplicitlyClosedTerminalTabId } from "@renderer/domains/terminal";
-import { closeAllTabs, closeOtherTabs, closeTab, tabStore } from "@renderer/domains/workbench";
-import type { WorkbenchTab } from "@renderer/domains/workbench";
-import type { CloseTabOptions } from "@renderer/domains/workbench";
-import { clearTabFocus } from "@renderer/domains/workbench";
-import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
-import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { findTabKind } from "../registry/tabKinds";
+import { tabStore } from "../state/tabStore";
+import type { Tab } from "../state/tabs";
+import { closeAllTabs, closeOtherTabs, closeTab } from "./tabCommands";
+
 /**
- * App Tab-close handler (desktop6-adjust.md W5 task 10-11).
- *
- * UI composition code — not a Flow. Owns resource-specific cleanup when a
- * Workbench Tab is closed, then removes the Tab through the Workbench
- * remove-Tab command. Workbench Commands stay presentation-only.
- *
- * Command direction:
- *   Workbench Tab UI
- *     -> App Tab-close handler
- *         -> Agent, Terminal, Files, or Git cleanup Command
- *         -> Workbench remove-Tab Command
+ * Closing tabs. A tab follows a Domain session, so closing it asks the Domain
+ * to end the session (`onClose`); the tab closes with it. Only a tab whose kind
+ * is unknown is removed directly.
  */
 
-type TerminalTab = Extract<WorkbenchTab, { kind: "terminal" }>;
-type AgentChatTab = Extract<WorkbenchTab, { kind: "agent-chat" }>;
-
-/** Releases agent-chat sessions for tabs that are being closed. */
-function stopAgentChatSessionsForTabs(tabs: AgentChatTab[]): void {
-  for (const tab of tabs) {
-    clearTabFocus(tab.id);
-    // fire-and-forget: tab closure must not wait for daemon session cleanup.
-    void stopPiSession(tab.id).catch(() => {});
-  }
+/** Ends the sessions of tabs that follow one; their tabs close with them. */
+function closeSessionTabs(tabs: Tab[]): void {
+  for (const tab of tabs) findTabKind(tab.kind)?.onClose(tab.id);
 }
 
-/** Closes terminal sessions for terminal tabs in the provided tab list. */
-function closeTerminalSessionsForTabs(tabs: TerminalTab[]): void {
-  for (const tab of tabs) {
-    const sessionId = tab.data.sessionId?.trim();
-    if (!sessionId) {
-      continue;
-    }
-
-    void closeTerminalSession({ sessionId })
-      .then(() => undefined)
-      .catch((error) => {
-        const message = getErrorMessage(error);
-        enqueueWorkspaceErrorNotice({
-          title: "Failed to close terminal session",
-          message: `Could not clean up terminal session ${sessionId}: ${message}`,
-        });
-      });
-  }
-}
-
-/** Releases module-owned tab payloads (file/diff content) with the tab. */
-function removeTabContentStores(tabIds: string[]): void {
-  if (tabIds.length === 0) {
-    return;
-  }
-  removeFileTabContent(tabIds);
-  removeDiffTabContent(tabIds);
-}
-
-/** Releases product resources for one tab, then removes it via Workbench. */
-export function closeTabWithCleanup(tabId: string, options?: CloseTabOptions): void {
+/** Ends the session of one tab (the tab closes with it). */
+export function closeTabWithCleanup(tabId: string): void {
   const tab = tabStore.getState().tabs.find((tab) => tab.id === tabId);
   if (!tab) {
     return;
   }
 
-  if (tab.kind === "agent-chat") {
-    clearTabFocus(tab.id);
-    void stopPiSession(tab.id).catch(() => {});
+  const sessionKind = findTabKind(tab.kind);
+  if (sessionKind) {
+    // The tab follows a Domain session: ending it closes the tab.
+    sessionKind.onClose(tab.id);
+    return;
   }
-  if (tab.kind === "terminal") {
-    recordExplicitlyClosedTerminalTabId(tab.id);
-    clearTerminalAgentStatus(tab.id);
-    closeTerminalSessionsForTabs([tab]);
-  }
-  chatStore.getState().removeTabData([tabId]);
-  removeTabContentStores([tabId]);
-  closeTab(tabId, options);
+  closeTab(tabId);
 }
 
-/** Releases product resources for unpinned sibling tabs, then removes them via Workbench. */
+/** Releases product resources for unpinned sibling tabs, then removes them. */
 export function closeOtherTabsWithCleanup(tabId: string): void {
   const tabs = tabStore.getState().tabs;
   const target = tabs.find((tab) => tab.id === tabId);
@@ -94,24 +39,12 @@ export function closeOtherTabsWithCleanup(tabId: string): void {
   }
 
   const removedTabs = tabs.filter((tab) => tab.workspaceId === target.workspaceId && tab.id !== tabId && !tab.pinned);
-  const removedTerminalTabs = removedTabs.filter((tab): tab is TerminalTab => tab.kind === "terminal");
-  const removedAgentChatTabs = removedTabs.filter((tab): tab is AgentChatTab => tab.kind === "agent-chat");
-  const removedTabIds = removedTabs.map((tab) => tab.id);
 
-  for (const removedTerminalTab of removedTerminalTabs) {
-    recordExplicitlyClosedTerminalTabId(removedTerminalTab.id);
-    clearTerminalAgentStatus(removedTerminalTab.id);
-  }
-  closeTerminalSessionsForTabs(removedTerminalTabs);
-  stopAgentChatSessionsForTabs(removedAgentChatTabs);
-  if (removedTabIds.length > 0) {
-    chatStore.getState().removeTabData(removedTabIds);
-    removeTabContentStores(removedTabIds);
-  }
+  closeSessionTabs(removedTabs);
   closeOtherTabs(tabId);
 }
 
-/** Releases product resources for all unpinned workspace tabs, then removes them via Workbench. */
+/** Releases product resources for all unpinned workspace tabs, then removes them. */
 export function closeAllTabsWithCleanup(tabId: string): void {
   const tabs = tabStore.getState().tabs;
   const target = tabs.find((tab) => tab.id === tabId);
@@ -120,19 +53,14 @@ export function closeAllTabsWithCleanup(tabId: string): void {
   }
 
   const removedTabs = tabs.filter((tab) => tab.workspaceId === target.workspaceId && !tab.pinned);
-  const removedTerminalTabs = removedTabs.filter((tab): tab is TerminalTab => tab.kind === "terminal");
-  const removedAgentChatTabs = removedTabs.filter((tab): tab is AgentChatTab => tab.kind === "agent-chat");
-  const removedTabIds = removedTabs.map((tab) => tab.id);
 
-  for (const removedTerminalTab of removedTerminalTabs) {
-    recordExplicitlyClosedTerminalTabId(removedTerminalTab.id);
-    clearTerminalAgentStatus(removedTerminalTab.id);
-  }
-  closeTerminalSessionsForTabs(removedTerminalTabs);
-  stopAgentChatSessionsForTabs(removedAgentChatTabs);
-  if (removedTabIds.length > 0) {
-    chatStore.getState().removeTabData(removedTabIds);
-    removeTabContentStores(removedTabIds);
-  }
+  closeSessionTabs(removedTabs);
   closeAllTabs(tabId);
+}
+
+/** The user made a preview tab permanent (double click, pin, "keep open"): the Domain behind it ends its preview. */
+export function promoteTabWithCleanup(tabId: string): void {
+  const tab = tabStore.getState().tabs.find((item) => item.id === tabId);
+  if (!tab) return;
+  findTabKind(tab.kind)?.onPromote?.(tab.id);
 }

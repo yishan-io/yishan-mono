@@ -2,6 +2,25 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
+import {
+  resetMockLocalTaskDetails,
+  setMockTaskById,
+  setMockTaskContextLoadStateMap,
+  setMockTaskContextMap,
+} from "../../hooks/localTaskDetailHooks.testUtils";
+import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
+import {
+  refetchLinkCandidatesMock,
+  refetchWorkspaceTasksMock,
+  resetMockWorkspaceLocalTasks,
+  setMockLinkCandidateError,
+  setMockLinkCandidateLoadState,
+  setMockLinkCandidateTasks,
+  setMockWorkspaceLinks,
+  setMockWorkspaceLoadState,
+  setMockWorkspaceTasks,
+} from "../../hooks/workspaceLocalTaskHooks.testUtils";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";
 
@@ -13,14 +32,8 @@ const commands = vi.hoisted(() => ({
     aliases: [name],
     color: null,
   })),
-  loadLocalTask: vi.fn(async () => undefined),
-  loadLocalTaskContext: vi.fn(async () => undefined),
-  loadLocalTaskDetails: vi.fn(async () => undefined),
-  loadLocalTaskTagSuggestions: vi.fn(async () => undefined),
+  refreshLocalTaskContext: vi.fn(async () => undefined),
   navigateToLocalTaskProject: vi.fn(),
-  navigateToLocalTaskWorkspace: vi.fn(),
-  loadLocalTaskLinkCandidates: vi.fn(async () => undefined),
-  refreshSelectedWorkspaceTasks: vi.fn(async () => undefined),
   linkLocalTaskWorkspace: vi.fn(),
   createAndLinkLocalTask: vi.fn(),
   openLocalTaskContextInFileTree: vi.fn(),
@@ -31,7 +44,25 @@ const commands = vi.hoisted(() => ({
   updateLocalTaskTagColor: vi.fn(async () => undefined),
   updateLocalTaskLinkStatus: vi.fn(async () => undefined),
 }));
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useTaskHub", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockTaskHubHooks;
+});
+vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
+  return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
+});
+vi.mock("../../hooks/useLocalTaskDetail", async () => {
+  return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
+});
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("../../commands/localTaskCommands", () => commands);
+vi.mock("../../hooks/useLocalTaskMutations", async () =>
+  (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
+);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, values?: { title?: string; taskId?: string; error?: string }) =>
@@ -91,31 +122,34 @@ const initialState = localTaskStore.getState();
 describe("WorkspaceTasksView tags", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setMockTaskContextLoadStateMap({ [primaryTask.id]: "loaded" });
+    setMockTaskContextMap({
+      [primaryTask.id]: {
+        directory: "/contexts/task-primary",
+        files: [
+          { name: "plan.md", path: "/contexts/task-primary/plan.md" },
+          { name: "notes.md", path: "/contexts/task-primary/notes.md" },
+          { name: "outcome.md", path: "/contexts/task-primary/outcome.md" },
+        ],
+      },
+    });
+    setMockWorkspaceLoadState("loaded");
+    setMockWorkspaceTasks([primaryTask, relatedTask]);
+    setMockWorkspaceLinks([primaryLink, relatedLink]);
+    setMockLinkCandidateTasks([]);
+    setMockLinkCandidateLoadState("loaded");
+    setMockLinkCandidateError(null);
+    setMockTaskById({ [primaryTask.id]: primaryTask, [relatedTask.id]: relatedTask });
     localTaskStore.setState({
       ...initialState,
-      workspaceLoadState: "loaded",
-      workspaceTasks: [primaryTask, relatedTask],
-      workspaceLinks: [primaryLink, relatedLink],
-      taskById: { [primaryTask.id]: primaryTask, [relatedTask.id]: relatedTask },
       selectedWorkspaceTaskId: primaryTask.id,
-      linkCandidateWorkspaceId: "workspace-1",
-      linkCandidateTasks: [],
-      linkCandidateLoadState: "loaded",
-      linkCandidateError: null,
-      contextLoadStateByTaskId: { [primaryTask.id]: "loaded" },
-      contextByTaskId: {
-        [primaryTask.id]: {
-          directory: "/contexts/task-primary",
-          files: [
-            { name: "plan.md", path: "/contexts/task-primary/plan.md" },
-            { name: "notes.md", path: "/contexts/task-primary/notes.md" },
-            { name: "outcome.md", path: "/contexts/task-primary/outcome.md" },
-          ],
-        },
-      },
     });
   });
   afterEach(() => {
+    resetMockTaskHub();
+    resetMockWorkspaceLocalTasks();
+    resetMockLocalTaskDetails();
+    resetMockLocalTaskCatalogs();
     cleanup();
     localTaskStore.setState(initialState, true);
   });
@@ -124,7 +158,7 @@ describe("WorkspaceTasksView tags", () => {
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     fireEvent.click(screen.getByRole("button", { name: /Primary task/ }));
 
-    act(() => localTaskStore.setState({ workspaceLoadState: "loading" }));
+    setMockWorkspaceLoadState("loading");
 
     expect(screen.getByText("Primary details")).toBeTruthy();
   });
@@ -144,11 +178,9 @@ describe("WorkspaceTasksView tags", () => {
 
   it("removes a detail tag through its selector and disables selector changes during mutations", async () => {
     const taggedTask = { ...primaryTask, tagRefs: [{ id: "tag-backend", name: "backend" }] };
-    localTaskStore.setState({
-      workspaceTasks: [taggedTask, relatedTask],
-      taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
-      tagCatalog: [{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: null }],
-    });
+    setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: null }]);
+    setMockWorkspaceTasks([taggedTask, relatedTask]);
+    setMockTaskById({ [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
     fireEvent.click(screen.getByRole("button", { name: /Primary task/ }));
     const metadata = screen.getByTestId("local-task-details-sidebar");
@@ -166,7 +198,7 @@ describe("WorkspaceTasksView tags", () => {
 
     await waitFor(() => expect(commands.updateLocalTask).toHaveBeenCalledWith("task-primary", { tagIds: [] }));
 
-    act(() => localTaskStore.setState({ isMutationLoading: true }));
+    setMockMutationLoading(true);
     expect(
       (screen.getByRole("button", { name: "localTask.tags.add", hidden: true }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -175,11 +207,9 @@ describe("WorkspaceTasksView tags", () => {
 
   it("propagates catalog color tokens to workspace rows and detail editor chips", () => {
     const taggedTask = { ...primaryTask, tagRefs: [{ id: "tag-backend", name: "backend" }] };
-    localTaskStore.setState({
-      workspaceTasks: [taggedTask, relatedTask],
-      taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
-      tagCatalog: [{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#14B8A6" }],
-    });
+    setMockTagCatalog([{ id: "tag-backend", key: "backend", name: "backend", aliases: ["backend"], color: "#14B8A6" }]);
+    setMockWorkspaceTasks([taggedTask, relatedTask]);
+    setMockTaskById({ [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 
     const rowChip = screen.getByText("backend").closest(".MuiChip-root");
@@ -202,10 +232,8 @@ describe("WorkspaceTasksView tags", () => {
         { id: "tag-third", name: "third" },
       ],
     };
-    localTaskStore.setState({
-      workspaceTasks: [taggedTask, relatedTask],
-      taskById: { [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask },
-    });
+    setMockWorkspaceTasks([taggedTask, relatedTask]);
+    setMockTaskById({ [taggedTask.id]: taggedTask, [relatedTask.id]: relatedTask });
     render(<WorkspaceTasksView workspaceId="workspace-1" />);
 
     const firstTagChip = screen.getByText(longTag).closest(".MuiChip-root");

@@ -41,7 +41,6 @@ describe("useMarkdownStyles", () => {
   });
 
   it("uses codeMode for gitDiff token selection regardless of the MUI theme palette mode", () => {
-    // Simulate the MarkdownPreviewThemeProvider scenario:
     // MUI theme is "light" (override) but code palette + mode come from the app which is "dark".
     const theme = createAppTheme("light");
     const { result } = renderHook(() => useMarkdownStyles(theme, 15, yishanDark, 13, "dark"));

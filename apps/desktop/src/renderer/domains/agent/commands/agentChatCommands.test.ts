@@ -1,19 +1,20 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { splitPaneStore } from "../../../app/state/splitPaneStore";
+import { tabStore } from "../../../app/state/tabStore";
 import { renamePiSession } from "../../../domains/agent/daemon/daemonAgentProcedures";
-import { splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { agentChatStore } from "../state/agentChatStore";
+import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import {
   notifyChatFileWorkspaceUnavailable,
   openChatFileTab,
-  renameAgentChatSessionByTab,
-  startAgentChatSession,
   sendAgentPrompt,
+  startAgentChatSession,
 } from "./agentChatCommands";
 
 const initialAgentChatStoreState = agentChatStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
 const initialTabStoreState = tabStore.getState();
 const initialSplitPaneStoreState = splitPaneStore.getState();
 
@@ -67,6 +68,7 @@ vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", () => ({
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
+  agentSessionStore.setState(initialAgentSessionState, true);
   tabStore.setState(initialTabStoreState, true);
   splitPaneStore.setState(initialSplitPaneStoreState, true);
   // The reopen test leaves a deferred pi.stop implementation behind; reset it so
@@ -77,8 +79,7 @@ afterEach(() => {
 
 const openChatMocks = vi.hoisted(() => ({
   resolveChatFilePath: vi.fn(),
-  openTab: vi.fn(),
-  openTabInOppositePane: vi.fn(),
+  openWorkspaceFile: vi.fn(() => "file-key"),
   enqueueWorkspaceErrorNotice: vi.fn(),
 }));
 
@@ -86,50 +87,49 @@ vi.mock("../../files/commands/fileCommands", () => ({
   resolveChatFilePath: openChatMocks.resolveChatFilePath,
 }));
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    openTab: openChatMocks.openTab,
-    openTabInOppositePane: openChatMocks.openTabInOppositePane,
-  };
+vi.mock("../../files/fileSessionFlows", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../files/fileSessionFlows")>();
+  return { ...actual, openWorkspaceFile: openChatMocks.openWorkspaceFile };
 });
 
 vi.mock("../../workspace/state/workspaceLifecycleNoticeStore", () => ({
   enqueueWorkspaceErrorNotice: openChatMocks.enqueueWorkspaceErrorNotice,
 }));
+/** A chat shown by the agent session store that was opened before (it resumes its Pi session). */
+function seedChat(id: string, overrides: Partial<AgentSession> = {}) {
+  agentSessionStore.getState().add({
+    id,
+    workspaceId: "workspace-1",
+    cwd: "/tmp/project",
+    title: "Agent Chat",
+    view: "full",
+    status: "live",
+    ...overrides,
+  });
+}
+
 describe("agentChatCommands.startAgentChatSession", () => {
   it("classifies pre-existing history as interrupted after a fresh start", async () => {
+    mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockResolvedValue({ sessionId: "session-1" });
 
-    await startAgentChatSession({
-      tabId: "tab-fresh",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "session-1",
-      sessionView: "full",
-    });
+    seedChat("session-1");
+    await startAgentChatSession("session-1");
 
-    expect(agentChatStore.getState().sessionsByTabId["tab-fresh"]?.subagentSessionEndedAtMs).not.toBeNull();
+    expect(agentChatStore.getState().sessionsByTabId["session-1"]?.subagentSessionEndedAtMs).not.toBeNull();
   });
 
   it("does not rehydrate an already loaded session when its UI remounts", async () => {
     mocks.start.mockResolvedValue({ sessionId: "session-loaded" });
-    const options = {
-      tabId: "tab-loaded",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "session-loaded",
-      sessionView: "full" as const,
-    };
+    seedChat("session-loaded");
 
-    await startAgentChatSession(options);
-    agentChatStore.getState().replaceMessages("tab-loaded", []);
-    agentChatStore.getState().setAvailableModels("tab-loaded", []);
-    agentChatStore.getState().markStateLoaded("tab-loaded");
+    await startAgentChatSession("session-loaded");
+    agentChatStore.getState().replaceMessages("session-loaded", []);
+    agentChatStore.getState().setAvailableModels("session-loaded", []);
+    agentChatStore.getState().markStateLoaded("session-loaded");
     mocks.send.mockClear();
 
-    await startAgentChatSession(options);
+    await startAgentChatSession("session-loaded");
 
     expect(mocks.send).not.toHaveBeenCalledWith(
       expect.objectContaining({ command: expect.objectContaining({ type: "get_messages" }) }),
@@ -146,21 +146,12 @@ describe("agentChatCommands.startAgentChatSession", () => {
   });
 
   it("keeps rows live after an attach to a still-alive process", async () => {
-    mocks.start.mockRejectedValueOnce({
-      code: -32003,
-      message: "agent session already exists",
-    });
     mocks.attach.mockResolvedValue({ ok: true });
 
-    await startAgentChatSession({
-      tabId: "tab-attach",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "session-1",
-      sessionView: "full",
-    });
+    seedChat("session-attach");
+    await startAgentChatSession("session-attach");
 
-    expect(agentChatStore.getState().sessionsByTabId["tab-attach"]?.subagentSessionEndedAtMs).toBeNull();
+    expect(agentChatStore.getState().sessionsByTabId["session-attach"]?.subagentSessionEndedAtMs).toBeNull();
   });
 
   it("notifies when a chat is not associated with an open workspace", () => {
@@ -179,32 +170,14 @@ describe("agentChatCommands.startAgentChatSession", () => {
       content: "db content",
     });
 
-    await openChatFileTab({ workspaceId: "workspace-1", relativePath: "db/index.ts" });
+    const key = await openChatFileTab({ workspaceId: "workspace-1", relativePath: "db/index.ts" });
 
-    expect(openChatMocks.openTab).toHaveBeenCalledWith({
-      kind: "file",
+    expect(openChatMocks.openWorkspaceFile).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
       path: "src/db/index.ts",
       content: "db content",
     });
-    expect(openChatMocks.openTabInOppositePane).not.toHaveBeenCalled();
-  });
-
-  it("openChatFileTab opens in the opposite pane when requested", async () => {
-    openChatMocks.resolveChatFilePath.mockResolvedValueOnce({
-      status: "found",
-      path: "src/a.ts",
-      content: "a",
-    });
-
-    await openChatFileTab({ workspaceId: "workspace-1", relativePath: "a.ts", oppositePane: true });
-
-    expect(openChatMocks.openTabInOppositePane).toHaveBeenCalledWith({
-      kind: "file",
-      workspaceId: "workspace-1",
-      path: "src/a.ts",
-      content: "a",
-    });
+    expect(key).toBe("file-key");
   });
 
   it("openChatFileTab notifies when the referenced file does not exist", async () => {
@@ -212,7 +185,7 @@ describe("agentChatCommands.startAgentChatSession", () => {
 
     await openChatFileTab({ workspaceId: "workspace-1", relativePath: "db/index.ts" });
 
-    expect(openChatMocks.openTab).not.toHaveBeenCalled();
+    expect(openChatMocks.openWorkspaceFile).not.toHaveBeenCalled();
   });
 
   it("openChatFileTab notifies separately when the file could not be loaded", async () => {
@@ -220,69 +193,7 @@ describe("agentChatCommands.startAgentChatSession", () => {
 
     await openChatFileTab({ workspaceId: "workspace-1", relativePath: "db/index.ts" });
 
-    expect(openChatMocks.openTab).not.toHaveBeenCalled();
-  });
-});
-
-describe("renameAgentChatSessionByTab", () => {
-  it("renames the pi session that backs an agent-chat tab", async () => {
-    vi.mocked(renamePiSession).mockResolvedValue({ ok: true });
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-chat",
-          workspaceId: "ws-1",
-          title: "Old Chat",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp", sessionId: "sess-123" },
-        },
-      ],
-    });
-
-    await renameAgentChatSessionByTab("tab-chat", "New Chat Name");
-
-    expect(renamePiSession).toHaveBeenCalledWith({ sessionId: "sess-123", title: "New Chat Name" });
-  });
-
-  it("does nothing for non-agent-chat tabs", async () => {
-    vi.mocked(renamePiSession).mockResolvedValue({ ok: true });
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-term",
-          workspaceId: "ws-1",
-          title: "Terminal",
-          pinned: false,
-          kind: "terminal",
-          data: { title: "Terminal", sessionId: "sess-456" },
-        },
-      ],
-    });
-
-    await renameAgentChatSessionByTab("tab-term", "New Terminal");
-
-    expect(renamePiSession).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when the agent-chat tab has no session id", async () => {
-    vi.mocked(renamePiSession).mockResolvedValue({ ok: true });
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-chat",
-          workspaceId: "ws-1",
-          title: "No Session",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp" },
-        },
-      ],
-    });
-
-    await renameAgentChatSessionByTab("tab-chat", "New Name");
-
-    expect(renamePiSession).not.toHaveBeenCalled();
+    expect(openChatMocks.openWorkspaceFile).not.toHaveBeenCalled();
   });
 });
 
@@ -299,16 +210,24 @@ it("sends inline raw base64 images for an empty-text prompt, including when busy
   }
 });
 
-
 it("rejects aggregate encoded images over 4 MiB before sending to Pi", async () => {
-  const images = [1, 2].map(() => ({ type: "image" as const, data: "a".repeat(2 * 1024 * 1024 + 4), mimeType: "image/png" }));
-  await expect(sendAgentPrompt({ tabId: "image-tab", sessionId: "session", message: "hello", images }))
-    .rejects.toThrow(/4 MiB.*remove.*smaller/i);
+  const images = [1, 2].map(() => ({
+    type: "image" as const,
+    data: "a".repeat(2 * 1024 * 1024 + 4),
+    mimeType: "image/png",
+  }));
+  await expect(sendAgentPrompt({ tabId: "image-tab", sessionId: "session", message: "hello", images })).rejects.toThrow(
+    /4 MiB.*remove.*smaller/i,
+  );
   expect(mocks.send).not.toHaveBeenCalled();
 });
 
 it("allows the aggregate encoded image boundary", async () => {
-  const images = [1, 2].map(() => ({ type: "image" as const, data: "a".repeat(2 * 1024 * 1024), mimeType: "image/png" }));
+  const images = [1, 2].map(() => ({
+    type: "image" as const,
+    data: "a".repeat(2 * 1024 * 1024),
+    mimeType: "image/png",
+  }));
   await sendAgentPrompt({ tabId: "image-tab", sessionId: "session", message: "", images });
   expect(mocks.send).toHaveBeenCalled();
 });

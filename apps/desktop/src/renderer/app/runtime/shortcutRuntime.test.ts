@@ -4,13 +4,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ShortContext } from "../../shortcuts/types";
 import { startShortcutRuntime } from "./shortcutRuntime";
 
-type DesktopRpcEvent = { method: string; payload?: unknown };
-type RpcListener = (event: DesktopRpcEvent) => void;
+type KeydownPayload = {
+  key: string;
+  code: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+};
+type RpcListener = (payload: KeydownPayload) => void;
 
 const mocked = vi.hoisted(() => ({
   processShortcuts: vi.fn(),
   rpcListeners: [] as RpcListener[],
-  subscribeDesktopRpcEvent: vi.fn((listener: RpcListener) => {
+  subscribeHostEvent: vi.fn((_name: string, listener: RpcListener) => {
     mocked.rpcListeners.push(listener);
     return () => {
       const index = mocked.rpcListeners.indexOf(listener);
@@ -25,8 +32,8 @@ vi.mock("../../shortcuts/shortcutRunner", () => ({
   processShortcuts: mocked.processShortcuts,
 }));
 
-vi.mock("../../events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: mocked.subscribeDesktopRpcEvent,
+vi.mock("../../events", () => ({
+  subscribeHostEvent: mocked.subscribeHostEvent,
 }));
 
 const CONTEXT = {
@@ -141,10 +148,7 @@ describe("startShortcutRuntime", () => {
     });
 
     for (const listener of mocked.rpcListeners) {
-      listener({
-        method: "webviewKeydown",
-        payload: { key: "k", code: "KeyK", ctrlKey: true },
-      });
+      listener({ key: "k", code: "KeyK", ctrlKey: true, metaKey: false, shiftKey: false, altKey: false });
     }
 
     expect(mocked.processShortcuts).toHaveBeenCalledWith([], CONTEXT, expect.any(KeyboardEvent));

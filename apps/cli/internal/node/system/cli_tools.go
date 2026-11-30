@@ -19,47 +19,16 @@ const (
 
 var cliToolRegistry = clidetector.NewRegistry(agentCLIToolDetector{}, gitHubCLIToolDetector{}, yishanCLIToolDetector{})
 
-var cliToolInstallerRegistry = clitoolinstall.NewRegistry(clitoolinstall.PiInstaller{}, clitoolinstall.YishanInstaller{})
+var cliToolInstallerRegistry = clitoolinstall.NewRegistry(
+	clitoolinstall.PiInstaller{},
+	clitoolinstall.YishanInstaller{},
+)
 
 var ensureDefaultPiExtensionSetup = agentsetup.EnsureDefaultPiExtensionSetupContext
 var findCLIToolStatusAfterInstall = findCLIToolStatus
 
 func listCLIToolDetectionStatusesWithRefresh(forceRefresh bool) []clidetector.Status {
 	return cliToolRegistry.List(forceRefresh)
-}
-
-func ListAgentDetectionStatuses(forceRefresh bool) []clidetector.Status {
-	all := cliToolRegistry.List(forceRefresh)
-	agents := make([]clidetector.Status, 0, len(all))
-	for _, s := range all {
-		if s.Category == CLIToolCategoryAgent {
-			agents = append(agents, s)
-		}
-	}
-	return agents
-}
-
-func getGitHubDetectionStatus(forceRefresh bool) clidetector.GitHubConnectionStatus {
-	all := cliToolRegistry.List(forceRefresh)
-	for _, s := range all {
-		if s.ToolID == "github" {
-			authenticated := false
-			if s.Authenticated != nil {
-				authenticated = *s.Authenticated
-			}
-			return clidetector.GitHubConnectionStatus{
-				Installed:    s.Installed,
-				LoggedIn:     authenticated,
-				Username:     s.Account,
-				StatusDetail: s.StatusDetail,
-			}
-		}
-	}
-	return clidetector.GitHubConnectionStatus{
-		Installed:    false,
-		LoggedIn:     false,
-		StatusDetail: "GitHub CLI (gh) is not installed",
-	}
 }
 
 type agentCLIToolDetector struct{}
@@ -155,7 +124,10 @@ func uninstallCLITool(ctx context.Context, toolID string) (clidetector.Status, e
 		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
 	}
 	if !installer.SupportsUninstall() {
-		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("uninstall is not supported for %s", toolID))
+		return clidetector.Status{}, rpc.NewRPCError(
+			rpc.CodeInvalidParams,
+			fmt.Sprintf("uninstall is not supported for %s", toolID),
+		)
 	}
 	if err := installer.Uninstall(ctx); err != nil {
 		return clidetector.Status{}, err

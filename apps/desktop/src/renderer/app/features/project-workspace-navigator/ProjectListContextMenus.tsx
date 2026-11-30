@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
+import { resolveWorkspaceProjectId } from "@renderer/domains/workspace";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { TFunction } from "i18next";
 import { LuSettings, LuTrash2 } from "react-icons/lu";
 import {
@@ -13,7 +14,7 @@ type ProjectListContextMenusProps = {
   t: TFunction;
   projectContextMenu: { repoId: string } | null;
   workspaceContextMenu: { repoId: string; workspaceId: string } | null;
-  workspaces: WorkspaceItem[];
+  workspaces: WorkspaceRecord[];
   displayWorkspaceIdByProjectId: Record<string, string>;
   canOpenWorkspaceInExternalApp: boolean;
   externalAppMenuEntries: readonly ExternalAppMenuEntry[];
@@ -135,15 +136,13 @@ export function ProjectListContextMenus({
     workspaces.find(
       (workspace) =>
         workspace.id === workspaceContextMenu.workspaceId &&
-        // Folder rows carry projectId = "local-folder" (repoId = folder id),
-        // while git workspace rows carry repoId = project id. Accept either
-        // identity field so folder rows resolve to a context target.
-        (workspace.repoId === workspaceContextMenu.repoId || workspace.projectId === workspaceContextMenu.repoId),
+        // Folder rows show under the local-folder group, not under a project.
+        resolveWorkspaceProjectId(workspace) === workspaceContextMenu.repoId,
     );
   const isWorkspaceContextTargetLocal = Boolean(
     workspaceContextTarget &&
-      (workspaceContextTarget.kind === "local" ||
-        displayWorkspaceIdByProjectId[workspaceContextTarget.repoId] === workspaceContextTarget.id),
+      (workspaceContextTarget.kind === "primary" ||
+        displayWorkspaceIdByProjectId[workspaceContextTarget.projectId] === workspaceContextTarget.id),
   );
   const isWorkspaceContextTargetFolder = Boolean(workspaceContextTarget?.kind === "folder");
   const hasWorkspaceExternalAppItems = workspaceExternalAppItems.length > 0;
@@ -199,14 +198,14 @@ export function ProjectListContextMenus({
 
               const workspace = workspaces.find((item) => item.id === workspaceContextMenu.workspaceId);
               const isWorkspaceDisplayedAsLocal =
-                workspace?.kind === "local" ||
-                (workspace ? displayWorkspaceIdByProjectId[workspace.repoId] === workspace.id : false);
+                workspace?.kind === "primary" ||
+                (workspace ? displayWorkspaceIdByProjectId[workspace.projectId] === workspace.id : false);
               if (!workspace || isWorkspaceDisplayedAsLocal) {
                 return;
               }
 
               closeWorkspaceMenus();
-              setRenameWorkspaceContext({ projectId: workspace.repoId, workspaceId: workspace.id });
+              setRenameWorkspaceContext({ projectId: workspace.projectId, workspaceId: workspace.id });
             },
           },
           {

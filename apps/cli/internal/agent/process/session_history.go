@@ -332,14 +332,6 @@ func setSessionSummaryTimestamp(summary *SessionSummary, value any) {
 	}
 }
 
-func parseSessionLine(line string) (map[string]any, bool) {
-	var top map[string]any
-	if err := json.Unmarshal([]byte(line), &top); err != nil {
-		return nil, false
-	}
-	return top, true
-}
-
 func extractPreviewText(top map[string]any) (string, string) {
 	messageMap, ok := top["message"].(map[string]any)
 	if !ok {

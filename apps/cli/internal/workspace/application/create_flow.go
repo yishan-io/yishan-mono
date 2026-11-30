@@ -19,11 +19,13 @@ type ExecutePreparedPlanDependencies struct {
 
 type ExecuteLocalCreateDependencies struct {
 	Now                         func() string
-	CreateWorkspaceWithProgress func(context.Context, workspace.CreateRequest, workspace.CreateProgressReporter) (workspace.Workspace, error)
-	RollbackRegistration        func(context.Context)
-	FinalizeLocalCreate         func(context.Context, workspace.Workspace) error
-	PublishProgress             func(workspace.CreateProgressEvent)
-	PublishCompleted            func(workspace.Workspace)
+	CreateWorkspaceWithProgress func(
+		context.Context, workspace.CreateRequest, workspace.CreateProgressReporter,
+	) (workspace.Workspace, error)
+	RollbackRegistration func(context.Context)
+	FinalizeLocalCreate  func(context.Context, workspace.Workspace) error
+	PublishProgress      func(workspace.CreateProgressEvent)
+	PublishCompleted     func(workspace.Workspace)
 }
 
 func ExecutePreparedPlan(ctx context.Context, plan PreparedPlan, deps ExecutePreparedPlanDependencies) {
@@ -47,7 +49,13 @@ func ExecutePreparedPlan(ctx context.Context, plan PreparedPlan, deps ExecutePre
 	}
 }
 
-func ExecuteLocalCreate(ctx context.Context, workspaceID string, req workspace.CreateRequest, deps ExecuteLocalCreateDependencies, reportProgress workspace.CreateProgressReporter) error {
+func ExecuteLocalCreate(
+	ctx context.Context,
+	workspaceID string,
+	req workspace.CreateRequest,
+	deps ExecuteLocalCreateDependencies,
+	reportProgress workspace.CreateProgressReporter,
+) error {
 	created, err := deps.CreateWorkspaceWithProgress(ctx, req, reportProgress)
 	if err != nil {
 		if deps.RollbackRegistration != nil {

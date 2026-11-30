@@ -2,6 +2,7 @@ package process
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -96,9 +97,27 @@ func TestParseSessionSummaryLine_SelectiveMessage(t *testing.T) {
 		shouldReadPreview, wantMessage, isValid bool
 	}{
 		{"user preview", `{"type":"message","message":{"role":"user","content":"hello"}}`, true, true, true},
-		{"preview settled", `{"type":"message","modelId":"late","message":{"role":"user","content":"large"}}`, false, false, true},
-		{"tool payload", `{"type":"message","message":{"role":"toolResult","content":{"type":"session_info","name":"fake"}}}`, true, false, true},
-		{"escaped role", `{"type":"message","message":{"r\u006fle":" assista\u006et ","content":"hello"}}`, true, true, true},
+		{
+			"preview settled",
+			`{"type":"message","modelId":"late","message":{"role":"user","content":"large"}}`,
+			false,
+			false,
+			true,
+		},
+		{
+			"tool payload",
+			`{"type":"message","message":{"role":"toolResult","content":{"type":"session_info","name":"fake"}}}`,
+			true,
+			false,
+			true,
+		},
+		{
+			"escaped role",
+			`{"type":"message","message":{"r\u006fle":" assista\u006et ","content":"hello"}}`,
+			true,
+			true,
+			true,
+		},
 		{"wrong role shape", `{"type":"message","message":{"role":{},"content":"hello"}}`, true, false, true},
 		{"wrong message shape", `{"type":"message","message":[]}`, true, false, true},
 		{"malformed", `{"type":"session_info","name":"bad"}x`, false, false, false},
@@ -109,7 +128,13 @@ func TestParseSessionSummaryLine_SelectiveMessage(t *testing.T) {
 			top, isValid := parseSessionSummaryLine([]byte(tc.line), tc.shouldReadPreview)
 			_, hasMessage := top["message"]
 			if isValid != tc.isValid || hasMessage != tc.wantMessage {
-				t.Fatalf("valid=%t message=%t; want valid=%t message=%t", isValid, hasMessage, tc.isValid, tc.wantMessage)
+				t.Fatalf(
+					"valid=%t message=%t; want valid=%t message=%t",
+					isValid,
+					hasMessage,
+					tc.isValid,
+					tc.wantMessage,
+				)
 			}
 		})
 	}
@@ -171,13 +196,30 @@ func TestParseSessionSummaryLine_LegacyProbe(t *testing.T) {
 		`{"type":"message","message":{"role":"user","content":[{"type":"text","text":"\u2003 x \u00a0"}]}}`,
 		`{"type":"session","id":"a","sessionId":"b","session_id":"c","parentSession":"parent"}`,
 	}
-	numbers := []string{"0", "-0", "1.7976931348623157e308", "1.7976931348623159e308", "1e-1000", "0e9999", strings.Repeat("9", 308), strings.Repeat("9", 309), "0." + strings.Repeat("0", 400) + "1"}
+	numbers := []string{
+		"0",
+		"-0",
+		"1.7976931348623157e308",
+		"1.7976931348623159e308",
+		"1e-1000",
+		"0e9999",
+		strings.Repeat("9", 308),
+		strings.Repeat("9", 309),
+		"0." + strings.Repeat("0", 400) + "1",
+	}
 	for _, number := range numbers {
-		records = append(records, `{"type":"session_info","name":"number","unused":{"numbers":[`+number+`]},"unused":null}`)
+		records = append(
+			records,
+			`{"type":"session_info","name":"number","unused":{"numbers":[`+number+`]},"unused":null}`,
+		)
 	}
 	for _, key := range []string{`"type"`, `"t\u0079pe"`, `"Type"`} {
 		for _, kind := range []string{`"session_info"`, `" session_info "`, `"session_\u0069nfo"`, `null`, `{}`} {
-			records = append(records, "{\t"+key+"\r:\n"+kind+`,"name":"\u2003 escaped \\\" } [ \u263a \ud800 \u00a0","unused":{"type":"message","name":"fake"}}`)
+			records = append(
+				records,
+				"{\t"+key+"\r:\n"+kind+`,"name":"\u2003 escaped \\\" } [ \u263a \ud800 `+
+					`\u00a0","unused":{"type":"message","name":"fake"}}`,
+			)
 		}
 	}
 	for _, record := range records {
@@ -208,4 +250,14 @@ func assertSummaryLineMatchesLegacy(t *testing.T, line string, shouldReadPreview
 	if got != want || getString(selected, "parentSession") != getString(legacy, "parentSession") {
 		t.Fatalf("preview=%t got=%+v want=%+v: %s", shouldReadPreview, got, want, line)
 	}
+}
+
+// parseSessionLine is the plain encoding/json reference decoder that the
+// selective session-summary decoder is checked against.
+func parseSessionLine(line string) (map[string]any, bool) {
+	var top map[string]any
+	if err := json.Unmarshal([]byte(line), &top); err != nil {
+		return nil, false
+	}
+	return top, true
 }

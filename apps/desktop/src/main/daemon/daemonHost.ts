@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
+import type { DaemonLogSource } from "../../shared/contracts/desktopBridge/daemon";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
-import type { DaemonLogSource } from "../bridge/daemon";
 import {
   readActiveAccountUserId,
   resolveAccountDaemonLogFilePath,

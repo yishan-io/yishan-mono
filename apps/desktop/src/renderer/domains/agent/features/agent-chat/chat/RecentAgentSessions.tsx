@@ -1,12 +1,12 @@
 import { Box, Button, CircularProgress, Typography } from "@mui/material";
-import { openTab } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuHistory } from "react-icons/lu";
-import { fetchSessionHistory } from "../../../commands/agentChatSessionHistory";
+import { listPiSessions } from "../../../daemon/daemonAgentProcedures";
 import type * as Rpc from "../../../daemon/daemonAgentTypes";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
+import { agentSessionStore } from "../../../state/agentSessionStore";
 
 const RECENT_SESSION_LIMIT = 5;
 
@@ -44,7 +44,7 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
     try {
       setIsLoading(true);
       setError(null);
-      setSessions((await fetchSessionHistory(cwd)).slice(0, RECENT_SESSION_LIMIT));
+      setSessions((await listPiSessions({ cwd })).slice(0, RECENT_SESSION_LIMIT));
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
@@ -107,7 +107,9 @@ export function RecentAgentSessions({ workspaceId, cwd }: RecentAgentSessionsPro
                 key={session.sessionId}
                 variant="text"
                 color="inherit"
-                onClick={() => openTab({ workspaceId, kind: "agent-chat", title, cwd, sessionId: session.sessionId })}
+                onClick={() =>
+                  agentSessionStore.getState().open({ workspaceId, title, cwd, sessionId: session.sessionId })
+                }
                 sx={{ justifyContent: "space-between", textAlign: "left" }}
               >
                 <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

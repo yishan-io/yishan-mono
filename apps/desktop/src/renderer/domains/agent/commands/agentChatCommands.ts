@@ -1,10 +1,8 @@
-import { tabStore } from "@renderer/domains/workbench";
-import type { AgentChatSessionView } from "@renderer/domains/workbench";
 import { delay } from "@shared/async/delay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { isAgentSessionBusy } from "../chat/agentChatTypes";
-import { renamePiSession, sendPiCommand } from "../daemon/daemonAgentProcedures";
+import { sendPiCommand } from "../daemon/daemonAgentProcedures";
 import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
 import {
   clearPiSessionHandle,
@@ -12,85 +10,65 @@ import {
   fetchAgentMessages,
   fetchAgentModels,
   fetchAgentState,
-  findTabWithSession,
   reattachPiSession,
   recoverAgentSessionAfterReconnect,
   stopPiSession,
 } from "../runtime/agentSessionRuntime";
 import { agentChatStore } from "../state/agentChatStore";
+import { agentSessionStore } from "../state/agentSessionStore";
 import { refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
 
-// ─── Session lifecycle (delegates to AgentSessionRuntime) ───────────────────
-// The Runtime owns Pi session handles, start/attach/stop/reopen races, and the
-// state-hydration sends. These command wrappers keep the public command surface
-// stable for UI callers and the AgentCommands contract.
-
-export { ensurePiSession, findTabWithSession, clearPiSessionHandle, reattachPiSession, stopPiSession };
-export { fetchAgentState, fetchAgentMessages, fetchAgentModels, recoverAgentSessionAfterReconnect };
-
 /**
- * Starts one agent-chat session for a tab and hydrates its state. Handles the
- * read-only subagent-detail fast path (transcript streamed from the parent)
- * and classifies pre-existing rows as interrupted when a fresh process starts.
+ * Starts the Pi session of one agent chat and hydrates its state. Handles the
+ * read-only sub-agent fast path (transcript streamed from the parent) and
+ * classifies pre-existing rows as interrupted when a fresh process starts.
+ * Reads the chat from the agent session store.
  */
-export async function startAgentChatSession(opts: {
-  tabId: string;
-  workspaceId: string;
-  cwd: string;
-  sessionId?: string;
-  sessionView: AgentChatSessionView;
-  paneId?: string;
-  subagentParentSessionId?: string;
-}): Promise<void> {
-  const isReadOnlySubagentDetail = opts.sessionView === "subagent-detail";
+export async function startAgentChatSession(sessionId: string): Promise<void> {
+  const chat = agentSessionStore.getState().sessions[sessionId];
+  if (!chat) return;
 
-  if (isReadOnlySubagentDetail) {
-    const childSessionId = opts.sessionId?.trim() || opts.tabId;
-    const parentTabId = opts.subagentParentSessionId ? findTabWithSession(opts.subagentParentSessionId) : undefined;
-    const parentSession = parentTabId ? agentChatStore.getState().sessionsByTabId[parentTabId] : undefined;
-    const cachedActivity = parentSession?.subagentSnapshots[childSessionId]?.activity;
+  if (chat.view === "subagent") {
+    const parentId = chat.parentSessionId;
+    const parentSession = parentId ? agentChatStore.getState().sessionsByTabId[parentId] : undefined;
+    const cachedActivity = parentSession?.subagentSnapshots[sessionId]?.activity;
     const isChildFinished =
-      parentSession?.transcript.childRuns?.get(childSessionId)?.isComplete ||
-      parentSession?.finishedSubagents.some((subagent) => subagent.childSessionId === childSessionId);
+      parentSession?.transcript.childRuns?.get(sessionId)?.isComplete ||
+      parentSession?.finishedSubagents.some((subagent) => subagent.childSessionId === sessionId);
     const isParentTrackingChild =
       !isChildFinished &&
       cachedActivity !== "terminal" &&
       cachedActivity !== "interrupted" &&
       parentSession?.state !== "error" &&
       Boolean(
-        parentSession?.subagentLiveTranscripts[childSessionId] ||
-          parentSession?.subagentProgressTargets.some((target) => target.childSessionId === childSessionId),
+        parentSession?.subagentLiveTranscripts[sessionId] ||
+          parentSession?.subagentProgressTargets.some((target) => target.childSessionId === sessionId),
       );
 
-    if (isParentTrackingChild) {
-      agentChatStore.getState().initSession(opts.tabId, childSessionId);
-      if (parentTabId && parentSession?.subagentSnapshots[childSessionId]) {
-        agentChatStore.getState().applySubagentDetailSnapshot(opts.tabId, parentTabId, childSessionId);
+    if (parentId && isParentTrackingChild) {
+      agentChatStore.getState().initSession(sessionId, sessionId);
+      if (parentSession?.subagentSnapshots[sessionId]) {
+        agentChatStore.getState().applySubagentDetailSnapshot(sessionId, parentId, sessionId);
       } else {
-        agentChatStore.getState().replaceMessages(opts.tabId, []);
+        agentChatStore.getState().replaceMessages(sessionId, []);
       }
-      agentChatStore.getState().setAvailableModels(opts.tabId, []);
-      agentChatStore.getState().markStateLoaded(opts.tabId);
+      agentChatStore.getState().setAvailableModels(sessionId, []);
+      agentChatStore.getState().markStateLoaded(sessionId);
       return;
     }
   }
 
   try {
-    const { sessionId: startedSessionId, attached } = await ensurePiSession({
-      tabId: opts.tabId,
-      workspaceId: opts.workspaceId,
-      cwd: opts.cwd,
-      sessionId: opts.sessionId,
-      sessionView: opts.sessionView,
-      paneId: opts.paneId,
+    const { attached } = await ensurePiSession({
+      sessionId,
+      workspaceId: chat.workspaceId,
+      cwd: chat.cwd,
+      view: chat.view,
+      fresh: chat.fresh,
     });
 
-    const session = agentChatStore.getState().sessionsByTabId[opts.tabId];
-    const isSessionLoaded =
-      session?.sessionId === startedSessionId &&
-      session.hasLoadedState &&
-      session.hasLoadedMessages &&
-      session.hasLoadedModels;
+    const session = agentChatStore.getState().sessionsByTabId[sessionId];
+    const isSessionLoaded = session?.hasLoadedState && session.hasLoadedMessages && session.hasLoadedModels;
     if (isSessionLoaded) {
       // React remounts reuse the live session handle. Its snapshot is still in
       // the store, so only reconnect recovery should explicitly rehydrate it.
@@ -100,15 +78,15 @@ export async function startAgentChatSession(opts: {
     // A fresh process means the previous owner is gone: any sub-agent rows
     // started before this moment are interrupted history, not live runs.
     // An attach means the process is still alive, so rows stay live.
-    agentChatStore.getState().setSubagentSessionEndedAt(opts.tabId, attached ? null : Date.now());
+    agentChatStore.getState().setSubagentSessionEndedAt(sessionId, attached ? null : Date.now());
 
-    await fetchAgentState({ tabId: opts.tabId, sessionId: startedSessionId });
-    await fetchAgentMessages({ tabId: opts.tabId, sessionId: startedSessionId });
-    await fetchAgentModels({ tabId: opts.tabId, sessionId: startedSessionId });
-    await refreshAgentSessionStats(startedSessionId);
+    await fetchAgentState({ tabId: sessionId, sessionId });
+    await fetchAgentMessages({ tabId: sessionId, sessionId });
+    await fetchAgentModels({ tabId: sessionId, sessionId });
+    await refreshAgentSessionStats(sessionId);
   } catch (error) {
-    agentChatStore.getState().initSession(opts.tabId, opts.tabId);
-    agentChatStore.getState().setSessionError(opts.tabId, getErrorMessage(error));
+    agentChatStore.getState().initSession(sessionId, sessionId);
+    agentChatStore.getState().setSessionError(sessionId, getErrorMessage(error));
   }
 }
 
@@ -220,11 +198,10 @@ export async function restartAgentSessionForProvider(opts: {
   tabId: string;
   workspaceId: string;
   cwd: string;
-  paneId?: string;
   sessionId: string;
   providerId: string;
 }): Promise<void> {
-  const { tabId, workspaceId, cwd, paneId, sessionId, providerId } = opts;
+  const { tabId, workspaceId, cwd, sessionId, providerId } = opts;
   let restartAttempted = false;
   try {
     await fetchAgentModels({ tabId, sessionId });
@@ -232,7 +209,6 @@ export async function restartAgentSessionForProvider(opts: {
     // fetchAgentModels resolves on the pi.send ack, before the
     // get_available_models response event populates the store, so poll the
     // store briefly instead of reading it synchronously.
-    const previousSessionId = sessionId;
     const normalizedProviderId = providerId.trim().toLowerCase();
     let providerVisible = false;
     for (let attempt = 0; attempt < PROVIDER_VISIBLE_POLL_ITERATIONS; attempt += 1) {
@@ -252,24 +228,17 @@ export async function restartAgentSessionForProvider(opts: {
     // never restart a session that is no longer the one the provider was saved
     // into.
     const liveSession = agentChatStore.getState().sessionsByTabId[tabId];
-    const tabStillOpen = tabStore.getState().tabs.find((tab) => tab.id === tabId)?.kind === "agent-chat";
-    if (!tabStillOpen || liveSession?.sessionId !== previousSessionId || isAgentSessionBusy(liveSession?.state)) {
+    if (!agentSessionStore.getState().sessions[tabId] || !liveSession || isAgentSessionBusy(liveSession.state)) {
       return;
     }
 
     restartAttempted = true;
     await stopPiSession(tabId);
-    const { sessionId: restartedSessionId } = await ensurePiSession({
-      tabId,
-      workspaceId,
-      cwd,
-      sessionId: previousSessionId,
-      paneId,
-    });
-    await fetchAgentState({ tabId, sessionId: restartedSessionId });
-    await fetchAgentMessages({ tabId, sessionId: restartedSessionId });
-    await fetchAgentModels({ tabId, sessionId: restartedSessionId });
-    await refreshAgentSessionStats(restartedSessionId);
+    await ensurePiSession({ sessionId, workspaceId, cwd });
+    await fetchAgentState({ tabId, sessionId });
+    await fetchAgentMessages({ tabId, sessionId });
+    await fetchAgentModels({ tabId, sessionId });
+    await refreshAgentSessionStats(sessionId);
   } catch (error) {
     const message = getErrorMessage(error);
     const sessionExists = Boolean(agentChatStore.getState().sessionsByTabId[tabId]);
@@ -283,16 +252,10 @@ export async function restartAgentSessionForProvider(opts: {
   }
 }
 
-// ─── Session history ─────────────────────────────────────────────────────────
-// Moved to agentChatSessionHistory.ts; re-exported to preserve the public API.
-export { fetchAgentSessionFilePath, fetchSessionHistory, listActivePiSessions } from "./agentChatSessionHistory";
-
-import { resolveChatFilePath } from "@renderer/domains/files";
-// ─── Chat-to-file tab bridge (desktop6-adjust.md W5) ───────────────────────
+// ─── Chat-to-file bridge ────────────────────────────────────────────────────
 // Opening a file referenced from chat is an Agent workflow: resolve the path
-// through the Files feature, then open a Workbench Tab through the public
-// Workbench API.
-import { openTab, openTabInOppositePane } from "@renderer/domains/workbench";
+// through the Files feature, then open it through the Files public API.
+import { openWorkspaceFile, resolveChatFilePath } from "@renderer/domains/files";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 
 /** Notifies the user when a chat is not associated with an open workspace. */
@@ -308,52 +271,25 @@ export function notifyChatFileWorkspaceUnavailable(): void {
  *
  * When the referenced path does not exist (agents sometimes emit unreal paths),
  * a best-effort search is attempted; if no unique real file is found the user is
- * notified instead of opening a tab with mock content.
+ * notified instead of opening a tab with mock content. Returns the opened
+ * file's tab id, or null when nothing was opened.
  */
-export async function openChatFileTab(input: {
-  workspaceId: string;
-  relativePath: string;
-  oppositePane?: boolean;
-}): Promise<void> {
+export async function openChatFileTab(input: { workspaceId: string; relativePath: string }): Promise<string | null> {
   const resolved = await resolveChatFilePath({ workspaceId: input.workspaceId, relativePath: input.relativePath });
   if (resolved.status === "unavailable") {
     enqueueWorkspaceErrorNotice({
       title: "Unable to open file",
       message: `Could not load ${input.relativePath}. Please try again.`,
     });
-    return;
+    return null;
   }
   if (resolved.status === "not-found") {
     enqueueWorkspaceErrorNotice({
       title: "File not found",
       message: `${input.relativePath} does not exist in this workspace.`,
     });
-    return;
+    return null;
   }
 
-  const tabInput = {
-    kind: "file" as const,
-    workspaceId: input.workspaceId,
-    path: resolved.path,
-    content: resolved.content,
-  };
-  if (input.oppositePane) {
-    openTabInOppositePane(tabInput);
-  } else {
-    openTab(tabInput);
-  }
-}
-
-/**
- * Renames the daemon-side pi session that backs one agent-chat tab.
- * Workbench Tab renames stay presentation-only; the session rename side effect
- * belongs to the Agent module (desktop6-adjust.md W6 task 2).
- */
-export async function renameAgentChatSessionByTab(tabId: string, title: string): Promise<void> {
-  const tab = tabStore.getState().tabs.find((tab) => tab.id === tabId);
-  const sessionId = tab?.kind === "agent-chat" ? tab.data.sessionId?.trim() : undefined;
-  if (!sessionId) {
-    return;
-  }
-  await renamePiSession({ sessionId, title });
+  return openWorkspaceFile({ workspaceId: input.workspaceId, path: resolved.path, content: resolved.content });
 }

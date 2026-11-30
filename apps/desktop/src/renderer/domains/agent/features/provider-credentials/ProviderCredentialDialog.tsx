@@ -17,8 +17,8 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LuLogIn } from "react-icons/lu";
-import { openPiProviderLogin, savePiProvider } from "../../commands/piProviderCommands";
-import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR } from "../../commands/piProviderCommands";
+import { NO_ACTIVE_WORKSPACE_LOGIN_ERROR, openPiProviderLogin } from "../../commands/piProviderCommands";
+import { savePiProvider } from "../../daemon/daemonAgentProcedures";
 import {
   PI_PROVIDER_CATALOG,
   getPiProviderCatalogEntry,
@@ -98,7 +98,8 @@ export function ProviderCredentialDialog({
         }
         return acc;
       }, {});
-      await savePiProvider(providerId, trimmedKey, Object.keys(env).length > 0 ? env : undefined);
+      const hasEnv = Object.keys(env).length > 0;
+      await savePiProvider({ provider: providerId, key: trimmedKey, env: hasEnv ? env : undefined });
       onSaved(providerId);
     } catch (err) {
       setError(getErrorMessage(err));

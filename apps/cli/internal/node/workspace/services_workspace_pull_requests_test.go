@@ -22,7 +22,13 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	seed := []sqlite.WorkspacePullRequest{
 		{WorkspaceID: "workspace-1", OrganizationID: "org-1", PRID: "7", State: "merged", Title: &title,
 			Metadata: &metadata, DetectedAt: "2026-07-01T00:00:00Z", ResolvedAt: &resolvedAt},
-		{WorkspaceID: "workspace-1", OrganizationID: "org-1", PRID: "9", State: "open", DetectedAt: "2026-07-03T00:00:00Z"},
+		{
+			WorkspaceID:    "workspace-1",
+			OrganizationID: "org-1",
+			PRID:           "9",
+			State:          "open",
+			DetectedAt:     "2026-07-03T00:00:00Z",
+		},
 	}
 	for index := range seed {
 		if err := store.UpsertPR(context.Background(), &seed[index]); err != nil {
@@ -43,7 +49,8 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 		t.Fatalf("expected PRs 9 then 7, got %#v", records)
 	}
 	older := records[1]
-	if older.State != "merged" || *older.Title != "Older PR" || *older.Metadata != metadata || *older.ResolvedAt != resolvedAt {
+	if older.State != "merged" || *older.Title != "Older PR" || *older.Metadata != metadata ||
+		*older.ResolvedAt != resolvedAt {
 		t.Fatalf("unexpected older record %#v", older)
 	}
 }

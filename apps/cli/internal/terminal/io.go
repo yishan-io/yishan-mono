@@ -9,25 +9,25 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-func (m *Manager) Send(req SendRequest) (sendResponse, error) {
+func (m *Manager) Send(req SendRequest) (SendResponse, error) {
 	s, err := m.session(req.SessionID)
 	if err != nil {
-		return sendResponse{}, err
+		return SendResponse{}, err
 	}
 
 	if !s.running.Load() {
-		return sendResponse{}, NewError(ErrCodeSessionInactive, "terminal session not running")
+		return SendResponse{}, NewError(ErrCodeSessionInactive, "terminal session not running")
 	}
 
 	n, err := io.WriteString(s.pty, req.Input)
 	if err != nil {
-		return sendResponse{}, err
+		return SendResponse{}, err
 	}
 	s.lastActivityUnixNano.Store(time.Now().UTC().UnixNano())
 	if strings.ContainsRune(req.Input, rune(0x03)) {
 		m.requestPortScanHint()
 	}
-	return sendResponse{Written: n}, nil
+	return SendResponse{Written: n}, nil
 }
 
 // SendRaw writes raw bytes directly to a PTY session without any
@@ -50,10 +50,10 @@ func (m *Manager) SendRaw(sessionID string, data []byte) {
 	_, _ = s.pty.Write(data)
 }
 
-func (m *Manager) Read(req ReadRequest) (readResponse, error) {
+func (m *Manager) Read(req ReadRequest) (ReadResponse, error) {
 	s, err := m.session(req.SessionID)
 	if err != nil {
-		return readResponse{}, err
+		return ReadResponse{}, err
 	}
 
 	s.outputMu.Lock()
@@ -63,11 +63,11 @@ func (m *Manager) Read(req ReadRequest) (readResponse, error) {
 
 	running := s.running.Load()
 	if running {
-		return readResponse{Output: out, Running: true}, nil
+		return ReadResponse{Output: out, Running: true}, nil
 	}
 
 	code := int(s.exitCode.Load())
-	return readResponse{Output: out, ExitCode: &code, Running: false}, nil
+	return ReadResponse{Output: out, ExitCode: &code, Running: false}, nil
 }
 
 func (s *session) capture() {
@@ -85,7 +85,10 @@ func (s *session) capture() {
 			s.broadcast(Event{SessionID: s.id, Type: "output", Chunk: chunk, RawChunk: raw})
 			window := string(s.portScanTail) + chunk
 			if outputMentionsPorts(window) {
-				log.Debug().Str("sessionId", s.id).Str("chunk", chunk).Msg("[ports] output matches port pattern, requesting scan hint")
+				log.Debug().
+					Str("sessionId", s.id).
+					Str("chunk", chunk).
+					Msg("[ports] output matches port pattern, requesting scan hint")
 				s.portHintFn()
 			}
 			combined := append(s.portScanTail, raw...)

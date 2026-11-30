@@ -19,7 +19,7 @@ func (s eventHubWorkspaceWatcherSink) PublishWorkspaceFilesChanged(event workspa
 		return
 	}
 	s.events.Publish(eventbus.Event{
-		Topic: "workspaceFilesChanged",
+		Topic: eventbus.TopicWorkspaceFilesChanged,
 		Payload: map[string]any{
 			"workspaceId":           event.WorkspaceID,
 			"workspaceWorktreePath": event.WorktreePath,
@@ -41,7 +41,7 @@ func (s eventHubWorkspaceWatcherSink) PublishGitChanged(event workspacewatchers.
 		payload["currentBranch"] = event.CurrentBranch
 	}
 	s.events.Publish(eventbus.Event{
-		Topic:   "gitChanged",
+		Topic:   eventbus.TopicGitChanged,
 		Payload: payload,
 	})
 }
@@ -62,7 +62,7 @@ func PublishPullRequestUpdated(events *eventbus.Hub, event workspaceprtracker.Pu
 		return
 	}
 	events.Publish(eventbus.Event{
-		Topic: "workspacePullRequestUpdated",
+		Topic: eventbus.TopicWorkspacePullRequestUpdated,
 		Payload: map[string]any{
 			"workspaceId":           event.WorkspaceID,
 			"workspaceWorktreePath": event.WorkspaceWorktreePath,

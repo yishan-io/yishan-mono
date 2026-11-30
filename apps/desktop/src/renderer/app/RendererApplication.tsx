@@ -6,13 +6,14 @@ import { I18nextProvider } from "react-i18next";
 import { startBackendEventHandlers } from "../app/events";
 import { startDaemonIdentityRuntime } from "../app/runtime/daemonIdentity";
 import { AppThemePreferenceProvider, useThemePreference } from "../domains/settings";
-import { startBackendEventPipeline } from "../events";
 import { i18n, initI18n } from "../i18n";
 import { rendererQueryClient } from "../queryClient";
 import { createAppTheme } from "../ui/theme";
+import { DialogRegistrationContext } from "./contracts/dialogs";
 import { AppUpdateSnackbar } from "./features/launch/AppUpdateSnackbar";
 import { AuthSessionExpiredSnackbar } from "./features/launch/AuthSessionExpiredSnackbar";
 import { AppRoutes } from "./routes/AppRoutes";
+import { dialogRegistration } from "./state/popupStore";
 
 // Initialize the app-wide i18next instance before any provider renders
 // (previously a module-scope side effect in i18n.ts; explicit here so importing
@@ -53,12 +54,10 @@ function AppRoot() {
 
   useEffect(() => {
     const stopIdentityRuntime = startDaemonIdentityRuntime();
-    const stopPipeline = startBackendEventPipeline();
     const stopStoreBindings = startBackendEventHandlers();
 
     return () => {
       stopStoreBindings();
-      stopPipeline();
       stopIdentityRuntime();
     };
   }, []);
@@ -67,9 +66,11 @@ function AppRoot() {
     <QueryClientProvider client={rendererQueryClient}>
       <ThemeProvider theme={appTheme}>
         <CssBaseline />
-        <AppRoutes />
-        <AppUpdateSnackbar />
-        <AuthSessionExpiredSnackbar />
+        <DialogRegistrationContext.Provider value={dialogRegistration}>
+          <AppRoutes />
+          <AppUpdateSnackbar />
+          <AuthSessionExpiredSnackbar />
+        </DialogRegistrationContext.Provider>
       </ThemeProvider>
     </QueryClientProvider>
   );

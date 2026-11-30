@@ -62,7 +62,8 @@ func (s *Service) validateFilter(ctx context.Context, filter domain.TaskFilter) 
 }
 
 func isValidStatus(status domain.Status) bool {
-	return status == domain.StatusNew || status == domain.StatusProgressing || status == domain.StatusDone || status == domain.StatusCancelled
+	return status == domain.StatusNew || status == domain.StatusProgressing || status == domain.StatusDone ||
+		status == domain.StatusCancelled
 }
 
 func isValidPriority(priority domain.Priority) bool {

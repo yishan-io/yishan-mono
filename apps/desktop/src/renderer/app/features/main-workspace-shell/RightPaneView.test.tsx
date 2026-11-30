@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { layoutStore } from "@renderer/app/state/layoutStore";
 import { fileTreeStore } from "@renderer/domains/files";
-import { layoutStore } from "@renderer/domains/workbench";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -60,7 +60,7 @@ const navStoreState: { current: { activeProjectId: string; activeWorkspaceId: st
 
 const workspaceStoreState: { current: Record<string, unknown> } = {
   current: {
-    workspaces: [{ id: "workspace-1", worktreePath: "/tmp/repo" }],
+    workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
     projects: [],
     gitChangesCountByWorkspaceId: {},
     tabs: [
@@ -89,6 +89,17 @@ function asEntries(paths: string[]) {
   return paths.map((path) => ({ path, isIgnored: false }));
 }
 
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    openEntryInExternalApp: (...args: unknown[]) => openEntryInExternalApp(...args),
+    listDetectedExternalAppIds: () => listDetectedExternalAppIds(),
+    readExternalClipboardSourcePaths: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
+    copyFiles: (...args: unknown[]) => copyFiles(...args),
+    writeFileBase64: (...args: unknown[]) => writeFileBase64(...args),
+  }),
+}));
+
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getTotalSize: () => count * 28,
@@ -104,7 +115,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-vi.mock("@renderer/domains/local-task", () => ({
+vi.mock("../../../domains/local-task/features/workspace-tasks/WorkspaceTasksView", () => ({
   WorkspaceTasksView: ({ workspaceId }: { workspaceId: string }) => (
     <div data-testid="workspace-tasks-view">{workspaceId}</div>
   ),
@@ -114,54 +125,39 @@ vi.mock("@renderer/platform/clipboard", () => ({
   writeClipboardText: (...args: unknown[]) => writeClipboardText(...args),
 }));
 
-vi.mock("../../../domains/files/commands/fileCommands", () => ({
-  listFiles: (...args: unknown[]) => listFiles(...args),
-  listFilesBatch: async (input: {
-    workspaceId: string;
-    requests: Array<{ relativePath?: string; recursive?: boolean }>;
-  }) => {
-    const results = await Promise.all(
-      input.requests.map(async (request) => {
-        const response = await listFiles({
-          workspaceId: input.workspaceId,
-          relativePath: request.relativePath,
-          recursive: request.recursive,
-        });
-        return { request, files: (response as { files: unknown[] }).files };
-      }),
-    );
-    return { results };
-  },
-  searchFiles: vi.fn(async () => ({ files: [] })),
-  readFile: (...args: unknown[]) => readFile(...args),
-  writeFile: vi.fn(),
-  createFile: (...args: unknown[]) => createFile(...args),
-  createFolder: (...args: unknown[]) => createFolder(...args),
-  renameEntry: (...args: unknown[]) => renameEntry(...args),
-  deleteEntry: (...args: unknown[]) => deleteEntry(...args),
-  openEntryInExternalApp: (...args: unknown[]) => openEntryInExternalApp(...args),
-  listDetectedExternalAppIds: () => listDetectedExternalAppIds(),
-  readExternalClipboardSourcePaths: (...args: unknown[]) => readExternalClipboardSourcePaths(...args),
-  copyFiles: (...args: unknown[]) => copyFiles(...args),
-  writeFileBase64: (...args: unknown[]) => writeFileBase64(...args),
+vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
+  fileRpc: () => ({
+    listFiles: (...args: unknown[]) => listFiles(...args),
+    listFilesBatch: async (input: {
+      workspaceId: string;
+      requests: Array<{ relativePath?: string; recursive?: boolean }>;
+    }) => {
+      const results = await Promise.all(
+        input.requests.map(async (request) => {
+          const response = await listFiles({
+            workspaceId: input.workspaceId,
+            relativePath: request.relativePath,
+            recursive: request.recursive,
+          });
+          return { request, files: (response as { files: unknown[] }).files };
+        }),
+      );
+      return { results };
+    },
+    searchFiles: vi.fn(async () => ({ files: [] })),
+    readFile: (...args: unknown[]) => readFile(...args),
+    writeFile: (...args: unknown[]) => createFile(...args),
+    createFolder: (...args: unknown[]) => createFolder(...args),
+    renameEntry: (...args: unknown[]) => renameEntry(...args),
+    deleteEntry: (...args: unknown[]) => deleteEntry(...args),
+  }),
 }));
 
 vi.mock("../../../domains/git/commands/gitCommands", () => ({
-  readDiff: (...args: unknown[]) => readWorkspaceDiff(...args),
-  readCommitDiff: vi.fn(),
-  readBranchComparisonDiff: vi.fn(),
   listGitChanges: (...args: unknown[]) => listWorkspaceGitChanges(...args),
-  trackGitChanges: vi.fn(),
-  unstageGitChanges: vi.fn(),
-  revertGitChanges: vi.fn(),
-  commitGitChanges: vi.fn(),
-  getGitBranchStatus: vi.fn(),
-  listGitCommitsToTarget: vi.fn(),
   listGitBranches: vi.fn(),
   getGitAuthorName: vi.fn(),
-  pushGitBranch: vi.fn(),
-  publishGitBranch: vi.fn(),
-  subscribeWorkspaceGitChanged: () => () => {},
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
@@ -204,22 +200,21 @@ function TrackedChangesTabView() {
   return <div data-testid="mock-changes-tab" />;
 }
 
-vi.mock("@renderer/domains/git", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/git")>();
-  return {
-    ...actual,
-    ChangesTabView: TrackedChangesTabView,
-    PullRequestTabView: () => <div data-testid="mock-pr-tab" />,
-    useWorkspacePullRequestState: () => prTabState,
-  };
-});
-
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: Record<string, unknown>) => unknown) => selector(workspaceStoreState.current),
+vi.mock("../../../domains/git/features/changes-tab/ChangesTabView", () => ({
+  ChangesTabView: TrackedChangesTabView,
 }));
 
-vi.mock("../../../domains/workbench/state/workbenchNavigationStore", () => ({
-  workbenchNavigationStore: Object.assign(
+vi.mock("../../../domains/git/features/pull-request-tab/PullRequestTabView", () => ({
+  PullRequestTabView: () => <div data-testid="mock-pr-tab" />,
+}));
+
+vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => workspaceStoreState.current.workspaces as never,
+  ),
+);
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
+  workspaceSelectionStore: Object.assign(
     vi.fn((selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>
       selector(navStoreState.current),
     ),
@@ -227,7 +222,7 @@ vi.mock("../../../domains/workbench/state/workbenchNavigationStore", () => ({
   ),
 }));
 
-vi.mock("../../../domains/workbench/state/layoutStore", () => ({
+vi.mock("../../state/layoutStore", () => ({
   DEFAULT_RIGHT_PANE_TAB: "files",
   layoutStore: Object.assign(
     (selector: (state: Record<string, unknown>) => unknown) => selector(layoutStoreState.current),
@@ -586,7 +581,7 @@ describe("RightPaneView delete flow", () => {
     const previousProjects = workspaceStoreState.current.projects;
     const previousWorkspaces = workspaceStoreState.current.workspaces;
     workspaceStoreState.current.projects = [{ id: "project-1", sourceType: "unknown" }];
-    workspaceStoreState.current.workspaces = [{ id: "workspace-1", projectId: "project-1", worktreePath: "/tmp/repo" }];
+    workspaceStoreState.current.workspaces = [{ id: "workspace-1", projectId: "project-1", localPath: "/tmp/repo" }];
 
     render(<RightPaneView />);
 
@@ -614,13 +609,11 @@ describe("RightPaneView delete flow", () => {
       {
         id: "workspace-1",
         projectId: "local-folder",
-        repoId: "workspace-1",
         name: "Folder",
         title: "Folder",
         sourceBranch: "",
         branch: "",
-        summaryId: "workspace-1",
-        worktreePath: "/tmp/repo",
+        localPath: "/tmp/repo",
         kind: "folder",
       },
     ];

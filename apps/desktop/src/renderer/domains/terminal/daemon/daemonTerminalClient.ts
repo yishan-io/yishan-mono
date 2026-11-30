@@ -1,19 +1,13 @@
-import { resolveWorkspaceId as resolveWorkspaceIdCommand } from "@renderer/domains/workspace";
-import { subscribeDesktopRpcEvent as subscribeDesktopRpcEventFromBus } from "@renderer/events/desktopRpcEventBus";
+import { getWorkspaceRpc } from "@renderer/domains/workspace";
 import {
+  type DaemonCall,
   type DaemonNotification,
-  request,
+  call,
   sendBinary as sendRawBinary,
   subscribe as subscribeTransport,
   subscribeBinary as subscribeTransportBinary,
   subscribeConnectionStatus as subscribeTransportConnectionStatus,
 } from "@renderer/rpc";
-import {
-  asRecord,
-  readOptionalNumber,
-  readOptionalString,
-  readOptionalStringArray,
-} from "@shared/validation/primitiveReaders";
 import type {
   SetActiveWorkspaceInput,
   SetActiveWorkspaceResponse,
@@ -27,28 +21,20 @@ import type {
   TerminalReadOutputInput,
   TerminalReadOutputResponse,
   TerminalResizeInput,
-  TerminalResourceUsageSnapshot,
+  TerminalSessionLifecycleEvent,
   TerminalSessionSummary,
   TerminalStreamEvent,
   TerminalWriteInput,
 } from "./terminalWireTypes";
 
-export function subscribeDesktopRpcEvent(listener: (event: { method: string; payload?: unknown }) => void): () => void {
-  return subscribeDesktopRpcEventFromBus(listener);
-}
-
-export function subscribeDaemonConnectionStatus(
-  listener: (status: "connected" | "connecting" | "disconnected") => void,
-): () => void {
-  return subscribeTransportConnectionStatus(listener);
-}
-
-type InvokeFn = (method: string, params?: unknown) => Promise<unknown>;
 type ResolveWorkspaceIdFn = (input: {
   workspaceId?: string;
   workspaceWorktreePath?: string;
   cwd?: string;
 }) => Promise<string>;
+/** The payload of a `terminal.output` or `terminal.exit` notification. */
+type TerminalStreamPayload = { sessionId?: string; chunk?: string | Uint8Array; exitCode?: number };
+
 type SubscribeFn = (
   method: string,
   params: unknown,
@@ -64,7 +50,7 @@ const TERMINAL_OUTPUT_OPCODE = 0x02;
 
 /** Terminal namespace methods for the daemon RPC client. */
 export class DaemonTerminalClient {
-  private readonly invoke: InvokeFn;
+  private readonly invoke: DaemonCall;
   private readonly resolveWorkspaceId: ResolveWorkspaceIdFn;
   private readonly subscribeTransport: SubscribeFn;
   private socketOpen = false;
@@ -74,6 +60,8 @@ export class DaemonTerminalClient {
     {
       method: string;
       params?: unknown;
+      /** The session a `terminal.subscribe` subscription follows. */
+      sessionId?: string;
       onNotification: (event: DaemonNotification) => void;
       registerWithDaemon: boolean;
     }
@@ -82,7 +70,7 @@ export class DaemonTerminalClient {
   readonly terminalNextIndexBySessionId = new Map<string, number>();
 
   constructor(options: {
-    invoke: InvokeFn;
+    invoke: DaemonCall;
     resolveWorkspaceId: ResolveWorkspaceIdFn;
     subscribeTransport: SubscribeFn;
     sendBinary: (frame: Uint8Array) => void;
@@ -106,24 +94,12 @@ export class DaemonTerminalClient {
   }
 
   async createSession(input: TerminalCreateSessionInput): Promise<TerminalCreateSessionResponse> {
-    const record = asRecord(input);
+    const { command, args, env, tabId, paneId } = input;
     const workspaceId = await this.resolveWorkspaceId(input);
-    return (await this.invoke("terminal.start", {
-      workspaceId,
-      command: readOptionalString(record?.command),
-      args: readOptionalStringArray(record?.args),
-      env: readOptionalStringArray(record?.env),
-      tabId: readOptionalString(record?.tabId),
-      paneId: readOptionalString(record?.paneId),
-    })) as TerminalCreateSessionResponse;
+    return this.invoke("terminal.start", { workspaceId, command: command ?? "", args, env, tabId, paneId });
   }
 
-  async writeInput(input: TerminalWriteInput): Promise<TerminalMutationOkResponse> {
-    const record = asRecord(input);
-    const rawData = record?.data;
-    const data = rawData instanceof Uint8Array ? rawData : typeof rawData === "string" ? rawData : "";
-    const sessionId = readOptionalString(record?.sessionId) || "";
-
+  async writeInput({ sessionId, data }: TerminalWriteInput): Promise<TerminalMutationOkResponse> {
     // Fast path: send as binary WebSocket frame — zero JSON overhead.
     if (this.socketOpen) {
       this.sendTerminalInputBinary(sessionId, data);
@@ -138,39 +114,32 @@ export class DaemonTerminalClient {
     return { ok: true };
   }
 
-  async resize(input: TerminalResizeInput): Promise<TerminalMutationOkResponse> {
-    const record = asRecord(input);
+  async resize({ sessionId, cols, rows }: TerminalResizeInput): Promise<TerminalMutationOkResponse> {
+    // A hidden terminal measures 0×0; the PTY needs at least one cell.
     await this.invoke("terminal.resize", {
-      sessionId: readOptionalString(record?.sessionId) || "",
-      cols: Math.max(1, Math.floor(readOptionalNumber(record?.cols) ?? 80)),
-      rows: Math.max(1, Math.floor(readOptionalNumber(record?.rows) ?? 24)),
+      sessionId,
+      cols: Math.max(1, Math.floor(cols)),
+      rows: Math.max(1, Math.floor(rows)),
     });
     return { ok: true };
   }
 
-  async closeSession(input: TerminalCloseInput): Promise<TerminalMutationOkResponse> {
-    const record = asRecord(input);
-    const sessionId = readOptionalString(record?.sessionId) || "";
+  async closeSession({ sessionId }: TerminalCloseInput): Promise<TerminalMutationOkResponse> {
     await this.invoke("terminal.stop", { sessionId });
     this.dropSubscriptionsForSession(sessionId);
     this.terminalNextIndexBySessionId.delete(sessionId);
     return { ok: true };
   }
 
-  async killProcess(input: TerminalKillProcessInput): Promise<TerminalMutationOkResponse> {
-    const record = asRecord(input);
-    const pid = Math.floor(readOptionalNumber(record?.pid) ?? 0);
+  async killProcess({ pid }: TerminalKillProcessInput): Promise<TerminalMutationOkResponse> {
     await this.invoke("terminal.killProcess", { pid });
     return { ok: true };
   }
 
-  async readOutput(input: TerminalReadOutputInput): Promise<TerminalReadOutputResponse> {
-    const record = asRecord(input);
-    const sessionId = readOptionalString(record?.sessionId) || "";
-    const fromIndex = Math.max(0, Math.floor(readOptionalNumber(record?.fromIndex) ?? 0));
-    const daemonSnapshot = asRecord(await this.invoke("terminal.read", { sessionId })) ?? {};
-    const output = typeof daemonSnapshot.output === "string" ? daemonSnapshot.output : "";
-    const running = daemonSnapshot.running === true;
+  async readOutput({ sessionId, fromIndex = 0 }: TerminalReadOutputInput): Promise<TerminalReadOutputResponse> {
+    const { output, running } = await this.invoke("terminal.read", {
+      sessionId,
+    });
     const chunks = output ? [output] : [];
     const currentIndex = Math.max(this.terminalNextIndexBySessionId.get(sessionId) ?? 0, fromIndex);
     const nextIndex = currentIndex + chunks.length;
@@ -178,82 +147,44 @@ export class DaemonTerminalClient {
     return { nextIndex, chunks, exited: !running };
   }
 
-  async listDetectedPorts(): Promise<TerminalDetectedPort[]> {
-    const ports = await this.invoke("terminal.listDetectedPorts", {});
-    if (!Array.isArray(ports)) {
-      return [];
-    }
-    return ports.flatMap((entry) => {
-      const record = asRecord(entry);
-      if (!record) {
-        return [];
-      }
-      const sessionId = readOptionalString(record.sessionId);
-      const workspaceId = readOptionalString(record.workspaceId);
-      const pid = readOptionalNumber(record.pid);
-      const port = readOptionalNumber(record.port);
-      if (!sessionId || !workspaceId || pid === undefined || port === undefined) {
-        return [];
-      }
-      return [
-        {
-          sessionId,
-          workspaceId,
-          pid,
-          port,
-          address: readOptionalString(record.address) || readOptionalString(record.host) || "0.0.0.0",
-          processName: readOptionalString(record.processName) || "unknown",
-        },
-      ];
-    });
+  listDetectedPorts(): Promise<TerminalDetectedPort[]> {
+    return this.invoke("terminal.listDetectedPorts", undefined);
   }
 
-  async setActiveWorkspace(input: SetActiveWorkspaceInput): Promise<SetActiveWorkspaceResponse> {
-    const record = asRecord(input);
-    return (await this.invoke("workspace.setActive", {
-      workspaceId: readOptionalString(record?.workspaceId),
-    })) as SetActiveWorkspaceResponse;
+  setActiveWorkspace({ workspaceId }: SetActiveWorkspaceInput): Promise<SetActiveWorkspaceResponse> {
+    return this.invoke("workspace.setActive", { workspaceId });
   }
 
-  async getResourceUsage(): Promise<TerminalResourceUsageSnapshot> {
-    return { processes: [] };
-  }
-
-  async listSessions(input?: TerminalListSessionsInput): Promise<TerminalSessionSummary[]> {
-    return (await this.invoke("terminal.listSessions", input ?? {})) as TerminalSessionSummary[];
+  listSessions(input?: TerminalListSessionsInput): Promise<TerminalSessionSummary[]> {
+    return this.invoke("terminal.listSessions", input ?? {});
   }
 
   /** Subscribes one listener to live output/exit frames for one session. */
   subscribeOutput(
     input: { sessionId: string },
-    handlers: { onData: (event: unknown) => void; onError?: (error: unknown) => void },
+    handlers: { onData: (event: TerminalStreamEvent) => void; onError?: (error: unknown) => void },
   ): Promise<{ unsubscribe: () => void }> {
-    const sessionId = input.sessionId || "";
+    const { sessionId } = input;
     const unsubscribeTerminal = this.subscribeTerminal({
       method: "terminal.subscribe",
       params: { sessionId },
+      sessionId,
       registerWithDaemon: true,
       onNotification: (event) => {
+        const payload = event.payload as TerminalStreamPayload;
         if (event.method === "terminal.output") {
-          const payload = asRecord(event.payload) ?? {};
-          const eventSessionId = readOptionalString(payload.sessionId) || sessionId;
-          const rawChunk = payload.chunk;
-          const chunk = rawChunk instanceof Uint8Array ? rawChunk : typeof rawChunk === "string" ? rawChunk : "";
+          const eventSessionId = payload.sessionId || sessionId;
+          const chunk = payload.chunk ?? "";
           const nextIndex = (this.terminalNextIndexBySessionId.get(eventSessionId) ?? 0) + 1;
           this.terminalNextIndexBySessionId.set(eventSessionId, nextIndex);
           handlers.onData({ type: "output", sessionId: eventSessionId, chunk, nextIndex });
           return;
         }
         if (event.method === "terminal.exit") {
-          const payload = asRecord(event.payload) ?? {};
-          handlers.onData({
-            type: "exit",
-            sessionId: readOptionalString(payload.sessionId) || sessionId,
-            exitCode: readOptionalNumber(payload.exitCode),
-          });
+          handlers.onData({ type: "exit", sessionId: payload.sessionId || sessionId, exitCode: payload.exitCode });
           return;
         }
-        handlers.onData(event);
+        handlers.onData(event as unknown as TerminalStreamEvent);
       },
     });
     return Promise.resolve({
@@ -267,13 +198,13 @@ export class DaemonTerminalClient {
   /** Subscribes one listener to global terminal session lifecycle updates. */
   subscribeSessions(
     _input: undefined,
-    handlers: { onData: (event: unknown) => void; onError?: (error: unknown) => void },
+    handlers: { onData: (event: TerminalSessionLifecycleEvent) => void; onError?: (error: unknown) => void },
   ): Promise<{ unsubscribe: () => void }> {
     const unsubscribeTerminal = this.subscribeTerminal({
       method: "terminal.sessions",
       params: undefined,
       registerWithDaemon: false,
-      onNotification: (event) => handlers.onData(event),
+      onNotification: (event) => handlers.onData(event as unknown as TerminalSessionLifecycleEvent),
     });
     return Promise.resolve({ unsubscribe: unsubscribeTerminal });
   }
@@ -282,6 +213,7 @@ export class DaemonTerminalClient {
   private subscribeTerminal(options: {
     method: string;
     params?: unknown;
+    sessionId?: string;
     onNotification: (event: DaemonNotification) => void;
     registerWithDaemon: boolean;
   }): () => void {
@@ -289,6 +221,7 @@ export class DaemonTerminalClient {
     this.subscriptionsById.set(subscriptionId, {
       method: options.method,
       params: options.params,
+      sessionId: options.sessionId,
       onNotification: options.onNotification,
       registerWithDaemon: options.registerWithDaemon,
     });
@@ -338,7 +271,7 @@ export class DaemonTerminalClient {
       if (candidate.method !== "terminal.subscribe") {
         continue;
       }
-      if (readOptionalString(asRecord(candidate.params)?.sessionId) === sessionId) {
+      if (candidate.sessionId === sessionId) {
         hasRemainingSubscriptionForSession = true;
         break;
       }
@@ -346,7 +279,7 @@ export class DaemonTerminalClient {
     if (!hasRemainingSubscriptionForSession) {
       this.terminalNextIndexBySessionId.delete(sessionId);
     }
-    void this.invoke("terminal.unsubscribe", { sessionId }).catch(() => undefined);
+    void this.invoke("terminal.unsubscribe", { sessionId, subscriptionId: 0 }).catch(() => undefined);
   }
 
   hasSubscriptionForSession(sessionId: string): boolean {
@@ -354,7 +287,7 @@ export class DaemonTerminalClient {
       if (subscription.method !== "terminal.subscribe") {
         continue;
       }
-      if (readOptionalString(asRecord(subscription.params)?.sessionId) === sessionId) {
+      if (subscription.sessionId === sessionId) {
         return true;
       }
     }
@@ -366,7 +299,7 @@ export class DaemonTerminalClient {
       if (subscription.method !== "terminal.subscribe") {
         continue;
       }
-      if (readOptionalString(asRecord(subscription.params)?.sessionId) === sessionId) {
+      if (subscription.sessionId === sessionId) {
         this.subscriptionsById.delete(subscriptionId);
       }
     }
@@ -425,7 +358,7 @@ export class DaemonTerminalClient {
       if (subscription.method !== "terminal.subscribe") {
         continue;
       }
-      const expectedSessionId = readOptionalString(asRecord(subscription.params)?.sessionId);
+      const expectedSessionId = subscription.sessionId;
       if (expectedSessionId && expectedSessionId !== sessionId) {
         continue;
       }
@@ -444,11 +377,11 @@ let cachedTerminalRpc: DaemonTerminalClient | null = null;
  * (dependency direction: Domain RPC adapter → root RPC public API).
  * Worktree→workspace-id resolution comes from the Workspace public API.
  */
-export async function getTerminalRpc(): Promise<DaemonTerminalClient> {
+export function terminalRpc(): DaemonTerminalClient {
   if (!cachedTerminalRpc) {
     cachedTerminalRpc = new DaemonTerminalClient({
-      invoke: request,
-      resolveWorkspaceId: resolveWorkspaceIdCommand,
+      invoke: call,
+      resolveWorkspaceId: async (input) => (await getWorkspaceRpc()).resolveId(input),
       subscribeTransport: subscribeTransport,
       sendBinary: sendRawBinary,
       subscribeBinary: subscribeTransportBinary,

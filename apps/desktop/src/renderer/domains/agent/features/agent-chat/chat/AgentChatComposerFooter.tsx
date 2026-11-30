@@ -2,7 +2,6 @@ import { Box, IconButton, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp } from "react-icons/lu";
 import type { AgentModel } from "../../../chat/agentChatTypes";
-import { setDefaultAgentModel } from "../../../commands/agentConfigCommands";
 import { agentSettingsStore } from "../../../state/agentSettingsStore";
 import { AgentModelSelector } from "../../select-model/AgentModelSelector";
 import { AgentChatUsageSummaryLabel } from "../session/AgentChatUsageSummaryLabel";
@@ -62,7 +61,7 @@ export function AgentChatComposerFooter({
           onThinkingLevelSelect={onThinkingLevelSelect}
           onAddProvider={onAddProvider}
           defaultModel={defaultModel}
-          onSetDefaultModel={setDefaultAgentModel}
+          onSetDefaultModel={agentSettingsStore.getState().setDefaultModel}
         />
       )}
       <AgentChatUsageSummaryLabel

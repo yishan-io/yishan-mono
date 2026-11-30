@@ -1,3 +1,4 @@
+import { isRecord } from "../piPayload";
 import type {
   DisplayRow,
   GroupDisplay,
@@ -97,10 +98,6 @@ export function projectToolCard(
 
 function nonBlank(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function selectRenderer(name: string, args: Readonly<Record<string, unknown>>): ToolRendererPayload {

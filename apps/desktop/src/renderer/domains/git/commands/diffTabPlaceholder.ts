@@ -1,4 +1,4 @@
-import type { DiffFileChangeKind } from "../../workbench";
+import type { DiffFileChangeKind } from "@renderer/domains/files";
 
 function getFileName(path: string): string {
   const normalized = path.replace(/\\/g, "/");

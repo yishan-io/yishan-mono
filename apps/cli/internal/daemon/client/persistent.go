@@ -177,7 +177,7 @@ func (c *PersistentClient) writeRequest(id int64, method string, params any) err
 	if err := c.conn.SetWriteDeadline(time.Now().Add(daemonWriteTimeout)); err != nil {
 		return fmt.Errorf("set write deadline: %w", err)
 	}
-	defer c.conn.SetWriteDeadline(time.Time{})
+	defer func() { _ = c.conn.SetWriteDeadline(time.Time{}) }()
 
 	return c.conn.WriteJSON(daemonRequest{
 		JSONRPC: "2.0",

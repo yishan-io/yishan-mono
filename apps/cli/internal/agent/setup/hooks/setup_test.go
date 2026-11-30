@@ -21,7 +21,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
   "hooks": {
     "Stop": [
       {"hooks": [{"type": "command", "command": "custom-stop"}]},
-      {"hooks": [{"type": "command", "command": "yishan-managed-hook=claude bash /old/notify.sh --agent claude --event Stop"}]}
+      {"hooks": [{"type": "command", "command": "YISHAN_MANAGED_HOOK=claude bash /old/notify.sh --agent claude ` +
+		`--event Stop"}]}
     ]
   }
 }`
@@ -36,7 +37,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
   "hooks": {
     "Stop": [
       {"hooks": [{"type": "command", "command": "custom-codex-stop"}]},
-      {"hooks": [{"type": "command", "command": "yishan-managed-hook=codex bash /old/notify.sh --agent codex --event Stop"}]}
+      {"hooks": [{"type": "command", "command": "YISHAN_MANAGED_HOOK=codex bash /old/notify.sh --agent codex --event ` +
+		`Stop"}]}
     ]
   }
 }`
@@ -52,7 +54,7 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
   "hooks": {
     "stop": [
       {"command": "custom-cursor-stop"},
-      {"command": "yishan-managed-hook=cursor bash /old/cursor-hook.sh Stop"}
+      {"command": "YISHAN_MANAGED_HOOK=cursor bash /old/cursor-hook.sh Stop"}
     ]
   }
 }`
@@ -103,8 +105,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
 	if !strings.Contains(stopCommand, "YISHAN_MANAGED_HOOK=claude") {
 		t.Fatalf("expected managed Claude hook to use new marker, got: %s", stopCommand)
 	}
-	if strings.Contains(settingsText, "yishan-managed-hook=claude") {
-		t.Fatalf("expected legacy Claude hook marker to be replaced")
+	if strings.Contains(settingsText, "/old/notify.sh --agent claude") {
+		t.Fatalf("expected the previous managed Claude hook to be replaced")
 	}
 
 	codexHooksRaw, err := os.ReadFile(codexHooksPath)
@@ -134,8 +136,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
 	if !strings.Contains(codexStopCommand, "YISHAN_MANAGED_HOOK=codex") {
 		t.Fatalf("expected managed Codex hook to use new marker, got: %s", codexStopCommand)
 	}
-	if strings.Contains(codexHooksText, "yishan-managed-hook=codex") {
-		t.Fatalf("expected legacy Codex hook marker to be replaced")
+	if strings.Contains(codexHooksText, "/old/notify.sh --agent codex") {
+		t.Fatalf("expected the previous managed Codex hook to be replaced")
 	}
 	if _, ok := codexHooks["SessionStart"]; !ok {
 		t.Fatalf("expected Codex SessionStart hook")
@@ -172,8 +174,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
 	if !strings.Contains(cursorHooksText, "YISHAN_MANAGED_HOOK=cursor") {
 		t.Fatalf("expected managed Cursor hook to use new marker")
 	}
-	if strings.Contains(cursorHooksText, "yishan-managed-hook=cursor") {
-		t.Fatalf("expected legacy Cursor hook marker to be replaced")
+	if strings.Contains(cursorHooksText, "/old/cursor-hook.sh") {
+		t.Fatalf("expected the previous managed Cursor hook to be replaced")
 	}
 
 	cursorHookScriptRaw, err := os.ReadFile(filepath.Join(filepath.Dir(notifyPath), cursorHookScriptFileName))
@@ -209,7 +211,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
 	if !strings.Contains(pluginText, `"permission.replied"`) {
 		t.Fatalf("expected OpenCode plugin to resume after permission replies")
 	}
-	if !strings.Contains(pluginText, `"question.asked"`) || !strings.Contains(pluginText, `"question.replied"`) || !strings.Contains(pluginText, `"question.rejected"`) {
+	if !strings.Contains(pluginText, `"question.asked"`) || !strings.Contains(pluginText, `"question.replied"`) ||
+		!strings.Contains(pluginText, `"question.rejected"`) {
 		t.Fatalf("expected OpenCode plugin to listen for question lifecycle events")
 	}
 	configRaw, err := os.ReadFile(filepath.Join(configHome, "opencode.json"))
@@ -244,8 +247,8 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
 		t.Fatalf("expected managed Gemini hook to use new marker, got: %s", beforeAgentCommand)
 	}
 	geminiSettingsText := string(geminiSettingsRaw)
-	if strings.Contains(geminiSettingsText, "yishan-managed-hook=gemini") {
-		t.Fatalf("expected legacy Gemini hook marker to be replaced")
+	if strings.Contains(geminiSettingsText, "yishan-managed-hook=") {
+		t.Fatalf("expected no old-format Gemini hook marker")
 	}
 	notificationDefinitions, ok := geminiHooks["Notification"].([]any)
 	if !ok || len(notificationDefinitions) != 1 {

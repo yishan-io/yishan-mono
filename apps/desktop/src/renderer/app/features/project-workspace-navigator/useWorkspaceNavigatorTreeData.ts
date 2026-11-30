@@ -1,17 +1,22 @@
 import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
-import { filterVisibleProjects, projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import {
+  filterVisibleProjects,
+  projectPath,
+  supportsGitFeatures,
+  useProjects,
+  useVisibleProjectIds,
+} from "@renderer/domains/project";
 
 import { chatStore } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { orderNavigatorWorkspaces, useWorkspaces } from "@renderer/domains/workspace";
 import { resolveWorkspaceListDisplayName } from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import type { WorkspaceTreeWorkspace } from "./workspace-tree";
 import type { WorkspaceTreeProject } from "./workspace-tree/types";
-import { createNavigatorOrderComparator } from "./workspaceNavigatorOrder";
 
 type TreeProject = WorkspaceTreeProject;
 
@@ -29,40 +34,38 @@ export type ProjectListTreeDataResult = {
   treeWorkspaces: WorkspaceTreeWorkspace[];
   expandedTreeItems: string[];
   displayWorkspaceIdByProjectId: Record<string, string>;
-  workspaceByProjectId: Record<string, WorkspaceItem[]>;
+  workspaceByProjectId: Record<string, WorkspaceRecord[]>;
 };
 
 /**
  * Derives the tree data structures (projects, workspaces, expanded items)
  * consumed by the WorkspaceTree component. All derivations are memoized.
  */
-export function useWorkspaceNavigatorTreeData(input: {
-  projectOrderIds: string[];
-  workspaceOrderByParentId: Record<string, string[]>;
-  foldedProjectIds: string[];
-}): ProjectListTreeDataResult {
-  const { projectOrderIds, workspaceOrderByParentId, foldedProjectIds } = input;
+export function useWorkspaceNavigatorTreeData(input: { foldedProjectIds: string[] }): ProjectListTreeDataResult {
+  const { foldedProjectIds } = input;
 
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces) ?? [];
-  const displayProjectIds = projectStore((state) => state.displayProjectIds) ?? [];
+  const projects = useProjects();
+  const workspaces = useWorkspaces() ?? [];
+  const displayProjectIds = useVisibleProjectIds() ?? [];
   const gitChangeTotalsByWorkspaceId = gitProjectionStore((state) => state.gitChangeTotalsByWorkspaceId);
   const workspaceAgentStatusByWorkspaceId = chatStore((state) => state.workspaceAgentStatusByWorkspaceId);
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
 
   const workspaceByProjectId = workspaces.reduce<Record<string, (typeof workspaces)[number][]>>((acc, workspace) => {
-    const existing = acc[workspace.repoId];
+    const existing = acc[workspace.projectId];
     if (existing) {
       existing.push(workspace);
     } else {
-      acc[workspace.repoId] = [workspace];
+      acc[workspace.projectId] = [workspace];
     }
     return acc;
   }, {});
 
-  const filteredProjects = useMemo(() => {
-    return filterVisibleProjects(projects, displayProjectIds).sort(createNavigatorOrderComparator(projectOrderIds));
-  }, [displayProjectIds, projectOrderIds, projects]);
+  // Projects and workspaces arrive in the daemon's stored order.
+  const filteredProjects = useMemo(
+    () => filterVisibleProjects(projects, displayProjectIds),
+    [displayProjectIds, projects],
+  );
 
   const treeProjects = filteredProjects.map((project) => ({
     id: project.id,
@@ -72,106 +75,51 @@ export function useWorkspaceNavigatorTreeData(input: {
     supportsGitFeatures: supportsGitFeatures(project.sourceType),
   }));
 
-  const treeWorkspaces: WorkspaceTreeWorkspace[] = useMemo(() => {
-    const rows: WorkspaceTreeWorkspace[] = [];
-    for (const project of filteredProjects) {
-      const projectWorkspaces = workspaceByProjectId[project.id] ?? [];
-      const preferredProjectPath =
-        project.localPath?.trim() || project.path?.trim() || project.worktreePath?.trim() || "";
-      const localDisplayWorkspaceId = preferredProjectPath
-        ? (projectWorkspaces.find(
-            (workspace) => workspace.kind !== "local" && workspace.worktreePath?.trim() === preferredProjectPath,
-          )?.id ?? "")
-        : "";
-      const displayedWorkspaces = localDisplayWorkspaceId
-        ? projectWorkspaces.filter((workspace) => workspace.kind !== "local")
-        : projectWorkspaces;
-
-      for (const workspace of displayedWorkspaces) {
-        const isCreating = workspace.status === "provisioning";
-        rows.push({
-          id: workspace.id,
-          name: resolveWorkspaceListDisplayName(workspace, localDisplayWorkspaceId),
-          projectId: project.id,
-          nodeId: workspace.nodeId?.trim() || "unknown",
-          kind: workspace.kind === "local" || localDisplayWorkspaceId === workspace.id ? "local" : "managed",
-          additions: gitChangeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,
-          deletions: gitChangeTotalsByWorkspaceId[workspace.id]?.deletions ?? 0,
-          runtimeStatus: workspaceAgentStatusByWorkspaceId[workspace.id] ?? "idle",
-          notificationTone: resolveWorkspaceNotificationTone({
-            runtimeStatus: workspaceAgentStatusByWorkspaceId[workspace.id] ?? "idle",
-            unreadTone: workspaceUnreadToneByWorkspaceId[workspace.id],
-          }),
-          isCreating,
-          lifecycleState: workspace.state,
-          health: workspace.health,
-        });
-      }
-    }
-
-    // Non-git local folder workspaces are synthetic rows keyed by the sentinel
-    // project id. They never map to a real project, so they are rendered under
-    // a dedicated group row (useVisibleWorkspaceTree) and mirrored as children
-    // of that group.
-    const folderWorkspaces = workspaces.filter(
-      (workspace) => workspace.projectId === LOCAL_FOLDER_PROJECT_ID || workspace.kind === "folder",
-    );
-
-    for (const workspace of folderWorkspaces) {
-      rows.push({
-        id: workspace.id,
-        name: resolveWorkspaceListDisplayName(workspace, ""),
-        projectId: LOCAL_FOLDER_PROJECT_ID,
-        nodeId: workspace.nodeId?.trim() || "unknown",
-        isLocalFolder: true,
-        lifecycleState: workspace.state,
-        health: workspace.health,
-      });
-    }
-
-    const workspaceById = new Map(workspaces.map((workspace) => [workspace.id, workspace]));
-    const projectById = new Map(filteredProjects.map((project) => [project.id, project]));
-    const comparatorByParent = new Map<string, ReturnType<typeof createNavigatorOrderComparator>>();
-    const getComparator = (parentKey: string, order: string[]) => {
-      let comparator = comparatorByParent.get(parentKey);
-      if (!comparator) {
-        comparator = createNavigatorOrderComparator(order);
-        comparatorByParent.set(parentKey, comparator);
-      }
-      return comparator;
-    };
-    return rows.sort((a, b) => {
-      if (a.projectId !== b.projectId) {
-        return getComparator("root:project", projectOrderIds)(
-          projectById.get(a.projectId) ?? { id: a.projectId },
-          projectById.get(b.projectId) ?? { id: b.projectId },
-        );
-      }
-      if (a.nodeId !== b.nodeId) {
-        return a.nodeId < b.nodeId ? -1 : 1;
-      }
-      // Workspace order is persisted per `${projectId}:${nodeId}` bucket, where
-      // nodeId is the current daemon's node.
-      const parentKey = `${a.projectId}:${a.nodeId}`;
-      return getComparator(parentKey, workspaceOrderByParentId[parentKey] ?? [])(
-        workspaceById.get(a.id) ?? a,
-        workspaceById.get(b.id) ?? b,
-      );
-    });
-  }, [
-    filteredProjects,
-    gitChangeTotalsByWorkspaceId,
-    projectOrderIds,
-    workspaceOrderByParentId,
-    workspaceAgentStatusByWorkspaceId,
-    workspaceByProjectId,
-    workspaceUnreadToneByWorkspaceId,
-    workspaces,
-  ]);
-
-  useEffect(() => {
-    workspaceStore.getState().setOrderedWorkspaceIds(treeWorkspaces.map((workspace) => workspace.id));
-  }, [treeWorkspaces]);
+  const treeWorkspaces: WorkspaceTreeWorkspace[] = useMemo(
+    () =>
+      orderNavigatorWorkspaces(filteredProjects, workspaces).map(
+        ({ workspace, projectId, localDisplayWorkspaceId }) => {
+          const nodeId = workspace.nodeId?.trim() || "unknown";
+          if (projectId === LOCAL_FOLDER_PROJECT_ID) {
+            // Folder rows render under the dedicated "Local Folders" group (useVisibleWorkspaceTree).
+            return {
+              id: workspace.id,
+              name: resolveWorkspaceListDisplayName(workspace, ""),
+              projectId,
+              nodeId,
+              isLocalFolder: true,
+              lifecycleState: workspace.state,
+              health: workspace.health,
+            };
+          }
+          const runtimeStatus = workspaceAgentStatusByWorkspaceId[workspace.id] ?? "idle";
+          return {
+            id: workspace.id,
+            name: resolveWorkspaceListDisplayName(workspace, localDisplayWorkspaceId),
+            projectId,
+            nodeId,
+            kind: workspace.kind === "primary" || localDisplayWorkspaceId === workspace.id ? "local" : "managed",
+            additions: gitChangeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,
+            deletions: gitChangeTotalsByWorkspaceId[workspace.id]?.deletions ?? 0,
+            runtimeStatus,
+            notificationTone: resolveWorkspaceNotificationTone({
+              runtimeStatus,
+              unreadTone: workspaceUnreadToneByWorkspaceId[workspace.id],
+            }),
+            isCreating: workspace.status === "provisioning",
+            lifecycleState: workspace.state,
+            health: workspace.health,
+          };
+        },
+      ),
+    [
+      filteredProjects,
+      gitChangeTotalsByWorkspaceId,
+      workspaceAgentStatusByWorkspaceId,
+      workspaceUnreadToneByWorkspaceId,
+      workspaces,
+    ],
+  );
 
   const expandedTreeItems = useMemo(() => {
     const items: string[] = [];
@@ -196,14 +144,13 @@ export function useWorkspaceNavigatorTreeData(input: {
 
     for (const project of projects) {
       const projectWorkspaces = workspaceByProjectId[project.id] ?? [];
-      const preferredProjectPath =
-        project.localPath?.trim() || project.path?.trim() || project.worktreePath?.trim() || "";
+      const preferredProjectPath = projectPath(project);
       if (!preferredProjectPath) {
         continue;
       }
 
       const primaryWorkspace = projectWorkspaces.find(
-        (workspace) => workspace.kind !== "local" && workspace.worktreePath?.trim() === preferredProjectPath,
+        (workspace) => workspace.kind !== "primary" && workspace.localPath.trim() === preferredProjectPath,
       );
       if (primaryWorkspace) {
         displayWorkspaceIdByProjectIdMap[project.id] = primaryWorkspace.id;

@@ -2,8 +2,8 @@ import { existsSync } from "node:fs";
 import { appendFile, copyFile, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { app } from "electron";
+import type { BrowserHistoryEntry, BrowserHistoryGroup } from "../../shared/contracts/desktopBridge/browser";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
-import type { BrowserHistoryEntry, BrowserHistoryGroup } from "../bridge/browser";
 import { resolveDaemonProfilePath } from "../daemon/daemonEndpoint";
 import { isDevMode } from "../runtime/environment";
 

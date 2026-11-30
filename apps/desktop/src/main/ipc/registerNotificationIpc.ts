@@ -1,5 +1,5 @@
 import { ipcMain } from "electron";
-import { desktopHostChannels } from "../bridge/channels";
+import { desktopHostChannels } from "../../shared/contracts/desktopBridge/channels";
 
 type NotificationIpcOperations = {
   dispatch(input: { title: string; body: string; silent?: boolean }): Promise<unknown>;

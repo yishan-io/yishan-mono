@@ -11,7 +11,16 @@ import (
 func TestNormalizePathValueExpandsTildeEntries(t *testing.T) {
 	homeDir := filepath.Join(string(os.PathSeparator), "Users", "testuser")
 	got := normalizePathValue("~/bin:/usr/local/bin:~:relative", homeDir)
-	want := filepath.Join(homeDir, "bin") + string(os.PathListSeparator) + "/usr/local/bin" + string(os.PathListSeparator) + homeDir + string(os.PathListSeparator) + "relative"
+	want := filepath.Join(
+		homeDir,
+		"bin",
+	) + string(
+		os.PathListSeparator,
+	) + "/usr/local/bin" + string(
+		os.PathListSeparator,
+	) + homeDir + string(
+		os.PathListSeparator,
+	) + "relative"
 	if got != want {
 		t.Fatalf("normalizePathValue() = %q, want %q", got, want)
 	}

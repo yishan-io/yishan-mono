@@ -8,12 +8,6 @@ export {
   type WorkspaceNotificationTone,
 } from "./ui/workspaceNotificationTone";
 
-export {
-  getNotificationPreferences,
-  playNotificationSound,
-  previewNotification,
-  updateNotificationPreferences,
-} from "./commands/notificationCommands";
 export { createNotificationEventHandlers } from "./subscriptions/notificationEventHandlers";
 // Notification configuration UI composed by the Settings shell + search
 // catalog.
@@ -22,5 +16,4 @@ export {
   NOTIFICATION_SETTINGS_SEARCH_ITEMS,
   isNotificationSettingsFocusItemId,
   type NotificationSettingsFocusItemId,
-  type NotificationSettingsSearchItem,
 } from "./features/configure-notifications/notificationSettingsCatalog";

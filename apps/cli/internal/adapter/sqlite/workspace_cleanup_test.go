@@ -3,8 +3,6 @@ package sqlite
 import (
 	"database/sql"
 	"errors"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -23,10 +21,7 @@ func openCleanupStoreTestDB(t *testing.T) *sql.DB {
 
 func TestWorkspaceCleanupStore_AddListRemove(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	store, err := NewWorkspaceCleanupStore(database, filepath.Join(t.TempDir(), PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new store: %v", err)
-	}
+	store := NewWorkspaceCleanupStore(database)
 
 	item := PendingWorkspaceCleanup{
 		WorkspaceID:   "workspace-1",
@@ -72,10 +67,7 @@ func TestWorkspaceCleanupStore_AddListRemove(t *testing.T) {
 
 func TestWorkspaceCleanupStore_AddPreservesRetryHistory(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	store, err := NewWorkspaceCleanupStore(database, filepath.Join(t.TempDir(), PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new store: %v", err)
-	}
+	store := NewWorkspaceCleanupStore(database)
 
 	if err := store.Add(PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
 		t.Fatalf("first add: %v", err)
@@ -85,7 +77,9 @@ func TestWorkspaceCleanupStore_AddPreservesRetryHistory(t *testing.T) {
 	}
 
 	// Re-adding the same workspace must preserve attempts and last_error.
-	if err := store.Add(PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1", Branch: "feat/y"}); err != nil {
+	if err := store.Add(
+		PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1", Branch: "feat/y"},
+	); err != nil {
 		t.Fatalf("second add: %v", err)
 	}
 	items, err := store.List()
@@ -105,10 +99,7 @@ func TestWorkspaceCleanupStore_AddPreservesRetryHistory(t *testing.T) {
 
 func TestWorkspaceCleanupStore_MarkFailureIncrementsAttempts(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	store, err := NewWorkspaceCleanupStore(database, filepath.Join(t.TempDir(), PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new store: %v", err)
-	}
+	store := NewWorkspaceCleanupStore(database)
 
 	if err := store.Add(PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
 		t.Fatalf("add: %v", err)
@@ -128,56 +119,6 @@ func TestWorkspaceCleanupStore_MarkFailureIncrementsAttempts(t *testing.T) {
 	}
 }
 
-func TestWorkspaceCleanupStore_ImportsLegacyFileAndDeletesIt(t *testing.T) {
-	database := openCleanupStoreTestDB(t)
-	legacyPath := filepath.Join(t.TempDir(), PendingCleanupFileName)
-	legacyContent := `{
-  "items": [
-    {"workspaceId": "ws-legacy-1", "path": "/tmp/legacy-1", "attempts": 3, "lastError": "retried", "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z"}
-  ]
-}`
-	if err := os.WriteFile(legacyPath, []byte(legacyContent), 0o600); err != nil {
-		t.Fatalf("write legacy file: %v", err)
-	}
-
-	store, err := NewWorkspaceCleanupStore(database, legacyPath)
-	if err != nil {
-		t.Fatalf("new store: %v", err)
-	}
-	if _, err := os.Stat(legacyPath); !os.IsNotExist(err) {
-		t.Fatalf("expected legacy file to be removed after import")
-	}
-
-	items, err := store.List()
-	if err != nil {
-		t.Fatalf("list: %v", err)
-	}
-	if len(items) != 1 {
-		t.Fatalf("expected 1 imported item, got %d", len(items))
-	}
-	if items[0].WorkspaceID != "ws-legacy-1" || items[0].Path != "/tmp/legacy-1" {
-		t.Fatalf("unexpected imported item: %+v", items[0])
-	}
-	if items[0].Attempts != 3 || items[0].LastError != "retried" {
-		t.Fatalf("expected retry history imported, got %+v", items[0])
-	}
-}
-
-func TestWorkspaceCleanupStore_MissingLegacyFileIsFine(t *testing.T) {
-	database := openCleanupStoreTestDB(t)
-	store, err := NewWorkspaceCleanupStore(database, filepath.Join(t.TempDir(), PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new store: %v", err)
-	}
-	items, err := store.List()
-	if err != nil {
-		t.Fatalf("list: %v", err)
-	}
-	if len(items) != 0 {
-		t.Fatalf("expected no items, got %d", len(items))
-	}
-}
-
 func TestWorkspaceCleanupStore_ClaimAgentSummaryIsAtomicAndPersistent(t *testing.T) {
 	profileDir := t.TempDir()
 	database, err := Open(profileDir)
@@ -187,18 +128,12 @@ func TestWorkspaceCleanupStore_ClaimAgentSummaryIsAtomicAndPersistent(t *testing
 	if err := Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store, err := NewWorkspaceCleanupStore(database, filepath.Join(profileDir, PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new store: %v", err)
-	}
+	store := NewWorkspaceCleanupStore(database)
 	if err := store.Add(PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
 		t.Fatalf("add: %v", err)
 	}
 
-	secondStore, err := NewWorkspaceCleanupStore(database, filepath.Join(profileDir, PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("new concurrent store: %v", err)
-	}
+	secondStore := NewWorkspaceCleanupStore(database)
 	claims := make(chan bool, 2)
 	errs := make(chan error, 2)
 	for _, concurrentStore := range []*WorkspaceCleanupStore{store, secondStore} {
@@ -229,10 +164,7 @@ func TestWorkspaceCleanupStore_ClaimAgentSummaryIsAtomicAndPersistent(t *testing
 		t.Fatalf("reopen database: %v", err)
 	}
 	defer reloadedDatabase.Close()
-	reloadedStore, err := NewWorkspaceCleanupStore(reloadedDatabase, filepath.Join(profileDir, PendingCleanupFileName))
-	if err != nil {
-		t.Fatalf("reload store: %v", err)
-	}
+	reloadedStore := NewWorkspaceCleanupStore(reloadedDatabase)
 	items, err := reloadedStore.List()
 	if err != nil {
 		t.Fatalf("list reloaded store: %v", err)

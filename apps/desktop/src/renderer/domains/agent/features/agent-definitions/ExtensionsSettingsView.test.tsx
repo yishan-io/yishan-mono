@@ -17,11 +17,11 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../commands/agentDefinitionCommands", () => ({
-  listExtensions: () => mocked.listExtensions(),
-  installExtension: (source: string) => mocked.installExtension(source),
-  removeExtension: (source: string) => mocked.removeExtension(source),
-  updateExtension: (source: string) => mocked.updateExtension(source),
+vi.mock("../../daemon/daemonAgentProcedures", () => ({
+  listPiExtensions: async () => ({ extensions: await mocked.listExtensions() }),
+  installPiExtension: ({ source }: { source: string }) => mocked.installExtension(source),
+  removePiExtension: ({ source }: { source: string }) => mocked.removeExtension(source),
+  updatePiExtension: ({ source }: { source: string }) => mocked.updateExtension(source),
 }));
 
 const OFFICIAL = {

@@ -72,12 +72,6 @@ func (c *gitHubDetectionCache) store(ttl time.Duration, status GitHubConnectionS
 	}
 }
 
-func (c *gitHubDetectionCache) reset() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.value = cachedGitHubDetectionResult{}
-}
-
 var defaultGitHubDetectionCache = newGitHubDetectionCache()
 
 // CheckGitHubConnectionStatus detects whether the GitHub CLI is installed and
@@ -114,10 +108,6 @@ func resolveGhDetectionCacheTTL() time.Duration {
 	}
 
 	return ttl
-}
-
-func resetGhDetectionCacheForTest() {
-	defaultGitHubDetectionCache.reset()
 }
 
 func detectGitHubConnectionStatus() GitHubConnectionStatus {

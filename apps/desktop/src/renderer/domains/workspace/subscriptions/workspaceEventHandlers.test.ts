@@ -1,51 +1,33 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
+import { agentSessionStore } from "../../../domains/agent/state/agentSessionStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   recordExplicitlyClosedTerminalTabId,
 } from "../../terminal/runtime/terminalCloseTombstones";
 
+import { getWorkspaces } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
+import { workspaceLifecycleNoticeStore } from "../state/workspaceLifecycleNoticeStore";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspaceEventHandlers } from "./workspaceEventHandlers";
 
-function createGitChangedHarness() {
-  let listener:
-    | ((
-        workspaceId: string | undefined,
-        workspaceWorktreePath: string,
-        affectsBranch: boolean,
-        currentBranch?: string,
-      ) => void)
-    | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeGitChanged = vi.fn(
-    (
-      nextListener: (
-        workspaceId: string | undefined,
-        workspaceWorktreePath: string,
-        affectsBranch: boolean,
-        currentBranch?: string,
-      ) => void,
-    ) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
+let testBus = createDaemonEventTestBus();
+beforeEach(() => {
+  testBus = createDaemonEventTestBus();
+});
 
+function createGitChangedHarness() {
   return {
-    subscribeGitChanged,
-    unsubscribe,
+    subscribeGitChanged: testBus.subscribed("git.changed"),
+    unsubscribe: testBus.unsubscribed("git.changed"),
     emit(workspaceId: string | undefined, workspaceWorktreePath: string, affectsBranch = true, currentBranch?: string) {
-      listener?.(workspaceId, workspaceWorktreePath, affectsBranch, currentBranch);
+      testBus.emit("git.changed", { workspaceId, workspaceWorktreePath, affectsBranch, currentBranch });
     },
   };
 }
@@ -54,31 +36,11 @@ function createGitChangedHarness() {
  * Creates one in-memory workspace.files.changed subscription harness.
  */
 function createWorkspaceFilesChangedHarness() {
-  let listener:
-    | ((workspaceId: string | undefined, workspaceWorktreePath: string, changedRelativePaths?: string[]) => void)
-    | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceFilesChanged = vi.fn(
-    (
-      nextListener: (
-        workspaceId: string | undefined,
-        workspaceWorktreePath: string,
-        changedRelativePaths?: string[],
-      ) => void,
-    ) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceFilesChanged,
-    unsubscribe,
+    subscribeWorkspaceFilesChanged: testBus.subscribed("workspace.files.changed"),
+    unsubscribe: testBus.unsubscribed("workspace.files.changed"),
     emit(workspaceId: string | undefined, workspaceWorktreePath: string, changedRelativePaths?: string[]) {
-      listener?.(workspaceId, workspaceWorktreePath, changedRelativePaths);
+      testBus.emit("workspace.files.changed", { workspaceId, workspaceWorktreePath, changedRelativePaths });
     },
   };
 }
@@ -87,23 +49,11 @@ function createWorkspaceFilesChangedHarness() {
  * Creates one in-memory app.notification subscription harness.
  */
 function createInAppNotificationHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"notificationEvent">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeInAppNotification = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"notificationEvent">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeInAppNotification,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"notificationEvent">) {
-      listener?.(payload);
+    subscribeInAppNotification: testBus.subscribed("notification.event"),
+    unsubscribe: testBus.unsubscribed("notification.event"),
+    emit(payload: DaemonEventPayload<"notification.event">) {
+      testBus.emit("notification.event", payload);
     },
   };
 }
@@ -131,152 +81,77 @@ function createDaemonConnectionStatusHarness() {
 }
 
 function createWorkspacePullRequestUpdatedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspacePullRequestUpdated">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspacePullRequestUpdated = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspacePullRequestUpdated">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspacePullRequestUpdated,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspacePullRequestUpdated">) {
-      listener?.(payload);
+    subscribeWorkspacePullRequestUpdated: testBus.subscribed("workspace.pullRequest.updated"),
+    unsubscribe: testBus.unsubscribed("workspace.pullRequest.updated"),
+    emit(payload: DaemonEventPayload<"workspace.pullRequest.updated">) {
+      testBus.emit("workspace.pullRequest.updated", payload);
     },
   };
 }
 
 function createWorkspaceSnapshotChangedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspaceSnapshotChanged">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceSnapshotChanged = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspaceSnapshotChanged">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceSnapshotChanged,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspaceSnapshotChanged">) {
-      listener?.(payload);
+    subscribeWorkspaceSnapshotChanged: testBus.subscribed("workspace.snapshot.changed"),
+    unsubscribe: testBus.unsubscribed("workspace.snapshot.changed"),
+    emit(payload: DaemonEventPayload<"workspace.snapshot.changed">) {
+      testBus.emit("workspace.snapshot.changed", payload);
     },
   };
 }
 
 function createWorkspaceCreateCompletedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspaceCreateCompleted">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceCreateCompleted = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspaceCreateCompleted">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceCreateCompleted,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspaceCreateCompleted">) {
-      listener?.(payload);
+    subscribeWorkspaceCreateCompleted: testBus.subscribed("workspace.create.completed"),
+    unsubscribe: testBus.unsubscribed("workspace.create.completed"),
+    emit(payload: DaemonEventPayload<"workspace.create.completed">) {
+      testBus.emit("workspace.create.completed", payload);
     },
   };
 }
 
 function createWorkspaceCreateStartedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspaceCreateStarted">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceCreateStarted = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspaceCreateStarted">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceCreateStarted,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspaceCreateStarted">) {
-      listener?.(payload);
+    subscribeWorkspaceCreateStarted: testBus.subscribed("workspace.create.started"),
+    unsubscribe: testBus.unsubscribed("workspace.create.started"),
+    emit(payload: DaemonEventPayload<"workspace.create.started">) {
+      testBus.emit("workspace.create.started", payload);
     },
   };
 }
 
 function createWorkspaceCreateProgressHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"workspaceCreateProgress">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeWorkspaceCreateProgress = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"workspaceCreateProgress">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeWorkspaceCreateProgress,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"workspaceCreateProgress">) {
-      listener?.(payload);
+    subscribeWorkspaceCreateProgress: testBus.subscribed("workspace.create.progress"),
+    unsubscribe: testBus.unsubscribed("workspace.create.progress"),
+    emit(payload: DaemonEventPayload<"workspace.create.progress">) {
+      testBus.emit("workspace.create.progress", payload);
     },
   };
 }
 
 function createTerminalSessionChangedHarness() {
-  let listener: ((payload: RpcFrontendMessagePayload<"terminalSessionChanged">) => void) | null = null;
-  const unsubscribe = vi.fn();
-  const subscribeTerminalSessionChanged = vi.fn(
-    (nextListener: (payload: RpcFrontendMessagePayload<"terminalSessionChanged">) => void) => {
-      listener = nextListener;
-      return () => {
-        unsubscribe();
-        listener = null;
-      };
-    },
-  );
-
   return {
-    subscribeTerminalSessionChanged,
-    unsubscribe,
-    emit(payload: RpcFrontendMessagePayload<"terminalSessionChanged">) {
-      listener?.(payload);
+    subscribeTerminalSessionChanged: testBus.subscribed("terminal.session.changed"),
+    unsubscribe: testBus.unsubscribed("terminal.session.changed"),
+    emit(payload: DaemonEventPayload<"terminal.session.changed">) {
+      testBus.emit("terminal.session.changed", payload);
     },
   };
 }
 
-const initialTabStoreState = tabStore.getState();
-const initialWorkspaceStoreState = workspaceStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
 
 describe("createWorkspaceEventHandlers", () => {
   beforeEach(() => {
-    tabStore.setState(initialTabStoreState, true);
-    workspaceStore.setState(initialWorkspaceStoreState, true);
+    agentSessionStore.setState(initialAgentSessionState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
   afterEach(() => {
-    tabStore.setState(initialTabStoreState, true);
-    workspaceStore.setState(initialWorkspaceStoreState, true);
+    agentSessionStore.setState(initialAgentSessionState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
@@ -296,10 +171,9 @@ describe("createWorkspaceEventHandlers", () => {
       const playNotificationSound = vi.fn(async () => undefined);
 
       const startBindings = createWorkspaceEventHandlers({
-        subscribeGitChanged: harness.subscribeGitChanged,
+        subscribe: testBus.subscribe,
         subscribeDaemonConnectionStatus: daemonConnectionHarness.subscribeDaemonConnectionStatus,
         listWorkspaceWorktreePaths: () => ["/tmp/repo/.worktrees/task-1"],
-        subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
       });
@@ -336,11 +210,10 @@ describe("createWorkspaceEventHandlers", () => {
       const playNotificationSound = vi.fn(async () => undefined);
 
       const startBindings = createWorkspaceEventHandlers({
+        subscribe: testBus.subscribe,
         subscribeDaemonConnectionStatus: daemonConnectionHarness.subscribeDaemonConnectionStatus,
         listWorkspaceWorktreePaths: () => ["/tmp/repo/.worktrees/task-1"],
-        subscribeGitChanged: gitHarness.subscribeGitChanged,
-        subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-        loadWorkspaceSnapshot,
+        refreshWorkspaceLists: loadWorkspaceSnapshot,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
       });
@@ -378,15 +251,14 @@ describe("createWorkspaceEventHandlers", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const startBindings = createWorkspaceEventHandlers({
+      subscribe: testBus.subscribe,
       subscribeDaemonConnectionStatus: daemonConnectionHarness.subscribeDaemonConnectionStatus,
       listWorkspaceWorktreePaths: () => {
         throw new Error("failed to enumerate workspaces");
       },
-      subscribeGitChanged: gitHarness.subscribeGitChanged,
-      subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -418,8 +290,7 @@ describe("createWorkspaceEventHandlers", () => {
       const playNotificationSound = vi.fn(async () => undefined);
 
       const startBindings = createWorkspaceEventHandlers({
-        subscribeGitChanged: gitHarness.subscribeGitChanged,
-        subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
+        subscribe: testBus.subscribe,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
       });
@@ -453,9 +324,7 @@ describe("createWorkspaceEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
 
     const startBindings = createWorkspaceEventHandlers({
-      subscribeGitChanged: gitHarness.subscribeGitChanged,
-      subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-      subscribeWorkspacePullRequestUpdated: prHarness.subscribeWorkspacePullRequestUpdated,
+      subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
       setWorkspacePullRequest,
@@ -489,12 +358,10 @@ describe("createWorkspaceEventHandlers", () => {
       const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
       const startBindings = createWorkspaceEventHandlers({
-        subscribeGitChanged: gitHarness.subscribeGitChanged,
-        subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-        subscribeWorkspaceSnapshotChanged: snapshotHarness.subscribeWorkspaceSnapshotChanged,
+        subscribe: testBus.subscribe,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
-        loadWorkspaceSnapshot,
+        refreshWorkspaceLists: loadWorkspaceSnapshot,
         getSelectedOrganizationId: () => "org-1",
       });
 
@@ -532,12 +399,10 @@ describe("createWorkspaceEventHandlers", () => {
       const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
       const startBindings = createWorkspaceEventHandlers({
-        subscribeGitChanged: gitHarness.subscribeGitChanged,
-        subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-        subscribeWorkspaceSnapshotChanged: snapshotHarness.subscribeWorkspaceSnapshotChanged,
+        subscribe: testBus.subscribe,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
-        loadWorkspaceSnapshot,
+        refreshWorkspaceLists: loadWorkspaceSnapshot,
         getSelectedOrganizationId: () => undefined,
       });
 
@@ -559,7 +424,7 @@ describe("createWorkspaceEventHandlers", () => {
     }
   });
 
-  it("runs a follow-up workspace snapshot refresh when another invalidation arrives before the first refresh runs", async () => {
+  it("coalesces invalidations before a pending refresh starts and refreshes again for later ones", async () => {
     vi.useFakeTimers();
     try {
       const gitHarness = createGitChangedHarness();
@@ -575,12 +440,10 @@ describe("createWorkspaceEventHandlers", () => {
       const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
       const startBindings = createWorkspaceEventHandlers({
-        subscribeGitChanged: gitHarness.subscribeGitChanged,
-        subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-        subscribeWorkspaceSnapshotChanged: snapshotHarness.subscribeWorkspaceSnapshotChanged,
+        subscribe: testBus.subscribe,
         incrementFileTreeRefreshVersion,
         incrementGitRefreshVersion,
-        loadWorkspaceSnapshot,
+        refreshWorkspaceLists: loadWorkspaceSnapshot,
         getSelectedOrganizationId: () => "org-1",
       });
 
@@ -602,11 +465,18 @@ describe("createWorkspaceEventHandlers", () => {
 
       vi.advanceTimersByTime(300);
       await Promise.resolve();
-      await Promise.resolve();
+      expect(loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(300);
       expect(loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
 
+      snapshotHarness.emit({
+        organizationId: "org-1",
+        resource: "workspace",
+        change: "updated",
+        projectId: "project-1",
+        workspaceId: "workspace-1",
+      });
       vi.advanceTimersByTime(300);
-      await Promise.resolve();
       await Promise.resolve();
       expect(loadWorkspaceSnapshot).toHaveBeenCalledTimes(2);
       stopBindings();
@@ -629,12 +499,10 @@ describe("createWorkspaceEventHandlers", () => {
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
     const startBindings = createWorkspaceEventHandlers({
-      subscribeGitChanged: gitHarness.subscribeGitChanged,
-      subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-      subscribeWorkspaceCreateCompleted: createCompletedHarness.subscribeWorkspaceCreateCompleted,
+      subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -646,6 +514,49 @@ describe("createWorkspaceEventHandlers", () => {
 
     expect(loadWorkspaceSnapshot).toHaveBeenCalledTimes(1);
     stopBindings();
+  });
+
+  it("shows the setup script warnings that arrive with create completion", async () => {
+    const createCompletedHarness = createWorkspaceCreateCompletedHarness();
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        projectId: "project-1",
+        name: "Feature A",
+        sourceBranch: "main",
+        branch: "feature-a",
+      },
+    ]);
+    const stopBindings = createWorkspaceEventHandlers({
+      subscribe: testBus.subscribe,
+      incrementFileTreeRefreshVersion: vi.fn(),
+      incrementGitRefreshVersion: vi.fn(),
+      refreshWorkspaceLists: vi.fn(async () => undefined),
+    })();
+
+    createCompletedHarness.emit({
+      workspaceId: "workspace-1",
+      worktreePath: "/tmp/repo/.worktrees/feature-a",
+      lifecycleScriptWarnings: [
+        {
+          scriptKind: "setup",
+          timedOut: false,
+          message: "pnpm install failed",
+          command: "pnpm install",
+          stdoutExcerpt: "",
+          stderrExcerpt: "ERR",
+          exitCode: 1,
+          signal: null,
+          logFilePath: null,
+        },
+      ],
+    });
+
+    expect(workspaceLifecycleNoticeStore.getState().noticeQueue).toEqual([
+      expect.objectContaining({ workspaceName: "Feature A" }),
+    ]);
+    stopBindings();
+    workspaceLifecycleNoticeStore.setState({ noticeQueue: [] });
   });
 
   it("does not mutate a server-backed provisioning row on completion and triggers snapshot reload", async () => {
@@ -662,35 +573,26 @@ describe("createWorkspaceEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
-    workspaceStore.setState((state) => ({
-      ...state,
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          projectId: "project-1",
-          repoId: "project-1",
-          name: "feature-a",
-          title: "feature-a",
-          sourceBranch: "main",
-          branch: "feature-a",
-          summaryId: "workspace-1",
-          worktreePath: "",
-          nodeId: "node-1",
-          kind: "managed",
-          status: "provisioning",
-        },
-      ],
-    }));
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        projectId: "project-1",
+        name: "feature-a",
+        sourceBranch: "main",
+        branch: "feature-a",
+        localPath: "",
+        nodeId: "node-1",
+        kind: "managed",
+        status: "provisioning",
+      },
+    ]);
 
     const startBindings = createWorkspaceEventHandlers({
-      subscribeGitChanged: gitHarness.subscribeGitChanged,
-      subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-      subscribeWorkspaceCreateProgress: createProgressHarness.subscribeWorkspaceCreateProgress,
-      subscribeWorkspaceCreateCompleted: createCompletedHarness.subscribeWorkspaceCreateCompleted,
+      subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -707,10 +609,10 @@ describe("createWorkspaceEventHandlers", () => {
     });
     await Promise.resolve();
 
-    expect(workspaceStore.getState().workspaces).toEqual([
+    expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
-        worktreePath: "",
+        localPath: "",
         status: "provisioning",
       }),
     ]);
@@ -731,34 +633,26 @@ describe("createWorkspaceEventHandlers", () => {
     const playNotificationSound = vi.fn(async () => undefined);
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
-    workspaceStore.setState((state) => ({
-      ...state,
-      workspaces: [
-        {
-          id: "workspace-1",
-          organizationId: "org-1",
-          projectId: "project-1",
-          repoId: "project-1",
-          name: "feature-a",
-          title: "feature-a",
-          sourceBranch: "main",
-          branch: "feature-a",
-          summaryId: "workspace-1",
-          worktreePath: "",
-          nodeId: "node-1",
-          kind: "managed",
-          status: "provisioning",
-        },
-      ],
-    }));
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        organizationId: "org-1",
+        projectId: "project-1",
+        name: "feature-a",
+        sourceBranch: "main",
+        branch: "feature-a",
+        localPath: "",
+        nodeId: "node-1",
+        kind: "managed",
+        status: "provisioning",
+      },
+    ]);
 
     const startBindings = createWorkspaceEventHandlers({
-      subscribeGitChanged: gitHarness.subscribeGitChanged,
-      subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-      subscribeWorkspaceCreateCompleted: createCompletedHarness.subscribeWorkspaceCreateCompleted,
+      subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -768,10 +662,10 @@ describe("createWorkspaceEventHandlers", () => {
     });
     await Promise.resolve();
 
-    expect(workspaceStore.getState().workspaces).toEqual([
+    expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
-        worktreePath: "",
+        localPath: "",
         status: "provisioning",
       }),
     ]);
@@ -796,14 +690,10 @@ describe("createWorkspaceEventHandlers", () => {
     const loadWorkspaceSnapshot = vi.fn(async () => undefined);
 
     const startBindings = createWorkspaceEventHandlers({
-      subscribeGitChanged: gitHarness.subscribeGitChanged,
-      subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-      subscribeWorkspaceCreateStarted: createStartedHarness.subscribeWorkspaceCreateStarted,
-      subscribeWorkspaceCreateProgress: createProgressHarness.subscribeWorkspaceCreateProgress,
-      subscribeWorkspaceCreateCompleted: createCompletedHarness.subscribeWorkspaceCreateCompleted,
+      subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
-      loadWorkspaceSnapshot,
+      refreshWorkspaceLists: loadWorkspaceSnapshot,
     });
 
     const stopBindings = startBindings();
@@ -829,7 +719,7 @@ describe("createWorkspaceEventHandlers", () => {
     });
     await Promise.resolve();
 
-    expect(workspaceStore.getState().workspaces).toEqual([]);
+    expect(getWorkspaces()).toEqual([]);
     expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-1"]).toBeUndefined();
     // Snapshot reload always fires on completion to pick up authoritative API
     // status and clear the provisioning spinner (even if daemon PATCH event
@@ -839,7 +729,7 @@ describe("createWorkspaceEventHandlers", () => {
     stopBindings();
   });
 
-  it("opens an agent chat tab when workspace-create completion carries a task-run session", () => {
+  it("shows an agent chat when workspace-create completion carries a task-run session", () => {
     const gitHarness = createGitChangedHarness();
     const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
     const inAppNotificationHarness = createInAppNotificationHarness();
@@ -852,37 +742,23 @@ describe("createWorkspaceEventHandlers", () => {
     const dispatchSystemNotification = vi.fn(async () => undefined);
     const playNotificationSound = vi.fn(async () => undefined);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        {
-          id: "workspace-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          repoId: "repo-1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "summary-1",
-          status: "provisioning",
-          preserveOnMissingSnapshot: true,
-          worktreePath: "",
-        },
-      ],
-    });
-    tabStore.setState({
-      ...tabStore.getState(),
-      tabs: [],
-      selectedTabId: "",
-      selectedTabIdByWorkspaceId: {},
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        name: "Workspace 1",
+        projectId: "repo-1",
+        sourceBranch: "main",
+        branch: "main",
+        status: "provisioning",
+        localPath: "",
+      },
+    ]);
 
     const startBindings = createWorkspaceEventHandlers({
-      subscribeGitChanged: gitHarness.subscribeGitChanged,
-      subscribeWorkspaceFilesChanged: workspaceFilesHarness.subscribeWorkspaceFilesChanged,
-      subscribeWorkspaceCreateCompleted: createCompletedHarness.subscribeWorkspaceCreateCompleted,
+      subscribe: testBus.subscribe,
       incrementFileTreeRefreshVersion,
       incrementGitRefreshVersion,
     });
@@ -894,15 +770,20 @@ describe("createWorkspaceEventHandlers", () => {
       taskRunSessionId: "chat-task-1",
       taskRunTitle: "Task: investigate bug",
       taskRunStatus: "started",
-    } as RpcFrontendMessagePayload<"workspaceCreateCompleted">);
+    } as DaemonEventPayload<"workspace.create.completed">);
 
-    expect(tabStore.getState().tabs).toHaveLength(1);
-    expect(tabStore.getState().tabs[0]).toMatchObject({
-      kind: "agent-chat",
-      workspaceId: "workspace-1",
-      title: "Task: investigate bug",
-      data: { sessionId: "chat-task-1", cwd: "/tmp/workspace-1", sessionView: "full" },
-    });
+    // The daemon runs the task under this session id: the chat resumes (attaches), it is not a fresh chat.
+    expect(Object.values(agentSessionStore.getState().sessions)).toEqual([
+      {
+        id: "chat-task-1",
+        workspaceId: "workspace-1",
+        title: "Task: investigate bug",
+        cwd: "/tmp/workspace-1",
+        view: "full",
+        status: "live",
+        reveal: true,
+      },
+    ]);
 
     stopBindings();
   });

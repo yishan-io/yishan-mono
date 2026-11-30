@@ -2,226 +2,246 @@ package workspace
 
 import (
 	"context"
+	"fmt"
 
+	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/instance"
 )
 
-// GitService implementation: each method resolves the workspace handle and
-// performs one git operation.
-
-func (s *Service) Status(ctx context.Context, req rpc.GitStatusParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitStatus(ctx)
+// onWorkspace adapts a workspace handle method that takes no arguments to a
+// table method: it resolves the handle of the workspace the params name.
+func onWorkspace[Req rpc.WorkspaceScoped, Res any](
+	s *Service,
+	fn func(instance.Handle, context.Context) (Res, error),
+) func(context.Context, Req) (Res, error) {
+	return onWorkspaceWith(s, func(ctx context.Context, handle instance.Handle, _ Req) (Res, error) {
+		return fn(handle, ctx)
+	})
 }
 
-func (s *Service) Inspect(ctx context.Context, req rpc.GitInspectParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
+// onWorkspaceWith is onWorkspace for methods that read the request.
+func onWorkspaceWith[Req rpc.WorkspaceScoped, Res any](
+	s *Service,
+	fn func(context.Context, instance.Handle, Req) (Res, error),
+) func(context.Context, Req) (Res, error) {
+	return func(ctx context.Context, req Req) (Res, error) {
+		handle, err := s.HandleFor(req.WorkspaceKey())
+		if err != nil {
+			var zero Res
+			return zero, err
+		}
+		return fn(ctx, handle, req)
 	}
-	return handle.GitInspect(ctx)
 }
 
-func (s *Service) InspectPath(ctx context.Context, req rpc.GitInspectPathParams) (any, error) {
-	return s.deps.Git.Inspect(ctx, req.Path)
+// registerGit registers the git.* methods. Every method but git.renameBranch
+// forwards to the workspace handle or the git service; renameBranch also
+// records the branch on the stored row, so it stays a Service method.
+func (s *Service) registerGit(router *rpc.Router) {
+	s.registerGitReads(router)
+	s.registerGitChanges(router)
+	s.registerGitBranches(router)
 }
 
-func (s *Service) ListChanges(ctx context.Context, req rpc.GitStatusParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitListChanges(ctx)
+func (s *Service) registerGitReads(router *rpc.Router) {
+	rpc.Register(router, rpc.MethodGitStatus, onWorkspace[rpc.GitStatusParams](s, instance.Handle.GitStatus))
+	rpc.Register(router, rpc.MethodGitInspect, onWorkspace[rpc.GitInspectParams](s, instance.Handle.GitInspect))
+	rpc.Register(
+		router,
+		rpc.MethodGitInspectPath,
+		func(ctx context.Context, req rpc.GitInspectPathParams) (git.GitInspectResult, error) {
+			return s.deps.Git.Inspect(ctx, req.Path)
+		},
+	)
+	rpc.Register(router, rpc.MethodGitListChanges, onWorkspace[rpc.GitStatusParams](s, instance.Handle.GitListChanges))
+	rpc.Register(
+		router,
+		rpc.MethodGitBranchStatus,
+		onWorkspace[rpc.GitStatusParams](s, instance.Handle.GitBranchStatus),
+	)
+	rpc.Register(router, rpc.MethodGitBranches, onWorkspace[rpc.GitStatusParams](s, instance.Handle.GitListBranches))
+	rpc.Register(router, rpc.MethodGitAuthorName, onWorkspace[rpc.GitStatusParams](s, instance.Handle.GitAuthorName))
+	rpc.Register(
+		router,
+		rpc.MethodGitBranchPullRequest,
+		onWorkspaceWith(
+			s,
+			func(
+				ctx context.Context, h instance.Handle, req rpc.GitBranchPullRequestParams,
+			) (git.GitBranchPullRequestStatus, error) {
+				return h.GitBranchPullRequest(ctx, req.Branch)
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitCommitsToTarget,
+		onWorkspaceWith(
+			s,
+			func(
+				ctx context.Context, h instance.Handle, req rpc.GitTargetBranchParams,
+			) (git.GitCommitComparison, error) {
+				return h.GitListCommitsToTarget(ctx, req.TargetBranch)
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitBranchDiffSummary,
+		onWorkspaceWith(
+			s,
+			func(
+				ctx context.Context, h instance.Handle, req rpc.GitTargetBranchParams,
+			) (git.GitBranchDiffSummary, error) {
+				return h.GitBranchDiffSummary(ctx, req.TargetBranch)
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitCommitDiff,
+		onWorkspaceWith(
+			s,
+			func(ctx context.Context, h instance.Handle, req rpc.GitCommitDiffParams) (git.GitDiffContent, error) {
+				return h.GitReadCommitDiff(ctx, req.CommitHash, req.Path)
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitBranchDiff,
+		onWorkspaceWith(
+			s,
+			func(ctx context.Context, h instance.Handle, req rpc.GitBranchDiffParams) (git.GitDiffContent, error) {
+				return h.GitReadBranchComparisonDiff(ctx, req.TargetBranch, req.Path)
+			},
+		),
+	)
 }
 
-func (s *Service) Track(ctx context.Context, req rpc.GitPathsParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	if err := handle.GitTrackChanges(ctx, req.Paths); err != nil {
-		return nil, err
-	}
-	return map[string]bool{"tracked": true}, nil
+func (s *Service) registerGitChanges(router *rpc.Router) {
+	rpc.Register(
+		router,
+		rpc.MethodGitTrack,
+		onWorkspaceWith(
+			s,
+			func(ctx context.Context, h instance.Handle, req rpc.GitPathsParams) (rpc.GitTrackResult, error) {
+				return rpc.GitTrackResult{Tracked: true}, h.GitTrackChanges(ctx, req.Paths)
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitUnstage,
+		onWorkspaceWith(
+			s,
+			func(ctx context.Context, h instance.Handle, req rpc.GitPathsParams) (rpc.GitUnstageResult, error) {
+				return rpc.GitUnstageResult{Unstaged: true}, h.GitUnstageChanges(ctx, req.Paths)
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitRevert,
+		onWorkspaceWith(
+			s,
+			func(ctx context.Context, h instance.Handle, req rpc.GitPathsParams) (rpc.GitRevertResult, error) {
+				return rpc.GitRevertResult{Reverted: true}, h.GitRevertChanges(ctx, req.Paths)
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitCommit,
+		onWorkspaceWith(s, func(ctx context.Context, h instance.Handle, req rpc.GitCommitParams) (string, error) {
+			return h.GitCommitChanges(ctx, req.Message, req.Amend, req.Signoff)
+		}),
+	)
+	rpc.Register(router, rpc.MethodGitPush, onWorkspace[rpc.GitStatusParams](s, instance.Handle.GitPushBranch))
+	rpc.Register(router, rpc.MethodGitPublish, onWorkspace[rpc.GitStatusParams](s, instance.Handle.GitPublishBranch))
 }
 
-func (s *Service) Unstage(ctx context.Context, req rpc.GitPathsParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	if err := handle.GitUnstageChanges(ctx, req.Paths); err != nil {
-		return nil, err
-	}
-	return map[string]bool{"unstaged": true}, nil
+func (s *Service) registerGitBranches(router *rpc.Router) {
+	rpc.Register(router, rpc.MethodGitRenameBranch, s.RenameBranch)
+	rpc.Register(
+		router,
+		rpc.MethodGitRemoveBranch,
+		onWorkspaceWith(
+			s,
+			func(ctx context.Context, h instance.Handle, req rpc.GitRemoveBranchParams) (rpc.GitRemovedResult, error) {
+				return rpc.GitRemovedResult{Removed: true}, h.GitRemoveBranch(ctx, req.Branch, req.Force)
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitPrMerge,
+		onWorkspaceWith(
+			s,
+			func(ctx context.Context, h instance.Handle, req rpc.GitPrMergeParams) (rpc.GitOutputResult, error) {
+				out, err := h.GitPrMerge(ctx, req.PrNumber, req.Method, req.DeleteBranch)
+				return rpc.GitOutputResult{Output: out}, err
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitPrClose,
+		onWorkspaceWith(
+			s,
+			func(ctx context.Context, h instance.Handle, req rpc.GitPrCloseParams) (rpc.GitOutputResult, error) {
+				out, err := h.GitPrClose(ctx, req.PrNumber)
+				return rpc.GitOutputResult{Output: out}, err
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitWorktreeCreate,
+		onWorkspaceWith(
+			s,
+			func(
+				ctx context.Context, h instance.Handle, req rpc.GitCreateWorktreeParams,
+			) (rpc.GitWorktreeCreateResult, error) {
+				err := h.GitCreateWorktree(ctx, req.Branch, req.WorktreePath, req.CreateBranch, req.FromRef)
+				return rpc.GitWorktreeCreateResult{Created: true}, err
+			},
+		),
+	)
+	rpc.Register(
+		router,
+		rpc.MethodGitWorktreeRemove,
+		onWorkspaceWith(
+			s,
+			func(
+				ctx context.Context, h instance.Handle, req rpc.GitRemoveWorktreeParams,
+			) (rpc.GitRemovedResult, error) {
+				return rpc.GitRemovedResult{Removed: true}, h.GitRemoveWorktree(ctx, req.WorktreePath, req.Force)
+			},
+		),
+	)
 }
 
-func (s *Service) Revert(ctx context.Context, req rpc.GitPathsParams) (any, error) {
+// RenameBranch renames the workspace's branch and records the new name on the
+// stored row so the next list shows it.
+func (s *Service) RenameBranch(ctx context.Context, req rpc.GitRenameBranchParams) (rpc.GitRenameBranchResult, error) {
 	handle, err := s.HandleFor(req.WorkspaceID)
 	if err != nil {
-		return nil, err
-	}
-	if err := handle.GitRevertChanges(ctx, req.Paths); err != nil {
-		return nil, err
-	}
-	return map[string]bool{"reverted": true}, nil
-}
-
-func (s *Service) Commit(ctx context.Context, req rpc.GitCommitParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitCommitChanges(ctx, req.Message, req.Amend, req.Signoff)
-}
-
-func (s *Service) BranchStatus(ctx context.Context, req rpc.GitStatusParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitBranchStatus(ctx)
-}
-
-func (s *Service) BranchPullRequest(ctx context.Context, req rpc.GitBranchPullRequestParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitBranchPullRequest(ctx, req.Branch)
-}
-
-func (s *Service) CommitsToTarget(ctx context.Context, req rpc.GitTargetBranchParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitListCommitsToTarget(ctx, req.TargetBranch)
-}
-
-func (s *Service) BranchDiffSummary(ctx context.Context, req rpc.GitTargetBranchParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitBranchDiffSummary(ctx, req.TargetBranch)
-}
-
-func (s *Service) CommitDiff(ctx context.Context, req rpc.GitCommitDiffParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitReadCommitDiff(ctx, req.CommitHash, req.Path)
-}
-
-func (s *Service) BranchDiff(ctx context.Context, req rpc.GitBranchDiffParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitReadBranchComparisonDiff(ctx, req.TargetBranch, req.Path)
-}
-
-func (s *Service) Branches(ctx context.Context, req rpc.GitStatusParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitListBranches(ctx)
-}
-
-func (s *Service) Push(ctx context.Context, req rpc.GitStatusParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitPushBranch(ctx)
-}
-
-func (s *Service) Publish(ctx context.Context, req rpc.GitStatusParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitPublishBranch(ctx)
-}
-
-func (s *Service) RenameBranch(ctx context.Context, req rpc.GitRenameBranchParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
+		return rpc.GitRenameBranchResult{}, err
 	}
 	if err := handle.GitRenameBranch(ctx, req.NextBranch); err != nil {
-		return nil, err
+		return rpc.GitRenameBranchResult{}, err
 	}
-	return map[string]bool{"renamed": true}, nil
-}
-
-func (s *Service) RemoveBranch(ctx context.Context, req rpc.GitRemoveBranchParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
+	if s.deps.Store != nil {
+		if err := s.deps.Store.Update(
+			ctx,
+			req.WorkspaceID,
+			workspace.StoredWorkspaceUpdate{Branch: &req.NextBranch},
+		); err != nil {
+			return rpc.GitRenameBranchResult{}, fmt.Errorf("record renamed branch: %w", err)
+		}
 	}
-	if err := handle.GitRemoveBranch(ctx, req.Branch, req.Force); err != nil {
-		return nil, err
-	}
-	return map[string]bool{"removed": true}, nil
-}
-
-func (s *Service) PrMerge(ctx context.Context, req rpc.GitPrMergeParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	out, err := handle.GitPrMerge(ctx, req.PrNumber, req.Method, req.DeleteBranch)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]string{"output": out}, nil
-}
-
-func (s *Service) PrClose(ctx context.Context, req rpc.GitPrCloseParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	out, err := handle.GitPrClose(ctx, req.PrNumber)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]string{"output": out}, nil
-}
-
-func (s *Service) WorktreeCreate(ctx context.Context, req rpc.GitCreateWorktreeParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	if err := handle.GitCreateWorktree(ctx, req.Branch, req.WorktreePath, req.CreateBranch, req.FromRef); err != nil {
-		return nil, err
-	}
-	return map[string]bool{"created": true}, nil
-}
-
-func (s *Service) WorktreeRemove(ctx context.Context, req rpc.GitRemoveWorktreeParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	if err := handle.GitRemoveWorktree(ctx, req.WorktreePath, req.Force); err != nil {
-		return nil, err
-	}
-	return map[string]bool{"removed": true}, nil
-}
-
-func (s *Service) AuthorName(ctx context.Context, req rpc.GitStatusParams) (any, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
-	if err != nil {
-		return nil, err
-	}
-	return handle.GitAuthorName(ctx)
+	return rpc.GitRenameBranchResult{Renamed: true}, nil
 }

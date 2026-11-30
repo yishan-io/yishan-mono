@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { tabStore } from "../../workbench/state/tabStore";
 import { agentChatStore } from "../state/agentChatStore";
+import { agentSessionStore } from "../state/agentSessionStore";
 import {
   applySubagentLifecycleWidget,
   applySubagentLiveTranscripts,
@@ -11,7 +11,7 @@ import {
 } from "./agentChatSubagentEvents";
 
 const initialAgentChatStoreState = agentChatStore.getState();
-const initialTabStoreState = tabStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
 
 vi.mock("@shared/ids/generateId", () => ({
   generateId: vi.fn(() => "generated-id"),
@@ -19,7 +19,7 @@ vi.mock("@shared/ids/generateId", () => ({
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
+  agentSessionStore.setState(initialAgentSessionState, true);
   vi.clearAllMocks();
 });
 
@@ -347,33 +347,22 @@ describe("parseSubagentLiveTranscripts", () => {
 });
 
 describe("applySubagentLiveTranscripts", () => {
-  function seedSubagentDetailTab(): void {
+  function seedSubagentDetailSession(): void {
     agentChatStore.getState().initSession("parent-tab", "parent-session");
-    tabStore.setState(
-      {
-        ...tabStore.getState(),
-        tabs: [
-          {
-            id: "subagent-tab",
-            workspaceId: "workspace-1",
-            title: "Builder detail",
-            pinned: false,
-            kind: "agent-chat",
-            data: {
-              cwd: "/tmp/project",
-              sessionId: "child-session-1",
-              sessionView: "subagent-detail",
-            },
-          },
-        ],
-      },
-      true,
-    );
-    agentChatStore.getState().initSession("subagent-tab", "child-session-1");
+    agentSessionStore.getState().add({
+      id: "child-session-1",
+      workspaceId: "workspace-1",
+      cwd: "/tmp/project",
+      title: "Builder detail",
+      view: "subagent",
+      parentSessionId: "parent-session",
+      status: "live",
+    });
+    agentChatStore.getState().initSession("child-session-1", "child-session-1");
   }
 
   it("applies thinkingLevel to the matching subagent-detail session", () => {
-    seedSubagentDetailTab();
+    seedSubagentDetailSession();
 
     applySubagentLiveTranscripts("parent-tab", [
       {
@@ -389,8 +378,8 @@ describe("applySubagentLiveTranscripts", () => {
       },
     ]);
 
-    expect(agentChatStore.getState().sessionsByTabId["subagent-tab"]?.thinkingLevel).toBe("low");
-    expect(agentChatStore.getState().sessionsByTabId["subagent-tab"]?.messages).toEqual([
+    expect(agentChatStore.getState().sessionsByTabId["child-session-1"]?.thinkingLevel).toBe("low");
+    expect(agentChatStore.getState().sessionsByTabId["child-session-1"]?.messages).toEqual([
       {
         id: "generated-id",
         role: "assistant",
@@ -400,7 +389,7 @@ describe("applySubagentLiveTranscripts", () => {
   });
 
   it("applies the child model to the matching subagent-detail session", () => {
-    seedSubagentDetailTab();
+    seedSubagentDetailSession();
 
     applySubagentLiveTranscripts("parent-tab", [
       {
@@ -416,7 +405,7 @@ describe("applySubagentLiveTranscripts", () => {
       },
     ]);
 
-    expect(agentChatStore.getState().sessionsByTabId["subagent-tab"]?.currentModel).toEqual({
+    expect(agentChatStore.getState().sessionsByTabId["child-session-1"]?.currentModel).toEqual({
       id: "deepseek/deepseek-chat",
       name: "DeepSeek Chat",
       provider: "deepseek",
@@ -426,8 +415,8 @@ describe("applySubagentLiveTranscripts", () => {
   });
 
   it("leaves an existing currentModel untouched when the transcript omits the model", () => {
-    seedSubagentDetailTab();
-    agentChatStore.getState().setCurrentModel("subagent-tab", {
+    seedSubagentDetailSession();
+    agentChatStore.getState().setCurrentModel("child-session-1", {
       id: "anthropic/claude-opus-4",
       name: "Claude Opus 4",
       provider: "Anthropic",
@@ -440,12 +429,14 @@ describe("applySubagentLiveTranscripts", () => {
       },
     ]);
 
-    expect(agentChatStore.getState().sessionsByTabId["subagent-tab"]?.currentModel?.id).toBe("anthropic/claude-opus-4");
+    expect(agentChatStore.getState().sessionsByTabId["child-session-1"]?.currentModel?.id).toBe(
+      "anthropic/claude-opus-4",
+    );
   });
 
   it("leaves an existing thinkingLevel untouched when the transcript omits the field", () => {
-    seedSubagentDetailTab();
-    agentChatStore.getState().setThinkingLevel("subagent-tab", "high");
+    seedSubagentDetailSession();
+    agentChatStore.getState().setThinkingLevel("child-session-1", "high");
 
     applySubagentLiveTranscripts("parent-tab", [
       {
@@ -454,6 +445,6 @@ describe("applySubagentLiveTranscripts", () => {
       },
     ]);
 
-    expect(agentChatStore.getState().sessionsByTabId["subagent-tab"]?.thinkingLevel).toBe("high");
+    expect(agentChatStore.getState().sessionsByTabId["child-session-1"]?.thinkingLevel).toBe("high");
   });
 });

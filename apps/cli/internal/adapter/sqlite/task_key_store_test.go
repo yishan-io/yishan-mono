@@ -8,7 +8,10 @@ import (
 func TestTaskKeyStoreContinuesAfterExistingKeys(t *testing.T) {
 	ctx := context.Background()
 	database, _ := openProjectTestStore(t)
-	if _, err := database.Exec(`INSERT INTO local_tasks (id, title, status, priority, task_key) VALUES ('t1', 'one', 'new', 'medium', 'PROJ-7'), ('t2', 'two', 'new', 'medium', 'PROJX-40'), ('t3', 'three', 'new', 'medium', 'PERS-2')`); err != nil {
+	if _, err := database.Exec(
+		`INSERT INTO local_tasks (id, title, status, priority, task_key) VALUES ('t1', 'one', 'new', 'medium', ` +
+			`'PROJ-7'), ('t2', 'two', 'new', 'medium', 'PROJX-40'), ('t3', 'three', 'new', 'medium', 'PERS-2')`,
+	); err != nil {
 		t.Fatalf("seed tasks: %v", err)
 	}
 	store := NewTaskKeyStore(database)

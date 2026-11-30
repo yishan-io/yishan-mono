@@ -24,7 +24,12 @@ func TestBuildAgentFailureDetail(t *testing.T) {
 	}{
 		{name: "stderr only", stderr: "boom", want: "stderr: boom"},
 		{name: "stdout only", stdout: "partial output", want: "stdout: partial output"},
-		{name: "stdout and stderr", stdout: "partial output", stderr: "boom", want: "stderr: boom; stdout: partial output"},
+		{
+			name:   "stdout and stderr",
+			stdout: "partial output",
+			stderr: "boom",
+			want:   "stderr: boom; stdout: partial output",
+		},
 	}
 
 	for _, tc := range cases {

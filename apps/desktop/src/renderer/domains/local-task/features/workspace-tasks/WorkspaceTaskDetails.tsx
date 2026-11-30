@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { loadLocalTaskContext } from "../../commands/localTaskCommands";
+import { refreshLocalTaskContext } from "../../commands/localTaskCommands";
 import type {
   LocalTask,
   LocalTaskContextDetails,
@@ -68,7 +68,7 @@ export function WorkspaceTaskDetails({
   tagCatalog = [],
 }: WorkspaceTaskDetailsProps) {
   const { t, i18n } = useTranslation();
-  const handleRetryContext = useCallback(() => void loadLocalTaskContext(task.id), [task.id]);
+  const handleRetryContext = useCallback(() => void refreshLocalTaskContext(task.id), [task.id]);
   const updatedAtDate = new Date(task.updatedAt);
   const updatedAt = Number.isNaN(updatedAtDate.getTime())
     ? t("localTask.states.unknownDate")

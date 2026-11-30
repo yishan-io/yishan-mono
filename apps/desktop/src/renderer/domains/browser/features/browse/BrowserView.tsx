@@ -1,9 +1,8 @@
 import { Box } from "@mui/material";
-import { setBrowserTabFaviconUrl } from "@renderer/domains/workbench";
-import { tabStore } from "@renderer/domains/workbench";
-import { type FormEvent, useCallback, useMemo, useRef } from "react";
+import { type FormEvent, useCallback, useMemo, useRef, useState } from "react";
 import { LuWrench } from "react-icons/lu";
 import { normalizeUrl } from "../../normalizeUrl";
+import { browserSessionStore } from "../../state/browserSessionStore";
 import { BlankView } from "./BlankView";
 import { ToolsMenu } from "./ToolsMenu";
 import { UrlBar } from "./UrlBar";
@@ -15,15 +14,18 @@ import { useElementInspector } from "./hooks/useElementInspector";
 import { useWebviewEvents } from "./hooks/useWebviewEvents";
 
 type BrowserViewProps = {
-  tabId: string;
-  initialUrl: string;
+  /** The browser session shown; also the key of its webview. */
+  sessionKey: string;
 };
 
-export function BrowserView({ tabId, initialUrl }: BrowserViewProps) {
+/** One browser page: the URL bar and the webview, kept in step with the session. */
+export function BrowserView({ sessionKey }: BrowserViewProps) {
   const textFieldRef = useRef<HTMLDivElement>(null);
 
   const { historyGroups, addHistoryEntry, filterHistory } = useBrowserHistory();
 
+  // The page's address when the view mounts; from then on the view owns where it is and reports it to the session.
+  const [initialUrl] = useState(() => browserSessionStore.getState().sessions[sessionKey]?.url ?? "");
   const url = useBrowserUrl(initialUrl);
   const {
     urlInput,
@@ -48,13 +50,13 @@ export function BrowserView({ tabId, initialUrl }: BrowserViewProps) {
   const handleNavigated = useCallback(
     (url: string) => {
       setUrlInput(url);
-      tabStore.getState().setBrowserTabUrl(tabId, url);
+      browserSessionStore.getState().setUrl(sessionKey, url);
     },
-    [tabId, setUrlInput],
+    [sessionKey, setUrlInput],
   );
 
   const { webviewRef, setWebviewRef, canGoBack, canGoForward } = useWebviewEvents({
-    tabId,
+    tabId: sessionKey,
     resolvedUrl,
     pageTitle,
     addHistoryEntry,
@@ -77,7 +79,7 @@ export function BrowserView({ tabId, initialUrl }: BrowserViewProps) {
         return;
       }
       setUrlInput(normalized);
-      setBrowserTabFaviconUrl(tabId, undefined);
+      browserSessionStore.getState().setFaviconUrl(sessionKey, undefined);
       resetForNavigation();
       if (normalized === resolvedUrl) {
         webviewRef.current?.reload();
@@ -86,7 +88,7 @@ export function BrowserView({ tabId, initialUrl }: BrowserViewProps) {
       }
       (document.activeElement as HTMLElement)?.blur();
     },
-    [tabId, setUrlInput, setActiveUrl, resetForNavigation, resolvedUrl, webviewRef],
+    [sessionKey, setUrlInput, setActiveUrl, resetForNavigation, resolvedUrl, webviewRef],
   );
 
   const handleSubmit = useCallback(
@@ -94,15 +96,15 @@ export function BrowserView({ tabId, initialUrl }: BrowserViewProps) {
       event.preventDefault();
       const trimmed = urlInput.trim();
       if (!trimmed) {
-        setBrowserTabFaviconUrl(tabId, undefined);
+        browserSessionStore.getState().setFaviconUrl(sessionKey, undefined);
         resetForNavigation();
         setActiveUrl("");
-        tabStore.getState().setBrowserTabUrl(tabId, "");
+        browserSessionStore.getState().setUrl(sessionKey, "");
         (document.activeElement as HTMLElement)?.blur();
         return;
       }
       const nextUrl = normalizeUrl(trimmed);
-      setBrowserTabFaviconUrl(tabId, undefined);
+      browserSessionStore.getState().setFaviconUrl(sessionKey, undefined);
       resetForNavigation();
       if (nextUrl === resolvedUrl) {
         webviewRef.current?.reload();
@@ -112,7 +114,7 @@ export function BrowserView({ tabId, initialUrl }: BrowserViewProps) {
       addHistoryEntry(nextUrl, "");
       (document.activeElement as HTMLElement)?.blur();
     },
-    [urlInput, tabId, setActiveUrl, resetForNavigation, addHistoryEntry, resolvedUrl, webviewRef],
+    [urlInput, sessionKey, setActiveUrl, resetForNavigation, addHistoryEntry, resolvedUrl, webviewRef],
   );
 
   const handleUrlKeyDown = useCallback(
@@ -179,7 +181,7 @@ export function BrowserView({ tabId, initialUrl }: BrowserViewProps) {
         onClearAllData={tools.handleClearAllData}
       />
       <WebviewPane
-        tabId={tabId}
+        tabId={sessionKey}
         resolvedUrl={resolvedUrl}
         errorMessage={tools.errorMessage}
         snackbarMessage={snackbarMessage}

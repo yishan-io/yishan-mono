@@ -18,10 +18,15 @@ func testPiAttachMismatchedWorkspace(t *testing.T) {
 	s, originalConn, cwd := startPiForAttachTest(t)
 	defer stopPiForAttachTest(t, s, originalConn, "session-attach")
 
-	_, err := s.callAgentRPCForTest(context.Background(), &rpc.Connection{}, rpc.MethodPiAttach, mustMarshalJSON(t, map[string]any{
-		"sessionId": "session-attach", "tabId": "tab-reopened", "workspaceId": "workspace-2",
-		"cwd": filepath.Join(filepath.Dir(cwd), "pi-project-reopened"),
-	}))
+	_, err := s.callAgentRPCForTest(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodPiAttach,
+		mustMarshalJSON(t, map[string]any{
+			"sessionId": "session-attach", "tabId": "tab-reopened", "workspaceId": "workspace-2",
+			"cwd": filepath.Join(filepath.Dir(cwd), "pi-project-reopened"),
+		}),
+	)
 	if err == nil {
 		t.Fatal("expected attach with a mismatched workspace to be rejected")
 	}
@@ -39,7 +44,11 @@ func TestPiAttach_RejectsStaleRegistrySessionAfterManagerExit(t *testing.T) {
 	}
 	waitForManagerSessionExit(t, s, "session-attach")
 
-	_, err := s.Attach(context.Background(), &rpc.Connection{}, rpc.PiAttachParams{SessionID: "session-attach", TabID: "stale"})
+	_, err := s.Attach(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.PiAttachParams{SessionID: "session-attach", TabID: "stale"},
+	)
 	if err == nil {
 		t.Fatal("expected attach to reject stale registry metadata")
 	}
@@ -83,7 +92,12 @@ func startPiForAttachTest(t *testing.T) (*Service, *rpc.Connection, string) {
 
 func stopPiForAttachTest(t *testing.T, s *Service, conn *rpc.Connection, sessionID string) {
 	t.Helper()
-	_, _ = s.callAgentRPCForTest(context.Background(), conn, rpc.MethodPiStop, mustMarshalJSON(t, map[string]any{"sessionId": sessionID}))
+	_, _ = s.callAgentRPCForTest(
+		context.Background(),
+		conn,
+		rpc.MethodPiStop,
+		mustMarshalJSON(t, map[string]any{"sessionId": sessionID}),
+	)
 }
 
 func assertPiAttachOwnership(t *testing.T, s *Service, conn *rpc.Connection) {

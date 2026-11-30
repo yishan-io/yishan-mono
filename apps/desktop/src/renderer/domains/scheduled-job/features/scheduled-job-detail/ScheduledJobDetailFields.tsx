@@ -1,9 +1,9 @@
 import { Box, Divider, Stack, Typography } from "@mui/material";
-import { projectStore, renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon, useProjects } from "@renderer/domains/project";
 
 import { useTranslation } from "react-i18next";
-import type { ScheduledJobRecord } from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
 import { describeCronExpression } from "../../schedule/scheduledJobScheduleDisplay";
+import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobStatusIndicator } from "../../ui/ScheduledJobStatusIndicator";
 
 type ScheduledJobDetailFieldsProps = {
@@ -49,9 +49,7 @@ function FieldRow({ label, children }: FieldRowProps) {
 /** Renders the read-only detail fields for one scheduled job. */
 export function ScheduledJobDetailFields({ job }: ScheduledJobDetailFieldsProps) {
   const { t } = useTranslation();
-  const project = projectStore((state) => state.projects).find(
-    (workspaceProject) => workspaceProject.id === job.projectId,
-  );
+  const project = useProjects().find((workspaceProject) => workspaceProject.id === job.projectId);
   return (
     <Box sx={{ height: "100%", overflow: "auto", px: 2.5, py: 1.5 }}>
       <Stack divider={<Divider sx={{ borderStyle: "dashed" }} />}>

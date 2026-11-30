@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { displaySettingsStore } from "../../../../settings/state/displaySettingsStore";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { agentSessionStore } from "../../../state/agentSessionStore";
 import { AgentChatView } from "./AgentChatView";
 
 vi.mock("@renderer/domains/settings", async () => {
@@ -41,14 +42,22 @@ function seedEmptySession(): void {
 }
 
 function renderChat(sessionView: "full" | "subagent-detail" = "full") {
-  return render(
-    <AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" sessionView={sessionView} isActive />,
-  );
+  agentSessionStore.getState().add({
+    id: "tab-1",
+    workspaceId: "workspace-1",
+    cwd: "/tmp/project",
+    title: "Agent Chat",
+    view: sessionView === "full" ? "full" : "subagent",
+    status: "live",
+    fresh: true,
+  });
+  return render(<AgentChatView sessionId="tab-1" isActive />);
 }
 
 afterEach(() => {
   cleanup();
   agentChatStore.getState().removeSession("tab-1");
+  agentSessionStore.getState().remove("tab-1");
   displaySettingsStore.setState({ agentChatWidth: "fixed" });
 });
 

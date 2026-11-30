@@ -1,22 +1,17 @@
 import { Alert, Box, Button, CircularProgress, IconButton, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
 
-import { localTaskStore } from "@renderer/domains/local-task";
-import { projectStore } from "@renderer/domains/project";
-import {
-  activateProject,
-  activateWorkspace,
-  toggleTaskHubOverlay,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
-import { PaneHeader } from "@renderer/domains/workbench";
-import { PaneToggleButton } from "@renderer/domains/workbench";
+import { useProgressingLocalTaskCount } from "@renderer/domains/local-task";
+import { useIsProjectsLoaded, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
+import { refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar, LuClock3, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
-import { loadWorkspaceSnapshot } from "../../../app/commands/workspaceSnapshotFlow";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
+import { overlayPanelStore } from "../../state/overlayPanelStore";
 import { AppMenuView } from "../app-menu/AppMenuView";
 import { ProjectFilterPopoverView } from "../project-workspace-navigator/ProjectFilterPopoverView";
 import { WorkspaceNavigatorView } from "../project-workspace-navigator/WorkspaceNavigatorView";
@@ -29,9 +24,9 @@ type LeftPaneViewProps = {
 /** Renders repo/workspace navigation and top-level left pane chrome. */
 export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneViewProps = {}) {
   const { t } = useTranslation();
-  const repos = projectStore((state) => state.projects);
-  const displayRepoIds = projectStore((state) => state.displayProjectIds) ?? [];
-  const isProjectsLoaded = projectStore((state) => state.isProjectsLoaded);
+  const repos = useProjects();
+  const displayRepoIds = useVisibleProjectIds() ?? [];
+  const isProjectsLoaded = useIsProjectsLoaded();
   const filteredRepos = repos.filter((repo) => displayRepoIds.includes(repo.id));
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
   const toggleLeftTooltipLabel = toggleLeftShortcutLabel
@@ -41,12 +36,12 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
       })
     : t("layout.toggleLeftSidebar");
 
-  const overlayPanel = workbenchNavigationStore((state) => state.overlayPanel);
-  const setOverlayPanel = workbenchNavigationStore((state) => state.setOverlayPanel);
+  const overlayPanel = overlayPanelStore((state) => state.overlayPanel);
+  const setOverlayPanel = overlayPanelStore((state) => state.setOverlayPanel);
   const isScheduledJobPanelOpen = overlayPanel === "scheduledJob";
   const isOverviewPanelOpen = overlayPanel === "overview";
   const isTasksPanelOpen = overlayPanel === "tasks";
-  const progressingTaskCount = localTaskStore((state) => state.progressingTaskCount);
+  const progressingTaskCount = useProgressingLocalTaskCount();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const dismissRefreshError = useCallback(() => setRefreshError(null), []);
@@ -55,7 +50,7 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
     setRefreshError(null);
     setIsRefreshing(true);
     try {
-      await loadWorkspaceSnapshot({ diagnostics: true, throwOnError: true });
+      await refreshWorkspaceLists();
     } catch (error) {
       setRefreshError(getErrorMessage(error));
     } finally {
@@ -67,8 +62,8 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
     const willOpen = overlayPanel !== "scheduledJob";
     setOverlayPanel(willOpen ? "scheduledJob" : null);
     if (willOpen) {
-      activateProject({ projectId: "", workspaceId: "" });
-      activateWorkspace({ workspaceId: "" });
+      workspaceSelectionStore.getState().activateProject({ projectId: "", workspaceId: "" });
+      workspaceSelectionStore.getState().activateWorkspace({ workspaceId: "" });
     }
   }, [overlayPanel, setOverlayPanel]);
 
@@ -76,13 +71,13 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
     const willOpen = overlayPanel !== "overview";
     setOverlayPanel(willOpen ? "overview" : null);
     if (willOpen) {
-      activateProject({ projectId: "", workspaceId: "" });
-      activateWorkspace({ workspaceId: "" });
+      workspaceSelectionStore.getState().activateProject({ projectId: "", workspaceId: "" });
+      workspaceSelectionStore.getState().activateWorkspace({ workspaceId: "" });
     }
   }, [overlayPanel, setOverlayPanel]);
 
   const handleToggleTasks = useCallback(() => {
-    toggleTaskHubOverlay();
+    overlayPanelStore.getState().toggleTaskHub();
   }, []);
 
   return (

@@ -4,30 +4,20 @@ import { fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { postProcessMarkdownPreview } from "./markdownPreviewDom";
 
-const openTabMock = vi.fn();
+const openUrlBesideMock = vi.fn();
+const openFileMock = vi.fn();
 const buildWorkspaceFileUrlMock = vi.fn();
 const openLinkMock = vi.fn();
 const enqueueWorkspaceErrorNoticeMock = vi.fn();
 
-vi.mock("@renderer/app/commands/appCommands", () => ({
+vi.mock("@renderer/domains/browser", () => ({
   openLink: (options: { url: string }) => openLinkMock(options),
 }));
 
-vi.mock("@renderer/domains/files/commands/fileCommands", () => ({
+vi.mock("@renderer/domains/files/workspaceFileUrl", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/workspaceFileUrl")>()),
   buildWorkspaceFileUrl: (options: { workspaceWorktreePath: string; relativePath: string }) =>
     buildWorkspaceFileUrlMock(options),
-}));
-
-vi.mock("@renderer/domains/workbench", () => ({
-  openTab: (input: unknown) => openTabMock(input),
-  openTabInOppositePane: (input: unknown) => openTabMock(input),
-  createFixedRuntimeLayer: vi.fn(() => ({
-    register: vi.fn(),
-    attach: vi.fn(),
-    detach: vi.fn(),
-    remove: vi.fn(),
-    refresh: vi.fn(),
-  })),
 }));
 
 vi.mock("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
@@ -38,7 +28,8 @@ describe("postProcessMarkdownPreview", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
     buildWorkspaceFileUrlMock.mockReset();
-    openTabMock.mockReset();
+    openUrlBesideMock.mockReset();
+    openFileMock.mockReset();
     openLinkMock.mockReset();
     enqueueWorkspaceErrorNoticeMock.mockReset();
     buildWorkspaceFileUrlMock.mockImplementation(
@@ -66,6 +57,8 @@ describe("postProcessMarkdownPreview", () => {
       canEdit: true,
       content: "- [x] Task",
       onContentChange,
+      openFile: openFileMock,
+      openUrlBeside: openUrlBesideMock,
     });
 
     expect(result.mermaidBlocks).toEqual([{ id: "mermaid-placeholder-0", code: "graph TD\nA-->B" }]);
@@ -79,7 +72,7 @@ describe("postProcessMarkdownPreview", () => {
     const link = container.querySelector("a") as HTMLAnchorElement;
     const linkClickEvent = new MouseEvent("click", { bubbles: true, cancelable: true });
     link.dispatchEvent(linkClickEvent);
-    expect(openTabMock).toHaveBeenCalledWith({ kind: "file", path: "docs/reference/guide.md" });
+    expect(openFileMock).toHaveBeenCalledWith("docs/reference/guide.md", { opposite: false });
 
     const checkbox = container.querySelector("input") as HTMLInputElement;
     fireEvent.click(checkbox);
@@ -106,6 +99,8 @@ describe("postProcessMarkdownPreview", () => {
       canEdit: true,
       content: "- [x] Task",
       onContentChange,
+      openFile: openFileMock,
+      openUrlBeside: openUrlBesideMock,
     });
 
     expect(container.querySelector("[data-mermaid-id='mermaid-placeholder-0']")).toBeTruthy();
@@ -114,7 +109,28 @@ describe("postProcessMarkdownPreview", () => {
     fireEvent.click(container.querySelector("a") as HTMLAnchorElement);
     fireEvent.click(container.querySelector("input") as HTMLInputElement);
 
-    expect(openTabMock).not.toHaveBeenCalled();
+    expect(openFileMock).not.toHaveBeenCalled();
     expect(onContentChange).not.toHaveBeenCalled();
+  });
+
+  it("asks for the opposite pane on cmd+click and opens external links beside the preview in a browser tab", () => {
+    const container = document.createElement("div");
+    postProcessMarkdownPreview({
+      container,
+      html: `<a href="./guide.md">Guide</a><a href="https://example.com">Web</a>`,
+      worktreePath: "/workspace",
+      fileDir: "docs",
+      canEdit: false,
+      content: "",
+      openFile: openFileMock,
+      openUrlBeside: openUrlBesideMock,
+    });
+
+    const [fileLink, webLink] = Array.from(container.querySelectorAll("a"));
+    fireEvent.click(fileLink as HTMLAnchorElement, { metaKey: true });
+    fireEvent.click(webLink as HTMLAnchorElement, { metaKey: true });
+
+    expect(openFileMock).toHaveBeenCalledWith("docs/guide.md", { opposite: true });
+    expect(openUrlBesideMock).toHaveBeenCalledWith("https://example.com");
   });
 });

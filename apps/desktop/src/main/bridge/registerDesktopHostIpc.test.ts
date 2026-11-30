@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { desktopHostChannels } from "./channels";
+import { desktopHostChannels } from "../../shared/contracts/desktopBridge/channels";
 import { registerDesktopHostIpc } from "./registerDesktopHostIpc";
 
 const mocks = vi.hoisted(() => ({ handle: vi.fn() }));

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type UseAgentModelsInput = {
   taskAgentKind: DesktopAgentKind | "";
-  listAgentModels: (agentKind: DesktopAgentKind) => Promise<{ models?: AgentModelInfo[] }>;
+  listAgentModels: (input: { agentKind: DesktopAgentKind }) => Promise<{ models?: AgentModelInfo[] }>;
 };
 
 type UseAgentModelsResult = {
@@ -25,7 +25,7 @@ export function useAgentModels({ taskAgentKind, listAgentModels }: UseAgentModel
 
     let cancelled = false;
     setLoadingAgentModels(true);
-    listAgentModels(taskAgentKind)
+    listAgentModels({ agentKind: taskAgentKind })
       .then((result) => {
         if (!cancelled) {
           setAgentModels(result.models ?? []);

@@ -52,7 +52,10 @@ func TestParseMemorySections_LegacyStructure(t *testing.T) {
 	sections := parseMemorySections(content)
 
 	if len(sections.LockedDecisions) != 2 {
-		t.Errorf("expected 2 locked decisions (My Decisions + pre-rename Locked Decisions), got %d", len(sections.LockedDecisions))
+		t.Errorf(
+			"expected 2 locked decisions (My Decisions + pre-rename Locked Decisions), got %d",
+			len(sections.LockedDecisions),
+		)
 	}
 	if len(sections.DurableDiscoveries) != 2 {
 		t.Errorf("expected 2 durable discoveries, got %d", len(sections.DurableDiscoveries))
@@ -125,19 +128,6 @@ func TestParseExtractedJSON_Valid(t *testing.T) {
 	}
 	if len(knowledge.DurableDiscoveries) != 1 {
 		t.Errorf("expected 1 durable discovery, got %d", len(knowledge.DurableDiscoveries))
-	}
-}
-
-func TestParseExtractedJSON_LegacyFallback(t *testing.T) {
-	knowledge, err := parseExtractedJSON(`{"decisions":["decision"],"learned":["learned"],"errors":["error"],"openQuestions":[]}`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(knowledge.LockedDecisions) != 1 {
-		t.Errorf("expected 1 locked decision, got %d", len(knowledge.LockedDecisions))
-	}
-	if len(knowledge.DurableDiscoveries) != 2 {
-		t.Errorf("expected learned+errors fallback, got %d", len(knowledge.DurableDiscoveries))
 	}
 }
 
@@ -380,8 +370,8 @@ _Last updated: 2026-07-10_
 
 func TestOverflowEntries_RewritesExistingFileWithoutDuplicateHeadings(t *testing.T) {
 	ctxDir := t.TempDir()
-	path := overflowEntries(ctxDir, "durable-discoveries", []string{"first batch"})
-	path = overflowEntries(ctxDir, "durable-discoveries", []string{"second batch", "first batch"})
+	overflowEntries(ctxDir, "durable-discoveries", []string{"first batch"})
+	path := overflowEntries(ctxDir, "durable-discoveries", []string{"second batch", "first batch"})
 
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -417,8 +407,28 @@ func TestOverflowEntries_EmptyEntries(t *testing.T) {
 func TestSearchMemory_ScopeGlobal(t *testing.T) {
 	db := openTestDB(t)
 
-	db.UpsertFile(memoryFile{Path: "/ctx/MEMORY.md", ProjectPath: "/ctx", ProjectID: "p1", Type: FileTypeMemory, Body: "authentication flow", Fingerprint: "fp1", IndexedAt: 1})
-	db.UpsertFile(memoryFile{Path: "/global/MEMORY.md", ProjectPath: "/global", ProjectID: "", Type: FileTypeGlobal, Body: "authentication preference", Fingerprint: "fp2", IndexedAt: 1})
+	db.UpsertFile(
+		memoryFile{
+			Path:        "/ctx/MEMORY.md",
+			ProjectPath: "/ctx",
+			ProjectID:   "p1",
+			Type:        FileTypeMemory,
+			Body:        "authentication flow",
+			Fingerprint: "fp1",
+			IndexedAt:   1,
+		},
+	)
+	db.UpsertFile(
+		memoryFile{
+			Path:        "/global/MEMORY.md",
+			ProjectPath: "/global",
+			ProjectID:   "",
+			Type:        FileTypeGlobal,
+			Body:        "authentication preference",
+			Fingerprint: "fp2",
+			IndexedAt:   1,
+		},
+	)
 
 	results, err := db.SearchMemory(SearchInput{Query: "authentication", Scope: "global", Limit: 10})
 	if err != nil {
@@ -431,7 +441,16 @@ func TestSearchMemory_ScopeGlobal(t *testing.T) {
 
 func TestSearchMemory_DefaultLimit(t *testing.T) {
 	db := openTestDB(t)
-	db.UpsertFile(memoryFile{Path: "/ctx/a.md", ProjectPath: "/ctx", Type: FileTypeMemory, Body: "test content", Fingerprint: "fp", IndexedAt: 1})
+	db.UpsertFile(
+		memoryFile{
+			Path:        "/ctx/a.md",
+			ProjectPath: "/ctx",
+			Type:        FileTypeMemory,
+			Body:        "test content",
+			Fingerprint: "fp",
+			IndexedAt:   1,
+		},
+	)
 
 	results, err := db.SearchMemory(SearchInput{Query: "test", Limit: 0})
 	if err != nil {

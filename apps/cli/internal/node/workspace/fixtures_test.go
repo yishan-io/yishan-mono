@@ -76,7 +76,9 @@ func findTopic(events []eventbus.Event, topic string) eventbus.Event {
 
 func openLocalWorkspace(t *testing.T, services *Service, id string, path string) {
 	t.Helper()
-	if _, err := services.Open(workspace.OpenRequest{ID: id, Path: path, OrgID: "org-1", ProjectID: "project-1"}); err != nil {
+	if _, err := services.Open(
+		workspace.OpenRequest{ID: id, Path: path, OrgID: "org-1", ProjectID: "project-1"},
+	); err != nil {
 		t.Fatalf("open workspace %s: %v", id, err)
 	}
 }
@@ -89,15 +91,6 @@ func openFolderWorkspace(t *testing.T, services *Service, id string, path string
 	if _, err := services.Open(workspace.OpenRequest{ID: id, Path: path, Kind: workspace.KindFolder}); err != nil {
 		t.Fatalf("open folder workspace %s: %v", id, err)
 	}
-}
-
-func openTestWorkspace(t *testing.T, services *Service, id string, path string) workspace.Workspace {
-	t.Helper()
-	ws, err := services.Open(workspace.OpenRequest{ID: id, Path: path})
-	if err != nil {
-		t.Fatalf("open test workspace %s: %v", id, err)
-	}
-	return ws
 }
 
 func containsString(list []string, target string) bool {

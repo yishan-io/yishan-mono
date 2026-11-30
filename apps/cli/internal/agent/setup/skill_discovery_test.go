@@ -112,12 +112,20 @@ func writeNPMPackage(t *testing.T, pkgName string, skills map[string]string, piM
 	if err := os.MkdirAll(pkgDir, 0o755); err != nil {
 		t.Fatalf("mkdir package %s: %v", pkgName, err)
 	}
-	if err := os.WriteFile(filepath.Join(pkgDir, "package.json"), []byte(`{"name":"`+pkgName+`","version":"1.2.3"}`), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(pkgDir, "package.json"),
+		[]byte(`{"name":"`+pkgName+`","version":"1.2.3"}`),
+		0o644,
+	); err != nil {
 		t.Fatalf("write package.json for %s: %v", pkgName, err)
 	}
 	if piManifest != nil {
 		manifest := `{"pi":{"skills":["` + strings.Join(piManifest, `","`) + `"]}}`
-		if err := os.WriteFile(filepath.Join(pkgDir, "package.json"), []byte(`{"name":"`+pkgName+`","version":"1.2.3",`+manifest[1:]), 0o644); err != nil {
+		if err := os.WriteFile(
+			filepath.Join(pkgDir, "package.json"),
+			[]byte(`{"name":"`+pkgName+`","version":"1.2.3",`+manifest[1:]),
+			0o644,
+		); err != nil {
 			t.Fatalf("write manifest for %s: %v", pkgName, err)
 		}
 	}

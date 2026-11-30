@@ -1,25 +1,10 @@
 // @vitest-environment jsdom
 
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
-import {
-  commitGitChanges,
-  getGitAuthorName,
-  getGitBranchStatus,
-  inspectGitRepository,
-  listGitBranches,
-  listGitChanges,
-  listGitCommitsToTarget,
-  publishGitBranch,
-  pushGitBranch,
-  readBranchComparisonDiff,
-  readCommitDiff,
-  readDiff,
-  revertGitChanges,
-  trackGitChanges,
-  unstageGitChanges,
-} from "./gitCommands";
+import { getGitAuthorName, inspectGitRepository, listGitBranches, listGitChanges } from "./gitCommands";
 
 const mocks = vi.hoisted(() => ({
   commitGitChanges: vi.fn(),
@@ -42,32 +27,30 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../domains/files/daemon/daemonFileClient", () => ({
-  getFileRpc: () =>
-    Promise.resolve({
-      readDiff: mocks.readDiff,
-    }),
+  fileRpc: () => ({
+    readDiff: mocks.readDiff,
+  }),
 }));
 
 vi.mock("../../../domains/git/daemon/daemonGitClient", () => ({
-  getGitRpc: () =>
-    Promise.resolve({
-      commitChanges: mocks.commitGitChanges,
-      getBranchStatus: mocks.getGitBranchStatus,
-      getAuthorName: mocks.getGitAuthorName,
-      inspect: mocks.gitInspect,
-      inspectPath: mocks.gitInspectPath,
-      listBranches: mocks.listGitBranches,
-      listChanges: mocks.listGitChanges,
-      listCommitsToTarget: mocks.listGitCommitsToTarget,
-      publishBranch: mocks.publishGitBranch,
-      pushBranch: mocks.pushGitBranch,
-      readBranchComparisonDiff: mocks.readBranchComparisonDiff,
-      readCommitDiff: mocks.readCommitDiff,
-      renameBranch: mocks.renameGitBranch,
-      revertChanges: mocks.revertGitChanges,
-      trackChanges: mocks.trackGitChanges,
-      unstageChanges: mocks.unstageGitChanges,
-    }),
+  gitRpc: () => ({
+    commitChanges: mocks.commitGitChanges,
+    getBranchStatus: mocks.getGitBranchStatus,
+    getAuthorName: mocks.getGitAuthorName,
+    inspect: mocks.gitInspect,
+    inspectPath: mocks.gitInspectPath,
+    listBranches: mocks.listGitBranches,
+    listChanges: mocks.listGitChanges,
+    listCommitsToTarget: mocks.listGitCommitsToTarget,
+    publishBranch: mocks.publishGitBranch,
+    pushBranch: mocks.pushGitBranch,
+    readBranchComparisonDiff: mocks.readBranchComparisonDiff,
+    readCommitDiff: mocks.readCommitDiff,
+    renameBranch: mocks.renameGitBranch,
+    revertChanges: mocks.revertGitChanges,
+    trackChanges: mocks.trackGitChanges,
+    unstageChanges: mocks.unstageGitChanges,
+  }),
 }));
 
 describe("gitCommands", () => {
@@ -115,72 +98,18 @@ describe("gitCommands", () => {
     expect(mocks.listGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
   });
 
-  it("forwards git command requests to git service", async () => {
-    await readDiff({ workspaceId: "workspace-1", relativePath: "a.ts" });
-    await readCommitDiff({ workspaceId: "workspace-1", commitHash: "abc123", relativePath: "a.ts" });
-    await readBranchComparisonDiff({ workspaceId: "workspace-1", targetBranch: "main", relativePath: "a.ts" });
-    await listGitChanges({ workspaceId: "workspace-1" });
-    await trackGitChanges({ workspaceId: "workspace-1", relativePaths: ["a.ts"] });
-    await unstageGitChanges({ workspaceId: "workspace-1", relativePaths: ["a.ts"] });
-    await revertGitChanges({ workspaceId: "workspace-1", relativePaths: ["a.ts"] });
-    await commitGitChanges({ workspaceId: "workspace-1", message: "test" });
-    await getGitBranchStatus({ workspaceId: "workspace-1" });
-    await listGitCommitsToTarget({ workspaceId: "workspace-1", targetBranch: "main" });
-    await listGitBranches({ workspaceId: "workspace-1" });
-    await getGitAuthorName({ workspaceId: "workspace-author-forward" });
-    await pushGitBranch({ workspaceId: "workspace-1" });
-    await publishGitBranch({ workspaceId: "workspace-1" });
-
-    expect(mocks.readDiff).toHaveBeenCalledWith({ workspaceId: "workspace-1", relativePath: "a.ts" });
-    expect(mocks.readCommitDiff).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      commitHash: "abc123",
-      relativePath: "a.ts",
-    });
-    expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      targetBranch: "main",
-      relativePath: "a.ts",
-    });
-    expect(mocks.listGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(mocks.trackGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1", relativePaths: ["a.ts"] });
-    expect(mocks.unstageGitChanges).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      relativePaths: ["a.ts"],
-    });
-    expect(mocks.revertGitChanges).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      relativePaths: ["a.ts"],
-    });
-    expect(mocks.commitGitChanges).toHaveBeenCalledWith({ workspaceId: "workspace-1", message: "test" });
-    expect(mocks.getGitBranchStatus).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(mocks.listGitCommitsToTarget).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      targetBranch: "main",
-    });
-    expect(mocks.listGitBranches).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(mocks.getGitAuthorName).toHaveBeenCalledWith({ workspaceId: "workspace-author-forward" });
-    expect(mocks.pushGitBranch).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-    expect(mocks.publishGitBranch).toHaveBeenCalledWith({ workspaceId: "workspace-1" });
-  });
-
   it("returns empty git sections for a folder workspace without calling the daemon", async () => {
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "folder-workspace-1",
-          projectId: "local-folder",
-          repoId: "folder-workspace-1",
-          name: "Folder",
-          title: "Folder",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "folder-workspace-1",
-          worktreePath: "/tmp/plain-folder",
-          kind: "folder",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "folder-workspace-1",
+        projectId: "local-folder",
+        name: "Folder",
+        sourceBranch: "",
+        branch: "",
+        localPath: "/tmp/plain-folder",
+        kind: "folder",
+      },
+    ]);
 
     const result = await listGitChanges({ workspaceId: "folder-workspace-1" });
 
@@ -189,22 +118,17 @@ describe("gitCommands", () => {
   });
 
   it("returns a non-git result for a folder workspace without calling the daemon inspect", async () => {
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "folder-workspace-1",
-          projectId: "local-folder",
-          repoId: "folder-workspace-1",
-          name: "Folder",
-          title: "Folder",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "folder-workspace-1",
-          worktreePath: "/tmp/plain-folder",
-          kind: "folder",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "folder-workspace-1",
+        projectId: "local-folder",
+        name: "Folder",
+        sourceBranch: "",
+        branch: "",
+        localPath: "/tmp/plain-folder",
+        kind: "folder",
+      },
+    ]);
 
     const result = await inspectGitRepository({ workspaceId: "folder-workspace-1" });
 
@@ -213,23 +137,18 @@ describe("gitCommands", () => {
   });
 
   it("returns empty git sections for a non-git workspace without calling the daemon", async () => {
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-plain",
-          projectId: "project-plain",
-          repoId: "project-plain",
-          name: "local",
-          title: "local",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "workspace-plain",
-          worktreePath: "/tmp/plain-folder",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-plain",
+        projectId: "project-plain",
+        name: "local",
+        sourceBranch: "",
+        branch: "",
+        localPath: "/tmp/plain-folder",
+      },
+    ]);
 
-    projectStore.setState({ projects: [{ id: "project-plain", name: "Plain", sourceType: "unknown" }] });
+    seedProjects([{ id: "project-plain", name: "Plain", sourceType: "unknown" }]);
 
     const result = await listGitChanges({ workspaceId: "workspace-plain" });
 

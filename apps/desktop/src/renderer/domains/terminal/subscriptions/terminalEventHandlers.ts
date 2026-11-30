@@ -1,30 +1,24 @@
-import { clearTerminalAgentStatus } from "@renderer/domains/agent";
 import { isDesktopAgentKind } from "@renderer/domains/agent";
-import { setTerminalTabAgentKind } from "@renderer/domains/workbench";
 /**
- * Terminal event handlers — owns terminal.session.changed (tab reconcile via
- * the reconciler) and terminal.agent.changed (agent-kind metadata).
- *
- * Phase 2 split from `backendEventStoreBindings.ts`. During the transition
- * this factory is consumed by the binding (no self-subscription); at Task 6 its
- * default deps subscribe via the router selectors.
+ * Terminal event handlers: daemon session changes and agent changes update
+ * the terminal sessions (terminalSessionStore); tabs follow the sessions.
  */
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
-import { getTerminalRpc } from "../daemon/daemonTerminalClient";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
+import { terminalRpc } from "../daemon/daemonTerminalClient";
+import { terminalSessionStore } from "../state/terminalSessionStore";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
+import { startTerminalWorkspaceSync } from "./terminalWorkspaceSync";
 
 export type TerminalEventDependencies = {
-  subscribeTerminalSessionChanged?: (
-    listener: (payload: RpcFrontendMessagePayload<"terminalSessionChanged">) => void,
-  ) => () => void;
-  subscribeTerminalAgentChanged?: (listener: (payload: { tabId: string; agent: string }) => void) => () => void;
+  /** The daemon event source; tests pass a fake one. */
+  subscribe?: SubscribeDaemonEvent;
   closeTerminalSession?: (sessionId: string) => Promise<void>;
 };
 
 export const DEFAULT_TERMINAL_EVENT_DEPENDENCIES: TerminalEventDependencies = {
+  subscribe: subscribeDaemonEvent,
   closeTerminalSession: async (sessionId) => {
-    const terminalRpc = await getTerminalRpc();
-    await terminalRpc.closeSession({ sessionId });
+    await terminalRpc().closeSession({ sessionId });
   },
 };
 
@@ -45,26 +39,26 @@ export function createTerminalEventHandlers(dependencies: TerminalEventDependenc
     ...dependencies,
   } satisfies TerminalEventDependencies;
   return function startTerminalEventHandlers() {
-    const unsubscribeTerminalSessionChanged =
-      resolvedDependencies.subscribeTerminalSessionChanged?.((payload) => {
-        reconcileTerminalSessionChanged(payload, {
-          closeTerminalSession: resolvedDependencies.closeTerminalSession,
-          clearTerminalAgentStatus,
-        });
-      }) ?? (() => {});
-    const unsubscribeTerminalAgentChanged =
-      resolvedDependencies.subscribeTerminalAgentChanged?.((payload) => {
-        const tabId = payload.tabId.trim();
-        if (!tabId) {
-          return;
-        }
-        const agentKind = isDesktopAgentKind(payload.agent) ? payload.agent : undefined;
-        setTerminalTabAgentKind(tabId, agentKind);
-      }) ?? (() => {});
+    const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
+    const unsubscribeTerminalSessionChanged = subscribe("terminal.session.changed", (payload) => {
+      reconcileTerminalSessionChanged(payload, {
+        closeTerminalSession: resolvedDependencies.closeTerminalSession,
+      });
+    });
+    const unsubscribeTerminalAgentChanged = subscribe("terminal.agent.changed", (payload) => {
+      const tabId = payload.tabId.trim();
+      if (!tabId) {
+        return;
+      }
+      const agentKind = isDesktopAgentKind(payload.agent) ? payload.agent : undefined;
+      terminalSessionStore.getState().update(tabId, { agentKind });
+    });
 
+    const stopWorkspaceSync = startTerminalWorkspaceSync();
     return () => {
       unsubscribeTerminalSessionChanged();
       unsubscribeTerminalAgentChanged();
+      stopWorkspaceSync();
     };
   };
 }

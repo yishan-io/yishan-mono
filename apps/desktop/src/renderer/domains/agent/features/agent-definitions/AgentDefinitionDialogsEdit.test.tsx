@@ -30,13 +30,10 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../../domains/agent/commands/agentCommands", () => ({
+vi.mock("../../daemon/daemonAgentProcedures", () => ({
   listAgentModels: () => mocked.listAgentModels(),
-}));
-
-vi.mock("../../commands/agentDefinitionCommands", () => ({
-  listAgentDefinitions: () => mocked.listAgentDefinitions(),
-  getAgentDefinitionDetail: (name: string) => mocked.getAgentDefinitionDetail(name),
+  listAgentDefinitions: async () => ({ agents: await mocked.listAgentDefinitions() }),
+  getAgentDefinitionDetail: ({ name }: { name: string }) => mocked.getAgentDefinitionDetail(name),
   createAgentDefinition: (input: {
     name: string;
     description: string;
@@ -46,9 +43,9 @@ vi.mock("../../commands/agentDefinitionCommands", () => ({
     tools: string[];
   }) => mocked.createAgentDefinition(input),
   updateAgentDefinition: (input: { name: string; content: string }) => mocked.updateAgentDefinition(input),
-  removeAgentDefinition: (name: string) => mocked.removeAgentDefinition(name),
-  restoreAgentDefinition: (name: string) => mocked.restoreAgentDefinition(name),
-  listAvailableAgentTools: () => mocked.listAvailableAgentTools(),
+  removeAgentDefinition: ({ name }: { name: string }) => mocked.removeAgentDefinition(name),
+  restoreAgentDefinition: ({ name }: { name: string }) => mocked.restoreAgentDefinition(name),
+  listAvailableAgentTools: async () => ({ tools: await mocked.listAvailableAgentTools() }),
 }));
 
 const OFFICIAL = {
@@ -99,7 +96,11 @@ describe("AgentDefinitionDialogsEdit", () => {
     fireEvent.change(body, { target: { value: "New prompt" } });
     fireEvent.click(screen.getByTestId("agent-detail-save"));
     expect(await screen.findByText("File changed; reopen the editor")).toBeTruthy();
-    expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({ name: "my-helper", content: expect.any(String), expectedOriginalContent: USER_CONTENT });
+    expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({
+      name: "my-helper",
+      content: expect.any(String),
+      expectedOriginalContent: USER_CONTENT,
+    });
   });
 
   it("loads runtime extension tools when the edit dialog mounts", async () => {
@@ -188,7 +189,8 @@ describe("AgentDefinitionDialogsEdit", () => {
       expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({
         name: "my-helper",
         content: "---\nname: my-helper\ndescription: My custom helper\nmodel: claude-sonnet-4-5\n---\n# body\n",
-        expectedOriginalContent: "---\nname: my-helper\ndescription: My custom helper\nmodel: claude-sonnet-4-5\n---\n# body\n",
+        expectedOriginalContent:
+          "---\nname: my-helper\ndescription: My custom helper\nmodel: claude-sonnet-4-5\n---\n# body\n",
       }),
     );
   });
@@ -482,7 +484,11 @@ describe("AgentDefinitionDialogsEdit", () => {
     fireEvent.click(screen.getByTestId("agent-detail-save"));
 
     await waitFor(() =>
-      expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({ name: "my-helper", content: USER_CONTENT, expectedOriginalContent: USER_CONTENT }),
+      expect(mocked.updateAgentDefinition).toHaveBeenCalledWith({
+        name: "my-helper",
+        content: USER_CONTENT,
+        expectedOriginalContent: USER_CONTENT,
+      }),
     );
     expect(screen.queryByText("settings.customize.agents.dialogs.overwrite.title")).toBeNull();
   });

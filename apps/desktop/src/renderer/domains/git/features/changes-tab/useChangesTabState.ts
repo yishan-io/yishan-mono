@@ -1,11 +1,11 @@
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/project";
+import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listGitChanges, listGitCommitsToTarget } from "../../commands/gitCommands";
+import { listGitChanges } from "../../commands/gitCommands";
+import { gitRpc } from "../../daemon/daemonGitClient";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
 import type {
   ProjectCommitComparisonCommit,
@@ -49,15 +49,12 @@ export function useChangesTabState() {
   const retryRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const consecutiveRefreshRetriesRef = useRef(0);
   const loadedWorkspaceRequestKeyRef = useRef<string | null>(null);
-  // Selected workspace/project context: Workbench navigation + entity stores
+  // Selected workspace/project context: the workspace selection + entity stores
   // (replaces the former app/selectors hook; Domains plan D10).
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
-  const selectedWorkspace = workspaceStore((state) => state.workspaces.find((w) => w.id === selectedWorkspaceId));
-  const projects = projectStore((state) => state.projects);
-  const selectedProject = selectedWorkspace
-    ? projects.find((p) => p.id === (selectedWorkspace.projectId ?? selectedWorkspace.repoId))
-    : undefined;
-  const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath;
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspace = useWorkspace(selectedWorkspaceId);
+  const selectedProject = useProject(selectedWorkspace?.projectId);
+  const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath;
   const hasActiveWorkspace = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
   const selectedWorkspaceSourceBranch = useMemo(() => {
     // Folder workspaces and non-git projects have no branches: no source
@@ -66,7 +63,10 @@ export function useChangesTabState() {
     if (isFolderWorkspace(selectedWorkspace) || !supportsGitFeatures(selectedProject?.sourceType)) {
       return "";
     }
-    const raw = selectedWorkspace?.sourceBranch?.trim() || selectedProject?.defaultBranch?.trim() || "main";
+    const raw =
+      selectedWorkspace?.sourceBranch?.trim() ||
+      (selectedProject ? projectDefaultBranch(selectedProject).trim() : "") ||
+      "main";
     return raw.includes("/") ? raw : `origin/${raw}`;
   }, [selectedWorkspace, selectedProject]);
   const workspaceGitRefreshVersion = gitProjectionStore((state) => {
@@ -97,7 +97,7 @@ export function useChangesTabState() {
       const requestId = commitComparisonRequestIdRef.current + 1;
       commitComparisonRequestIdRef.current = requestId;
       try {
-        const commitComparison = await listGitCommitsToTarget({
+        const commitComparison = await gitRpc().listCommitsToTarget({
           workspaceId: selectedWorkspaceId,
           targetBranch,
         });

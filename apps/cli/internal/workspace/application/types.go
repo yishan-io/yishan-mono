@@ -33,7 +33,6 @@ type CreatePlan struct {
 type Registration struct {
 	ID             string
 	NodeID         string
-	SourceNodeID   string
 	OrganizationID string
 	ProjectID      string
 	Kind           workspace.Kind

@@ -3,12 +3,13 @@
 import "./CreateWorkspaceDialogView.testSetup";
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
+import { getProjects } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { workspaceSettingsStore } from "@renderer/domains/workspace";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,
@@ -92,7 +93,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
     await waitFor(() => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-1" });
     });
-    expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith("pi");
+    expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith({ agentKind: "pi" });
     expect(screen.queryByText("Agent")).toBeNull();
 
     fireEvent.change(screen.getByPlaceholderText("Task description / prompt"), {
@@ -169,13 +170,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 
   it("hides projects that are hidden from the left pane in create mode", async () => {
-    projectStore.setState(
-      {
-        ...projectStore.getState(),
-        displayProjectIds: ["repo-1"],
-      },
-      true,
-    );
+    seedProjects(getProjects(), { visibleProjectIds: ["repo-1"] });
 
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 
@@ -194,13 +189,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
   });
 
   it("falls back to the first visible project when opened with a hidden project id", async () => {
-    projectStore.setState(
-      {
-        ...projectStore.getState(),
-        displayProjectIds: ["repo-1"],
-      },
-      true,
-    );
+    seedProjects(getProjects(), { visibleProjectIds: ["repo-1"] });
 
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-2" onClose={() => {}} />);
 
@@ -279,13 +268,7 @@ describe("CreateWorkspaceDialogView create flow", () => {
       expect(getMockedCommands().listGitBranches).toHaveBeenCalledWith({ workspaceWorktreePath: "/tmp/repo-2" });
     });
 
-    workspaceStore.setState(
-      {
-        ...workspaceStore.getState(),
-      },
-      true,
-    );
-    projectStore.setState({ projects: [...projectStore.getState().projects] });
+    seedProjects([...getProjects()]);
 
     fireEvent.change(screen.getByPlaceholderText("workspace.create.namePlaceholder"), {
       target: { value: "Keep Repo Two" },
@@ -347,15 +330,7 @@ describe("CreateWorkspaceDialogView non-git exclusion", () => {
   setupCreateWorkspaceDialogViewTests();
 
   it("excludes non-git projects from the create dialog project dropdown", async () => {
-    const state = workspaceStore.getState();
-    workspaceStore.setState(
-      {
-        ...state,
-      },
-      true,
-    );
-    projectStore.setState({ displayProjectIds: ["repo-1", "repo-2", "repo-plain"] });
-    projectStore.setState({});
+    seedProjects(getProjects(), { visibleProjectIds: ["repo-1", "repo-2", "repo-plain"] });
 
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 

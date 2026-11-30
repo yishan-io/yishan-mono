@@ -1,15 +1,11 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { agentChatStore } from "../state/agentChatStore";
 import { agentSettingsStore } from "../state/agentSettingsStore";
 import { clearPiSessionHandle, ensurePiSession } from "./agentSessionRuntime";
 
 const initialAgentChatStoreState = agentChatStore.getState();
-const initialTabStoreState = tabStore.getState();
-const initialSplitPaneStoreState = splitPaneStore.getState();
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
@@ -61,8 +57,6 @@ vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", () => ({
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
-  splitPaneStore.setState(initialSplitPaneStoreState, true);
   mocks.stop.mockReset();
   agentSettingsStore.setState({ defaultModel: undefined });
   vi.restoreAllMocks();
@@ -84,7 +78,7 @@ describe("desktop default model startup", () => {
         }),
     );
     mocks.start.mockResolvedValue({ sessionId: "generated-session-id" });
-    const startup = ensurePiSession({ tabId: "default-fresh", workspaceId: "ws", cwd: "/tmp" });
+    const startup = ensurePiSession({ sessionId: "default-fresh", workspaceId: "ws", cwd: "/tmp", fresh: true });
     await vi.waitFor(() => expect(finishHydration).toBeDefined());
     expect(mocks.start).not.toHaveBeenCalled();
     finishHydration?.();
@@ -98,14 +92,16 @@ describe("desktop default model startup", () => {
     clearPiSessionHandle("default-fresh");
   });
 
-  it.each([undefined, "history-session"])("does not override native defaults or history: %s", async (sessionId) => {
-    agentSettingsStore.setState({ defaultModel: sessionId ? { provider: "openai", modelId: "gpt-5" } : undefined });
-    mocks.start.mockResolvedValue({ sessionId: sessionId ?? "generated-session-id" });
-    await ensurePiSession({ tabId: "default-no-override", workspaceId: "ws", cwd: "/tmp", sessionId });
+  it.each([false, true])("does not override native defaults or history (default model set: %s)", async (hasDefault) => {
+    agentSettingsStore.setState({ defaultModel: hasDefault ? { provider: "openai", modelId: "gpt-5" } : undefined });
+    // A history session is not running: attach reports not found, then start resumes it.
+    mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
+    mocks.start.mockResolvedValue({ sessionId: "history-session" });
+    await ensurePiSession({ sessionId: "history-session", workspaceId: "ws", cwd: "/tmp" });
     const input = mocks.start.mock.calls[0]?.[0];
     expect(input).not.toHaveProperty("provider");
     expect(input).not.toHaveProperty("modelId");
     expect(input.resume).toBeUndefined();
-    clearPiSessionHandle("default-no-override");
+    clearPiSessionHandle("history-session");
   });
 });

@@ -9,6 +9,9 @@ const mocked = vi.hoisted(() => ({ openPiProviderLogin: vi.fn() }));
 vi.mock("../../commands/piProviderCommands", () => ({
   NO_ACTIVE_WORKSPACE_LOGIN_ERROR: "no-active-workspace",
   openPiProviderLogin: mocked.openPiProviderLogin,
+}));
+
+vi.mock("../../daemon/daemonAgentProcedures", () => ({
   savePiProvider: vi.fn(),
 }));
 
@@ -87,13 +90,7 @@ describe("ProviderCredentialDialog login focus handoff", () => {
     });
     const onSaved = vi.fn();
     render(
-      <ProviderCredentialDialog
-        open
-        mode="add"
-        initialProviderId="openai-codex"
-        onClose={vi.fn()}
-        onSaved={onSaved}
-      />,
+      <ProviderCredentialDialog open mode="add" initialProviderId="openai-codex" onClose={vi.fn()} onSaved={onSaved} />,
     );
     fireEvent.click(screen.getByText("settings.providers.dialog.signInWithSubscription"));
     expect(document.activeElement).toBe(terminalInput);

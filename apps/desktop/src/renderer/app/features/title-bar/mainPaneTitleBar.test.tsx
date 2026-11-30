@@ -1,45 +1,43 @@
 // @vitest-environment jsdom
 
+import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkspaceProjectRecord } from "../../../domains/project/projectTypes";
-import type { WorkspaceItem } from "../../../domains/workspace/workspaceTypes";
 import { MainPaneTitleBarView } from "./MainPaneTitleBarView";
 import { renderWorkspaceKindIcon } from "./mainPaneTitleBar";
 import { RepoSelectorMenu } from "./mainPaneTitleBarMenus";
 
 const t = (key: string) => key;
 
-const remoteProject: WorkspaceProjectRecord = {
+const remoteProject: ProjectWithWorkspaces = {
   id: "repo-1",
   name: "Repo 1",
   sourceType: "git",
   repoKey: "repo-1",
   icon: "folder",
   color: "#111111",
-} as WorkspaceProjectRecord;
+  workspaces: [],
+} as unknown as ProjectWithWorkspaces;
 
-const folderWorkspace: WorkspaceItem = {
+const folderWorkspace = buildWorkspace({
   id: "folder-1",
-  projectId: LOCAL_FOLDER_PROJECT_ID,
-  repoId: "folder-1",
+  projectId: "",
   nodeId: "node-1",
   name: "My Folder",
-  title: "My Folder",
   sourceBranch: "",
   branch: "",
-  summaryId: "folder-1",
-  worktreePath: "/tmp/my-folder",
+  localPath: "/tmp/my-folder",
   kind: "folder",
   status: "active",
-};
+});
 
 const mocked = vi.hoisted(() => {
   const stateRef: {
     current: {
-      projects: WorkspaceProjectRecord[];
-      workspaces: WorkspaceItem[];
+      projects: ProjectWithWorkspaces[];
+      workspaces: WorkspaceRecord[];
       selectedProjectId: string;
       selectedWorkspaceId: string;
       displayProjectIds: string[];
@@ -54,23 +52,21 @@ const mocked = vi.hoisted(() => {
           repoKey: "repo-1",
           icon: "folder",
           color: "#111111",
-        } as WorkspaceProjectRecord,
+          workspaces: [],
+        } as unknown as ProjectWithWorkspaces,
       ],
       workspaces: [
         {
           id: "folder-1",
-          projectId: "local-folder",
-          repoId: "folder-1",
+          projectId: "",
           nodeId: "node-1",
           name: "My Folder",
-          title: "My Folder",
           sourceBranch: "",
           branch: "",
-          summaryId: "folder-1",
-          worktreePath: "/tmp/my-folder",
+          localPath: "/tmp/my-folder",
           kind: "folder",
           status: "active",
-        } as WorkspaceItem,
+        } as WorkspaceRecord,
       ],
       selectedProjectId: "local-folder",
       selectedWorkspaceId: "folder-1",
@@ -79,6 +75,13 @@ const mocked = vi.hoisted(() => {
   };
   return { stateRef };
 });
+
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    getMainWindowFullscreenState: () => Promise.resolve({ isFullscreen: false }),
+  }),
+}));
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
@@ -108,31 +111,32 @@ vi.mock("../../../domains/session/state/sessionStore", () => ({
     selector({ daemonVersion: "1.0.0", appVersion: "1.0.0" }),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: (typeof mocked.stateRef)["current"]) => unknown) =>
-    selector(mocked.stateRef.current),
+vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocked.stateRef.current.workspaces as never,
+  ),
+);
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
+  workspaceSelectionStore: (
+    selector: (state: {
+      activeProjectId: string;
+      activeWorkspaceId: string;
+      overlayPanel: unknown;
+    }) => unknown,
+  ) =>
+    selector({
+      activeProjectId: mocked.stateRef.current.selectedProjectId,
+      activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId,
+      overlayPanel: null,
+    }),
 }));
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    workbenchNavigationStore: (
-      selector: (state: {
-        activeProjectId: string;
-        activeWorkspaceId: string;
-        overlayPanel: unknown;
-      }) => unknown,
-    ) =>
-      selector({
-        activeProjectId: mocked.stateRef.current.selectedProjectId,
-        activeWorkspaceId: mocked.stateRef.current.selectedWorkspaceId,
-        overlayPanel: null,
-      }),
-    useWorkspacePaneVisibilityContext: () => ({ leftCollapsed: false, onToggleLeftPane: vi.fn() }),
-  };
-});
-
+vi.mock("../../../domains/project/state/projectLookups", async () =>
+  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+    () => mocked.stateRef.current.projects as never,
+    () => mocked.stateRef.current.displayProjectIds,
+  ),
+);
 vi.mock("../../../domains/project/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[] }) => unknown) =>
     selector({ projects: mocked.stateRef.current.projects ?? [] });
@@ -149,10 +153,6 @@ vi.mock("../../../domains/agent/state/chatStore", () => ({
       workspaceUnreadToneByWorkspaceId: Record<string, unknown>;
     }) => unknown,
   ) => selector({ workspaceAgentStatusByWorkspaceId: {}, workspaceUnreadToneByWorkspaceId: {} }),
-}));
-
-vi.mock("../../../app/commands/appCommands", () => ({
-  getMainWindowFullscreenState: () => Promise.resolve({ isFullscreen: false }),
 }));
 
 vi.mock("@renderer/platform/platform", () => ({

@@ -1,5 +1,5 @@
-import type { FileDiffEntry } from "@renderer/domains/workbench/tabs";
 import { describe, expect, it } from "vitest";
+import type { FileDiffEntry } from "./diffTypes";
 import {
   createCodeViewItems,
   createFileMetaByPath,

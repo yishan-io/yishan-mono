@@ -13,7 +13,6 @@ const mocked = vi.hoisted(() => {
       setDisplayProjectIds: (repoIds: string[]) => void;
       workspaceListHierarchyMode: "by_project" | "by_node";
       setWorkspaceListHierarchyMode: (mode: "by_project" | "by_node") => void;
-      setOrderedWorkspaceIds: (ids: string[]) => void;
     };
   } = {
     current: {
@@ -22,7 +21,6 @@ const mocked = vi.hoisted(() => {
       setDisplayProjectIds: () => undefined,
       workspaceListHierarchyMode: "by_project",
       setWorkspaceListHierarchyMode: () => undefined,
-      setOrderedWorkspaceIds: () => undefined,
     },
   };
 
@@ -85,10 +83,6 @@ vi.mock("../../../domains/project/state/projectStore", () => {
   });
   return { projectStore };
 });
-
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocked.workspaceStore,
-}));
 
 afterEach(() => {
   vi.clearAllMocks();

@@ -39,7 +39,9 @@ func resolveTaskScope(projectFlag string, globalFlag bool, organizationFlag stri
 		projectID = strings.TrimSpace(os.Getenv("YISHAN_PROJECT_ID"))
 	}
 	if projectID == "" {
-		return taskScope{}, newUsageError("no project scope: pass --project-id <id>, set YISHAN_PROJECT_ID, or pass --global")
+		return taskScope{}, newUsageError(
+			"no project scope: pass --project-id <id>, set YISHAN_PROJECT_ID, or pass --global",
+		)
 	}
 	scope.projectID = &projectID
 	return scope, nil

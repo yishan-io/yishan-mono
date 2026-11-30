@@ -1,16 +1,23 @@
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from "@mui/material";
 
-import { projectStore } from "@renderer/domains/project";
-import { PaneHeader } from "@renderer/domains/workbench";
-import { PaneToggleButton } from "@renderer/domains/workbench";
-import { useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
+import { useProjects } from "@renderer/domains/project";
+import { useQueryScope } from "@renderer/domains/session";
 import { getRendererPlatform } from "@renderer/platform/platform";
-import { useCallback, useEffect } from "react";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar } from "react-icons/lu";
-import { overviewStore } from "../../../../domains/overview/state/overviewStore";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
-import { loadAllOverviewData } from "../../commands/overviewCommands";
+import {
+  useOverviewModelBreakdown,
+  useOverviewTokenUsage,
+  useOverviewWorkspaceInsights,
+} from "../../hooks/useOverviewData";
+import { overviewKeys } from "../../queries/overviewQueries";
 import { DailyCostChartView } from "./DailyCostChartView";
 import { ModelBreakdownView } from "./ModelBreakdownView";
 import { OverviewFiltersView } from "./OverviewFiltersView";
@@ -36,29 +43,18 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
   const toggleLeftTooltipLabel = `Toggle left sidebar (${toggleLeftShortcutLabel})`;
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
 
-  const tokenUsageLoadState = overviewStore((state) => state.tokenUsageLoadState);
-  const tokenUsageLoadError = overviewStore((state) => state.tokenUsageLoadError);
-  const modelBreakdownLoadState = overviewStore((state) => state.modelBreakdownLoadState);
-  const modelBreakdownLoadError = overviewStore((state) => state.modelBreakdownLoadError);
-  const workspaceInsightsLoadState = overviewStore((state) => state.workspaceInsightsLoadState);
-  const workspaceInsightsLoadError = overviewStore((state) => state.workspaceInsightsLoadError);
-  const projects = projectStore((state) => state.projects);
+  const projects = useProjects();
+  const queryClient = useQueryClient();
+  const scope = useQueryScope();
+  const queries = [useOverviewTokenUsage(), useOverviewModelBreakdown(), useOverviewWorkspaceInsights()];
 
-  useEffect(() => {
-    void loadAllOverviewData();
-  }, []);
-
-  const hasAnyError =
-    tokenUsageLoadState === "error" || modelBreakdownLoadState === "error" || workspaceInsightsLoadState === "error";
-
-  const isLoading =
-    (tokenUsageLoadState === "loading" || tokenUsageLoadState === "idle") &&
-    (modelBreakdownLoadState === "loading" || modelBreakdownLoadState === "idle") &&
-    (workspaceInsightsLoadState === "loading" || workspaceInsightsLoadState === "idle");
+  const firstError = queries.find((query) => query.isError)?.error;
+  const hasAnyError = firstError !== undefined;
+  const isLoading = queries.every((query) => query.isPending);
 
   const handleRetry = useCallback(() => {
-    void loadAllOverviewData();
-  }, []);
+    void queryClient.invalidateQueries({ queryKey: overviewKeys.all(scope) });
+  }, [queryClient, scope]);
 
   return (
     <Box
@@ -107,7 +103,7 @@ export function OverviewView({ onClose }: OverviewViewProps = {}) {
                 </Button>
               }
             >
-              {tokenUsageLoadError ?? modelBreakdownLoadError ?? workspaceInsightsLoadError ?? t("overview.loadError")}
+              {firstError ? getErrorMessage(firstError) : t("overview.loadError")}
             </Alert>
           </Box>
         ) : null}

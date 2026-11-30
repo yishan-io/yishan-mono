@@ -170,7 +170,12 @@ func TestPiInstall_FailureIncludesOutput(t *testing.T) {
 func TestListSkills_OfficialYishanPackageSkill(t *testing.T) {
 	withPiHome(t)
 	writeAgentSettings(t, []string{"npm:@yishan-io/pi-task"}, nil)
-	writeNPMPackage(t, "@yishan-io/pi-task", map[string]string{"starting-task": "Starting task skill"}, []string{"./skills"})
+	writeNPMPackage(
+		t,
+		"@yishan-io/pi-task",
+		map[string]string{"starting-task": "Starting task skill"},
+		[]string{"./skills"},
+	)
 
 	infos, err := ListSkills("")
 	if err != nil {

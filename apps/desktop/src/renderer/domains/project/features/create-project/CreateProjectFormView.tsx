@@ -10,12 +10,12 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolder, LuFolderOpen, LuGlobe } from "react-icons/lu";
 import { createProject } from "../../commands/projectCommands";
-import { openLocalFolderDialog } from "../../host/folderPicker";
 import { deriveDefaultProjectName } from "./createProjectNameDerivation";
 
 type RepoDraft = {
@@ -100,7 +100,9 @@ export function CreateProjectFormView({
   }, [isCreating, onBusyChange]);
 
   const handlePickRepoFolder = async () => {
-    const selectedPath = await openLocalFolderDialog(repoDraft.path.trim() || undefined);
+    const selectedPath = await getDesktopHostBridge().openLocalFolderDialog({
+      startingFolder: repoDraft.path.trim() || undefined,
+    });
     if (selectedPath) {
       setPathError(null);
       setRepoDraft((previous) => {

@@ -77,7 +77,13 @@ func resolveManagedBinary(binary string, env []string) string {
 func resolveManagedWindowsBinary(binary string, env []string) string {
 	pathValue := shellenv.EnvValueOrDefault(env, "PATH", "")
 	pathExtensions := shellenv.EnvValueOrDefault(env, "PATHEXT", ".COM;.EXE;.BAT;.CMD")
-	return resolveManagedWindowsBinaryInPath(binary, pathValue, pathExtensions, string(os.PathListSeparator), isManagedBinaryFile)
+	return resolveManagedWindowsBinaryInPath(
+		binary,
+		pathValue,
+		pathExtensions,
+		string(os.PathListSeparator),
+		isManagedBinaryFile,
+	)
 }
 
 func isManagedBinaryFile(candidate string) bool {
@@ -85,7 +91,10 @@ func isManagedBinaryFile(candidate string) bool {
 	return err == nil && !info.IsDir()
 }
 
-func resolveManagedWindowsBinaryInPath(binary, pathValue, pathExtensions, pathSeparator string, isFile func(string) bool) string {
+func resolveManagedWindowsBinaryInPath(
+	binary, pathValue, pathExtensions, pathSeparator string,
+	isFile func(string) bool,
+) string {
 	for _, candidate := range managedWindowsBinaryCandidates(binary, pathValue, pathExtensions, pathSeparator) {
 		if isFile(candidate) {
 			return candidate

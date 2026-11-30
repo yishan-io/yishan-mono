@@ -165,7 +165,10 @@ func TestWorkspaceImportLocalPath_RejectsDuplicatePath(t *testing.T) {
 
 func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	s, store := newFolderHandler(t)
-	if _, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"}); err != nil {
+	if _, err := store.CreateFolder(
+		context.Background(),
+		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+	); err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
 	// Add a normal worktree row that must NOT appear in the folder list.
@@ -194,7 +197,10 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 
 func TestWorkspaceDeleteLocalFolder_RemovesRow(t *testing.T) {
 	s, store := newFolderHandler(t)
-	created, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"})
+	created, err := store.CreateFolder(
+		context.Background(),
+		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
@@ -206,7 +212,7 @@ func TestWorkspaceDeleteLocalFolder_RemovesRow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("delete local folder: %v", err)
 	}
-	if _, ok := result.(map[string]any); !ok {
+	if _, ok := result.(rpc.OKResult); !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
 	if _, err := store.Get(context.Background(), created.ID); err == nil {
@@ -217,7 +223,10 @@ func TestWorkspaceDeleteLocalFolder_RemovesRow(t *testing.T) {
 func TestWorkspaceDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
 	s, store := newFolderHandler(t)
 	folderPath := t.TempDir()
-	created, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{LocalPath: folderPath, NodeID: "node-1"})
+	created, err := store.CreateFolder(
+		context.Background(),
+		sqlite.FolderWorkspaceInput{LocalPath: folderPath, NodeID: "node-1"},
+	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
@@ -226,7 +235,9 @@ func TestWorkspaceDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
 	// is exercised. Folders are strictly non-git so no real watcher is ever
 	// registered, but the manager entry means the delete path must still run
 	// the same teardown calls the workspace-close flow uses without panic.
-	if _, err := s.Open(workspace.OpenRequest{ID: created.ID, Path: folderPath, Kind: workspace.KindFolder}); err != nil {
+	if _, err := s.Open(
+		workspace.OpenRequest{ID: created.ID, Path: folderPath, Kind: workspace.KindFolder},
+	); err != nil {
 		t.Fatalf("open folder in manager: %v", err)
 	}
 	if _, err := s.GetWorkspace(created.ID); err != nil {

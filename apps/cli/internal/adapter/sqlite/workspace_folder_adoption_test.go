@@ -10,17 +10,26 @@ import (
 func TestWorkspaceStore_CreateFolderPersistsOrganizationAndListsByOrganization(t *testing.T) {
 	ctx := context.Background()
 	workspaceStore := openTestWorkspaceStore(t)
-	orgFolder, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/org-a", NodeID: "node-1", OrganizationID: " org-a "})
+	orgFolder, err := workspaceStore.CreateFolder(
+		ctx,
+		FolderWorkspaceInput{LocalPath: "/tmp/org-a", NodeID: "node-1", OrganizationID: " org-a "},
+	)
 	if err != nil {
 		t.Fatalf("create org folder: %v", err)
 	}
 	if orgFolder.OrganizationID != "org-a" {
 		t.Fatalf("expected trimmed organization id, got %q", orgFolder.OrganizationID)
 	}
-	if _, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/org-b", NodeID: "node-1", OrganizationID: "org-b"}); err != nil {
+	if _, err := workspaceStore.CreateFolder(
+		ctx,
+		FolderWorkspaceInput{LocalPath: "/tmp/org-b", NodeID: "node-1", OrganizationID: "org-b"},
+	); err != nil {
 		t.Fatalf("create other org folder: %v", err)
 	}
-	if _, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/unowned", NodeID: "node-1"}); err != nil {
+	if _, err := workspaceStore.CreateFolder(
+		ctx,
+		FolderWorkspaceInput{LocalPath: "/tmp/unowned", NodeID: "node-1"},
+	); err != nil {
 		t.Fatalf("create unowned folder: %v", err)
 	}
 
@@ -47,7 +56,10 @@ func TestWorkspaceStore_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testin
 	if err != nil {
 		t.Fatalf("create unowned folder: %v", err)
 	}
-	owned, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/owned", NodeID: "node-1", OrganizationID: "org-b"})
+	owned, err := workspaceStore.CreateFolder(
+		ctx,
+		FolderWorkspaceInput{LocalPath: "/tmp/owned", NodeID: "node-1", OrganizationID: "org-b"},
+	)
 	if err != nil {
 		t.Fatalf("create owned folder: %v", err)
 	}
@@ -105,7 +117,8 @@ func assertFolderOrganization(t *testing.T, workspaceStore *WorkspaceStore, fold
 func assertUsageOrganization(t *testing.T, database *sql.DB, workspaceID string, want string) {
 	t.Helper()
 	var got string
-	if err := database.QueryRow(`SELECT organization_id FROM token_usage_hourly WHERE workspace_id = ?`, workspaceID).Scan(&got); err != nil {
+	if err := database.QueryRow(`SELECT organization_id FROM token_usage_hourly WHERE workspace_id = ?`, workspaceID).
+		Scan(&got); err != nil {
 		t.Fatalf("read usage organization for %s: %v", workspaceID, err)
 	}
 	if got != want {

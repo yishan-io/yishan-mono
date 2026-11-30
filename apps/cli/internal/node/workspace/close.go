@@ -19,7 +19,11 @@ func (s *Service) CloseLocal(ctx context.Context, req workspace.CloseRequest) (w
 		WorkspaceID: req.WorkspaceID, Branch: req.Branch, RemoveBranch: req.RemoveBranch,
 		ForceWorktree: req.ForceWorktree, ForceBranch: req.ForceBranch, PostHook: req.PostHook,
 	})
-	return workspace.CloseResult{WorktreeRemoved: result.Status == string(workspace.StatusClosed), PostHookResult: result.PostHookResult, TerminalCleanupErrors: result.TerminalCleanupErrors}, err
+	return workspace.CloseResult{
+		WorktreeRemoved:       result.Status == string(workspace.StatusClosed),
+		PostHookResult:        result.PostHookResult,
+		TerminalCleanupErrors: result.TerminalCleanupErrors,
+	}, err
 }
 
 // closeWorkspace removes the runtime worktree after the application service
@@ -112,7 +116,11 @@ func closePathPrecheck(req workspace.ClosePathRequest) (workspace.CloseResult, b
 	return result, false, err
 }
 
-func removeClosePath(ctx context.Context, req workspace.ClosePathRequest, result workspace.CloseResult) (workspace.CloseResult, error) {
+func removeClosePath(
+	ctx context.Context,
+	req workspace.ClosePathRequest,
+	result workspace.CloseResult,
+) (workspace.CloseResult, error) {
 	runPostCloseHook(ctx, req, &result)
 	removal := worktree.RemoveRequest{
 		Path: req.Path, Branch: req.Branch, RemoveBranch: req.RemoveBranch,

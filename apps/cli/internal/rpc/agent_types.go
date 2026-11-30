@@ -16,6 +16,8 @@ type PiActiveSessionSummary struct {
 	TabID       string `json:"tabId"`
 	WorkspaceID string `json:"workspaceId"`
 	CWD         string `json:"cwd"`
+	// Title is the session's display name; omitted until it is named.
+	Title string `json:"title,omitempty"`
 }
 
 type PiStartParams struct {

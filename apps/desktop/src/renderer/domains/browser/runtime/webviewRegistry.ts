@@ -1,4 +1,4 @@
-import { createFixedRuntimeLayer } from "@renderer/domains/workbench";
+import { createFixedRuntimeLayer } from "@renderer/ui/runtimeLayer/createFixedRuntimeLayer";
 
 const webviewsByTabId = new Map<string, Electron.WebviewTag>();
 const requestedUrlByTabId = new Map<string, string>();

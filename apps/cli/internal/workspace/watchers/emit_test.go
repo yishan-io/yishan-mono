@@ -53,7 +53,7 @@ func TestWorktreeWatcher_FileBurstOverflowSendsFullRefreshSignal(t *testing.T) {
 		watcher.scheduleFileEmit("src/file-" + strconv.Itoa(index))
 	}
 
-	event := expectEventTopic(t, hub.events, "workspaceFilesChanged")
+	event := expectEventTopic(t, hub.events, "workspace.files.changed")
 	payload := event.Payload.(map[string]any)
 	changedPaths := payload["changedRelativePaths"].([]string)
 	if changedPaths == nil || len(changedPaths) != 0 {
@@ -152,7 +152,18 @@ func TestBoundChangedPaths_KeepsSmallBatches(t *testing.T) {
 // Exercise the delegated branch operation with real Git, including detached HEAD.
 func TestReadCurrentBranch_HeadNameAndErrors(t *testing.T) {
 	w := newIgnoreTestWatcher(t)
-	args := []string{"-C", w.path, "-c", "user.name=Watcher Test", "-c", "user.email=watcher@example.test", "commit", "--allow-empty", "-m", "initial"}
+	args := []string{
+		"-C",
+		w.path,
+		"-c",
+		"user.name=Watcher Test",
+		"-c",
+		"user.email=watcher@example.test",
+		"commit",
+		"--allow-empty",
+		"-m",
+		"initial",
+	}
 	if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
 		t.Fatalf("commit: %s: %v", out, err)
 	}

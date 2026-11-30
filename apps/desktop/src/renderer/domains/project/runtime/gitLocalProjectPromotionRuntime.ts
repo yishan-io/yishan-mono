@@ -1,8 +1,8 @@
-import { gitProjectionStore, inspectGitRepositoryPath } from "@renderer/domains/git";
-import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { gitProjectionStore, gitRpc } from "@renderer/domains/git";
+import { getWorkspaces, isFolderWorkspace } from "@renderer/domains/workspace";
 
 import { promoteGitLocalProject } from "../commands/projectCommands";
-import { projectStore } from "../state/projectStore";
+import { getProjects } from "../state/projectLookups";
 
 /** Rechecks git-local projects when Git watcher projections report a path change. */
 export function createGitLocalProjectPromotionRuntime() {
@@ -11,12 +11,12 @@ export function createGitLocalProjectPromotionRuntime() {
 
   async function checkGitLocalProjects(changedWorktreePaths?: Set<string>): Promise<void> {
     const workspacePathsByProjectId = new Map<string, Set<string>>();
-    for (const workspace of workspaceStore.getState().workspaces) {
+    for (const workspace of getWorkspaces()) {
       if (isFolderWorkspace(workspace)) {
         continue;
       }
-      const projectId = workspace.projectId ?? workspace.repoId;
-      const worktreePath = workspace.worktreePath?.trim();
+      const projectId = workspace.projectId;
+      const worktreePath = workspace.localPath.trim();
       if (!projectId || !worktreePath) {
         continue;
       }
@@ -26,9 +26,8 @@ export function createGitLocalProjectPromotionRuntime() {
     }
 
     await Promise.all(
-      projectStore
-        .getState()
-        .projects.filter((project) => project.sourceType === "git-local")
+      getProjects()
+        .filter((project) => project.sourceType === "git-local")
         .map(async (project) => {
           if (promotionProjectIds.has(project.id)) {
             return;
@@ -45,7 +44,7 @@ export function createGitLocalProjectPromotionRuntime() {
           }
           promotionProjectIds.add(project.id);
           try {
-            const inspection = await inspectGitRepositoryPath({ path: matchingWorktreePath });
+            const inspection = await gitRpc().inspectPath({ path: matchingWorktreePath });
             const remoteUrl = inspection.remoteUrl?.trim();
             if (inspection.isGitRepository && remoteUrl) {
               await promoteGitLocalProject(project.id, remoteUrl);

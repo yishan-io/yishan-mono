@@ -134,6 +134,10 @@ func testTaskRunChatSession(t *testing.T, hasDesktop bool) {
 	if _, ok := s.deps.AgentMgr.Session("task-ws-1"); !ok {
 		t.Fatal("expected pi session task-ws-1 to be active")
 	}
+	// The listing names the session like the completion event does.
+	if state, ok := s.piSessions.Get("task-ws-1"); !ok || state.Title != "Task: investigate bug" {
+		t.Fatalf("registry title = %#v, want %q", state, "Task: investigate bug")
+	}
 	assertTaskRunChatEnv(t, homeDir, markerPath)
 }
 
@@ -157,7 +161,11 @@ while IFS= read -r line; do
   printf '%%s\n' "$line" > %q.tmp && mv %q.tmp %q
   printf '%%s\n' '{"type":"session_info","name":"fake-pi-task-run"}'
 done
-`, markerPath, markerPath, markerPath, markerPath+".args", markerPath+".args", markerPath+".args", markerPath+".prompt", markerPath+".prompt", markerPath+".prompt")
+`,
+		markerPath, markerPath, markerPath,
+		markerPath+".args", markerPath+".args", markerPath+".args",
+		markerPath+".prompt", markerPath+".prompt", markerPath+".prompt",
+	)
 	if err := os.WriteFile(fakePi, []byte(fakePiScript), 0o755); err != nil {
 		t.Fatalf("write fake pi binary: %v", err)
 	}
@@ -199,7 +207,7 @@ func publishTaskRunChatSession(t *testing.T, s *Service) map[string]any {
 	for completionPayload == nil {
 		select {
 		case event := <-events:
-			if event.Topic == "workspaceCreateCompleted" {
+			if event.Topic == "workspace.create.completed" {
 				completionPayload, _ = event.Payload.(map[string]any)
 			}
 		case <-deadline:

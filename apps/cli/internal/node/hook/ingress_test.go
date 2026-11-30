@@ -63,14 +63,15 @@ func TestServeAgentHookPublishesStartNotificationEvent(t *testing.T) {
 	}
 
 	event := readPublishedEvent(t, events)
-	if event.Topic != "notificationEvent" {
+	if event.Topic != eventbus.TopicNotificationEvent {
 		t.Fatalf("expected notificationEvent topic, got %q", event.Topic)
 	}
 	payload, ok := event.Payload.(map[string]any)
 	if !ok {
 		t.Fatalf("expected map payload, got %T", event.Payload)
 	}
-	if payload["title"] != "Run Started" || payload["agent"] != "codex" || payload["workspaceId"] != "ws-1" || payload["silent"] != true {
+	if payload["title"] != "Run Started" || payload["agent"] != "codex" || payload["workspaceId"] != "ws-1" ||
+		payload["silent"] != true {
 		t.Fatalf("unexpected payload: %#v", payload)
 	}
 	observerStatus, ok := payload["observerStatus"].(map[string]string)
@@ -104,7 +105,8 @@ func TestServeAgentHookPublishesFailedNotificationEvent(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected map payload, got %T", event.Payload)
 	}
-	if payload["title"] != "Run Failed" || payload["tone"] != "error" || payload["notificationEventType"] != "run-failed" {
+	if payload["title"] != "Run Failed" || payload["tone"] != "error" ||
+		payload["notificationEventType"] != "run-failed" {
 		t.Fatalf("unexpected payload: %#v", payload)
 	}
 	if _, ok := payload["showSystemNotification"]; ok {
@@ -160,7 +162,8 @@ func TestServeAgentHookPublishesPendingQuestionNotificationEvent(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected map payload, got %T", event.Payload)
 	}
-	if payload["title"] != "Input Required" || payload["tone"] != "error" || payload["notificationEventType"] != "pending-question" {
+	if payload["title"] != "Input Required" || payload["tone"] != "error" ||
+		payload["notificationEventType"] != "pending-question" {
 		t.Fatalf("unexpected payload: %#v", payload)
 	}
 }
@@ -292,7 +295,7 @@ func TestServeAgentHookPublishesTerminalAgentChangedOnStart(t *testing.T) {
 	published := drainHookEvents(t, events)
 	var agentEvent *eventbus.Event
 	for i := range published {
-		if published[i].Topic == "terminalAgentChanged" {
+		if published[i].Topic == eventbus.TopicTerminalAgentChanged {
 			agentEvent = &published[i]
 			break
 		}
@@ -333,7 +336,7 @@ func TestServeAgentHookPublishesTerminalAgentChangedOnStop(t *testing.T) {
 	published := drainHookEvents(t, events)
 	var agentEvent *eventbus.Event
 	for i := range published {
-		if published[i].Topic == "terminalAgentChanged" {
+		if published[i].Topic == eventbus.TopicTerminalAgentChanged {
 			agentEvent = &published[i]
 			break
 		}
@@ -398,10 +401,10 @@ func TestServeAgentHookLaunchedPublishesTerminalAgentChangedButNoNotification(t 
 	var agentEvent *eventbus.Event
 	var notificationEvent *eventbus.Event
 	for i := range published {
-		if published[i].Topic == "terminalAgentChanged" {
+		if published[i].Topic == eventbus.TopicTerminalAgentChanged {
 			agentEvent = &published[i]
 		}
-		if published[i].Topic == "notificationEvent" {
+		if published[i].Topic == eventbus.TopicNotificationEvent {
 			notificationEvent = &published[i]
 		}
 	}
@@ -418,7 +421,10 @@ func TestServeAgentHookLaunchedPublishesTerminalAgentChangedButNoNotification(t 
 	}
 
 	if notificationEvent != nil {
-		t.Fatalf("notificationEvent should NOT be published for Launched (no workspace spin), got: %#v", notificationEvent.Payload)
+		t.Fatalf(
+			"notificationEvent should NOT be published for Launched (no workspace spin), got: %#v",
+			notificationEvent.Payload,
+		)
 	}
 }
 
@@ -447,7 +453,7 @@ func TestServeAgentHookResumesRunningAfterPostToolUseWhileWaiting(t *testing.T) 
 	for len(types) < 2 {
 		select {
 		case event := <-events:
-			if event.Topic != "notificationEvent" {
+			if event.Topic != eventbus.TopicNotificationEvent {
 				continue
 			}
 			payload := event.Payload.(map[string]any)
@@ -461,9 +467,45 @@ func TestServeAgentHookResumesRunningAfterPostToolUseWhileWaiting(t *testing.T) 
 	}
 	select {
 	case event := <-events:
-		if event.Topic == "notificationEvent" {
+		if event.Topic == eventbus.TopicNotificationEvent {
 			t.Fatalf("second PostToolUse should be silent, got %#v", event)
 		}
 	case <-time.After(50 * time.Millisecond):
+	}
+}
+
+type recordedAgentKind struct{ tabID, agentKind string }
+
+type fakeTerminalAgentRecorder struct{ calls []recordedAgentKind }
+
+func (f *fakeTerminalAgentRecorder) SetAgentKindForTab(tabID, agentKind string) {
+	f.calls = append(f.calls, recordedAgentKind{tabID: tabID, agentKind: agentKind})
+}
+
+func TestServeAgentHookRecordsTheTerminalAgentOnStartAndStop(t *testing.T) {
+	terminals := &fakeTerminalAgentRecorder{}
+	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), Usage: NewUsageTracker(), Terminals: terminals})
+
+	for _, event := range []string{"Start", "Stop"} {
+		response := postHookPayload(t, ingress, map[string]any{
+			"agent":       "opencode",
+			"workspaceId": "ws-1",
+			"tabId":       "tab-1",
+			"paneId":      "pane-1",
+			"event":       event,
+		})
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s: expected status %d, got %d", event, http.StatusOK, response.Code)
+		}
+	}
+
+	want := []recordedAgentKind{{tabID: "tab-1", agentKind: "opencode"}, {tabID: "tab-1", agentKind: ""}}
+	if len(terminals.calls) != len(want) {
+		t.Fatalf("expected %d recorded agents, got %#v", len(want), terminals.calls)
+	}
+	for i := range want {
+		if terminals.calls[i] != want[i] {
+			t.Fatalf("call %d: expected %#v, got %#v", i, want[i], terminals.calls[i])
+		}
 	}
 }

@@ -1,3 +1,4 @@
+import type { DaemonMethods } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { openDaemonSocket } from "./connection";
 import { SocketSession, type SocketSessionEvents } from "./socketSession";
@@ -285,10 +286,38 @@ const rpcClient = new DaemonRpcClient({
   openSocket: openDaemonSocket,
 } satisfies RpcClientOptions);
 
-/** Resolves one JSON-RPC request with an optional timeout override. */
-export function request(method: string, params?: unknown, timeoutMs?: number): Promise<unknown> {
-  return rpcClient.request(method, params, timeoutMs);
+/**
+ * Resolves one JSON-RPC request with an optional timeout override. The daemon
+ * is our own code, so its result is trusted to be `T`; callers do not check it.
+ */
+export function request<T = unknown>(method: string, params?: unknown, timeoutMs?: number): Promise<T> {
+  return rpcClient.request(method, params, timeoutMs) as Promise<T>;
 }
+
+/** The shape of `request`, for daemon clients that take it as a dependency. */
+export type DaemonRequest = typeof request;
+
+/** Arguments of `call`: params may be left out only for a method that takes none. */
+type CallArguments<M extends keyof DaemonMethods> = undefined extends DaemonMethods[M]["params"]
+  ? [params?: DaemonMethods[M]["params"], timeoutMs?: number]
+  : [params: DaemonMethods[M]["params"], timeoutMs?: number];
+
+/**
+ * Typed `request` for the methods in the generated `DaemonMethods` table (see
+ * `apps/cli/tools/tsgen`): the params and the result come from the Go types.
+ * Methods that are not in the table yet still go through `request`; a
+ * namespace moves to `call` when its Go side moves to the method table.
+ */
+export function call<M extends keyof DaemonMethods>(
+  method: M,
+  ...args: CallArguments<M>
+): Promise<DaemonMethods[M]["result"]> {
+  const [params, timeoutMs] = args;
+  return rpcClient.request(method, params, timeoutMs) as Promise<DaemonMethods[M]["result"]>;
+}
+
+/** The shape of `call`, for daemon clients that take it as a dependency. */
+export type DaemonCall = typeof call;
 
 /** Subscribes one listener to daemon notifications matching one method. */
 export function subscribe(

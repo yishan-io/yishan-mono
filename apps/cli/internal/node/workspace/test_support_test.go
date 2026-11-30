@@ -177,10 +177,7 @@ func newTestServiceWithAgentAndInspectResolver(
 		ServerCtx:         context.Background(),
 	})
 	router := rpc.NewRouter()
-	router.Register("list", &rpc.WorkspaceHandler{Services: svc})
-	router.Register("workspace", &rpc.WorkspaceHandler{Services: svc})
-	router.Register("file", &rpc.FileHandler{Services: svc})
-	router.Register("git", &rpc.GitHandler{Services: svc})
+	svc.Register(router)
 	svc.router = router
 	return svc, agentSvc
 }
@@ -210,22 +207,6 @@ func (s *Service) callRPCForTest(ctx context.Context, method string, params json
 	return s.router.Call(ctx, &rpc.Connection{}, method, params)
 }
 
-// expectEventTopic waits for an event with the wanted topic on the hub.
-func expectEventTopic(t *testing.T, events <-chan eventbus.Event, wantTopic string) eventbus.Event {
-	t.Helper()
-	deadline := time.After(3 * time.Second)
-	for {
-		select {
-		case event := <-events:
-			if event.Topic == wantTopic {
-				return event
-			}
-		case <-deadline:
-			t.Fatalf("timed out waiting for %s event", wantTopic)
-		}
-	}
-}
-
 // expectNoEvent fails when an event arrives within the wait window.
 func expectNoEvent(t *testing.T, events <-chan eventbus.Event, wait time.Duration) {
 	t.Helper()
@@ -237,10 +218,10 @@ func expectNoEvent(t *testing.T, events <-chan eventbus.Event, wait time.Duratio
 }
 
 var lifecycleEventTopics = map[string]bool{
-	"workspaceSnapshotChanged": true,
-	"workspaceCreateStarted":   true,
-	"workspaceCreateProgress":  true,
-	"workspaceCreateCompleted": true,
-	"workspaceCreateFailed":    true,
-	"workspaceStateChanged":    true,
+	"workspace.snapshot.changed": true,
+	"workspace.create.started":   true,
+	"workspace.create.progress":  true,
+	"workspace.create.completed": true,
+	"workspace.create.failed":    true,
+	"workspace.state.changed":    true,
 }

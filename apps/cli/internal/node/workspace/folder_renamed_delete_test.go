@@ -53,12 +53,13 @@ func importAndOpenRenamedFolderForTest(t *testing.T, s *Service, folderPath stri
 	if err != nil {
 		t.Fatalf("import local folder: %v", err)
 	}
-	classification, ok := imported.(rpc.WorkspaceImportLocalPathResult)
-	if !ok || classification.Kind != "folder" || classification.Folder == nil || classification.Folder.ID == "" {
+	if imported.Kind != "folder" || imported.Folder == nil || imported.Folder.ID == "" {
 		t.Fatalf("expected imported folder with ID, got %#v", imported)
 	}
-	folder := classification.Folder
-	if _, err := s.Open(workspace.OpenRequest{ID: folder.ID, Path: folder.LocalPath, Kind: workspace.KindFolder}); err != nil {
+	folder := imported.Folder
+	if _, err := s.Open(
+		workspace.OpenRequest{ID: folder.ID, Path: folder.LocalPath, Kind: workspace.KindFolder},
+	); err != nil {
 		t.Fatalf("open folder runtime: %v", err)
 	}
 	if _, err := s.GetWorkspace(folder.ID); err != nil {
@@ -80,8 +81,7 @@ func assertRenamedFolderUnregistered(t *testing.T, s *Service, store *sqlite.Wor
 	if err != nil {
 		t.Fatalf("list local folders: %v", err)
 	}
-	folders, ok := listed.([]sqlite.Workspace)
-	if !ok || len(folders) != 0 {
+	if len(listed) != 0 {
 		t.Fatalf("expected no listed folders, got %#v", listed)
 	}
 }

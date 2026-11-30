@@ -4,10 +4,10 @@ import "./CreateWorkspaceDialogView.testSetup";
 
 import { createWorkspace } from "@renderer/domains/workspace";
 import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 import {
   getMockedCommands,
@@ -26,7 +26,7 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 
     await waitFor(() => {
-      expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith("pi");
+      expect(getMockedCommands().listAgentModels).toHaveBeenCalledWith({ agentKind: "pi" });
     });
     expect(screen.queryByText("Agent")).toBeNull();
   });
@@ -162,24 +162,16 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
       true,
     );
 
-    workspaceStore.setState(
+    seedWorkspaces([
       {
-        ...workspaceStore.getState(),
-        workspaces: [
-          {
-            id: "workspace-author-1",
-            repoId: "repo-1",
-            name: "Repo One",
-            title: "Repo One",
-            sourceBranch: "main",
-            branch: "main",
-            summaryId: "workspace-author-1",
-            worktreePath: "/tmp/repo-1",
-          },
-        ],
+        id: "workspace-author-1",
+        projectId: "repo-1",
+        name: "Repo One",
+        sourceBranch: "main",
+        branch: "main",
+        localPath: "/tmp/repo-1",
       },
-      true,
-    );
+    ]);
 
     renderDialog(<CreateWorkspaceDialogView open projectId="repo-1" onClose={() => {}} />);
 

@@ -75,14 +75,19 @@ func sameListingFile(first, second os.FileInfo) bool {
 }
 
 func (identity recursiveIdentity) matches(other recursiveIdentity) bool {
-	return sameListingFile(identity.root, other.root) && sameListingFile(identity.link, other.link) && sameListingFile(identity.target, other.target)
+	return sameListingFile(identity.root, other.root) && sameListingFile(identity.link, other.link) &&
+		sameListingFile(identity.target, other.target)
 }
 
 // ListWithProgress lists recursively, reporting completed dirty snapshots only
 // as interim progress. Callbacks run on the waiter, outside service locks; they
 // must return promptly. Only the final successful return is fresh. Nothing is
 // persisted in a recursive result cache. Each waiter has a bounded total lifetime.
-func (s *FileService) ListWithProgress(ctx context.Context, root, path string, interim func([]FileEntry)) ([]FileEntry, error) {
+func (s *FileService) ListWithProgress(
+	ctx context.Context,
+	root, path string,
+	interim func([]FileEntry),
+) ([]FileEntry, error) {
 	ctx, cancel := context.WithTimeout(ctx, recursiveListTimeout)
 	defer cancel()
 	var previous *recursiveScan
@@ -120,7 +125,11 @@ func changedListingLifecycle() error {
 
 // A followup is retained only by live callers of its predecessor, never by a
 // persistent cache. Even delayed waiters share its completed covering snapshot.
-func (s *FileService) joinRecursiveScan(key recursiveScanKey, identity recursiveIdentity, previous *recursiveScan) *recursiveScan {
+func (s *FileService) joinRecursiveScan(
+	key recursiveScanKey,
+	identity recursiveIdentity,
+	previous *recursiveScan,
+) *recursiveScan {
 	s.mu.Lock()
 	scan := s.recursiveScans[key]
 	if previous != nil && previous.followup != nil {
@@ -129,7 +138,13 @@ func (s *FileService) joinRecursiveScan(key recursiveScanKey, identity recursive
 	shouldStart := scan == nil
 	if shouldStart {
 		ctx, cancel := context.WithTimeout(context.Background(), recursiveListTimeout)
-		scan = &recursiveScan{ctx: ctx, cancel: cancel, done: make(chan struct{}), identity: identity, generation: s.cacheGenerationByRoot[key.root]}
+		scan = &recursiveScan{
+			ctx:        ctx,
+			cancel:     cancel,
+			done:       make(chan struct{}),
+			identity:   identity,
+			generation: s.cacheGenerationByRoot[key.root],
+		}
 		s.recursiveScans[key] = scan
 	}
 	if previous != nil {
@@ -143,7 +158,12 @@ func (s *FileService) joinRecursiveScan(key recursiveScanKey, identity recursive
 	return scan
 }
 
-func guardListingProgress(root, path string, key recursiveScanKey, identity recursiveIdentity, interim func([]FileEntry)) func([]FileEntry) {
+func guardListingProgress(
+	root, path string,
+	key recursiveScanKey,
+	identity recursiveIdentity,
+	interim func([]FileEntry),
+) func([]FileEntry) {
 	if interim == nil {
 		return nil
 	}
@@ -176,7 +196,12 @@ func (s *FileService) leaveRecursiveScan(scan *recursiveScan) {
 	}
 }
 
-func (s *FileService) waitRecursiveScan(ctx context.Context, key recursiveScanKey, scan *recursiveScan, interim func([]FileEntry)) ([]FileEntry, bool, error) {
+func (s *FileService) waitRecursiveScan(
+	ctx context.Context,
+	key recursiveScanKey,
+	scan *recursiveScan,
+	interim func([]FileEntry),
+) ([]FileEntry, bool, error) {
 	entries, isDirty, err := s.waitRecursiveSnapshot(ctx, key, scan)
 	if ctx.Err() != nil {
 		return nil, false, ctx.Err()
@@ -193,7 +218,11 @@ func (s *FileService) waitRecursiveScan(ctx context.Context, key recursiveScanKe
 	return entries, false, err
 }
 
-func (s *FileService) waitRecursiveSnapshot(ctx context.Context, key recursiveScanKey, scan *recursiveScan) ([]FileEntry, bool, error) {
+func (s *FileService) waitRecursiveSnapshot(
+	ctx context.Context,
+	key recursiveScanKey,
+	scan *recursiveScan,
+) ([]FileEntry, bool, error) {
 	defer s.leaveRecursiveScan(scan)
 	select {
 	case <-ctx.Done():

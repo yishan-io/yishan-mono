@@ -14,11 +14,11 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../commands/agentDefinitionCommands", () => ({
-  listExtensions: () => Promise.resolve([]),
-  installExtension: () => Promise.resolve(),
-  removeExtension: () => Promise.resolve(),
-  updateExtension: () => Promise.resolve(),
+vi.mock("../../daemon/daemonAgentProcedures", () => ({
+  listPiExtensions: () => Promise.resolve({ extensions: [] }),
+  installPiExtension: () => Promise.resolve({ installed: true }),
+  removePiExtension: () => Promise.resolve({ removed: true }),
+  updatePiExtension: () => Promise.resolve({ updated: true }),
 }));
 
 describe("CustomizeSettingsView", () => {

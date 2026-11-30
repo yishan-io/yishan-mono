@@ -15,7 +15,8 @@ import (
 )
 
 const (
-	modelPricingCatalogURL    = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
+	modelPricingCatalogURL = "https://raw.githubusercontent.com/BerriAI/litellm/main/" +
+		"model_prices_and_context_window.json"
 	modelPricingCacheTTL      = 24 * time.Hour
 	modelPricingFetchTimeout  = 2 * time.Second
 	modelPricingCacheFileName = "token-usage-model-pricing.json"
@@ -155,7 +156,10 @@ func (catalog *modelPricingCatalog) RefreshIfStaleAsync(onSuccess func()) {
 		ctx, cancel := context.WithTimeout(context.Background(), modelPricingFetchTimeout)
 		defer cancel()
 		if err := catalog.refresh(ctx); err != nil {
-			log.Warn().Err(err).Str("url", modelPricingCatalogURL).Msg("failed to refresh token usage model pricing cache")
+			log.Warn().
+				Err(err).
+				Str("url", modelPricingCatalogURL).
+				Msg("failed to refresh token usage model pricing cache")
 			return
 		}
 		if onSuccess != nil {
@@ -286,8 +290,19 @@ func fetchModelPricesFromURL(ctx context.Context, client *http.Client, url strin
 }
 
 // EstimateCost implements Catalog.
-func (catalog *modelPricingCatalog) EstimateCost(model string, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens int64) int64 {
-	return estimateModelCostMicros(catalog, model, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens)
+func (catalog *modelPricingCatalog) EstimateCost(
+	model string,
+	inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens int64,
+) int64 {
+	return estimateModelCostMicros(
+		catalog,
+		model,
+		inputTokens,
+		outputTokens,
+		cacheReadTokens,
+		cacheWriteTokens,
+		reasoningTokens,
+	)
 }
 
 // HasPrices implements Catalog.

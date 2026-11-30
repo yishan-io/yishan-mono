@@ -414,10 +414,6 @@
           "label": "启用会话总结",
           "description": "在每次智能体会话结束后，提取技术决策、发现和错误，写入项目记忆文件。"
         },
-        "agentKind": {
-          "label": "总结器智能体",
-          "description": "用于执行总结提示的智能体 CLI。"
-        },
         "model": {
           "label": "模型",
           "description": "可选 Pi 模型覆盖。留空使用 Pi 的默认模型。",

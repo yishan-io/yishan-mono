@@ -341,8 +341,10 @@ func (s *LocalScheduler) isClosed() bool {
 func (s *LocalScheduler) Close() {
 	s.closeOnce.Do(s.beginClose)
 	s.workers.Wait()
+	// Barrier: wait for an in-flight Refresh, which holds api, to return.
 	s.api.Lock()
-	s.api.Unlock()
+	s.api.Unlock() //nolint:staticcheck // SA2001: intentional empty critical section
+
 }
 
 func (s *LocalScheduler) beginClose() {

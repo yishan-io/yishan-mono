@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
 import { projectStore } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
+import { getWorkspaces } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
-import { workspaceStore } from "../state/workspaceStore";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspace } from "./workspaceCreateCommand";
 
 const daemonMocks = vi.hoisted(() => ({
@@ -16,12 +18,7 @@ vi.mock("@renderer/rpc", () => ({
   subscribeConnectionStatus: vi.fn(() => vi.fn()),
 }));
 
-vi.mock("@renderer/events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
-}));
-
 vi.mock("../daemon/daemonWorkspaceClient", () => ({
-  subscribeDaemonConnectionStatus: vi.fn(() => vi.fn()),
   getWorkspaceRpc: () =>
     Promise.resolve({
       createWorkspace: daemonMocks.createWorkspace,
@@ -35,56 +32,42 @@ vi.mock("../state/workspaceLifecycleNoticeStore", () => ({
 
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();
-const initialTabStoreState = tabStore.getState();
-const initialWorkbenchNavigationStoreState = workbenchNavigationStore.getState();
+const initialSelectionState = workspaceSelectionStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
-const initialWorkspaceStoreState = workspaceStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
-  workbenchNavigationStore.setState(initialWorkbenchNavigationStoreState, true);
+  workspaceSelectionStore.setState(initialSelectionState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   vi.clearAllMocks();
 });
 
 describe("createWorkspace acceptance", () => {
   it("does not add or activate the accepted workspace", async () => {
-    const resolveTabForWorkspace = vi.fn();
-    tabStore.setState({ resolveTabForWorkspace });
     sessionStore.setState({ selectedOrganizationId: "org-1" });
-    projectStore.setState({
-      projects: [
-        {
-          id: "project-created",
-          key: "project-created",
-          name: "Created project",
-          path: "/tmp/project-created",
-          localPath: "/tmp/project-created",
-        },
-      ],
-    });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-existing",
-          projectId: "project-existing",
-          repoId: "project-existing",
-          name: "Existing workspace",
-          title: "Existing workspace",
-          summaryId: "workspace-existing",
-          sourceBranch: "main",
-          branch: "existing",
-        },
-      ],
-    });
-    workbenchNavigationStore.setState({
+    seedProjects([
+      {
+        id: "project-created",
+        name: "Created project",
+        localPath: "/tmp/project-created",
+        repoKey: "project-created",
+      },
+    ]);
+    seedWorkspaces([
+      {
+        id: "workspace-existing",
+        projectId: "project-existing",
+        name: "Existing workspace",
+        sourceBranch: "main",
+        branch: "existing",
+      },
+    ]);
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "workspace-existing",
       activeProjectId: "project-existing",
     });
-    daemonMocks.createWorkspace.mockResolvedValueOnce({ workspaceId: "workspace-created" });
+    daemonMocks.createWorkspace.mockResolvedValueOnce({ id: "workspace-created" });
 
     await createWorkspace({
       projectId: "project-created",
@@ -93,16 +76,13 @@ describe("createWorkspace acceptance", () => {
       targetBranch: "created",
     });
 
-    expect(workspaceStore.getState().workspaces).toEqual(
+    expect(getWorkspaces()).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "workspace-existing", projectId: "project-existing" })]),
     );
-    expect(workspaceStore.getState().workspaces).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: "workspace-created" })]),
-    );
-    expect(workbenchNavigationStore.getState()).toMatchObject({
+    expect(getWorkspaces()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: "workspace-created" })]));
+    expect(workspaceSelectionStore.getState()).toMatchObject({
       activeWorkspaceId: "workspace-existing",
       activeProjectId: "project-existing",
     });
-    expect(resolveTabForWorkspace).not.toHaveBeenCalled();
   });
 });

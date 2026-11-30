@@ -1,74 +1,32 @@
-/** Feature-owned workspace lifecycle status (replaces api WorkspaceRecord["status"] refs in stores). */
-export type WorkspaceStatus = "active" | "closed" | "provisioning";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
+import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
+import { isFolderWorkspace } from "./local-folder/localFolder";
 
 /**
- * Workspace Store `addWorkspace` action input (desktop6-adjust.md W1).
- * Defined in the Workspace model so Commands, Events, and model builders can
- * use it without importing Store State.
+ * Workspace feature vocabulary. Workspaces are the daemon's WorkspaceRecord;
+ * its kind is "primary" (the project's own checkout), "worktree" (a managed
+ * worktree) or "folder" (a local folder without a project).
  */
-export type AddWorkspaceInput = {
-  organizationId?: string;
-  projectId?: string;
-  repoId?: string;
-  name: string;
-  sourceBranch: string;
-  branch: string;
-  worktreePath?: string;
-  nodeId?: string;
-  workspaceId: string;
-  status?: WorkspaceStatus;
-  preserveOnMissingSnapshot?: boolean;
-};
-
-/**
- * Workspace feature vocabulary (Phase 3 split of features/workbench/types.ts).
- * Feature-owned status unions replace transport DTO references.
- */
-
-export type WorkspaceLifecycleState = "active" | "error" | "closing";
-
-export type WorkspaceHealth = "path-missing" | "not-worktree";
 
 export type WorkspaceGitChangeTotals = {
   additions: number;
   deletions: number;
 };
 
-export type WorkspaceItem = {
-  id: string;
-  /** Immutable backend creation time; absent for legacy or local-only rows. */
-  createdAt?: string;
-  organizationId?: string;
-  projectId?: string;
-  repoId: string;
-  name: string;
-  title: string;
-  sourceBranch: string;
-  branch: string;
-  summaryId: string;
-  worktreePath?: string;
-  nodeId?: string;
-  kind?: "managed" | "local" | "folder";
-  status?: WorkspaceStatus;
-  preserveOnMissingSnapshot?: boolean;
-  state?: WorkspaceLifecycleState;
-  health?: WorkspaceHealth;
-};
-
-/** Resolves the owning project id for a workspace (folder workspaces use their repo id). */
-export function resolveWorkspaceProjectId(workspace: { projectId?: string; repoId: string }): string {
-  return workspace.projectId ?? workspace.repoId;
+/** The project id a workspace shows under: its project's, or the local-folder group's for a folder. */
+export function resolveWorkspaceProjectId(workspace: { kind?: string; projectId?: string }): string {
+  return isFolderWorkspace(workspace) ? LOCAL_FOLDER_PROJECT_ID : (workspace.projectId ?? "");
 }
 
 /** Resolves a project's local primary workspace, or an empty ID when it is not hydrated. */
-export function resolveLocalWorkspaceIdForProject(workspaces: WorkspaceItem[], projectId: string): string {
+export function resolveLocalWorkspaceIdForProject(workspaces: WorkspaceRecord[], projectId: string): string {
   return (
-    workspaces.find((workspace) => workspace.kind === "local" && resolveWorkspaceProjectId(workspace) === projectId)
+    workspaces.find((workspace) => workspace.kind === "primary" && resolveWorkspaceProjectId(workspace) === projectId)
       ?.id ?? ""
   );
 }
 
 /** Resolves the workspace to activate for a project (first workspace of the project, or ""). */
-export function resolveWorkspaceIdForProject(workspaces: WorkspaceItem[], projectId: string): string {
+export function resolveWorkspaceIdForProject(workspaces: WorkspaceRecord[], projectId: string): string {
   return workspaces.find((workspace) => resolveWorkspaceProjectId(workspace) === projectId)?.id ?? "";
 }

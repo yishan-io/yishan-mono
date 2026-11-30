@@ -38,17 +38,6 @@ export type RunningSubagentSummary = {
   startedAtMs?: number;
 };
 
-/** Child-session metadata persisted on the subagent session itself. */
-export type ChildSessionSubagentMetadata = {
-  agentId: string;
-  agentName: string;
-  childSessionId: string;
-  parentSessionId?: string;
-  parentSessionPath?: string;
-  title?: string;
-  summary?: string;
-};
-
 /** Finds one running sub-agent using stable row id first, then fuzzy agent+summary matching. */
 export function findMatchingRunningSubagent(
   runningSubagents: RunningSubagentSummary[],
@@ -62,7 +51,6 @@ export function findMatchingRunningSubagent(
   });
 }
 
-const SUBAGENT_PARENT_CUSTOM_TYPE = "pi-subagent-parent";
 const SUBAGENT_CUSTOM_TYPE = "pi-subagent-child";
 const TITLE_SEPARATOR = " — ";
 
@@ -96,39 +84,6 @@ export function parseSubagentLifecycleMessage(message: AgentMessage): AgentSubag
     status: normalizeOptionalText(payload.status),
     ...(event === "completed" ? getCompletedChildUsage(payload.usage) : {}),
   };
-}
-
-/** Derives the currently running sub-agent rows from transcript history and the active streaming message. */
-export function deriveChildSessionSubagentMetadata(messages: AgentMessage[]): ChildSessionSubagentMetadata | null {
-  for (const message of messages) {
-    if (message.role !== "custom" || message.customType !== SUBAGENT_PARENT_CUSTOM_TYPE) {
-      continue;
-    }
-
-    const payload = parseLifecyclePayload(message.details) ?? parseLifecyclePayload(message.content);
-    if (!payload) {
-      continue;
-    }
-
-    const agentId = normalizeRequiredText(payload.agentId);
-    const agentName = normalizeRequiredText(payload.agentName);
-    const childSessionId = normalizeRequiredText(payload.childSessionId);
-    if (!agentId || !agentName || !childSessionId) {
-      continue;
-    }
-
-    return {
-      agentId,
-      agentName,
-      childSessionId,
-      parentSessionId: normalizeOptionalText(payload.parentSessionId),
-      parentSessionPath: normalizeOptionalText(payload.parentSessionPath),
-      title: normalizeOptionalText(payload.title),
-      summary: normalizeOptionalText(payload.summary),
-    };
-  }
-
-  return null;
 }
 
 /** Derives completed sub-agent rows that remain available for opening their persisted transcript. */

@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
 import { agentSettingsStore } from "@renderer/domains/agent/state/agentSettingsStore";
+import { getProjects } from "@renderer/domains/project";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceSettingsStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectStore } from "../../../../domains/project/state/projectStore";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { CreateWorkspaceDialogView } from "./CreateWorkspaceDialogView";
 
 const createWorkspace = vi.fn();
@@ -70,10 +72,6 @@ vi.mock("@renderer/domains/agent", async (importOriginal) => {
   };
 });
 
-vi.mock("../../../domains/workbench", () => ({
-  useDialogRegistration: () => {},
-}));
-
 vi.mock("./useCreateWorkspaceDialogState", () => ({
   useCreateWorkspaceDialogState: () => ({
     selectedProjectId: "repo-1",
@@ -108,22 +106,14 @@ vi.mock("./useCreateWorkspaceDialogState", () => ({
   }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialAgentSettingsStoreState = agentSettingsStore.getState();
 const initialWorkspaceSettingsStoreState = workspaceSettingsStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 
 describe("CreateWorkspaceDialogView node payload", () => {
   beforeEach(() => {
-    workspaceStore.setState(
-      {
-        ...initialWorkspaceStoreState,
-        workspaces: [],
-      },
-      true,
-    );
-    projectStore.setState({ displayProjectIds: ["repo-1"] });
-    projectStore.setState({});
+    seedWorkspaces([]);
+    seedProjects(getProjects(), { visibleProjectIds: ["repo-1"] });
     agentSettingsStore.setState(
       {
         ...initialAgentSettingsStoreState,
@@ -153,7 +143,6 @@ describe("CreateWorkspaceDialogView node payload", () => {
   });
 
   afterEach(() => {
-    workspaceStore.setState(initialWorkspaceStoreState, true);
     agentSettingsStore.setState(initialAgentSettingsStoreState, true);
     workspaceSettingsStore.setState(initialWorkspaceSettingsStoreState, true);
     sessionStore.setState(initialSessionStoreState, true);

@@ -11,6 +11,13 @@ const mocked = vi.hoisted(() => ({
   playNotificationSoundMock: vi.fn(),
 }));
 
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    playNotificationSound: mocked.playNotificationSoundMock,
+  }),
+}));
+
 vi.mock("react-i18next", () => ({
   initReactI18next: {
     type: "3rdParty",
@@ -24,8 +31,9 @@ vi.mock("react-i18next", () => ({
 vi.mock("@renderer/domains/notification/commands/notificationCommands", () => ({
   getNotificationPreferences: mocked.getNotificationPreferencesMock,
   updateNotificationPreferences: mocked.updateNotificationPreferencesMock,
+}));
+vi.mock("@renderer/domains/notification/host/notificationHost", () => ({
   previewNotification: mocked.previewNotificationMock,
-  playNotificationSound: mocked.playNotificationSoundMock,
 }));
 
 describe("NotificationSettingsPanel", () => {

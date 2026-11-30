@@ -18,7 +18,12 @@ type appHandler struct {
 }
 
 // Call implements rpc.Handler.
-func (h appHandler) Call(ctx context.Context, connection *rpc.Connection, method string, params json.RawMessage) (any, error) {
+func (h appHandler) Call(
+	ctx context.Context,
+	connection *rpc.Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	return h.router.Call(ctx, connection, method, params)
 }
 

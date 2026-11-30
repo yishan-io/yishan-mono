@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"yishan/apps/cli/internal/workspace"
+
+	"github.com/rs/zerolog/log"
 )
 
 // executePlan runs the create engine for a prepared plan and applies the
@@ -28,17 +30,25 @@ func (s *Service) executePlan(ctx context.Context, prepared CreatePlan) {
 
 // executeLocalCreate runs the local provision pipeline and its finalize
 // step (watcher registration, local+cloud record finalization, completion).
-func (s *Service) executeLocalCreate(ctx context.Context, prepared CreatePlan, reportProgress workspace.CreateProgressReporter) error {
+func (s *Service) executeLocalCreate(
+	ctx context.Context,
+	prepared CreatePlan,
+	reportProgress workspace.CreateProgressReporter,
+) error {
 	return ExecuteLocalCreate(ctx, prepared.WorkspaceID, *prepared.LocalCreate, ExecuteLocalCreateDependencies{
 		Now: s.deps.Now,
-		CreateWorkspaceWithProgress: func(ctx context.Context, req workspace.CreateRequest, report workspace.CreateProgressReporter) (workspace.Workspace, error) {
+		CreateWorkspaceWithProgress: func(
+			ctx context.Context, req workspace.CreateRequest, report workspace.CreateProgressReporter,
+		) (workspace.Workspace, error) {
 			return s.deps.Instances.CreateWorkspaceWithProgress(ctx, req, report)
 		},
 		RollbackRegistration: func(ctx context.Context) {
 			s.rollbackRegistration(ctx, prepared)
 		},
 		FinalizeLocalCreate: func(ctx context.Context, created workspace.Workspace) error {
-			s.deps.Instances.WatchAndTrack(created)
+			if err := s.deps.Instances.WatchAndTrack(created); err != nil {
+				log.Warn().Err(err).Str("workspaceId", created.ID).Msg("failed to watch created workspace")
+			}
 			if err := s.deps.Records.FinalizePersisted(ctx, prepared, created); err != nil {
 				s.rollbackCreateFailure(ctx, prepared, created)
 				return err

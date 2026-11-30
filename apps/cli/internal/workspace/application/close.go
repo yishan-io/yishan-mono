@@ -54,7 +54,15 @@ func (s *Service) CloseLocal(ctx context.Context, command CloseCommand) (CloseRe
 	return s.finishClose(ctx, command, closeReq, handle, teardown, teardownErr)
 }
 
-func (s *Service) abortAfterRestore(ctx context.Context, command CloseCommand, ws workspace.Workspace, wsErr error, handle any, terminalErrors []string, closeErr error) (CloseResult, error) {
+func (s *Service) abortAfterRestore(
+	ctx context.Context,
+	command CloseCommand,
+	ws workspace.Workspace,
+	wsErr error,
+	handle any,
+	terminalErrors []string,
+	closeErr error,
+) (CloseResult, error) {
 	if restoreErr := s.restoreCloseFailure(ctx, command, ws, wsErr); restoreErr != nil {
 		// Keep the closing marker: runtime restoration is incomplete, so reopening
 		// Pi admission could let a process use an unsafe worktree.
@@ -72,8 +80,14 @@ func closeRequest(command CloseCommand) workspace.CloseRequest {
 	}
 }
 
-func (s *Service) prepareClose(ctx context.Context, command CloseCommand, closeReq workspace.CloseRequest) (workspace.Workspace, error, error) {
-	s.deps.Instances.SetState(command.WorkspaceID, instance.StateClosing, instance.HealthOK)
+func (s *Service) prepareClose(
+	ctx context.Context,
+	command CloseCommand,
+	closeReq workspace.CloseRequest,
+) (workspace.Workspace, error, error) {
+	if err := s.deps.Instances.SetState(command.WorkspaceID, instance.StateClosing, instance.HealthOK); err != nil {
+		log.Warn().Err(err).Str("workspaceId", command.WorkspaceID).Msg("failed to mark workspace closing")
+	}
 	if s.deps.SyncUsage != nil {
 		s.deps.SyncUsage("close")
 	}
@@ -90,13 +104,23 @@ func (s *Service) prepareClose(ctx context.Context, command CloseCommand, closeR
 	return ws, nil, nil
 }
 
-func (s *Service) finishClose(ctx context.Context, command CloseCommand, closeReq workspace.CloseRequest, handle any, teardown workspace.CloseResult, teardownErr error) (CloseResult, error) {
+func (s *Service) finishClose(
+	ctx context.Context,
+	command CloseCommand,
+	closeReq workspace.CloseRequest,
+	handle any,
+	teardown workspace.CloseResult,
+	teardownErr error,
+) (CloseResult, error) {
 	// The worktree/runtime are gone. Commit before persistence or remote work:
 	// no post-removal error can reopen agent admission.
 	s.commitAgentCleanup(handle)
 	if s.deps.RemoveCleanup != nil {
 		if err := s.deps.RemoveCleanup(closeReq.WorkspaceID); err != nil {
-			log.Warn().Err(err).Str("workspaceId", closeReq.WorkspaceID).Msg("failed to remove workspace cleanup entry after close")
+			log.Warn().
+				Err(err).
+				Str("workspaceId", closeReq.WorkspaceID).
+				Msg("failed to remove workspace cleanup entry after close")
 		}
 	}
 	persistErr := s.deps.Records.ClosePersisted(ctx, closeReq.WorkspaceID)
@@ -108,7 +132,12 @@ func (s *Service) finishClose(ctx context.Context, command CloseCommand, closeRe
 	if s.deps.ClearAgentUsage != nil {
 		s.deps.ClearAgentUsage(command.WorkspaceID)
 	}
-	result := CloseResult{WorkspaceID: command.WorkspaceID, Status: string(workspace.StatusClosed), PostHookResult: teardown.PostHookResult, TerminalCleanupErrors: teardown.TerminalCleanupErrors}
+	result := CloseResult{
+		WorkspaceID:           command.WorkspaceID,
+		Status:                string(workspace.StatusClosed),
+		PostHookResult:        teardown.PostHookResult,
+		TerminalCleanupErrors: teardown.TerminalCleanupErrors,
+	}
 	return result, errors.Join(teardownErr, persistErr, unlinkErr)
 }
 
@@ -161,7 +190,12 @@ func (s *Service) commitAgentCleanup(handle any) {
 	}
 }
 
-func (s *Service) restoreCloseFailure(ctx context.Context, command CloseCommand, ws workspace.Workspace, wsErr error) error {
+func (s *Service) restoreCloseFailure(
+	ctx context.Context,
+	command CloseCommand,
+	ws workspace.Workspace,
+	wsErr error,
+) error {
 	if wsErr != nil {
 		return nil
 	}
@@ -172,7 +206,10 @@ func (s *Service) restoreCloseFailure(ctx context.Context, command CloseCommand,
 		// State active without watchers is not a valid restored runtime. Return it
 		// to closing and keep the agent cleanup marker installed.
 		if stateErr := s.deps.Instances.SetState(ws.ID, instance.StateClosing, instance.HealthOK); stateErr != nil {
-			return errors.Join(fmt.Errorf("restore workspace watchers: %w", err), fmt.Errorf("return workspace to closing: %w", stateErr))
+			return errors.Join(
+				fmt.Errorf("restore workspace watchers: %w", err),
+				fmt.Errorf("return workspace to closing: %w", stateErr),
+			)
 		}
 		return fmt.Errorf("restore workspace watchers: %w", err)
 	}

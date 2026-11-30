@@ -1,6 +1,8 @@
-import { createNewWhiteboard } from "@renderer/domains/files";
-import { openTabWithContentSeed } from "@renderer/domains/workbench";
-import { openWorkspaceFileSearch, workspaceCreateProgressStore, workspaceStore } from "@renderer/domains/workspace";
+import { agentSessionStore } from "@renderer/domains/agent";
+import { openBrowser } from "@renderer/domains/browser";
+import { createNewWhiteboard, fileTreeStore } from "@renderer/domains/files";
+import { terminalSessionStore } from "@renderer/domains/terminal";
+import { useWorkspace, workspaceCreateProgressStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useTranslation } from "react-i18next";
 import { LuGlobe, LuPencil, LuSearch, LuSparkles, LuSquareTerminal } from "react-icons/lu";
@@ -15,8 +17,7 @@ export type LaunchViewProps = {
 /** Renders quick actions when no tab is open in the selected workspace. */
 export function LaunchView({ workspaceId }: LaunchViewProps) {
   const { t } = useTranslation();
-  const workspaces = workspaceStore((state) => state.workspaces);
-  const workspace = workspaces.find((item) => item.id === workspaceId);
+  const workspace = useWorkspace(workspaceId);
   const workspaceCreateProgress = workspaceCreateProgressStore((state) => state.progressByWorkspaceId[workspaceId]);
   const platform = getRendererPlatform();
   const isPreparingWorkspace = workspace?.status === "provisioning" && Boolean(workspaceCreateProgress);
@@ -27,13 +28,11 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       label: t("launch.actions.openAgentChat"),
       shortcutLabel: getShortcutDisplayLabelById("open-agent-chat", platform),
       icon: <LuSparkles size={16} />,
-      onClick: () =>
-        openTabWithContentSeed({
-          workspaceId,
-          kind: "agent-chat",
-          title: t("agentChat.title"),
-          cwd: workspace?.worktreePath || undefined,
-        }),
+      onClick: () => {
+        agentSessionStore
+          .getState()
+          .open({ workspaceId, title: t("agentChat.title"), cwd: workspace?.localPath ?? "" });
+      },
     },
     {
       id: "whiteboard",
@@ -49,27 +48,23 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       label: t("launch.actions.openBrowser"),
       shortcutLabel: getShortcutDisplayLabelById("open-browser", platform),
       icon: <LuGlobe size={16} />,
-      onClick: () => openTabWithContentSeed({ workspaceId, kind: "browser", url: "" }),
+      onClick: () => openBrowser({ workspaceId }),
     },
     {
       id: "terminal",
       label: t("launch.actions.openTerminal"),
       shortcutLabel: getShortcutDisplayLabelById("open-terminal", platform),
       icon: <LuSquareTerminal size={16} />,
-      onClick: () =>
-        openTabWithContentSeed({
-          workspaceId,
-          kind: "terminal",
-          title: t("terminal.title"),
-          reuseExisting: false,
-        }),
+      onClick: () => {
+        terminalSessionStore.getState().open({ workspaceId, title: t("terminal.title") });
+      },
     },
     {
       id: "search-files",
       label: t("launch.actions.searchFiles"),
       shortcutLabel: getShortcutDisplayLabelById("open-file-search", platform),
       icon: <LuSearch size={16} />,
-      onClick: openWorkspaceFileSearch,
+      onClick: () => fileTreeStore.getState().requestFileSearch(),
     },
   ];
 
@@ -78,10 +73,6 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
   }
 
   return (
-    <LaunchActionsPanel
-      workspaceId={workspaceId}
-      workspacePath={workspace?.worktreePath}
-      launchActions={launchActions}
-    />
+    <LaunchActionsPanel workspaceId={workspaceId} workspacePath={workspace?.localPath} launchActions={launchActions} />
   );
 }

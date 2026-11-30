@@ -59,14 +59,16 @@ const (
 // state is nil when the state file is missing or stale (LoadState removes
 // stale files for dead pids). stateHealthy is the ProbeHealth result of the
 // recorded state.
-func planStart(lockHeld bool, holderPID int, holderAlive bool, state *RuntimeState, stateHealthy bool) (startDecision, int) {
+func planStart(
+	lockHeld bool,
+	holderPID int,
+	holderAlive bool,
+	state *RuntimeState,
+	stateHealthy bool,
+) (startDecision, int) {
 	if !lockHeld {
-		// No flock holder. A state-recorded daemon is a pre-lock legacy
-		// process: replace it so it can no longer outlive restarts without a
-		// lock to arbitrate ownership.
-		if state != nil {
-			return startReplace, state.PID
-		}
+		// Every daemon holds the lock, so a live pid in the state file without
+		// a lock holder is a reused pid, not a daemon: never stop it.
 		return startFresh, 0
 	}
 
@@ -108,7 +110,13 @@ func resolveStartAction(lockPath, statePath string, probeTimeout time.Duration) 
 		statePtr = &state
 	}
 
-	decision, pid := planStart(lockHeld, holderPID, holderPID > 0 && IsProcessRunning(holderPID), statePtr, stateHealthy)
+	decision, pid := planStart(
+		lockHeld,
+		holderPID,
+		holderPID > 0 && IsProcessRunning(holderPID),
+		statePtr,
+		stateHealthy,
+	)
 	return decision, pid, state
 }
 
@@ -124,7 +132,10 @@ func StartDaemon(cfg StartConfig, statePath string) (RuntimeState, error) {
 	decision, pid, existing := resolveStartAction(lockPath, statePath, daemonStartProbeTimeout)
 	switch decision {
 	case startAdopt:
-		log.Info().Int("pid", existing.PID).Str("address", net.JoinHostPort(existing.Host, strconv.Itoa(existing.Port))).Msg("daemon already running")
+		log.Info().
+			Int("pid", existing.PID).
+			Str("address", net.JoinHostPort(existing.Host, strconv.Itoa(existing.Port))).
+			Msg("daemon already running")
 		return existing, nil
 	case startReplace:
 		log.Warn().Int("pid", pid).Msg("stopping existing daemon before start")
@@ -132,7 +143,10 @@ func StartDaemon(cfg StartConfig, statePath string) (RuntimeState, error) {
 			return RuntimeState{}, err
 		}
 	case startRefuse:
-		return RuntimeState{}, fmt.Errorf("start daemon: another daemon holds the profile lock %q; run 'yishan daemon status' to inspect", lockPath)
+		return RuntimeState{}, fmt.Errorf(
+			"start daemon: another daemon holds the profile lock %q; run 'yishan daemon status' to inspect",
+			lockPath,
+		)
 	}
 
 	for attempt := 0; attempt < daemonStartMaxAttempts; attempt++ {
@@ -142,7 +156,10 @@ func StartDaemon(cfg StartConfig, statePath string) (RuntimeState, error) {
 
 		state, err := waitForReady(statePath, daemonStartReadyTimeout)
 		if err == nil {
-			log.Info().Int("pid", state.PID).Str("address", net.JoinHostPort(state.Host, strconv.Itoa(state.Port))).Msg("daemon started")
+			log.Info().
+				Int("pid", state.PID).
+				Str("address", net.JoinHostPort(state.Host, strconv.Itoa(state.Port))).
+				Msg("daemon started")
 			return state, nil
 		}
 
@@ -160,7 +177,11 @@ func StartDaemon(cfg StartConfig, statePath string) (RuntimeState, error) {
 			}
 			continue
 		case startRefuse:
-			return RuntimeState{}, fmt.Errorf("start daemon: %w (another daemon holds the profile lock %q; run 'yishan daemon status' to inspect)", err, lockPath)
+			return RuntimeState{}, fmt.Errorf(
+				"start daemon: %w (another daemon holds the profile lock %q; run 'yishan daemon status' to inspect)",
+				err,
+				lockPath,
+			)
 		default:
 			return RuntimeState{}, err
 		}
@@ -334,27 +355,31 @@ func waitForReady(statePath string, timeout time.Duration) (RuntimeState, error)
 
 // resolveStopPID returns the pid of the daemon that currently owns the
 // profile and must be stopped before a restart: the live lock holder when it
-// can be identified from the lock file, otherwise the state-recorded legacy
-// daemon. It returns 0 when no live daemon owns the profile.
+// can be identified from the lock file, otherwise the state-recorded daemon.
+// It returns 0 when no daemon holds the lock.
 func resolveStopPID(lockPath, statePath string) int {
-	lockHeld := isLockHeld(lockPath)
-	holderPID := LockHolderPID(lockPath)
-	if lockHeld && holderPID > 0 && IsProcessRunning(holderPID) {
+	if !isLockHeld(lockPath) {
+		return 0
+	}
+	if holderPID := LockHolderPID(lockPath); holderPID > 0 && IsProcessRunning(holderPID) {
 		return holderPID
 	}
-
+	// The lock is held but the holder is not recorded in the lock file.
 	state, err := LoadState(statePath)
 	if err != nil {
 		return 0
 	}
-	// A state-recorded daemon without a live lock holder is a pre-lock
-	// legacy process.
 	return state.PID
 }
 
 // Restart stops the daemon that owns the profile — found via the lock file
 // when the state file is missing or stale — and starts a fresh one.
-func Restart(cfg StartConfig, statePath string, stopTimeout time.Duration, readyTimeout time.Duration) (RuntimeState, error) {
+func Restart(
+	cfg StartConfig,
+	statePath string,
+	stopTimeout time.Duration,
+	readyTimeout time.Duration,
+) (RuntimeState, error) {
 	lockPath := lockFilePathForState(statePath)
 
 	if pid := resolveStopPID(lockPath, statePath); pid > 0 {

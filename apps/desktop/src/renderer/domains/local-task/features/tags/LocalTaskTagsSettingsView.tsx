@@ -5,14 +5,15 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import {
-  deleteLocalTaskTag,
-  loadLocalTaskTagSuggestions,
-  renameLocalTaskTag,
-  updateLocalTaskTagColor,
-} from "../../commands/localTaskCommands";
+  useDeleteLocalTaskTag,
+  useRenameLocalTaskTag,
+  useUpdateLocalTaskTagColor,
+} from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskTagCatalogEntry } from "../../localTaskTypes";
-import { localTaskStore } from "../../state/localTaskStore";
+import { toLoadState } from "../../queries/localTaskQueries";
 import { LocalTaskTagSettingsRow } from "../../ui/LocalTaskTagSettingsRow";
 import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
 const TAG_ROW_HEIGHT = 40;
@@ -32,11 +33,15 @@ function getFilteredTagCatalog(
 }
 /** Renders searchable, virtualized Local Task tag management rows. */
 export function LocalTaskTagsSettingsView() {
+  const { mutateAsync: renameLocalTaskTag } = useRenameLocalTaskTag();
+  const { mutateAsync: deleteLocalTaskTag } = useDeleteLocalTaskTag();
+  const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
   const { t } = useTranslation();
-  const tagCatalog = localTaskStore((state) => state.tagCatalog);
-  const tagCatalogLoadState = localTaskStore((state) => state.tagSuggestionsLoadState);
-  const tagCatalogError = localTaskStore((state) => state.tagSuggestionsError);
-  const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
+  const tagCatalogQuery = useLocalTaskTagCatalog();
+  const tagCatalog = tagCatalogQuery.catalog;
+  const tagCatalogLoadState = toLoadState(tagCatalogQuery);
+  const tagCatalogError = tagCatalogQuery.error ? getErrorMessage(tagCatalogQuery.error) : null;
+  const { isMutationLoading } = useLocalTaskMutationState();
   const scrollRef = useRef<HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [colorAnchorPosition, setColorAnchorPosition] = useState<{ left: number; top: number } | null>(null);
@@ -76,11 +81,6 @@ export function LocalTaskTagsSettingsView() {
   );
 
   useEffect(() => {
-    // fire-and-forget: load state and errors are owned by the Local Task store.
-    void loadLocalTaskTagSuggestions();
-  }, []);
-
-  useEffect(() => {
     if (focusedTagIndex >= filteredTagCatalog.length) setFocusedTagIndex(0);
   }, [filteredTagCatalog.length, focusedTagIndex]);
 
@@ -109,7 +109,7 @@ export function LocalTaskTagsSettingsView() {
     setIsRenaming(true);
     setMutationError(null);
     try {
-      await renameLocalTaskTag(editingTagId, name);
+      await renameLocalTaskTag({ id: editingTagId, name });
       setEditingTagId(null);
       setEditedName("");
     } catch (error) {
@@ -117,7 +117,7 @@ export function LocalTaskTagsSettingsView() {
     } finally {
       setIsRenaming(false);
     }
-  }, [editedName, editingTagId, isRenaming, t]);
+  }, [editedName, editingTagId, isRenaming, renameLocalTaskTag, t]);
 
   const handleTagNavigationKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -166,9 +166,12 @@ export function LocalTaskTagsSettingsView() {
     setColorAnchorPosition(null);
     setColorTag(null);
   }, []);
-  const handleTagColorChange = useCallback(async (tagId: string, color: string | null) => {
-    await updateLocalTaskTagColor(tagId, color);
-  }, []);
+  const handleTagColorChange = useCallback(
+    async (tagId: string, color: string | null) => {
+      await updateLocalTaskTagColor({ id: tagId, color });
+    },
+    [updateLocalTaskTagColor],
+  );
   const handleConfirmDelete = useCallback(async () => {
     if (!deletingTag || isDeleting) return;
     setIsDeleting(true);
@@ -181,7 +184,7 @@ export function LocalTaskTagsSettingsView() {
     } finally {
       setIsDeleting(false);
     }
-  }, [deletingTag, isDeleting]);
+  }, [deleteLocalTaskTag, deletingTag, isDeleting]);
 
   return (
     <>
@@ -211,7 +214,7 @@ export function LocalTaskTagsSettingsView() {
         {tagCatalogLoadState === "error" ? (
           <Alert
             action={
-              <Button color="inherit" size="small" onClick={() => void loadLocalTaskTagSuggestions()}>
+              <Button color="inherit" size="small" onClick={() => void tagCatalogQuery.refetch()}>
                 {t("localTask.actions.retry")}
               </Button>
             }

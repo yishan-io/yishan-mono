@@ -22,12 +22,12 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../commands/agentSkillCommands", () => ({
-  listSkills: () => mocked.listSkills(),
-  addSkill: (source: string) => mocked.addSkill(source),
-  removeSkill: (name: string) => mocked.removeSkill(name),
-  updateSkill: (name: string) => mocked.updateSkill(name),
-  updateAllSkills: () => mocked.updateAllSkills(),
+vi.mock("../../daemon/daemonAgentProcedures", () => ({
+  listAgentSkills: async () => ({ skills: await mocked.listSkills() }),
+  addAgentSkill: ({ source }: { source: string }) => mocked.addSkill(source),
+  removeAgentSkill: ({ name }: { name: string }) => mocked.removeSkill(name),
+  updateAgentSkill: ({ name }: { name: string }) => mocked.updateSkill(name),
+  updateAllAgentSkills: () => mocked.updateAllSkills(),
 }));
 
 const OFFICIAL = {

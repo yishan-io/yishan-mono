@@ -1,6 +1,7 @@
-import { copyFiles, renameEntry, writeFileBase64 } from "@renderer/domains/files/commands/fileCommands";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { fileRpc } from "../../../daemon/daemonFileClient";
 import type { WorkspaceFileEntry } from "../../../externalApps";
 import {
   DEFAULT_CLIPBOARD_SOURCE_RESOLVERS,
@@ -144,7 +145,7 @@ export function useFileTreeClipboard({
             ? `${selectedWorkspaceWorktreePath}/${destinationPath}`
             : selectedWorkspaceWorktreePath;
 
-          const result = await copyFiles({
+          const result = await getDesktopHostBridge().copyFiles({
             sourcePaths: resolvedClipboardSource.sourcePaths,
             destinationDirectory,
           });
@@ -187,7 +188,7 @@ export function useFileTreeClipboard({
               ? `${destinationPath}/${filePayload.relativePath}`
               : filePayload.relativePath;
             const absolutePath = `${selectedWorkspaceWorktreePath}/${relPath}`;
-            const result = await writeFileBase64({
+            const result = await getDesktopHostBridge().writeFileBase64({
               absolutePath,
               contentBase64: filePayload.contentBase64,
             });
@@ -233,7 +234,7 @@ export function useFileTreeClipboard({
             }
 
             const toRelativePath = destinationPath ? `${destinationPath}/${fileName}` : fileName;
-            await renameEntry({
+            await fileRpc().renameEntry({
               workspaceId: selectedWorkspaceId,
               fromRelativePath: sourcePath,
               toRelativePath,
@@ -248,7 +249,7 @@ export function useFileTreeClipboard({
             ? `${selectedWorkspaceWorktreePath}/${destinationPath}`
             : selectedWorkspaceWorktreePath;
 
-          const result = await copyFiles({
+          const result = await getDesktopHostBridge().copyFiles({
             sourcePaths: absoluteSourcePaths,
             destinationDirectory,
           });
@@ -336,7 +337,7 @@ export function useFileTreeClipboard({
         });
 
         // Copy files using the Electron host bridge (Node.js fs)
-        const result = await copyFiles({ sourcePaths, destinationDirectory });
+        const result = await getDesktopHostBridge().copyFiles({ sourcePaths, destinationDirectory });
         if (!result.ok) {
           throw new Error(result.error);
         }
@@ -389,7 +390,7 @@ export function useFileTreeClipboard({
           }
 
           const toRelativePath = destinationPath ? `${destinationPath}/${fileName}` : fileName;
-          await renameEntry({
+          await fileRpc().renameEntry({
             workspaceId: selectedWorkspaceId,
             fromRelativePath: sourcePath,
             toRelativePath,

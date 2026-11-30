@@ -22,7 +22,7 @@ import {
   listAgentDefinitions,
   removeAgentDefinition,
   restoreAgentDefinition,
-} from "../../commands/agentDefinitionCommands";
+} from "../../daemon/daemonAgentProcedures";
 import type { AgentDefinitionInfo } from "../../daemon/daemonAgentTypes";
 import { AgentDetailDialog, ConfirmDialog, CreateAgentDialog } from "./AgentDefinitionDialogs";
 
@@ -62,7 +62,7 @@ export function AgentsSettingsView() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const result = await listAgentDefinitions();
+      const { agents: result } = await listAgentDefinitions();
       if (!isMountedRef.current) return;
       setAgents(result);
     } catch (error) {
@@ -84,7 +84,7 @@ export function AgentsSettingsView() {
   }, [loadAgents]);
 
   const runMutation = useCallback(
-    async (operation: () => Promise<void>, messageKey: string) => {
+    async (operation: () => Promise<unknown>, messageKey: string) => {
       try {
         await operation();
         setSnackbar(t(messageKey));
@@ -250,7 +250,10 @@ export function AgentsSettingsView() {
           onConfirm={() => {
             const candidate = removeCandidate;
             setRemoveCandidate(null);
-            void runMutation(() => removeAgentDefinition(candidate.name), "settings.customize.agents.messages.removed");
+            void runMutation(
+              () => removeAgentDefinition({ name: candidate.name }),
+              "settings.customize.agents.messages.removed",
+            );
           }}
         />
       ) : null}
@@ -269,7 +272,7 @@ export function AgentsSettingsView() {
             const candidate = restoreCandidate;
             setRestoreCandidate(null);
             void runMutation(
-              () => restoreAgentDefinition(candidate.name),
+              () => restoreAgentDefinition({ name: candidate.name }),
               "settings.customize.agents.messages.restored",
             );
           }}

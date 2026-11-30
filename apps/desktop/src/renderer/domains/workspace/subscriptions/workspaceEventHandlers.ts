@@ -1,66 +1,46 @@
 /**
- * Workspace event handlers — owns all workspace-family backend events:
- * git.changed, workspace.files.changed, workspace.create.*, PR updates,
- * snapshot invalidation, and daemon-reconnect recovery, plus the refresh
- * deduplication and snapshot refresh policy.
- *
- * Phase 2 split from `backendEventStoreBindings.ts`. During the transition
- * this factory is consumed by the binding (no self-subscription); at Task 6
- * its default deps subscribe via the router selectors.
+ * Workspace event handlers — owns all workspace-family daemon events: git
+ * changes, workspace file changes, workspace creation, PR updates, snapshot
+ * invalidation and daemon-reconnect recovery, plus the refresh deduplication
+ * and snapshot refresh policy. It subscribes to the daemon events itself.
  */
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
-import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
-import { incrementGitRefreshVersion, setWorkspaceCurrentBranch, setWorkspacePullRequest } from "@renderer/domains/git";
-import { inspectGitRepository } from "@renderer/domains/git";
-import { openTab } from "@renderer/domains/workbench";
+import { agentSessionStore } from "@renderer/domains/agent";
+import { gitProjectionStore, inspectGitRepository } from "@renderer/domains/git";
+import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
 
+import { fileTreeStore } from "@renderer/domains/files";
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
-import { subscribeDaemonConnectionStatus } from "../daemon/daemonWorkspaceClient";
+import { removeWorkspace } from "../commands/workspaceCaches";
+import { notifyLifecycleScriptWarnings } from "../commands/workspaceCreateCommand";
+import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
+import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
 const GIT_REFRESH_COALESCE_MS = 2_000;
 const WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS = 300;
 
-type WorkspaceCreateStartedPayload = RpcFrontendMessagePayload<"workspaceCreateStarted">;
-type WorkspaceCreateProgressPayload = RpcFrontendMessagePayload<"workspaceCreateProgress">;
-type WorkspaceCreateCompletedPayload = RpcFrontendMessagePayload<"workspaceCreateCompleted">;
-type WorkspaceCreateFailedPayload = RpcFrontendMessagePayload<"workspaceCreateFailed">;
-type WorkspacePullRequestUpdatedPayload = RpcFrontendMessagePayload<"workspacePullRequestUpdated">;
-type WorkspaceSnapshotChangedPayload = RpcFrontendMessagePayload<"workspaceSnapshotChanged">;
-type WorkspaceStateChangedPayload = RpcFrontendMessagePayload<"workspaceStateChanged">;
+type WorkspaceCreateStartedPayload = DaemonEventPayload<"workspace.create.started">;
+type WorkspaceCreateProgressPayload = DaemonEventPayload<"workspace.create.progress">;
+type WorkspaceCreateCompletedPayload = DaemonEventPayload<"workspace.create.completed">;
+type WorkspaceCreateFailedPayload = DaemonEventPayload<"workspace.create.failed">;
+type WorkspacePullRequestUpdatedPayload = DaemonEventPayload<"workspace.pullRequest.updated">;
+type WorkspaceSnapshotChangedPayload = DaemonEventPayload<"workspace.snapshot.changed">;
+type WorkspaceStateChangedPayload = DaemonEventPayload<"workspace.state.changed">;
 
 export type WorkspaceEventDependencies = {
   subscribeDaemonConnectionStatus?: (
     listener: (status: "connected" | "connecting" | "disconnected") => void,
   ) => () => void;
-  subscribeGitChanged?: (
-    listener: (
-      workspaceId: string | undefined,
-      workspaceWorktreePath: string,
-      affectsBranch: boolean,
-      currentBranch?: string,
-    ) => void,
-  ) => () => void;
-  subscribeWorkspaceFilesChanged?: (
-    listener: (workspaceId: string | undefined, workspaceWorktreePath: string, changedRelativePaths?: string[]) => void,
-  ) => () => void;
-  subscribeWorkspaceCreateStarted?: (listener: (payload: WorkspaceCreateStartedPayload) => void) => () => void;
-  subscribeWorkspaceCreateProgress?: (listener: (payload: WorkspaceCreateProgressPayload) => void) => () => void;
-  subscribeWorkspaceCreateCompleted?: (listener: (payload: WorkspaceCreateCompletedPayload) => void) => () => void;
-  subscribeWorkspaceCreateFailed?: (listener: (payload: WorkspaceCreateFailedPayload) => void) => () => void;
-  subscribeWorkspacePullRequestUpdated?: (
-    listener: (payload: WorkspacePullRequestUpdatedPayload) => void,
-  ) => () => void;
-  subscribeWorkspaceSnapshotChanged?: (listener: (payload: WorkspaceSnapshotChangedPayload) => void) => () => void;
-  subscribeWorkspaceStateChanged?: (listener: (payload: WorkspaceStateChangedPayload) => void) => () => void;
+  /** The daemon event source; tests pass a fake one. */
+  subscribe?: SubscribeDaemonEvent;
   listWorkspaceWorktreePaths?: () => string[];
   resolveWorkspaceIdByWorktreePath?: (worktreePath: string) => string | undefined;
   refreshWorkspaceCurrentBranch?: (workspaceId: string, currentBranch?: string) => Promise<void>;
-  incrementFileTreeRefreshVersion: (workspaceWorktreePath?: string, changedRelativePaths?: string[]) => void;
-  incrementGitRefreshVersion: (workspaceWorktreePath: string) => void;
+  incrementFileTreeRefreshVersion?: (workspaceWorktreePath?: string, changedRelativePaths?: string[]) => void;
+  incrementGitRefreshVersion?: (workspaceWorktreePath: string) => void;
   applyWorkspaceCreateStartedEvent?: (payload: WorkspaceCreateStartedPayload) => void;
   applyWorkspaceCreateProgressEvent?: (payload: WorkspaceCreateProgressPayload) => void;
   applyWorkspaceCreateCompletedEvent?: (payload: WorkspaceCreateCompletedPayload) => boolean;
@@ -69,46 +49,45 @@ export type WorkspaceEventDependencies = {
     workspaceId: string,
     pullRequest: WorkspacePullRequestUpdatedPayload["pullRequest"],
   ) => void;
-  loadWorkspaceSnapshot?: () => Promise<void>;
+  /** Refetches the workspace lists; tests pass a fake. */
+  refreshWorkspaceLists?: () => Promise<void>;
   getSelectedOrganizationId?: () => string | undefined;
   workspaceExistsLocally?: (workspaceId: string) => boolean;
 };
 
 /**
- * Default dependencies: real store actions. The backend-event subscriptions
- * and the workspace-snapshot flow are App-composed: app/events/index.ts
- * passes them into createWorkspaceEventHandlers so Workspace never imports
- * app (Domains plan D8).
+ * Default dependencies: the real daemon events, list refresh and store actions.
  */
-export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = {
+export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
+  subscribe: subscribeDaemonEvent,
+  refreshWorkspaceLists,
   subscribeDaemonConnectionStatus,
 
   listWorkspaceWorktreePaths: () =>
-    workspaceStore
-      .getState()
-      .workspaces.map((workspace) => workspace.worktreePath?.trim() ?? "")
+    getWorkspaces()
+      .map((workspace) => workspace.localPath?.trim() ?? "")
       .filter((workspaceWorktreePath) => workspaceWorktreePath.length > 0),
   resolveWorkspaceIdByWorktreePath: (worktreePath) => {
     const normalized = worktreePath.trim();
-    return workspaceStore.getState().workspaces.find((ws) => ws.worktreePath?.trim() === normalized)?.id;
+    return getWorkspaces().find((ws) => ws.localPath?.trim() === normalized)?.id;
   },
   refreshWorkspaceCurrentBranch: async (workspaceId, currentBranch) => {
     if (currentBranch !== undefined) {
-      setWorkspaceCurrentBranch(workspaceId, currentBranch);
+      gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, currentBranch);
       return;
     }
     try {
       const result = await inspectGitRepository({ workspaceId });
-      setWorkspaceCurrentBranch(workspaceId, result.currentBranch ?? "");
+      gitProjectionStore.getState().setWorkspaceCurrentBranch(workspaceId, result.currentBranch ?? "");
     } catch {
       // Non-fatal: cache stays stale until the next gitChanged event.
     }
   },
   incrementFileTreeRefreshVersion: (workspaceWorktreePath, changedRelativePaths) => {
-    incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
+    fileTreeStore.getState().incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
   },
   incrementGitRefreshVersion: (workspaceWorktreePath) => {
-    incrementGitRefreshVersion(workspaceWorktreePath);
+    gitProjectionStore.getState().incrementGitRefreshVersion(workspaceWorktreePath);
   },
   applyWorkspaceCreateStartedEvent: (payload) => {
     workspaceCreateProgressStore.getState().startWorkspaceCreateProgress(payload.workspaceId);
@@ -118,13 +97,13 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = 
   },
   applyWorkspaceCreateCompletedEvent: (payload) => {
     workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
+    notifyLifecycleScriptWarnings(getWorkspace(payload.workspaceId)?.name ?? "", payload.lifecycleScriptWarnings);
 
     const taskRunSessionId = payload.taskRunSessionId?.trim();
     if (taskRunSessionId && payload.worktreePath) {
-      openTab({
+      agentSessionStore.getState().open({
         workspaceId: payload.workspaceId,
-        kind: "agent-chat",
-        ...(payload.taskRunTitle?.trim() ? { title: payload.taskRunTitle.trim() } : {}),
+        title: payload.taskRunTitle?.trim(),
         cwd: payload.worktreePath,
         sessionId: taskRunSessionId,
       });
@@ -134,27 +113,18 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES: WorkspaceEventDependencies = 
   },
   applyWorkspaceCreateFailedEvent: (payload) => {
     workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
-    const store = workspaceStore.getState();
-    const existing = store.workspaces.find((ws) => ws.id === payload.workspaceId);
-    if (existing) {
-      store.removeWorkspace({
-        projectId: existing.projectId,
-        repoId: existing.repoId,
-        workspaceId: payload.workspaceId,
-      });
-    }
+    removeWorkspace(payload.workspaceId);
     enqueueWorkspaceErrorNotice({
       title: "Failed to create workspace",
       message: payload.message,
     });
   },
   setWorkspacePullRequest: (workspaceId, pullRequest) => {
-    setWorkspacePullRequest(workspaceId, pullRequest);
+    gitProjectionStore.getState().setWorkspacePullRequest(workspaceId, pullRequest);
   },
   getSelectedOrganizationId: () => sessionStore.getState().selectedOrganizationId,
-  workspaceExistsLocally: (workspaceId) =>
-    workspaceStore.getState().workspaces.some((workspace) => workspace.id === workspaceId),
-};
+  workspaceExistsLocally: (workspaceId) => getWorkspaces().some((workspace) => workspace.id === workspaceId),
+} satisfies WorkspaceEventDependencies;
 
 /**
  * Starts workspace event handlers with default deps.
@@ -175,46 +145,20 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
 
   /** Starts workspace backend event listeners; returns one teardown function. */
   return function startWorkspaceEventHandlers() {
+    const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
     const gitRefreshTimersByWorktreePath = new Map<string, ReturnType<typeof setTimeout>>();
     let workspaceSnapshotRefreshTimer: ReturnType<typeof setTimeout> | undefined;
-    let isWorkspaceSnapshotRefreshRunning = false;
-    let shouldRunWorkspaceSnapshotRefreshAgain = false;
 
-    const runWorkspaceSnapshotRefresh = () => {
-      if (isWorkspaceSnapshotRefreshRunning) {
-        shouldRunWorkspaceSnapshotRefreshAgain = true;
-        return;
-      }
-
-      isWorkspaceSnapshotRefreshRunning = true;
-      void dependencies
-        .loadWorkspaceSnapshot?.()
-        .catch((error) => {
-          console.error("[backendEventStoreBindings] Failed to refresh workspace snapshot after invalidation", error);
-        })
-        .finally(() => {
-          isWorkspaceSnapshotRefreshRunning = false;
-          if (!shouldRunWorkspaceSnapshotRefreshAgain) {
-            return;
-          }
-
-          shouldRunWorkspaceSnapshotRefreshAgain = false;
-          workspaceSnapshotRefreshTimer = setTimeout(() => {
-            workspaceSnapshotRefreshTimer = undefined;
-            runWorkspaceSnapshotRefresh();
-          }, WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS);
-        });
-    };
-
+    // A burst of invalidations becomes one load: the pending load starts after
+    // all of them. A load still running when the next one starts is cancelled
+    // by that load (latest request wins).
     const scheduleWorkspaceSnapshotRefresh = () => {
-      if (workspaceSnapshotRefreshTimer) {
-        shouldRunWorkspaceSnapshotRefreshAgain = true;
-        return;
-      }
-
+      if (workspaceSnapshotRefreshTimer) return;
       workspaceSnapshotRefreshTimer = setTimeout(() => {
         workspaceSnapshotRefreshTimer = undefined;
-        runWorkspaceSnapshotRefresh();
+        void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
+          console.error("[backendEventStoreBindings] Failed to refresh the workspace lists after invalidation", error);
+        });
       }, WORKSPACE_SNAPSHOT_REFRESH_DEBOUNCE_MS);
     };
 
@@ -234,8 +178,9 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
       gitRefreshTimersByWorktreePath.set(normalizedPath, timeoutId);
     };
 
-    const unsubscribeGitChanged =
-      resolvedDependencies.subscribeGitChanged?.((workspaceId, workspaceWorktreePath, affectsBranch, currentBranch) => {
+    const unsubscribeGitChanged = subscribe(
+      "git.changed",
+      ({ workspaceId, workspaceWorktreePath, affectsBranch = true, currentBranch }) => {
         scheduleGitRefresh(workspaceWorktreePath);
 
         if (affectsBranch) {
@@ -245,7 +190,8 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
             void resolvedDependencies.refreshWorkspaceCurrentBranch?.(resolvedId, currentBranch);
           }
         }
-      }) ?? (() => {});
+      },
+    );
     let hasObservedConnectedState = false;
     let shouldRecoverWorkspaceViewsOnReconnect = false;
     const unsubscribeDaemonConnectionStatus = (
@@ -273,7 +219,7 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
 
       void (async () => {
         try {
-          await resolvedDependencies.loadWorkspaceSnapshot?.();
+          await resolvedDependencies.refreshWorkspaceLists();
 
           const workspaceWorktreePaths = resolvedDependencies.listWorkspaceWorktreePaths?.() ?? [];
           for (const workspaceWorktreePath of workspaceWorktreePaths) {
@@ -285,100 +231,93 @@ export function createWorkspaceEventHandlers(dependencies: WorkspaceEventDepende
         }
       })();
     });
-    const unsubscribeWorkspaceFilesChanged =
-      resolvedDependencies.subscribeWorkspaceFilesChanged?.(
-        (_workspaceId, workspaceWorktreePath, changedRelativePaths) => {
-          resolvedDependencies.incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
-          scheduleGitRefresh(workspaceWorktreePath);
-        },
-      ) ?? (() => {});
-    const unsubscribeWorkspaceCreateStarted =
-      resolvedDependencies.subscribeWorkspaceCreateStarted?.((payload) => {
-        resolvedDependencies.applyWorkspaceCreateStartedEvent?.(payload);
-      }) ?? (() => {});
-    const unsubscribeWorkspaceCreateProgress =
-      resolvedDependencies.subscribeWorkspaceCreateProgress?.((payload) => {
-        resolvedDependencies.applyWorkspaceCreateProgressEvent?.(payload);
-      }) ?? (() => {});
-    const unsubscribeWorkspaceCreateCompleted =
-      resolvedDependencies.subscribeWorkspaceCreateCompleted?.((payload) => {
-        resolvedDependencies.applyWorkspaceCreateCompletedEvent?.(payload);
+    const unsubscribeWorkspaceFilesChanged = subscribe(
+      "workspace.files.changed",
+      ({ workspaceWorktreePath, changedRelativePaths }) => {
+        resolvedDependencies.incrementFileTreeRefreshVersion(workspaceWorktreePath, changedRelativePaths);
+        scheduleGitRefresh(workspaceWorktreePath);
+      },
+    );
+    const unsubscribeWorkspaceCreateStarted = subscribe("workspace.create.started", (payload) => {
+      resolvedDependencies.applyWorkspaceCreateStartedEvent?.(payload);
+    });
+    const unsubscribeWorkspaceCreateProgress = subscribe("workspace.create.progress", (payload) => {
+      resolvedDependencies.applyWorkspaceCreateProgressEvent?.(payload);
+    });
+    const unsubscribeWorkspaceCreateCompleted = subscribe("workspace.create.completed", (payload) => {
+      resolvedDependencies.applyWorkspaceCreateCompletedEvent?.(payload);
 
-        // Always reload the snapshot after completion so the desktop picks up
-        // the authoritative API status (clears the provisioning spinner even
-        // when the daemon PATCH event was dropped or arrived late).
-        void resolvedDependencies.loadWorkspaceSnapshot?.().catch((error) => {
-          console.error(
-            "[backendEventStoreBindings] Failed to refresh workspace snapshot after create completion",
-            error,
-          );
-        });
-      }) ?? (() => {});
-    const unsubscribeWorkspaceCreateFailed =
-      resolvedDependencies.subscribeWorkspaceCreateFailed?.((payload) => {
-        resolvedDependencies.applyWorkspaceCreateFailedEvent?.(payload);
-      }) ?? (() => {});
-    const unsubscribeWorkspacePullRequestUpdated =
-      resolvedDependencies.subscribeWorkspacePullRequestUpdated?.((payload) => {
-        resolvedDependencies.setWorkspacePullRequest?.(payload.workspaceId, payload.pullRequest);
-      }) ?? (() => {});
-    const unsubscribeWorkspaceSnapshotChanged =
-      resolvedDependencies.subscribeWorkspaceSnapshotChanged?.((payload) => {
-        const selectedOrganizationId = resolvedDependencies.getSelectedOrganizationId?.()?.trim();
-        const payloadOrganizationId = payload.organizationId.trim();
-        if (selectedOrganizationId && selectedOrganizationId !== payloadOrganizationId) {
-          if (import.meta.env.DEV) {
-            console.debug("[backendEventStoreBindings] workspace snapshot invalidation ignored due to org mismatch", {
-              selectedOrganizationId,
-              payloadOrganizationId,
-              resource: payload.resource,
-              change: payload.change,
-              projectId: payload.projectId,
-              workspaceId: payload.workspaceId,
-            });
-          }
-          return;
-        }
-
-        // When the backend confirms a workspace was closed, skip the full reload
-        // if that workspace is already absent from the local store. This avoids a
-        // race where the snapshot refresh re-adds a workspace that was just
-        // optimistically removed by the local close action.
-        if (
-          payload.change === "closed" &&
-          payload.workspaceId &&
-          !resolvedDependencies.workspaceExistsLocally?.(payload.workspaceId)
-        ) {
-          if (import.meta.env.DEV) {
-            console.debug(
-              "[backendEventStoreBindings] workspace snapshot reload skipped: workspace already closed locally",
-              { workspaceId: payload.workspaceId },
-            );
-          }
-          return;
-        }
-
+      // Always reload the snapshot after completion so the desktop picks up
+      // the authoritative API status (clears the provisioning spinner even
+      // when the daemon PATCH event was dropped or arrived late).
+      void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
+        console.error(
+          "[backendEventStoreBindings] Failed to refresh the workspace lists after create completion",
+          error,
+        );
+      });
+    });
+    const unsubscribeWorkspaceCreateFailed = subscribe("workspace.create.failed", (payload) => {
+      resolvedDependencies.applyWorkspaceCreateFailedEvent?.(payload);
+    });
+    const unsubscribeWorkspacePullRequestUpdated = subscribe("workspace.pullRequest.updated", (payload) => {
+      resolvedDependencies.setWorkspacePullRequest?.(payload.workspaceId, payload.pullRequest);
+    });
+    const unsubscribeWorkspaceSnapshotChanged = subscribe("workspace.snapshot.changed", (payload) => {
+      const selectedOrganizationId = resolvedDependencies.getSelectedOrganizationId?.()?.trim();
+      const payloadOrganizationId = payload.organizationId.trim();
+      if (selectedOrganizationId && selectedOrganizationId !== payloadOrganizationId) {
         if (import.meta.env.DEV) {
-          console.debug("[backendEventStoreBindings] workspace snapshot invalidated", {
-            organizationId: payload.organizationId,
+          console.debug("[backendEventStoreBindings] workspace snapshot invalidation ignored due to org mismatch", {
+            selectedOrganizationId,
+            payloadOrganizationId,
             resource: payload.resource,
             change: payload.change,
             projectId: payload.projectId,
             workspaceId: payload.workspaceId,
           });
         }
+        return;
+      }
 
-        scheduleWorkspaceSnapshotRefresh();
-      }) ?? (() => {});
-    const unsubscribeWorkspaceStateChanged =
-      resolvedDependencies.subscribeWorkspaceStateChanged?.((_payload) => {
+      // When the backend confirms a workspace was closed, skip the full reload
+      // if that workspace is already absent from the local store. This avoids a
+      // race where the snapshot refresh re-adds a workspace that was just
+      // optimistically removed by the local close action.
+      if (
+        payload.change === "closed" &&
+        payload.workspaceId &&
+        !resolvedDependencies.workspaceExistsLocally?.(payload.workspaceId)
+      ) {
         if (import.meta.env.DEV) {
-          console.debug("[backendEventStoreBindings] workspace state changed", _payload);
+          console.debug(
+            "[backendEventStoreBindings] workspace snapshot reload skipped: workspace already closed locally",
+            { workspaceId: payload.workspaceId },
+          );
         }
-        void resolvedDependencies.loadWorkspaceSnapshot?.().catch((error) => {
-          console.error("[backendEventStoreBindings] Failed to refresh workspace snapshot after state change", error);
+        return;
+      }
+
+      if (import.meta.env.DEV) {
+        console.debug("[backendEventStoreBindings] workspace snapshot invalidated", {
+          organizationId: payload.organizationId,
+          resource: payload.resource,
+          change: payload.change,
+          projectId: payload.projectId,
+          workspaceId: payload.workspaceId,
         });
-      }) ?? (() => {});
+      }
+
+      scheduleWorkspaceSnapshotRefresh();
+    });
+    const unsubscribeWorkspaceStateChanged = subscribe("workspace.state.changed", (_payload) => {
+      if (import.meta.env.DEV) {
+        console.debug("[backendEventStoreBindings] workspace state changed", _payload);
+      }
+      void resolvedDependencies.refreshWorkspaceLists().catch((error) => {
+        console.error("[backendEventStoreBindings] Failed to refresh the workspace lists after state change", error);
+      });
+    });
 
     return () => {
       unsubscribeGitChanged();

@@ -26,7 +26,11 @@ func TestRecentScanStartUnixMilliUsesLastSuccessfulSyncOverlap(t *testing.T) {
 	t.Parallel()
 
 	lastSuccessfulSyncAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
-	collector := &Collector{repo: &stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt}}}
+	collector := &Collector{
+		repo: &stubHourlyUsageRepository{
+			state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
+		},
+	}
 
 	got := collector.recentScanStartUnixMilli()
 	want := time.UnixMilli(lastSuccessfulSyncAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
@@ -41,7 +45,9 @@ func TestResolveScanStartUnixMilliUsesRecoveryWindowWhenEarlier(t *testing.T) {
 	lastSuccessfulSyncAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
 	recoverySinceUnixMilli := time.Date(2026, time.May, 30, 12, 0, 0, 0, time.UTC).UnixMilli()
 	collector := &Collector{
-		repo:                 &stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt}},
+		repo: &stubHourlyUsageRepository{
+			state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
+		},
 		recoverySinceByAgent: map[string]int64{"opencode": recoverySinceUnixMilli},
 	}
 
@@ -58,7 +64,9 @@ func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testin
 	normalScanStartUnixMilli := time.UnixMilli(lastSuccessfulSyncAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
 	recoverySinceUnixMilli := normalScanStartUnixMilli + int64(time.Hour)
 	collector := &Collector{
-		repo:                 &stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt}},
+		repo: &stubHourlyUsageRepository{
+			state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
+		},
 		recoverySinceByAgent: map[string]int64{"opencode": recoverySinceUnixMilli},
 	}
 
@@ -71,14 +79,15 @@ func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testin
 // TestRunScanReplacesRowsIdempotently covers the duplicate-input exit
 // criterion at the collection level: re-scanning the same input replaces the
 // agent's rows wholesale instead of accumulating (the DB replace is the dedup
-// mechanism). gemini is used because its scanner is a deterministic empty
-// stub.
+// mechanism). testAgentKind's scanner is stubbed to return no rows.
 func TestRunScanReplacesRowsIdempotently(t *testing.T) {
-	repo := &countingHourlyUsageRepository{stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}}}
+	repo := &countingHourlyUsageRepository{
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+	}
 	collector := newTestCollector(repo)
 
-	collector.runScan("gemini", "test")
-	collector.runScan("gemini", "test")
+	collector.runScan(testAgentKind, "test")
+	collector.runScan(testAgentKind, "test")
 
 	if repo.replaceCalls != 2 {
 		t.Fatalf("expected 2 replace calls (one per scan), got %d", repo.replaceCalls)
@@ -95,16 +104,16 @@ func TestRunScanRetriesAfterTransientFailure(t *testing.T) {
 	repo := &failingReplaceRepository{failuresRemaining: 1}
 	collector := newTestCollector(repo)
 
-	collector.runScan("gemini", "test")
-	collector.runScan("gemini", "test")
+	collector.runScan(testAgentKind, "test")
+	collector.runScan(testAgentKind, "test")
 
 	if repo.replaceCalls != 2 {
 		t.Fatalf("expected 2 replace calls (first fails, second retries), got %d", repo.replaceCalls)
 	}
-	if collector.inFlight["gemini"] {
+	if collector.inFlight[testAgentKind] {
 		t.Fatal("expected scan to be out of flight after the retry")
 	}
-	if collector.needsRerun["gemini"] {
+	if collector.needsRerun[testAgentKind] {
 		t.Fatal("expected no rerun residue after the retry")
 	}
 }
@@ -115,12 +124,12 @@ func TestRunScanRetriesAfterTransientFailure(t *testing.T) {
 // the scheduler.
 func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
 	collector := newTestCollector(&stubHourlyUsageRepository{})
-	collector.beginScan("gemini")
-	collector.Trigger("gemini", "test")
-	if !collector.needsRerun["gemini"] {
+	collector.beginScan(testAgentKind)
+	collector.Trigger(testAgentKind, "test")
+	if !collector.needsRerun[testAgentKind] {
 		t.Fatal("expected in-flight trigger to mark needsRerun")
 	}
-	shouldRerun, closed := collector.finishScan("gemini", true)
+	shouldRerun, closed := collector.finishScan(testAgentKind, true)
 	if !shouldRerun {
 		t.Fatal("expected finishScan to report the pending rerun")
 	}
@@ -133,11 +142,16 @@ func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
 // a scanner registered for an agent kind is dispatched by the collector
 // instead of the built-in provider set.
 func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
-	repo := &countingHourlyUsageRepository{stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}}}
+	repo := &countingHourlyUsageRepository{
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+	}
 	registry := scanner.NewRegistry()
-	registry.Register("custom-kind", scanner.ScannerFunc(func(_ context.Context, _ scanner.ScanInput) ([]record.UsageRecord, error) {
-		return []record.UsageRecord{{AgentKind: "custom-kind"}}, nil
-	}))
+	registry.Register(
+		"custom-kind",
+		scanner.ScannerFunc(func(_ context.Context, _ scanner.ScanInput) ([]record.UsageRecord, error) {
+			return []record.UsageRecord{{AgentKind: "custom-kind"}}, nil
+		}),
+	)
 	collector := newTestCollector(repo)
 	collector.scanners = registry
 
@@ -155,7 +169,9 @@ func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 // agent kind with no registered scanner produces an empty result instead of
 // failing or dispatching into a built-in provider.
 func TestRunScanUnregisteredKindReturnsEmpty(t *testing.T) {
-	repo := &countingHourlyUsageRepository{stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}}}
+	repo := &countingHourlyUsageRepository{
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+	}
 	collector := newTestCollector(repo)
 	collector.scanners = scanner.NewRegistry()
 

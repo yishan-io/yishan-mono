@@ -17,7 +17,7 @@ describe("isFolderWorkspace", () => {
   });
 
   it("returns false for a managed workspace with no project", () => {
-    expect(isFolderWorkspace({ kind: "managed", projectId: "repo-1" })).toBe(false);
+    expect(isFolderWorkspace({ kind: "worktree", projectId: "repo-1" })).toBe(false);
   });
 
   it("returns false for null / undefined", () => {
@@ -26,6 +26,6 @@ describe("isFolderWorkspace", () => {
   });
 
   it("returns false for a local (non-folder) workspace", () => {
-    expect(isFolderWorkspace({ kind: "local", projectId: "repo-1" })).toBe(false);
+    expect(isFolderWorkspace({ kind: "primary", projectId: "repo-1" })).toBe(false);
   });
 });

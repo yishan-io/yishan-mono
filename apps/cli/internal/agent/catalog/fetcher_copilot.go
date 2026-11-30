@@ -62,9 +62,9 @@ func discoverCopilotACP() ([]ModelInfo, error) {
 		return nil, fmt.Errorf("start copilot acp: %w", err)
 	}
 	defer func() {
-		stdin.Close()
-		cmd.Process.Kill()
-		cmd.Process.Wait()
+		_ = stdin.Close()
+		_ = cmd.Process.Kill()
+		_, _ = cmd.Process.Wait()
 	}()
 
 	if err := writeACPJSON(stdin, 1, "initialize", map[string]any{

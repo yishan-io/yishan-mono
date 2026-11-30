@@ -1,28 +1,27 @@
-import { closeTabWithCleanup } from "@renderer/app/commands/tabCloseHandler";
-import { openEntryInExternalApp } from "@renderer/domains/files";
+import { popupStore } from "@renderer/app/state/popupStore";
+import { splitPaneStore } from "@renderer/app/state/splitPaneStore";
+import { tabStore } from "@renderer/app/state/tabStore";
+import { agentSessionStore } from "@renderer/domains/agent";
+import { fileTreeStore } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
-import { openTab, setSelectedTab, workbenchNavigationStore } from "@renderer/domains/workbench";
-import { popupStore } from "@renderer/domains/workbench";
-import { splitPaneStore, tabStore } from "@renderer/domains/workbench";
-import {
-  activateWorkspacePane,
-  closeWorkspace,
-  deleteSelectedFileTreeEntry,
-  focusWorkspaceFileTree,
-  openCreateWorkspaceDialog,
-  openWorkspaceFileSearch,
-  toggleLeftPaneVisibility,
-  toggleRightPaneVisibility,
-  undoFileTreeOperation,
-  workspaceStore,
-} from "@renderer/domains/workspace";
+import { terminalSessionStore } from "@renderer/domains/terminal";
+import { closeWorkspace, openCreateWorkspaceDialog, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getShortcutDefinitions } from "../../shortcuts/keybindings";
 import { compileShortcutDefinitions } from "../../shortcuts/shortcutRunner";
 import type { ShortcutActionRegistry } from "../../shortcuts/types";
+import {
+  activateWorkspacePane,
+  focusWorkspaceFileTree,
+  toggleLeftPaneVisibility,
+  toggleRightPaneVisibility,
+} from "../commands/paneCommands";
+import { closeTabWithCleanup } from "../commands/tabCloseHandler";
 import { startShortcutRuntime } from "./shortcutRuntime";
+import { requestTabFocus } from "./tabFocusIntent";
 
 const WORKSPACE_ROUTE = "/";
 
@@ -35,16 +34,22 @@ const shortcutActions: ShortcutActionRegistry = {
   activateWorkspacePane,
   closeTab: closeTabWithCleanup,
   closeWorkspace,
-  deleteSelectedFileTreeEntry,
+  deleteSelectedFileTreeEntry: () => fileTreeStore.getState().requestDeleteSelection(),
   focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
-  openEntryInExternalApp,
-  openTab,
-  openWorkspaceFileSearch,
-  selectTab: setSelectedTab,
+  openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
+  openAgentChat: (input) => {
+    agentSessionStore.getState().open(input);
+  },
+  openTerminal: (input) => {
+    terminalSessionStore.getState().open(input);
+  },
+  openWorkspaceFileSearch: () => fileTreeStore.getState().requestFileSearch(),
+  selectTab: (tabId) => tabStore.getState().selectTab(tabId),
+  focusAgentComposer: (tabId) => requestTabFocus(tabId, "agent-composer", "manual"),
   toggleLeftPaneVisibility,
   toggleRightPaneVisibility,
-  undoFileTreeOperation,
+  undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
 };
 
 /** Registers centralized workspace shortcuts and keeps handlers in sync with latest context. */
@@ -53,8 +58,7 @@ export function useShortcuts(): void {
   const location = useLocation();
   const navigate = useNavigate();
   const tabStoreState = tabStore((state) => state);
-  const workspaceStoreState = workspaceStore((state) => state);
-  const activeWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const activeWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const splitPaneStoreState = splitPaneStore((state) => state);
   const isPopupOpen = popupStore((state) => state.isPopupOpen);
   const overridesById = keybindingSettingsStore((state) => state.overridesById);
@@ -68,7 +72,6 @@ export function useShortcuts(): void {
       isWorkspaceRoute,
       isPopupOpen,
       tabStoreState,
-      workspaceStoreState,
       activeWorkspaceId,
       splitPaneStoreState,
       terminalTabTitle: t("terminal.title"),
@@ -84,7 +87,6 @@ export function useShortcuts(): void {
       tabStoreState,
       t,
       activeWorkspaceId,
-      workspaceStoreState,
     ],
   );
 

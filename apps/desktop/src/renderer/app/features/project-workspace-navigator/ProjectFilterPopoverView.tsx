@@ -13,8 +13,8 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { projectStore } from "@renderer/domains/project";
-import { setDisplayRepoIds } from "@renderer/domains/workspace";
+import { projectPath, setVisibleProjectIds, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
+
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
@@ -32,13 +32,13 @@ function repoMatchesQuickSearch(repoName: string, repoPath: string, keyword: str
 /** Renders the repo filter trigger and popover with select-all control and quick search. */
 export function ProjectFilterPopoverView() {
   const { t } = useTranslation();
-  const repos = projectStore((state) => state.projects);
-  const displayRepoIds = projectStore((state) => state.displayProjectIds) ?? [];
+  const repos = useProjects();
+  const displayRepoIds = useVisibleProjectIds() ?? [];
   const [repoFilterAnchor, setRepoFilterAnchor] = useState<HTMLElement | null>(null);
   const [repoQuickSearch, setRepoQuickSearch] = useState("");
 
   const handleSelectAll = () => {
-    setDisplayRepoIds(repos.map((repo) => repo.id));
+    setVisibleProjectIds(repos.map((repo) => repo.id));
   };
 
   return (
@@ -127,13 +127,7 @@ export function ProjectFilterPopoverView() {
           />
           <List dense disablePadding sx={{ mt: 1, maxHeight: 260, overflowY: "auto" }}>
             {repos
-              .filter((repo) =>
-                repoMatchesQuickSearch(
-                  repo.name,
-                  repo.path ?? repo.localPath ?? repo.worktreePath ?? "",
-                  repoQuickSearch,
-                ),
-              )
+              .filter((repo) => repoMatchesQuickSearch(repo.name, projectPath(repo), repoQuickSearch))
               .map((repo) => {
                 const checked = displayRepoIds.includes(repo.id);
                 const isLastSelected = checked && displayRepoIds.length === 1;
@@ -146,7 +140,7 @@ export function ProjectFilterPopoverView() {
                         if (isLastSelected) {
                           return;
                         }
-                        setDisplayRepoIds((currentIds) => {
+                        setVisibleProjectIds((currentIds) => {
                           if (currentIds.includes(repo.id)) {
                             return currentIds.length === 1 ? currentIds : currentIds.filter((id) => id !== repo.id);
                           }

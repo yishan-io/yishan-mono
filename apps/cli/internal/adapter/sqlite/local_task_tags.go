@@ -34,7 +34,13 @@ func insertLocalTaskTagRefs(ctx context.Context, q localTaskQueryer, taskID stri
 		return err
 	}
 	for pos, ref := range refs {
-		if _, err := q.ExecContext(ctx, `INSERT INTO local_task_tags (local_task_id,tag_id,position,created_at) VALUES (?,?,?,datetime('now'))`, taskID, ref.ID, pos); err != nil {
+		if _, err := q.ExecContext(
+			ctx,
+			`INSERT INTO local_task_tags (local_task_id,tag_id,position,created_at) VALUES (?,?,?,datetime('now'))`,
+			taskID,
+			ref.ID,
+			pos,
+		); err != nil {
 			return fmt.Errorf("insert local task tag: %w", err)
 		}
 	}
@@ -50,7 +56,10 @@ func requireLocalTaskTagRefs(ctx context.Context, q localTaskQueryer, refs []loc
 	for index, ref := range refs {
 		arguments[index] = ref.ID
 	}
-	rows, err := q.QueryContext(ctx, `SELECT id FROM local_task_tag_catalog WHERE id IN (`+placeholders+`)`, arguments...)
+	rows, err := q.QueryContext(
+		ctx,
+		`SELECT id FROM local_task_tag_catalog WHERE id IN (`+placeholders+`)`,
+		arguments...)
 	if err != nil {
 		return fmt.Errorf("validate local task tag references: %w", err)
 	}
@@ -107,13 +116,24 @@ func hydrateLocalTaskTags(ctx context.Context, q localTaskQueryer, tasks []*loca
 	}
 	return nil
 }
-func hydrateLocalTaskTagChunk(ctx context.Context, q localTaskQueryer, byID map[string][]*localtask.Task, ids []string) error {
+
+func hydrateLocalTaskTagChunk(
+	ctx context.Context,
+	q localTaskQueryer,
+	byID map[string][]*localtask.Task,
+	ids []string,
+) error {
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
 	args := make([]any, len(ids))
 	for i, id := range ids {
 		args[i] = id
 	}
-	rows, err := q.QueryContext(ctx, `SELECT relations.local_task_id,catalog.id,catalog.tag FROM local_task_tags AS relations JOIN local_task_tag_catalog AS catalog ON catalog.id=relations.tag_id WHERE relations.local_task_id IN (`+placeholders+`) ORDER BY relations.local_task_id,relations.position`, args...)
+	rows, err := q.QueryContext(
+		ctx,
+		`SELECT relations.local_task_id,catalog.id,catalog.tag FROM local_task_tags AS relations JOIN `+
+			`local_task_tag_catalog AS catalog ON catalog.id=relations.tag_id WHERE relations.local_task_id IN `+
+			`(`+placeholders+`) ORDER BY relations.local_task_id,relations.position`,
+		args...)
 	if err != nil {
 		return fmt.Errorf("load local task tags: %w", err)
 	}
@@ -134,7 +154,9 @@ func hydrateLocalTaskTagChunk(ctx context.Context, q localTaskQueryer, byID map[
 	return nil
 }
 func getLocalTask(ctx context.Context, q localTaskQueryer, taskID string) (localtask.Task, error) {
-	task, err := scanLocalTask(q.QueryRowContext(ctx, `SELECT `+localTaskSelectColumns("local_tasks")+` FROM local_tasks WHERE id=?`, taskID))
+	task, err := scanLocalTask(
+		q.QueryRowContext(ctx, `SELECT `+localTaskSelectColumns("local_tasks")+` FROM local_tasks WHERE id=?`, taskID),
+	)
 	if err != nil {
 		return handleLocalTaskGet(taskID, task, err)
 	}
@@ -152,15 +174,29 @@ func ensureTag(ctx context.Context, q localTaskQueryer, name string) (localtask.
 	if err != nil {
 		return localtask.Tag{}, err
 	}
-	if _, err = q.ExecContext(ctx, `INSERT INTO local_task_tag_catalog (id,normalized_tag,tag,created_at,updated_at) VALUES (?,?,?,datetime('now'),datetime('now')) ON CONFLICT(normalized_tag) DO NOTHING`, uuid.NewString(), key, normalized); err != nil {
+	if _, err = q.ExecContext(
+		ctx,
+		`INSERT INTO local_task_tag_catalog (id,normalized_tag,tag,created_at,updated_at) VALUES `+
+			`(?,?,?,datetime('now'),datetime('now')) ON CONFLICT(normalized_tag) DO NOTHING`,
+		uuid.NewString(),
+		key,
+		normalized,
+	); err != nil {
 		return localtask.Tag{}, fmt.Errorf("upsert local task tag catalog entry: %w", err)
 	}
 	var tag localtask.Tag
-	err = q.QueryRowContext(ctx, `SELECT id,normalized_tag,tag FROM local_task_tag_catalog WHERE normalized_tag=?`, key).Scan(&tag.ID, &tag.Key, &tag.Name)
+	err = q.QueryRowContext(ctx, `SELECT id,normalized_tag,tag FROM local_task_tag_catalog WHERE `+
+		`normalized_tag=?`, key).
+		Scan(&tag.ID, &tag.Key, &tag.Name)
 	if err != nil {
 		return localtask.Tag{}, fmt.Errorf("load local task tag catalog entry: %w", err)
 	}
-	if _, err = q.ExecContext(ctx, `INSERT INTO local_task_tag_catalog_aliases(tag_id,tag) VALUES (?,?) ON CONFLICT(tag_id,tag) DO NOTHING`, tag.ID, normalized); err != nil {
+	if _, err = q.ExecContext(
+		ctx,
+		`INSERT INTO local_task_tag_catalog_aliases(tag_id,tag) VALUES (?,?) ON CONFLICT(tag_id,tag) DO NOTHING`,
+		tag.ID,
+		normalized,
+	); err != nil {
 		return localtask.Tag{}, fmt.Errorf("upsert local task tag alias: %w", err)
 	}
 	return tag, nil

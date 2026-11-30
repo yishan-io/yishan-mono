@@ -1,0 +1,186 @@
+import type { NotificationEventType } from "../notifications/notificationPreferences";
+
+/** One port a terminal process listens on (`apps/cli/internal/terminal/types.go`). */
+export type TerminalDetectedPort = {
+  sessionId: string;
+  workspaceId: string;
+  pid: number;
+  port: number;
+  address: string;
+  processName: string;
+};
+
+/** One lifecycle (setup / post) script problem, as the daemon reports it. */
+export type WorkspaceLifecycleScriptWarning = {
+  scriptKind: "setup" | "post";
+  timedOut: boolean;
+  message: string;
+  command: string;
+  stdoutExcerpt: string;
+  stderrExcerpt: string;
+  exitCode: number | null;
+  signal: string | null;
+  logFilePath: string | null;
+};
+
+/**
+ * The events the daemon pushes on `events.frontendStream`, by topic, with
+ * their payloads exactly as sent. The daemon owns the names and the shapes;
+ * the renderer subscribes with `subscribeDaemonEvent` and does not check them.
+ */
+export type DaemonEvents = {
+  "notification.event": {
+    id: string;
+    title: string;
+    body?: string;
+    tone: "success" | "error";
+    createdAt: string;
+    agent?: string;
+    workspaceId?: string;
+    workspaceName?: string;
+    sessionId?: string;
+    navigationPath?: string;
+    notificationEventType?: NotificationEventType;
+    silent?: boolean;
+    showSystemNotification?: boolean;
+    soundToPlay?: {
+      soundId: "chime" | "ping" | "pop" | "zip" | "alert";
+      volume: number;
+    };
+    observerStatus?: {
+      normalizedEventType: "start" | "wait_input" | "stop" | "unknown";
+      sessionKey: string;
+    };
+  };
+  "git.changed": {
+    workspaceId?: string;
+    workspaceWorktreePath: string;
+    /** True when the change is branch-relevant (HEAD or refs/heads). False for index/FETCH_HEAD/etc. */
+    affectsBranch?: boolean;
+    /** Current branch name, pushed by the daemon when affectsBranch is true. */
+    currentBranch?: string;
+  };
+  "workspace.files.changed": {
+    workspaceId?: string;
+    workspaceWorktreePath: string;
+    changedRelativePaths?: string[];
+  };
+  "workspace.create.started": {
+    workspaceId: string;
+    organizationId: string;
+    projectId: string;
+    workspaceName: string;
+    sourceBranch: string;
+    branch: string;
+    nodeId?: string;
+  };
+  "workspace.create.progress": {
+    workspaceId: string;
+    stepId: string;
+    label: string;
+    status: "pending" | "running" | "completed" | "failed" | "skipped" | "warning";
+    message?: string;
+    createdAt: string;
+  };
+  "workspace.create.completed": {
+    workspaceId: string;
+    worktreePath: string;
+    /** Setup script problems; the daemon builds these in `hookResultToWarning`. */
+    lifecycleScriptWarnings?: WorkspaceLifecycleScriptWarning[];
+    taskRunStatus?: "started" | "failed";
+    /** Present when the task run started as a Pi session (agent chat tab). */
+    taskRunSessionId?: string;
+    taskRunTitle?: string;
+  };
+  "workspace.create.failed": {
+    workspaceId: string;
+    message: string;
+  };
+  "workspace.pullRequest.updated": {
+    workspaceId: string;
+    workspaceWorktreePath: string;
+    pullRequest?: {
+      number: number;
+      title?: string;
+      url?: string;
+      branch?: string;
+      baseBranch?: string;
+      githubState?: string;
+      status?: string;
+      reviewDecision?: string;
+      isDraft?: boolean;
+      complete?: boolean;
+      updatedAt?: string;
+      checks?: Array<{
+        name: string;
+        workflow?: string;
+        state: string;
+        description?: string;
+        url?: string;
+      }>;
+      deployments?: Array<{
+        id: number;
+        environment?: string;
+        state?: string;
+        description?: string;
+        environmentUrl?: string;
+        createdAt?: string;
+        updatedAt?: string;
+        originalPayload?: string;
+      }>;
+    };
+  };
+  "workspace.snapshot.changed": {
+    organizationId: string;
+    resource: "project" | "workspace";
+    change: "created" | "updated" | "deleted" | "closed";
+    projectId?: string;
+    workspaceId?: string;
+  };
+  "browser.url.open": {
+    url: string;
+    workspaceId: string;
+    tabId: string;
+    paneId: string;
+  };
+  "workspace.state.changed": {
+    workspaceId: string;
+    state: string;
+    health?: string;
+    removed: boolean;
+  };
+  "terminal.session.changed": {
+    action: "created" | "destroyed";
+    sessionId: string;
+    workspaceId: string;
+    tabId?: string;
+    paneId?: string;
+    title?: string;
+    agentKind?: string;
+    pid: number;
+    status: string;
+    startedAt?: string;
+  };
+  "terminal.agent.changed": {
+    tabId: string;
+    agent: string;
+  };
+  "localTask.changed": {
+    taskId?: string;
+    change?: "created" | "updated";
+  };
+  "terminal.detectedPorts.changed": {
+    ports: TerminalDetectedPort[];
+  };
+  /** One pi session event, sent only to the connection that owns the session. */
+  "agent.pi.event": {
+    sessionId: string;
+    tabId: string;
+    workspaceId: string;
+    /** The pi process's own event; its shape is pi's protocol. */
+    event: Record<string, unknown>;
+  };
+};
+
+export type DaemonEventTopic = keyof DaemonEvents;
+export type DaemonEventPayload<Topic extends DaemonEventTopic> = DaemonEvents[Topic];

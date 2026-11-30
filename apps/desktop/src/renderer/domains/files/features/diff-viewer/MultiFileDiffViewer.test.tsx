@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { editorSettingsStore } from "@renderer/domains/settings";
-import type { FileDiffEntry } from "@renderer/domains/workbench";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { useImperativeHandle, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { MultiFileDiffViewer } from "./MultiFileDiffViewer";
+import type { FileDiffEntry } from "./diffTypes";
 
 /** Captured options from the last CodeView render. */
 let lastCodeViewOptions: Record<string, unknown> | undefined;

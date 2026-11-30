@@ -1,4 +1,4 @@
-import type { GitPullRequest, GitPullRequestSummary } from "@renderer/domains/git";
+import type { GitPullRequest } from "@renderer/domains/git";
 import { ProjectConfigDialogView, ProjectDeleteDialogView } from "@renderer/domains/project";
 import {
   CreateWorkspaceDialogView,
@@ -6,7 +6,8 @@ import {
   WorkspaceDeleteDialogView,
   WorkspaceInfoPopperView,
 } from "@renderer/domains/workspace";
-import type { PendingWorkspaceDeletion, WorkspaceItem } from "@renderer/domains/workspace";
+import type { PendingWorkspaceDeletion } from "@renderer/domains/workspace";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 
 type ProjectListDialogOverlaysProps = {
@@ -32,11 +33,10 @@ type ProjectListDialogOverlaysProps = {
   handleConfirmProjectDeletion: () => void;
   isWorkspaceInfoOpen: boolean;
   workspaceInfoAnchorEl: HTMLElement | null;
-  hoveredWorkspace: WorkspaceItem | undefined;
+  hoveredWorkspace: WorkspaceRecord | undefined;
   isHoveredWorkspacePrimary: boolean;
   hoveredWorkspaceCurrentBranch: string | undefined;
   hoveredWorkspacePullRequest: GitPullRequest | undefined;
-  hoveredWorkspaceLatestPullRequest: GitPullRequestSummary | undefined;
   handleWorkspaceInfoPopoverMouseEnter: () => void;
   handleWorkspaceInfoPopoverMouseLeave: () => void;
 };
@@ -68,7 +68,6 @@ export function ProjectListDialogOverlays({
   isHoveredWorkspacePrimary,
   hoveredWorkspaceCurrentBranch,
   hoveredWorkspacePullRequest,
-  hoveredWorkspaceLatestPullRequest,
   handleWorkspaceInfoPopoverMouseEnter,
   handleWorkspaceInfoPopoverMouseLeave,
 }: ProjectListDialogOverlaysProps) {
@@ -131,7 +130,6 @@ export function ProjectListDialogOverlays({
         isPrimaryWorkspace={isHoveredWorkspacePrimary}
         currentBranch={hoveredWorkspaceCurrentBranch}
         pullRequest={hoveredWorkspacePullRequest}
-        latestPullRequest={hoveredWorkspaceLatestPullRequest}
         onMouseEnter={handleWorkspaceInfoPopoverMouseEnter}
         onMouseLeave={handleWorkspaceInfoPopoverMouseLeave}
       />

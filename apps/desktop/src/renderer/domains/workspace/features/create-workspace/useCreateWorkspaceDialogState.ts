@@ -1,7 +1,7 @@
 import { useGitAuthorName } from "@renderer/domains/git";
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import { projectDefaultBranch, projectPath } from "@renderer/domains/project";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
-import type { WorkspaceItem } from "../../../../domains/workspace/workspaceTypes";
 import { resolveGitBranchPrefix } from "../../naming/branchPrefix";
 import type { GitBranchPrefixMode } from "../../naming/branchPrefix";
 import type { BranchDropdownGroups } from "./BranchDropdown";
@@ -15,8 +15,8 @@ import {
 type UseCreateWorkspaceDialogStateInput = {
   open: boolean;
   projectId: string;
-  projects: WorkspaceProjectRecord[];
-  workspaces: WorkspaceItem[];
+  projects: ProjectWithWorkspaces[];
+  workspaces: WorkspaceRecord[];
   prefixMode: GitBranchPrefixMode;
   customPrefix: string;
   listGitBranches: (input: { workspaceId?: string; workspaceWorktreePath?: string }) => Promise<{
@@ -45,7 +45,7 @@ export type UseCreateWorkspaceDialogStateResult = {
   isCreatingWorkspace: boolean;
   setIsCreatingWorkspace: React.Dispatch<React.SetStateAction<boolean>>;
   resetDraftInputs: () => void;
-  selectedProject: WorkspaceProjectRecord | undefined;
+  selectedProject: ProjectWithWorkspaces | undefined;
   selectedProjectBranchListPath: string;
   defaultBranchPrefix: string;
   taskPrompt: string;
@@ -85,14 +85,13 @@ export function useCreateWorkspaceDialogState({
   const [taskModel, setTaskModel] = useState("");
 
   const selectedProject = projects.find((project) => project.id === selectedProjectId);
-  const selectedProjectBranchListPath =
-    selectedProject?.localPath?.trim() || selectedProject?.path?.trim() || selectedProject?.worktreePath?.trim() || "";
+  const selectedProjectBranchListPath = selectedProject ? projectPath(selectedProject) : "";
   const selectedProjectBranchListWorkspaceId =
     workspaces.find(
       (workspace) =>
-        workspace.repoId === selectedProjectId &&
-        workspace.kind !== "local" &&
-        workspace.worktreePath?.trim() === selectedProjectBranchListPath,
+        workspace.projectId === selectedProjectId &&
+        workspace.kind !== "primary" &&
+        workspace.localPath.trim() === selectedProjectBranchListPath,
     )?.id ?? "";
   const gitAuthorNamePath = open && prefixMode === "user" ? selectedProjectBranchListPath : "";
   const resolvedGitUserName = useGitAuthorName(gitAuthorNamePath);
@@ -158,7 +157,10 @@ export function useCreateWorkspaceDialogState({
     let isCancelled = false;
 
     const applySourceBranchState = (branches: string[], nextGroups?: BranchDropdownGroups) => {
-      const nextSourceBranchState = resolveSourceBranchState(branches, selectedProject?.defaultBranch ?? "");
+      const nextSourceBranchState = resolveSourceBranchState(
+        branches,
+        selectedProject ? projectDefaultBranch(selectedProject) : "",
+      );
       const resolvedGroups = nextGroups ?? resolveSourceBranchGroups({ branches: nextSourceBranchState.options });
       const remotePreferredBranch =
         resolvedGroups.remoteBranches.find((branch) => branch === "origin/main" || branch === "origin/master") ?? "";
@@ -206,13 +208,7 @@ export function useCreateWorkspaceDialogState({
     return () => {
       isCancelled = true;
     };
-  }, [
-    listGitBranches,
-    open,
-    selectedProject?.defaultBranch,
-    selectedProjectBranchListPath,
-    selectedProjectBranchListWorkspaceId,
-  ]);
+  }, [listGitBranches, open, selectedProject, selectedProjectBranchListPath, selectedProjectBranchListWorkspaceId]);
 
   return {
     selectedProjectId,

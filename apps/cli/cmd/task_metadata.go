@@ -18,7 +18,8 @@ var taskStartCmd = &cobra.Command{
 
 The project scope comes from --project-id or YISHAN_PROJECT_ID. Pass --global to
 create a task that belongs to no project. Requires a running daemon.`,
-	Example: `  yishan task start --project-id <id> --title "Fix login" --goal "Repair login" --acceptance-criterion "Login works"
+	Example: `  yishan task start --project-id <id> --title "Fix login" --goal "Repair login" --acceptance-criterion ` +
+		`"Login works"
   yishan task start --global --title "Read the release notes" --output json`,
 	Args: cobra.NoArgs,
 	RunE: runTaskStart,
@@ -106,7 +107,12 @@ func runTaskStart(command *cobra.Command, _ []string) error {
 		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, rpc.LocalTaskLinkWorkspaceParams{
 			TaskID: task.ID, WorkspaceID: input.workspaceID,
 		}, &link); err != nil {
-			return fmt.Errorf("task %s was created but could not be linked to workspace %s: %w", task.ID, input.workspaceID, err)
+			return fmt.Errorf(
+				"task %s was created but could not be linked to workspace %s: %w",
+				task.ID,
+				input.workspaceID,
+				err,
+			)
 		}
 		return output.PrintAny(task)
 	})

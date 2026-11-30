@@ -6,6 +6,7 @@ import {
   PER_MESSAGE_UTF8_BYTES,
 } from "../chat/agentChatBudget";
 import type { AgentContentBlock, AgentMessage, AgentThinkingSignature } from "../chat/agentChatTypes";
+import { isRecord } from "../chat/piPayload";
 
 // Re-export for callers that import budget constants from this module.
 export {
@@ -299,8 +300,4 @@ export function truncateMessageContent(message: AgentMessage): void {
 
 function isAgentMessageRole(role: unknown): role is AgentMessage["role"] {
   return role === "user" || role === "assistant" || role === "toolResult" || role === "custom";
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

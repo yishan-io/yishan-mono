@@ -1,21 +1,28 @@
 // @vitest-environment jsdom
 
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { fileTreeStore } from "@renderer/domains/files";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
 
+const initialFileTreeState = fileTreeStore.getState();
+
+beforeEach(() => {
+  fileTreeStore.setState({ requestSelectFolderInFileTree: mocked.selectFolderInFileTree });
+});
+
 const mocked = vi.hoisted(() => ({
-  openTab: vi.fn(),
-  openTabInOppositePane: vi.fn(),
-  openChatFileTab: vi.fn(),
+  openBrowser: vi.fn((): string | undefined => undefined),
+  openLink: vi.fn(),
+  openChatFileTab: vi.fn(async (): Promise<string | null> => null),
+  openInOppositePane: vi.fn(),
   notifyChatFileWorkspaceUnavailable: vi.fn(),
   selectFolderInFileTree: vi.fn(),
   parse: vi.fn<(content: string) => Promise<string>>(),
-  renderMermaid: vi.fn<
-    (code: string, options: { isDark: boolean; fontFamily: string }) => Promise<string>
-  >(),
-  workspaceState: { workspaces: [] as Array<{ id: string; worktreePath?: string | null }>, selectedWorkspaceId: "" },
+  renderMermaid: vi.fn<(code: string, options: { isDark: boolean; fontFamily: string }) => Promise<string>>(),
+  workspaceState: { workspaces: [] as Array<{ id: string; localPath?: string | null }>, selectedWorkspaceId: "" },
 }));
 
 vi.mock("@renderer/domains/files/features/markdown-preview/markdownService", () => ({
@@ -30,9 +37,9 @@ vi.mock("@renderer/domains/files/features/markdown-preview/mermaidIframeRenderer
   },
 }));
 
-vi.mock("../../../../../domains/workbench/commands/tabCommands", () => ({
-  openTab: mocked.openTab,
-  openTabInOppositePane: mocked.openTabInOppositePane,
+vi.mock("@renderer/domains/browser", () => ({
+  openBrowser: mocked.openBrowser,
+  openLink: mocked.openLink,
 }));
 
 vi.mock("../../../../../domains/agent/commands/agentChatCommands", () => ({
@@ -40,20 +47,14 @@ vi.mock("../../../../../domains/agent/commands/agentChatCommands", () => ({
   openChatFileTab: mocked.openChatFileTab,
 }));
 
-vi.mock("../../../../../domains/workspace/state/workspaceStore", () => {
-  const selectorMock = (selector: (state: typeof mocked.workspaceState) => unknown) => selector(mocked.workspaceState);
-  return {
-    workspaceStore: Object.assign(selectorMock, {
-      getState: () => mocked.workspaceState,
-    }),
-  };
-});
-
-vi.mock("../../../../../domains/workspace/commands/workspaceCommands", () => ({
-  selectFolderInFileTree: mocked.selectFolderInFileTree,
-}));
+vi.mock("../../../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocked.workspaceState.workspaces as never,
+  ),
+);
 afterEach(() => {
   cleanup();
+  fileTreeStore.setState(initialFileTreeState, true);
   vi.clearAllMocks();
   mocked.workspaceState.workspaces = [];
   mocked.workspaceState.selectedWorkspaceId = "";
@@ -87,7 +88,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("strips line ranges before opening a file link", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>.github/pull_request_template.md:32-37</code></p>");
 
     const { container } = renderWithAppTheme(
@@ -127,9 +128,7 @@ describe("AgentMarkdownContent", () => {
     );
     mocked.parse.mockResolvedValueOnce('<pre class="mermaid">graph TD\nA--&gt;B</pre>');
 
-    const { container } = renderWithAppTheme(
-      <AgentMarkdownContent content="```mermaid\ngraph TD\nA-->B\n```" />,
-    );
+    const { container } = renderWithAppTheme(<AgentMarkdownContent content="```mermaid\ngraph TD\nA-->B\n```" />);
 
     await waitFor(() => {
       expect(container.querySelector('[data-mermaid-id="mermaid-placeholder-0"]')).not.toBeNull();
@@ -156,7 +155,6 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("apps/desktop/src");
   });
 
@@ -174,7 +172,6 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("apps/desktop/src");
   });
 
@@ -192,12 +189,11 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith(".my-context/tasks");
   });
 
   it("keeps opening file tabs for paths with known extensions", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>apps/desktop/src/index.ts</code></p>");
 
     const { container } = renderWithAppTheme(
@@ -219,7 +215,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("resolves chat file opens through the workspace before opening the tab", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.workspaceState.selectedWorkspaceId = "workspace-1";
     mocked.parse.mockResolvedValueOnce("<p><code>apps/desktop/src/index.ts</code></p>");
 
@@ -234,7 +230,6 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.openChatFileTab).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
       relativePath: "apps/desktop/src/index.ts",
@@ -242,12 +237,16 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("resolves cmd+click chat file opens into the opposite pane", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.workspaceState.selectedWorkspaceId = "workspace-1";
     mocked.parse.mockResolvedValueOnce("<p><code>apps/desktop/src/index.ts</code></p>");
 
+    mocked.openChatFileTab.mockResolvedValueOnce("file-key");
+
     const { container } = renderWithAppTheme(
-      <AgentMarkdownContent content="`apps/desktop/src/index.ts`" workspacePath="/project" />,
+      <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: mocked.openInOppositePane }}>
+        <AgentMarkdownContent content="`apps/desktop/src/index.ts`" workspacePath="/project" />
+      </TabsProvider>,
     );
 
     await waitFor(() => {
@@ -260,12 +259,12 @@ describe("AgentMarkdownContent", () => {
     expect(mocked.openChatFileTab).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
       relativePath: "apps/desktop/src/index.ts",
-      oppositePane: true,
     });
+    await waitFor(() => expect(mocked.openInOppositePane).toHaveBeenCalledWith("file-key"));
   });
 
   it("maps subdirectory-cwd transcripts to the workspace root and re-relativizes paths", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.workspaceState.selectedWorkspaceId = "workspace-1";
     mocked.parse.mockResolvedValueOnce("<p><code>db/index.ts</code></p>");
 
@@ -288,7 +287,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("does not open a file when no workspace owns the transcript cwd", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>src/a.ts</code></p>");
 
     const { container } = renderWithAppTheme(<AgentMarkdownContent content="`src/a.ts`" workspacePath="/elsewhere" />);
@@ -300,13 +299,12 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.openChatFileTab).not.toHaveBeenCalled();
     expect(mocked.notifyChatFileWorkspaceUnavailable).toHaveBeenCalledOnce();
   });
 
   it("does not open a file in the opposite pane when no workspace owns the transcript cwd", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>src/a.ts</code></p>");
 
     const { container } = renderWithAppTheme(<AgentMarkdownContent content="`src/a.ts`" workspacePath="/elsewhere" />);
@@ -317,7 +315,7 @@ describe("AgentMarkdownContent", () => {
 
     fireEvent.click(container.querySelector(".file-link") as HTMLElement, { metaKey: true });
 
-    expect(mocked.openTabInOppositePane).not.toHaveBeenCalled();
+    expect(mocked.openInOppositePane).not.toHaveBeenCalled();
     expect(mocked.openChatFileTab).not.toHaveBeenCalled();
     expect(mocked.notifyChatFileWorkspaceUnavailable).toHaveBeenCalledOnce();
   });
@@ -340,7 +338,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("treats extensionless dotfiles like .eslintrc as files, not folders", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>.eslintrc</code></p>");
 
     const { container } = renderWithAppTheme(<AgentMarkdownContent content="`.eslintrc`" workspacePath="/project" />);
@@ -373,5 +371,28 @@ describe("AgentMarkdownContent", () => {
     // When the resolved path starts with workspacePath, the prefix is stripped.
     // For ../ paths that go above workspacePath, the full resolved absolute path is passed.
     expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("/project/apps/sibling-dir");
+  });
+
+  it("opens a plain web link through the link setting and a cmd+click one in a browser tab beside the chat", async () => {
+    mocked.parse.mockResolvedValue('<p><a href="https://example.com/docs">docs</a></p>');
+    mocked.openBrowser.mockReturnValueOnce("browser-key");
+
+    const { container } = renderWithAppTheme(
+      <TabsProvider value={{ ...inertTabsApi, select: () => {}, openInOppositePane: mocked.openInOppositePane }}>
+        <AgentMarkdownContent content="[docs](https://example.com/docs)" workspacePath="/project" />
+      </TabsProvider>,
+    );
+    await waitFor(() => {
+      expect(container.querySelector("a")).not.toBeNull();
+    });
+    const link = container.querySelector("a") as HTMLElement;
+
+    fireEvent.click(link);
+    expect(mocked.openLink).toHaveBeenCalledWith({ url: "https://example.com/docs" });
+    expect(mocked.openBrowser).not.toHaveBeenCalled();
+
+    fireEvent.click(link, { metaKey: true });
+    expect(mocked.openBrowser).toHaveBeenCalledWith({ url: "https://example.com/docs" });
+    expect(mocked.openInOppositePane).toHaveBeenCalledWith("browser-key");
   });
 });

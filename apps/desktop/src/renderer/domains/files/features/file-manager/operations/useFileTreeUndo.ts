@@ -1,7 +1,6 @@
-import { createFile, deleteEntry, renameEntry } from "@renderer/domains/files/commands/fileCommands";
-import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { useCallback, useRef } from "react";
-import { resolveTabIdsToCloseAfterDelete } from "../rightPaneDelete";
+import { fileRpc } from "../../../daemon/daemonFileClient";
+import { applyEntryDeleted, applyEntryRenamed } from "../../../fileSessionFlows";
 
 type FileTreeUndoAction =
   | { kind: "create-file"; path: string }
@@ -18,9 +17,6 @@ type UseFileTreeUndoInput = {
   isCurrentListing?: () => boolean;
   selectedWorkspaceWorktreePath: string | undefined;
   selectedWorkspaceId: string | undefined;
-  tabs: WorkbenchTab[];
-  closeTab: (tabId: string) => void;
-  renameTabsForEntryRename: (workspaceId: string, fromPath: string, toPath: string) => void;
   loadAllRepoFiles: () => Promise<string[]>;
   setFileOperationError: (error: string | null) => void;
   getFileOperationErrorMessage: (error: unknown) => string;
@@ -32,9 +28,6 @@ export function useFileTreeUndo({
   isCurrentListing = alwaysCurrent,
   selectedWorkspaceWorktreePath,
   selectedWorkspaceId,
-  tabs,
-  closeTab,
-  renameTabsForEntryRename,
   loadAllRepoFiles,
   setFileOperationError,
   getFileOperationErrorMessage,
@@ -70,39 +63,33 @@ export function useFileTreeUndo({
 
       switch (latestUndoAction.kind) {
         case "create-file": {
-          await deleteEntry({
+          await fileRpc().deleteEntry({
             workspaceId: selectedWorkspaceId ?? "",
             relativePath: latestUndoAction.path,
           });
           if (!isCurrentListing()) return;
 
-          const tabIdsToClose = resolveTabIdsToCloseAfterDelete(tabs, latestUndoAction.path, false);
-          for (const tabId of tabIdsToClose) {
-            closeTab(tabId);
-          }
+          applyEntryDeleted(selectedWorkspaceId ?? "", latestUndoAction.path, false);
           break;
         }
         case "create-folder": {
-          await deleteEntry({
+          await fileRpc().deleteEntry({
             workspaceId: selectedWorkspaceId ?? "",
             relativePath: latestUndoAction.path,
           });
           if (!isCurrentListing()) return;
 
-          const tabIdsToClose = resolveTabIdsToCloseAfterDelete(tabs, latestUndoAction.path, true);
-          for (const tabId of tabIdsToClose) {
-            closeTab(tabId);
-          }
+          applyEntryDeleted(selectedWorkspaceId ?? "", latestUndoAction.path, true);
           break;
         }
         case "rename": {
-          await renameEntry({
+          await fileRpc().renameEntry({
             workspaceId: selectedWorkspaceId ?? "",
             fromRelativePath: latestUndoAction.toPath,
             toRelativePath: latestUndoAction.fromPath,
           });
           if (!isCurrentListing()) return;
-          renameTabsForEntryRename(selectedWorkspaceId ?? "", latestUndoAction.toPath, latestUndoAction.fromPath);
+          applyEntryRenamed(selectedWorkspaceId ?? "", latestUndoAction.toPath, latestUndoAction.fromPath);
           break;
         }
         case "move": {
@@ -111,7 +98,7 @@ export function useFileTreeUndo({
           );
 
           for (const reverseEntry of reverseEntries) {
-            await renameEntry({
+            await fileRpc().renameEntry({
               workspaceId: selectedWorkspaceId ?? "",
               fromRelativePath: reverseEntry.toPath,
               toRelativePath: reverseEntry.fromPath,
@@ -121,7 +108,7 @@ export function useFileTreeUndo({
           break;
         }
         case "delete-file": {
-          await createFile({
+          await fileRpc().writeFile({
             workspaceId: selectedWorkspaceId ?? "",
             relativePath: latestUndoAction.path,
             content: latestUndoAction.content,
@@ -147,14 +134,11 @@ export function useFileTreeUndo({
     }
   }, [
     isCurrentListing,
-    closeTab,
     loadAllRepoFiles,
-    renameTabsForEntryRename,
     selectedWorkspaceId,
     selectedWorkspaceWorktreePath,
     setFileOperationError,
     setUndoStack,
-    tabs,
     undoStack,
     getFileOperationErrorMessage,
   ]);

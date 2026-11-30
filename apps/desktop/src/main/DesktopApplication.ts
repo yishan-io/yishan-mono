@@ -8,12 +8,13 @@ export { isPermissionAllowed } from "./security/permissionPolicy";
 import { resolve } from "node:path";
 import { app, dialog, session } from "electron";
 import type { AppActionPayload } from "../shared/contracts/actions";
+import { desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
+import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
 import { getErrorMessage } from "../shared/errors/getErrorMessage";
 import { getDesktopAppVersion } from "./app/desktopAppInfo";
 import { configureApplicationMenu } from "./app/menu";
 import { loginAndRestartDaemon } from "./auth/accountSwitch";
 import { getAuthStatus } from "./auth/cliAuth";
-import { desktopHostEventChannels } from "./bridge/channels";
 import { registerDesktopHostIpc } from "./bridge/registerDesktopHostIpc";
 import {
   appendBrowserHistoryEntry,
@@ -46,7 +47,7 @@ export class DesktopApplication {
     onClosed: () => {},
   });
   private readonly updateRuntime = new UpdateRuntime(app, {
-    sendEvent: (payload) => this.mainWindow.browserWindow?.webContents.send(desktopHostEventChannels.event, payload),
+    sendEvent: (event) => this.sendHostEvent(event),
     focusApp: () => this.focusMainWindow(),
     prepareForRestart: () => this.prepareForRestart(),
   });
@@ -244,12 +245,14 @@ export class DesktopApplication {
     this.mainWindow.focus();
   }
 
+  /** Sends one host event to the renderer. */
+  private sendHostEvent(event: HostEventEnvelope): void {
+    this.mainWindow.browserWindow?.webContents.send(desktopHostEventChannels.event, event);
+  }
+
   /** Forwards one native menu action to renderer listeners. */
   private dispatchAction(payload: AppActionPayload, options?: DispatchActionOptions): void {
-    this.mainWindow.browserWindow?.webContents.send(desktopHostEventChannels.event, {
-      method: "appAction",
-      payload,
-    });
+    this.sendHostEvent({ name: "app.action", payload });
 
     if (options?.focusApp) {
       this.focusMainWindow();

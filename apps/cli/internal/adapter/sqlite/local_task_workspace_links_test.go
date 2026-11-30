@@ -46,7 +46,12 @@ func TestLocalTaskStore_ConcurrentLinksReuseOriginal(t *testing.T) {
 }
 
 func TestLocalTaskStore_RepeatedLinksPreserveEveryStatus(t *testing.T) {
-	for _, status := range []localtask.Status{localtask.StatusNew, localtask.StatusProgressing, localtask.StatusDone, localtask.StatusCancelled} {
+	for _, status := range []localtask.Status{
+		localtask.StatusNew,
+		localtask.StatusProgressing,
+		localtask.StatusDone,
+		localtask.StatusCancelled,
+	} {
 		t.Run(string(status), func(t *testing.T) {
 			store, workspaceStore := openTestLocalTaskStore(t)
 			task := createTestLocalTask(t, store, "Preserve original")
@@ -58,7 +63,12 @@ func TestLocalTaskStore_RepeatedLinksPreserveEveryStatus(t *testing.T) {
 				t.Fatal(err)
 			}
 			const linkedAt = "2020-01-01 00:00:00"
-			if _, err := store.database.ExecContext(ctx, `UPDATE local_task_workspace_links SET linked_at = ? WHERE id = ?`, linkedAt, original.ID); err != nil {
+			if _, err := store.database.ExecContext(
+				ctx,
+				`UPDATE local_task_workspace_links SET linked_at = ? WHERE id = ?`,
+				linkedAt,
+				original.ID,
+			); err != nil {
 				t.Fatal(err)
 			}
 			original.LinkedAt = linkedAt
@@ -76,11 +86,28 @@ func TestLocalTaskStore_LinksRemainManyToMany(t *testing.T) {
 	first := createTestLocalTask(t, store, "First")
 	second := createTestLocalTask(t, store, "Second")
 	for _, workspaceID := range []string{"workspace-1", "workspace-2"} {
-		if err := workspaceStore.Create(context.Background(), &Workspace{ID: workspaceID, ProjectID: workspaceID, Kind: "folder", Status: "active", LocalPath: "/tmp/" + workspaceID, State: "active"}); err != nil {
+		if err := workspaceStore.Create(
+			context.Background(),
+			&Workspace{
+				ID:        workspaceID,
+				ProjectID: workspaceID,
+				Kind:      "folder",
+				Status:    "active",
+				LocalPath: "/tmp/" + workspaceID,
+				State:     "active",
+			},
+		); err != nil {
 			t.Fatal(err)
 		}
 		for _, task := range []localtask.Task{first, second} {
-			_, err := store.LinkWorkspace(context.Background(), localtask.WorkspaceLink{LocalTaskID: task.ID, WorkspaceID: workspaceID, Status: localtask.StatusProgressing})
+			_, err := store.LinkWorkspace(
+				context.Background(),
+				localtask.WorkspaceLink{
+					LocalTaskID: task.ID,
+					WorkspaceID: workspaceID,
+					Status:      localtask.StatusProgressing,
+				},
+			)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -136,7 +163,14 @@ func TestLocalTaskStore_LinkUnlinkInterleavingReturnsActiveSnapshot(t *testing.T
 	}
 }
 
-func exerciseWorkspaceLinkInterleaving(t *testing.T, ctx context.Context, store *LocalTaskStore, request localtask.WorkspaceLink, linkID string, shouldUnlink bool) {
+func exerciseWorkspaceLinkInterleaving(
+	t *testing.T,
+	ctx context.Context,
+	store *LocalTaskStore,
+	request localtask.WorkspaceLink,
+	linkID string,
+	shouldUnlink bool,
+) {
 	t.Helper()
 	for range 300 {
 		if shouldUnlink {

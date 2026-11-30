@@ -3,9 +3,9 @@ import { MONOSPACE_SX } from "@renderer/ui/typography";
 import { isNewerVersion } from "@shared/version/version";
 import { useTranslation } from "react-i18next";
 import { BiTerminal } from "react-icons/bi";
-import type { CLIToolStatus } from "../../../../domains/settings/commands/cliToolCommands";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard, SettingsControlRow, SettingsRows } from "../../../../ui/components/SettingsPrimitives";
+import type { CLIToolStatus } from "../../daemon/daemonCliToolsProcedures";
 
 type PiCliInstallCardProps = {
   status: CLIToolStatus | null;

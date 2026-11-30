@@ -1,337 +1,307 @@
 # Desktop Renderer Architecture
 
-This document defines the stable ownership model for the Electron Renderer
+This document defines the ownership model for the Electron Renderer
 (`apps/desktop/src/renderer`). It is the contract enforced by
 `src/renderer/architecture.test.ts` and the mandatory reading for any change
 in the Renderer.
 
-The Electron main process (`src/main`) is outside this document. Change it only
-when a Renderer boundary requires a host contract change. Its ownership model is
-[documented separately](./src/main/ARCHITECTURE.md).
+The Electron main process (`src/main`) is
+[documented separately](./src/main/ARCHITECTURE.md). Change it only when a
+Renderer boundary requires a host contract change.
 
-Use `../../.my-context/architecture/refactor/desktop-domain-rules.md` as the
-detailed Domain specification. Finish responsibility normalization with
-`desktop8-domain-plan.md`, then use `desktop9.md` for Domain module closure.
+The detailed Domain specification is
+`../../.my-context/architecture/refactor/desktop-domain-rules.md`.
 
 ## Top-Level Owners
 
 | Path | Owner | Examples |
 |---|---|---|
-| `app/` | Renderer composition root | `RendererApplication.tsx`, `routes/`, `commands/`, `events/`, `runtime/`, `selectors.ts` |
-| `domains/` | Product behavior, split by Domain | `workspace/`, `agent/`, `settings/`, `terminal/`, `workbench/`, … |
-| `api/`, `rpc/` | Infrastructure (transport) | REST clients, daemon JSON-RPC clients, DTO types |
-| `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu behavior |
-| `ui/` | Domain-free stateless presentation | primitive controls, layout, generic visual feedback |
-| Named root capabilities | Business-neutral facilities | `async/`, `path/`, `platform/`, `shortcuts/` |
+| `app/` | Assembly and the workspace shell (tabs, panes, layout), no business logic (see [What belongs in app](#what-belongs-in-app)) | `RendererApplication.tsx`, `routes/`, `features/` (screens that lay out several Domains: the shell, tab bar and split panes, the project/workspace navigator), `state/` (tab, split-pane, layout and popup Stores), `commands/` (tab and pane commands), `events/` (starters of store-following syncs), `registry/` (the tab kind and right panel lists), `runtime/`, `contracts/`, `selectors.ts` |
+| `domains/` | Product behavior, split by Domain | see the list below |
+| `api/`, `rpc/` | Transport | REST transport (`restClient`), daemon JSON-RPC transport core |
+| `events/` | The two event sources | `subscribeDaemonEvent` (daemon WebSocket), `subscribeHostEvent` (main process); payload types in `src/shared/contracts/daemonEvents.ts` and `hostEvents.ts` |
+| `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
+| `ui/` | Domain-free stateless presentation | primitive controls, layout (`SplitPaneLayout`, `ColumnSeparator`, `TabPanel`), typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
+| `platform/` | Host facilities | clipboard, platform detection, host bridge |
+| `shortcuts/` | Keybinding framework | metadata, runner, display, overrides |
 
-Do not create root `helpers/`, `utils/`, `common/`, `services/`, or generic
-`shared/` buckets.
+Business-neutral primitives used by both processes live in `src/shared`
+(`shared/async`, `shared/ids`, `shared/path`, `shared/version`, ...).
 
-The Renderer has 15 Domains: `agent`, `browser`, `files`, `git`, `node`,
+Do not create root `helpers/`, `utils/`, `common/`, `services/`, `stores/`,
+`commands/`, `runtime/`, `components/` or generic `shared/` buckets.
+
+The Renderer has 14 Domains: `agent`, `browser`, `files`, `git`, `local-task`,
 `notification`, `organization`, `overview`, `project`, `scheduled-job`,
-`session`, `settings`, `terminal`, `workbench`, `workspace`.
+`session`, `settings`, `terminal`, `workspace`. The tab system is not a Domain: it
+is part of `app/` (see [Tabs](#tabs)).
 
 ## Domain Layers
 
-A Domain uses only the directories required by its responsibilities:
+A Domain uses only the directories its responsibilities require:
 
 | Layer | Responsibility |
 |---|---|
-| `features/<use-case>/` | One use case or smart UI group, including its local UI, Hooks, State, types, and helpers |
+| `features/<use-case>/` | One use case or smart UI group, including its local UI, Hooks, State, types and helpers |
 | `ui/` | Stateless Domain presentation shared by several Features |
 | `hooks/` | React behavior or lifecycle shared by several Features |
-| `state/` | Mutable Domain data and synchronous actions |
-| `commands/` | Business operations and use cases that add coordination or policy |
+| `queries/` | react-query keys and `queryOptions` for the Domain's server data (no React) |
+| `state/` | Client state (selections, filters, streaming data) and synchronous actions |
+| `commands/` | Business operations that add coordination or policy |
 | `subscriptions/` | Reactions to asynchronous facts owned by the Domain |
-| `runtime/` | Long-lived resources with explicit start, stop, or cleanup |
+| `runtime/` | Long-lived resources with explicit start, stop or cleanup |
 | `daemon/`, `api/`, `host/`, `persistence/` | Concrete external boundaries and DTO mapping |
-| `<named-concept>/` | Optional cohesive internal module named with business vocabulary |
+| `<named-concept>/` | Optional cohesive internal module named in business vocabulary (`chat/`, `tabs/`, `pull-request/`) |
 
-Do not require `model/`, `services/`, `infrastructure/`, `commands/`,
-`subscriptions/`, or `runtime/` in every Domain. Do not create empty layers.
+Do not create `model/`, `services/`, `rules/` or `infrastructure/` buckets,
+Domain `events/` directories, or empty layers.
 
 Feature-local code stays in its Feature. Domain `ui/` does not read Stores,
-call Commands, perform I/O, or own lifecycle resources. A Hook is kept only
-for real React behavior, not to rename one Store selector or action.
-
-Subscriptions own simple subscribe/unsubscribe reactions. Runtime is reserved
-for registries, processes, queues, timers, reconnecting subscriptions, and
-other independently managed resources. Do not create Domain `events/`.
-
-Stable concepts and pure decisions can remain as focused files. When several
-files form one concept family, create a named module such as `chat/`,
-`providers/`, `naming/`, `pull-request/`, `schedule/`, or `tabs/`. Do not use
-generic `concepts/`, `core/`, `utils/`, `helpers/`, or `misc/` buckets.
+call Commands, perform I/O or own lifecycle resources; it receives business
+data and actions through props and may own local interaction state. Keep a
+Hook only for real React behavior, not to rename one Store selector or action.
+Subscriptions own simple subscribe/unsubscribe reactions; Runtime is for
+registries, processes, queues, timers and reconnecting subscriptions.
 
 ## Domain Public API
 
 A Domain's root `index.ts` is its only cross-Domain public API. Use explicit
-named exports. Do not use `export *`.
+named exports, never `export *`. Export only what has a consumer outside the
+Domain: intentional Stores and their actions, business operations, stable
+concepts, required Hooks and UI entry points. Do not export external clients,
+Runtime registries, compatibility aliases or Feature-local details.
 
-The index can export intentional Stores, public Store types and actions,
-business operations, stable concepts, required Hooks, and UI entry points with
-real external Consumers. It must not export external clients, internal Runtime
-registries, compatibility aliases, or Feature-local details.
+External consumers read a public Store and call its public actions. They do not
+call `setState()`, mutate returned State or deep-import `state/`.
 
-External Consumers can read a public Store and call its public actions. They
-must not call `setState()`, mutate returned State, or deep-import `state/`.
+A Feature or named internal module may have an `index.ts` only when several of
+its exports form one API for outside consumers; technical directories never
+have one. Domain code imports concrete files and never its own root index.
 
-A Feature or named internal module can have an `index.ts` only when Consumers
-outside that module use several exports as one cohesive API. Do not add an
-index mechanically to every technical directory. Domain-internal code imports
-concrete files or an intentional internal-module index; it must not import its
-own root index.
+## Server Data
 
-The root index is an API catalogue. Do not add otherwise-unused imports for
-initialization or ordering.
+Daemon and REST request/response data lives in react-query
+(`src/renderer/queryClient.ts`), never in a Store:
 
-## Route and Page Ownership
+- A Domain defines one key factory and its `queryOptions` in
+  `queries/<domain>Queries.ts`. Every daemon key starts with the session
+  `QueryScope` (`useQueryScope()` / `getQueryScope()`: user, daemon,
+  organization), so a switch never serves another scope's rows.
+- `queryFn` is the typed procedure from the Domain's `daemon/` or `api/`
+  boundary, so responses are decoded once.
+- Views read through hooks in the Domain's `hooks/` (`useQuery(...)`); code
+  outside React uses `queryClient.fetchQuery` or `ensureQueryData`.
+- Mutations use `useMutation` and invalidate the affected keys.
+- Daemon events that change server data are mapped to `invalidateQueries` or
+  `setQueryData` in `app/events/queryBindings.ts`, never in views.
+- Do not copy query data into a Store or hand-roll loading flags, request ids
+  or stale-response guards.
 
-`app/routes/` owns the route table and page composition (`AppRoutes.tsx`).
-Route pages compose Domain UI entry points. They may import Domain public
-APIs but not Domain internals.
+`domains/overview` is the reference migration for data one view reads.
 
-## Store and Selector Placement
+### Shared cached data (projects, workspaces)
 
-- Each Domain owns its Zustand Stores in `domains/<domain>/state/`.
-- React Consumers subscribe with `store(selector)`.
-- Non-React Consumers read a snapshot with `store.getState()`.
-- Consumers call public actions with `store.getState().action()`.
-- Public Store actions are synchronous, preserve invariants, and do not own
-  I/O, subscriptions, or cross-Domain coordination.
-- Keep a selector only for reused or complex pure derivation.
-- Do not keep a getter, Hook, or action wrapper that only forwards Store use.
+Data that many Domains read outside React follows `domains/project` and
+`domains/workspace`:
+
+- **Reads** go through lookups in `state/<domain>Lookups.ts`: `getX()` for
+  commands and `useX()` for views, both reading the current scope's cache
+  (`useQueryCacheData`, so no provider is needed). Other Domains import the
+  lookups, never the query keys. A lookup that combines two queries returns
+  one stable reference per pair of inputs.
+- **Loads** use `fetchLatestQuery` (`queryClient.ts`): it cancels a fetch of
+  the same key still in flight, so the latest load wins.
+- **Local writes** after a successful daemon call go through the Domain's
+  cache commands (`projectSnapshotCache.ts`, `workspaceCaches.ts`): they
+  cancel the in-flight fetch first, then `setQueryData` with an immer recipe,
+  so an older load never overwrites a newer write. Revert the write when the
+  daemon call fails. No separate mutation fence is needed.
+- **Reacting to changes** of the cached list (tab cleanup, create progress) is
+  a Subscription on the query cache (`workspace/subscriptions/workspaceListSync.ts`),
+  not code in each command. Query cache listeners run synchronously, so a
+  command changes the selection *before* it writes the cache
+  (`selectAfterClose`). The cache keeps the old reference when new data is
+  deeply equal, so an unchanged list does not notify.
+- **Derived data** such as the navigator's workspace order is computed from
+  the cache by a pure function (`workspace/navigatorOrder.ts`), never written
+  back into a Store from a render effect.
+- **Tests** seed the cache with `seedProjects` / `seedWorkspaces`
+  (`state/*Store.testUtils.ts`); the global test setup clears the cache after
+  each test. Tests that mock a Domain build its lookups with
+  `createProjectLookupsMock` / `createWorkspaceLookupsMock`.
+
+## Events
+
+The renderer has two event sources, each subscribed once and fanned out by
+event name:
+
+- **Daemon** — `subscribeDaemonEvent(topic, listener)`: everything the daemon
+  pushes on `events.frontendStream`, including pi session events.
+- **Main process** — `subscribeHostEvent(name, listener)`: menu actions, auto
+  update, webview key presses and new-window requests.
+
+The daemon connection status is part of the daemon source:
+`subscribeDaemonConnectionStatus(listener)`, also from `events/`.
+
+Payloads arrive as sent: no field checks, no second name, no wrapper. Event
+names follow the dot-namespace convention (`docs/coding-guide.md`, section 8);
+the sender owns them. A Domain subscribes to the events it owns in its own
+`subscriptions/`; `app/events/index.ts` only starts and stops them. The
+renderer never sends itself messages through either source — request/response
+data such as the daemon identity is a query. Per-session streams (terminal
+output) are RPC subscriptions in the Domain's `daemon/` client.
+
+## Stores and Selectors
+
+- Each Domain owns its Zustand Stores in `domains/<domain>/state/`. Stores
+  hold client state only; server data is in react-query.
+- React consumers subscribe with `store(selector)`; non-React consumers read
+  `store.getState()` and call `store.getState().action()`.
+- Every Store uses the immer middleware; actions change the draft.
+- Store actions are synchronous, preserve invariants and own no I/O,
+  subscriptions or cross-Domain coordination.
+- Keep a selector only for reused or complex pure derivation. Do not add
+  getter, Hook or action wrappers that only forward Store access.
 - Cross-Domain projections belong in `app/selectors.ts`.
 
-## Hook Classification
+## Hooks
 
-- A Hook used by one Feature stays in that Feature.
-- A Hook shared by multiple Features in one Domain lives in that Domain's
-  `hooks/` directory.
-- A domain-free Hook lives in the root `renderer/hooks/` directory.
-- Hooks that own timers, subscriptions, or other runtime resources move to an
-  application or Domain Runtime and receive explicit start/stop behavior.
-- Pure transforms are normal functions, not Hooks. Keep them with their owning
-  Feature or named Domain concept.
+- A Hook used by one Feature stays in that Feature; one shared by several
+  Features of a Domain lives in that Domain's `hooks/`; a Domain-free Hook
+  lives in root `hooks/`.
+- Hooks that own timers or subscriptions move to a Runtime with explicit
+  start and stop.
+- Pure transforms are functions, not Hooks.
 
-## Cross-Domain Composition
-
-Cross-Domain workflows belong to `app/commands` or `app/events`. Application
-code composes Domain public APIs; Domains never compose one another's
-internals, and Domains never import `app`.
-
-## Required Dependency Direction
+## Composition and Dependency Direction
 
 ```text
-main -> app -> Domain public APIs
-
+app -> Domain public APIs
 Feature -> own Domain modules -> other Domain public APIs
 Domain ui -> React + props + root ui
-Command -> own State + concrete adapters + public Domain APIs
-Subscription -> normalized event + own State or Command
-adapter -> transport + DTO mapping
+Command -> own State + own boundary adapters + other Domain public APIs
+Subscription -> subscribeDaemonEvent / subscribeHostEvent + own State or Command
+boundary adapter (daemon/, api/, host/, persistence/) -> transport + DTO mapping
 ```
 
-Domains do not import `app`. App and other Domains do not deep-import Domain
-internals.
+Domains never import `app`, except `app/contracts/`: the interfaces App
+offers to Domains. `app/contracts/` holds types, contexts and hooks only,
+imports no Domain and no other app code, and App provides the
+implementations. Nothing deep-imports another Domain's internals.
 
-## Architecture Test and Exception Policy
+| Contract | What a Domain gets |
+|---|---|
+| `dialogs` | `useDialogRegistration`: tells App a dialog is open (popup tracking) |
+| `paneVisibility` | the side panes' collapsed state and toggles for views placed in the shell |
+| `tabs` | `TabKindDefinition` and `TabSession` (a Domain's sessions shown as tabs), `useTabs()` (one stable API: select a tab, open one in the opposite pane, `focus` — read and consume the request to take focus when a tab is revealed), `useSelectedTab()` (which tab is shown, read through a subscription) |
+| `rightPanels` | `RightPanelDefinition`: a Domain's right pane panel |
 
-`src/renderer/architecture.test.ts` enforces the rules above (R1, R1b, R3–R16).
-It has one focused test group per rule and fails on:
+## What belongs in app
 
-- a new boundary violation (with file and import target);
-- a stale allowlist row (violation already fixed);
-- an allowlist row tagged with a completed phase.
+`app/` assembles the Domains; it holds no business logic. It has three jobs:
 
-`src/renderer/architecture.knownViolations.ts` is the allowlist. Rows record
-pre-existing violations that later Domain phases remove. Every row carries the
-tag of the Domain phase that owns its removal (`D3`–`D17`); rows tagged with a
-completed phase (`COMPLETED_PHASES`) are rejected. A phase that fixes a
-violation removes its row in the same pull request.
+1. **Startup and lifetime**: the startup sequence, starting and stopping
+   each Domain's event handlers, the daemon connection monitor, global
+   shortcuts.
+2. **Routes and page layout**: the routes, and the screens that place several
+   Domains' views together (the shell, the project/workspace navigator, the
+   title bar, the app menu).
+3. **Registration**: wiring the parts Domains provide (tab kinds, event
+   handlers) together.
 
-The violation count must not increase during a phase. Record the count in each
-refactor pull request.
+There are no cross-Domain business flows in `app`. When one action affects
+several Domains, one Domain owns the outcome and the others react to its
+changes (a subscription) or read its data (a query):
 
-## Domain Normalization Progress
+- Server data loads through queries and is refreshed by invalidation, not by
+  a load flow that writes into several Domains.
+- A Domain keeps its own state valid against data it depends on, for example
+  workspace navigation re-selecting when the selected workspace disappears.
+- Each tab kind's behavior (rendering, cleanup on close) belongs to its
+  Domain; `app` registers the kinds and keeps one tab per session.
 
-Status values: `planned` (not started), `active` (one Domain at a time), or
-`completed` (per-Domain exit criteria met). The order follows dependency
-evidence: small foundation Domains first, Settings last because it currently
-displays and imports behavior from many Domains.
+Code that touches only one Domain belongs in that Domain.
 
-| Phase | Domain | Status | Primary purpose |
-|---|---|---|---|
-| D3 | `session` | `completed` | Establish authentication, bootstrap State, and public identity reads. |
-| D4 | `organization` | `completed` | Separate organization administration from Session and shared UI. |
-| D5 | `node` | `completed` | Establish node discovery, selection data, and administration ownership. |
-| D6 | `project` | `completed` | Establish project identity, configuration, grouping, and list behavior. |
-| D7 | `workbench` | `completed` | Establish active context, tabs, panes, layout, and presentation Commands. |
-| D8 | `workspace` | `completed` | Establish Workspace lifecycle, creation, health, and Workspace-specific UI. |
-| D9 | `files` | `completed` | Establish file browsing, editing, search, and editor behavior. |
-| D10 | `git` | `completed` | Establish Git, diff, branch, commit, and pull-request ownership. |
-| D11 | `terminal` | `completed` | Establish terminal sessions, instances, transport, focus, and recovery. |
-| D12 | `agent` | `completed` | Establish Agent sessions, providers, messages, streams, and Agent UI. |
-| D13 | `notification` | `completed` | Establish notification decisions, delivery, sound, and preferences. |
-| D14 | `overview` | `completed` | Establish usage data, filters, charts, and overview loading. |
-| D15 | `scheduled-job` | `completed` | Establish job definitions, execution controls, and run history. |
-| D16 | `settings` | `completed` | Keep only the settings shell and preferences without a stronger Domain owner. |
-| D17 | (Final Closure) | `superseded` | R6/R7/R9 and the app/ui split closed; the R16 App audit is deferred to desktop7 Phase 22. |
+The shell follows the same layers as the rest of `app`:
 
-Settings (desktop7 Phase 23): owns the settings shell (navigation, search,
-composition), appearance (theme/language/editor/markdown), keybindings, CLI
-install, daemon preferences, and account (profile + account-scoped service
-tokens). Agent, Node, Organization-member, Notification, Terminal-session, and
-Workspace behavior moved to their owning Domains. Domain-free settings layout
-primitives moved to root `ui/components`.
+| Layer | Holds |
+|---|---|
+| `state/` | `tabStore`, `splitPaneStore`, `layoutStore`, `overlayPanelStore`, `popupStore`, the pure state helpers in `state/tabs/` and `state/split-pane/`, and `paneSelectors` |
+| `commands/` | tab and pane commands (`tabCommands`, `tabCloseHandler`, `paneCommands`) and the `tabsApi` implementation |
+| `events/` | syncs started at startup that follow stores: `tabSessionSync`, `activationSync`, `workspaceTabSync` |
+| `registry/` | `tabKinds` and `rightPanels`: the lists App assembles from the Domains |
+| `features/` | `workspace-tabs/` (split panes, tab bar), `tab-content/` (surfaces for tab content), `main-workspace-shell/` (pane layout, right pane) |
+| `runtime/` | `tabFocusIntent` and the other shell runtime |
 
-A Domain is complete when it has a clear owner and responsibility list,
-Feature-local code stays in its use-case Feature, Domain UI is shared stateless
-presentation, external I/O stays behind a concrete boundary, other Domains use
-only the public `index.ts`, and the relevant checks and tests pass.
+## Tabs
 
-## Historical Refactor Record
+Tabs follow Domain sessions. A tab holds only placement: its pane, order,
+selection and pinned state. The session it shows lives in the Domain.
 
-The phase names and old directory names below describe completed migrations.
-They are not current placement rules. Use the earlier normative sections and
-`desktop-domain-rules.md` for new changes.
+- A Domain that shows something as tabs owns a session Store (one entry per
+  terminal, chat, open file, browser page, diff) and exports one
+  `TabKindDefinition` (`app/contracts/tabs`): how to subscribe to its
+  sessions, list them (key, workspace, title, icon, modified and preview
+  marks, `reveal`), render one, end one (`onClose`), and optionally its icon,
+  focus target, `keepMounted`, promotion out of preview.
+- Opening a session is the Domain adding it to its own Store; closing a tab
+  asks the Domain to end the session. Subscriptions, runtimes and daemon
+  events change only Domain state; they import nothing tab-related.
+- `app/registry/tabKinds.ts` lists the kinds; `app/events/tabSessionSync.ts`
+  keeps one tab per session (adds, removes, projects title and icon, reveals
+  and selects, requests focus).
+- Each workspace has one preview slot shared by the kinds that can preview
+  (file, media, diff): a new preview replaces the old one in its place, also
+  across kinds (`tabSessionSync` ends the other kind's session).
+- Domain views ask for placement through `useTabs()` and read focus requests
+  through `useTabs().focus`; they never touch the tab Store, which only
+  `app/` imports.
+- The right pane works the same way: each Domain exports a
+  `RightPanelDefinition`, `app/registry/rightPanels.ts` lists them, and
+  `layoutStore` keeps the selected panel id per workspace.
+- `workspaceTabSync` drops the tabs and right pane state of workspaces that
+  leave the loaded list.
 
-The Renderer ownership refactor runs under the Desktop Domains plan. Phase D1
-renamed `features/` to `domains/` (mechanical, no behavior change). Phase D2
-prepared Domain-by-Domain enforcement: the architecture test now enforces
-cross-Domain imports through public `index.ts` (R14), forbids Domain imports
-of `app` (R15), forbids App deep imports into a Domain (R16), and tags every
-allowlist row with the Domain phase that removes it. The Domain phases D3–D17
-normalize one Domain at a time.
+Root capabilities and their dependency rules:
 
-Execution moved to `refactor/desktop7.md` (Phases 21–27). D6–D16 are
-completed. Phase 22 closed the App→Domain R16 boundary (R16 = 0). Phase 23
-normalized Settings. Phases 24–25 are complete: workspace/workbench/project and
-files/git/terminal/agent/browser each pass the Domain Completion Method; the
-combined Project/Node/Workspace navigator moved to
-`app/features/project-workspace-navigator`; create/rename-workspace are split
-Features; every Domain RPC client and DTO moved to Domain Infrastructure over
-the root transport (`getDaemonTransport`), so root RPC is now a pure transport
-core (connection, correlation, timeouts, raw subscriptions, binary frames) with
-zero domain clients or domain DTOs.
+| Capability | Rule |
+|---|---|
+| `rpc/` | Imported only by `app/events`, `app/runtime`, `events/` and Domain boundary directories, and only through `rpc/index` |
+| `events/` | Imports `rpc` and `shared` only; never App or Domains |
+| `api/` | Per-resource REST clients live in Domain `api/` directories |
+| `platform/` | Never imports App or Domains |
+| `hooks/`, `ui/` | Never import App, Domains, transport or main-process code |
+| `src/shared` | Never imports Renderer, Main or Domains |
 
-Phases 26–27 (complete): see the per-phase records below. Phase 26 normalized the six remaining Domains and closed root residue; Phase 27 enforced the final architecture (see below). Phase 26 (complete): session/node/organization/notification/overview/
-scheduled-job each pass the Domain Completion Method; scheduled-job form split
-(create/update/detail/list Features, shared fields in `ui`, form behavior in
-`hooks`, cron/schedule rules in `model`). Root residue closed:
-- Root `helpers/` removed. Capabilities: `platform/` (clipboard, platform),
-  `async/` (delay, withTimeout), `ids/` (generateId), `path/` (pathHelpers),
-  `version/` (version compare), `ui/typography` (MONOSPACE_SX),
-  `ui/codeThemes`. `errorHelpers` facade removed (importers use
-  `@shared/helpers/errorHelpers`); `issueLinks`/`tabHelpers` removed (zero
-  consumers); formatters split to the resource-usage and overview Features;
-  `terminalCloseTombstones` moved to Terminal Model (app consumes via the
-  Terminal public API).
-- Root `ui/hooks` removed → `renderer/hooks`.
-- Root `events/` is now the named backend-event + focus-intent capability
-  (adapter/router/selectors implementation moved from `app/events`, which
-  keeps only the handler composition).
-- Root `navigation/` removed (zero consumers); root `search/` removed
-  (provider functions had zero consumers; the quick-open type comes from the
-  Files Domain).
-- Root `api/` keeps only the REST transport (`restClient`) and shared record
-  types (`types`); every per-resource REST client moved to its Domain
-  Infrastructure.
-- Root `shortcuts/` stays the named keybinding framework capability.
+Renderer code may type-import main-process bridge contracts only from the files
+listed in the architecture test.
 
-Phase 27 (complete): final architecture enforcement.
-- New enforced rules (archtest now 29): R17 Domain must not VALUE-import its
-  own root index (type-only allowed), R18 no wildcard exports in Domain root
-  indexes, R19 root RPC imports only from `app/events`, `app/runtime`, and
-  Domain Infrastructure, R20 Model/State/Hooks/UI/Features do not import root
-  transport; the root UI rejection list adds IPC/Stores/Commands/Runtime.
-- R1b (@shared/contracts UI imports) is now enforced at 0.
-- The desktop host bridge (`getDesktopBridge`/`getDesktopHostBridge`) moved
-  out of root RPC into `platform/hostBridge`; root RPC keeps only connection,
-  wire protocol, correlation, timeouts, and raw subscription code.
-- The backend-event pipeline implementation lives in `app/events` (the
-  whitelisted home for transport access); root `events/` re-exports it for
-  Domains (R15-safe) and keeps the composer/terminal focus-intent bridges.
-- Domain transport subscriptions route through Domain Infrastructure
-  (session/agent/terminal/workbench/workspace wrappers).
-- `ModelAutocomplete` removed (test-only, no production consumer).
-- Allowlist rows: none (empty); `COMPLETED_PHASES` includes P21–P27.
+## Architecture Test
 
-## Root Capabilities (desktop7 Phase 26)
+`src/renderer/architecture.test.ts` scans production files and enforces:
 
-Root `helpers` and root `ui/hooks` no longer exist (desktop7 Phase 26).
-The migration baselines in `architecture.migrationBaselines.ts` are empty but
-the guard tests remain: the architecture test rejects re-creating root
-`helpers` files/importers, new `ui/hooks` files, and new root UI dependency
-violations.
+- the layer and import rules above (R1–R28: UI and transport, State layer,
+  shared UI, cross-Domain imports only through `index.ts`, no `app` imports
+  from Domains except `app/contracts`, the RPC
+  whitelist, leaf capabilities, no generic buckets, no technical indexes, no
+  `Utils`/`Helpers` file names, synchronous Store actions, business-free
+  Domain UI);
+- explicit exports in Domain indexes, and removed root directories staying
+  deleted;
+- **R29, no reciprocal imports between top-level units** (a Domain or a root
+  directory such as `api/` or `shortcuts/`), counting static and dynamic
+  imports;
+- **R30, file size**: 300 lines for `.tsx` files and 500 for other files;
+- **R31, query keys** are defined only in Domain `queries/` files;
+- **R32, `queries/` stays React-free** so commands and event bindings can use
+  it;
+- **R33, Domain `subscriptions/` and `runtime/` import nothing tab-related**
+  (`app/contracts/tabs`);
+- **R34, the tab store is imported only inside `app/`** (never by Domains or
+  other root units; `app/contracts` is excluded).
 
-Named root capabilities (business-neutral, with written dependency rules):
-
-| Capability | Contents | Dependency rule |
-|---|---|---|
-| `rpc/` | Transport core: connection, correlation, timeouts, raw subscriptions, binary frames, wire types | Domain access only through concrete Domain boundary directories (`daemon/`, `api/`, `host/`, `persistence/`); root RPC imports only from `app/events`, `app/runtime`, root `events`, and those boundaries |
-| `events/` | Root backend-event capability: adapter/router/selectors + the desktop RPC event bus | May import root `rpc` and `shared` only; must not import App, Domains, API, or UI |
-| `api/` | REST transport (`restClient`) + shared REST record types (`types`) | Per-resource clients live in Domain `api/` directories; UI may type-import `api/types` only |
-| `shortcuts/` | Keybinding framework (metadata, runner, display, overrides) | Framework capability; Domains/App consume via named exports only |
-| `platform/` | clipboard, platform detection, host bridge | May import root `rpc` (host bridge) only |
-| `hooks/` | Domain-free React behavior (RouteCloseWatcher, context-menu state, request guard, refreshable loader) | No App/Domains/API/RPC imports |
-| `ui/` | Domain-free stateless presentation (components, typography, codeThemes) | No App/Domains/API/RPC/Stores/Commands/Runtime imports |
-
-## Current State (desktop8/desktop9)
-
-The Desktop 8 domain-by-domain normalization (Model A) and the Desktop 9
-module closure are complete. The final tree obeys `desktop-domain-rules.md`:
-
-- **No generic buckets.** No Domain has `model/`, `services/`, `rules/`, or
-  `infrastructure/` directories. Concepts are named root files or named
-  internal modules (e.g. `tabs/`, `split-pane/`, `chat/`, `providers/`,
-  `naming/`, `local-folder/`, `pull-request/`, `schedule/`).
-- **Stores are public State APIs.** A Domain exports its raw Store from its
-  `index.ts`. External code reads with `store.getState()`, subscribes with
-  `store(selector)`, and calls actions with `store.getState().action()`.
-  Getter/action/Hook wrapper layers are banned; external `setState()` is
-  banned; deep `state/` imports are banned (index only).
-- **Concrete external boundaries.** Each Domain uses `daemon/`, `api/`,
-  `host/`, or `persistence/` for external I/O. Host adapters are not named
-  `Commands`.
-- **Named modules have indexes.** A named business module (multi-file,
-  several consumers) has an explicit `index.ts`; technical directories
-  (`state/`, `commands/`, `hooks/`, `ui/`, `daemon/`, `api/`, `host/`,
-  `subscriptions/`, `runtime/`) and one-file directories do not.
-- **No `Utils`/`Helpers` suffixes.** New filenames ending in `Utils`/`Helpers`
-  are rejected (R27).
-- **Domain UI is business-stateless.** A Domain `ui/` file must not
-  VALUE-import State, Commands, API/RPC/daemon/host/persistence transport,
-  Runtime, Subscriptions, or Zustand (R28, desktop10 Phase 44). It receives
-  business data and actions through Props and may own local interaction
-  state. Type-only imports and other-Domain public UI are allowed.
-- **Theme creation and preference are separated.** `renderer/ui/theme.ts`
-  owns MUI theme creation and Renderer-wide Theme types
-  (`createAppTheme`, `AppThemeMode`, `DARK_SURFACE_COLORS`); Settings owns
-  the user preference type and mode resolution
-  (`AppThemePreference`, `resolveAppThemeMode` in `settings/state/`,
-  exported via the settings index). The Renderer global stylesheet
-  (`global.css`) keeps only document reset, sizing, default font, global
-  background, and Electron drag-region rules; Feature/third-party CSS
-  overrides live beside their owning integration.
-- **Domain event listeners live in `subscriptions/`.** No Domain has an
-  `events/` directory.
-- **Command contracts are gone.** No Domain has a `commands/contract.ts`
-  mirror.
-
-The architecture test enforces these rules with zero allowlist rows (R1–R28).
-
-Business-neutral primitives `async`, `ids`, `path`, and `version` live in
-`src/shared` (Phase 32) — `shared/async`, `shared/ids/generateId`,
-`shared/path/paths`, `shared/version`.
-
-Phase 26 resolutions of the Phase 21 provisional owners: workspace helpers →
-Workspace (Phase 24); files/git/terminal/agent helpers → their Domains
-(Phase 25); `terminalCloseTombstones` → Terminal Model; `clipboard`/`platform`
-→ `platform/`; `delay`/`withTimeout` → `async/`; `generateId` → `ids/`;
-`pathHelpers` → `path/`; `styles` → `ui/typography`; `codeThemes` →
-`ui/codeThemes`; `version`/`versionHelpers` → `version/`; `errorHelpers`
-facade removed (canonical `@shared/helpers/errorHelpers`); `formatters` split
-to owning Features; `issueLinks`/`tabHelpers`/`syntaxThemeComparison` removed
-after consumer search. `ui/hooks/*` → `renderer/hooks`; `RouteCloseWatcher`
-already at `renderer/hooks`; root UI components stayed domain-free.
+R29, R30 and R31 started with existing violations, recorded in
+`src/renderer/architecture.debt.ts`. Those lists only shrink: the test fails on
+any new violation and on any listed one that no longer occurs. Fix the cycle
+or split the file; never add an entry, and remove the entry in the change that
+fixes it. All other rules have no debt and must stay at zero.

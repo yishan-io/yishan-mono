@@ -101,7 +101,8 @@ func TestCheckWorkspaceHealth_PersistsErrorState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateError) || persisted.Health == nil || *persisted.Health != string(workspace.HealthPathMissing) {
+	if persisted.State != string(workspace.StateError) || persisted.Health == nil ||
+		*persisted.Health != string(workspace.HealthPathMissing) {
 		t.Fatalf("expected persisted error/path-missing, got state=%q health=%v", persisted.State, persisted.Health)
 	}
 }

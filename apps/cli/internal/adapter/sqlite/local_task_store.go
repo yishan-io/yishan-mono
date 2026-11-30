@@ -14,11 +14,14 @@ import (
 	"yishan/apps/cli/internal/localtask"
 )
 
-const localTaskColumns = `id, task_key, project_id, project_kind, project_name, organization_id, title, description, status, priority, created_at, updated_at, completed_at`
+const localTaskColumns = `id, task_key, project_id, project_kind, project_name, organization_id, title, description, ` +
+	`status, priority, created_at, updated_at, completed_at`
 
 func localTaskSelectColumns(table string) string {
-	return table + `.id, ` + table + `.task_key, ` + table + `.project_id, ` + table + `.project_kind, ` + table + `.project_name, ` + table + `.organization_id, ` + table + `.title, ` + table +
-		`.description, ` + table + `.status, ` + table + `.priority, ` + table + `.created_at, ` + table + `.updated_at, ` +
+	return table + `.id, ` + table + `.task_key, ` + table + `.project_id, ` + table + `.project_kind, ` +
+		table + `.project_name, ` + table + `.organization_id, ` + table + `.title, ` + table +
+		`.description, ` + table + `.status, ` + table + `.priority, ` + table + `.created_at, ` +
+		table + `.updated_at, ` +
 		table + `.completed_at, EXISTS (SELECT 1 FROM local_task_workspace_links WHERE local_task_id = ` + table +
 		`.id AND unlinked_at IS NULL)`
 }
@@ -61,10 +64,25 @@ func (store *LocalTaskStore) insertTask(ctx context.Context, task localtask.Task
 	if err != nil {
 		return localtask.Task{}, fmt.Errorf("begin create local task: %w", err)
 	}
-	if _, err := transaction.ExecContext(ctx, `INSERT INTO local_tasks (`+localTaskColumns+`)
+	if _, err := transaction.ExecContext(
+		ctx,
+		`INSERT INTO local_tasks (`+localTaskColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(NULLIF(?, ''), datetime('now')), datetime('now'),
-		CASE WHEN ? = 'done' THEN COALESCE(NULLIF(?, ''), datetime('now')) ELSE NULL END)`, task.ID, task.TaskKey,
-		task.ProjectID, task.ProjectKind, task.ProjectName, task.OrganizationID, task.Title, task.Description, task.Status, task.Priority, task.CreatedAt, task.Status, task.CompletedAt); err != nil {
+		CASE WHEN ? = 'done' THEN COALESCE(NULLIF(?, ''), datetime('now')) ELSE NULL END)`,
+		task.ID,
+		task.TaskKey,
+		task.ProjectID,
+		task.ProjectKind,
+		task.ProjectName,
+		task.OrganizationID,
+		task.Title,
+		task.Description,
+		task.Status,
+		task.Priority,
+		task.CreatedAt,
+		task.Status,
+		task.CompletedAt,
+	); err != nil {
 		_ = transaction.Rollback() // best-effort cleanup; the operation error is authoritative
 		if isLocalTaskIDConflict(err) {
 			return localtask.Task{}, localtask.ErrTaskAlreadyExists
@@ -114,38 +132,12 @@ func (store *LocalTaskStore) List(ctx context.Context, filter localtask.TaskFilt
 	return store.hydrateTasks(ctx, tasks)
 }
 
-// ListWithoutTaskKey loads legacy tasks that still need a cloud-reserved key.
-func (store *LocalTaskStore) ListWithoutTaskKey(ctx context.Context) ([]localtask.Task, error) {
-	rows, err := store.database.QueryContext(ctx, `SELECT `+localTaskSelectColumns("local_tasks")+` FROM local_tasks WHERE task_key IS NULL ORDER BY id`)
-	if err != nil {
-		return nil, fmt.Errorf("list local tasks without key: %w", err)
-	}
-	tasks, err := scanLocalTasks(rows)
-	if err != nil {
-		_ = rows.Close() // best-effort cleanup; the scan error is authoritative
-		return nil, err
-	}
-	if err := rows.Close(); err != nil {
-		return nil, fmt.Errorf("close local task key rows: %w", err)
-	}
-	return store.hydrateTasks(ctx, tasks)
-}
-
-// SetTaskKeyIfEmpty persists a cloud-reserved key only while the row is unkeyed.
-func (store *LocalTaskStore) SetTaskKeyIfEmpty(ctx context.Context, taskID string, taskKey string) (bool, error) {
-	result, err := store.database.ExecContext(ctx, `UPDATE local_tasks SET task_key = ? WHERE id = ? AND task_key IS NULL`, taskKey, taskID)
-	if err != nil {
-		return false, fmt.Errorf("set local task key: %w", err)
-	}
-	updated, err := result.RowsAffected()
-	if err != nil {
-		return false, fmt.Errorf("read updated local task key rows: %w", err)
-	}
-	return updated == 1, nil
-}
-
 // Update applies supplied Local Task metadata and lifecycle updates.
-func (store *LocalTaskStore) Update(ctx context.Context, taskID string, update localtask.TaskUpdate) (localtask.Task, error) {
+func (store *LocalTaskStore) Update(
+	ctx context.Context,
+	taskID string,
+	update localtask.TaskUpdate,
+) (localtask.Task, error) {
 	if err := localtask.ValidateTaskUpdate(update); err != nil {
 		return localtask.Task{}, err
 	}
@@ -163,7 +155,8 @@ func (store *LocalTaskStore) Update(ctx context.Context, taskID string, update l
 			_ = transaction.Rollback() // best-effort cleanup; the operation error is authoritative
 			return localtask.Task{}, err
 		}
-	} else if err := updateLocalTask(ctx, transaction, `UPDATE local_tasks SET updated_at = datetime('now') WHERE id = ?`, taskID); err != nil {
+	} else if err := updateLocalTask(ctx, transaction, `UPDATE local_tasks SET updated_at = datetime('now') WHERE id `+
+		`= ?`, taskID); err != nil {
 		_ = transaction.Rollback() // best-effort cleanup; the operation error is authoritative
 		return localtask.Task{}, err
 	}
@@ -203,7 +196,11 @@ func updateLocalTask(ctx context.Context, queryer localTaskQueryer, query string
 }
 
 // Search searches Local Task titles and descriptions with SQLite FTS5.
-func (store *LocalTaskStore) Search(ctx context.Context, query string, filter localtask.TaskFilter) ([]localtask.SearchResult, error) {
+func (store *LocalTaskStore) Search(
+	ctx context.Context,
+	query string,
+	filter localtask.TaskFilter,
+) ([]localtask.SearchResult, error) {
 	if strings.TrimSpace(query) == "" {
 		return nil, nil
 	}
@@ -237,7 +234,11 @@ func (store *LocalTaskStore) hydrateTasks(ctx context.Context, tasks []localtask
 	return tasks, nil
 }
 
-func hydrateLocalTaskSearchResultTags(ctx context.Context, queryer localTaskQueryer, results []localtask.SearchResult) error {
+func hydrateLocalTaskSearchResultTags(
+	ctx context.Context,
+	queryer localTaskQueryer,
+	results []localtask.SearchResult,
+) error {
 	taskPointers := make([]*localtask.Task, len(results))
 	for index := range results {
 		taskPointers[index] = &results[index].Task
@@ -246,7 +247,10 @@ func hydrateLocalTaskSearchResultTags(ctx context.Context, queryer localTaskQuer
 }
 
 // LinkWorkspace reuses an active pair or creates a new historical link.
-func (store *LocalTaskStore) LinkWorkspace(ctx context.Context, link localtask.WorkspaceLink) (localtask.WorkspaceLink, error) {
+func (store *LocalTaskStore) LinkWorkspace(
+	ctx context.Context,
+	link localtask.WorkspaceLink,
+) (localtask.WorkspaceLink, error) {
 	if link.ID == "" {
 		link.ID = uuid.NewString()
 	}
@@ -256,7 +260,10 @@ func (store *LocalTaskStore) LinkWorkspace(ctx context.Context, link localtask.W
 	return store.insertWorkspaceLink(ctx, link)
 }
 
-func (store *LocalTaskStore) insertWorkspaceLink(ctx context.Context, link localtask.WorkspaceLink) (localtask.WorkspaceLink, error) {
+func (store *LocalTaskStore) insertWorkspaceLink(
+	ctx context.Context,
+	link localtask.WorkspaceLink,
+) (localtask.WorkspaceLink, error) {
 	transaction, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
 		return localtask.WorkspaceLink{}, fmt.Errorf("begin link workspace: %w", err)
@@ -272,10 +279,15 @@ func (store *LocalTaskStore) insertWorkspaceLink(ctx context.Context, link local
 	return linked, nil
 }
 
-func insertWorkspaceLinkInTx(ctx context.Context, transaction *sql.Tx, link localtask.WorkspaceLink) (localtask.WorkspaceLink, error) {
+func insertWorkspaceLinkInTx(
+	ctx context.Context,
+	transaction *sql.Tx,
+	link localtask.WorkspaceLink,
+) (localtask.WorkspaceLink, error) {
 	result, err := transaction.ExecContext(ctx, `INSERT INTO local_task_workspace_links (`+localTaskLinkColumns+`)
 		VALUES (?, ?, ?, ?, datetime('now'), ?)
-		ON CONFLICT(local_task_id, workspace_id) WHERE unlinked_at IS NULL DO NOTHING`, link.ID, link.LocalTaskID, link.WorkspaceID,
+		ON CONFLICT(local_task_id, workspace_id) WHERE unlinked_at IS NULL DO `+
+		`NOTHING`, link.ID, link.LocalTaskID, link.WorkspaceID,
 		link.Status, link.UnlinkedAt)
 	if err != nil {
 		return localtask.WorkspaceLink{}, fmt.Errorf("link local task to workspace: %w", err)
@@ -307,7 +319,11 @@ func (store *LocalTaskStore) UnlinkWorkspace(ctx context.Context, linkID string)
 }
 
 // UpdateWorkspaceLinkStatus changes a link lifecycle status transactionally.
-func (store *LocalTaskStore) UpdateWorkspaceLinkStatus(ctx context.Context, linkID string, status localtask.Status) (localtask.WorkspaceLink, error) {
+func (store *LocalTaskStore) UpdateWorkspaceLinkStatus(
+	ctx context.Context,
+	linkID string,
+	status localtask.Status,
+) (localtask.WorkspaceLink, error) {
 	if err := localtask.ValidateLinkStatus(status); err != nil {
 		return localtask.WorkspaceLink{}, err
 	}
@@ -326,7 +342,12 @@ func (store *LocalTaskStore) UpdateWorkspaceLinkStatus(ctx context.Context, link
 	return link, nil
 }
 
-func updateWorkspaceLinkStatus(ctx context.Context, transaction *sql.Tx, linkID string, status localtask.Status) (localtask.WorkspaceLink, error) {
+func updateWorkspaceLinkStatus(
+	ctx context.Context,
+	transaction *sql.Tx,
+	linkID string,
+	status localtask.Status,
+) (localtask.WorkspaceLink, error) {
 	link, err := getWorkspaceLinkInTx(ctx, transaction, linkID)
 	if err != nil {
 		return localtask.WorkspaceLink{}, err
@@ -356,7 +377,10 @@ func getWorkspaceLinkInTx(ctx context.Context, transaction *sql.Tx, linkID strin
 }
 
 // ListWorkspaceLinks loads all task links for a workspace, newest first.
-func (store *LocalTaskStore) ListWorkspaceLinks(ctx context.Context, workspaceID string) ([]localtask.WorkspaceLink, error) {
+func (store *LocalTaskStore) ListWorkspaceLinks(
+	ctx context.Context,
+	workspaceID string,
+) ([]localtask.WorkspaceLink, error) {
 	return store.listWorkspaceLinks(ctx, `SELECT `+localTaskLinkColumns+` FROM local_task_workspace_links
 		WHERE workspace_id = ? ORDER BY linked_at DESC, id`, workspaceID)
 }
@@ -367,25 +391,17 @@ func (store *LocalTaskStore) ListTaskLinks(ctx context.Context, taskID string) (
 		WHERE local_task_id = ? ORDER BY linked_at DESC, id`, taskID)
 }
 
-func (store *LocalTaskStore) listWorkspaceLinks(ctx context.Context, query string, identifier string) ([]localtask.WorkspaceLink, error) {
+func (store *LocalTaskStore) listWorkspaceLinks(
+	ctx context.Context,
+	query string,
+	identifier string,
+) ([]localtask.WorkspaceLink, error) {
 	rows, err := store.database.QueryContext(ctx, query, identifier)
 	if err != nil {
 		return nil, fmt.Errorf("list local task workspace links: %w", err)
 	}
 	defer rows.Close()
 	return scanWorkspaceLinks(rows)
-}
-
-func (store *LocalTaskStore) getWorkspaceLink(ctx context.Context, linkID string) (localtask.WorkspaceLink, error) {
-	link, err := scanWorkspaceLink(store.database.QueryRowContext(ctx,
-		`SELECT `+localTaskLinkColumns+` FROM local_task_workspace_links WHERE id = ?`, linkID))
-	if errors.Is(err, sql.ErrNoRows) {
-		return localtask.WorkspaceLink{}, localtask.ErrLinkNotFound
-	}
-	if err != nil {
-		return localtask.WorkspaceLink{}, fmt.Errorf("get local task workspace link: %w", err)
-	}
-	return link, nil
 }
 
 func isLocalTaskIDConflict(err error) bool {

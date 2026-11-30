@@ -34,7 +34,12 @@ func (c *Collector) runScan(agentKind string, source string) {
 	if err != nil {
 		log.Warn().Err(err).Str("agentKind", agentKind).Str("source", source).Msg("token usage scan failed")
 	} else {
-		log.Debug().Str("agentKind", agentKind).Str("source", source).Int("rows", len(records)).Dur("duration", time.Since(startedAt)).Msg("token usage scan completed")
+		log.Debug().
+			Str("agentKind", agentKind).
+			Str("source", source).
+			Int("rows", len(records)).
+			Dur("duration", time.Since(startedAt)).
+			Msg("token usage scan completed")
 		c.syncPending("scan")
 	}
 
@@ -44,12 +49,15 @@ func (c *Collector) runScan(agentKind string, source string) {
 	}
 }
 
-func (c *Collector) scanAgent(agentKind string) ([]record.UsageRecord, error) {
-	return c.scanAgentSince(agentKind, c.recentScanStartUnixMilli())
-}
-
 func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) ([]record.UsageRecord, error) {
-	scanInput := ingestion.BuildScanInput(c.registry, "daemon-"+agentKind, scanSinceUnixMilli, time.Now().UnixMilli(), "", c.pricingCatalog)
+	scanInput := ingestion.BuildScanInput(
+		c.registry,
+		"daemon-"+agentKind,
+		scanSinceUnixMilli,
+		time.Now().UnixMilli(),
+		"",
+		c.pricingCatalog,
+	)
 	provider, ok := c.scanners.Scanner(agentKind)
 	if !ok {
 		return []record.UsageRecord{}, nil

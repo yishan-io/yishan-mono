@@ -11,17 +11,15 @@ const mocked = {
   openPiProviderLogin: vi.fn(),
 };
 
-vi.mock("../../../../domains/agent/commands/piProviderCommands", () => ({
+vi.mock("../../daemon/daemonAgentProcedures", () => ({
+  listPiProviders: async () => ({ providers: await mocked.listPiProviders() }),
+  removePiProvider: ({ provider }: { provider: string }) => mocked.removePiProvider(provider),
+  savePiProvider: ({ provider, key, env }: { provider: string; key: string; env?: Record<string, string> }) =>
+    mocked.savePiProvider(provider, key, env),
+}));
+
+vi.mock("../../commands/piProviderCommands", () => ({
   NO_ACTIVE_WORKSPACE_LOGIN_ERROR: "no-active-workspace",
-  get listPiProviders() {
-    return mocked.listPiProviders;
-  },
-  get removePiProvider() {
-    return mocked.removePiProvider;
-  },
-  get savePiProvider() {
-    return mocked.savePiProvider;
-  },
   get openPiProviderLogin() {
     return mocked.openPiProviderLogin;
   },

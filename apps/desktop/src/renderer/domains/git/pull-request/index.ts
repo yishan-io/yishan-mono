@@ -6,5 +6,4 @@ export type {
   GitPullRequest,
   GitPullRequestCheck,
   GitPullRequestDeployment,
-  GitPullRequestSummary,
 } from "./gitPullRequestTypes";

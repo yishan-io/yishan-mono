@@ -3,14 +3,14 @@
  * feature (Phase 12, desktop5.md). Owns the shared `lifecycleBySessionKey` map
  * and the workspace-level agent status derivation. The Notification handler
  * (observer-status recording from `notification.event`), the Terminal handler
- * (`clearTerminalAgentStatus` on tab close), and the Workbench tab commands
+ * (`clearAgentStatusForSession` when a session ends), and App's tab commands
  * consume this surface instead of importing Agent event internals.
  */
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import type { WorkspaceAgentStatus } from "../../../domains/agent/state/chatStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 
-type NotificationEventPayload = RpcFrontendMessagePayload<"notificationEvent">;
+type NotificationEventPayload = DaemonEventPayload<"notification.event">;
 type ObserverStatusPayload = NonNullable<NotificationEventPayload["observerStatus"]>;
 type AgentSessionLifecycleStatus = "running" | "waiting_input";
 
@@ -109,12 +109,12 @@ export function recordAgentObserverStatus(
 }
 
 /**
- * Clears agent-status lifecycle entries for one terminal tab and re-derives
- * the workspace-level agent status map. Called when a terminal tab is
- * explicitly closed to prevent stale "running" state when the agent process
- * is killed without emitting a Stop hook.
+ * Clears agent-status lifecycle entries for one session (a terminal or an
+ * agent chat, both keyed by their tab id) and re-derives the workspace-level
+ * agent status map. Called when the session ends to prevent stale "running"
+ * state when the agent process is killed without emitting a Stop hook.
  */
-export function clearTerminalAgentStatus(tabId: string): void {
+export function clearAgentStatusForSession(tabId: string): void {
   const normalizedTabId = tabId.trim();
   if (!normalizedTabId) {
     return;

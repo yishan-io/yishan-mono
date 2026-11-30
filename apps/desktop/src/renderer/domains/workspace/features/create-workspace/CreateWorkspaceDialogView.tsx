@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
 import { listAgentModels } from "@renderer/domains/agent";
 import { listGitBranches } from "@renderer/domains/git";
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { supportsGitFeatures, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
 
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -9,11 +9,11 @@ import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
-import { useDialogRegistration } from "../../../../domains/workbench";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
+import { useWorkspaces } from "../../state/workspaceLookups";
 import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";
 import { WorkspaceDialogSubmitButton } from "../../ui/WorkspaceDialogSubmitButton";
 import { ProjectAndSourceBranchSection } from "./createWorkspaceDialog/ProjectAndSourceBranchSection";
@@ -32,9 +32,9 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
   const { t } = useTranslation();
   const navigate = useNavigate();
   const daemonId = sessionStore((state) => state.daemonId);
-  const projects = projectStore((state) => state.projects);
-  const displayProjectIds = projectStore((state) => state.displayProjectIds) ?? [];
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const projects = useProjects();
+  const displayProjectIds = useVisibleProjectIds() ?? [];
+  const workspaces = useWorkspaces();
   const { prefixMode, customPrefix } = useWorkspaceBranchPrefixSettings();
 
   useDialogRegistration(open);

@@ -1,4 +1,4 @@
-import { listSkills } from "../../../commands/agentSkillCommands";
+import { listAgentSkills } from "../../../daemon/daemonAgentProcedures";
 import type { SkillInfo } from "../../../daemon/daemonAgentTypes";
 import { buildSubagentSlashCommands } from "./agentChatSlashCommandCatalog";
 import type { RichComposerSlashCommand } from "./composer/RichComposer";
@@ -35,7 +35,8 @@ export async function loadAgentChatSlashCommands(): Promise<RichComposerSlashCom
     return slashCommandsLoadPromise;
   }
 
-  slashCommandsLoadPromise = listSkills()
+  slashCommandsLoadPromise = listAgentSkills()
+    .then(({ skills }) => skills)
     .catch(() => [])
     .then((skills) => {
       const slashCommands = [...buildSkillSlashCommands(skills), ...SUBAGENT_SLASH_COMMANDS];

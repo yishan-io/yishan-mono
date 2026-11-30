@@ -20,7 +20,7 @@ func (a *App) StartFileCacheConsumer() {
 
 func (a *App) consumeFileCacheInvalidationEvents(events <-chan eventbus.Event) {
 	for event := range events {
-		if event.Topic != "workspaceFilesChanged" {
+		if event.Topic != eventbus.TopicWorkspaceFilesChanged {
 			continue
 		}
 		payload, ok := event.Payload.(map[string]any)

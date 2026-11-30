@@ -1,22 +1,28 @@
 // @vitest-environment jsdom
 
+import { getAuthStatus } from "@renderer/domains/session/authFlows";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RestApiError } from "../../api/restClient";
-import { getAuthStatus, getDaemonInfo, getDesktopAppVersion } from "../../app/commands/appCommands";
-import { getSessionBootstrapData } from "../../domains/session/commands/sessionCommands";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { rendererQueryClient } from "../../queryClient";
 import { useSessionBootstrap } from "./sessionBootstrap";
 
-vi.mock("../../app/commands/appCommands", () => ({
-  getAuthStatus: vi.fn(async () => ({ authenticated: false })),
-  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
+const hostBridge = vi.hoisted(() => ({
   getDesktopAppVersion: vi.fn(async () => "0.0.0"),
+  getDaemonInfo: vi.fn(async () => ({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" })),
 }));
 
-vi.mock("../../domains/session/commands/sessionCommands", () => ({
-  isAuthExpiredError: (error: unknown) => error instanceof RestApiError && error.status === 401,
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => hostBridge,
+}));
+
+vi.mock("@renderer/domains/session/authFlows", () => ({
+  getAuthStatus: vi.fn(async () => ({ authenticated: false })),
+}));
+
+const { getSessionBootstrapData } = vi.hoisted(() => ({
   getSessionBootstrapData: vi.fn(async () => ({
     currentUser: {
       id: "user-1",
@@ -47,6 +53,17 @@ vi.mock("../../domains/session/commands/sessionCommands", () => ({
   })),
 }));
 
+vi.mock("../../domains/session/queries/sessionQueries", () => ({
+  sessionQueries: {
+    bootstrap: () => ({
+      queryKey: ["session-bootstrap"],
+      queryFn: () => getSessionBootstrapData(),
+      staleTime: 30_000,
+      retry: false,
+    }),
+  },
+}));
+
 describe("useSessionBootstrap", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -55,8 +72,8 @@ describe("useSessionBootstrap", () => {
     sessionStore.setState({ isAuthenticated: false, authStatusResolved: true });
     sessionStore.getState().clearSessionData();
     vi.mocked(getAuthStatus).mockResolvedValue({ authenticated: false });
-    vi.mocked(getDaemonInfo).mockResolvedValue({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" });
-    vi.mocked(getDesktopAppVersion).mockResolvedValue("0.0.0");
+    hostBridge.getDaemonInfo.mockResolvedValue({ daemonId: "daemon-1", version: "0.0.0", wsUrl: "ws://127.0.0.1:0" });
+    hostBridge.getDesktopAppVersion.mockResolvedValue("0.0.0");
     vi.mocked(getSessionBootstrapData).mockResolvedValue({
       currentUser: {
         id: "user-1",

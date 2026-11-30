@@ -49,7 +49,8 @@ func TestBuildRunCommand_Pi_NonInteractive_UsesPromptModelAndNoSessionFlags(t *t
 	if len(cmd.Args) != 5 {
 		t.Fatalf("expected 5 args, got %v", cmd.Args)
 	}
-	if cmd.Args[0] != "-p" || cmd.Args[1] != "summarize this" || cmd.Args[2] != "--model" || cmd.Args[3] != "openai/gpt-5" {
+	if cmd.Args[0] != "-p" || cmd.Args[1] != "summarize this" || cmd.Args[2] != "--model" ||
+		cmd.Args[3] != "openai/gpt-5" {
 		t.Errorf("unexpected args: %v", cmd.Args)
 	}
 	if cmd.Args[4] != "--no-session" {

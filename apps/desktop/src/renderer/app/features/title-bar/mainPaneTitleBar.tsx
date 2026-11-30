@@ -1,29 +1,28 @@
 import { MenuItem, TextField } from "@mui/material";
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
+import { projectPath } from "@renderer/domains/project";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
 
 /** Resolves the workspace displayed as local in the left pane for a project. */
-export function resolvePrimaryWorkspaceId(project: WorkspaceProjectRecord | undefined, workspaces: WorkspaceItem[]) {
-  const preferredProjectPath =
-    project?.localPath?.trim() || project?.path?.trim() || project?.worktreePath?.trim() || "";
+export function resolvePrimaryWorkspaceId(project: ProjectWithWorkspaces | undefined, workspaces: WorkspaceRecord[]) {
+  const preferredProjectPath = project ? projectPath(project) : "";
   if (!project || !preferredProjectPath) {
     return undefined;
   }
 
   return workspaces.find(
     (workspace) =>
-      workspace.repoId === project.id &&
-      workspace.kind !== "local" &&
-      workspace.worktreePath?.trim() === preferredProjectPath,
+      workspace.projectId === project.id &&
+      workspace.kind !== "primary" &&
+      workspace.localPath.trim() === preferredProjectPath,
   )?.id;
 }
 
 /** Renders the same workspace kind icon used by left-pane workspace rows. */
 export function renderWorkspaceKindIcon(
-  workspace: WorkspaceItem | undefined,
+  workspace: WorkspaceRecord | undefined,
   isPrimaryWorkspace: boolean,
   size: number,
 ) {
@@ -31,7 +30,7 @@ export function renderWorkspaceKindIcon(
     return <LuFolder size={size} />;
   }
 
-  if (workspace?.kind === "local" || isPrimaryWorkspace) {
+  if (workspace?.kind === "primary" || isPrimaryWorkspace) {
     return <HiOutlineCube size={size} />;
   }
 

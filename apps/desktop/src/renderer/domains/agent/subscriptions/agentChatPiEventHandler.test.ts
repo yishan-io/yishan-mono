@@ -1,17 +1,15 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { compactAgent, respondToAgentExtensionUiRequest } from "../commands/agentChatCommands";
 import { agentChatStore } from "../state/agentChatStore";
+import { agentSessionStore } from "../state/agentSessionStore";
 import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
 import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
-import { refreshAgentSessionStats, registerAgentSession } from "../subscriptions/agentChatPiEventShared";
+import { refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
 
 const initialAgentChatStoreState = agentChatStore.getState();
-const initialTabStoreState = tabStore.getState();
-const initialSplitPaneStoreState = splitPaneStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
@@ -63,8 +61,7 @@ vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", () => ({
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
-  splitPaneStore.setState(initialSplitPaneStoreState, true);
+  agentSessionStore.setState(initialAgentSessionState, true);
   // The reopen test leaves a deferred pi.stop implementation behind; reset it so
   // later tests never hang on an unresolved stop.
   mocks.stop.mockReset();
@@ -85,8 +82,16 @@ describe("agentChatPiEventHandler.manual compaction", () => {
 });
 
 describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
-  it("marks the tab error and interrupts sub-agent rows on session_end", () => {
+  it("marks the chat ended and interrupts sub-agent rows on session_end", () => {
     agentChatStore.getState().initSession("tab-session-end", "session-session-end");
+    agentSessionStore.getState().add({
+      id: "tab-session-end",
+      workspaceId: "workspace-1",
+      cwd: "/tmp/project",
+      title: "Agent Chat",
+      view: "full",
+      status: "live",
+    });
     const tabId = "tab-session-end";
     // An in-flight partial message must not keep the turn looking working after
     // the owning process died; it is preserved as a finalized transcript entry.
@@ -105,8 +110,10 @@ describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
     });
 
     const session = agentChatStore.getState().sessionsByTabId[tabId];
-    expect(session?.state).toBe("error");
-    expect(session?.error).toBe("Agent session ended unexpectedly");
+    // The tab stays (the user continues or closes it): the chat is marked ended, not failed.
+    expect(agentSessionStore.getState().sessions[tabId]?.status).toBe("ended");
+    expect(session?.state).toBe("idle");
+    expect(session?.error).toBeNull();
     expect(session?.subagentSessionEndedAtMs).not.toBeNull();
     expect(session?.streamingMessage).toBeNull();
     expect(session?.isTurnActive).toBe(false);
@@ -697,26 +704,17 @@ describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
     });
   });
 
-  it("routes pushed child transcript snapshots into the matching detail tab", () => {
+  it("routes pushed child transcript snapshots into the matching detail view", () => {
     agentChatStore.getState().initSession("parent-tab", "parent-session");
-    tabStore.getState().openTab(
-      {
-        workspaceId: "workspace-1",
-        kind: "agent-chat",
-        title: "Builder",
-        cwd: "/tmp/project",
-        sessionId: "child-session-1",
-        sessionView: "subagent-detail",
-      },
-      { workspaceId: "workspace-1" },
-    );
-    const detailTab = tabStore
-      .getState()
-      .tabs.find((tab) => tab.kind === "agent-chat" && tab.data.sessionId === "child-session-1");
-    if (!detailTab) {
-      throw new Error("Expected a subagent detail tab");
-    }
-    agentChatStore.getState().initSession(detailTab.id, "child-session-1");
+    agentSessionStore.getState().add({
+      id: "child-session-1",
+      workspaceId: "workspace-1",
+      cwd: "/tmp/project",
+      title: "Builder",
+      view: "subagent",
+      status: "live",
+    });
+    agentChatStore.getState().initSession("child-session-1", "child-session-1");
 
     handleAgentPiEvent({
       sessionId: "parent-session",
@@ -742,7 +740,7 @@ describe("agentChatPiEventHandler.handleAgentPiEvent", () => {
       },
     });
 
-    expect(agentChatStore.getState().sessionsByTabId[detailTab.id]?.messages).toEqual([
+    expect(agentChatStore.getState().sessionsByTabId["child-session-1"]?.messages).toEqual([
       { id: "child-message-1", role: "assistant", content: [{ type: "text", text: "Working" }] },
     ]);
   });

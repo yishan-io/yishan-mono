@@ -2,13 +2,8 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "../../../domains/session/sessionTypes";
-import {
-  dispatchNotification,
-  getNotificationPreferences,
-  playNotificationSound,
-  previewNotification,
-  updateNotificationPreferences,
-} from "./notificationCommands";
+import { previewNotification } from "../host/notificationHost";
+import { getNotificationPreferences, updateNotificationPreferences } from "./notificationCommands";
 
 const mocks = vi.hoisted(() => ({
   dispatchNotification: vi.fn(),
@@ -167,11 +162,9 @@ describe("notificationCommands", () => {
     expect(mocks.setSessionData).toHaveBeenCalledTimes(1);
   });
 
-  it("forwards notification requests to notification service", async () => {
+  it("previews a notification with the title of its event type", async () => {
     await previewNotification({ eventType: "run-finished" });
     await previewNotification({ eventType: "pending-question" });
-    await playNotificationSound({ soundId: "chime", volume: 0.9 });
-    await dispatchNotification({ title: "Run completed", body: "Done", silent: true });
 
     expect(mocks.dispatchNotification).toHaveBeenCalledWith({
       title: "Run finished",
@@ -183,7 +176,5 @@ describe("notificationCommands", () => {
       body: "Notification preview",
       silent: true,
     });
-    expect(mocks.dispatchNotification).toHaveBeenCalledWith({ title: "Run completed", body: "Done", silent: true });
-    expect(mocks.playNotificationSoundBridge).toHaveBeenCalledWith({ soundId: "chime", volume: 0.9 });
   });
 });

@@ -75,7 +75,10 @@ func (s *Service) unlinkLocalTaskWorkspace(ctx context.Context, prepared CreateP
 	if prepared.LocalTaskID == "" || s.deps.UnlinkLocalTaskWorkspace == nil {
 		return
 	}
-	_ = s.deps.UnlinkLocalTaskWorkspace(ctx, prepared.WorkspaceID) // best-effort rollback; the create failure is authoritative
+	_ = s.deps.UnlinkLocalTaskWorkspace(
+		ctx,
+		prepared.WorkspaceID,
+	) // best-effort rollback; the create failure is authoritative
 }
 
 // register persists the local SQLite row for the create.
@@ -89,7 +92,10 @@ func (s *Service) register(ctx context.Context, prepared CreatePlan) error {
 func (s *Service) execute(ctx context.Context, prepared CreatePlan) {
 	defer func() {
 		if r := recover(); r != nil {
-			log.Error().Interface("panic", r).Str("workspaceId", prepared.WorkspaceID).Msg("panic in workspace create execution")
+			log.Error().
+				Interface("panic", r).
+				Str("workspaceId", prepared.WorkspaceID).
+				Msg("panic in workspace create execution")
 		}
 	}()
 	defer s.releaseCreateReservation(prepared)

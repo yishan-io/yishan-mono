@@ -69,7 +69,10 @@ func resolveEnv(baseEnv []string, requestEnv []string) []string {
 	env = shellenv.UpsertEnv(env, "COLORTERM", shellenv.EnvValueOrDefault(env, "COLORTERM", "truecolor"))
 	env = shellenv.UpsertEnv(env, "LANG", shellenv.EnvValueOrDefault(env, "LANG", "en_US.UTF-8"))
 	env = mergeEnvOverrides(env, requestEnv)
-	env = shellenv.ResolveManagedRuntimeEnv(env, resolveDefaultCommand(runtime.GOOS, shellenv.EnvValueOrDefault(env, "SHELL", "")))
+	env = shellenv.ResolveManagedRuntimeEnv(
+		env,
+		resolveDefaultCommand(runtime.GOOS, shellenv.EnvValueOrDefault(env, "SHELL", "")),
+	)
 	return env
 }
 

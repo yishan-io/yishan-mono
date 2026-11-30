@@ -1,4 +1,4 @@
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaceByWorktreePath } from "@renderer/domains/workspace";
 import { useEffect, useState } from "react";
 import { getGitAuthorName } from "../commands/gitCommands";
 
@@ -20,9 +20,7 @@ export function useGitAuthorName(worktreePath: string): string {
     let isCancelled = false;
     void (async () => {
       try {
-        const workspaceId = workspaceStore
-          .getState()
-          .workspaces.find((workspace) => workspace.worktreePath?.trim() === worktreePath)?.id;
+        const workspaceId = getWorkspaceByWorktreePath(worktreePath)?.id;
         if (!workspaceId) {
           if (!isCancelled) {
             setResolvedGitUserName("");
@@ -42,7 +40,7 @@ export function useGitAuthorName(worktreePath: string): string {
     return () => {
       isCancelled = true;
     };
-  }, [getGitAuthorName, worktreePath]);
+  }, [worktreePath]);
 
   return resolvedGitUserName;
 }

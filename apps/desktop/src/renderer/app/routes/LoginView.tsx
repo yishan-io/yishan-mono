@@ -1,9 +1,9 @@
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { login } from "@renderer/domains/session";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaGoogle } from "react-icons/fa";
 import logo from "../../../assets/images/yishan-transparent.png";
-import { login } from "../../app/commands/appCommands";
 import { resetAuthExpiredState } from "../../domains/session";
 import { sessionStore } from "../../domains/session";
 import { AppBackgroundContainer } from "../../ui/components/AppBackgroundContainer";

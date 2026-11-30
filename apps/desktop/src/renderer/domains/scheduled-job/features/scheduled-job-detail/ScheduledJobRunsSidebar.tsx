@@ -1,17 +1,12 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LuRefreshCw } from "react-icons/lu";
-import { listScheduledJobRuns } from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
-import type {
-  ScheduledJobRecord,
-  ScheduledJobRunRecord,
-} from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
+import { useScheduledJobRunsQuery } from "../../hooks/useScheduledJobs";
+import type { ScheduledJobRecord, ScheduledJobRunRecord } from "../../schedule/scheduledJobTypes";
 import { ScheduledJobRunStatusIcon } from "../../ui/ScheduledJobRunStatusIcon";
 
 type ScheduledJobRunsSidebarProps = {
-  orgId: string;
   job: ScheduledJobRecord;
 };
 
@@ -98,21 +93,10 @@ function RunSidebarItem({ run }: { run: ScheduledJobRunRecord }) {
 }
 
 /** Renders the runs history sidebar. */
-export function ScheduledJobRunsSidebar({ orgId, job }: ScheduledJobRunsSidebarProps) {
+export function ScheduledJobRunsSidebar({ job }: ScheduledJobRunsSidebarProps) {
   const { t } = useTranslation();
 
-  const runsQuery = useQuery({
-    queryKey: ["scheduled-job-runs", orgId, job.id],
-    queryFn: () => listScheduledJobRuns(orgId, job.id, 20),
-    enabled: Boolean(orgId && job.id),
-    refetchInterval: (query) => {
-      const runs = query.state.data;
-      if (!runs || runs.length === 0) {
-        return false;
-      }
-      return runs.some((run) => run.status === "pending" || run.status === "running") ? 10_000 : false;
-    },
-  });
+  const runsQuery = useScheduledJobRunsQuery(job.id);
 
   return (
     <Box

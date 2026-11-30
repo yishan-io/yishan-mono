@@ -1,8 +1,6 @@
-import { chatStore } from "@renderer/domains/agent";
+import { agentSessionStore, chatStore } from "@renderer/domains/agent";
 
-import { tabStore } from "@renderer/domains/workbench";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspace, workspaceName } from "@renderer/domains/workspace";
 /**
  * Notification event handlers — owns notification.event effects: preference-
  * backed delivery, suppression policy, effect dedupe, system notification copy
@@ -13,29 +11,29 @@ import { workspaceStore } from "@renderer/domains/workspace";
  * During the transition this factory is consumed by the binding (no
  * self-subscription); at Task 6 its default deps subscribe via the router.
  */
-import type { RpcFrontendMessagePayload } from "../../../../shared/contracts/rpcSchema";
+import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 import type {
   NotificationEventType,
   NotificationPreferences,
 } from "../../../../shared/notifications/notificationPreferences";
 import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "../../../domains/agent";
-import {
-  dispatchNotification,
-  getNotificationPreferences,
-  playNotificationSound,
-} from "../../../domains/notification/commands/notificationCommands";
+import { getNotificationPreferences } from "../commands/notificationCommands";
 
 import { parseObserverSessionKey, recordAgentObserverStatus } from "@renderer/domains/agent";
-import { projectStore } from "@renderer/domains/project";
+import { getProjectOfWorkspace } from "@renderer/domains/project";
+import { terminalSessionStore } from "@renderer/domains/terminal";
+import { type SubscribeDaemonEvent, subscribeDaemonEvent } from "@renderer/events";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 
 const NOTIFICATION_EFFECT_DEDUPE_WINDOW_MS = 1_500;
 
-export type NotificationEventPayload = RpcFrontendMessagePayload<"notificationEvent">;
+export type NotificationEventPayload = DaemonEventPayload<"notification.event">;
 export type NotificationSoundPayload = NonNullable<NotificationEventPayload["soundToPlay"]>;
 export type SystemNotificationInput = { title: string; body?: string; silent?: boolean };
 
 export type NotificationEventDependencies = {
-  subscribeInAppNotification?: (listener: (payload: NotificationEventPayload) => void) => () => void;
+  /** The daemon event source; tests pass a fake one. */
+  subscribe?: SubscribeDaemonEvent;
   setWorkspaceAgentStatusByWorkspaceId: (statusByWorkspaceId: Record<string, WorkspaceAgentStatus>) => void;
   recordWorkspaceUnreadNotification: (workspaceId: string, tone: WorkspaceUnreadTone) => void;
   dispatchSystemNotification: (input: SystemNotificationInput) => Promise<void>;
@@ -117,9 +115,9 @@ function shouldDeliverPreferenceBackedNotification(
 }
 
 /**
- * Impure by design: reads document focus + tabStore + workspaceStore directly
- * (the default dependency implementation). Tests inject a fake via
- * `isRelevantTerminalFocused`.
+ * Whether the user is looking at the terminal or agent chat the event came
+ * from: its view is on screen in a focused window (the session's `viewed`
+ * state). Tests inject a fake via `isRelevantTerminalFocused`.
  */
 export function isRelevantTerminalFocusedForNotification(payload: NotificationEventPayload): boolean {
   if (typeof document === "undefined" || !document.hasFocus()) {
@@ -136,14 +134,10 @@ export function isRelevantTerminalFocusedForNotification(payload: NotificationEv
     return false;
   }
 
-  if (
-    workbenchNavigationStore.getState().activeWorkspaceId !== sessionParts.workspaceId ||
-    tabStore.getState().selectedTabId !== sessionParts.tabId
-  ) {
-    return false;
-  }
-
-  return tabStore.getState().tabs.some((tab) => tab.id === sessionParts.tabId && tab.kind === "terminal");
+  const { tabId } = sessionParts;
+  return Boolean(
+    terminalSessionStore.getState().viewedSessionIds[tabId] || agentSessionStore.getState().viewedSessionIds[tabId],
+  );
 }
 
 export function isNormalAgentCliExit(payload: NotificationEventPayload): boolean {
@@ -269,34 +263,24 @@ export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependenc
     chatStore.getState().recordWorkspaceUnreadNotification(workspaceId, tone);
   },
   dispatchSystemNotification: async (input) => {
-    await dispatchNotification(input);
+    await getDesktopHostBridge().dispatchNotification(input);
   },
   playNotificationSound: async (input) => {
-    await playNotificationSound(input);
+    await getDesktopHostBridge().playNotificationSound(input);
   },
   getNotificationPreferences,
   isRelevantTerminalFocused: isRelevantTerminalFocusedForNotification,
   resolveWorkspaceLabel: (workspaceId) => {
-    const workspace = workspaceStore.getState().workspaces.find((candidate) => candidate.id === workspaceId);
-    const workspaceName = workspace?.name?.trim();
-    if (!workspaceName) {
+    const workspace = getWorkspace(workspaceId);
+    const workspaceLabel = workspace ? workspaceName(workspace).trim() : "";
+    if (!workspaceLabel) {
       return undefined;
     }
 
-    const projectName = projectStore
-      .getState()
-      .projects.find((item) => item.id === (workspace?.projectId ?? ""))
-      ?.name?.trim();
-    return projectName ? `${projectName} / ${workspaceName}` : workspaceName;
+    const projectName = getProjectOfWorkspace(workspace)?.name?.trim();
+    return projectName ? `${projectName} / ${workspaceLabel}` : workspaceLabel;
   },
 };
-
-/**
- * Starts notification event handlers with default deps.
- */
-export function startNotificationEventHandlers() {
-  return createNotificationEventHandlers(DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES)();
-}
 
 /**
  * Creates one notification event handler factory. Returns `start()` which
@@ -310,12 +294,13 @@ export function createNotificationEventHandlers(dependencies: Partial<Notificati
   return function startNotificationEventHandlers() {
     const notificationEffectTimeoutsById = new Map<string, ReturnType<typeof setTimeout>>();
 
-    const unsubscribeInAppNotification = resolvedDependencies.subscribeInAppNotification?.((payload) => {
+    const subscribe = resolvedDependencies.subscribe ?? subscribeDaemonEvent;
+    const unsubscribeInAppNotification = subscribe("notification.event", (payload) => {
       handleInAppNotification(payload, resolvedDependencies, notificationEffectTimeoutsById);
     });
 
     return () => {
-      unsubscribeInAppNotification?.();
+      unsubscribeInAppNotification();
       for (const timeoutId of notificationEffectTimeoutsById.values()) {
         clearTimeout(timeoutId);
       }

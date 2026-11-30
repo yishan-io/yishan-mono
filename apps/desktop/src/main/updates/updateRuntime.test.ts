@@ -60,7 +60,7 @@ describe("UpdateRuntime", () => {
     const runtime = createRuntime();
     runtime.handleManualUpdateCheck();
     expect(mocks.sendEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "desktopUpdate", payload: { status: "checking", source: "manual" } }),
+      expect.objectContaining({ name: "app.update.changed", payload: { status: "checking", source: "manual" } }),
     );
   });
 
@@ -116,7 +116,7 @@ describe("UpdateRuntime", () => {
     expect(failed.ok).toBe(false);
     expect(mocks.sendEvent).toHaveBeenCalledWith(
       expect.objectContaining({
-        method: "desktopUpdate",
+        name: "app.update.changed",
         payload: { status: "error", source: "download", message: "boom" },
       }),
     );

@@ -11,19 +11,18 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { type WorkspaceProjectRecord, projectStore } from "@renderer/domains/project";
-import { PaneHeader, PaneToggleButton, useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
-import { type WorkspaceItem, workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
+import { useProjects } from "@renderer/domains/project";
+import { useWorkspaces } from "@renderer/domains/workspace";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";
-import {
-  loadLocalTaskTagSuggestions,
-  refreshLocalTaskHub,
-  setLocalTaskHubSearchQuery,
-  updateLocalTaskStatus,
-} from "../../commands/localTaskCommands";
-import { startTaskHub } from "../../commands/taskHubCommands";
+import { useLocalTask } from "../../hooks/useLocalTaskDetail";
+import { useUpdateLocalTaskStatus } from "../../hooks/useLocalTaskMutations";
+import { useTaskHub } from "../../hooks/useTaskHub";
 import type { LocalTask, LocalTaskProjectDisplay, LocalTaskStatus } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "./CreateLocalTaskDialog";
@@ -37,7 +36,7 @@ import { useTaskHubWorkspaceCreation } from "./useTaskHubWorkspaceCreation";
 
 const TASK_HUB_PAGE_SIZE = 20;
 
-type TaskHubProjectFilterOption = Pick<WorkspaceProjectRecord, "id" | "name" | "icon">;
+type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
 type TaskHubProjectDisplay = LocalTaskProjectDisplay;
 type TaskHubProjectDisplays = {
   projectDisplayById: Record<string, TaskHubProjectDisplay>;
@@ -48,7 +47,7 @@ type TaskHubProjectDisplays = {
 export function resolveTaskHubProjectDisplays(
   projectDisplayById: Record<string, TaskHubProjectDisplay>,
   tasks: LocalTask[],
-  workspaces: WorkspaceItem[],
+  workspaces: WorkspaceRecord[],
 ): TaskHubProjectDisplays {
   const folderProjectIds = new Set<string>();
   const resolvedProjectDisplayById = { ...projectDisplayById };
@@ -72,7 +71,7 @@ export function resolveTaskHubProjectDisplays(
 
 /** Merges the renderer catalog with all daemon-resolved Hub project displays by stable project ID. */
 export function getTaskHubProjectFilterOptions(
-  projects: WorkspaceProjectRecord[],
+  projects: ProjectWithWorkspaces[],
   projectDisplayById: Record<string, TaskHubProjectFilterOption>,
 ): TaskHubProjectFilterOption[] {
   const projectsById = new Map(
@@ -98,17 +97,13 @@ export function getTaskHubProjectFilterOptions(
 
 /** Renders the global Local Task Hub with creation, search, filters, and list states. */
 export function TaskHubView() {
+  const { mutateAsync: updateLocalTaskStatus } = useUpdateLocalTaskStatus();
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
-  const tasks = localTaskStore((state) => state.hubTasks);
-  const filters = localTaskStore((state) => state.hubFilters);
-  const searchQuery = localTaskStore((state) => state.hubSearchQuery);
-  const loadState = localTaskStore((state) => state.hubLoadState);
-  const error = localTaskStore((state) => state.hubError);
-  const taskById = localTaskStore((state) => state.taskById);
-  const projectDisplayById = localTaskStore((state) => state.hubProjectDisplayById);
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const hub = useTaskHub();
+  const { tasks, filters, searchQuery, loadState, error, projectDisplayById } = hub;
+  const projects = useProjects();
+  const workspaces = useWorkspaces();
   const taskHubProjectDisplays = useMemo(
     () => resolveTaskHubProjectDisplays(projectDisplayById, tasks, workspaces),
     [projectDisplayById, tasks, workspaces],
@@ -124,20 +119,13 @@ export function TaskHubView() {
     const firstTaskIndex = (resolvedCurrentPage - 1) * TASK_HUB_PAGE_SIZE;
     return tasks.slice(firstTaskIndex, firstTaskIndex + TASK_HUB_PAGE_SIZE);
   }, [resolvedCurrentPage, tasks]);
-  const selectedTask = selectedTaskId
-    ? (taskById[selectedTaskId] ?? tasks.find((task) => task.id === selectedTaskId))
-    : undefined;
+  // The selected task stays open when a status change drops it from the filtered list.
+  const selectedTask = useLocalTask(selectedTaskId).data;
   const detailProjection = useTaskHubDetailProjection(selectedTask);
   const filterProjects = useMemo(
     () => getTaskHubProjectFilterOptions(projects, taskHubProjectDisplays.projectDisplayById),
     [projects, taskHubProjectDisplays.projectDisplayById],
   );
-
-  useEffect(() => {
-    // fire-and-forget: Local Task store owns loading and error state.
-    void loadLocalTaskTagSuggestions();
-    return startTaskHub(refreshLocalTaskHub);
-  }, []);
 
   useEffect(() => {
     if (previousHubQueryRef.current.filters === filters && previousHubQueryRef.current.searchQuery === searchQuery)
@@ -151,20 +139,24 @@ export function TaskHubView() {
   }, [resolvedCurrentPage]);
 
   const handleSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    void setLocalTaskHubSearchQuery(event.target.value);
+    localTaskStore.getState().setHubSearchQuery(event.target.value);
   }, []);
-  const handleRetry = useCallback(() => void refreshLocalTaskHub(), []);
+  const { refetch: refetchHub } = hub;
+  const handleRetry = useCallback(() => void refetchHub(), [refetchHub]);
   const handleOpenFilterMenu = useCallback((anchor: HTMLElement) => setFilterMenuAnchor(anchor), []);
   const handleCloseFilterMenu = useCallback(() => setFilterMenuAnchor(null), []);
   const handleOpenCreate = useCallback(() => setIsCreateOpen(true), []);
   const handleCloseCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleSelectTask = useCallback((taskId: string) => setSelectedTaskId(taskId), []);
-  const handleListStatusChange = useCallback((taskId: string, status: LocalTaskStatus) => {
-    // fire-and-forget: Local Task store owns mutation state and error feedback.
-    void updateLocalTaskStatus(taskId, status).catch((statusError) =>
-      console.error("Failed to update Local Task status", statusError),
-    );
-  }, []);
+  const handleListStatusChange = useCallback(
+    (taskId: string, status: LocalTaskStatus) => {
+      // fire-and-forget: Local Task store owns mutation state and error feedback.
+      void updateLocalTaskStatus({ taskId, status }).catch((statusError) =>
+        console.error("Failed to update Local Task status", statusError),
+      );
+    },
+    [updateLocalTaskStatus],
+  );
   const { creatingTaskIds, handleCreateWorkspace, unavailableTaskIds } = useTaskHubWorkspaceCreation(tasks, projects);
   const handlePageChange = useCallback((_event: React.ChangeEvent<unknown>, page: number) => setCurrentPage(page), []);
   const getPaginationItemAriaLabel = useCallback<NonNullable<PaginationProps["getItemAriaLabel"]>>(
@@ -277,7 +269,7 @@ export function TaskHubView() {
               {detailProjection.mutationError}
             </Alert>
           ) : null}
-          {loadState === "loading" || loadState === "idle" ? (
+          {loadState === "loading" ? (
             <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <CircularProgress aria-label={t("localTask.states.loading")} />
             </Box>

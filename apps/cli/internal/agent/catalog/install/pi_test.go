@@ -13,7 +13,9 @@ func TestParseNpmRegistryLatestVersion(t *testing.T) {
 	if got := parseNpmRegistryLatestVersion([]byte(`{"version":"0.84.1"}`)); got != "0.84.1" {
 		t.Fatalf("expected 0.84.1, got %q", got)
 	}
-	if got := parseNpmRegistryLatestVersion([]byte(`{"dist-tags":{"latest":"1.2.3"},"version":"0.84.1"}`)); got != "0.84.1" {
+	if got := parseNpmRegistryLatestVersion(
+		[]byte(`{"dist-tags":{"latest":"1.2.3"},"version":"0.84.1"}`),
+	); got != "0.84.1" {
 		t.Fatalf("expected 0.84.1, got %q", got)
 	}
 	if got := parseNpmRegistryLatestVersion([]byte(`not json`)); got != "" {

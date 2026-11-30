@@ -3,22 +3,26 @@ import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
 
 import { resolveWorkspaceNotificationColor } from "@renderer/domains/notification";
 
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { chatStore } from "@renderer/domains/agent";
-import { projectStore, renderProjectIcon, updateProjectConfig } from "@renderer/domains/project";
+import { renderProjectIcon, updateProjectConfig, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
-import { activateProject, activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
-import { openTabWithContentSeed } from "@renderer/domains/workbench";
-import { useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
-import { PaneHeader } from "@renderer/domains/workbench";
-import { PaneToggleButton } from "@renderer/domains/workbench";
-import { resolveWorkspaceIdForProject, resolveWorkspaceProjectId, workspaceStore } from "@renderer/domains/workspace";
+import {
+  resolveWorkspaceIdForProject,
+  resolveWorkspaceProjectId,
+  useWorkspaces,
+  workspaceName,
+  workspaceSelectionStore,
+} from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuPanelLeft, LuPlay } from "react-icons/lu";
-import { getMainWindowFullscreenState } from "../../../app/commands/appCommands";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
 import { DaemonVersionWarningControl } from "../launch/DaemonVersionWarningControl";
 import { WorkspacePortsMenuControl } from "../main-workspace-shell/WorkspacePortsMenuControl";
@@ -34,21 +38,20 @@ import {
 export function MainPaneTitleBarView() {
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
-  const projects = projectStore((state) => state.projects);
-  const displayProjectIds = projectStore((state) => state.displayProjectIds) ?? [];
-  const workspaces = workspaceStore((state) => state.workspaces);
-  const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const projects = useProjects();
+  const displayProjectIds = useVisibleProjectIds() ?? [];
+  const workspaces = useWorkspaces();
+  const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const workspaceAgentStatusByWorkspaceId = chatStore((state) => state.workspaceAgentStatusByWorkspaceId);
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
-  const openTab = openTabWithContentSeed;
   const selectedRepo = projects.find((project) => project.id === selectedProjectId);
   const selectedWorkspace = workspaces.find((workspace) => workspace.id === selectedWorkspaceId);
   const isLocalFolderSelected = isFolderWorkspace(selectedWorkspace) || selectedProjectId === LOCAL_FOLDER_PROJECT_ID;
   const localFolderWorkspaces = workspaces.filter((workspace) => isFolderWorkspace(workspace));
   const workspacesForSelectedRepo = isLocalFolderSelected
     ? localFolderWorkspaces
-    : workspaces.filter((workspace) => workspace.repoId === selectedRepo?.id);
+    : workspaces.filter((workspace) => workspace.projectId === selectedRepo?.id);
   const primaryWorkspaceId = resolvePrimaryWorkspaceId(selectedRepo, workspacesForSelectedRepo);
   const rendererPlatform = getRendererPlatform();
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", rendererPlatform);
@@ -82,7 +85,7 @@ export function MainPaneTitleBarView() {
     project.name.toLowerCase().includes(repoSearchValue.trim().toLowerCase()),
   );
   const filteredWorkspaceOptions = workspacesForSelectedRepo.filter((workspace) =>
-    workspace.name.toLowerCase().includes(workspaceSearchValue.trim().toLowerCase()),
+    workspaceName(workspace).toLowerCase().includes(workspaceSearchValue.trim().toLowerCase()),
   );
   const trimmedNewCommandNameValue = newCommandNameValue.trim();
   const trimmedNewCommandLineValue = newCommandLineValue.trim();
@@ -103,7 +106,7 @@ export function MainPaneTitleBarView() {
     /** Syncs one fullscreen snapshot from the host window state. */
     const syncFullscreenState = async () => {
       try {
-        const fullscreenState = await getMainWindowFullscreenState();
+        const fullscreenState = await getDesktopHostBridge().getMainWindowFullscreenState();
         if (!isDisposed) {
           setIsFullscreenDisplayMode(fullscreenState.isFullscreen);
         }
@@ -151,7 +154,6 @@ export function MainPaneTitleBarView() {
     try {
       await updateProjectConfig(selectedRepo.id, {
         name: selectedRepo.name,
-        worktreePath: selectedRepo.worktreePath ?? "",
         contextEnabled: selectedRepo.contextEnabled,
         icon: selectedRepo.icon ?? undefined,
         color: selectedRepo.color ?? undefined,
@@ -243,7 +245,7 @@ export function MainPaneTitleBarView() {
             }}
           >
             <Typography variant="body2" noWrap>
-              {selectedWorkspace?.name ?? t("workspace.emptySelection")}
+              {selectedWorkspace ? workspaceName(selectedWorkspace) : t("workspace.emptySelection")}
             </Typography>
           </Button>
         </Box>
@@ -286,7 +288,9 @@ export function MainPaneTitleBarView() {
         isLocalFolderSelected={isLocalFolderSelected}
         selectedProjectId={selectedProjectId}
         activateProject={(projectId) =>
-          activateProject({ projectId, workspaceId: resolveWorkspaceIdForProject(workspaces, projectId) })
+          workspaceSelectionStore
+            .getState()
+            .activateProject({ projectId, workspaceId: resolveWorkspaceIdForProject(workspaces, projectId) })
         }
         setRepoMenuAnchorEl={setRepoMenuAnchorEl}
         setWorkspaceMenuAnchorEl={setWorkspaceMenuAnchorEl}
@@ -299,7 +303,6 @@ export function MainPaneTitleBarView() {
         onClose={() => setCommandMenuAnchorEl(null)}
         projectCommands={projectCommands}
         selectedWorkspaceId={selectedWorkspaceId}
-        openTab={openTab}
         terminalTitle={t("terminal.title")}
         onOpenAddDialog={() => {
           setCommandMenuAnchorEl(null);
@@ -317,7 +320,9 @@ export function MainPaneTitleBarView() {
         filteredWorkspaceOptions={filteredWorkspaceOptions}
         selectedWorkspaceId={selectedWorkspaceId}
         activateWorkspace={(workspace) =>
-          activateWorkspace({ workspaceId: workspace.id, projectId: resolveWorkspaceProjectId(workspace) })
+          workspaceSelectionStore
+            .getState()
+            .activateWorkspace({ workspaceId: workspace.id, projectId: resolveWorkspaceProjectId(workspace) })
         }
         setWorkspaceMenuAnchorEl={setWorkspaceMenuAnchorEl}
         resolveWorkspaceIconColor={resolveWorkspaceIconColor}

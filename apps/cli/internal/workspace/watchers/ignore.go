@@ -131,7 +131,12 @@ func (w *worktreeWatcher) isGitIgnoreUsable(ctx context.Context, generation uint
 	}
 }
 
-func (w *worktreeWatcher) completeIgnoreProbe(ctx context.Context, generation uint64, pending chan struct{}, err error) error {
+func (w *worktreeWatcher) completeIgnoreProbe(
+	ctx context.Context,
+	generation uint64,
+	pending chan struct{},
+	err error,
+) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if ctx.Err() != nil {

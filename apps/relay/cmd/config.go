@@ -18,17 +18,16 @@ type Config struct {
 	JWTIssuer   string
 	JWTAudience string
 
-
 	LogLevel string
 }
 
 func defaultConfig() Config {
 	return Config{
-		Host:             "0.0.0.0",
-		Port:             8788,
-		JWTIssuer:        "https://yishan.io",
-		JWTAudience:      "api-service",
-		LogLevel:         "info",
+		Host:        "0.0.0.0",
+		Port:        8788,
+		JWTIssuer:   "https://yishan.io",
+		JWTAudience: "api-service",
+		LogLevel:    "info",
 	}
 }
 

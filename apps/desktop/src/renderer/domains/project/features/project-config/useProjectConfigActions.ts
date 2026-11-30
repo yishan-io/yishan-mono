@@ -1,10 +1,9 @@
-import { openEntryInExternalApp } from "@renderer/domains/files";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMutation } from "@tanstack/react-query";
 import { type Dispatch, type SetStateAction, useEffect, useEffectEvent } from "react";
 import { updateProjectConfig } from "../../commands/projectCommands";
-import { openLocalFolderDialog } from "../../host/folderPicker";
 import { DEFAULT_PROJECT_ICON_ID, findProjectIconOption } from "../../ui/projectIcons";
 import { DEFAULT_ICON_BG_COLOR, type ProjectConfigDraft } from "./useProjectConfigFormState";
 
@@ -36,7 +35,6 @@ export function useProjectConfigActions({
       config: {
         name: string;
         localPath: string;
-        worktreePath: string;
         contextEnabled?: boolean;
         icon?: string;
         color?: string;
@@ -68,14 +66,18 @@ export function useProjectConfigActions({
   }, [open, repo?.id]);
 
   const handlePickLocalFolder = async () => {
-    const selectedPath = await openLocalFolderDialog(draft.localPath || undefined);
+    const selectedPath = await getDesktopHostBridge().openLocalFolderDialog({
+      startingFolder: draft.localPath || undefined,
+    });
     if (selectedPath) {
       setDraft((previous) => ({ ...previous, localPath: selectedPath }));
     }
   };
 
   const handlePickWorktreeFolder = async () => {
-    const selectedPath = await openLocalFolderDialog(draft.worktreePath || undefined);
+    const selectedPath = await getDesktopHostBridge().openLocalFolderDialog({
+      startingFolder: draft.worktreePath || undefined,
+    });
     if (selectedPath) {
       setDraft((previous) => ({ ...previous, worktreePath: selectedPath }));
     }
@@ -87,7 +89,7 @@ export function useProjectConfigActions({
     }
 
     try {
-      await openEntryInExternalApp({
+      await getDesktopHostBridge().openEntryInExternalApp({
         workspaceWorktreePath: trimmedRepoLocalPath,
         appId: SYSTEM_FILE_MANAGER_APP_ID,
       });
@@ -107,7 +109,6 @@ export function useProjectConfigActions({
       config: {
         name: draft.name.trim() || repo.name,
         localPath: draft.localPath,
-        worktreePath: draft.worktreePath.trim(),
         contextEnabled: draft.contextEnabled,
         icon: findProjectIconOption(draft.icon)?.id ?? DEFAULT_PROJECT_ICON_ID,
         color: normalizedIconBgColor,

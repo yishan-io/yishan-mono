@@ -83,7 +83,8 @@ func EnrichFromRegistry(rows []record.UsageRecord, registry *instance.Registry) 
 			continue
 		}
 		if ws, ok := workspaceByID[row.WorkspaceID]; ok {
-			if strings.TrimSpace(row.ProjectID) == "" || strings.EqualFold(strings.TrimSpace(row.ProjectID), "unknown") {
+			if strings.TrimSpace(row.ProjectID) == "" ||
+				strings.EqualFold(strings.TrimSpace(row.ProjectID), "unknown") {
 				if strings.TrimSpace(ws.ProjectID) != "" {
 					row.ProjectID = ws.ProjectID
 				}

@@ -1,18 +1,8 @@
-import {
-  killTerminalProcess,
-  listDetectedPorts,
-  subscribeDetectedPorts,
-  useTerminalTabLookups,
-} from "@renderer/domains/terminal";
+import { tabStore } from "@renderer/app/state/tabStore";
+import { terminalRpc, terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
 import type { TerminalDetectedPort } from "@renderer/domains/terminal";
-import {
-  activateWorkspace,
-  openTabWithContentSeed,
-  setSelectedTab,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
-import { tabStore } from "@renderer/domains/workbench";
-import { enqueueWorkspaceErrorNotice, workspaceStore } from "@renderer/domains/workspace";
+import { enqueueWorkspaceErrorNotice, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { subscribeDaemonEvent } from "@renderer/events";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +19,7 @@ function buildPortRowId(entry: TerminalDetectedPort): string {
 export function WorkspacePortsMenuControl() {
   const { t } = useTranslation();
   const isInRouterContext = useInRouterContext();
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const tabs = tabStore((state) => state.tabs);
   const [portsMenuAnchorEl, setPortsMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [detectedPorts, setDetectedPorts] = useState<TerminalDetectedPort[]>([]);
@@ -41,9 +31,8 @@ export function WorkspacePortsMenuControl() {
     () => detectedPorts.filter((entry) => entry.workspaceId === selectedWorkspaceId),
     [detectedPorts, selectedWorkspaceId],
   );
-  const hasTerminalTabInSelectedWorkspace = useMemo(
-    () => tabs.some((tab) => tab.workspaceId === selectedWorkspaceId && tab.kind === "terminal"),
-    [tabs, selectedWorkspaceId],
+  const hasTerminalTabInSelectedWorkspace = terminalSessionStore((state) =>
+    Object.values(state.sessions).some((session) => session.workspaceId === selectedWorkspaceId),
   );
   const portRows = useMemo<PortsTableMenuRow[]>(
     () =>
@@ -62,7 +51,7 @@ export function WorkspacePortsMenuControl() {
   const pidByPortRowId = useMemo(() => {
     return new Map(workspacePorts.map((entry) => [buildPortRowId(entry), entry.pid]));
   }, [workspacePorts]);
-  const terminalTabBySessionId = useTerminalTabLookups();
+  const terminalSessionByDaemonId = useTerminalSessionsByDaemonId();
   const portsSummaryLabel = useMemo(() => {
     if (workspacePorts.length === 0) {
       return "";
@@ -87,7 +76,7 @@ export function WorkspacePortsMenuControl() {
     /** Refreshes one latest terminal port snapshot for workspace badge rendering. */
     const refreshDetectedPorts = async () => {
       try {
-        const nextPorts = await listDetectedPorts();
+        const nextPorts = await terminalRpc().listDetectedPorts();
         if (!cancelled) {
           setDetectedPorts(nextPorts);
         }
@@ -99,7 +88,7 @@ export function WorkspacePortsMenuControl() {
       }
     };
 
-    const unsubscribePortsChanged = subscribeDetectedPorts((ports) => {
+    const unsubscribePortsChanged = subscribeDaemonEvent("terminal.detectedPorts.changed", ({ ports }) => {
       if (!cancelled) {
         setDetectedPorts(ports);
       }
@@ -136,10 +125,10 @@ export function WorkspacePortsMenuControl() {
             closePortsMenu();
             return;
           }
-          const targetTab = terminalTabBySessionId.get(sessionId);
-          if (targetTab) {
-            activateWorkspace({ workspaceId: targetTab.workspaceId });
-            setSelectedTab(targetTab.id);
+          const target = terminalSessionByDaemonId.get(sessionId);
+          if (target) {
+            workspaceSelectionStore.getState().activateWorkspace({ workspaceId: target.workspaceId });
+            tabStore.getState().selectTab(target.id);
           }
           closePortsMenu();
         }}
@@ -152,9 +141,10 @@ export function WorkspacePortsMenuControl() {
             ...state,
             [rowId]: true,
           }));
-          void killTerminalProcess({ pid })
+          void terminalRpc()
+            .killProcess({ pid })
             .then(async () => {
-              const nextPorts = await listDetectedPorts();
+              const nextPorts = await terminalRpc().listDetectedPorts();
               setDetectedPorts(nextPorts);
             })
             .catch((error) => {

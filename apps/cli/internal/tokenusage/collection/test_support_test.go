@@ -5,7 +5,9 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/adapter/sqlite"
+	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/repository"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 	"yishan/apps/cli/internal/workspace/instance"
@@ -17,7 +19,11 @@ type stubHourlyUsageRepository struct {
 	state sqlite.HourlyUsageSyncState
 }
 
-func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(_ context.Context, _ string, _ []sqlite.HourlyUsageRow) error {
+func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(
+	_ context.Context,
+	_ string,
+	_ []sqlite.HourlyUsageRow,
+) error {
 	return nil
 }
 
@@ -45,7 +51,11 @@ type countingHourlyUsageRepository struct {
 	lastRows     []sqlite.HourlyUsageRow
 }
 
-func (s *countingHourlyUsageRepository) ReplaceAgentHourlyRows(ctx context.Context, agentKind string, rows []sqlite.HourlyUsageRow) error {
+func (s *countingHourlyUsageRepository) ReplaceAgentHourlyRows(
+	ctx context.Context,
+	agentKind string,
+	rows []sqlite.HourlyUsageRow,
+) error {
 	s.replaceCalls++
 	s.lastRows = rows
 	return nil
@@ -59,7 +69,11 @@ type failingReplaceRepository struct {
 	replaceCalls      int
 }
 
-func (s *failingReplaceRepository) ReplaceAgentHourlyRows(ctx context.Context, agentKind string, rows []sqlite.HourlyUsageRow) error {
+func (s *failingReplaceRepository) ReplaceAgentHourlyRows(
+	ctx context.Context,
+	agentKind string,
+	rows []sqlite.HourlyUsageRow,
+) error {
 	s.replaceCalls++
 	if s.failuresRemaining > 0 {
 		s.failuresRemaining--
@@ -100,14 +114,27 @@ func (s *dirtyRowRepository) MarkHourlyRowsSynced(_ context.Context, rows []sqli
 	return nil
 }
 
+// testAgentKind is a tracked kind whose scanner newTestCollector replaces
+// with a deterministic empty one, so scheduling tests never read real
+// session files.
+const testAgentKind = agentkind.Pi
+
 // newTestCollector builds a collector wired for scan-path tests: an empty
-// registry, no runtime, the default scanner registry, and the given
-// repository. Timers are initialized so trigger paths do not nil-map panic.
+// registry, no runtime, the default scanner registry with testAgentKind
+// stubbed to return no rows, and the given repository. Timers are initialized
+// so trigger paths do not nil-map panic.
 func newTestCollector(repo repository.HourlyUsageRepository) *Collector {
+	scanners := scanner.DefaultRegistry()
+	scanners.Register(
+		testAgentKind,
+		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]record.UsageRecord, error) {
+			return []record.UsageRecord{}, nil
+		}),
+	)
 	return &Collector{
 		registry:             instance.NewRegistry(files.NewFileService()),
 		repo:                 repo,
-		scanners:             scanner.DefaultRegistry(),
+		scanners:             scanners,
 		timers:               make(map[string]*time.Timer),
 		inFlight:             make(map[string]bool),
 		needsRerun:           make(map[string]bool),

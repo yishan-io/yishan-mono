@@ -1,32 +1,15 @@
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { openTab } from "@renderer/domains/workbench";
-
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { buildWorkspaceFileUrl, readFile } from "../../commands/fileCommands";
-import { setExpandedFileTreeItems, setSelectedEntryPath } from "../../commands/fileTreeCommands";
+import { openWorkspaceFile } from "../../fileSessionFlows";
 import { fileTreeStore } from "../../state/fileTreeStore";
-import {
-  isAudioFile,
-  isExcalidrawFile,
-  isImageFile,
-  isUnsupportedFileTab,
-  isVideoFile,
-} from "../file-editor/monaco/editorLanguage";
-import { LARGE_FILE_OPEN_THRESHOLD_BYTES, getUtf8ByteLength } from "../file-manager/fileTreeEntries";
 import { FileQuickOpenDialog } from "./FileQuickOpenDialog";
 import { useFileSearchController } from "./useFileSearchController";
 
 export function FileSearchOverlay() {
   const { t } = useTranslation();
-  const selectedWorkspaceWorktreePath = workspaceStore(
-    (state) =>
-      state.workspaces
-        .find((workspace) => workspace.id === workbenchNavigationStore.getState().activeWorkspaceId)
-        ?.worktreePath?.trim() ?? "",
-  );
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const selectedWorkspaceWorktreePath = useWorkspace(selectedWorkspaceId)?.localPath?.trim() ?? "";
   const openFileSearchRequestKey = fileTreeStore((state) => state.fileSearchRequestKey);
   const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
 
@@ -35,7 +18,7 @@ export function FileSearchOverlay() {
   );
 
   const openSearchResult = useCallback(
-    async (path: string) => {
+    (path: string) => {
       if (!selectedWorkspaceId) {
         return;
       }
@@ -44,9 +27,9 @@ export function FileSearchOverlay() {
         const directoryPath = path.replace(/\/+$/, "");
         const items = expandedItemsByWorkspaceId[selectedWorkspaceId] ?? [];
         if (!items.includes(directoryPath)) {
-          setExpandedFileTreeItems(selectedWorkspaceId, [...items, directoryPath]);
+          fileTreeStore.getState().setExpandedFileTreeItems(selectedWorkspaceId, [...items, directoryPath]);
         }
-        setSelectedEntryPath(directoryPath);
+        fileTreeStore.getState().setSelectedEntryPath(directoryPath);
         return;
       }
 
@@ -54,93 +37,8 @@ export function FileSearchOverlay() {
         return;
       }
 
-      try {
-        if (isUnsupportedFileTab(path)) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "file",
-            path,
-            content: "",
-            temporary: true,
-            isUnsupported: true,
-            unsupportedReason: "type",
-          });
-          setSelectedEntryPath(path);
-          return;
-        }
-
-        if (isImageFile(path)) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "image",
-            path,
-            dataUrl: buildWorkspaceFileUrl({
-              workspaceWorktreePath: selectedWorkspaceWorktreePath,
-              relativePath: path,
-            }),
-            temporary: true,
-          });
-          setSelectedEntryPath(path);
-          return;
-        }
-
-        if (isVideoFile(path)) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "video",
-            path,
-            dataUrl: buildWorkspaceFileUrl({
-              workspaceWorktreePath: selectedWorkspaceWorktreePath,
-              relativePath: path,
-            }),
-            temporary: true,
-          });
-          setSelectedEntryPath(path);
-          return;
-        }
-
-        if (isAudioFile(path)) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "audio",
-            path,
-            dataUrl: buildWorkspaceFileUrl({
-              workspaceWorktreePath: selectedWorkspaceWorktreePath,
-              relativePath: path,
-            }),
-            temporary: true,
-          });
-          setSelectedEntryPath(path);
-          return;
-        }
-
-        const response = await readFile({ workspaceId: selectedWorkspaceId, relativePath: path });
-
-        if (!isExcalidrawFile(path) && getUtf8ByteLength(response.content) > LARGE_FILE_OPEN_THRESHOLD_BYTES) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "file",
-            path,
-            content: "",
-            temporary: true,
-            isUnsupported: true,
-            unsupportedReason: "size",
-          });
-          setSelectedEntryPath(path);
-          return;
-        }
-
-        openTab({
-          workspaceId: selectedWorkspaceId,
-          kind: "file",
-          path,
-          content: response.content,
-          temporary: true,
-        });
-        setSelectedEntryPath(path);
-      } catch (error) {
-        console.error("Failed to open workspace file via quick-open", error);
-      }
+      openWorkspaceFile({ workspaceId: selectedWorkspaceId, path, preview: true });
+      fileTreeStore.getState().setSelectedEntryPath(path);
     },
     [selectedWorkspaceId, selectedWorkspaceWorktreePath, expandedItemsByWorkspaceId],
   );

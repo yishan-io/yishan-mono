@@ -53,6 +53,14 @@ type FileMkdirParams struct {
 	Mode        uint32 `json:"mode,omitempty"`
 }
 
+// WorkspaceKey implements WorkspaceScoped for the workspace-scoped file params.
+func (p FileReadParams) WorkspaceKey() string   { return p.WorkspaceID }
+func (p FileSearchParams) WorkspaceKey() string { return p.WorkspaceID }
+func (p FileWriteParams) WorkspaceKey() string  { return p.WorkspaceID }
+func (p FileDeleteParams) WorkspaceKey() string { return p.WorkspaceID }
+func (p FileMoveParams) WorkspaceKey() string   { return p.WorkspaceID }
+func (p FileMkdirParams) WorkspaceKey() string  { return p.WorkspaceID }
+
 // ---- git namespace ----
 
 type GitStatusParams struct {
@@ -137,6 +145,25 @@ type GitRemoveWorktreeParams struct {
 	WorktreePath string `json:"worktreePath"`
 	Force        bool   `json:"force,omitempty"`
 }
+
+// WorkspaceKey implements WorkspaceScoped for the workspace-scoped git params.
+func (p GitStatusParams) WorkspaceKey() string            { return p.WorkspaceID }
+func (p GitInspectParams) WorkspaceKey() string           { return p.WorkspaceID }
+func (p GitPathsParams) WorkspaceKey() string             { return p.WorkspaceID }
+func (p GitCommitParams) WorkspaceKey() string            { return p.WorkspaceID }
+func (p GitTargetBranchParams) WorkspaceKey() string      { return p.WorkspaceID }
+func (p GitBranchPullRequestParams) WorkspaceKey() string { return p.WorkspaceID }
+func (p GitCommitDiffParams) WorkspaceKey() string        { return p.WorkspaceID }
+func (p GitBranchDiffParams) WorkspaceKey() string        { return p.WorkspaceID }
+func (p GitRenameBranchParams) WorkspaceKey() string      { return p.WorkspaceID }
+func (p GitRemoveBranchParams) WorkspaceKey() string      { return p.WorkspaceID }
+func (p GitPrMergeParams) WorkspaceKey() string           { return p.WorkspaceID }
+func (p GitPrCloseParams) WorkspaceKey() string           { return p.WorkspaceID }
+func (p GitCreateWorktreeParams) WorkspaceKey() string    { return p.WorkspaceID }
+func (p GitRemoveWorktreeParams) WorkspaceKey() string    { return p.WorkspaceID }
+
+// WorkspaceScoped is implemented by params that name the workspace they act on.
+type WorkspaceScoped interface{ WorkspaceKey() string }
 
 // ---- workspace namespace ----
 
@@ -267,17 +294,9 @@ type WorkspaceCloseParams = application.CloseCommand
 
 // ---- memory namespace ----
 
-type MemorySearchParams struct {
-	Query       string `json:"query"`
-	WorkspaceID string `json:"workspaceId"`
-	Scope       string `json:"scope"`
-	Limit       int    `json:"limit"`
-}
-
 type MemoryUpdateConfigParams struct {
-	Enabled   bool   `json:"enabled"`
-	AgentKind string `json:"agentKind"`
-	Model     string `json:"model"`
+	Enabled bool   `json:"enabled"`
+	Model   string `json:"model"`
 }
 
 // ---- project namespace ----
@@ -323,6 +342,19 @@ type ProjectUpdateParams struct {
 	PostScript     *string                `json:"postScript,omitempty"`
 	Commands       *[]ProjectCommandParam `json:"commands,omitempty"`
 	ContextEnabled *bool                  `json:"contextEnabled,omitempty"`
+	Hidden         *bool                  `json:"hidden,omitempty"`
+}
+
+// ProjectReorderParams sets the organization's project order.
+type ProjectReorderParams struct {
+	OrganizationID string   `json:"organizationId"`
+	ProjectIDs     []string `json:"projectIds"`
+}
+
+// ProjectReorderWorkspacesParams sets the order of the listed workspaces
+// within their project or folder group.
+type ProjectReorderWorkspacesParams struct {
+	WorkspaceIDs []string `json:"workspaceIds"`
 }
 
 // ProjectRefParams identifies one project (delete, ensureTaskPrefix).
@@ -369,8 +401,8 @@ type ScheduledJobUpdateParams struct {
 	Name           *string          `json:"name,omitempty"`
 	AgentKind      *string          `json:"agentKind,omitempty"`
 	Prompt         *string          `json:"prompt,omitempty"`
-	Model          OptionalNullable `json:"model"`
-	Command        OptionalNullable `json:"command"`
+	Model          OptionalNullable `json:"model,omitempty"          ts:"string | null"`
+	Command        OptionalNullable `json:"command,omitempty"        ts:"string | null"`
 	CronExpression *string          `json:"cronExpression,omitempty"`
 	Timezone       *string          `json:"timezone,omitempty"`
 }
@@ -428,7 +460,12 @@ type ContextSetActiveFileParams struct {
 
 type SystemAgentListModelsParams struct {
 	AgentKind    string `json:"agentKind"`
-	ForceRefresh bool   `json:"forceRefresh"`
+	ForceRefresh bool   `json:"forceRefresh,omitempty"`
+}
+
+// SystemRefreshParams optionally refreshes CLI detection instead of using its cache.
+type SystemRefreshParams struct {
+	Refresh bool `json:"refresh,omitempty"`
 }
 
 type SystemCLIToolInstallParams struct {
@@ -437,4 +474,10 @@ type SystemCLIToolInstallParams struct {
 
 type SystemCLIToolUninstallParams struct {
 	ToolID string `json:"toolId"`
+}
+
+// WorkspaceRenameParams sets one workspace's display name.
+type WorkspaceRenameParams struct {
+	WorkspaceID string `json:"workspaceId"`
+	Name        string `json:"name"`
 }

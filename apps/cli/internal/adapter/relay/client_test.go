@@ -31,7 +31,11 @@ func TestClient_Run_NotifiesOnEachSuccessfulConnection(t *testing.T) {
 	client := NewClient(ClientConfig{
 		URL:         "ws" + strings.TrimPrefix(server.URL, "http"),
 		StaticToken: "test-token",
-		Server:      rpc.NewServer(rpc.HandlerFunc(func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil })),
+		Server: rpc.NewServer(
+			rpc.HandlerFunc(
+				func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
+			),
+		),
 		OnConnected: func(ctx context.Context) { connected <- ctx },
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -88,7 +92,11 @@ func TestClient_Run_AnswersPingWithPong(t *testing.T) {
 	client := NewClient(ClientConfig{
 		URL:         "ws" + strings.TrimPrefix(server.URL, "http"),
 		StaticToken: "test-token",
-		Server:      rpc.NewServer(rpc.HandlerFunc(func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil })),
+		Server: rpc.NewServer(
+			rpc.HandlerFunc(
+				func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
+			),
+		),
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -122,7 +130,11 @@ func TestClient_Run_CancellationClosesIdlePeer(t *testing.T) {
 	client := NewClient(ClientConfig{
 		URL:         "ws" + strings.TrimPrefix(server.URL, "http"),
 		StaticToken: "test-token",
-		Server:      rpc.NewServer(rpc.HandlerFunc(func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil })),
+		Server: rpc.NewServer(
+			rpc.HandlerFunc(
+				func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
+			),
+		),
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	runDone := make(chan struct{})
@@ -171,7 +183,11 @@ func TestClient_Run_SendsNodeIDAndBearerToken(t *testing.T) {
 		NodeID:      "node-42",
 		URL:         "ws" + strings.TrimPrefix(server.URL, "http"),
 		StaticToken: "test-token",
-		Server:      rpc.NewServer(rpc.HandlerFunc(func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil })),
+		Server: rpc.NewServer(
+			rpc.HandlerFunc(
+				func(context.Context, *rpc.Connection, string, json.RawMessage) (any, error) { return nil, nil },
+			),
+		),
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

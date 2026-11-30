@@ -14,17 +14,12 @@ vi.mock("@renderer/domains/git", async () => {
     livePrStatus,
     BranchBadge,
     PullRequestIcon,
-    setWorkspacePullRequest: (workspaceId: string, pullRequest: unknown) => {
-      const state = gitProjectionStore.getState() as { pullRequestByWorkspaceId: Record<string, unknown> };
-      state.pullRequestByWorkspaceId[workspaceId] = pullRequest;
-    },
   };
 });
 
 import type { GitPullRequest } from "@renderer/domains/git";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workspaceStore } from "../../../../domains/workspace/state/workspaceStore";
 import type { WorkspacePullRequestRecord } from "../../api/types";
 import { getCheckStatePresentation } from "./PullRequestChecksSection";
 import { PullRequestTabView } from "./PullRequestTabView";
@@ -56,15 +51,8 @@ const navMock = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/domains/workbench", () => ({
-  workbenchNavigationStore: navMock.navStore,
-  createFixedRuntimeLayer: vi.fn(() => ({
-    register: vi.fn(),
-    attach: vi.fn(),
-    detach: vi.fn(),
-    remove: vi.fn(),
-    refresh: vi.fn(),
-  })),
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
+  workspaceSelectionStore: navMock.navStore,
 }));
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -86,40 +74,27 @@ vi.mock("@renderer/domains/browser", async (importOriginal) => {
 
 vi.mock("../../../../domains/git/commands/gitProjectionCommands", () => ({
   refreshWorkspacePullRequest: mocked.refreshWorkspacePullRequest,
-  setWorkspacePullRequest: (workspaceId: string, pullRequest: unknown) => {
-    const state = gitProjectionStore.getState() as { pullRequestByWorkspaceId: Record<string, unknown> };
-    state.pullRequestByWorkspaceId[workspaceId] = pullRequest;
-  },
 }));
 
-vi.mock("../../../../domains/git/commands/gitCommands", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../../domains/git/commands/gitCommands")>();
-  return {
-    ...actual,
-    mergePullRequest: (options: {
-      workspaceId: string;
-      prNumber: number;
-      method: string;
-      deleteBranch: boolean;
-    }) => mocked.mergePullRequest(options),
+vi.mock("../../daemon/daemonGitClient", () => ({
+  gitRpc: () => ({
+    mergePullRequest: (options: { workspaceId: string; prNumber: number; method: string; deleteBranch: boolean }) =>
+      mocked.mergePullRequest(options),
     closePullRequest: (options: { workspaceId: string; prNumber: number }) => mocked.closePullRequest(options),
-  };
-});
+  }),
+}));
 
 vi.mock("./useWorkspacePullRequestState", () => ({
   useWorkspacePullRequestState: () => mocked.state,
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
 const initialProjectionStoreState = gitProjectionStore.getState();
 
 function setupSelectedWorkspace() {
   navMock.navStore.setState({
     activeWorkspaceId: "workspace-1",
   });
-  workspaceStore.setState({
-    workspaces: [{ id: "workspace-1", worktreePath: "/tmp/workspace-1" } as never],
-  });
+  seedWorkspaces([{ id: "workspace-1", localPath: "/tmp/workspace-1" } as never]);
 }
 
 function buildHistoricalPullRequest(
@@ -144,7 +119,6 @@ function buildHistoricalPullRequest(
 afterEach(() => {
   cleanup();
   gitProjectionStore.setState(initialProjectionStoreState, true);
-  workspaceStore.setState(initialWorkspaceStoreState, true);
   mocked.openLink.mockReset();
   mocked.mergePullRequest.mockReset();
   mocked.closePullRequest.mockReset();
@@ -266,13 +240,10 @@ describe("PullRequestTabView", () => {
 
   it("applies merge results to the original workspace even if selection changes mid-flight", async () => {
     setupSelectedWorkspace();
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
-      workspaces: [
-        { id: "workspace-1", worktreePath: "/tmp/workspace-1" } as never,
-        { id: "workspace-2", worktreePath: "/tmp/workspace-2" } as never,
-      ],
-    });
+    seedWorkspaces([
+      { id: "workspace-1", localPath: "/tmp/workspace-1" } as never,
+      { id: "workspace-2", localPath: "/tmp/workspace-2" } as never,
+    ]);
     gitProjectionStore.setState({ pullRequestByWorkspaceId: {} });
     mocked.state.pullRequest = {
       number: 42,
@@ -299,9 +270,6 @@ describe("PullRequestTabView", () => {
 
     navMock.navStore.setState({
       activeWorkspaceId: "workspace-2",
-    });
-    workspaceStore.setState({
-      ...workspaceStore.getState(),
     });
 
     await act(async () => {
@@ -347,4 +315,5 @@ describe("PullRequestTabView", () => {
   });
 });
 
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { gitProjectionStore } from "../../state/gitProjectionStore";

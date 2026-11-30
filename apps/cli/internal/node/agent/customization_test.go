@@ -2,15 +2,39 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	setup "yishan/apps/cli/internal/agent/setup"
 	"yishan/apps/cli/internal/rpc"
 )
+
+func TestAgentWire_EmptyCollectionsKeepTheirJSONShapes(t *testing.T) {
+	for _, test := range []struct {
+		result any
+		want   string
+	}{
+		{SkillListResult{}, `"skills":[]`},
+		{PiExtensionsListResult{}, `"extensions":[]`},
+		{PiToolsListResult{}, `"tools":[]`},
+		{PiAgentsListResult{Agents: []setup.PiAgentInfo{{Name: "helper"}}}, `"tools":[]`},
+		{setup.SkillDetail{}, `"files":{}`},
+	} {
+		encoded, err := rpc.EncodeResult(test.result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wire, err := json.Marshal(encoded)
+		if err != nil || !strings.Contains(string(wire), test.want) {
+			t.Fatalf("wire = %s, %v; want %s", wire, err, test.want)
+		}
+	}
+}
 
 func TestCustomizeExtensionsList_OnCleanHome(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
@@ -20,14 +44,7 @@ func TestCustomizeExtensionsList_OnCleanHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CustomizeExtensionsList: %v", err)
 	}
-	payload, ok := result.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map result, got %T", result)
-	}
-	extensions, ok := payload["extensions"].([]setup.PiExtensionInfo)
-	if !ok {
-		t.Fatalf("expected []PiExtensionInfo, got %T", payload["extensions"])
-	}
+	extensions := result.Extensions
 	if len(extensions) == 0 {
 		t.Fatal("expected default extensions listed on clean home")
 	}
@@ -67,7 +84,10 @@ func TestCustomizeExtensionsRemove_OfficialRejected(t *testing.T) {
 	// as managed defaults by ListPiExtensions).
 	t.Setenv("HOME", t.TempDir())
 	handler := newSkillTestHandler(t)
-	_, err := handler.ExtensionsRemove(context.Background(), rpc.CustomizeExtensionSourceParams{Source: "npm:@yishan-io/pi-notify"})
+	_, err := handler.ExtensionsRemove(
+		context.Background(),
+		rpc.CustomizeExtensionSourceParams{Source: "npm:@yishan-io/pi-notify"},
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
@@ -94,12 +114,12 @@ func TestCustomizeToolsList_ReturnsToolsResponse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CustomizeToolsList: %v", err)
 	}
-	payload, ok := result.(map[string]any)
-	if !ok || len(payload) != 1 {
+	payload, ok := result.(PiToolsListResult)
+	if !ok {
 		t.Fatalf("response = %#v, want exactly {tools: []string}", result)
 	}
-	tools, ok := payload["tools"].([]string)
-	if !ok || len(tools) != 2 || tools[0] != "read" || tools[1] != "grep" {
+	tools := payload.Tools
+	if len(tools) != 2 || tools[0] != "read" || tools[1] != "grep" {
 		t.Fatalf("response = %#v, want exactly {tools: []string{read, grep}}", result)
 	}
 }
@@ -141,14 +161,7 @@ func TestCustomizeAgentsList_OnCleanHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CustomizeAgentsList: %v", err)
 	}
-	payload, ok := result.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map result, got %T", result)
-	}
-	agents, ok := payload["agents"].([]setup.PiAgentInfo)
-	if !ok {
-		t.Fatalf("expected []PiAgentInfo, got %T", payload["agents"])
-	}
+	agents := result.Agents
 	if len(agents) != 0 {
 		t.Fatalf("expected no agents on clean home, got %#v", agents)
 	}
@@ -156,19 +169,28 @@ func TestCustomizeAgentsList_OnCleanHome(t *testing.T) {
 
 func TestCustomizeAgentsCreate_MissingContent(t *testing.T) {
 	handler := newSkillTestHandler(t)
-	_, err := handler.AgentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{Name: "helper", Description: "d"})
+	_, err := handler.AgentsCreate(
+		context.Background(),
+		rpc.CustomizeAgentCreateParams{Name: "helper", Description: "d"},
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeAgentsCreate_InvalidName(t *testing.T) {
 	handler := newSkillTestHandler(t)
-	_, err := handler.AgentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{Name: "My Agent", Description: "d", Content: "body"})
+	_, err := handler.AgentsCreate(
+		context.Background(),
+		rpc.CustomizeAgentCreateParams{Name: "My Agent", Description: "d", Content: "body"},
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeAgentsCreate_ManagedNameRejected(t *testing.T) {
 	handler := newSkillTestHandler(t)
-	_, err := handler.AgentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{Name: "general", Description: "d", Content: "body"})
+	_, err := handler.AgentsCreate(
+		context.Background(),
+		rpc.CustomizeAgentCreateParams{Name: "general", Description: "d", Content: "body"},
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
@@ -184,7 +206,7 @@ func TestCustomizeAgentsCreate_WritesToolsFrontmatter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CustomizeAgentsCreate: %v", err)
 	}
-	if created, ok := result.(map[string]any)["created"]; !ok || created != true {
+	if !result.Created {
 		t.Fatalf("expected created response, got %#v", result)
 	}
 	detail, err := setup.GetPiAgentDetail("tool-helper")
@@ -250,9 +272,17 @@ func TestCustomizeAgentsUpdate_RejectsStaleContent(t *testing.T) {
 	if err := setup.UpdatePiAgent("helper", corrected); err != nil {
 		t.Fatal(err)
 	}
-	_, err = handler.callRPCForTest(context.Background(), rpc.MethodCustomizeAgentsUpdate, mustMarshalSkillParams(t, map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": original.Content}))
+	_, err = handler.callRPCForTest(
+		context.Background(),
+		rpc.MethodCustomizeAgentsUpdate,
+		mustMarshalSkillParams(
+			t,
+			map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": original.Content},
+		),
+	)
 	var rpcErr *rpc.Error
-	if !errors.As(err, &rpcErr) || rpcErr.Code != rpc.CodeInvalidParams || rpcErr.Message != setup.ErrStaleAgentDefinition.Error() {
+	if !errors.As(err, &rpcErr) || rpcErr.Code != rpc.CodeInvalidParams ||
+		rpcErr.Message != setup.ErrStaleAgentDefinition.Error() {
 		t.Fatalf("expected stale invalid-params error, got %v", err)
 	}
 	detail, err := setup.GetPiAgentDetail("helper")
@@ -262,12 +292,19 @@ func TestCustomizeAgentsUpdate_RejectsStaleContent(t *testing.T) {
 	if detail.Content != corrected {
 		t.Errorf("corrected content overwritten: %q", detail.Content)
 	}
-	result, err := handler.callRPCForTest(context.Background(), rpc.MethodCustomizeAgentsUpdate, mustMarshalSkillParams(t, map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": corrected}))
+	result, err := handler.callRPCForTest(
+		context.Background(),
+		rpc.MethodCustomizeAgentsUpdate,
+		mustMarshalSkillParams(
+			t,
+			map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": corrected},
+		),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	payload, ok := result.(map[string]any)
-	if !ok || payload["updated"] != true {
+	payload, ok := result.(rpc.UpdatedResult)
+	if !ok || !payload.Updated {
 		t.Fatalf("unexpected update result: %#v", result)
 	}
 	detail, err = setup.GetPiAgentDetail("helper")

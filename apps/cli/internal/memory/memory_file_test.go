@@ -142,7 +142,15 @@ func TestStoreMemoryEntry_RejectsInvalidInput(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			if _, err := StoreMemoryEntry(projectRoot, test.section, test.entry, test.date); !errors.Is(err, ErrInvalidMemoryEntry) {
+			if _, err := StoreMemoryEntry(
+				projectRoot,
+				test.section,
+				test.entry,
+				test.date,
+			); !errors.Is(
+				err,
+				ErrInvalidMemoryEntry,
+			) {
 				t.Fatalf("StoreMemoryEntry error = %v", err)
 			}
 		})
@@ -233,7 +241,12 @@ func TestMergeAndWrite_KeepsEntryStoredBeforeTheSummarizerLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	staleContent := readMemoryTestFile(t, memoryPath)
-	if _, err := StoreMemoryEntry(projectRoot, MemorySectionDecisions, "Concurrent decision.", "2026-11-12"); err != nil {
+	if _, err := StoreMemoryEntry(
+		projectRoot,
+		MemorySectionDecisions,
+		"Concurrent decision.",
+		"2026-11-12",
+	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := mergeAndWrite(memoryPath, staleContent, extractedKnowledge{
@@ -289,7 +302,13 @@ func TestReadMemoryFile_RejectsEscapeAndSymlinkedFile(t *testing.T) {
 func TestReadMemoryFile_ReportsMissingFile(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
-	if _, err := ReadMemoryFile(mustResolveMemoryRoot(t, projectRoot), "MEMORY.md"); !errors.Is(err, ErrMemoryFileNotFound) {
+	if _, err := ReadMemoryFile(
+		mustResolveMemoryRoot(t, projectRoot),
+		"MEMORY.md",
+	); !errors.Is(
+		err,
+		ErrMemoryFileNotFound,
+	) {
 		t.Fatalf("ReadMemoryFile error = %v", err)
 	}
 }

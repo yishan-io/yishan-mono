@@ -143,7 +143,10 @@ func (c *Client) DoRawContext(ctx context.Context, method string, path string, b
 		return nil, ErrNotLoggedIn
 	}
 	if c.shouldProactivelyRefresh(path) {
-		log.Debug().Str("path", path).Dur("window", accessTokenEarlyRefreshWindow).Msg("proactively refreshing API access token")
+		log.Debug().
+			Str("path", path).
+			Dur("window", accessTokenEarlyRefreshWindow).
+			Msg("proactively refreshing API access token")
 		if err := c.refreshAccessTokenContext(ctx); err != nil {
 			log.Warn().Err(err).Str("path", path).Msg("proactive API access token refresh failed")
 			if isRefreshTokenPermanentlyInvalid(err) {
@@ -202,7 +205,10 @@ func (c *Client) shouldProactivelyRefresh(path string) bool {
 		return false
 	}
 	if c.isRefreshTokenExpiredOrNearExpiry() {
-		log.Warn().Str("refreshTokenExpiresAt", c.refreshTokenExpiresAt).Dur("guardWindow", refreshTokenExpiryGuardWindow).Msg("skip proactive refresh because refresh token is expired or near expiry")
+		log.Warn().
+			Str("refreshTokenExpiresAt", c.refreshTokenExpiresAt).
+			Dur("guardWindow", refreshTokenExpiryGuardWindow).
+			Msg("skip proactive refresh because refresh token is expired or near expiry")
 		return false
 	}
 	accessExpiry, ok := ParseExpiry(c.accessTokenExpiresAt)
@@ -288,10 +294,6 @@ func isRefreshTokenPermanentlyInvalid(err error) bool {
 		return false
 	}
 	return strings.EqualFold(strings.TrimSpace(response.Error), invalidRefreshTokenMessage)
-}
-
-func (c *Client) refreshAccessToken() error {
-	return c.refreshAccessTokenContext(context.Background())
 }
 
 func (c *Client) refreshAccessTokenContext(ctx context.Context) error {

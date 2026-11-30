@@ -1,18 +1,22 @@
 import { Box } from "@mui/material";
 import { chatStore } from "@renderer/domains/agent";
-import { openEntryInExternalApp } from "@renderer/domains/files";
 import { useDetectedExternalAppIds } from "@renderer/domains/files";
 import {
   deleteProject,
+  moveProject,
   projectStore,
-  recordLastUsedExternalApp,
+  useLastUsedExternalAppId,
   useProjectDeletionFlow,
+  useProjects,
 } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
 
-import { activateProject, activateWorkspace, workbenchNavigationStore } from "@renderer/domains/workbench";
-
-import { WorkspaceDeleteDialogView, workspaceStore } from "@renderer/domains/workspace";
+import {
+  WorkspaceDeleteDialogView,
+  getWorkspace,
+  useWorkspaces,
+  workspaceSelectionStore,
+} from "@renderer/domains/workspace";
 import { WorkspaceInfoPopperView } from "@renderer/domains/workspace";
 import { useWorkspaceDeletionFlow } from "@renderer/domains/workspace";
 import { useWorkspaceInfoHover } from "@renderer/domains/workspace";
@@ -20,6 +24,7 @@ import { closeWorkspace, deleteLocalFolder, reorderWorkspace } from "@renderer/d
 import { subscribeOpenCreateWorkspaceDialog } from "@renderer/domains/workspace";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,11 +58,11 @@ import type { WorkspaceTreeRow } from "./workspace-tree/types";
  */
 export function WorkspaceNavigatorView() {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces) ?? [];
-  const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
-  const lastUsedExternalAppId = projectStore((state) => state.lastUsedExternalAppId);
+  const projects = useProjects();
+  const workspaces = useWorkspaces() ?? [];
+  const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const lastUsedExternalAppId = useLastUsedExternalAppId();
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
   const {
     menu: projectContextMenu,
@@ -119,15 +124,7 @@ export function WorkspaceNavigatorView() {
   const [projectActionsAnchorEl, setProjectActionsAnchorEl] = useState<HTMLElement | null>(null);
   const [projectActionsProjectId, setProjectActionsProjectId] = useState("");
 
-  const {
-    projectOrderIds,
-    workspaceOrderByParentId,
-    foldedProjectIds,
-    setProjectOrderIds,
-    setWorkspaceOrderByParentId,
-    setFoldedProjectIds,
-    toggleProjectFold,
-  } = useWorkspaceNavigatorFoldState();
+  const { foldedProjectIds, setFoldedProjectIds, toggleProjectFold } = useWorkspaceNavigatorFoldState();
 
   const {
     filteredProjects,
@@ -136,11 +133,7 @@ export function WorkspaceNavigatorView() {
     expandedTreeItems,
     displayWorkspaceIdByProjectId,
     workspaceByProjectId,
-  } = useWorkspaceNavigatorTreeData({
-    projectOrderIds,
-    workspaceOrderByParentId,
-    foldedProjectIds,
-  });
+  } = useWorkspaceNavigatorTreeData({ foldedProjectIds });
 
   const [isAppFocused, setIsAppFocused] = useState(() => document.hasFocus());
   const rendererPlatform = getRendererPlatform();
@@ -235,7 +228,6 @@ export function WorkspaceNavigatorView() {
     hoveredWorkspace,
     hoveredWorkspaceCurrentBranch,
     hoveredWorkspacePullRequest,
-    hoveredWorkspaceLatestPullRequest,
     isHoveredWorkspacePrimary,
     isWorkspaceInfoOpen,
     handleWorkspaceInfoMouseEnter,
@@ -262,8 +254,8 @@ export function WorkspaceNavigatorView() {
       return;
     }
 
-    const targetWorkspace = workspaces.find((workspace) => workspace.id === targetWorkspaceId);
-    const targetWorktreePath = targetWorkspace?.worktreePath?.trim();
+    const targetWorkspace = getWorkspace(targetWorkspaceId);
+    const targetWorktreePath = targetWorkspace?.localPath?.trim();
     if (!targetWorktreePath) {
       closeWorkspaceMenus();
       return;
@@ -272,11 +264,11 @@ export function WorkspaceNavigatorView() {
     const selectedOrganizationId = sessionStore.getState().selectedOrganizationId ?? "";
 
     try {
-      await openEntryInExternalApp({
+      await getDesktopHostBridge().openEntryInExternalApp({
         workspaceWorktreePath: targetWorktreePath,
         appId,
       });
-      recordLastUsedExternalApp(selectedOrganizationId, appId);
+      projectStore.getState().setLastUsedExternalAppId(selectedOrganizationId, appId);
     } catch (error) {
       console.error("Failed to open workspace root in external app", error);
     } finally {
@@ -291,15 +283,15 @@ export function WorkspaceNavigatorView() {
       return;
     }
 
-    const targetWorkspace = workspaces.find((workspace) => workspace.id === targetWorkspaceId);
-    const targetWorktreePath = targetWorkspace?.worktreePath?.trim();
+    const targetWorkspace = getWorkspace(targetWorkspaceId);
+    const targetWorktreePath = targetWorkspace?.localPath?.trim();
     if (!targetWorktreePath) {
       closeWorkspaceMenus();
       return;
     }
 
     try {
-      await openEntryInExternalApp({
+      await getDesktopHostBridge().openEntryInExternalApp({
         workspaceWorktreePath: targetWorktreePath,
         appId: SYSTEM_FILE_MANAGER_APP_ID,
       });
@@ -337,15 +329,11 @@ export function WorkspaceNavigatorView() {
     [workspaceContextMenu],
   );
   const treeHandlers = useWorkspaceNavigatorTreeHandlers({
-    treeWorkspaces,
     filteredProjects,
-    projectOrderIds,
-    workspaceOrderByParentId,
     setFoldedProjectIds,
-    setProjectOrderIds,
-    setWorkspaceOrderByParentId,
-    activateProject,
-    activateWorkspace,
+    moveProject,
+    activateProject: workspaceSelectionStore.getState().activateProject,
+    activateWorkspace: workspaceSelectionStore.getState().activateWorkspace,
     reorderWorkspace,
     closeWorkspaceMenus,
     closeProjectContextMenu,
@@ -437,7 +425,6 @@ export function WorkspaceNavigatorView() {
         isHoveredWorkspacePrimary={isHoveredWorkspacePrimary}
         hoveredWorkspaceCurrentBranch={hoveredWorkspaceCurrentBranch}
         hoveredWorkspacePullRequest={hoveredWorkspacePullRequest}
-        hoveredWorkspaceLatestPullRequest={hoveredWorkspaceLatestPullRequest}
         handleWorkspaceInfoPopoverMouseEnter={handleWorkspaceInfoPopoverMouseEnter}
         handleWorkspaceInfoPopoverMouseLeave={handleWorkspaceInfoPopoverMouseLeave}
       />

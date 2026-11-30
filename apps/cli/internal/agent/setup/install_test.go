@@ -63,7 +63,12 @@ func TestPiExtensionOps_InvokePiWithManagedEnv(t *testing.T) {
 			t.Fatalf("call %d: expected args %v, got %v", index, wantArgs[index], call.args)
 		}
 		if !strings.Contains(strings.Join(call.cmd.Env, "\n"), config.PiAgentDirEnvKey+"="+expectedAgentDir) {
-			t.Fatalf("call %d: expected managed pi env %s in %v", index, config.PiAgentDirEnvKey+"="+expectedAgentDir, call.cmd.Env)
+			t.Fatalf(
+				"call %d: expected managed pi env %s in %v",
+				index,
+				config.PiAgentDirEnvKey+"="+expectedAgentDir,
+				call.cmd.Env,
+			)
 		}
 	}
 }
@@ -82,8 +87,8 @@ func TestRemoveDefaultPiExtensions_UninstallsWithNpmPrefix(t *testing.T) {
 		return exec.Command("true")
 	}
 
-	if err := RemoveDefaultPiExtensions(); err != nil {
-		t.Fatalf("RemoveDefaultPiExtensions: %v", err)
+	if err := RemoveDefaultPiExtensionsContext(context.Background()); err != nil {
+		t.Fatalf("RemoveDefaultPiExtensionsContext: %v", err)
 	}
 	if len(allArgs) != len(defaultPiExtensionNames) {
 		t.Fatalf("expected %d uninstall calls, got %d", len(defaultPiExtensionNames), len(allArgs))

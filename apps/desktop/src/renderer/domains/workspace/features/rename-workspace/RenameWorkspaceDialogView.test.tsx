@@ -45,14 +45,14 @@ describe("CreateWorkspaceDialogView rename flow", () => {
 
     await waitFor(() => {
       expect(getMockedCommands().renameWorkspace).toHaveBeenCalledWith({
-        repoId: "repo-1",
+        projectId: "repo-1",
         workspaceId: "workspace-1",
         name: "Workspace Renamed",
       });
     });
     await waitFor(() => {
       expect(getMockedCommands().renameWorkspaceBranch).toHaveBeenCalledWith({
-        repoId: "repo-1",
+        projectId: "repo-1",
         workspaceId: "workspace-1",
         branch: "feature/renamed",
       });

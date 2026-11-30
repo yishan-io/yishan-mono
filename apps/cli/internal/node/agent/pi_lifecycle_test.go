@@ -14,9 +14,28 @@ func TestBuildPiStartArgsDefaultModel(t *testing.T) {
 		tail []string
 	}{
 		{name: "native default", tail: []string{"--session-id", "session"}},
-		{name: "explicit preference", req: rpc.PiStartParams{Provider: "openrouter", ModelID: "anthropic/claude-sonnet-4"}, tail: []string{"--session-id", "session", "--provider", "openrouter", "--model", "anthropic/claude-sonnet-4"}},
-		{name: "resume ignores preference", req: rpc.PiStartParams{Resume: true, Provider: "openai", ModelID: "gpt-5"}, tail: []string{"--session", "session"}},
-		{name: "incomplete preference", req: rpc.PiStartParams{Provider: "openai"}, tail: []string{"--session-id", "session"}},
+		{
+			name: "explicit preference",
+			req:  rpc.PiStartParams{Provider: "openrouter", ModelID: "anthropic/claude-sonnet-4"},
+			tail: []string{
+				"--session-id",
+				"session",
+				"--provider",
+				"openrouter",
+				"--model",
+				"anthropic/claude-sonnet-4",
+			},
+		},
+		{
+			name: "resume ignores preference",
+			req:  rpc.PiStartParams{Resume: true, Provider: "openai", ModelID: "gpt-5"},
+			tail: []string{"--session", "session"},
+		},
+		{
+			name: "incomplete preference",
+			req:  rpc.PiStartParams{Provider: "openai"},
+			tail: []string{"--session-id", "session"},
+		},
 		{name: "model only", req: rpc.PiStartParams{ModelID: "gpt-5"}, tail: []string{"--session-id", "session"}},
 	}
 	for _, test := range tests {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { desktopHostChannels, desktopHostEventChannels } from "./bridge/channels";
-import type { DesktopBridge, DesktopHostBridge } from "./bridge/desktopBridge";
+import { desktopHostChannels, desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
+import type { DesktopBridge, DesktopHostBridge } from "../shared/contracts/desktopBridge/desktopBridge";
 
 const mocks = vi.hoisted(() => ({
   exposeInMainWorld: vi.fn(),
@@ -99,8 +99,8 @@ describe("preload bridge", () => {
 
     expect(registeredHandler).toBeDefined();
     expect(mocks.on).toHaveBeenCalledWith(desktopHostEventChannels.event, registeredHandler);
-    (registeredHandler as (event: unknown, envelope: unknown) => void)({}, { method: "desktopUpdate" });
-    expect(listener).toHaveBeenCalledWith({ method: "desktopUpdate" });
+    (registeredHandler as (event: unknown, envelope: unknown) => void)({}, { name: "app.update.changed" });
+    expect(listener).toHaveBeenCalledWith({ name: "app.update.changed" });
 
     unsubscribe();
     expect(mocks.removeListener).toHaveBeenCalledWith(desktopHostEventChannels.event, registeredHandler);

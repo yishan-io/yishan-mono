@@ -30,7 +30,8 @@ func NewPreferenceStore(database *sql.DB) *PreferenceStore {
 // Get returns missing entries without synthesizing a value.
 func (store *PreferenceStore) Get(ctx context.Context, scope, key string) (Preference, error) {
 	var raw []byte
-	err := store.database.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).Scan(&raw)
+	err := store.database.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).
+		Scan(&raw)
 	if err == sql.ErrNoRows {
 		return Preference{}, nil
 	}
@@ -43,7 +44,12 @@ func (store *PreferenceStore) Get(ctx context.Context, scope, key string) (Prefe
 // Set replaces a value, or inserts only if absent. The read remains inside
 // the write transaction so initializeOnly returns the stored winner atomically.
 // Input validation belongs to the application boundary, not domain parsing.
-func (store *PreferenceStore) Set(ctx context.Context, scope, key string, value json.RawMessage, initializeOnly bool) (Preference, error) {
+func (store *PreferenceStore) Set(
+	ctx context.Context,
+	scope, key string,
+	value json.RawMessage,
+	initializeOnly bool,
+) (Preference, error) {
 	transaction, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
 		return Preference{}, fmt.Errorf("begin preference write: %w", err)
@@ -53,12 +59,19 @@ func (store *PreferenceStore) Set(ctx context.Context, scope, key string, value 
 	if initializeOnly {
 		conflict = "DO NOTHING"
 	}
-	_, err = transaction.ExecContext(ctx, `INSERT INTO preferences(scope,key,value) VALUES(?,?,?) ON CONFLICT(scope,key) `+conflict, scope, key, string(value))
+	_, err = transaction.ExecContext(
+		ctx,
+		`INSERT INTO preferences(scope,key,value) VALUES(?,?,?) ON CONFLICT(scope,key) `+conflict,
+		scope,
+		key,
+		string(value),
+	)
 	if err != nil {
 		return Preference{}, fmt.Errorf("write preference: %w", err)
 	}
 	var raw []byte
-	if err := transaction.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).Scan(&raw); err != nil {
+	if err := transaction.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).
+		Scan(&raw); err != nil {
 		return Preference{}, fmt.Errorf("read stored preference: %w", err)
 	}
 	stored, err := storedPreference(raw)

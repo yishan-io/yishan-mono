@@ -41,17 +41,3 @@ export type GitPullRequestDeployment = {
   updatedAt?: string;
   originalPayload?: string;
 };
-
-/** Resolved pull-request summary for one workspace (mirrors the API DTO shape). */
-export type GitPullRequestSummary = {
-  id: string;
-  prId: string;
-  title: string | null;
-  url: string | null;
-  branch: string | null;
-  baseBranch: string | null;
-  state: "open" | "closed" | "merged";
-  metadata: Record<string, unknown> | null;
-  detectedAt: string;
-  resolvedAt: string | null;
-};

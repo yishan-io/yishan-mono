@@ -14,7 +14,7 @@ type WorkspaceStateFixture = {
   selectedWorkspaceId: string;
   workspaces: Array<{
     id: string;
-    worktreePath: string;
+    localPath: string;
     sourceBranch: string;
     projectId?: string;
     state?: "active" | "closing" | "error";
@@ -41,7 +41,7 @@ const mocks = vi.hoisted(() => ({
     workspaces: [
       {
         id: "workspace-1",
-        worktreePath: "/tmp/repo",
+        localPath: "/tmp/repo",
         sourceBranch: "main",
       },
     ],
@@ -51,16 +51,22 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../../../domains/git/commands/gitCommands", () => ({
   listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  readBranchComparisonDiff: (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
-  readDiff: (...args: unknown[]) => mocks.readDiff(...args),
-  readCommitDiff: (...args: unknown[]) => mocks.readCommitDiff(...args),
-  listGitCommitsToTarget: (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
   getGitAuthorName: vi.fn(),
-  trackGitChanges: (...args: unknown[]) => mocks.trackGitChanges(...args),
-  revertGitChanges: (...args: unknown[]) => mocks.revertGitChanges(...args),
-  unstageGitChanges: (...args: unknown[]) => mocks.unstageGitChanges(...args),
-  subscribeWorkspaceGitChanged: (listener: (payload: { workspaceId: string; workspaceWorktreePath: string }) => void) =>
-    mocks.subscribeWorkspaceGitChanged(listener),
+}));
+
+vi.mock("../../daemon/daemonGitClient", () => ({
+  gitRpc: () => ({
+    readBranchComparisonDiff: (...args: unknown[]) => mocks.readBranchComparisonDiff(...args),
+    readCommitDiff: (...args: unknown[]) => mocks.readCommitDiff(...args),
+    listCommitsToTarget: (...args: unknown[]) => mocks.listGitCommitsToTarget(...args),
+    trackChanges: (...args: unknown[]) => mocks.trackGitChanges(...args),
+    revertChanges: (...args: unknown[]) => mocks.revertGitChanges(...args),
+    unstageChanges: (...args: unknown[]) => mocks.unstageGitChanges(...args),
+  }),
+}));
+
+vi.mock("../../../files/daemon/daemonFileClient", () => ({
+  fileRpc: () => ({ readDiff: (...args: unknown[]) => mocks.readDiff(...args) }),
 }));
 
 vi.mock("@renderer/domains/git", async (importOriginal) => {
@@ -86,13 +92,12 @@ vi.mock("../../../../domains/project/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ ...mocks.workspaceState, openTab: mocks.openTab }),
-}));
-
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
+vi.mock("../../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocks.workspaceState.workspaces as never,
+  ),
+);
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   const navState = () => ({
     activeProjectId: ((mocks.workspaceState as Record<string, unknown>).selectedProjectId as string) ?? "",
     activeWorkspaceId: ((mocks.workspaceState as Record<string, unknown>).selectedWorkspaceId as string) ?? "",
@@ -103,17 +108,11 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
     ),
     { getState: navState },
   );
-  return {
-    ...actual,
-    workbenchNavigationStore: navStore,
-    get openTab() {
-      return mocks.openTab;
-    },
-    get openTabWithContentSeed() {
-      return mocks.openTab;
-    },
-  };
+  return { workspaceSelectionStore: navStore };
 });
+vi.mock("../../commands/diffSessionFlows", () => ({
+  openDiff: (...args: unknown[]) => mocks.openTab(...args),
+}));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -141,7 +140,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          worktreePath: "/tmp/repo",
+          localPath: "/tmp/repo",
           sourceBranch: "main",
         },
       ],
@@ -177,7 +176,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          worktreePath: "/tmp/missing-worktree",
+          localPath: "/tmp/missing-worktree",
           sourceBranch: "main",
           state: "error",
         },
@@ -207,7 +206,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          worktreePath: "/tmp/repo",
+          localPath: "/tmp/repo",
           sourceBranch: "main",
           projectId: "project-1",
         },
@@ -224,7 +223,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          worktreePath: "/tmp/repo",
+          localPath: "/tmp/repo",
           sourceBranch: "main",
           projectId: "project-1",
           state: "error",
@@ -328,7 +327,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-2",
-          worktreePath: "/tmp/repo-2",
+          localPath: "/tmp/repo-2",
           sourceBranch: "main",
         },
       ],
@@ -396,7 +395,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-2",
-          worktreePath: "/tmp/repo-2",
+          localPath: "/tmp/repo-2",
           sourceBranch: "main",
         },
       ],
@@ -498,19 +497,18 @@ describe("ChangesTabView", () => {
       expect(mocks.readCommitDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
         commitHash: "abc123456",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
       });
       expect(mocks.openTab).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        kind: "diff",
         path: "src/a.ts",
         changeKind: "modified",
         additions: 0,
         deletions: 0,
         oldContent: "old",
         newContent: "new",
-        diffSource: { kind: "commit", commitHash: "abc123456" },
-        temporary: true,
+        source: { kind: "commit", commitHash: "abc123456" },
+        preview: true,
       });
     });
   });
@@ -568,19 +566,18 @@ describe("ChangesTabView", () => {
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
         targetBranch: "origin/main",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
       });
       expect(mocks.openTab).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        kind: "diff",
         path: "src/a.ts",
         changeKind: "modified",
         additions: 0,
         deletions: 0,
         oldContent: "old",
         newContent: "new",
-        diffSource: { kind: "branch", targetBranch: "origin/main" },
-        temporary: true,
+        source: { kind: "branch", targetBranch: "origin/main" },
+        preview: true,
       });
     });
   });
@@ -706,7 +703,7 @@ describe("ChangesTabView", () => {
       expect(mocks.readBranchComparisonDiff).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
         targetBranch: "origin/main",
-        relativePath: "src/a.ts",
+        path: "src/a.ts",
       });
     });
   });
@@ -744,15 +741,14 @@ describe("ChangesTabView", () => {
     await waitFor(() => {
       expect(mocks.openTab).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        kind: "diff",
         path: "src/new-name.ts",
         changeKind: "renamed",
         additions: 0,
         deletions: 0,
         oldContent: "old",
         newContent: "new",
-        diffSource: { kind: "workspace" },
-        temporary: true,
+        source: { kind: "workspace" },
+        preview: true,
       });
     });
   });

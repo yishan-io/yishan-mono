@@ -1,6 +1,7 @@
+import { getAuthStatus } from "@renderer/domains/session";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useEffect, useState } from "react";
-import { getAuthStatus, getDaemonInfo, getDesktopAppVersion } from "../../app/commands/appCommands";
-import { getSessionBootstrapData, isAuthExpiredError } from "../../domains/session";
+import { isAuthExpiredError, sessionQueries } from "../../domains/session";
 import { sessionStore } from "../../domains/session";
 import { setAppLanguage } from "../../i18n";
 import { rendererQueryClient } from "../../queryClient";
@@ -27,14 +28,14 @@ export function useSessionBootstrap() {
     let disposed = false;
     const loadDaemonIdentity = async () => {
       try {
-        const appVersion = await getDesktopAppVersion();
+        const appVersion = await getDesktopHostBridge().getDesktopAppVersion();
         if (disposed) {
           return;
         }
 
         sessionStore.getState().setAppVersion(appVersion);
 
-        const daemonInfo = await getDaemonInfo();
+        const daemonInfo = await getDesktopHostBridge().getDaemonInfo();
         if (disposed) {
           return;
         }
@@ -130,12 +131,7 @@ export function useSessionBootstrap() {
             // query cannot serve the previous user's cached data.
             rendererQueryClient.clear();
           }
-          const sessionData = await rendererQueryClient.fetchQuery({
-            queryKey: ["session-bootstrap"],
-            queryFn: getSessionBootstrapData,
-            staleTime: 30_000,
-            retry: false,
-          });
+          const sessionData = await rendererQueryClient.fetchQuery(sessionQueries.bootstrap());
           if (disposed) {
             return;
           }

@@ -101,6 +101,11 @@
       "reasoning": "\u63a8\u7406",
       "sessionTotalCumulative": "\u4f1a\u8bdd\u603b\u8ba1\uff08\u7d2f\u8ba1\uff09",
       "cost": "\u6210\u672c"
+    },
+    "ended": {
+      "message": "\u8fd9\u4e2a agent \u4f1a\u8bdd\u5df2\u7ed3\u675f\u3002",
+      "continue": "\u7ee7\u7eed",
+      "close": "\u5173\u95ed"
     }
   }
 }

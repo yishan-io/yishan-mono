@@ -12,7 +12,14 @@ func TestLegacyTaskPrefixCandidates(t *testing.T) {
 	if want := []string{"MYPRO", "MYPKZ", "MYPLA", "MYPLB", "MYPLC"}; !slices.Equal(candidates[:5], want) {
 		t.Fatalf("got %v, want %v (api-service reference)", candidates[:5], want)
 	}
-	if got, want := legacyTaskPrefixCandidates("Personal", "id")[:3], []string{"PERSO", "PERZB", "PERZC"}; !slices.Equal(got, want) {
+	if got, want := legacyTaskPrefixCandidates("Personal", "id")[:3], []string{
+		"PERSO",
+		"PERZB",
+		"PERZC",
+	}; !slices.Equal(
+		got,
+		want,
+	) {
 		t.Fatalf("got %v, want %v (api-service reference)", got, want)
 	}
 	for _, candidate := range candidates {

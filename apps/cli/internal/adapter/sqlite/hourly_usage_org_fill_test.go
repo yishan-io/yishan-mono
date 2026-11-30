@@ -35,11 +35,15 @@ func listUsageOrgsByWorkspace(t *testing.T, store *HourlyUsageStore) map[string]
 
 func TestReplaceAgentHourlyRowsFillsOrganizationFromLocalRecords(t *testing.T) {
 	database := openHourlyUsageOrgFillDB(t)
-	if _, err := database.Exec(`INSERT INTO workspaces (id, organization_id, project_id, node_id, kind, status, local_path, state)
-		VALUES ('ws-known', 'org-ws', 'project-other', 'node-1', 'worktree', 'active', '/tmp/ws-known', 'active')`); err != nil {
+	if _, err := database.Exec(
+		`INSERT INTO workspaces (id, organization_id, project_id, node_id, kind, status, local_path, state)
+		VALUES ('ws-known', 'org-ws', 'project-other', 'node-1', 'worktree', 'active', '/tmp/ws-known', 'active')`,
+	); err != nil {
 		t.Fatalf("insert workspace: %v", err)
 	}
-	if _, err := database.Exec(`INSERT INTO projects (id, organization_id, name) VALUES ('project-known', 'org-project', 'Known')`); err != nil {
+	if _, err := database.Exec(
+		`INSERT INTO projects (id, organization_id, name) VALUES ('project-known', 'org-project', 'Known')`,
+	); err != nil {
 		t.Fatalf("insert project: %v", err)
 	}
 
@@ -71,7 +75,13 @@ func TestReplaceAgentHourlyRowsFillsOrganizationFromLocalRecords(t *testing.T) {
 	}
 	for workspaceID, wantOrg := range want {
 		if orgs[workspaceID] != wantOrg {
-			t.Fatalf("workspace %s: organization = %q, want %q (all: %#v)", workspaceID, orgs[workspaceID], wantOrg, orgs)
+			t.Fatalf(
+				"workspace %s: organization = %q, want %q (all: %#v)",
+				workspaceID,
+				orgs[workspaceID],
+				wantOrg,
+				orgs,
+			)
 		}
 	}
 }
@@ -108,7 +118,11 @@ func TestPruneExpiredUnsyncedHourlyRowsDropsOnlyExpiredRows(t *testing.T) {
 	recent := newTestHourlyUsageRow(time.Now().UTC().Add(-time.Hour).UnixMilli(), 10)
 	recent.WorkspaceID = "ws-recent"
 	recent.OrganizationID = "org-1"
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{expired, recent}); err != nil {
+	if err := store.ReplaceAgentHourlyRows(
+		context.Background(),
+		"claude",
+		[]HourlyUsageRow{expired, recent},
+	); err != nil {
 		t.Fatalf("seed rows: %v", err)
 	}
 	if orgs := listUsageOrgsByWorkspace(t, store); len(orgs) != 2 {

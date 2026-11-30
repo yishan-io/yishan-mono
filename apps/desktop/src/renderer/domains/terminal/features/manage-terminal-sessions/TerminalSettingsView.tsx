@@ -1,9 +1,7 @@
 import { Alert, Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
-import { tabStore } from "@renderer/domains/workbench";
-import { closeTab } from "@renderer/domains/workbench";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeTerminalSession, listTerminalSessions, subscribeTerminalSessions } from "../../commands/terminalCommands";
+import { terminalRpc } from "../../daemon/daemonTerminalClient";
 import {
   applyLifecycleEvent,
   buildSessionActionKey,
@@ -12,22 +10,21 @@ import {
   sortTerminalSessions,
 } from "./terminalSessionListModel";
 
-import { projectStore } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/project";
 
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
 import { StatusIndicator } from "../../../../ui/components/StatusIndicator";
-import type { TerminalSessionSummary } from "../../commands/terminalCommands";
-import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
+import type { TerminalSessionLifecycleEvent, TerminalSessionSummary } from "../../daemon/terminalWireTypes";
 
 /** Builds one stable map key for in-flight close action tracking. */
 /** Renders one settings panel for globally listing and managing terminal sessions. */
 export function TerminalSettingsView() {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const projects = useProjects();
+  const workspaces = useWorkspaces();
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadError, setHasLoadError] = useState(false);
   const [sessions, setSessions] = useState<TerminalSessionSummary[]>([]);
@@ -41,7 +38,7 @@ export function TerminalSettingsView() {
     const initializeSessions = async () => {
       try {
         setHasLoadError(false);
-        const initialSessions = await listTerminalSessions();
+        const initialSessions = await terminalRpc().listSessions();
         if (!cancelled) {
           setSessions(sortTerminalSessions(initialSessions));
         }
@@ -57,7 +54,7 @@ export function TerminalSettingsView() {
       }
 
       try {
-        const subscription = await subscribeTerminalSessions({
+        const subscription = await terminalRpc().subscribeSessions(undefined, {
           onData: (event) => {
             setSessions((previousSessions) => applyLifecycleEvent(previousSessions, event));
           },
@@ -82,16 +79,16 @@ export function TerminalSettingsView() {
       subscriptionRef.current?.unsubscribe();
       subscriptionRef.current = null;
     };
-  }, [listTerminalSessions, subscribeTerminalSessions]);
+  }, []);
 
   const repoNameById = useMemo(() => {
     return new Map(projects.map((repo) => [repo.id, repo.name]));
   }, [projects]);
   const workspaceNameById = useMemo(() => {
-    return new Map(workspaces.map((workspace) => [workspace.id, workspace.title]));
+    return new Map(workspaces.map((workspace) => [workspace.id, workspaceTitle(workspace)]));
   }, [workspaces]);
   const workspaceRepoIdByWorkspaceId = useMemo(() => {
-    return new Map(workspaces.map((workspace) => [workspace.id, workspace.repoId]));
+    return new Map(workspaces.map((workspace) => [workspace.id, workspace.projectId]));
   }, [workspaces]);
   const groupedSessions = useMemo(() => {
     const groups = new Map<
@@ -223,7 +220,8 @@ export function TerminalSettingsView() {
                                 return next;
                               });
 
-                              void closeTerminalSession({ sessionId: session.sessionId })
+                              void terminalRpc()
+                                .closeSession({ sessionId: session.sessionId })
                                 .then(() => {
                                   setSessions((previousSessions) =>
                                     previousSessions.filter((candidate) => candidate.sessionId !== session.sessionId),

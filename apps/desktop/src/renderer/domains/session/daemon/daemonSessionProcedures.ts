@@ -1,64 +1,47 @@
-import { subscribeDesktopRpcEvent as subscribeDesktopRpcEventFromTransport } from "@renderer/events/desktopRpcEventBus";
-import { request, subscribeConnectionStatus as subscribeDaemonConnectionStatusFromTransport } from "@renderer/rpc";
+import { call } from "@renderer/rpc";
+import type { AccessTokenResult, AuthStatusResult, OKResult, TokenUpdate } from "@shared/contracts/generated/daemon";
 
-/**
- * Session procedure adapters (desktop7 Phase 26). The session Domain owns
- * the daemon auth procedures (`app.*` namespace) over the root transport's
- * path-based invoke. These wrappers are the only session code that touches
- * transport; the wire DTOs live here (Domain Infrastructure).
- */
+/** Session auth input keeps optional token metadata convenient for callers. */
+export type PersistAuthTokensInput = Pick<TokenUpdate, "accessToken"> & Partial<Omit<TokenUpdate, "accessToken">>;
 
-export type PersistAuthTokensInput = {
-  accessToken: string;
-  refreshToken?: string;
-  accessTokenExpiresAt?: string;
-  refreshTokenExpiresAt?: string;
-};
+/** The daemon's current access token and optional expiry. */
+export type GetAccessTokenOutput = AccessTokenResult;
 
-export type GetAccessTokenOutput = {
-  accessToken: string;
-  accessTokenExpiresAt?: string;
-};
+/** Authentication state without credentials. */
+export type CheckAuthStatusOutput = AuthStatusResult;
 
-export type CheckAuthStatusOutput = {
-  authenticated: boolean;
-  accessTokenExpiresAt?: string;
-};
+/** Acknowledgement of daemon logout. */
+export type LogoutOutput = OKResult;
 
-export type LogoutOutput = {
-  ok: boolean;
-};
+/** Acknowledgement of auth configuration reload. */
+export type ReloadAuthConfigOutput = OKResult;
 
-export type ReloadAuthConfigOutput = {
-  ok: boolean;
-};
-
-export function subscribeDaemonConnectionStatus(
-  listener: (status: "connected" | "connecting" | "disconnected") => void,
-): () => void {
-  return subscribeDaemonConnectionStatusFromTransport(listener);
+/** Persists auth tokens, preserving Go's zero values for omitted metadata. */
+export async function persistAuthTokens(input: PersistAuthTokensInput): Promise<OKResult> {
+  return call("app.persistAuthTokens", {
+    ...input,
+    refreshToken: input.refreshToken ?? "",
+    accessTokenExpiresAt: input.accessTokenExpiresAt ?? "",
+    refreshTokenExpiresAt: input.refreshTokenExpiresAt ?? "",
+  });
 }
 
-export function subscribeDesktopRpcEvent(listener: (event: { method: string; payload?: unknown }) => void): () => void {
-  return subscribeDesktopRpcEventFromTransport(listener);
-}
-
-export async function persistAuthTokens(input: PersistAuthTokensInput): Promise<{ ok: boolean }> {
-  return (await request("app.persistAuthTokens", input)) as { ok: boolean };
-}
-
+/** Loads the current access token. */
 export async function getAccessToken(): Promise<GetAccessTokenOutput> {
-  return (await request("app.getAccessToken", {})) as GetAccessTokenOutput;
+  return call("app.getAccessToken");
 }
 
+/** Checks authentication without returning credentials. */
 export async function checkAuthStatus(): Promise<CheckAuthStatusOutput> {
-  return (await request("app.checkAuthStatus", {})) as CheckAuthStatusOutput;
+  return call("app.checkAuthStatus");
 }
 
+/** Clears daemon authentication. */
 export async function logoutFromDaemon(): Promise<LogoutOutput> {
-  return (await request("app.logout", {})) as LogoutOutput;
+  return call("app.logout");
 }
 
+/** Reloads persisted authentication configuration. */
 export async function reloadAuthConfig(): Promise<ReloadAuthConfigOutput> {
-  return (await request("app.reloadAuthConfig", {})) as ReloadAuthConfigOutput;
+  return call("app.reloadAuthConfig");
 }

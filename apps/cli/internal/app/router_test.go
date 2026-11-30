@@ -5,17 +5,27 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
+	"yishan/apps/cli/internal/adapter/cloud"
+	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/sqlite"
+	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
+	nodeagent "yishan/apps/cli/internal/node/agent"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
+	nodesystem "yishan/apps/cli/internal/node/system"
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )
 
-func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
+func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
@@ -31,11 +41,21 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 	localTaskService := nodelocaltask.NewService(nodelocaltask.Deps{
-		Repository: sqlite.NewLocalTaskStore(database), WorkspaceStore: sqlite.NewStore(workspaceStore), KeyAllocator: routerTestKeyAllocator{},
+		Repository: sqlite.NewLocalTaskStore(
+			database,
+		),
+		WorkspaceStore: sqlite.NewStore(workspaceStore),
+		KeyAllocator:   routerTestKeyAllocator{},
 	})
-	router := buildNamespaceRouter(nil, nil, nil, nil, nil, localTaskService, nil, nil)
+	router := rpc.NewRouter()
+	localTaskService.Register(router)
 
-	createdValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskCreate, json.RawMessage(`{"id":"../../caller-id","title":"Routed"}`))
+	createdValue, err := router.Call(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodLocalTaskCreate,
+		json.RawMessage(`{"id":"../../caller-id","title":"Routed"}`),
+	)
 	if err != nil {
 		t.Fatalf("Call: %v", err)
 	}
@@ -49,7 +69,12 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 	if created.Tags == nil {
 		t.Fatalf("created tags = nil, want non-nil empty array")
 	}
-	tagsValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskListTags, json.RawMessage(`{}`))
+	tagsValue, err := router.Call(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodLocalTaskListTags,
+		json.RawMessage(`{}`),
+	)
 	if err != nil {
 		t.Fatalf("list tags: %v", err)
 	}
@@ -66,7 +91,12 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 	if err != nil {
 		t.Fatalf("add tag: %v", err)
 	}
-	catalogValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskListTagCatalog, json.RawMessage(`{}`))
+	catalogValue, err := router.Call(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodLocalTaskListTagCatalog,
+		json.RawMessage(`{}`),
+	)
 	if err != nil {
 		t.Fatalf("list tag catalog: %v", err)
 	}
@@ -104,14 +134,23 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 	if clearedTag := clearedTagValue.(domain.Tag); clearedTag.Color != nil {
 		t.Fatalf("cleared tag = %#v", clearedTag)
 	}
-	catalogValue, err = router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskListTagCatalog, json.RawMessage(`{}`))
+	catalogValue, err = router.Call(
+		context.Background(),
+		&rpc.Connection{},
+		rpc.MethodLocalTaskListTagCatalog,
+		json.RawMessage(`{}`),
+	)
 	if err != nil {
 		t.Fatalf("list cleared tag catalog: %v", err)
 	}
 	if catalog = catalogValue.([]domain.Tag); len(catalog) != 1 || catalog[0].Color != nil {
 		t.Fatalf("cleared tag catalog = %#v", catalog)
 	}
-	if _, err := sqlite.NewLocalTaskStore(database).Get(context.Background(), "../../caller-id"); !errors.Is(err, domain.ErrTaskNotFound) {
+	if _, err := sqlite.NewLocalTaskStore(database).
+		Get(context.Background(), "../../caller-id"); !errors.Is(
+		err,
+		domain.ErrTaskNotFound,
+	) {
 		t.Fatalf("caller task ID lookup error = %v, want task not found", err)
 	}
 	contextValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskGetContextDetails,
@@ -157,7 +196,8 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 		t.Fatalf("merge stable tags: %v", err)
 	}
 	renamedTag := renamedTagValue.(rpc.LocalTaskRenameTagResult)
-	if renamedTag.Tag.ID != catalog[0].ID || renamedTag.RemovedTagID == nil || *renamedTag.RemovedTagID != createdTag.ID {
+	if renamedTag.Tag.ID != catalog[0].ID || renamedTag.RemovedTagID == nil ||
+		*renamedTag.RemovedTagID != createdTag.ID {
 		t.Fatalf("merge response = %#v", renamedTag)
 	}
 	for _, staleMutation := range []struct {
@@ -168,7 +208,13 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 		{rpc.MethodLocalTaskUpdateTagColor, json.RawMessage(`{"id":"` + createdTag.ID + `","color":"#3B82F6"}`)},
 		{rpc.MethodLocalTaskDeleteTag, json.RawMessage(`{"id":"` + createdTag.ID + `"}`)},
 	} {
-		if _, err := router.Call(context.Background(), &rpc.Connection{}, staleMutation.method, staleMutation.params); err == nil || rpc.MapRPCError(err).Code != rpc.CodeNotFound {
+		if _, err := router.Call(
+			context.Background(),
+			&rpc.Connection{},
+			staleMutation.method,
+			staleMutation.params,
+		); err == nil ||
+			rpc.MapRPCError(err).Code != rpc.CodeNotFound {
 			t.Fatalf("%s stale tag ID error = %v", staleMutation.method, err)
 		}
 	}
@@ -185,6 +231,213 @@ func TestBuildNamespaceRouter_RoutesLocalTaskMethods(t *testing.T) {
 
 type routerTestKeyAllocator struct{}
 
-func (routerTestKeyAllocator) AllocateTaskKey(_ context.Context, request nodelocaltask.KeyAllocationRequest) (string, error) {
+func (routerTestKeyAllocator) AllocateTaskKey(
+	_ context.Context,
+	request nodelocaltask.KeyAllocationRequest,
+) (string, error) {
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
+}
+
+func TestSystemMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
+	cfg := &config.Config{ConfigPath: filepath.Join(t.TempDir(), "credential.yaml")}
+	service := nodesystem.NewService(nodesystem.Deps{Session: session.New(cfg)})
+	router := rpc.NewRouter()
+	service.Register(router)
+	expiry := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+	payload, err := json.Marshal(cloud.TokenUpdate{AccessToken: " test-access ", AccessTokenExpiresAt: expiry})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := router.Call(context.Background(), nil, rpc.MethodAppPersistAuthTokens, payload); err != nil {
+		t.Fatal(err)
+	}
+	got, err := router.Call(context.Background(), nil, rpc.MethodAppGetAccessToken, nil)
+	if err != nil || got != (nodesystem.AccessTokenResult{AccessToken: "test-access", AccessTokenExpiresAt: expiry}) {
+		t.Fatal("access-token round trip did not preserve the typed response")
+	}
+	for _, method := range []string{rpc.MethodAppLogout, rpc.MethodAppReloadAuthConfig} {
+		got, err := router.Call(context.Background(), nil, method, nil)
+		if err != nil || got != (rpc.OKResult{OK: true}) {
+			t.Fatalf("%s: acknowledgement = %#v, %v", method, got, err)
+		}
+	}
+	status, err := router.Call(context.Background(), nil, rpc.MethodAppCheckAuthStatus, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire, err := json.Marshal(status)
+	if err != nil || string(wire) != `{"authenticated":false}` {
+		t.Fatalf("logged-out status = %s, %v", wire, err)
+	}
+}
+
+func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
+	router := rpc.NewRouter()
+	nodesystem.NewService(nodesystem.Deps{}).Register(router)
+	for _, test := range []struct {
+		method string
+		params json.RawMessage
+	}{
+		{rpc.MethodMemoryGetConfig, nil},
+		{rpc.MethodMemoryUpdateConfig, json.RawMessage(`{"enabled":true,"model":"test"}`)},
+	} {
+		_, err := router.Call(context.Background(), nil, test.method, test.params)
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeServerError ||
+			mapped.Message != "memory service not available" {
+			t.Fatalf("%s missing service: %v", test.method, err)
+		}
+	}
+	for _, method := range []string{"memory.search", "memory.reconcile", "memory.status"} {
+		_, err := router.Call(context.Background(), nil, method, nil)
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+			t.Fatalf("removed %s: %v", method, err)
+		}
+	}
+}
+
+func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
+	router := rpc.NewRouter()
+	nodesystem.NewService(nodesystem.Deps{}).Register(router)
+	for _, test := range []struct{ method, params string }{
+		{rpc.MethodAgentListModels, `{}`},
+		{rpc.MethodAgentListModels, `{"agentKind":" "}`},
+		{rpc.MethodCLIToolInstall, `{"toolId":""}`},
+		{rpc.MethodAppPersistAuthTokens, `{"accessToken":" "}`},
+	} {
+		_, err := router.Call(context.Background(), nil, test.method, json.RawMessage(test.params))
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+			t.Fatalf("%s %s: %v", test.method, test.params, err)
+		}
+	}
+}
+
+func TestSystemMethods_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T) {
+	router := rpc.NewRouter()
+	nodesystem.NewService(nodesystem.Deps{}).Register(router)
+	registered := map[string]bool{}
+	for _, method := range router.Methods() {
+		registered[method.Name] = method.Result != nil
+	}
+	for _, name := range []string{
+		rpc.MethodDaemonPing, rpc.MethodFrontendEventsStream, rpc.MethodAgentListModels,
+		rpc.MethodCLIToolListStatuses, rpc.MethodCLIToolInstall, rpc.MethodCLIToolUninstall,
+		rpc.MethodAppPersistAuthTokens, rpc.MethodAppGetAccessToken, rpc.MethodAppCheckAuthStatus,
+		rpc.MethodAppLogout, rpc.MethodAppReloadAuthConfig,
+	} {
+		if !registered[name] {
+			t.Errorf("missing typed method %s", name)
+		}
+	}
+	for _, name := range []string{"agent.listDetectionStatuses", "integration.githubStatus", "tokenUsage.debugState"} {
+		_, err := router.Call(context.Background(), nil, name, nil)
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+			t.Errorf("removed %s: %v", name, err)
+		}
+	}
+}
+
+func TestSystemMethods_EventStreamAcceptsMissingParamsAndClosedConnection(t *testing.T) {
+	service := nodesystem.NewService(nodesystem.Deps{Events: eventbus.NewHub()})
+	router := rpc.NewRouter()
+	service.Register(router)
+	connection := rpc.NewConnection(nil)
+	connection.Close()
+	got, err := router.Call(context.Background(), connection, rpc.MethodFrontendEventsStream, nil)
+	if err != nil || got != (nodesystem.FrontendEventsStreamResult{Subscribed: true}) {
+		t.Fatalf("stream acknowledgement = %#v, %v", got, err)
+	}
+}
+
+func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
+	count := 0
+	for _, method := range MethodTable() {
+		if !strings.HasPrefix(method.Name, "pi.") && !strings.HasPrefix(method.Name, "skill.") &&
+			!strings.HasPrefix(method.Name, "customize.") {
+			continue
+		}
+		count++
+		if method.Result == nil || method.Result.Kind() == reflect.Interface {
+			t.Errorf("%s has no concrete result: %v", method.Name, method.Result)
+		}
+	}
+	if count != 28 {
+		t.Fatalf("agent methods = %d, want 28", count)
+	}
+	router := rpc.NewRouter()
+	(*nodeagent.Service)(nil).Register(router)
+	_, err := router.Call(context.Background(), nil, "skill.info", nil)
+	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+		t.Fatalf("removed skill.info: %v", err)
+	}
+}
+
+func TestMethodTable_RegistersLocalTaskMethods(t *testing.T) {
+	count := 0
+	router := rpc.NewRouter()
+	nodelocaltask.NewService(nodelocaltask.Deps{}).Register(router)
+	for _, method := range router.Methods() {
+		if !strings.HasPrefix(method.Name, "localTask.") {
+			continue
+		}
+		count++
+		if method.Params == nil || method.Result == nil {
+			t.Errorf("missing types for %s: %+v", method.Name, method)
+		}
+		_, err := router.Call(context.Background(), &rpc.Connection{}, method.Name, json.RawMessage(`{`))
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+			t.Errorf("%s malformed params: %v", method.Name, err)
+		}
+	}
+	if count != 25 {
+		t.Fatalf("registered %d localTask methods, want 25", count)
+	}
+}
+
+func TestLocalTaskMethods_UpdateTagColorPreservesPresenceValidation(t *testing.T) {
+	service := nodelocaltask.NewService(nodelocaltask.Deps{})
+	router := rpc.NewRouter()
+	service.Register(router)
+	for _, test := range []struct{ payload, message string }{
+		{`{"id":"tag-1"}`, "missing color"},
+		{`{"id":42}`, "missing color"},
+		{`{"color":17}`, "exactly one tag selector is required"},
+		{`{"id":42,"color":17,"customColor":true}`, "customColor is not a valid parameter; use color"},
+		{`null`, "missing color"},
+		{`{"color":null}`, "exactly one tag selector is required"},
+		{`{"id":"tag-1","tag":"stale","color":null}`, "exactly one tag selector is required"},
+		{`{"id":null,"key":"tag-1","color":null}`, "exactly one tag selector is required"},
+		{`{"id":"tag-1","color":null,"customColor":"#123456"}`, "customColor is not a valid parameter; use color"},
+		{`{"key":"first","color":"#AABBCC","customColor":null}`, "customColor is not a valid parameter; use color"},
+	} {
+		t.Run(test.payload, func(t *testing.T) {
+			_, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskUpdateTagColor,
+				json.RawMessage(test.payload))
+			mapped := rpc.MapRPCError(err)
+			if mapped == nil || mapped.Code != rpc.CodeInvalidParams || mapped.Message != test.message {
+				t.Fatalf("error = %#v, want invalid params %q", mapped, test.message)
+			}
+		})
+	}
+}
+
+func TestMethodTable_RegistersTerminalMethods(t *testing.T) {
+	want := map[string]bool{
+		rpc.MethodTerminalStart: false, rpc.MethodTerminalSend: false, rpc.MethodTerminalRead: false,
+		rpc.MethodTerminalStop: false, rpc.MethodTerminalKillProcess: false, rpc.MethodTerminalListSessions: false,
+		rpc.MethodTerminalListPorts: false, rpc.MethodTerminalResize: false, rpc.MethodTerminalSubscribe: false,
+		rpc.MethodTerminalUnsubscribe: false,
+	}
+	for _, method := range MethodTable() {
+		if _, ok := want[method.Name]; ok {
+			if method.Result == nil || (method.Name != rpc.MethodTerminalListPorts && method.Params == nil) {
+				t.Errorf("missing type for %s: %+v", method.Name, method)
+			}
+			want[method.Name] = true
+		}
+	}
+	for name, found := range want {
+		if !found {
+			t.Errorf("missing terminal method %s", name)
+		}
+	}
 }

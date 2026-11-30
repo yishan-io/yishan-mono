@@ -31,9 +31,10 @@ type Session struct {
 	TabID       string
 	WorkspaceID string
 	CWD         string
-	TaskRun     bool
-	generation  uint64
-	state       workspaceState
+	// Title is the session's display name (set by pi.rename, or a task run's title); empty until named.
+	Title      string
+	TaskRun    bool
+	generation uint64
 }
 
 type admission struct {
@@ -174,7 +175,14 @@ func (r *Registry) Admit(workspaceID string) (*Admission, error) {
 	return &Admission{state: &admission{workspaceID: workspaceID}}, nil
 }
 
-func (r *Registry) RegisterAdmission(admission *Admission, sessionID string, conn SessionConnection, proc *process.Session, tabID, cwd string, taskRun bool) bool {
+func (r *Registry) RegisterAdmission(
+	admission *Admission,
+	sessionID string,
+	conn SessionConnection,
+	proc *process.Session,
+	tabID, cwd string,
+	taskRun bool,
+) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if admission == nil || admission.state == nil {
@@ -195,7 +203,15 @@ func (r *Registry) RegisterAdmission(admission *Admission, sessionID string, con
 
 // RejectAdmission releases a rejected start. If stopping the crossing process
 // failed, it becomes a registered cleanup claim so a future close can retry it.
-func (r *Registry) RejectAdmission(admission *Admission, sessionID string, conn SessionConnection, proc *process.Session, tabID, cwd string, taskRun bool, err error) {
+func (r *Registry) RejectAdmission(
+	admission *Admission,
+	sessionID string,
+	conn SessionConnection,
+	proc *process.Session,
+	tabID, cwd string,
+	taskRun bool,
+	err error,
+) {
 	if admission == nil {
 		return
 	}
@@ -242,7 +258,10 @@ func (r *Registry) releaseAdmissionLocked(workspaceID string) {
 
 // BeginWorkspaceCleanup starts a close attempt and returns the opaque handle
 // that must be supplied to its later abort or commit.
-func (r *Registry) BeginWorkspaceCleanup(ctx context.Context, workspaceID string) (*WorkspaceCleanup, []*StopClaim, error) {
+func (r *Registry) BeginWorkspaceCleanup(
+	ctx context.Context,
+	workspaceID string,
+) (*WorkspaceCleanup, []*StopClaim, error) {
 	r.mu.Lock()
 	cleanup := r.beginCleanupLocked(workspaceID)
 	markerInstalled := r.afterWorkspaceCleanupMarkerInstalled
@@ -333,7 +352,13 @@ func (r *Registry) Get(sessionID string) (*Session, bool) {
 }
 
 // Register is retained for test setup. Production starts must use admission.
-func (r *Registry) Register(sessionID string, conn SessionConnection, proc *process.Session, tabID, workspaceID, cwd string, taskRun bool) {
+func (r *Registry) Register(
+	sessionID string,
+	conn SessionConnection,
+	proc *process.Session,
+	tabID, workspaceID, cwd string,
+	taskRun bool,
+) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.sessions[sessionID] = r.newSessionLocked(conn, proc, tabID, workspaceID, cwd, taskRun)
@@ -347,11 +372,21 @@ func (r *Registry) Attach(sessionID string, conn SessionConnection, tabID, works
 
 // AttachLive attaches only when registry metadata belongs to the manager's
 // current process generation.
-func (r *Registry) AttachLive(pm ProcessManager, sessionID string, conn SessionConnection, tabID, workspaceID, cwd string) (*Session, error) {
+func (r *Registry) AttachLive(
+	pm ProcessManager,
+	sessionID string,
+	conn SessionConnection,
+	tabID, workspaceID, cwd string,
+) (*Session, error) {
 	return r.attach(sessionID, conn, tabID, workspaceID, cwd, pm)
 }
 
-func (r *Registry) attach(sessionID string, conn SessionConnection, tabID, workspaceID, cwd string, pm ProcessManager) (*Session, error) {
+func (r *Registry) attach(
+	sessionID string,
+	conn SessionConnection,
+	tabID, workspaceID, cwd string,
+	pm ProcessManager,
+) (*Session, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	state, exists := r.sessions[sessionID]
@@ -381,6 +416,15 @@ func (r *Registry) attach(sessionID string, conn SessionConnection, tabID, works
 		state.CWD = cwd
 	}
 	return cloneSession(state), nil
+}
+
+// SetTitle records the session's display name, so session listings report it.
+func (r *Registry) SetTitle(sessionID, title string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if state := r.sessions[sessionID]; state != nil {
+		state.Title = title
+	}
 }
 
 func (r *Registry) SetProcess(sessionID string, proc *process.Session) {
@@ -433,7 +477,13 @@ func (r *Registry) claimStopLocked(sessionID string, state *Session) *StopClaim 
 		r.stops[key] = result
 		r.signalLocked()
 	}
-	return &StopClaim{sessionID: sessionID, generation: state.generation, process: state.Process, result: result, owner: !exists}
+	return &StopClaim{
+		sessionID:  sessionID,
+		generation: state.generation,
+		process:    state.Process,
+		result:     result,
+		owner:      !exists,
+	}
 }
 
 func (r *Registry) CompleteStop(claim *StopClaim, err error) {
@@ -483,7 +533,20 @@ func (r *Registry) Snapshot() map[string]*Session {
 	return snapshot
 }
 
-func (r *Registry) newSessionLocked(conn SessionConnection, proc *process.Session, tabID, workspaceID, cwd string, taskRun bool) *Session {
+func (r *Registry) newSessionLocked(
+	conn SessionConnection,
+	proc *process.Session,
+	tabID, workspaceID, cwd string,
+	taskRun bool,
+) *Session {
 	r.nextGeneration++
-	return &Session{Conn: conn, Process: proc, TabID: tabID, WorkspaceID: workspaceID, CWD: cwd, TaskRun: taskRun, generation: r.nextGeneration}
+	return &Session{
+		Conn:        conn,
+		Process:     proc,
+		TabID:       tabID,
+		WorkspaceID: workspaceID,
+		CWD:         cwd,
+		TaskRun:     taskRun,
+		generation:  r.nextGeneration,
+	}
 }

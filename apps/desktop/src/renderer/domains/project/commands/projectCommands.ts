@@ -1,24 +1,20 @@
-import { incrementFileTreeRefreshVersion } from "@renderer/domains/files";
-import { incrementGitRefreshVersion } from "@renderer/domains/git";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { activateProject } from "@renderer/domains/workbench";
-import { resolveTabForWorkspace } from "@renderer/domains/workbench";
-
 import { writeClipboardText } from "@renderer/platform/clipboard";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import type { ProjectWithWorkspacesRecord } from "../api/types";
 
+import { fileTreeStore } from "@renderer/domains/files";
+import { gitProjectionStore } from "@renderer/domains/git";
 import { sessionStore } from "@renderer/domains/session";
 import {
   applyLocalFolderImport,
   buildWorkspaceOpenProjectEntries,
+  getWorkspace,
   getWorkspaceRpc,
+  getWorkspaces,
   openWorkspaceEntries,
-  syncTabStoreWithWorkspace,
+  workspaceSelectionStore,
   workspaceSettingsStore,
-  workspaceStore,
 } from "@renderer/domains/workspace";
-import type { ExternalAppId } from "@shared/contracts/externalApps";
 import {
   createProject as createProjectFromApi,
   deleteProject as deleteProjectFromApi,
@@ -26,15 +22,11 @@ import {
   promoteGitLocalProject as promoteGitLocalProjectFromApi,
   updateProject as updateProjectFromApi,
 } from "../daemon/projectDaemonClient";
-import { beginProjectMutation } from "../state/projectMutationStore";
+import { projectPath } from "../projectRules";
+import { getProjects } from "../state/projectLookups";
 import { pickRandomProjectColor, pickRandomProjectIcon, projectStore } from "../state/projectStore";
+import { refreshProjects, updateCachedProjects } from "./projectCache";
 import { createProjectConfigScope, prepareProjectPathChange, syncProjectPathChange } from "./projectConfigPath";
-import { writeProjectFilter } from "./projectFilterCommands";
-
-/** Records the last external application used within one organization. */
-export function recordLastUsedExternalApp(organizationId: string, appId: ExternalAppId): void {
-  projectStore.getState().setLastUsedExternalAppId(organizationId, appId);
-}
 
 /** Creates one project in the local daemon, then applies it into the local legacy store shape. */
 export async function createProject(input: {
@@ -80,7 +72,7 @@ export async function createProject(input: {
     return;
   }
 
-  let project: ProjectWithWorkspacesRecord | undefined;
+  let project: ProjectWithWorkspaces | undefined;
   const randomIcon = pickRandomProjectIcon();
   const randomColor = pickRandomProjectColor();
   let isCurrentCreationScope = true;
@@ -125,14 +117,6 @@ export async function createProject(input: {
     return;
   }
 
-  if (
-    !(await writeProjectFilter(
-      (_, explicitIds) => explicitIds && [...new Set([...explicitIds, project.id])],
-      selectedOrganizationId,
-    ))
-  )
-    return;
-
   const workspaces = project.workspaces ?? [];
   const primaryWorkspace = workspaces.find((workspace) => workspace.kind === "primary") ?? workspaces[0];
   const resolvedProjectLocalPath = isLocalSource
@@ -140,75 +124,27 @@ export async function createProject(input: {
     : primaryWorkspace?.localPath?.trim() || undefined;
   const resolvedProjectDefaultBranch = primaryWorkspace?.branch ?? inferredDefaultBranch ?? null;
 
-  projectStore.getState().createProject({
-    name: project.name || normalizedName,
-    source: isLocalSource ? "local" : "remote",
-    path: isLocalSource ? normalizedPath : undefined,
-    gitUrl: isLocalSource ? undefined : normalizedGitUrl,
-    organizationId: selectedOrganizationId,
-    backendProject: {
-      id: project.id,
-      organizationId: project.organizationId,
-      name: project.name || normalizedName,
-      key: project.repoKey ?? undefined,
-      repoKey: project.repoKey ?? null,
-      localPath: resolvedProjectLocalPath,
-      worktreePath: resolvedProjectLocalPath,
-      gitUrl: project.repoUrl ?? inferredRemoteUrl,
-      repoUrl: project.repoUrl ?? inferredRemoteUrl,
-      contextEnabled: project.contextEnabled,
-      taskPrefix: project.taskPrefix,
-      icon: project.icon,
-      color: project.color,
-      setupScript: project.setupScript,
-      postScript: project.postScript,
-      defaultBranch: resolvedProjectDefaultBranch,
-      sourceType: project.sourceType,
-      repoProvider: project.repoProvider,
-      createdAt: project.createdAt,
-      updatedAt: project.updatedAt,
-      createdByUserId: project.createdByUserId,
-    },
-  });
-  // The project store appends the project + display id; the command activates
-  // the new project through the Workbench navigation command (active context
-  // is Workbench-owned, never project-store-owned).
-  activateProject({ projectId: project.id });
-
-  for (const workspace of workspaces) {
-    const workspaceName = workspace.kind === "primary" ? "local" : workspace.branch?.trim() || "workspace";
-    // Non-git projects have no branches: store an empty branch instead of
-    // fabricating "main" so nothing downstream mistakes the project for git.
-    const isNonGitProject = project.sourceType === "unknown";
-    workspaceStore.getState().addWorkspace({
-      projectId: workspace.projectId ?? project.id,
-      workspaceId: workspace.id,
-      name: workspaceName,
-      sourceBranch: isNonGitProject ? "" : workspace.branch?.trim() || "main",
-      branch: isNonGitProject ? "" : workspace.branch?.trim() || "main",
-      worktreePath: workspace.localPath,
-      nodeId: workspace.nodeId,
-    });
-  }
+  // The daemon has the project now; load it with its workspaces, then
+  // activate it (the active context is the workspace Domain's).
+  await refreshProjects();
+  workspaceSelectionStore.getState().activateProject({ projectId: project.id });
 
   if (isLocalSource) {
     const importedPrimaryWorkspaceIds = new Set(
       workspaces.filter((workspace) => workspace.kind === "primary").map((workspace) => workspace.id),
     );
     if (importedPrimaryWorkspaceIds.size > 0) {
-      const importedPrimaryWorkspaces = workspaceStore
-        .getState()
-        .workspaces.filter((workspace) => importedPrimaryWorkspaceIds.has(workspace.id));
+      const importedPrimaryWorkspaces = getWorkspaces().filter((workspace) =>
+        importedPrimaryWorkspaceIds.has(workspace.id),
+      );
       const openEntries = buildWorkspaceOpenProjectEntries(importedPrimaryWorkspaces, selectedOrganizationId);
       await openWorkspaceEntries(openEntries);
       for (const entry of openEntries) {
-        incrementFileTreeRefreshVersion(entry.worktreePath, []);
-        incrementGitRefreshVersion(entry.worktreePath);
+        fileTreeStore.getState().incrementFileTreeRefreshVersion(entry.worktreePath, []);
+        gitProjectionStore.getState().incrementGitRefreshVersion(entry.worktreePath);
       }
     }
   }
-
-  resolveTabForWorkspace(workbenchNavigationStore.getState().activeWorkspaceId);
 
   // Ensure the context folder and symlinks are created for the new project's
   // known worktree paths. Without this, the `.my-context` directory is never
@@ -224,7 +160,7 @@ export async function createProject(input: {
 
 /** Promotes one git-local project and applies the authoritative response to local state. */
 export async function promoteGitLocalProject(projectId: string, remoteUrl: string): Promise<void> {
-  const project = projectStore.getState().projects.find((candidate) => candidate.id === projectId);
+  const project = getProjects().find((candidate) => candidate.id === projectId);
   const selectedOrganizationId = sessionStore.getState().selectedOrganizationId?.trim();
   if (project?.sourceType !== "git-local" || !selectedOrganizationId || !remoteUrl.trim()) {
     return;
@@ -235,7 +171,7 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
     if (sessionStore.getState().selectedOrganizationId?.trim() !== selectedOrganizationId) {
       return;
     }
-    projectStore.getState().applyProjectRecord(updatedProject);
+    await refreshProjects();
   } catch (error) {
     console.error("Failed to promote git-local project", { projectId, remoteUrl, error });
     throw new Error(getErrorMessage(error));
@@ -244,7 +180,7 @@ export async function promoteGitLocalProject(projectId: string, remoteUrl: strin
 
 /** Ensures one project's immutable task prefix and applies it to local state. */
 export async function ensureProjectTaskPrefix(projectId: string): Promise<void> {
-  const project = projectStore.getState().projects.find((candidate) => candidate.id === projectId);
+  const project = getProjects().find((candidate) => candidate.id === projectId);
   const selectedOrganizationId = sessionStore.getState().selectedOrganizationId?.trim();
   if (!project || !selectedOrganizationId) {
     return;
@@ -255,7 +191,11 @@ export async function ensureProjectTaskPrefix(projectId: string): Promise<void> 
     if (!updatedProject.taskPrefix) {
       throw new Error("Backend project response is missing task prefix");
     }
-    projectStore.getState().setProjectTaskPrefix(projectId, updatedProject.taskPrefix);
+    const taskPrefix = updatedProject.taskPrefix;
+    updateCachedProjects((draft) => {
+      const cached = draft.find((candidate) => candidate.id === projectId);
+      if (cached) cached.taskPrefix = taskPrefix;
+    });
   } catch (error) {
     console.error("Failed to ensure project task prefix", error);
     throw new Error(getErrorMessage(error));
@@ -264,7 +204,7 @@ export async function ensureProjectTaskPrefix(projectId: string): Promise<void> 
 
 /** Copies one project's task prefix to the system clipboard. */
 export async function copyProjectTaskPrefix(projectId: string): Promise<void> {
-  const project = projectStore.getState().projects.find((candidate) => candidate.id === projectId);
+  const project = getProjects().find((candidate) => candidate.id === projectId);
   const taskPrefix = project?.taskPrefix?.trim();
   if (!taskPrefix) {
     return;
@@ -282,36 +222,27 @@ export async function copyProjectTaskPrefix(projectId: string): Promise<void> {
 export async function deleteProject(projectId: string): Promise<void> {
   if (!projectId.trim()) throw new Error("A project ID is required to delete a project");
   const scope = createProjectConfigScope();
-  const finishMutation = beginProjectMutation();
   try {
     const selectedOrganizationId = scope.organizationId;
     if (!selectedOrganizationId) throw new Error("An organization is required to delete a project");
     await deleteProjectFromApi(selectedOrganizationId, projectId);
     if (!scope.isCurrent()) return;
 
-    const previousWorkspaces = workspaceStore.getState().workspaces;
-    for (const workspace of previousWorkspaces) {
-      if ((workspace.projectId ?? workspace.repoId) === projectId) {
-        workspaceStore.getState().removeWorkspace({ projectId, workspaceId: workspace.id });
-      }
-    }
-    projectStore.getState().deleteProject(projectId);
-    const navigation = workbenchNavigationStore.getState();
+    // Clear the selection first, so the cleanup that follows the removal sees it.
+    const navigation = workspaceSelectionStore.getState();
     if (navigation.activeProjectId === projectId) {
       navigation.setActiveProjectId("");
     }
-    if (
-      previousWorkspaces.some(
-        (workspace) =>
-          workspace.id === navigation.activeWorkspaceId && (workspace.projectId ?? workspace.repoId) === projectId,
-      )
-    ) {
+    const activeWorkspace = getWorkspace(navigation.activeWorkspaceId);
+    if (activeWorkspace && activeWorkspace.projectId === projectId) {
       navigation.setActiveWorkspaceId("");
     }
-    await syncTabStoreWithWorkspace(previousWorkspaces);
+    updateCachedProjects((draft) => {
+      const index = draft.findIndex((candidate) => candidate.id === projectId);
+      if (index >= 0) draft.splice(index, 1);
+    });
   } finally {
     scope.dispose();
-    finishMutation();
   }
 }
 
@@ -321,7 +252,6 @@ export async function updateProjectConfig(
   input: {
     name: string;
     localPath?: string;
-    worktreePath?: string;
     contextEnabled?: boolean;
     icon?: string;
     color?: string;
@@ -330,7 +260,7 @@ export async function updateProjectConfig(
     commands?: Array<{ name: string; command: string }>;
   },
 ): Promise<void> {
-  const project = projectStore.getState().projects.find((item) => item.id === projectId);
+  const project = getProjects().find((item) => item.id === projectId);
   if (!project) {
     return;
   }
@@ -338,7 +268,6 @@ export async function updateProjectConfig(
   const { localPath, ...config } = input;
   const previousContextEnabled = project.contextEnabled ?? true;
 
-  const finishMutation = beginProjectMutation();
   const scope = createProjectConfigScope();
   const selectedOrganizationId = scope.organizationId;
   try {
@@ -362,7 +291,6 @@ export async function updateProjectConfig(
         if (!scope.isCurrent()) return;
 
         const persistedConfig = {
-          ...(pathChange ? { localPath: pathChange.localPath } : {}),
           ...config,
           name: updatedProject.name,
           contextEnabled: updatedProject.contextEnabled,
@@ -373,14 +301,14 @@ export async function updateProjectConfig(
           commands: updatedProject.commands ?? config.commands,
         };
 
-        projectStore.getState().updateProjectConfig(projectId, persistedConfig);
-        incrementFileTreeRefreshVersion();
+        updateCachedProjects((draft) => applyProjectConfig(draft, projectId, persistedConfig));
+        fileTreeStore.getState().incrementFileTreeRefreshVersion();
 
         if (config.contextEnabled !== undefined && updatedProject.contextEnabled !== previousContextEnabled) {
           await syncProjectContextLinks(
             {
               projectId,
-              repoKey: updatedProject.repoKey ?? project.repoKey ?? project.key ?? null,
+              repoKey: updatedProject.repoKey ?? project.repoKey ?? project.id,
               enabled: updatedProject.contextEnabled,
             },
             scope.isCurrent,
@@ -392,12 +320,8 @@ export async function updateProjectConfig(
         throw new Error(getErrorMessage(error));
       }
     }
-
-    projectStore.getState().updateProjectConfig(projectId, config);
-    incrementFileTreeRefreshVersion();
   } finally {
     scope.dispose();
-    finishMutation();
   }
 }
 
@@ -417,7 +341,7 @@ async function syncProjectContextLinks(
   },
   isCurrentScope: () => boolean = () => true,
 ): Promise<void> {
-  const project = projectStore.getState().projects.find((item) => item.id === input.projectId);
+  const project = getProjects().find((item) => item.id === input.projectId);
   const isNonGit = project?.sourceType === "unknown";
   const repoKey = isNonGit ? "" : (input.repoKey?.trim() ?? "");
   if (!isNonGit && !repoKey) {
@@ -428,24 +352,20 @@ async function syncProjectContextLinks(
   }
   const candidatePaths = new Set<string>();
 
-  for (const workspace of workspaceStore.getState().workspaces) {
-    const ownsProject = (workspace.projectId ?? workspace.repoId) === input.projectId;
+  for (const workspace of getWorkspaces()) {
+    const ownsProject = workspace.projectId === input.projectId;
     if (!ownsProject) {
       continue;
     }
-    const path = workspace.worktreePath?.trim();
+    const path = workspace.localPath?.trim();
     if (path) {
       candidatePaths.add(path);
     }
   }
 
   // Primary repos may surface only via the project record (no workspace entry yet).
-  for (const path of [project?.localPath, project?.path, project?.worktreePath]) {
-    const trimmed = path?.trim();
-    if (trimmed) {
-      candidatePaths.add(trimmed);
-    }
-  }
+  const checkoutPath = project ? projectPath(project) : "";
+  if (checkoutPath) candidatePaths.add(checkoutPath);
 
   if (candidatePaths.size === 0) {
     return;
@@ -468,4 +388,24 @@ async function syncProjectContextLinks(
   } catch (error) {
     console.error("Failed to sync project context links across workspaces", error);
   }
+}
+
+/** Writes saved config onto the cached project; the daemon already stores it. */
+function applyProjectConfig(
+  projects: ProjectWithWorkspaces[],
+  projectId: string,
+  config: Pick<
+    ProjectWithWorkspaces,
+    "name" | "contextEnabled" | "icon" | "color" | "setupScript" | "postScript" | "commands"
+  >,
+): void {
+  const project = projects.find((candidate) => candidate.id === projectId);
+  if (!project) return;
+  project.name = config.name;
+  project.contextEnabled = config.contextEnabled ?? project.contextEnabled;
+  project.icon = config.icon ?? project.icon;
+  project.color = config.color ?? project.color;
+  project.setupScript = config.setupScript ?? project.setupScript;
+  project.postScript = config.postScript ?? project.postScript;
+  project.commands = config.commands ?? project.commands;
 }

@@ -1,5 +1,5 @@
+import { isRecord } from "../chat/piPayload";
 import type { ToolExecutionObservation } from "../state/agentChatStoreExecution";
-import { isRecord } from "./agentChatInboundMessage";
 
 /** Maximum accepted Pi call identifier length, in UTF-16 code units. */
 export const MAX_EXECUTION_CALL_ID_LENGTH = 1024;

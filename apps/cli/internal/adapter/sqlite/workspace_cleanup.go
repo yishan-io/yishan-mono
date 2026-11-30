@@ -2,15 +2,10 @@ package sqlite
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"os"
 	"sync"
 	"time"
 )
-
-const PendingCleanupFileName = "pending-workspace-cleanups.json"
 
 // PendingWorkspaceCleanup is one entry in the pending workspace cleanup retry
 // queue: a workspace whose close/removal was interrupted and will be retried
@@ -30,52 +25,16 @@ type PendingWorkspaceCleanup struct {
 	LastError        string `json:"lastError,omitempty"`
 }
 
-type pendingWorkspaceCleanupFile struct {
-	Items []PendingWorkspaceCleanup `json:"items"`
-}
-
-// WorkspaceCleanupStore persists the pending workspace cleanup retry queue. Data lives
-// in the pending_workspace_cleanups SQLite table; the legacy JSON file is
-// imported once on construction and then removed.
+// WorkspaceCleanupStore persists the pending workspace cleanup retry queue in
+// the pending_workspace_cleanups SQLite table.
 type WorkspaceCleanupStore struct {
 	mu sync.Mutex
 	db *sql.DB
 }
 
-// NewWorkspaceCleanupStore creates the workspace cleanup store and imports the legacy JSON queue
-// file if one exists.
-func NewWorkspaceCleanupStore(database *sql.DB, legacyFilePath string) (*WorkspaceCleanupStore, error) {
-	store := &WorkspaceCleanupStore{db: database}
-	if err := store.importLegacyFile(legacyFilePath); err != nil {
-		return nil, err
-	}
-	return store, nil
-}
-
-func (s *WorkspaceCleanupStore) importLegacyFile(path string) error {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return fmt.Errorf("read legacy workspace cleanup file %q: %w", path, err)
-	}
-	if len(raw) == 0 {
-		return nil
-	}
-	var file pendingWorkspaceCleanupFile
-	if err := json.Unmarshal(raw, &file); err != nil {
-		return fmt.Errorf("parse legacy workspace cleanup file %q: %w", path, err)
-	}
-	for _, item := range file.Items {
-		if err := s.Add(item); err != nil {
-			return fmt.Errorf("import legacy workspace cleanup %q: %w", item.WorkspaceID, err)
-		}
-	}
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("remove legacy workspace cleanup file %q: %w", path, err)
-	}
-	return nil
+// NewWorkspaceCleanupStore creates the workspace cleanup store.
+func NewWorkspaceCleanupStore(database *sql.DB) *WorkspaceCleanupStore {
+	return &WorkspaceCleanupStore{db: database}
 }
 
 // Add upserts a pending cleanup, preserving the retry history of an existing
@@ -107,7 +66,8 @@ func (s *WorkspaceCleanupStore) Add(item PendingWorkspaceCleanup) error {
 		item.AgentSummaryDone = agentSummaryDone != 0
 	}
 
-	_, err = s.db.Exec(`
+	_, err = s.db.Exec(
+		`
 		INSERT INTO pending_workspace_cleanups (
 			workspace_id, path, branch, remove_branch, force_worktree, force_branch,
 			post_hook, agent_summary_done, created_at, updated_at, attempts, last_error
@@ -125,9 +85,20 @@ func (s *WorkspaceCleanupStore) Add(item PendingWorkspaceCleanup) error {
 			attempts = excluded.attempts,
 			last_error = excluded.last_error
 	`,
-		item.WorkspaceID, item.Path, nullableString(item.Branch), boolToInt(item.RemoveBranch),
-		boolToInt(item.ForceWorktree), boolToInt(item.ForceBranch), nullableString(item.PostHook), boolToInt(item.AgentSummaryDone),
-		item.CreatedAt, item.UpdatedAt, item.Attempts, nullableString(item.LastError),
+		item.WorkspaceID,
+		item.Path,
+		nullableString(item.Branch),
+		boolToInt(item.RemoveBranch),
+		boolToInt(
+			item.ForceWorktree,
+		),
+		boolToInt(item.ForceBranch),
+		nullableString(item.PostHook),
+		boolToInt(item.AgentSummaryDone),
+		item.CreatedAt,
+		item.UpdatedAt,
+		item.Attempts,
+		nullableString(item.LastError),
 	)
 	return err
 }

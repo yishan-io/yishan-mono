@@ -76,11 +76,10 @@ type Deps struct {
 	ServerCtx context.Context
 }
 
-// Service implements the workspace.*, file.*, and git.* RPC namespaces and
-// owns the workspace lifecycle application service (application.Service) and
-// the relay client. Each method is named after the wire method tail; the
-// service type already carries the namespace. ListWorkspaces keeps its name
-// because the bare "list" method is the workspace list.
+// Service serves the list, workspace.*, file.* and git.* RPC methods (see
+// Register) and owns the workspace lifecycle application service
+// (application.Service) and the relay client. Each method is named after the
+// wire method tail; the service type already carries the namespace.
 type Service struct {
 	deps Deps
 
@@ -109,7 +108,11 @@ func NewService(deps Deps) *Service {
 
 // SetAgentCleanupLifecycle attaches the agent cleanup callbacks after both
 // node services have been composed by app.
-func (s *Service) SetAgentCleanupLifecycle(begin func(context.Context, string) (any, error), abort func(any), commit func(any)) {
+func (s *Service) SetAgentCleanupLifecycle(
+	begin func(context.Context, string) (any, error),
+	abort func(any),
+	commit func(any),
+) {
 	s.deps.BeginAgentCleanup = begin
 	s.deps.AbortAgentCleanup = abort
 	s.deps.CommitAgentCleanup = commit

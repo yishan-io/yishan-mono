@@ -2,7 +2,8 @@ import { Box, Tab, Tabs, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuClock, LuHistory } from "react-icons/lu";
-import { overviewStore } from "../../../../domains/overview/state/overviewStore";
+import type { WorkspaceInsightsResult } from "../../daemon/overviewDaemonTypes";
+import { useOverviewWorkspaceInsights } from "../../hooks/useOverviewData";
 import { formatTokens } from "./tokenFormatting";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
@@ -58,11 +59,11 @@ const thNumericSx = { ...thSx, textAlign: "right" as const };
 
 export function WorkspaceInsightsView() {
   const { t } = useTranslation();
-  const insights = overviewStore((state) => state.workspaceInsights);
-  const loadState = overviewStore((state) => state.workspaceInsightsLoadState);
+  const { data, isPending } = useOverviewWorkspaceInsights();
+  const insights = data ?? null;
   const [tab, setTab] = useState<"closed" | "primary">("closed");
 
-  if (loadState === "loading" || loadState === "idle") {
+  if (isPending) {
     return (
       <Box>
         <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
@@ -130,7 +131,7 @@ function ClosedTabContent({
   insights,
   t,
 }: {
-  insights: NonNullable<ReturnType<typeof overviewStore.getState>["workspaceInsights"]>;
+  insights: WorkspaceInsightsResult;
   t: (key: string) => string;
 }) {
   return (
@@ -282,7 +283,7 @@ function PrimaryTabContent({
   insights,
   t,
 }: {
-  insights: NonNullable<ReturnType<typeof overviewStore.getState>["workspaceInsights"]>;
+  insights: WorkspaceInsightsResult;
   t: (key: string) => string;
 }) {
   return (

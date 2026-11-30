@@ -2,8 +2,9 @@ import { Box, Typography } from "@mui/material";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { OverviewTimeRange } from "../../../../domains/overview/commands/overviewCommands";
-import { overviewStore } from "../../../../domains/overview/state/overviewStore";
+import type { OverviewTimeRange, TokenUsageSeriesItem } from "../../daemon/overviewDaemonTypes";
+import { useOverviewTokenUsage } from "../../hooks/useOverviewData";
+import { overviewStore } from "../../state/overviewStore";
 import { formatTokens } from "./tokenFormatting";
 
 type TokenUnit = "B" | "M" | "K" | "raw";
@@ -47,17 +48,19 @@ function generateDateRange(days: number): string[] {
   return dates;
 }
 
+const EMPTY_SERIES: TokenUsageSeriesItem[] = [];
+
 export function TokenUsageChartView() {
   const { t } = useTranslation();
-  const series = overviewStore((state) => state.tokenUsageSeries);
-  const loadState = overviewStore((state) => state.tokenUsageLoadState);
+  const { data, isPending } = useOverviewTokenUsage();
   const timeRange = overviewStore((state) => state.timeRange);
-  const grandTotal = overviewStore((state) => state.grandTotal);
-  const cachedTotal = overviewStore((state) => state.cachedTotal);
-  const cachedWriteTotal = overviewStore((state) => state.cachedWriteTotal);
-  const uncachedTotal = overviewStore((state) => state.uncachedTotal);
-  const turnTotal = overviewStore((state) => state.turnTotal);
-  const toolCallTotal = overviewStore((state) => state.toolCallTotal);
+  const series = data?.series ?? EMPTY_SERIES;
+  const grandTotal = data?.grandTotal ?? 0;
+  const cachedTotal = data?.cachedTotal ?? 0;
+  const cachedWriteTotal = data?.cachedWriteTotal ?? 0;
+  const uncachedTotal = data?.uncachedTotal ?? 0;
+  const turnTotal = data?.turnTotal ?? 0;
+  const toolCallTotal = data?.toolCallTotal ?? 0;
 
   const chartData = useMemo(() => {
     const dataByDate = new Map<string, { cachedTokens: number; uncachedTokens: number }>();
@@ -85,7 +88,7 @@ export function TokenUsageChartView() {
   const cachedDisplayTotal = cachedTotal + cachedWriteTotal;
   const cachedPercentage = grandTotal > 0 ? ((cachedDisplayTotal / grandTotal) * 100).toFixed(1) : "0";
 
-  if (loadState === "loading" || loadState === "idle") {
+  if (isPending) {
     return (
       <Box sx={{ height: 280, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Typography

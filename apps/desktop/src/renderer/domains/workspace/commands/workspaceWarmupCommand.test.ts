@@ -1,21 +1,15 @@
 // @vitest-environment jsdom
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DaemonWorkspaceClient, getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
-import { workspaceStore } from "../state/workspaceStore";
-import {
-  buildWorkspaceOpenProjectEntries,
-  openWorkspaceEntries,
-  warmupWorkspacesForProjects,
-} from "./workspaceWarmupCommand";
+import { buildWorkspaceOpenProjectEntries, openWorkspaceEntries } from "./workspaceWarmupCommand";
 
 vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../daemon/daemonWorkspaceClient")>()),
   getWorkspaceRpc: vi.fn(),
 }));
 
-const initialWorkspaceState = workspaceStore.getState();
 afterEach(() => {
-  workspaceStore.setState(initialWorkspaceState, true);
   vi.resetAllMocks();
 });
 
@@ -23,8 +17,8 @@ describe("buildWorkspaceOpenProjectEntries", () => {
   it("excludes error workspaces from open-project warmup so error state is not clobbered", () => {
     const entries = buildWorkspaceOpenProjectEntries(
       [
-        { id: "ws-ok", projectId: "project-1", worktreePath: "/tmp/ok" },
-        { id: "ws-broken", projectId: "project-1", worktreePath: "/tmp/broken", state: "error" },
+        { id: "ws-ok", projectId: "project-1", localPath: "/tmp/ok" },
+        { id: "ws-broken", projectId: "project-1", localPath: "/tmp/broken", state: "error" },
       ],
       "org-1",
     );
@@ -36,8 +30,8 @@ describe("buildWorkspaceOpenProjectEntries", () => {
   it("forwards folder kind without adding a kind to normal workspace entries", () => {
     const entries = buildWorkspaceOpenProjectEntries(
       [
-        { id: "ws-folder", projectId: "local-folder", worktreePath: "/tmp/folder", kind: "folder" },
-        { id: "ws-normal", projectId: "project-1", worktreePath: "/tmp/project", kind: "managed" },
+        { id: "ws-folder", projectId: "local-folder", localPath: "/tmp/folder", kind: "folder" },
+        { id: "ws-normal", projectId: "project-1", localPath: "/tmp/project", kind: "worktree" },
       ],
       "org-1",
     );
@@ -60,25 +54,20 @@ describe("buildWorkspaceOpenProjectEntries", () => {
   });
 });
 
-describe.each(["entries", "projects"] as const)("%s warmup RPC acquisition fence", (mode) => {
+describe("open-entries RPC acquisition fence", () => {
   it.each(["invalidated", "current", "default"] as const)("handles a %s fence after RPC acquisition", async (fence) => {
     const entries = [{ workspaceId: "ws", worktreePath: "/old", projectId: "project", orgId: "org" }];
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "ws",
-          projectId: "project",
-          repoId: "project",
-          name: "Workspace",
-          title: "Workspace",
-          branch: "main",
-          sourceBranch: "main",
-          summaryId: "summary",
-          worktreePath: "/old",
-          state: "active",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "ws",
+        projectId: "project",
+        name: "Workspace",
+        branch: "main",
+        sourceBranch: "main",
+        localPath: "/old",
+        state: "active",
+      },
+    ]);
     let resolveRpc!: (rpc: DaemonWorkspaceClient) => void;
     const pendingRpc = new Promise<DaemonWorkspaceClient>((resolve) => {
       resolveRpc = resolve;
@@ -87,10 +76,7 @@ describe.each(["entries", "projects"] as const)("%s warmup RPC acquisition fence
     const invoke = vi.fn().mockResolvedValue({ opened: ["ws"], skipped: [], errors: [] });
     let current = true;
     const isCurrent = fence === "default" ? undefined : () => current;
-    const warming =
-      mode === "entries"
-        ? openWorkspaceEntries(entries, isCurrent)
-        : warmupWorkspacesForProjects(["project"], isCurrent);
+    const warming = openWorkspaceEntries(entries, isCurrent);
 
     expect(getWorkspaceRpc).toHaveBeenCalledTimes(1);
     expect(invoke).not.toHaveBeenCalled();

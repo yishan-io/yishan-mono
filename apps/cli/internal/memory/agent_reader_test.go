@@ -19,8 +19,26 @@ func TestReadOpenCodeMessages_UsesLatestMatchingSession(t *testing.T) {
 	workspacePath := "/tmp/workspace"
 	insertOpenCodeSession(t, conn, "ses-older", workspacePath, 1000)
 	insertOpenCodeSession(t, conn, "ses-newer", workspacePath, 2000)
-	insertOpenCodeMessagePart(t, conn, "msg-older", "part-older", "ses-older", 1000, `{"role":"user"}`, `{"type":"text","text":"older"}`)
-	insertOpenCodeMessagePart(t, conn, "msg-newer", "part-newer", "ses-newer", 2000, `{"role":"assistant"}`, `{"type":"text","text":"newer"}`)
+	insertOpenCodeMessagePart(
+		t,
+		conn,
+		"msg-older",
+		"part-older",
+		"ses-older",
+		1000,
+		`{"role":"user"}`,
+		`{"type":"text","text":"older"}`,
+	)
+	insertOpenCodeMessagePart(
+		t,
+		conn,
+		"msg-newer",
+		"part-newer",
+		"ses-newer",
+		2000,
+		`{"role":"assistant"}`,
+		`{"type":"text","text":"newer"}`,
+	)
 
 	session, err := readOpenCodeMessages(dbPath, workspacePath)
 	if err != nil {
@@ -51,8 +69,26 @@ func TestReadOpenCodeMessages_ReadsLiveJSONTextParts(t *testing.T) {
 
 	workspacePath := "/tmp/workspace"
 	insertOpenCodeSession(t, conn, "ses-1", workspacePath, 1000)
-	insertOpenCodeMessagePart(t, conn, "msg-1", "part-1", "ses-1", 1000, `{"role":"user"}`, `{"type":"text","text":"hello"}`)
-	insertOpenCodeMessagePart(t, conn, "msg-2", "part-2", "ses-1", 2000, `{"role":"assistant"}`, `{"type":"text","text":"world"}`)
+	insertOpenCodeMessagePart(
+		t,
+		conn,
+		"msg-1",
+		"part-1",
+		"ses-1",
+		1000,
+		`{"role":"user"}`,
+		`{"type":"text","text":"hello"}`,
+	)
+	insertOpenCodeMessagePart(
+		t,
+		conn,
+		"msg-2",
+		"part-2",
+		"ses-1",
+		2000,
+		`{"role":"assistant"}`,
+		`{"type":"text","text":"world"}`,
+	)
 
 	session, err := readOpenCodeMessages(dbPath, workspacePath)
 	if err != nil {
@@ -83,8 +119,10 @@ func createOpenCodeSchema(t *testing.T, conn *sql.DB) {
 	t.Helper()
 	statements := []string{
 		`CREATE TABLE session (id TEXT PRIMARY KEY, directory TEXT NOT NULL, time_created INTEGER NOT NULL)`,
-		`CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, time_created INTEGER NOT NULL, data TEXT NOT NULL)`,
-		`CREATE TABLE part (id TEXT PRIMARY KEY, message_id TEXT NOT NULL, session_id TEXT NOT NULL, time_created INTEGER NOT NULL, data TEXT NOT NULL)`,
+		`CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, time_created INTEGER NOT NULL, data ` +
+			`TEXT NOT NULL)`,
+		`CREATE TABLE part (id TEXT PRIMARY KEY, message_id TEXT NOT NULL, session_id TEXT NOT NULL, time_created ` +
+			`INTEGER NOT NULL, data TEXT NOT NULL)`,
 	}
 	for _, statement := range statements {
 		if _, err := conn.Exec(statement); err != nil {
@@ -95,17 +133,44 @@ func createOpenCodeSchema(t *testing.T, conn *sql.DB) {
 
 func insertOpenCodeSession(t *testing.T, conn *sql.DB, sessionID string, directory string, timeCreated int64) {
 	t.Helper()
-	if _, err := conn.Exec(`INSERT INTO session (id, directory, time_created) VALUES (?, ?, ?)`, sessionID, directory, timeCreated); err != nil {
+	if _, err := conn.Exec(
+		`INSERT INTO session (id, directory, time_created) VALUES (?, ?, ?)`,
+		sessionID,
+		directory,
+		timeCreated,
+	); err != nil {
 		t.Fatalf("insert session: %v", err)
 	}
 }
 
-func insertOpenCodeMessagePart(t *testing.T, conn *sql.DB, messageID string, partID string, sessionID string, timeCreated int64, messageData string, partData string) {
+func insertOpenCodeMessagePart(
+	t *testing.T,
+	conn *sql.DB,
+	messageID string,
+	partID string,
+	sessionID string,
+	timeCreated int64,
+	messageData string,
+	partData string,
+) {
 	t.Helper()
-	if _, err := conn.Exec(`INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)`, messageID, sessionID, timeCreated, messageData); err != nil {
+	if _, err := conn.Exec(
+		`INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)`,
+		messageID,
+		sessionID,
+		timeCreated,
+		messageData,
+	); err != nil {
 		t.Fatalf("insert message: %v", err)
 	}
-	if _, err := conn.Exec(`INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)`, partID, messageID, sessionID, timeCreated, partData); err != nil {
+	if _, err := conn.Exec(
+		`INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)`,
+		partID,
+		messageID,
+		sessionID,
+		timeCreated,
+		partData,
+	); err != nil {
 		t.Fatalf("insert part: %v", err)
 	}
 }
@@ -145,8 +210,26 @@ func TestReadOpenCodeMessagesForSession_basic(t *testing.T) {
 	createOpenCodeSchema(t, conn)
 
 	insertOpenCodeSession(t, conn, "ses-a", "/workspace", 1000)
-	insertOpenCodeMessagePart(t, conn, "msg-a1", "part-a1", "ses-a", 1000, `{"role":"user"}`, `{"type":"text","text":"hi"}`)
-	insertOpenCodeMessagePart(t, conn, "msg-a2", "part-a2", "ses-a", 2000, `{"role":"assistant"}`, `{"type":"text","text":"hello"}`)
+	insertOpenCodeMessagePart(
+		t,
+		conn,
+		"msg-a1",
+		"part-a1",
+		"ses-a",
+		1000,
+		`{"role":"user"}`,
+		`{"type":"text","text":"hi"}`,
+	)
+	insertOpenCodeMessagePart(
+		t,
+		conn,
+		"msg-a2",
+		"part-a2",
+		"ses-a",
+		2000,
+		`{"role":"assistant"}`,
+		`{"type":"text","text":"hello"}`,
+	)
 
 	result, err := readOpenCodeMessagesForSession(conn, "ses-a")
 	if err != nil {
@@ -277,7 +360,11 @@ func TestIsSummarizeJobSession_realSession(t *testing.T) {
 func TestIsSummarizeJobSession_summarizeJob(t *testing.T) {
 	session := &sessionMessages{
 		Messages: []sessionMessage{
-			{Role: "user", Content: "Summarize the following AI coding conversation for a developer's project memory file. Extract only technical decisions..."},
+			{
+				Role: "user",
+				Content: "Summarize the following AI coding conversation for a developer's project memory file. " +
+					"Extract only technical decisions...",
+			},
 			{Role: "assistant", Content: `{"decisions":["used Immer for state"]}`},
 		},
 	}
@@ -291,7 +378,11 @@ func TestIsSummarizeJobSession_summarizeJobQuoteEscaped(t *testing.T) {
 	// with a leading escaped quote in the SQLite text field.
 	session := &sessionMessages{
 		Messages: []sessionMessage{
-			{Role: "user", Content: `"Summarize the following AI coding conversation for a developer's project memory file. Extract only technical decisions..."`},
+			{
+				Role: "user",
+				Content: `"Summarize the following AI coding conversation for a developer's project memory file. ` +
+					`Extract only technical decisions..."`,
+			},
 			{Role: "assistant", Content: `{"decisions":["used Immer for state"]}`},
 		},
 	}

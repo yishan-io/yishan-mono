@@ -15,30 +15,32 @@ import {
   type SelectChangeEvent,
   TextField,
 } from "@mui/material";
-import { type WorkspaceProjectRecord, projectStore, renderProjectIcon } from "@renderer/domains/project";
-import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { renderProjectIcon, useProjects } from "@renderer/domains/project";
+import { getQueryScope } from "@renderer/domains/session";
+import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import {
-  createAndLinkLocalTask,
-  createLocalTask,
-  createLocalTaskTag,
-  linkLocalTaskWorkspace,
-  loadLocalTaskTagSuggestions,
-  loadLocalTaskTemplates,
-} from "../../commands/localTaskCommands";
+  useCreateAndLinkLocalTask,
+  useCreateLocalTask,
+  useCreateLocalTaskTag,
+  useLinkLocalTaskWorkspace,
+} from "../../hooks/useLocalTaskMutations";
 import type { LocalTask, LocalTaskPriority } from "../../localTaskTypes";
-import { localTaskStore } from "../../state/localTaskStore";
+import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 import { LocalTaskTagsInput } from "../tags/LocalTaskTagsInput";
 import { LocalTaskDescriptionEditor } from "./LocalTaskDescriptionEditor";
 import { LocalTaskTemplateControls } from "./LocalTaskTemplateControls";
-import { getLocalTaskProjectOptions } from "./localTaskProjectOptions";
+import { type LocalTaskProjectOption, getLocalTaskProjectOptions } from "./localTaskProjectOptions";
 
 type CreateLocalTaskDialogProps = {
   open: boolean;
@@ -66,13 +68,17 @@ const PRIORITY_VALUE_SX = { display: "flex", alignItems: "center", gap: 0.75 };
 
 /** Collects metadata and creates one Local Task through the command layer. */
 export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLocalTaskDialogProps) {
+  const { mutateAsync: createLocalTask } = useCreateLocalTask();
+  const { mutateAsync: createLocalTaskTag } = useCreateLocalTaskTag();
+  const { mutateAsync: linkLocalTaskWorkspace } = useLinkLocalTaskWorkspace();
+  const createAndLinkLocalTask = useCreateAndLinkLocalTask();
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const projects = useProjects();
+  const workspaces = useWorkspaces();
   const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
-  const isMutationLoading = localTaskStore((state) => state.isMutationLoading);
-  const tagCatalog = localTaskStore((state) => state.tagCatalog);
-  const [project, setProject] = useState<WorkspaceProjectRecord | null>(null);
+  const { isMutationLoading } = useLocalTaskMutationState();
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
+  const [project, setProject] = useState<LocalTaskProjectOption | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<LocalTaskPriority>("medium");
@@ -85,16 +91,17 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
     if (!open) createAttemptIdRef.current = null;
   }, [open]);
   useEffect(() => {
-    if (open) void loadLocalTaskTagSuggestions();
-  }, [open]);
-  useEffect(() => {
     if (!open) return;
     let isCancelled = false;
     const loadTemplateDescription = async () => {
-      await loadLocalTaskTemplates();
+      const { agentDefaultId, templates } = await rendererQueryClient
+        .fetchQuery(localTaskQueries.templates(getQueryScope()))
+        .catch((error: unknown) => {
+          console.error("Failed to load Local Task templates", getErrorMessage(error));
+          return { agentDefaultId: "", templates: [] };
+        });
       if (isCancelled) return;
-      const { agentDefaultId, selectedTemplateId, templates } = localTaskTemplateStore.getState();
-      const templateId = selectedTemplateId || agentDefaultId;
+      const templateId = localTaskTemplateStore.getState().selectedTemplateId || agentDefaultId;
       const template = templates?.find((candidate) => candidate.id === templateId);
       setDescription(template?.content ?? "");
     };
@@ -104,7 +111,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
     };
   }, [open]);
   const handleProjectChange = useCallback(
-    (_event: React.SyntheticEvent, nextProject: WorkspaceProjectRecord | null) => setProject(nextProject),
+    (_event: React.SyntheticEvent, nextProject: LocalTaskProjectOption | null) => setProject(nextProject),
     [],
   );
   const handlePriorityChange = useCallback(
@@ -139,7 +146,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
     [project, t],
   );
   const renderProjectOption = useCallback(
-    (optionProps: React.HTMLAttributes<HTMLLIElement>, option: WorkspaceProjectRecord) => (
+    (optionProps: React.HTMLAttributes<HTMLLIElement>, option: LocalTaskProjectOption) => (
       <Box component="li" {...optionProps} sx={PROJECT_OPTION_SX}>
         <Box sx={{ ...PROJECT_ICON_BADGE_SX, bgcolor: option.color ?? "primary.main" }}>
           {renderProjectIcon(option.icon ?? undefined, 10)}
@@ -170,19 +177,18 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
       setPartialLinkError(null);
       try {
         if (workspaceId && createdTask) {
-          await linkLocalTaskWorkspace(createdTask.id, workspaceId);
+          await linkLocalTaskWorkspace({ taskId: createdTask.id, workspaceId });
           resetAndClose();
           return;
         }
         const createAttemptId = createAttemptIdRef.current ?? generateId();
         createAttemptIdRef.current = createAttemptId;
-        const folderWorkspace = workspaces.find(
-          (workspace) => isFolderWorkspace(workspace) && workspace.id === project?.id,
-        );
+        const projectWorkspace = getWorkspace(project?.id);
+        const folderWorkspace = projectWorkspace && isFolderWorkspace(projectWorkspace) ? projectWorkspace : undefined;
         const input = {
           id: createAttemptId,
           projectId: project?.id,
-          ...(folderWorkspace ? { projectKind: "folder" as const, projectName: folderWorkspace.name } : {}),
+          ...(folderWorkspace ? { projectKind: "folder" as const, projectName: workspaceName(folderWorkspace) } : {}),
           organizationId: project?.organizationId,
           title: trimmedTitle,
           description: description.trim(),
@@ -210,9 +216,12 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
       }
     },
     [
+      createAndLinkLocalTask,
+      createLocalTask,
       createdTask,
       description,
       isMutationLoading,
+      linkLocalTaskWorkspace,
       priority,
       project?.id,
       project?.organizationId,
@@ -220,7 +229,6 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
       tagIds,
       title,
       workspaceId,
-      workspaces,
     ],
   );
   const handleDialogClose = useCallback(() => {

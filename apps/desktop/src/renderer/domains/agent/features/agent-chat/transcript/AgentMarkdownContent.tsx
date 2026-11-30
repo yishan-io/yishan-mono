@@ -1,8 +1,10 @@
 import { Box, Typography, useTheme } from "@mui/material";
-import { openLink } from "@renderer/domains/browser";
+import { type TabsApi, useTabs } from "@renderer/app/contracts/tabs";
+import { openBrowser, openLink } from "@renderer/domains/browser";
 import {
   MermaidPortal,
   extractMermaidBlocks,
+  fileTreeStore,
   isAbsoluteUrl,
   markdownService,
   resolveRelativePath,
@@ -11,8 +13,7 @@ import {
 } from "@renderer/domains/files";
 import { editorSettingsStore } from "@renderer/domains/settings";
 import { useCodeTheme } from "@renderer/domains/settings";
-import { openTabInOppositePane } from "@renderer/domains/workbench";
-import { selectFolderInFileTree, workspaceStore } from "@renderer/domains/workspace";
+import { getWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -43,10 +44,10 @@ function getFileLineRangeSuffix(href: string): string {
  * Returns undefined when no workspace owns the transcript.
  */
 function resolveChatWorkspace(workspacePath: string): { workspaceId: string; workspaceRoot: string } | undefined {
-  const { workspaces } = workspaceStore.getState();
+  const workspaces = getWorkspaces();
   let best: { workspaceId: string; workspaceRoot: string } | undefined;
   for (const workspace of workspaces) {
-    const root = workspace.worktreePath;
+    const root = workspace.localPath;
     if (!root) {
       continue;
     }
@@ -60,7 +61,7 @@ function resolveChatWorkspace(workspacePath: string): { workspaceId: string; wor
   return best;
 }
 
-function openFileTab(href: string, workspacePath: string): void {
+function openFileTab(href: string, workspacePath: string, tabs?: TabsApi): void {
   const resolvedPath = resolveRelativePath(workspacePath, getFilePath(href));
   const workspace = resolveChatWorkspace(workspacePath);
   if (!workspace) {
@@ -68,18 +69,10 @@ function openFileTab(href: string, workspacePath: string): void {
     return;
   }
   const relativePath = toWorkspaceRelativePath(resolvedPath, workspace.workspaceRoot);
-  void openChatFileTab({ workspaceId: workspace.workspaceId, relativePath });
-}
-
-function openFileTabInOppositePane(href: string, workspacePath: string): void {
-  const resolvedPath = resolveRelativePath(workspacePath, getFilePath(href));
-  const workspace = resolveChatWorkspace(workspacePath);
-  if (!workspace) {
-    notifyChatFileWorkspaceUnavailable();
-    return;
-  }
-  const relativePath = toWorkspaceRelativePath(resolvedPath, workspace.workspaceRoot);
-  void openChatFileTab({ workspaceId: workspace.workspaceId, relativePath, oppositePane: true });
+  void openChatFileTab({ workspaceId: workspace.workspaceId, relativePath }).then((key) => {
+    // `tabs` set: show the file beside the chat instead of in its pane.
+    if (key && tabs) tabs.openInOppositePane(key);
+  });
 }
 
 const FILE_EXT_RE =
@@ -115,12 +108,13 @@ function looksLikeFolderPath(text: string): boolean {
 function openFolderInFileTree(href: string, workspacePath: string): void {
   const resolvedPath = resolveRelativePath(workspacePath, getFilePath(href));
   // Strip workspacePath prefix to get the workspace-relative path expected by the file tree.
-  selectFolderInFileTree(toWorkspaceRelativePath(resolvedPath, workspacePath));
+  fileTreeStore.getState().requestSelectFolderInFileTree(toWorkspaceRelativePath(resolvedPath, workspacePath));
 }
 
 /** Renders assistant response text as sanitized markdown HTML. */
 export function AgentMarkdownContent({ content, workspacePath, renderMode = "final" }: AgentMarkdownContentProps) {
   const theme = useTheme();
+  const tabs = useTabs();
   const { palette: codePalette, mode: codeMode } = useCodeTheme();
   const editorFontSize = editorSettingsStore((state) => state.editorFontSize);
   const styles = useMarkdownStyles(theme, 14, codePalette, editorFontSize, codeMode);
@@ -186,11 +180,7 @@ export function AgentMarkdownContent({ content, workspacePath, renderMode = "fin
         e.stopPropagation();
         // Check isFile first: dotfiles like .eslintrc match both, treat as files.
         if (isFile) {
-          if (e.metaKey || e.ctrlKey) {
-            openFileTabInOppositePane(filePath, workspacePath);
-          } else {
-            openFileTab(filePath, workspacePath);
-          }
+          openFileTab(filePath, workspacePath, e.metaKey || e.ctrlKey ? tabs : undefined);
         } else if (isFolder) {
           openFolderInFileTree(filePath, workspacePath);
         }
@@ -204,7 +194,7 @@ export function AgentMarkdownContent({ content, workspacePath, renderMode = "fin
         code.replaceWith(span);
       }
     }
-  }, [html, workspacePath]);
+  }, [html, workspacePath, tabs]);
 
   if (renderMode === "streaming" || !html) {
     return (
@@ -252,18 +242,15 @@ export function AgentMarkdownContent({ content, workspacePath, renderMode = "fin
           if (isAbsoluteUrl(href)) {
             if (isOppositeOpen) {
               // Open external URL in a browser tab on the opposite pane
-              openTabInOppositePane({ kind: "browser", url: href });
+              const key = openBrowser({ url: href });
+              if (key) tabs.openInOppositePane(key);
             } else {
               void openLink({ url: href });
             }
           } else if (workspacePath) {
             // Check isFile first: dotfiles like .eslintrc match both, treat as files.
             if (looksLikeFilePath(href)) {
-              if (isOppositeOpen) {
-                openFileTabInOppositePane(href, workspacePath);
-              } else {
-                openFileTab(href, workspacePath);
-              }
+              openFileTab(href, workspacePath, isOppositeOpen ? tabs : undefined);
             } else if (looksLikeFolderPath(href)) {
               openFolderInFileTree(href, workspacePath);
             }

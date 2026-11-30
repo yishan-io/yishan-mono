@@ -88,7 +88,14 @@ func assertWorkspaceCleanupWaits(t *testing.T, s *Service, waiterDone <-chan err
 	}
 }
 
-func assertWorkspaceCleanupFailure(t *testing.T, s *Service, ownerDone, waiterDone <-chan error, allowFailure chan<- struct{}, stopFailure error, stopCalls *int) {
+func assertWorkspaceCleanupFailure(
+	t *testing.T,
+	s *Service,
+	ownerDone, waiterDone <-chan error,
+	allowFailure chan<- struct{},
+	stopFailure error,
+	stopCalls *int,
+) {
 	t.Helper()
 	close(allowFailure)
 	if err := <-ownerDone; !errors.Is(err, stopFailure) {
@@ -187,7 +194,11 @@ func TestStopWorkspaceSessions_AbortRetainsFailedCrossingProcessForRetry(t *test
 	}
 	startDone := make(chan error, 1)
 	go func() {
-		_, err := s.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{SessionID: "crossing", TabID: "tab", WorkspaceID: "ws", CWD: t.TempDir()})
+		_, err := s.Start(
+			context.Background(),
+			&rpc.Connection{},
+			rpc.PiStartParams{SessionID: "crossing", TabID: "tab", WorkspaceID: "ws", CWD: t.TempDir()},
+		)
 		startDone <- err
 	}()
 	<-entered
@@ -199,7 +210,13 @@ func TestStopWorkspaceSessions_AbortRetainsFailedCrossingProcessForRetry(t *test
 	assertCrossingCleanupRetries(t, s, startDone, cleanupDone, firstStopFailure, &stopCalls)
 }
 
-func assertCrossingCleanupRetries(t *testing.T, s *Service, startDone, cleanupDone <-chan error, stopFailure error, stopCalls *int) {
+func assertCrossingCleanupRetries(
+	t *testing.T,
+	s *Service,
+	startDone, cleanupDone <-chan error,
+	stopFailure error,
+	stopCalls *int,
+) {
 	t.Helper()
 	if err := <-startDone; err == nil {
 		t.Fatal("crossing start unexpectedly succeeded")

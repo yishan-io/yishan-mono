@@ -1,142 +1,46 @@
 import { Box } from "@mui/material";
-import {
-  WorkspaceAgentChatSurface,
-  agentChatStore,
-  fetchAgentSessionFilePath,
-  findTabWithSession,
-} from "@renderer/domains/agent";
-import { AgentIcon, SessionHistoryMenu } from "@renderer/domains/agent";
-import { formatAgentSessionTitle } from "@renderer/domains/agent";
-import { removeWebviewsForClosedTabs } from "@renderer/domains/browser";
-import { FileSearchOverlay, getFileTreeIcon } from "@renderer/domains/files";
-import {
-  createNewWhiteboard,
-  markFileTabSaved,
-  openEntryInExternalApp,
-  readFile,
-  refreshFileTabFromDisk,
-  renameEntry,
-  updateFileTabContent,
-  writeFile,
-} from "@renderer/domains/files";
-import { readBranchComparisonDiff, readCommitDiff, readDiff, refreshDiffTabContent } from "@renderer/domains/git";
-
-import { projectStore, supportsGitFeatures } from "@renderer/domains/project";
+import { WorkspaceSplitPane } from "@renderer/app/features/workspace-tabs/WorkspaceSplitPaneView";
+import { retainOpenTabFocus } from "@renderer/app/runtime/tabFocusIntent";
+import { tabStore } from "@renderer/app/state/tabStore";
+import type { Tab } from "@renderer/app/state/tabs";
+import { FileSearchOverlay } from "@renderer/domains/files";
+import { supportsGitFeatures } from "@renderer/domains/project";
 import {
   disposeTerminalRuntimesForClosedTabs,
   forceFitTerminalRuntimes,
-  retainOpenTerminalTabFocus,
+  terminalFocusStore,
 } from "@renderer/domains/terminal";
-import { WorkspaceSplitPane, tabStore, workbenchNavigationStore } from "@renderer/domains/workbench";
-import type { WorkbenchTab } from "@renderer/domains/workbench";
-import { TabPanel } from "@renderer/domains/workbench";
-import { openTabWithContentSeed, retainOpenTabFocus } from "@renderer/domains/workbench";
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
+import { TabPanel } from "@renderer/ui/components/TabPanel";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useShallow } from "zustand/react/shallow";
-import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "../../../../shared/contracts/externalApps";
-import {
-  closeAllTabsWithCleanup,
-  closeOtherTabsWithCleanup,
-  closeTabWithCleanup,
-} from "../../commands/tabCloseHandler";
+import { useEffect, useMemo } from "react";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
 import { LaunchView } from "../launch/LaunchView";
-import { useTabContentRenderer } from "../tab-content/useTabContentRenderer";
 import { MainPaneTitleBarView } from "../title-bar/MainPaneTitleBarView";
 import { MainPaneRightArea } from "./MainPaneRightArea";
 import { WorkspaceErrorPaneView } from "./WorkspaceErrorPaneView";
 
 /** Renders the primary workspace pane with split-pane tabbed content, per-tab views, and pane visibility controls. */
 export function MainPaneView() {
-  const selectedWorkspaceId = workbenchNavigationStore((state) => state.activeWorkspaceId);
-  const workspaces = workspaceStore((state) => state.workspaces) ?? [];
+  const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
+  const workspaces = useWorkspaces() ?? [];
   const selectedWorkspace = workspaces.find((workspace) => workspace.id === selectedWorkspaceId);
   const { selectedProject } = useSelectedWorkspaceWithProject();
   const isErrorWorkspace = selectedWorkspace?.state === "error";
   const tabs = tabStore((state) => state.tabs);
   const selectedTabId = tabStore((state) => state.selectedTabId);
-  const agentChatTabIsRunningByTabId = agentChatStore(
-    useShallow((state) =>
-      Object.fromEntries(
-        Object.entries(state.sessionsByTabId).map(([tabId, session]) => [tabId, session.state === "running"]),
-      ),
-    ),
-  );
-  const mergedCmd = useMemo(
-    () => ({
-      openTab: openTabWithContentSeed,
-      openEntryInExternalApp,
-      markFileTabSaved,
-      updateFileTabContent,
-      writeFile,
-      createNewWhiteboard,
-      renameEntry,
-      readFile,
-      refreshFileTabFromDisk,
-    }),
-    [],
-  );
-  const lastUsedExternalAppId = projectStore((state) => state.lastUsedExternalAppId);
-  const lastUsedExternalAppPreset = lastUsedExternalAppId ? findExternalAppPreset(lastUsedExternalAppId) : null;
-  const externalAppLabel = lastUsedExternalAppPreset
-    ? `Open in ${lastUsedExternalAppPreset.label}`
-    : "Open in external app";
-  const [focusContentRequestKey, setFocusContentRequestKey] = useState(0);
-  const renderTabContent = useTabContentRenderer({
-    workspace: selectedWorkspace,
-    externalAppLabel,
-    focusContentRequestKey,
-    cmd: mergedCmd,
-    onOpenExternalApp: async (filePath) => {
-      const workspaceWorktreePath = selectedWorkspace?.worktreePath;
-      if (!workspaceWorktreePath) return;
-      try {
-        await mergedCmd.openEntryInExternalApp({
-          workspaceWorktreePath,
-          appId: lastUsedExternalAppId ?? SYSTEM_FILE_MANAGER_APP_ID,
-          relativePath: filePath,
-        });
-      } catch (error) {
-        console.error("Failed to open workspace file externally", error);
-      }
-    },
-  });
-  const renderAgentChatSurface = useCallback(
-    (input: {
-      tab: Extract<WorkbenchTab, { kind: "agent-chat" }>;
-      isWorkspaceActive: boolean;
-      isDraggingSplit: boolean;
-      isSelected: boolean;
-      isInActivePane: boolean;
-      rect: { left: number; top: number; width: number; height: number } | null;
-      paneId: string;
-      lastKnownRectByTabIdRef: React.MutableRefObject<
-        Record<string, { left: number; top: number; width: number; height: number }>
-      >;
-      handleFocusPane: (paneId: string) => void;
-    }) => {
-      return <WorkspaceAgentChatSurface key={input.tab.id} {...input} />;
-    },
-    [],
-  );
   const gitCapable = !isFolderWorkspace(selectedWorkspace) && supportsGitFeatures(selectedProject?.sourceType);
 
   useEffect(() => {
-    const browserTabIds = new Set(tabs.filter((tab) => tab.kind === "browser").map((tab) => tab.id));
-    removeWebviewsForClosedTabs(browserTabIds);
-
     const terminalTabIds = new Set(tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id));
-    const agentChatTabIds = new Set(tabs.filter((tab) => tab.kind === "agent-chat").map((tab) => tab.id));
-    retainOpenTerminalTabFocus(terminalTabIds);
-    retainOpenTabFocus(agentChatTabIds);
+    terminalFocusStore.getState().retainOpenTabs(terminalTabIds);
+    retainOpenTabFocus(new Set(tabs.map((tab) => tab.id)));
     disposeTerminalRuntimesForClosedTabs(terminalTabIds);
   }, [tabs]);
 
   // Force-fit terminal runtimes when a terminal tab becomes the selected one so
-  // the PTY surface fills the pane placeholder (Workbench presents, Terminal fits).
+  // the PTY surface fills the pane placeholder (the shell presents, Terminal fits).
   useEffect(() => {
     const selectedTab = tabs.find((tab) => tab.id === selectedTabId);
     if (selectedTab?.kind !== "terminal") {
@@ -163,7 +67,7 @@ export function MainPaneView() {
   }, [tabs]);
 
   const tabsByWorkspaceId = useMemo(() => {
-    const map = new Map<string, WorkbenchTab[]>();
+    const map = new Map<string, Tab[]>();
     for (const tab of tabs) {
       let list = map.get(tab.workspaceId);
       if (!list) {
@@ -175,7 +79,7 @@ export function MainPaneView() {
     return map;
   }, [tabs]);
 
-  const hasSelectedWorkbenchTabs = workspaceIdsWithTabs.has(selectedWorkspaceId);
+  const hasSelectedWorkspaceTabs = workspaceIdsWithTabs.has(selectedWorkspaceId);
 
   return (
     <Box
@@ -211,45 +115,10 @@ export function MainPaneView() {
                     workspaceId={wsId}
                     isActive={wsId === selectedWorkspaceId}
                     workspaceTabs={tabsByWorkspaceId.get(wsId) ?? []}
-                    worktreePath={workspaces.find((ws) => ws.id === wsId)?.worktreePath}
-                    agentChatTabIsRunningByTabId={agentChatTabIsRunningByTabId}
-                    tabFileCommands={{
-                      createNewWhiteboard,
-                      renameEntry,
-                    }}
-                    openTabRefreshCommands={{
-                      readFile,
-                      refreshFileTabFromDisk,
-                      readDiff,
-                      readCommitDiff,
-                      readBranchComparisonDiff,
-                      refreshDiffTabContent,
-                    }}
-                    fetchAgentSessionFilePath={fetchAgentSessionFilePath}
-                    renderAgentIcon={(agentKind, label) => (
-                      <AgentIcon agentKind={agentKind as never} context="tabMenu" label={label} />
-                    )}
-                    resolveFileTabIcon={(path) => getFileTreeIcon(path, false)}
-                    renderSessionHistoryMenu={({ cwd, anchorEl, onClose, onSelectSession }) => (
-                      <SessionHistoryMenu
-                        cwd={cwd}
-                        anchorEl={anchorEl}
-                        onClose={onClose}
-                        onSelectSession={onSelectSession}
-                      />
-                    )}
-                    lastUsedExternalAppId={lastUsedExternalAppId}
-                    findTabWithSession={findTabWithSession}
-                    formatAgentSessionTitle={formatAgentSessionTitle}
-                    renderTabContent={renderTabContent}
-                    renderAgentChatSurface={renderAgentChatSurface}
-                    closeTabWithCleanup={closeTabWithCleanup}
-                    closeOtherTabsWithCleanup={closeOtherTabsWithCleanup}
-                    closeAllTabsWithCleanup={closeAllTabsWithCleanup}
                   />
                 </Box>
               ))}
-              {!hasSelectedWorkbenchTabs && (
+              {!hasSelectedWorkspaceTabs && (
                 <TabPanel active>
                   <LaunchView workspaceId={selectedWorkspaceId} />
                 </TabPanel>

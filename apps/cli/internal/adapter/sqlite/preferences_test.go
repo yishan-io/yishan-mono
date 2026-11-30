@@ -18,7 +18,8 @@ func TestPreferenceStore_RoundTrip(t *testing.T) {
 	if err != nil || missing.Found || missing.Value != nil {
 		t.Fatalf("missing = %+v, %v", missing, err)
 	}
-	for _, raw := range []string{`null`, `false`, `42`, `"text"`, `[]`, ` { "unknown": [null, true], "version": 999 } `} {
+	for _, raw := range []string{`null`, `false`, `42`, `"text"`, `[]`, ` { "unknown": [null, true], "version": 999 ` +
+		`} `} {
 		written, err := store.Set(ctx, "opaque scope", "key", json.RawMessage(raw), false)
 		if err != nil || !written.Found || string(written.Value) != raw {
 			t.Fatalf("write = %+v, %v", written, err)
@@ -81,30 +82,37 @@ func TestPreferenceStore_InitializeOnlyPreservesNull(t *testing.T) {
 
 func TestMigrate_023PreservesPreferenceBytes(t *testing.T) {
 	database := openPreferenceMigrationDatabase(t)
-	mappings := map[string]string{"project_list_preferences:": "project.navigator", "project_filter_preferences:": "project.filter", "task_hub_filter_preferences:": "task.filter"}
+	mappings := map[string]string{
+		"project_list_preferences:":    "project.navigator",
+		"project_filter_preferences:":  "project.filter",
+		"task_hub_filter_preferences:": "task.filter",
+	}
 	for prefix := range mappings {
-		if err := setMetadataKey(context.Background(), database, prefix+"org:opaque", "  {malformed legacy bytes}  "); err != nil {
+		if err := setMetadataKey(
+			context.Background(),
+			database,
+			prefix+"org:opaque",
+			"  {malformed legacy bytes}  ",
+		); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if err := setMetadataKey(context.Background(), database, "unrelated", "untouched"); err != nil {
 		t.Fatal(err)
 	}
-	if err := Migrate(database); err != nil {
-		t.Fatal(err)
-	}
-	if err := Migrate(database); err != nil {
-		t.Fatal(err)
-	}
+	// Through 027 only: 028 moves the project filter onto the projects table.
+	applyMigrationsBefore(t, database, "028")
+	applyMigrationsBefore(t, database, "028")
 	for prefix, key := range mappings {
 		var stored string
-		err := database.QueryRow(`SELECT value FROM preferences WHERE scope=? AND key=?`, "org:opaque", key).Scan(&stored)
+		err := database.QueryRow(`SELECT value FROM preferences WHERE scope=? AND key=?`, "org:opaque", key).
+			Scan(&stored)
 		if err != nil || stored != "  {malformed legacy bytes}  " {
 			t.Fatalf("migrated = %q, %v", stored, err)
 		}
-		legacy, found, err := getMetadataKey(context.Background(), database, prefix+"org:opaque")
-		if err != nil || !found || legacy != stored {
-			t.Fatalf("legacy changed = %q, %v", legacy, err)
+		// 027 drops the copied legacy rows once the preferences table holds them.
+		if _, found, err := getMetadataKey(context.Background(), database, prefix+"org:opaque"); err != nil || found {
+			t.Fatalf("legacy row %q found=%t err=%v, want removed", prefix, found, err)
 		}
 	}
 	legacy, found, err := getMetadataKey(context.Background(), database, "unrelated")
@@ -116,7 +124,9 @@ func TestMigrate_023PreservesPreferenceBytes(t *testing.T) {
 func openPreferenceMigrationDatabase(t *testing.T) *sql.DB {
 	t.Helper()
 	database := openMigrationTestDatabase(t)
-	if _, err := database.Exec(`CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`); err != nil {
+	if _, err := database.Exec(
+		`CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	names, err := migrationNames()
@@ -156,7 +166,10 @@ func TestPreferenceStore_MigratedValueSerialization(t *testing.T) {
 				assertMigratedPreferenceResult(t, raw, result, err)
 			}
 			var stored string
-			if err := database.QueryRow(`SELECT value FROM preferences WHERE scope=? AND key=?`, "scope", "project.navigator").Scan(&stored); err != nil || stored != raw {
+			if err := database.QueryRow(`SELECT value FROM preferences WHERE scope=? AND `+
+				`key=?`, "scope", "project.navigator").
+				Scan(&stored); err != nil ||
+				stored != raw {
 				t.Fatalf("stored bytes changed: %q, %v", stored, err)
 			}
 			if _, err := store.Set(ctx, "scope", "project.navigator", json.RawMessage(`true`), false); err != nil {

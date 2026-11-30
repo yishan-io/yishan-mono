@@ -111,7 +111,7 @@ func TestWorktreeWatcher_AlwaysWatchesMyContextEvenIfIgnored(t *testing.T) {
 	stopWrites := make(chan struct{})
 	go writeUntilEvent(contextFile, "hello", 250*time.Millisecond, stopWrites)
 
-	event := expectEventTopic(t, events, "workspaceFilesChanged")
+	event := expectEventTopic(t, events, "workspace.files.changed")
 	close(stopWrites)
 	payload, ok := event.Payload.(map[string]any)
 	if !ok {

@@ -17,7 +17,10 @@ const (
 // GetWorkspaceInsights returns closed-workspace statistics from local
 // workspace rows and primary-workspace statistics derived from local usage.
 // ProjectName carries the project ID; the caller owns resolving display names.
-func (s *OverviewStore) GetWorkspaceInsights(ctx context.Context, filter OverviewFilter) (OverviewWorkspaceInsightsResult, error) {
+func (s *OverviewStore) GetWorkspaceInsights(
+	ctx context.Context,
+	filter OverviewFilter,
+) (OverviewWorkspaceInsightsResult, error) {
 	result := OverviewWorkspaceInsightsResult{
 		LastClosedWorkspaces: []OverviewClosedWorkspaceItem{},
 		TopPrimaryWorkspaces: []OverviewPrimaryWorkspaceItem{},
@@ -63,7 +66,11 @@ func closedWhere(filter OverviewFilter, alias string) (string, []any) {
 	return where, args
 }
 
-func (s *OverviewStore) loadClosedSummary(ctx context.Context, filter OverviewFilter, result *OverviewWorkspaceInsightsResult) error {
+func (s *OverviewStore) loadClosedSummary(
+	ctx context.Context,
+	filter OverviewFilter,
+	result *OverviewWorkspaceInsightsResult,
+) error {
 	where, args := closedWhere(filter, "")
 	var averageHours sql.NullFloat64
 	err := s.database.QueryRowContext(ctx, `SELECT COUNT(*),
@@ -81,9 +88,14 @@ func (s *OverviewStore) loadClosedSummary(ctx context.Context, filter OverviewFi
 
 // listLastClosed returns the most recently closed workspaces with their
 // all-time usage totals.
-func (s *OverviewStore) listLastClosed(ctx context.Context, filter OverviewFilter) ([]OverviewClosedWorkspaceItem, error) {
+func (s *OverviewStore) listLastClosed(
+	ctx context.Context,
+	filter OverviewFilter,
+) ([]OverviewClosedWorkspaceItem, error) {
 	where, args := closedWhere(filter, "w.")
-	rows, err := s.database.QueryContext(ctx, `SELECT w.id, COALESCE(w.project_id, ''), w.branch, w.created_at, w.updated_at,
+	rows, err := s.database.QueryContext(
+		ctx,
+		`SELECT w.id, COALESCE(w.project_id, ''), w.branch, w.created_at, w.updated_at,
 		COALESCE(SUM(u.total_tokens), 0), COALESCE(SUM(u.total_cost_micros_usd), 0)
 		FROM workspaces w LEFT JOIN token_usage_hourly u ON u.workspace_id = w.id
 		WHERE `+where+` GROUP BY w.id ORDER BY w.updated_at DESC, w.id LIMIT ?`,
@@ -111,7 +123,15 @@ func scanClosedWorkspace(rows *sql.Rows) (OverviewClosedWorkspaceItem, error) {
 	var branch sql.NullString
 	var createdAt, closedAt string
 	var costMicros int64
-	if err := rows.Scan(&item.ID, &item.ProjectID, &branch, &createdAt, &closedAt, &item.TotalTokens, &costMicros); err != nil {
+	if err := rows.Scan(
+		&item.ID,
+		&item.ProjectID,
+		&branch,
+		&createdAt,
+		&closedAt,
+		&item.TotalTokens,
+		&costMicros,
+	); err != nil {
 		return item, fmt.Errorf("scan closed workspace: %w", err)
 	}
 	created, closed := parseSQLiteTime(createdAt), parseSQLiteTime(closedAt)
@@ -149,7 +169,11 @@ SELECT g.workspace_id, g.project_id, w.branch, g.group_first_seen, g.group_token
 FROM grouped g LEFT JOIN workspaces w ON w.id = g.workspace_id
 WHERE g.rn = 1 ORDER BY g.group_tokens DESC, g.workspace_id`
 
-func (s *OverviewStore) loadPrimaryWorkspaces(ctx context.Context, filter OverviewFilter, result *OverviewWorkspaceInsightsResult) error {
+func (s *OverviewStore) loadPrimaryWorkspaces(
+	ctx context.Context,
+	filter OverviewFilter,
+	result *OverviewWorkspaceInsightsResult,
+) error {
 	usage, usageArgs := usageWhere(filter, "u.")
 	rows, err := s.database.QueryContext(ctx, fmt.Sprintf(primaryWorkspacesQuery, usage), usageArgs...)
 	if err != nil {
@@ -177,7 +201,14 @@ func scanPrimaryWorkspace(rows *sql.Rows) (OverviewPrimaryWorkspaceItem, error) 
 	var item OverviewPrimaryWorkspaceItem
 	var branch sql.NullString
 	var firstSeenMillis, costMicros int64
-	if err := rows.Scan(&item.ID, &item.ProjectID, &branch, &firstSeenMillis, &item.TotalTokens, &costMicros); err != nil {
+	if err := rows.Scan(
+		&item.ID,
+		&item.ProjectID,
+		&branch,
+		&firstSeenMillis,
+		&item.TotalTokens,
+		&costMicros,
+	); err != nil {
 		return item, fmt.Errorf("scan primary workspace: %w", err)
 	}
 	item.ProjectName = item.ProjectID

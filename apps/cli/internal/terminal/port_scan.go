@@ -14,7 +14,17 @@ func (m *Manager) ListDetectedPorts() []DetectedPort {
 	return m.collectDetectedPortsForWindow(0, m.currentPortScopeWorkspaceID())
 }
 
+// collectDetectedPortsForWindow never returns nil: the list reaches the
+// frontend as JSON (the RPC result and the ports-changed event), where an
+// empty list must be [] rather than null.
 func (m *Manager) collectDetectedPortsForWindow(recentWindow time.Duration, workspaceScopeID string) []DetectedPort {
+	if ports := m.scanDetectedPorts(recentWindow, workspaceScopeID); ports != nil {
+		return ports
+	}
+	return []DetectedPort{}
+}
+
+func (m *Manager) scanDetectedPorts(recentWindow time.Duration, workspaceScopeID string) []DetectedPort {
 	sessions := m.listRunningSessions(recentWindow, workspaceScopeID)
 	if len(sessions) == 0 && recentWindow > 0 {
 		sessions = m.listRunningSessions(0, workspaceScopeID)
@@ -48,7 +58,10 @@ func (m *Manager) collectDetectedPortsForWindow(recentWindow time.Duration, work
 		log.Debug().Err(err).Msg("[ports] listListeningTCPPorts error")
 		return nil
 	}
-	log.Debug().Int("trackedPIDs", len(trackedPIDs)).Int("listeningPorts", len(listeningPorts)).Msg("[ports] lsof result")
+	log.Debug().
+		Int("trackedPIDs", len(trackedPIDs)).
+		Int("listeningPorts", len(listeningPorts)).
+		Msg("[ports] lsof result")
 
 	out := make([]DetectedPort, 0, len(listeningPorts))
 	for _, port := range listeningPorts {
@@ -57,7 +70,11 @@ func (m *Manager) collectDetectedPortsForWindow(recentWindow time.Duration, work
 			continue
 		}
 		session := sessionByPID[rootPID]
-		log.Debug().Str("sessionId", session.id).Str("workspaceId", session.workspaceID).Int("port", port.Port).Msg("[ports] detected port")
+		log.Debug().
+			Str("sessionId", session.id).
+			Str("workspaceId", session.workspaceID).
+			Int("port", port.Port).
+			Msg("[ports] detected port")
 		out = append(out, DetectedPort{
 			SessionID:   session.id,
 			WorkspaceID: session.workspaceID,
@@ -270,17 +287,17 @@ func buildPortSnapshotKey(ports []DetectedPort) string {
 	return builder.String()
 }
 
-func (m *Manager) KillProcess(req KillProcessRequest) (killProcessResponse, error) {
+func (m *Manager) KillProcess(req KillProcessRequest) (KillProcessResponse, error) {
 	if req.PID <= 0 {
-		return killProcessResponse{}, NewError(ErrCodeInvalidParams, "pid is required")
+		return KillProcessResponse{}, NewError(ErrCodeInvalidParams, "pid is required")
 	}
 
 	if err := stopProcessByPID(req.PID); err != nil {
-		return killProcessResponse{}, err
+		return KillProcessResponse{}, err
 	}
 	m.requestPortScanHint()
 
-	return killProcessResponse{Killed: true}, nil
+	return KillProcessResponse{Killed: true}, nil
 }
 
 func stopListeningProcessesForSession(s *session) error {

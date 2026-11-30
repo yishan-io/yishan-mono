@@ -52,7 +52,7 @@ func cachedPiTools() ([]string, chan struct{}) {
 	piToolCatalogCache.RLock()
 	defer piToolCatalogCache.RUnlock()
 	if time.Now().Before(piToolCatalogCache.expiresAt) {
-		return append([]string(nil), piToolCatalogCache.tools...), nil
+		return append([]string{}, piToolCatalogCache.tools...), nil
 	}
 	return nil, piToolCatalogCache.loading
 }
@@ -79,7 +79,7 @@ func loadAndCachePiTools(ctx context.Context) ([]string, error) {
 	if !isPiToolCatalogGenerationCurrent(generation) {
 		return ListPiTools(ctx)
 	}
-	return append([]string(nil), tools...), nil
+	return append([]string{}, tools...), nil
 }
 
 func isPiToolCatalogGenerationCurrent(generation uint64) bool {
@@ -148,7 +148,15 @@ func writeToolCatalogCollector() (string, error) {
 func runToolCatalogCollector(ctx context.Context, collectorPath string) ([]string, error) {
 	commandCtx, cancel := context.WithTimeout(ctx, toolCatalogTimeout)
 	defer cancel()
-	cmd, err := newPiCommand(commandCtx, "--mode", "rpc", "--no-session", "--no-context-files", "--extension", collectorPath)
+	cmd, err := newPiCommand(
+		commandCtx,
+		"--mode",
+		"rpc",
+		"--no-session",
+		"--no-context-files",
+		"--extension",
+		collectorPath,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("start pi tool catalog: %w", err)
 	}

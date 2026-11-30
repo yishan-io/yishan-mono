@@ -12,11 +12,31 @@ func TestResolveDaemonWSEndpoint_UsesActualListenerAddress(t *testing.T) {
 		listenerAddr *net.TCPAddr
 		want         string
 	}{
-		{name: "IPv4 loopback", listenerAddr: &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 3456}, want: "ws://127.0.0.1:3456/ws"},
-		{name: "IPv6 loopback", listenerAddr: &net.TCPAddr{IP: net.ParseIP("::1"), Port: 3456}, want: "ws://[::1]:3456/ws"},
-		{name: "IPv4 wildcard", listenerAddr: &net.TCPAddr{IP: net.ParseIP("0.0.0.0"), Port: 3456}, want: "ws://127.0.0.1:3456/ws"},
-		{name: "IPv6 wildcard", listenerAddr: &net.TCPAddr{IP: net.ParseIP("::"), Port: 3456}, want: "ws://[::1]:3456/ws"},
-		{name: "nonloopback is unavailable", listenerAddr: &net.TCPAddr{IP: net.ParseIP("192.168.1.20"), Port: 3456}, want: ""},
+		{
+			name:         "IPv4 loopback",
+			listenerAddr: &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 3456},
+			want:         "ws://127.0.0.1:3456/ws",
+		},
+		{
+			name:         "IPv6 loopback",
+			listenerAddr: &net.TCPAddr{IP: net.ParseIP("::1"), Port: 3456},
+			want:         "ws://[::1]:3456/ws",
+		},
+		{
+			name:         "IPv4 wildcard",
+			listenerAddr: &net.TCPAddr{IP: net.ParseIP("0.0.0.0"), Port: 3456},
+			want:         "ws://127.0.0.1:3456/ws",
+		},
+		{
+			name:         "IPv6 wildcard",
+			listenerAddr: &net.TCPAddr{IP: net.ParseIP("::"), Port: 3456},
+			want:         "ws://[::1]:3456/ws",
+		},
+		{
+			name:         "nonloopback is unavailable",
+			listenerAddr: &net.TCPAddr{IP: net.ParseIP("192.168.1.20"), Port: 3456},
+			want:         "",
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

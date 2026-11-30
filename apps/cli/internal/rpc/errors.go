@@ -11,7 +11,7 @@ const (
 	CodeServerError    = -32000
 
 	CodeSessionExists   = -32003
-	CodePathRestricted  = -32003
+	CodePathRestricted  = -32006
 	CodeNotFound        = -32004
 	CodeSessionInactive = -32005
 	CodeToolUnavailable = -32010

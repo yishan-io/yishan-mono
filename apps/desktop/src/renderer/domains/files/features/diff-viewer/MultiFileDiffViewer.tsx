@@ -4,7 +4,6 @@ import { CodeView } from "@pierre/diffs/react";
 import type { CodeViewHandle } from "@pierre/diffs/react";
 import { editorSettingsStore } from "@renderer/domains/settings";
 import { useCodeTheme } from "@renderer/domains/settings";
-import type { FileDiffEntry } from "@renderer/domains/workbench";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getDiffCssVariablesForPalette } from "../../ui/diffTheme";
@@ -13,6 +12,7 @@ import { MultiFileDiffViewerHeader } from "./MultiFileDiffViewerHeader";
 import { MultiFileDiffViewerToolbar } from "./MultiFileDiffViewerToolbar";
 import { findDiffMatches } from "./diffSearch";
 import type { DiffMatch } from "./diffSearch";
+import type { FileDiffEntry } from "./diffTypes";
 import {
   createCodeViewItems,
   createFileMetaByPath,

@@ -33,7 +33,7 @@ func (s eventHubWatcherSink) PublishWorkspaceFilesChanged(event FilesChangedEven
 		return
 	}
 	s.events.Publish(frontendEvent{
-		Topic: "workspaceFilesChanged",
+		Topic: "workspace.files.changed",
 		Payload: map[string]any{
 			"workspaceId":           event.WorkspaceID,
 			"workspaceWorktreePath": event.WorktreePath,
@@ -54,7 +54,7 @@ func (s eventHubWatcherSink) PublishGitChanged(event GitChangedEvent) {
 	if event.CurrentBranch != "" {
 		payload["currentBranch"] = event.CurrentBranch
 	}
-	s.events.Publish(frontendEvent{Topic: "gitChanged", Payload: payload})
+	s.events.Publish(frontendEvent{Topic: "git.changed", Payload: payload})
 }
 
 func newWorkspaceWatchersForEventHub(events *eventHub, onGitChanged func(worktreePath string)) *Watchers {
@@ -166,7 +166,10 @@ func evalSymlinks(t *testing.T, path string) string {
 func skipDarwinWatcherIntegrationTest(t *testing.T) {
 	t.Helper()
 	if runtime.GOOS == "darwin" {
-		t.Skip("darwin fsevents integration is covered by internal/fswatch unit tests; daemon-level watcher integration tests are flaky on macOS")
+		t.Skip(
+			"darwin fsevents integration is covered by internal/fswatch unit tests; daemon-level watcher integration " +
+				"tests are flaky on macOS",
+		)
 	}
 }
 

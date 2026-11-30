@@ -20,7 +20,10 @@ func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.
 	req := summarizeRequest{agent: "pi", worktreePath: "/tmp/workspace"}
 
 	skippedLogs := captureMemoryLogs(t, func() {
-		service.handleSummarizeResult(req, summarizeResult{Skipped: true, SourceAgent: "pi", SummarizerAgent: "opencode"})
+		service.handleSummarizeResult(
+			req,
+			summarizeResult{Skipped: true, SourceAgent: "pi", SummarizerAgent: "opencode"},
+		)
 	})
 	if strings.Contains(skippedLogs, "session summarization produced no output") {
 		t.Fatal("skipped summarization should not log produced no output")
@@ -28,7 +31,8 @@ func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.
 	if !strings.Contains(skippedLogs, "session summarization skipped") {
 		t.Fatal("expected skipped summarization log")
 	}
-	if !strings.Contains(skippedLogs, `"sourceAgent":"pi"`) || !strings.Contains(skippedLogs, `"summarizerAgent":"opencode"`) {
+	if !strings.Contains(skippedLogs, `"sourceAgent":"pi"`) ||
+		!strings.Contains(skippedLogs, `"summarizerAgent":"opencode"`) {
 		t.Fatalf("expected skipped log to include source and summarizer agents, got %q", skippedLogs)
 	}
 
@@ -38,7 +42,8 @@ func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.
 	if !strings.Contains(noOutputLogs, "session summarization produced no output") {
 		t.Fatal("expected no-output log")
 	}
-	if !strings.Contains(noOutputLogs, `"sourceAgent":"pi"`) || !strings.Contains(noOutputLogs, `"summarizerAgent":"opencode"`) {
+	if !strings.Contains(noOutputLogs, `"sourceAgent":"pi"`) ||
+		!strings.Contains(noOutputLogs, `"summarizerAgent":"opencode"`) {
 		t.Fatalf("expected no-output log to include source and summarizer agents, got %q", noOutputLogs)
 	}
 }
@@ -80,7 +85,7 @@ func TestSummarizeSession_BinaryNotFoundLogsDebugNotWarn(t *testing.T) {
 	})
 
 	svc := &Service{
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true, AgentKind: "opencode"}, runAgent),
+		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
 	}
 	// Inject a fake reader that returns a real session so runAgent is reached.
 	svc.summarizer.dbReader = fakeSessionReader2{
@@ -113,7 +118,7 @@ func TestRunSummarize_FailureLogIncludesSourceAndSummarizerAgents(t *testing.T) 
 	})
 
 	svc := &Service{
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true, AgentKind: "opencode"}, runAgent),
+		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
 	}
 	svc.summarizer.dbReader = fakeSessionReader2{
 		session: &sessionMessages{
@@ -153,8 +158,12 @@ func captureMemoryLogsLevel(t *testing.T, level zerolog.Level, run func(), debug
 	var debugBuf, warnBuf bytes.Buffer
 	previous := log.Logger
 	log.Logger = zerolog.New(zerolog.MultiLevelWriter(
-		zerolog.LevelWriterAdapter{Writer: levelFilter{w: &debugBuf, minLevel: zerolog.DebugLevel, maxLevel: zerolog.DebugLevel}},
-		zerolog.LevelWriterAdapter{Writer: levelFilter{w: &warnBuf, minLevel: zerolog.WarnLevel, maxLevel: zerolog.WarnLevel}},
+		zerolog.LevelWriterAdapter{
+			Writer: levelFilter{w: &debugBuf, minLevel: zerolog.DebugLevel, maxLevel: zerolog.DebugLevel},
+		},
+		zerolog.LevelWriterAdapter{
+			Writer: levelFilter{w: &warnBuf, minLevel: zerolog.WarnLevel, maxLevel: zerolog.WarnLevel},
+		},
 	)).With().Timestamp().Logger().Level(level)
 	t.Cleanup(func() {
 		log.Logger = previous
@@ -253,9 +262,12 @@ func TestService_PersonaEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	svc := &Service{
 		config: SummarizerConfig{Enabled: true, DisablePersona: true},
 		persona: &personaService{
-			summarizer: &personaSummarizer{enabled: true, runAgent: RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
-				return "", nil
-			})},
+			summarizer: &personaSummarizer{
+				enabled: true,
+				runAgent: RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
+					return "", nil
+				}),
+			},
 		},
 	}
 
@@ -264,35 +276,6 @@ func TestService_PersonaEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	}
 	// Must remain a no-op when persona is policy-disabled.
 	svc.MaybeRunDailyPersonaBatch("opencode")
-}
-
-func TestService_UpdateSummarizerConfigForcesPiAgent(t *testing.T) {
-	svc := &Service{}
-
-	svc.UpdateSummarizerConfig(SummarizerConfig{
-		Enabled:   true,
-		AgentKind: "opencode",
-		Model:     "gpt-5",
-	})
-
-	cfg := svc.GetConfig()
-	if cfg.AgentKind != builtInSummarizerAgentKind {
-		t.Fatalf("AgentKind = %q, want %q", cfg.AgentKind, builtInSummarizerAgentKind)
-	}
-	if cfg.Model != "" {
-		t.Fatalf("Model = %q, want empty model after legacy non-Pi normalization", cfg.Model)
-	}
-
-	svc.UpdateSummarizerConfig(SummarizerConfig{
-		Enabled:   true,
-		AgentKind: builtInSummarizerAgentKind,
-		Model:     "openai/gpt-5",
-	})
-
-	cfg = svc.GetConfig()
-	if cfg.Model != "openai/gpt-5" {
-		t.Fatalf("Model = %q, want %q", cfg.Model, "openai/gpt-5")
-	}
 }
 
 // ── shouldIndexPath ───────────────────────────────────────────────────────────
@@ -346,7 +329,11 @@ func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 	nestedPath := filepath.Join(contextRoot, architectureDir, taskContextDirectory, "design.md")
 	managedPlan := filepath.Join(taskRoot, "plan.md")
 	managedMetadata := filepath.Join(taskRoot, "task.md")
-	for path, body := range map[string]string{nestedPath: "nested watcher design", managedPlan: "managed plan", managedMetadata: "metadata"} {
+	for path, body := range map[string]string{
+		nestedPath:      "nested watcher design",
+		managedPlan:     "managed plan",
+		managedMetadata: "metadata",
+	} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}

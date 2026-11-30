@@ -15,7 +15,8 @@ import (
 // PublishWorkspaceSnapshotChanged emits the snapshot-changed frontend event
 // that drives the desktop's workspace list refresh.
 func (s *Service) PublishSnapshotChanged(organizationID string, projectID string, workspaceID string, change string) {
-	if strings.TrimSpace(organizationID) == "" || strings.TrimSpace(projectID) == "" || strings.TrimSpace(workspaceID) == "" {
+	if strings.TrimSpace(organizationID) == "" || strings.TrimSpace(projectID) == "" ||
+		strings.TrimSpace(workspaceID) == "" {
 		return
 	}
 	if s.deps.Events == nil {
@@ -23,7 +24,7 @@ func (s *Service) PublishSnapshotChanged(organizationID string, projectID string
 	}
 
 	s.deps.Events.Publish(eventbus.Event{
-		Topic: "workspaceSnapshotChanged",
+		Topic: eventbus.TopicWorkspaceSnapshotChanged,
 		Payload: map[string]any{
 			"organizationId": organizationID,
 			"resource":       "workspace",
@@ -76,7 +77,8 @@ func (s *Service) MarkClosed(ctx context.Context, workspaceID string) error {
 	if s.deps.Database == nil || strings.TrimSpace(workspaceID) == "" {
 		return nil
 	}
-	err := sqlite.NewWorkspaceStore(s.deps.Database).Update(ctx, workspaceID, sqlite.StatusUpdate(string(workspace.StatusClosed)))
+	err := sqlite.NewWorkspaceStore(s.deps.Database).
+		Update(ctx, workspaceID, sqlite.StatusUpdate(string(workspace.StatusClosed)))
 	if err != nil && !errors.Is(err, sqlite.ErrWorkspaceNotFound) {
 		return err
 	}

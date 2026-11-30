@@ -3,6 +3,7 @@ package rpc
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"sync"
 
@@ -25,7 +26,12 @@ type Handler interface {
 type HandlerFunc func(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error)
 
 // Call implements Handler.
-func (f HandlerFunc) Call(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
+func (f HandlerFunc) Call(
+	ctx context.Context,
+	connection *Connection,
+	method string,
+	params json.RawMessage,
+) (any, error) {
 	return f(ctx, connection, method, params)
 }
 
@@ -92,7 +98,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for {
 		msgType, payload, err := conn.ReadMessage()
 		if err != nil {
-			if websocket.IsUnexpectedCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
+			if websocket.IsUnexpectedCloseError(
+				err,
+				websocket.CloseNormalClosure,
+				websocket.CloseGoingAway,
+				websocket.CloseAbnormalClosure,
+			) {
 				log.Error().Err(err).Msg("websocket read failed")
 			}
 			return
@@ -140,7 +151,11 @@ func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []
 	}
 
 	if req.JSONRPC != "2.0" {
-		return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: &RPCError{Code: CodeInvalidRequest, Message: "invalid request"}}
+		return &response{
+			JSONRPC: "2.0",
+			ID:      asJSONID(req.ID),
+			Error:   &RPCError{Code: CodeInvalidRequest, Message: "invalid request"},
+		}
 	}
 
 	result, err := s.Handler.Call(ctx, conn, req.Method, req.Params)
@@ -152,7 +167,12 @@ func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []
 		return nil
 	}
 
-	return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Result: result}
+	encoded, err := EncodeResult(result)
+	if err != nil {
+		log.Error().Err(err).Str("method", req.Method).Msg("rpc result encoding failed")
+		return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: MapRPCError(fmt.Errorf("encode result: %w", err))}
+	}
+	return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Result: encoded}
 }
 
 // HandleBinaryFrame parses a binary WebSocket frame for terminal I/O.

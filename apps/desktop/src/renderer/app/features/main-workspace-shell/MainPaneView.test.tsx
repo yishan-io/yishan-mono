@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
-import { WorkspacePaneVisibilityProvider, layoutStore } from "@renderer/domains/workbench";
+import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
+import { layoutStore } from "@renderer/app/state/layoutStore";
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fileTabContentStore } from "../../../domains/files/state/fileTabContentStore";
-import type { SplitPaneNode } from "../../../domains/workbench/split-pane";
+import { fileSessionKey, fileSessionStore } from "../../../domains/files/state/fileSessionStore";
+import type { SplitPaneNode } from "../../state/split-pane";
 import { MainPaneView } from "./MainPaneView";
 
 type MockLeafPane = {
@@ -23,7 +25,6 @@ const mocked = vi.hoisted(() => {
   const workspaceStore = vi.fn((selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       pullRequestByWorkspaceId: {},
-      latestPullRequestByWorkspaceId: {},
       gitChangesCountByWorkspaceId: {},
       ...stateRef.current,
     }),
@@ -35,15 +36,17 @@ const mocked = vi.hoisted(() => {
     getMainWindowFullscreenState: vi.fn(async () => ({ isFullscreen: false })),
     activateProject: vi.fn(),
     activateWorkspace: vi.fn(),
-    getTerminalResourceUsage: vi.fn().mockResolvedValue({
-      totalCpuPercent: 0,
-      totalMemoryBytes: 0,
-      collectedAt: 0,
-      processes: [],
-    }),
     subscribeDetectedPorts: vi.fn(() => () => {}),
   };
 });
+
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    getMainWindowFullscreenState: () => mocked.getMainWindowFullscreenState(),
+    listDetectedExternalAppIds: vi.fn(async () => []),
+  }),
+}));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -65,12 +68,12 @@ vi.mock("../../../domains/session/state/sessionStore", () => ({
     selector({ daemonVersion: "1.0.0", appVersion: "1.0.0" }),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocked.workspaceStore,
-}));
-
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
+vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocked.workspaceStore((state) => state.workspaces) as never,
+  ),
+);
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   const navStore = vi.fn((selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       activeProjectId: mocked.stateRef.current.selectedProjectId ?? "",
@@ -89,24 +92,23 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
       setActiveWorkspaceId: vi.fn((workspaceId: string) => {
         mocked.stateRef.current.selectedWorkspaceId = workspaceId;
       }),
-      setOverlayPanel: vi.fn(),
-      closeOverlayPanel: vi.fn(),
+      activateProject: (...args: unknown[]) => {
+        const fn = mocked.stateRef.current.activateProject as ((...a: unknown[]) => unknown) | undefined;
+        if (fn) return fn.apply(null, args);
+        return (mocked.activateProject as (...a: unknown[]) => unknown).apply(null, args);
+      },
+      activateWorkspace: (...args: unknown[]) => {
+        const fn = mocked.stateRef.current.activateWorkspace as ((...a: unknown[]) => unknown) | undefined;
+        if (fn) return fn.apply(null, args);
+        return (mocked.activateWorkspace as (...a: unknown[]) => unknown).apply(null, args);
+      },
     }),
     setState: vi.fn(),
   });
+  return { workspaceSelectionStore: navStore };
+});
+vi.mock("@renderer/app/features/workspace-tabs/RightPaneTabBar", () => {
   return {
-    ...actual,
-    workbenchNavigationStore: navStore,
-    activateProject: (...args: unknown[]) => {
-      const fn = mocked.stateRef.current.activateProject as ((...a: unknown[]) => unknown) | undefined;
-      if (fn) return fn.apply(null, args);
-      return (mocked.activateProject as (...a: unknown[]) => unknown).apply(null, args);
-    },
-    activateWorkspace: (...args: unknown[]) => {
-      const fn = mocked.stateRef.current.activateWorkspace as ((...a: unknown[]) => unknown) | undefined;
-      if (fn) return fn.apply(null, args);
-      return (mocked.activateWorkspace as (...a: unknown[]) => unknown).apply(null, args);
-    },
     RightPaneTabBar: ({
       tabs,
       onSelectTab,
@@ -126,6 +128,13 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   };
 });
 
+vi.mock("../../../domains/project/state/projectLookups", async () =>
+  (await import("../../../domains/project/state/projectLookups.testUtils")).createProjectLookupsMock(
+    () => mocked.stateRef.current.projects as never,
+    () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
+    () => mocked.stateRef.current.lastUsedExternalAppId as string | undefined,
+  ),
+);
 vi.mock("../../../domains/project/state/projectStore", () => {
   const projectStore = (selector: (state: { projects: unknown[]; displayProjectIds: string[] }) => unknown) =>
     selector({
@@ -143,8 +152,8 @@ vi.mock("../../../domains/project/state/projectStore", () => {
   return { projectStore };
 });
 
-vi.mock("../../../domains/workbench/state/tabStore", () => ({
-  tabStore: mocked.workspaceStore,
+vi.mock("../../state/tabStore", () => ({
+  tabStore: Object.assign(mocked.workspaceStore, { getState: () => mocked.stateRef.current }),
 }));
 
 vi.mock("../../../domains/agent/state/chatStore", () => ({
@@ -169,16 +178,14 @@ vi.mock("@renderer/platform/platform", () => ({
   getRendererPlatform: () => "darwin",
 }));
 
-vi.mock("../../../app/commands/appCommands", () => ({
-  getMainWindowFullscreenState: () => mocked.getMainWindowFullscreenState(),
+vi.mock("../../../domains/files/daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../domains/files/daemon/daemonFileClient")>()),
+  fileRpc: () => ({
+    writeFile: vi.fn(),
+  }),
 }));
 
-vi.mock("../../../domains/files/commands/fileCommands", () => ({
-  listDetectedExternalAppIds: vi.fn(async () => []),
-  writeFile: vi.fn(),
-}));
-
-vi.mock("../../../domains/workbench/features/workspace-tabs/pane/TabBar", () => ({
+vi.mock("../workspace-tabs/pane/TabBar", () => ({
   TabBar: ({
     tabs,
     onCreateTab,
@@ -192,7 +199,7 @@ vi.mock("../../../domains/workbench/features/workspace-tabs/pane/TabBar", () => 
   ),
 }));
 
-vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitPaneGroup", () => ({
+vi.mock("../workspace-tabs/pane/SplitPaneGroup", () => ({
   SplitPaneGroup: ({
     pane,
     tabs,
@@ -214,7 +221,7 @@ vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitPaneGroup"
   ),
 }));
 
-vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitPaneContainer", () => ({
+vi.mock("../workspace-tabs/pane/SplitPaneContainer", () => ({
   SplitPaneContainer: ({
     node,
     renderPane,
@@ -235,7 +242,7 @@ vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitPaneContai
   },
 }));
 
-vi.mock("../../../domains/workbench/features/workspace-tabs/pane/SplitDropZone", () => ({
+vi.mock("../workspace-tabs/pane/SplitDropZone", () => ({
   SplitDropZone: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   resolveDropResult: () => null,
 }));
@@ -244,7 +251,7 @@ vi.mock("./RightPaneView", () => ({
   RightPaneView: () => <div data-testid="mock-right-pane-view" />,
 }));
 
-vi.mock("../../../domains/workbench/state/splitPaneStore", () => {
+vi.mock("../../state/splitPaneStore", () => {
   // Builds a root pane for a given workspace from the current test state.
   function buildRootPaneForWorkspace(workspaceId: string): MockLeafPane {
     const state = mocked.stateRef.current as Record<string, unknown>;
@@ -304,49 +311,62 @@ vi.mock("../../../domains/workbench/state/splitPaneStore", () => {
   };
 });
 
-vi.mock("@renderer/domains/files", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/files")>();
-  return {
-    ...actual,
-    FileDiffViewer: () => <div data-testid="repo-diff-viewer" />,
-    FileEditor: ({ isDeleted }: { isDeleted?: boolean }) => (
-      <div data-testid="file-editor-view" data-is-deleted={isDeleted ? "true" : "false"} />
-    ),
-    UnsupportedFileView: ({ path, hint }: { path: string; hint?: string }) => (
-      <div data-testid="unsupported-file-view" data-hint={hint ?? ""}>
-        {path}
-      </div>
-    ),
-  };
-});
+vi.mock("@renderer/domains/files/features/diff-viewer/FileDiffViewer", () => ({
+  FileDiffViewer: () => <div data-testid="repo-diff-viewer" />,
+}));
+vi.mock("@renderer/domains/files/features/file-editor/FileEditor", () => ({
+  FileEditor: ({ isDeleted }: { isDeleted?: boolean }) => (
+    <div data-testid="file-editor-view" data-is-deleted={isDeleted ? "true" : "false"} />
+  ),
+}));
+vi.mock("@renderer/domains/files/features/file-editor/UnsupportedFileView", () => ({
+  UnsupportedFileView: ({ path, hint }: { path: string; hint?: string }) => (
+    <div data-testid="unsupported-file-view" data-hint={hint ?? ""}>
+      {path}
+    </div>
+  ),
+}));
 
 vi.mock("../launch/LaunchView", () => ({
   LaunchView: () => <div data-testid="launch-view" />,
+}));
+
+vi.mock("@renderer/domains/terminal/features/terminal-tab/TerminalView", () => ({
+  TerminalView: ({ tabId, focusRequestKey = 0 }: { tabId: string; focusRequestKey?: number }) => (
+    <div data-testid="terminal-view" data-tab-id={tabId} data-focus-request-key={focusRequestKey} />
+  ),
 }));
 
 vi.mock("@renderer/domains/terminal", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
   return {
     ...actual,
-    TerminalView: ({ tabId, focusRequestKey = 0 }: { tabId: string; focusRequestKey?: number }) => (
-      <div data-testid="terminal-view" data-tab-id={tabId} data-focus-request-key={focusRequestKey} />
-    ),
     disposeTerminalRuntimesForClosedTabs: vi.fn(),
-    listDetectedPorts: (...args: unknown[]) => {
-      const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
-      return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);
-    },
-    subscribeDetectedPorts: (...args: unknown[]) => {
-      const stateFn = mocked.stateRef.current.subscribeDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
-      return stateFn
-        ? stateFn.apply(null, args)
-        : (mocked.subscribeDetectedPorts as (...a: unknown[]) => unknown).apply(null, args);
-    },
+    terminalRpc: () => ({
+      listDetectedPorts: (...args: unknown[]) => {
+        const stateFn = mocked.stateRef.current.listDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
+        return stateFn ? stateFn.apply(null, args) : Promise.resolve([]);
+      },
+    }),
   };
 });
 
+// Port changes arrive as a daemon event; route them to the test's port subscription.
+vi.mock("@renderer/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/events")>()),
+  subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) => {
+    if (topic !== "terminal.detectedPorts.changed") return () => undefined;
+    const stateFn = mocked.stateRef.current.subscribeDetectedPorts as ((...a: unknown[]) => unknown) | undefined;
+    const onPorts = (ports: unknown[]) => listener({ ports });
+    return (stateFn ?? (mocked.subscribeDetectedPorts as (...a: unknown[]) => unknown))(onPorts);
+  },
+}));
+
+const initialTerminalSessionState = terminalSessionStore.getState();
+
 afterEach(() => {
   cleanup();
+  terminalSessionStore.setState(initialTerminalSessionState, true);
   vi.clearAllMocks();
   layoutStore.setState({ rightPaneTabByWorkspaceId: {} });
 });
@@ -357,7 +377,7 @@ function buildStoreState(isInitializing: boolean) {
       {
         id: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
+        workspaces: [{ id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/repo-1" }],
       },
     ],
     displayProjectIds: ["repo-1"],
@@ -365,7 +385,8 @@ function buildStoreState(isInitializing: boolean) {
     workspaces: [
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        localPath: "",
+        projectId: "repo-1",
         branch: "origin/main",
         title: "Workspace 1",
         name: "Workspace 1",
@@ -403,39 +424,32 @@ function buildStoreState(isInitializing: boolean) {
     readDiff: vi.fn(),
     readCommitDiff: vi.fn(),
     readBranchComparisonDiff: vi.fn(),
-    refreshFileTabFromDisk: vi.fn(),
     refreshDiffTabContent: vi.fn(),
-    updateFileTabContent: vi.fn(),
-    markFileTabSaved: vi.fn(),
     workspaceUnreadToneByWorkspaceId: {},
   };
 }
 
 describe("MainPaneView", () => {
   it("renders unsupported file view for unsupported file tabs", () => {
-    fileTabContentStore.getState().seed({
-      tabId: "tab-unsupported-1",
+    fileSessionStore.getState().open({
+      workspaceId: "workspace-1",
       path: "data/main.sqlite",
-      content: "",
-      isUnsupported: true,
+      view: "file",
+      preview: false,
+      unsupported: "type",
     });
     mocked.stateRef.current = {
       ...buildStoreState(false),
       tabs: [
         {
-          id: "tab-unsupported-1",
+          id: fileSessionKey("workspace-1", "data/main.sqlite"),
           workspaceId: "workspace-1",
           title: "main.sqlite",
           pinned: false,
           kind: "file",
-          data: {
-            path: "data/main.sqlite",
-            isDirty: false,
-            isTemporary: false,
-          },
         },
       ],
-      selectedTabId: "tab-unsupported-1",
+      selectedTabId: fileSessionKey("workspace-1", "data/main.sqlite"),
     };
 
     render(<MainPaneView />);
@@ -445,30 +459,26 @@ describe("MainPaneView", () => {
   });
 
   it("renders large-file unsupported hint for large file tabs", () => {
-    fileTabContentStore.getState().seed({
-      tabId: "tab-large-1",
+    fileSessionStore.getState().open({
+      workspaceId: "workspace-1",
       path: "logs/big.log",
+      view: "file",
+      preview: false,
       content: "",
-      isUnsupported: true,
-      unsupportedReason: "size",
+      unsupported: "size",
     });
     mocked.stateRef.current = {
       ...buildStoreState(false),
       tabs: [
         {
-          id: "tab-large-1",
+          id: fileSessionKey("workspace-1", "logs/big.log"),
           workspaceId: "workspace-1",
           title: "big.log",
           pinned: false,
           kind: "file",
-          data: {
-            path: "logs/big.log",
-            isDirty: false,
-            isTemporary: false,
-          },
         },
       ],
-      selectedTabId: "tab-large-1",
+      selectedTabId: fileSessionKey("workspace-1", "logs/big.log"),
     };
 
     render(<MainPaneView />);
@@ -481,14 +491,14 @@ describe("MainPaneView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "origin/main",
           title: "Workspace 1",
           name: "Workspace 1",
-          worktreePath: "/tmp/workspace-1",
+          localPath: "/tmp/workspace-1",
         },
       ],
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       tabs: [
@@ -520,10 +530,7 @@ describe("MainPaneView", () => {
       readDiff: vi.fn(),
       readCommitDiff: vi.fn(),
       readBranchComparisonDiff: vi.fn(),
-      refreshFileTabFromDisk: vi.fn(),
       refreshDiffTabContent: vi.fn(),
-      updateFileTabContent: vi.fn(),
-      markFileTabSaved: vi.fn(),
     };
 
     render(<MainPaneView />);
@@ -537,22 +544,22 @@ describe("MainPaneView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "origin/main",
           title: "Workspace 1",
           name: "Workspace 1",
-          worktreePath: "/tmp/workspace-1",
+          localPath: "/tmp/workspace-1",
         },
         {
           id: "workspace-2",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "feature/b",
           title: "Workspace 2",
           name: "Workspace 2",
-          worktreePath: "/tmp/workspace-2",
+          localPath: "/tmp/workspace-2",
         },
       ],
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       tabs: [
@@ -594,10 +601,7 @@ describe("MainPaneView", () => {
       readDiff: vi.fn(),
       readCommitDiff: vi.fn(),
       readBranchComparisonDiff: vi.fn(),
-      refreshFileTabFromDisk: vi.fn(),
       refreshDiffTabContent: vi.fn(),
-      updateFileTabContent: vi.fn(),
-      markFileTabSaved: vi.fn(),
     };
 
     render(<MainPaneView />);
@@ -617,14 +621,14 @@ describe("MainPaneView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "origin/main",
           title: "Workspace 1",
           name: "Workspace 1",
-          worktreePath: "/tmp/workspace-1",
+          localPath: "/tmp/workspace-1",
         },
       ],
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       tabs: [
@@ -666,10 +670,7 @@ describe("MainPaneView", () => {
       readDiff: vi.fn(),
       readCommitDiff: vi.fn(),
       readBranchComparisonDiff: vi.fn(),
-      refreshFileTabFromDisk: vi.fn(),
       refreshDiffTabContent: vi.fn(),
-      updateFileTabContent: vi.fn(),
-      markFileTabSaved: vi.fn(),
     };
 
     const view = render(<MainPaneView />);
@@ -691,22 +692,22 @@ describe("MainPaneView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "origin/main",
           title: "Workspace 1",
           name: "Workspace 1",
-          worktreePath: "/tmp/workspace-1",
+          localPath: "/tmp/workspace-1",
         },
         {
           id: "workspace-empty",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "feature/empty",
           title: "Workspace Empty",
           name: "Workspace Empty",
-          worktreePath: "/tmp/workspace-empty",
+          localPath: "/tmp/workspace-empty",
         },
       ],
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-empty",
       tabs: [
@@ -738,10 +739,7 @@ describe("MainPaneView", () => {
       readDiff: vi.fn(),
       readCommitDiff: vi.fn(),
       readBranchComparisonDiff: vi.fn(),
-      refreshFileTabFromDisk: vi.fn(),
       refreshDiffTabContent: vi.fn(),
-      updateFileTabContent: vi.fn(),
-      markFileTabSaved: vi.fn(),
     };
 
     render(<MainPaneView />);
@@ -751,7 +749,7 @@ describe("MainPaneView", () => {
     expect(screen.queryAllByTestId("terminal-view")).toHaveLength(1);
   });
 
-  it("opens a plain terminal tab when terminal create option is selected", () => {
+  it("opens a plain terminal session when terminal create option is selected", () => {
     const openTab = vi.fn();
     mocked.stateRef.current = {
       ...buildStoreState(false),
@@ -762,15 +760,10 @@ describe("MainPaneView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "create-terminal" }));
 
-    expect(openTab).toHaveBeenCalledWith(
-      {
-        workspaceId: "workspace-1",
-        kind: "terminal",
-        title: "terminal.title",
-        reuseExisting: false,
-      },
-      { activePaneTabIds: ["tab-1"], workspaceId: "workspace-1" },
-    );
+    expect(openTab).not.toHaveBeenCalled();
+    expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
+      { workspaceId: "workspace-1", title: "terminal.title", reveal: true },
+    ]);
   });
 
   it("registers a selectable Tasks tab without a count badge", () => {
@@ -809,11 +802,12 @@ describe("MainPaneView", () => {
   it("shows the error state view and hides the right pane and tab bar for a broken workspace", () => {
     const state = buildStoreState(false);
     // The mock store's inferred workspace shape is narrow; the runtime store
-    // accepts any WorkspaceItem, so widen through an explicit cast.
+    // accepts any WorkspaceRecord, so widen through an explicit cast.
     state.workspaces = [
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        localPath: "",
+        projectId: "repo-1",
         branch: "origin/main",
         title: "Workspace 1",
         name: "Workspace 1",
@@ -886,14 +880,28 @@ describe("MainPaneView", () => {
     mocked.stateRef.current = {
       ...buildStoreState(false),
       projects: [
-        { id: "repo-1", name: "Repo One", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Repo Two", path: "/tmp/repo-2" },
+        { id: "repo-1", name: "Repo One", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        { id: "repo-2", name: "Repo Two", workspaces: [{ kind: "primary", localPath: "/tmp/repo-2" }] },
       ],
       displayProjectIds: ["repo-1", "repo-2"],
       selectedProjectId: "repo-1",
       workspaces: [
-        { id: "workspace-1", repoId: "repo-1", name: "Workspace 1", branch: "origin/main", title: "Workspace 1" },
-        { id: "workspace-2", repoId: "repo-1", name: "Workspace 2", branch: "feature/a", title: "Workspace 2" },
+        {
+          id: "workspace-1",
+          localPath: "",
+          projectId: "repo-1",
+          name: "Workspace 1",
+          branch: "origin/main",
+          title: "Workspace 1",
+        },
+        {
+          id: "workspace-2",
+          localPath: "",
+          projectId: "repo-1",
+          name: "Workspace 2",
+          branch: "feature/a",
+          title: "Workspace 2",
+        },
       ],
       selectedWorkspaceId: "workspace-1",
       activateProject,
@@ -936,14 +944,28 @@ describe("MainPaneView", () => {
     mocked.stateRef.current = {
       ...buildStoreState(false),
       projects: [
-        { id: "repo-1", name: "Alpha Repo", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Beta Repo", path: "/tmp/repo-2" },
+        { id: "repo-1", name: "Alpha Repo", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        { id: "repo-2", name: "Beta Repo", workspaces: [{ kind: "primary", localPath: "/tmp/repo-2" }] },
       ],
       displayProjectIds: ["repo-1", "repo-2"],
       selectedProjectId: "repo-1",
       workspaces: [
-        { id: "workspace-1", repoId: "repo-1", name: "Alpha Workspace", branch: "origin/main", title: "Alpha" },
-        { id: "workspace-2", repoId: "repo-1", name: "Beta Workspace", branch: "feature/b", title: "Beta" },
+        {
+          id: "workspace-1",
+          localPath: "",
+          projectId: "repo-1",
+          name: "Alpha Workspace",
+          branch: "origin/main",
+          title: "Alpha",
+        },
+        {
+          id: "workspace-2",
+          localPath: "",
+          projectId: "repo-1",
+          name: "Beta Workspace",
+          branch: "feature/b",
+          title: "Beta",
+        },
       ],
     };
 
@@ -969,8 +991,8 @@ describe("MainPaneView", () => {
     mocked.stateRef.current = {
       ...buildStoreState(false),
       projects: [
-        { id: "repo-1", name: "Repo One", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Repo Two", path: "/tmp/repo-2" },
+        { id: "repo-1", name: "Repo One", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        { id: "repo-2", name: "Repo Two", workspaces: [{ kind: "primary", localPath: "/tmp/repo-2" }] },
       ],
       displayProjectIds: ["repo-1"],
       selectedProjectId: "repo-1",
@@ -991,6 +1013,12 @@ describe("MainPaneView", () => {
   });
 
   it("shows workspace ports summary and popup entries", async () => {
+    terminalSessionStore.getState().add({
+      id: "terminal-tab-1",
+      workspaceId: "workspace-1",
+      title: "Terminal",
+      daemonSessionId: "session-1",
+    });
     const activateWorkspace = vi.fn();
     const selectTab = vi.fn();
     mocked.stateRef.current = {
@@ -1002,10 +1030,6 @@ describe("MainPaneView", () => {
           title: "Terminal",
           pinned: false,
           kind: "terminal",
-          data: {
-            title: "Terminal",
-            sessionId: "session-1",
-          },
         },
       ],
       activateWorkspace,
@@ -1074,6 +1098,12 @@ describe("MainPaneView", () => {
   it("loads detected ports once and does not auto-poll", async () => {
     vi.useFakeTimers();
     try {
+      terminalSessionStore.getState().add({
+        id: "terminal-tab-1",
+        workspaceId: "workspace-1",
+        title: "Terminal",
+        daemonSessionId: "session-1",
+      });
       const pendingResolves: Array<(value: Array<unknown>) => void> = [];
       const listDetectedPorts = vi.fn().mockImplementation(
         () =>
@@ -1091,10 +1121,6 @@ describe("MainPaneView", () => {
             title: "Terminal",
             pinned: false,
             kind: "terminal",
-            data: {
-              title: "Terminal",
-              sessionId: "session-1",
-            },
           },
         ],
         listDetectedPorts,

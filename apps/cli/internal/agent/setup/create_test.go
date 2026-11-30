@@ -39,7 +39,14 @@ func TestCreatePiAgent_WritesFrontMatterAndBody(t *testing.T) {
 
 func TestCreatePiAgent_WritesToolsFrontmatter(t *testing.T) {
 	agentsDir := withPiAgentsDir(t)
-	if err := CreatePiAgent("tool-helper", "Helper", "# body\n", "", "", []string{"read", "grep", " bash "}); err != nil {
+	if err := CreatePiAgent(
+		"tool-helper",
+		"Helper",
+		"# body\n",
+		"",
+		"",
+		[]string{"read", "grep", " bash "},
+	); err != nil {
 		t.Fatalf("CreatePiAgent: %v", err)
 	}
 	content, err := os.ReadFile(filepath.Join(agentsDir, "tool-helper.md"))
@@ -63,7 +70,9 @@ func TestCreatePiAgent_WritesToolsFrontmatter(t *testing.T) {
 }
 
 func TestParseAgentFrontMatter_ToolsBlockAndInline(t *testing.T) {
-	block := []byte("---\nname: block-helper\ndescription: Helper\ntools:\n  - read\n  - grep\nread_only: true\n---\n# body\n")
+	block := []byte(
+		"---\nname: block-helper\ndescription: Helper\ntools:\n  - read\n  - grep\nread_only: true\n---\n# body\n",
+	)
 	meta := parseAgentFrontMatter(block)
 	if len(meta.Tools) != 2 || meta.Tools[0] != "read" || meta.Tools[1] != "grep" {
 		t.Fatalf("expected block tools [read grep], got %#v", meta.Tools)
@@ -83,7 +92,14 @@ func TestParseAgentFrontMatter_ToolsBlockAndInline(t *testing.T) {
 
 func TestCreatePiAgent_WritesModelThinkingFrontmatter(t *testing.T) {
 	agentsDir := withPiAgentsDir(t)
-	if err := CreatePiAgent("model-helper", "Helper", "# body\n", "anthropic/claude-opus-4-5", "high", nil); err != nil {
+	if err := CreatePiAgent(
+		"model-helper",
+		"Helper",
+		"# body\n",
+		"anthropic/claude-opus-4-5",
+		"high",
+		nil,
+	); err != nil {
 		t.Fatalf("CreatePiAgent: %v", err)
 	}
 	content, err := os.ReadFile(filepath.Join(agentsDir, "model-helper.md"))
@@ -101,13 +117,24 @@ func TestCreatePiAgent_WritesModelThinkingFrontmatter(t *testing.T) {
 		t.Fatalf("GetPiAgentDetail: %v", err)
 	}
 	if detail.Model != "anthropic/claude-opus-4-5" || detail.Thinking != "high" {
-		t.Fatalf("expected detail to surface frontmatter model/thinking, got model=%q thinking=%q", detail.Model, detail.Thinking)
+		t.Fatalf(
+			"expected detail to surface frontmatter model/thinking, got model=%q thinking=%q",
+			detail.Model,
+			detail.Thinking,
+		)
 	}
 }
 
 func TestCreatePiAgent_QuotesModelFrontmatterValue(t *testing.T) {
 	agentsDir := withPiAgentsDir(t)
-	if err := CreatePiAgent("quoted-helper", "Helper", "# body\n", "provider/model with spaces", "high", nil); err != nil {
+	if err := CreatePiAgent(
+		"quoted-helper",
+		"Helper",
+		"# body\n",
+		"provider/model with spaces",
+		"high",
+		nil,
+	); err != nil {
 		t.Fatalf("CreatePiAgent: %v", err)
 	}
 	content, err := os.ReadFile(filepath.Join(agentsDir, "quoted-helper.md"))

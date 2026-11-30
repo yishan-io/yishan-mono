@@ -1,5 +1,7 @@
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { generateId } from "@shared/ids/generateId";
 import { useEffect, useEffectEvent, useState } from "react";
+import { projectPath } from "../../projectRules";
 import { DEFAULT_PROJECT_ICON_ID, findProjectIconOption } from "../../ui/projectIcons";
 
 export type ProjectConfigCommandDraft = {
@@ -23,13 +25,9 @@ export type ProjectConfigDraft = {
 type ProjectLike = {
   id: string;
   name: string;
-  localPath?: string | null;
-  path?: string;
-  gitUrl?: string;
+  workspaces: WorkspaceRecord[];
   repoUrl?: string | null;
-  key?: string;
   repoKey?: string | null;
-  worktreePath?: string | null;
   contextEnabled?: boolean;
   taskPrefix?: string | null;
   icon?: string | null;
@@ -80,9 +78,9 @@ export function useProjectConfigFormState({
   const [draft, setDraft] = useState<ProjectConfigDraft>(getDefaultDraft);
   const [iconAnchorEl, setIconAnchorEl] = useState<HTMLElement | null>(null);
 
-  const repoLocalPath = repo?.localPath ?? repo?.path ?? "";
-  const repoGitUrl = repo?.gitUrl ?? repo?.repoUrl ?? "";
-  const repoKey = repo?.key ?? repo?.repoKey ?? "";
+  const repoLocalPath = repo ? projectPath(repo) : "";
+  const repoGitUrl = repo?.repoUrl ?? "";
+  const repoKey = repo?.repoKey ?? repo?.id ?? "";
   const trimmedRepoLocalPath = repoLocalPath.trim();
 
   const initializeDraft = useEffectEvent(() => {
@@ -91,11 +89,11 @@ export function useProjectConfigFormState({
     }
 
     let cancelled = false;
-    const worktreePath = repo.worktreePath ?? "";
+    const checkoutPath = projectPath(repo);
     setDraft({
       name: repo.name,
-      localPath: repo.localPath ?? repo.path ?? "",
-      worktreePath,
+      localPath: checkoutPath,
+      worktreePath: checkoutPath,
       contextEnabled: repo.contextEnabled ?? true,
       icon: findProjectIconOption(repo.icon ?? undefined)?.id ?? DEFAULT_PROJECT_ICON_ID,
       color: repo.color ?? DEFAULT_ICON_BG_COLOR,
@@ -121,7 +119,7 @@ export function useProjectConfigFormState({
             .filter((item): item is ProjectConfigCommandDraft => item !== null)
         : [],
     });
-    if (!worktreePath) {
+    if (!checkoutPath) {
       // fire-and-forget: fill only the untouched default field for this open session.
       void getDefaultWorktreeLocation().then(
         (defaultPath) => {

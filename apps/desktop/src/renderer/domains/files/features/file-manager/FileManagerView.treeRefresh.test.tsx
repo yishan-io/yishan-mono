@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { mocks, asEntries, createDeferred, getFileTreeProps } from "./treeRefreshFixtures";
+// The fixtures register the module mocks, so they load before everything else.
+import { asEntries, createDeferred, getFileTreeProps, mocks } from "./treeRefreshFixtures";
+
 import { fileTreeStore } from "@renderer/domains/files/state/fileTreeStore";
 import { gitProjectionStore } from "@renderer/domains/git";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -50,8 +52,8 @@ describe("FileManagerView external file tree refresh", () => {
 
     try {
       mocks.stateRef.current.workspaces = [
-        { id: "workspace-1", worktreePath: "/tmp/repo-a" },
-        { id: "workspace-2", worktreePath: "/tmp/repo-b" },
+        { id: "workspace-1", localPath: "/tmp/repo-a" },
+        { id: "workspace-2", localPath: "/tmp/repo-b" },
       ];
       mocks.stateRef.current.selectedWorkspaceId = "workspace-1";
       mocks.listFiles.mockImplementation(({ workspaceId }: { workspaceId: string }) =>
@@ -102,8 +104,8 @@ describe("FileManagerView external file tree refresh", () => {
 
     try {
       mocks.stateRef.current.workspaces = [
-        { id: "workspace-1", worktreePath: "/tmp/shared-repo" },
-        { id: "workspace-2", worktreePath: "/tmp/shared-repo" },
+        { id: "workspace-1", localPath: "/tmp/shared-repo" },
+        { id: "workspace-2", localPath: "/tmp/shared-repo" },
       ];
       mocks.stateRef.current.selectedWorkspaceId = "workspace-1";
       mocks.listFiles.mockResolvedValue({
@@ -266,7 +268,7 @@ describe("FileManagerView external file tree refresh", () => {
       const { rerender } = render(<FileManagerView />);
       await waitFor(() => expect(getFileTreeProps().files).toEqual(["old.ts"]));
 
-      mocks.stateRef.current.workspaces = [{ id: "workspace-1", worktreePath: "/tmp/other-repo" }];
+      mocks.stateRef.current.workspaces = [{ id: "workspace-1", localPath: "/tmp/other-repo" }];
       rerender(<FileManagerView />);
 
       await waitFor(() => expect(mocks.listFiles).toHaveBeenCalledTimes(2));
@@ -406,8 +408,8 @@ describe("FileManagerView external file tree refresh", () => {
       expect(mocks.listFilesBatch).toHaveBeenCalledTimes(1);
 
       mocks.stateRef.current.workspaces = [
-        { id: "workspace-1", worktreePath: "/tmp/repo" },
-        { id: "workspace-2", worktreePath: "/tmp/other-repo" },
+        { id: "workspace-1", localPath: "/tmp/repo" },
+        { id: "workspace-2", localPath: "/tmp/other-repo" },
       ];
       mocks.stateRef.current.selectedWorkspaceId = "workspace-2";
       rerender(<FileManagerView />);

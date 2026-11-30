@@ -1,6 +1,6 @@
-import { listFiles, listFilesBatch } from "../../../commands/fileCommands";
-import type { WorkspaceFileEntry } from "../../../externalApps";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
+import { fileRpc } from "../../../daemon/daemonFileClient";
+import type { WorkspaceFileEntry } from "../../../externalApps";
 import { mergeWorkspaceEntries } from "../fileTreeMerge";
 import { normalizeRelativePath } from "../fileTreePaths";
 import { applyDirectoryRefreshes, resolveRefreshDirectoryPaths } from "../fileTreeRefreshRules";
@@ -17,11 +17,14 @@ const ordinaryLeases = new Map<string, Promise<void>>();
 async function withOrdinaryLease(identity: string, run: () => Promise<void>) {
   const previous = ordinaryLeases.get(identity);
   let release!: () => void;
-  const lease = new Promise<void>((resolve) => { release = resolve; });
+  const lease = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   ordinaryLeases.set(identity, lease);
   if (previous) await previous;
-  try { await run(); }
-  finally {
+  try {
+    await run();
+  } finally {
     release();
     if (ordinaryLeases.get(identity) === lease) ordinaryLeases.delete(identity);
   }
@@ -49,17 +52,21 @@ export class FileTreeRefreshRuntime {
   private lastRequest: Promise<Entries> | null = null;
   private readonly cancellationError = new FileTreeRefreshCancelledError();
   private cancel!: (error: FileTreeRefreshCancelledError) => void;
-  private readonly cancellation = new Promise<never>((_, reject) => { this.cancel = reject; });
+  private readonly cancellation = new Promise<never>((_, reject) => {
+    this.cancel = reject;
+  });
   private lazyLoads = new Map<string, Promise<void>>();
 
-  constructor(private readonly options: {
-    identity: string;
-    workspaceId: string;
-    snapshot?: FileTreeSnapshot;
-    expandedPaths: string[];
-    publish: (entries: Entries) => void;
-    cache: (snapshot: FileTreeSnapshot | null) => void;
-  }) {
+  constructor(
+    private readonly options: {
+      identity: string;
+      workspaceId: string;
+      snapshot?: FileTreeSnapshot;
+      expandedPaths: string[];
+      publish: (entries: Entries) => void;
+      cache: (snapshot: FileTreeSnapshot | null) => void;
+    },
+  ) {
     // Intentional cancellation is quiet even when no lazy caller is awaiting it.
     this.cancellation.catch(() => undefined);
     this.entries = options.snapshot?.entries ?? [];
@@ -87,7 +94,11 @@ export class FileTreeRefreshRuntime {
   };
 
   private mergePending(paths?: string[], waiter?: Waiter) {
-    if (!this.pending) this.pending = { paths: paths?.length && paths.every((path) => normalizeRelativePath(path)) ? new Set(paths) : null, waiters: [] };
+    if (!this.pending)
+      this.pending = {
+        paths: paths?.length && paths.every((path) => normalizeRelativePath(path)) ? new Set(paths) : null,
+        waiters: [],
+      };
     else if (!paths?.length || paths.some((path) => !normalizeRelativePath(path))) this.pending.paths = null;
     else if (this.pending.paths) for (const path of paths) this.pending.paths.add(path);
     if (waiter) this.pending.waiters.push(waiter);
@@ -103,11 +114,11 @@ export class FileTreeRefreshRuntime {
         this.pending = null;
         this.active = batch;
         const changedPaths = batch.paths ? [...batch.paths] : undefined;
-        let directories = !this.hasRoot || !changedPaths ? [""]
-          : resolveRefreshDirectoryPaths(changedPaths, this.loadedPaths);
+        let directories =
+          !this.hasRoot || !changedPaths ? [""] : resolveRefreshDirectoryPaths(changedPaths, this.loadedPaths);
         if (directories.includes("")) directories = [""];
         try {
-          const response = await listFilesBatch({
+          const response = await fileRpc().listFilesBatch({
             workspaceId: this.options.workspaceId,
             includeFreshness: true,
             requests: directories.map((path) => ({ relativePath: path || undefined, recursive: !path })),
@@ -118,15 +129,18 @@ export class FileTreeRefreshRuntime {
           const failed = response.results.find((listing) => listing.error);
           const dirty = accepted.filter((listing) => listing.isFresh === false);
           const refreshes = accepted.map((listing) => ({
-            directoryPath: normalizeRelativePath(listing.request.relativePath ?? ""), files: listing.files,
+            directoryPath: normalizeRelativePath(listing.request.relativePath ?? ""),
+            files: listing.files,
           }));
           if (refreshes.length) {
             this.entries = applyDirectoryRefreshes(this.entries, refreshes, this.loadedPaths, changedPaths);
             this.options.publish(this.entries);
           }
-          this.coveredPaths = accepted.filter((listing) => listing.isFresh !== false)
+          this.coveredPaths = accepted
+            .filter((listing) => listing.isFresh !== false)
             .map((listing) => normalizeRelativePath(listing.request.relativePath ?? ""));
-          if (accepted.some((listing) => !listing.request.relativePath && listing.isFresh !== false)) this.hasRoot = true;
+          if (accepted.some((listing) => !listing.request.relativePath && listing.isFresh !== false))
+            this.hasRoot = true;
           if (failed || !accepted.length) {
             this.hasRoot = false;
             const error = new Error(failed?.error ?? "Empty workspace file response");
@@ -147,7 +161,9 @@ export class FileTreeRefreshRuntime {
             console.error("Failed to load workspace files", error);
             for (const waiter of batch.waiters) waiter.reject(error);
           }
-        } finally { this.active = null; }
+        } finally {
+          this.active = null;
+        }
       });
     }
     this.isRunning = false;
@@ -165,7 +181,9 @@ export class FileTreeRefreshRuntime {
     const loading = this.lazyLoads.get(normalizedPath);
     if (loading) return loading;
     const work = this.loadedPaths.has(normalizedPath)
-      ? (this.isRunning && this.lastRequest ? this.lastRequest.then(() => undefined) : Promise.resolve())
+      ? this.isRunning && this.lastRequest
+        ? this.lastRequest.then(() => undefined)
+        : Promise.resolve()
       : this.loadDirectory(normalizedPath);
     const promise = Promise.race([work, this.cancellation]).finally(() => this.lazyLoads.delete(normalizedPath));
     // fire-and-forget: loadDirectory/pump report real failures; awaiters retain rejection.
@@ -178,8 +196,12 @@ export class FileTreeRefreshRuntime {
     try {
       while (!this.isDisposed) {
         const revision = this.revision;
-        const response = await listFiles({ workspaceId: this.options.workspaceId, relativePath: path,
-          recursive: false, includeFreshness: true });
+        const response = await fileRpc().listFiles({
+          workspaceId: this.options.workspaceId,
+          relativePath: path,
+          recursive: false,
+          includeFreshness: true,
+        });
         if (this.isDisposed) throw this.cancellationError;
         if (revision !== this.revision) {
           await this.lastRequest;
@@ -190,9 +212,10 @@ export class FileTreeRefreshRuntime {
           }
           continue;
         }
-        this.entries = response.isFresh === false
-          ? mergeWorkspaceEntries(this.entries, response.files)
-          : applyDirectoryRefreshes(this.entries, [{ directoryPath: path, files: response.files }], this.loadedPaths);
+        this.entries =
+          response.isFresh === false
+            ? mergeWorkspaceEntries(this.entries, response.files)
+            : applyDirectoryRefreshes(this.entries, [{ directoryPath: path, files: response.files }], this.loadedPaths);
         this.options.publish(this.entries);
         if (response.isFresh === false) {
           // A shallow loaded ancestor cannot establish freshness for these children.
@@ -208,7 +231,10 @@ export class FileTreeRefreshRuntime {
     } catch (error) {
       if (this.isDisposed || error instanceof FileTreeRefreshCancelledError) throw this.cancellationError;
       const message = getErrorMessage(error).toLowerCase();
-      if (!this.isDisposed && !["not a directory", "no such file", "enoent", "enotdir"].some((part) => message.includes(part))) {
+      if (
+        !this.isDisposed &&
+        !["not a directory", "no such file", "enoent", "enotdir"].some((part) => message.includes(part))
+      ) {
         console.error("Failed to load workspace directory", { path, error });
         throw error;
       }
@@ -219,7 +245,8 @@ export class FileTreeRefreshRuntime {
   dispose() {
     this.isDisposed = true;
     this.cancel(this.cancellationError);
-    for (const batch of [this.active, this.pending]) for (const waiter of batch?.waiters ?? []) waiter.reject(this.cancellationError);
+    for (const batch of [this.active, this.pending])
+      for (const waiter of batch?.waiters ?? []) waiter.reject(this.cancellationError);
     this.pending = null;
   }
 }

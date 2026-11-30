@@ -1,7 +1,9 @@
 import { request } from "@renderer/rpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { taskHubPreferenceClient } from "./taskHubPreferenceClient";
-vi.mock("@renderer/rpc/client", () => ({ request: vi.fn() }));
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({ request: vi.fn() }),
+);
 beforeEach(() => vi.resetAllMocks());
 describe("Task Hub preference boundary", () => {
   it("roundtrips only filters over an independent scope and preserves empty arrays", async () => {
@@ -15,7 +17,7 @@ describe("Task Hub preference boundary", () => {
     };
     vi.mocked(request).mockResolvedValue({
       found: true,
-      value: { isInitialized: true, filters: { ...filters, searchQuery: "not persisted" } },
+      value: { isInitialized: true, filters },
     });
     const filtersWithSearch = { ...filters, searchQuery: "memory-only" };
     await expect(taskHubPreferenceClient.save("org", filtersWithSearch)).resolves.toEqual({
@@ -33,23 +35,15 @@ describe("Task Hub preference boundary", () => {
       key: "task.filter",
     });
   });
-  it.each([
-    null,
-    {},
-    { isInitialized: true, filters: { workspaceId: 1 } },
-    { isInitialized: true, filters: { tags: [false] } },
-    { isInitialized: true, filters: null },
-    { isInitialized: true, filters: { status: ["invalid"] } },
-    { isInitialized: true, filters: { priority: "urgent" } },
-    { isInitialized: true, filters: { tagIds: [1] } },
-    { isInitialized: true, filters: { projectId: 1 } },
-  ])("rejects invalid payload %j", async (payload) => {
-    vi.mocked(request).mockResolvedValue({ found: true, value: payload });
-    await expect(taskHubPreferenceClient.load("org")).rejects.toThrow(TypeError);
-  });
-  it("distinguishes missing from saved defaults and rejects unacknowledged writes", async () => {
+  it("distinguishes missing from saved defaults", async () => {
     vi.mocked(request).mockResolvedValue({ found: false });
     await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: false, filters: {} });
-    await expect(taskHubPreferenceClient.save("org", {})).rejects.toThrow("not acknowledged");
   });
+  it.each([null, {}, { isInitialized: true }, { filters: "bad" }])(
+    "treats a stored value of another shape (%j) as no stored filters",
+    async (value) => {
+      vi.mocked(request).mockResolvedValue({ found: true, value });
+      await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: false, filters: {} });
+    },
+  );
 });

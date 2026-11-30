@@ -13,35 +13,40 @@ import (
 // itself (auth.json format, locking, ambient detection) lives in
 // internal/agent/auth.
 
-func (s *Service) ListProviders(ctx context.Context) (any, error) {
+// PiProviderListResult lists provider metadata without credential values.
+type PiProviderListResult struct {
+	Providers []piauth.Entry `json:"providers"`
+}
+
+func (s *Service) ListProviders(ctx context.Context) (PiProviderListResult, error) {
 	if s.deps.PIAuth == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
+		return PiProviderListResult{}, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
 	}
 	entries, err := s.deps.PIAuth.List()
 	if err != nil {
-		return nil, mapPiAuthError(err)
+		return PiProviderListResult{}, mapPiAuthError(err)
 	}
-	return map[string]any{"providers": entries}, nil
+	return PiProviderListResult{Providers: entries}, nil
 }
 
-func (s *Service) SaveProvider(ctx context.Context, req rpc.PiSaveProviderParams) (any, error) {
+func (s *Service) SaveProvider(ctx context.Context, req rpc.PiSaveProviderParams) (rpc.OKResult, error) {
 	if s.deps.PIAuth == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
+		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
 	}
 	if err := s.deps.PIAuth.Save(req.Provider, piauth.CredentialInput{Key: req.Key, Env: req.Env}); err != nil {
-		return nil, mapPiAuthError(err)
+		return rpc.OKResult{}, mapPiAuthError(err)
 	}
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }
 
-func (s *Service) RemoveProvider(ctx context.Context, req rpc.PiRemoveProviderParams) (any, error) {
+func (s *Service) RemoveProvider(ctx context.Context, req rpc.PiRemoveProviderParams) (rpc.OKResult, error) {
 	if s.deps.PIAuth == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
+		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
 	}
 	if err := s.deps.PIAuth.Remove(req.Provider); err != nil {
-		return nil, mapPiAuthError(err)
+		return rpc.OKResult{}, mapPiAuthError(err)
 	}
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }
 
 // mapPiAuthError converts store errors into typed RPC errors: validation

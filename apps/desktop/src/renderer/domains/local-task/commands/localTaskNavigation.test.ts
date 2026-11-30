@@ -2,29 +2,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocked = vi.hoisted(() => ({
   activateWorkspace: vi.fn(),
-  openTab: vi.fn(),
+  openFile: vi.fn(),
   workspaces: [
-    { id: "workspace-managed", projectId: "project-1", repoId: "project-1", kind: "managed" },
-    { id: "workspace-local", projectId: "project-1", repoId: "project-1", kind: "local" },
+    { id: "workspace-managed", projectId: "project-1", kind: "worktree" },
+    { id: "workspace-local", projectId: "project-1", kind: "primary" },
   ],
 }));
 
-vi.mock("@renderer/domains/workbench", () => ({
-  activateWorkspace: mocked.activateWorkspace,
-  openTab: mocked.openTab,
+vi.mock("@renderer/domains/files", () => ({
+  openWorkspaceFile: mocked.openFile,
 }));
 vi.mock("@renderer/domains/workspace", () => ({
+  workspaceSelectionStore: { getState: () => ({ activateWorkspace: mocked.activateWorkspace }) },
   selectFolderInFileTree: vi.fn(),
   workspaceStore: { getState: () => ({ workspaces: mocked.workspaces }) },
+  getWorkspaces: () => mocked.workspaces,
   resolveLocalWorkspaceIdForProject: (workspaces: typeof mocked.workspaces, projectId: string) =>
-    workspaces.find((workspace) => workspace.kind === "local" && workspace.projectId === projectId)?.id ?? "",
+    workspaces.find((workspace) => workspace.kind === "primary" && workspace.projectId === projectId)?.id ?? "",
 }));
 
-import {
-  navigateToLocalTaskProject,
-  navigateToLocalTaskWorkspace,
-  openLocalTaskContextFile,
-} from "./localTaskCommands";
+import { navigateToLocalTaskProject, openLocalTaskContextFile } from "./localTaskCommands";
 
 describe("Local Task navigation commands", () => {
   beforeEach(() => {
@@ -32,25 +29,18 @@ describe("Local Task navigation commands", () => {
     mocked.workspaces.splice(
       0,
       mocked.workspaces.length,
-      { id: "workspace-managed", projectId: "project-1", repoId: "project-1", kind: "managed" },
-      { id: "workspace-local", projectId: "project-1", repoId: "project-1", kind: "local" },
+      { id: "workspace-managed", projectId: "project-1", kind: "worktree" },
+      { id: "workspace-local", projectId: "project-1", kind: "primary" },
     );
   });
 
   it("opens an existing context document in a tab for the current workspace", () => {
     openLocalTaskContextFile("workspace-1", "task-1", "plan.md");
 
-    expect(mocked.openTab).toHaveBeenCalledWith({
+    expect(mocked.openFile).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
-      kind: "file",
       path: ".my-context/task-context/task-1/plan.md",
     });
-  });
-
-  it("activates the selected active workspace through canonical workbench navigation", () => {
-    navigateToLocalTaskWorkspace("workspace-1", "project-1");
-
-    expect(mocked.activateWorkspace).toHaveBeenCalledWith({ workspaceId: "workspace-1", projectId: "project-1" });
   });
 
   it("resolves and activates only the project's local primary workspace", () => {

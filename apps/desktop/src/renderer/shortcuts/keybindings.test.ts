@@ -2,19 +2,22 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIONS } from "../../shared/contracts/actions";
+import type { SplitPaneStoreState } from "../app/state/splitPaneStore";
+import type { TabStoreState } from "../app/state/tabStore";
 import { projectStore } from "../domains/project/state/projectStore";
-import type { SplitPaneStoreState } from "../domains/workbench/state/splitPaneStore";
-import type { TabStoreState } from "../domains/workbench/state/tabStore";
-import type { WorkspaceStoreState } from "../domains/workspace/state/workspaceStore";
 
 const initialProjectStoreState = projectStore.getState();
 
 afterEach(() => {
   projectStore.setState(initialProjectStoreState, true);
 });
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { SUPPORTED_KEY_BINDINGS, type ShortContext, getShortcutDefinitions } from "./keybindings";
 
+const browserMocks = vi.hoisted(() => ({ openBrowser: vi.fn() }));
+
 vi.mock("@renderer/domains/browser", () => ({
+  openBrowser: browserMocks.openBrowser,
   reloadWebview: vi.fn(),
 }));
 
@@ -32,7 +35,6 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
           title: "Tab 1",
           pinned: false,
           kind: "terminal",
-          data: { title: "Terminal" },
         },
       ],
       selectedTabId: "tab-1",
@@ -44,71 +46,29 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
           title: "Tab 1",
           pinned: false,
           kind: "terminal",
-          data: { title: "Terminal" },
         },
       ]),
       resolveTabForWorkspace: vi.fn(),
       selectTab: vi.fn(),
       retainWorkspaceTabs: vi.fn(() => []),
       openTab: vi.fn(),
+      addTab: vi.fn(),
+      setTabProjection: vi.fn(),
       closeTab: vi.fn(),
       closeOtherTabs: vi.fn(),
       closeAllTabs: vi.fn(),
-      closeAllTerminalTabs: vi.fn(),
-      setTerminalTabSessionId: vi.fn(),
       setAgentChatTabSession: vi.fn(),
       setAgentChatTabSubagentControl: vi.fn(),
       setTerminalTabAgentKind: vi.fn(),
       setBrowserTabFaviconUrl: vi.fn(),
       setBrowserTabUrl: vi.fn(),
       toggleTabPinned: vi.fn(),
-      promoteTemporaryTab: vi.fn(),
       reorderTab: vi.fn(),
       renameTab: vi.fn(),
-      renameTabsForEntryRename: vi.fn(),
       setFileTabDirty: vi.fn(),
       refreshFileTabFromDisk: vi.fn(),
     } as TabStoreState,
     activeWorkspaceId: "workspace-1",
-    workspaceStoreState: {
-      projects: [],
-      workspaces: [],
-      pullRequestByWorkspaceId: {},
-      latestPullRequestByWorkspaceId: {},
-      currentBranchByWorkspaceId: {},
-      gitChangesCountByWorkspaceId: {},
-      gitChangeTotalsByWorkspaceId: {},
-      gitRefreshVersionByWorktreePath: {},
-      fileTreeChangedRelativePathsByWorktreePath: {},
-      displayProjectIds: [],
-      isProjectsLoaded: true,
-      lastUsedExternalAppId: undefined,
-      organizationPreferencesById: {},
-      fileTreeRefreshVersion: 0,
-      orderedWorkspaceIds: [],
-      setDisplayProjectIds: vi.fn(),
-      setLastUsedExternalAppId: vi.fn(),
-      load: vi.fn(),
-      createProject: vi.fn(),
-      deleteProject: vi.fn(),
-      updateProjectConfig: vi.fn(),
-      incrementFileTreeRefreshVersion: vi.fn(),
-      addWorkspace: vi.fn(),
-      removeWorkspace: vi.fn(),
-      renameWorkspace: vi.fn(),
-      renameWorkspaceBranch: vi.fn(),
-      applyPrimaryWorkspacePath: vi.fn(),
-      reorderWorkspace: vi.fn(),
-      setWorkspaceGitChangesCount: vi.fn(),
-      setWorkspaceGitChangeTotals: vi.fn(),
-      setWorkspacePullRequest: vi.fn(),
-      setWorkspaceCurrentBranch: vi.fn(),
-      incrementGitRefreshVersion: vi.fn(),
-      loadLocalFolders: vi.fn(),
-      addLocalFolder: vi.fn(),
-      removeLocalFolder: vi.fn(),
-      setOrderedWorkspaceIds: vi.fn(),
-    } as WorkspaceStoreState,
 
     splitPaneStoreState: {
       layoutByWorkspaceId: {},
@@ -140,12 +100,14 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
       refreshWorkspaceGitChanges: vi.fn(async () => {}),
       selectTab: vi.fn(),
       createTab: vi.fn(async () => {}),
+      openTerminal: vi.fn(),
       openTab: vi.fn(),
+      addTab: vi.fn(),
+      setTabProjection: vi.fn(),
       closeTab: vi.fn(),
       closeOtherTabs: vi.fn(),
       closeAllTabs: vi.fn(),
       toggleTabPinned: vi.fn(),
-      promoteTemporaryTab: vi.fn(),
       reorderTab: vi.fn(),
       renameTab: vi.fn(),
       setFileTabDirty: vi.fn(),
@@ -156,6 +118,7 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
       setRightPaneWidth: vi.fn(),
       toggleLeftPaneVisibility: vi.fn(),
       toggleRightPaneVisibility: vi.fn(),
+      focusAgentComposer: vi.fn(),
       activateWorkspacePane: vi.fn(),
       openCreateWorkspaceDialog: vi.fn(),
       focusWorkspaceFileTree: vi.fn(),
@@ -296,22 +259,12 @@ describe("getShortcutDefinitions", () => {
     const openBrowser = runtimeDefinitions.find((definition) => definition.id === "open-browser");
     expect(openBrowser).toBeTruthy();
 
-    const openTab = vi.fn();
-    const context = createShortcutContext({
-      commands: {
-        ...createShortcutContext().commands,
-        openTab,
-      },
-    });
+    browserMocks.openBrowser.mockClear();
+    const context = createShortcutContext();
 
     openBrowser?.run(context, new KeyboardEvent("keydown", { key: "B", metaKey: true, shiftKey: true }));
 
-    expect(openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "browser",
-      url: "",
-      reuseExisting: false,
-    });
+    expect(browserMocks.openBrowser).toHaveBeenCalledWith({ workspaceId: "workspace-1", reuseExisting: false });
   });
 
   it("requests focus for the active agent chat composer", () => {
@@ -321,8 +274,7 @@ describe("getShortcutDefinitions", () => {
     );
     expect(focusAgentChatComposer).toBeTruthy();
 
-    const handler = vi.fn();
-    window.addEventListener("yishan-tab-focus-request", handler);
+    const focusAgentComposer = vi.fn();
     const context = createShortcutContext({
       tabStoreState: {
         ...createShortcutContext().tabStoreState,
@@ -333,20 +285,16 @@ describe("getShortcutDefinitions", () => {
             title: "Agent Chat",
             pinned: false,
             kind: "agent-chat",
-            data: { userRenamed: true },
           },
         ],
         selectedTabId: "tab-agent-chat",
       } as TabStoreState,
+      commands: { ...createShortcutContext().commands, focusAgentComposer },
     });
 
     focusAgentChatComposer?.run(context, new KeyboardEvent("keydown", { key: "l", metaKey: true }));
 
-    expect(handler).toHaveBeenCalledTimes(1);
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<{ tabId: string; target: string; kind: string }>).detail).toEqual(
-      { tabId: "tab-agent-chat", target: "agent-composer", kind: "manual" },
-    );
-    window.removeEventListener("yishan-tab-focus-request", handler);
+    expect(focusAgentComposer).toHaveBeenCalledExactlyOnceWith("tab-agent-chat");
   });
 
   it("reloads the active browser tab from Cmd+R shortcut", async () => {
@@ -369,7 +317,6 @@ describe("getShortcutDefinitions", () => {
             title: "Browser",
             pinned: false,
             kind: "browser",
-            data: { url: "https://example.com" },
           },
         ],
       } as TabStoreState,
@@ -405,29 +352,23 @@ describe("getShortcutDefinitions", () => {
 
     const openEntryInExternalApp = vi.fn(async () => ({ ok: true as const }));
     projectStore.setState({
-      lastUsedExternalAppId: "cursor" as never,
+      organizationPreferencesById: { "": { lastUsedExternalAppId: "cursor" as never } },
     });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        projectId: "repo-1",
+        name: "Workspace 1",
+        sourceBranch: "main",
+        branch: "feature",
+        localPath: "/tmp/workspace-1",
+      },
+    ]);
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
         openEntryInExternalApp,
       },
-      workspaceStoreState: {
-        ...createShortcutContext().workspaceStoreState,
-        lastUsedExternalAppId: "cursor",
-        workspaces: [
-          {
-            id: "workspace-1",
-            repoId: "repo-1",
-            name: "Workspace 1",
-            title: "Workspace 1",
-            sourceBranch: "main",
-            branch: "feature",
-            summaryId: "summary-1",
-            worktreePath: "/tmp/workspace-1",
-          },
-        ],
-      } as WorkspaceStoreState,
       tabStoreState: {
         ...createShortcutContext().tabStoreState,
         selectedTabId: "tab-file",
@@ -438,11 +379,6 @@ describe("getShortcutDefinitions", () => {
             title: "App.tsx",
             pinned: false,
             kind: "file",
-            data: {
-              path: "src/App.tsx",
-              isDirty: false,
-              isTemporary: false,
-            },
           },
         ],
       } as TabStoreState,
@@ -462,26 +398,21 @@ describe("getShortcutDefinitions", () => {
       (definition) => definition.id === ACTIONS.WORKSPACE_OPEN_SELECTED_IN_EXTERNAL_APP,
     );
     const openEntryInExternalApp = vi.fn(async () => ({ ok: true as const }));
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        projectId: "repo-1",
+        name: "Workspace 1",
+        sourceBranch: "main",
+        branch: "feature",
+        localPath: "/tmp/workspace-1",
+      },
+    ]);
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
         openEntryInExternalApp,
       },
-      workspaceStoreState: {
-        ...createShortcutContext().workspaceStoreState,
-        workspaces: [
-          {
-            id: "workspace-1",
-            repoId: "repo-1",
-            name: "Workspace 1",
-            title: "Workspace 1",
-            sourceBranch: "main",
-            branch: "feature",
-            summaryId: "summary-1",
-            worktreePath: "/tmp/workspace-1",
-          },
-        ],
-      } as WorkspaceStoreState,
       tabStoreState: {
         ...createShortcutContext().tabStoreState,
         selectedTabId: "tab-file",
@@ -492,11 +423,6 @@ describe("getShortcutDefinitions", () => {
             title: "App.tsx",
             pinned: false,
             kind: "file",
-            data: {
-              path: "src/App.tsx",
-              isDirty: false,
-              isTemporary: false,
-            },
           },
         ],
       } as TabStoreState,
@@ -587,27 +513,22 @@ describe("getShortcutDefinitions", () => {
     expect(deleteSelectedFileTreeEntry).toHaveBeenCalledTimes(1);
   });
 
-  it("opens a new terminal tab from shortcut without reusing existing terminal tabs", () => {
+  it("opens a new terminal session from shortcut", () => {
     const runtimeDefinitions = getShortcutDefinitions();
     const openTerminal = runtimeDefinitions.find((definition) => definition.id === "open-terminal");
     expect(openTerminal).toBeTruthy();
 
-    const openTab = vi.fn();
+    const openTerminalCommand = vi.fn();
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
-        openTab,
+        openTerminal: openTerminalCommand,
       },
     });
 
     openTerminal?.run(context, new KeyboardEvent("keydown", { key: "T", metaKey: true }));
 
-    expect(openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "terminal",
-      title: "terminal.title",
-      reuseExisting: false,
-    });
+    expect(openTerminalCommand).toHaveBeenCalledWith({ workspaceId: "workspace-1", title: "terminal.title" });
   });
 
   it("opens a new terminal tab from Cmd+T when focus is inside terminal surface", () => {
@@ -615,11 +536,11 @@ describe("getShortcutDefinitions", () => {
     const openTerminal = runtimeDefinitions.find((definition) => definition.id === "open-terminal");
     expect(openTerminal).toBeTruthy();
 
-    const openTab = vi.fn();
+    const openTerminalCommand = vi.fn();
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
-        openTab,
+        openTerminal: openTerminalCommand,
       },
     });
 
@@ -635,12 +556,7 @@ describe("getShortcutDefinitions", () => {
       preventDefault: vi.fn(),
     } as unknown as KeyboardEvent);
 
-    expect(openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "terminal",
-      title: "terminal.title",
-      reuseExisting: false,
-    });
+    expect(openTerminalCommand).toHaveBeenCalledWith({ workspaceId: "workspace-1", title: "terminal.title" });
   });
 
   it("opens a new terminal tab from shortcut even when focus is inside a regular editable", () => {
@@ -648,11 +564,11 @@ describe("getShortcutDefinitions", () => {
     const openTerminal = runtimeDefinitions.find((definition) => definition.id === "open-terminal");
     expect(openTerminal).toBeTruthy();
 
-    const openTab = vi.fn();
+    const openTerminalCommand = vi.fn();
     const context = createShortcutContext({
       commands: {
         ...createShortcutContext().commands,
-        openTab,
+        openTerminal: openTerminalCommand,
       },
     });
 
@@ -665,12 +581,7 @@ describe("getShortcutDefinitions", () => {
       preventDefault: vi.fn(),
     } as unknown as KeyboardEvent);
 
-    expect(openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "terminal",
-      title: "terminal.title",
-      reuseExisting: false,
-    });
+    expect(openTerminalCommand).toHaveBeenCalledWith({ workspaceId: "workspace-1", title: "terminal.title" });
   });
 
   it("closes selected workspace from shortcut when focus is in repo/workspace list", () => {
@@ -811,7 +722,6 @@ describe("getShortcutDefinitions", () => {
             title: "Tab 1",
             pinned: false,
             kind: "browser",
-            data: { url: "" },
           },
           {
             id: "tab-2",
@@ -819,7 +729,6 @@ describe("getShortcutDefinitions", () => {
             title: "Tab 2",
             pinned: false,
             kind: "browser",
-            data: { url: "" },
           },
         ]),
       },
@@ -869,7 +778,6 @@ describe("getShortcutDefinitions", () => {
             title: "Pinned",
             pinned: true,
             kind: "browser",
-            data: { url: "" },
           },
           {
             id: "tab-2",
@@ -877,7 +785,6 @@ describe("getShortcutDefinitions", () => {
             title: "Regular",
             pinned: false,
             kind: "browser",
-            data: { url: "" },
           },
         ]),
       },

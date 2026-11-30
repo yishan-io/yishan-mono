@@ -191,7 +191,10 @@ func TestHourlyUsageStorePrunesExpiredUnattributableDirtyRows(t *testing.T) {
 		remaining[row.WorkspaceID] = true
 	}
 	if len(dirtyRows) != 2 || !remaining["workspace-2"] || !remaining["workspace-3"] {
-		t.Fatalf("expected only the recent unattributed row and the expired attributed row to remain, got %#v", dirtyRows)
+		t.Fatalf(
+			"expected only the recent unattributed row and the expired attributed row to remain, got %#v",
+			dirtyRows,
+		)
 	}
 }
 
@@ -213,7 +216,11 @@ func TestHourlyUsageStorePreservesExistingCostOnSameTokenRescan(t *testing.T) {
 	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{initialRow}); err != nil {
 		t.Fatalf("seed row: %v", err)
 	}
-	if err := store.MarkHourlyRowsSynced(context.Background(), []HourlyUsageRow{initialRow}, time.Now().UTC().UnixMilli()); err != nil {
+	if err := store.MarkHourlyRowsSynced(
+		context.Background(),
+		[]HourlyUsageRow{initialRow},
+		time.Now().UTC().UnixMilli(),
+	); err != nil {
 		t.Fatalf("mark synced: %v", err)
 	}
 
@@ -233,7 +240,9 @@ func TestHourlyUsageStorePreservesExistingCostOnSameTokenRescan(t *testing.T) {
 	}
 
 	var cost int64
-	if err := database.QueryRow(`SELECT total_cost_micros_usd FROM token_usage_hourly WHERE bucket_start_hour_utc = ?`, bucketStart).Scan(&cost); err != nil {
+	if err := database.QueryRow(`SELECT total_cost_micros_usd FROM token_usage_hourly WHERE bucket_start_hour_utc = `+
+		`?`, bucketStart).
+		Scan(&cost); err != nil {
 		t.Fatalf("query row: %v", err)
 	}
 	if cost != 123_000 {
@@ -268,7 +277,10 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 	currentRow.TotalCostMicrosUSD = 0
 	currentRow.UpdatedAt = cutoff + 2_000
 	currentRow.Dirty = false
-	if err := store.UpsertHourlyUsageRows(context.Background(), []HourlyUsageRow{historicalRow, directZeroRow, currentRow}); err != nil {
+	if err := store.UpsertHourlyUsageRows(
+		context.Background(),
+		[]HourlyUsageRow{historicalRow, directZeroRow, currentRow},
+	); err != nil {
 		t.Fatalf("seed rows: %v", err)
 	}
 
@@ -295,7 +307,9 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 
 	var historicalCost int64
 	var historicalDirty int
-	if err := database.QueryRow(`SELECT total_cost_micros_usd, is_dirty FROM token_usage_hourly WHERE bucket_start_hour_utc = ?`, historicalRow.BucketStartHourUTC).Scan(&historicalCost, &historicalDirty); err != nil {
+	if err := database.QueryRow(`SELECT total_cost_micros_usd, is_dirty FROM token_usage_hourly WHERE `+
+		`bucket_start_hour_utc = ?`, historicalRow.BucketStartHourUTC).
+		Scan(&historicalCost, &historicalDirty); err != nil {
 		t.Fatalf("query historical row: %v", err)
 	}
 	if historicalCost != 123_000 {
@@ -308,7 +322,9 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 	var directZeroCost int64
 	var directZeroDirty int
 	var directZeroSource string
-	if err := database.QueryRow(`SELECT total_cost_micros_usd, is_dirty, cost_source FROM token_usage_hourly WHERE bucket_start_hour_utc = ?`, directZeroRow.BucketStartHourUTC).Scan(&directZeroCost, &directZeroDirty, &directZeroSource); err != nil {
+	if err := database.QueryRow(`SELECT total_cost_micros_usd, is_dirty, cost_source FROM token_usage_hourly WHERE `+
+		`bucket_start_hour_utc = ?`, directZeroRow.BucketStartHourUTC).
+		Scan(&directZeroCost, &directZeroDirty, &directZeroSource); err != nil {
 		t.Fatalf("query direct-zero row: %v", err)
 	}
 	if directZeroCost != 0 {
@@ -323,7 +339,9 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 
 	var currentCost int64
 	var currentDirty int
-	if err := database.QueryRow(`SELECT total_cost_micros_usd, is_dirty FROM token_usage_hourly WHERE bucket_start_hour_utc = ?`, currentRow.BucketStartHourUTC).Scan(&currentCost, &currentDirty); err != nil {
+	if err := database.QueryRow(`SELECT total_cost_micros_usd, is_dirty FROM token_usage_hourly WHERE `+
+		`bucket_start_hour_utc = ?`, currentRow.BucketStartHourUTC).
+		Scan(&currentCost, &currentDirty); err != nil {
 		t.Fatalf("query current row: %v", err)
 	}
 	if currentCost != 0 {

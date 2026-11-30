@@ -105,11 +105,19 @@ func managerStopState(pm ProcessManager, sessionID string) (*process.Session, bo
 	return liveProcess, isLive, isStarting
 }
 
-func (r *Registry) completedStopOutcome(state *Session, completed completedStop, hasCompleted bool, liveProcess *process.Session, isLive bool, isStarting bool) (bool, bool) {
+func (r *Registry) completedStopOutcome(
+	state *Session,
+	completed completedStop,
+	hasCompleted bool,
+	liveProcess *process.Session,
+	isLive bool,
+	isStarting bool,
+) (bool, bool) {
 	if !hasCompleted {
 		return false, false
 	}
-	isReplacement := (state != nil && state.generation != completed.key.generation) || isStarting || (isLive && liveProcess != completed.process)
+	isReplacement := (state != nil && state.generation != completed.key.generation) || isStarting ||
+		(isLive && liveProcess != completed.process)
 	if isReplacement {
 		r.retireCompletedStop(completed.key.sessionID, completed)
 		return false, true

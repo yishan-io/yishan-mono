@@ -6,7 +6,15 @@ import (
 )
 
 func TestParseCronAcceptsTheSupportedSyntax(t *testing.T) {
-	for _, expression := range []string{"5 4 * * 1", "* * * * *", "*/15 * * * *", "0 0 1-5 * *", "1,15,30 * * * *", "0 9 * * MON-FRI", "1-30/5 * * * *"} {
+	for _, expression := range []string{
+		"5 4 * * 1",
+		"* * * * *",
+		"*/15 * * * *",
+		"0 0 1-5 * *",
+		"1,15,30 * * * *",
+		"0 9 * * MON-FRI",
+		"1-30/5 * * * *",
+	} {
 		if _, err := ParseCron(expression); err != nil {
 			t.Fatalf("%q: %v", expression, err)
 		}
@@ -21,7 +29,12 @@ func TestParseCronAcceptsTheSupportedSyntax(t *testing.T) {
 }
 
 func TestParseCronRejectsInvalidExpressions(t *testing.T) {
-	for _, expression := range []string{"* * * *", "* * * * * *", "60 * * * *", "* 24 * * *", "* * 0 * *", "* * * 13 *", "* * * * 7", "5-1 * * * *", "a * * * *", "*/0 * * * *", ", * * * *", "-1 * * * *"} {
+	for _, expression := range []string{"* * * " +
+		"*", "* * * * * " +
+		"*", "60 * * * " +
+		"*", "* 24 * * " +
+		"*", "* * 0 * " +
+		"*", "* * * 13 *", "* * * * 7", "5-1 * * * *", "a * * * *", "*/0 * * * *", ", * * * *", "-1 * * * *"} {
 		if _, err := ParseCron(expression); err == nil {
 			t.Fatalf("expected %q to be rejected", expression)
 		}

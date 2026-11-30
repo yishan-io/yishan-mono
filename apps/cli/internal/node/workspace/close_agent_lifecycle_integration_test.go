@@ -56,7 +56,10 @@ func closeDirectLifecycleWorkspace(svc *Service, _ string) error {
 }
 
 func closeRetryLifecycleWorkspace(svc *Service, path string) error {
-	if err := svc.RetryClose(context.Background(), application.CleanupRequest{WorkspaceID: "matching", Path: path}); err != nil {
+	if err := svc.RetryClose(
+		context.Background(),
+		application.CleanupRequest{WorkspaceID: "matching", Path: path},
+	); err != nil {
 		return err
 	}
 	_, err := svc.GetWorkspace("matching")
@@ -86,7 +89,13 @@ func startLifecycleAgent(t *testing.T, agents *nodeagent.Service, sessionID stri
 	}
 }
 
-func assertLifecycleAgentStopped(t *testing.T, agents *nodeagent.Service, sessionID string, workspaceID string, path string) {
+func assertLifecycleAgentStopped(
+	t *testing.T,
+	agents *nodeagent.Service,
+	sessionID string,
+	workspaceID string,
+	path string,
+) {
 	t.Helper()
 	_, err := agents.Attach(context.Background(), &rpc.Connection{}, rpc.PiAttachParams{
 		SessionID: sessionID, TabID: sessionID, WorkspaceID: workspaceID, CWD: path,
@@ -96,7 +105,13 @@ func assertLifecycleAgentStopped(t *testing.T, agents *nodeagent.Service, sessio
 	}
 }
 
-func assertLifecycleAgentLive(t *testing.T, agents *nodeagent.Service, sessionID string, workspaceID string, path string) {
+func assertLifecycleAgentLive(
+	t *testing.T,
+	agents *nodeagent.Service,
+	sessionID string,
+	workspaceID string,
+	path string,
+) {
 	t.Helper()
 	_, err := agents.Attach(context.Background(), &rpc.Connection{}, rpc.PiAttachParams{
 		SessionID: sessionID, TabID: sessionID, WorkspaceID: workspaceID, CWD: path,

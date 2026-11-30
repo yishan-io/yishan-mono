@@ -26,7 +26,12 @@ type subsequenceMatch struct {
 	score   int
 }
 
-func (s *FileService) Search(root string, rawQuery string, limit int, includeDirectories bool) ([]FileSearchResult, error) {
+func (s *FileService) Search(
+	root string,
+	rawQuery string,
+	limit int,
+	includeDirectories bool,
+) ([]FileSearchResult, error) {
 	if limit <= 0 {
 		limit = defaultFileSearchLimit
 	}
@@ -76,7 +81,7 @@ func collectSearchMatches(entries []FileEntry, query string, includeDirectories 
 
 func resolveFilePathMatch(path string, query string) (FileSearchResult, bool) {
 	if query == "" {
-		return FileSearchResult{Path: path, Score: -len(path)}, true
+		return FileSearchResult{Path: path, Score: -len(path), HighlightedPathIndexes: []int{}}, true
 	}
 
 	matchPath := strings.TrimRight(path, "/")

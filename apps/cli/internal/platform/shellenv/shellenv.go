@@ -41,7 +41,11 @@ func ResolveManagedRuntimeEnv(baseEnv []string, command string) []string {
 	}
 	managedRootDir := filepath.Join(homeDir, ManagedRuntimeRootDirName)
 	managedBinDir := filepath.Join(managedRootDir, "bin")
-	env := UpsertEnv(baseEnv, "PATH", PrependPathValue(EnvValueOrDefault(baseEnv, "PATH", os.Getenv("PATH")), managedBinDir))
+	env := UpsertEnv(
+		baseEnv,
+		"PATH",
+		PrependPathValue(EnvValueOrDefault(baseEnv, "PATH", os.Getenv("PATH")), managedBinDir),
+	)
 
 	if filepath.Base(strings.TrimSpace(command)) == "zsh" {
 		managedZshDir := filepath.Join(managedRootDir, "shell", "zsh")

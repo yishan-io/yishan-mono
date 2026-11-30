@@ -1,9 +1,9 @@
 import { Box, Checkbox, IconButton, MenuItem, MenuList, Popover, TextField, Typography } from "@mui/material";
-import { type WorkspaceProjectRecord, renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon } from "@renderer/domains/project";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuBox, LuChartNoAxesColumnIncreasing, LuChevronRight, LuCircleDot, LuTag } from "react-icons/lu";
-import { setLocalTaskHubFilters } from "../../commands/localTaskCommands";
+import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
 import type {
   LocalTaskFilters,
   LocalTaskPriority,
@@ -16,7 +16,7 @@ import { LocalTaskTagOptionCheckbox } from "../../ui/LocalTaskTagOptionCheckbox"
 import { sortLocalTaskTagsSelectedFirst } from "../../ui/localTaskTagOptions";
 import { LocalTaskHubVirtualizedFilterValues } from "./LocalTaskHubVirtualizedFilterValues";
 
-type ProjectFilterOption = Pick<WorkspaceProjectRecord, "id" | "name" | "icon">;
+type ProjectFilterOption = { id: string; name: string; icon?: string };
 type FilterField = "projectId" | "status" | "priority" | "tagIds";
 
 type LocalTaskHubFilterMenuProps = {
@@ -42,6 +42,7 @@ export function LocalTaskHubFilterMenu({
   tagCatalog,
   onClose,
 }: LocalTaskHubFilterMenuProps) {
+  const setLocalTaskHubFilters = useSetLocalTaskHubFilters();
   const { t } = useTranslation();
   const [selectedField, setSelectedField] = useState<FilterField | null>(null);
   const [tagSearchQuery, setTagSearchQuery] = useState("");
@@ -68,30 +69,36 @@ export function LocalTaskHubFilterMenu({
       });
       handleClose();
     },
-    [handleClose],
+    [handleClose, setLocalTaskHubFilters],
   );
-  const handleSelectStatus = useCallback((status: LocalTaskStatus) => {
-    void setLocalTaskHubFilters((current) => {
-      const selectedStatuses = current.status ?? [];
-      const statuses = selectedStatuses.includes(status)
-        ? selectedStatuses.filter((selectedStatus) => selectedStatus !== status)
-        : [...selectedStatuses, status];
-      if (statuses.length) return { ...current, status: statuses };
-      const { status: _status, ...remainingFilters } = current;
-      return remainingFilters;
-    });
-  }, []);
-  const handleSelectTag = useCallback((tagId: string) => {
-    void setLocalTaskHubFilters((current) => {
-      const selectedTagIds = current.tagIds ?? [];
-      const tagIds = selectedTagIds.includes(tagId)
-        ? selectedTagIds.filter((id) => id !== tagId)
-        : [...selectedTagIds, tagId];
-      if (tagIds.length) return { ...current, tagIds };
-      const { tagIds: _tagIds, ...remainingFilters } = current;
-      return remainingFilters;
-    });
-  }, []);
+  const handleSelectStatus = useCallback(
+    (status: LocalTaskStatus) => {
+      void setLocalTaskHubFilters((current) => {
+        const selectedStatuses = current.status ?? [];
+        const statuses = selectedStatuses.includes(status)
+          ? selectedStatuses.filter((selectedStatus) => selectedStatus !== status)
+          : [...selectedStatuses, status];
+        if (statuses.length) return { ...current, status: statuses };
+        const { status: _status, ...remainingFilters } = current;
+        return remainingFilters;
+      });
+    },
+    [setLocalTaskHubFilters],
+  );
+  const handleSelectTag = useCallback(
+    (tagId: string) => {
+      void setLocalTaskHubFilters((current) => {
+        const selectedTagIds = current.tagIds ?? [];
+        const tagIds = selectedTagIds.includes(tagId)
+          ? selectedTagIds.filter((id) => id !== tagId)
+          : [...selectedTagIds, tagId];
+        if (tagIds.length) return { ...current, tagIds };
+        const { tagIds: _tagIds, ...remainingFilters } = current;
+        return remainingFilters;
+      });
+    },
+    [setLocalTaskHubFilters],
+  );
   const handleSelectField = useCallback((field: FilterField) => {
     setSelectedField(field);
     setTagSearchQuery("");

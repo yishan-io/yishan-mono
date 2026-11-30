@@ -7,58 +7,81 @@ import (
 	term "yishan/apps/cli/internal/terminal"
 )
 
-// TerminalService implementation: each method performs one terminal operation.
-// Subscribe/unsubscribe methods wire the PTY event stream to the calling
-// connection.
+// Register binds the terminal RPC methods to their typed implementations.
+func (s *Service) Register(router *rpc.Router) {
+	rpc.RegisterConn(router, rpc.MethodTerminalStart, s.Start)
+	rpc.Register(router, rpc.MethodTerminalSend, func(
+		_ context.Context, req term.SendRequest,
+	) (term.SendResponse, error) {
+		return s.deps.Terminals.Send(req)
+	})
+	rpc.Register(router, rpc.MethodTerminalRead, func(
+		_ context.Context, req term.ReadRequest,
+	) (term.ReadResponse, error) {
+		return s.deps.Terminals.Read(req)
+	})
+	rpc.Register(router, rpc.MethodTerminalStop, func(
+		_ context.Context, req term.StopRequest,
+	) (term.StopResponse, error) {
+		return s.deps.Terminals.Stop(req)
+	})
+	rpc.Register(router, rpc.MethodTerminalKillProcess, func(
+		_ context.Context, req term.KillProcessRequest,
+	) (term.KillProcessResponse, error) {
+		return s.deps.Terminals.KillProcess(req)
+	})
+	rpc.Register(router, rpc.MethodTerminalListSessions, func(
+		_ context.Context, req term.ListSessionsRequest,
+	) ([]term.SessionSummary, error) {
+		return s.deps.Terminals.ListSessions(req), nil
+	})
+	rpc.RegisterNoParams(router, rpc.MethodTerminalListPorts, func(context.Context) ([]term.DetectedPort, error) {
+		return s.deps.Terminals.ListDetectedPorts(), nil
+	})
+	rpc.Register(router, rpc.MethodTerminalResize, func(
+		_ context.Context, req term.ResizeRequest,
+	) (term.ResizeResponse, error) {
+		return s.deps.Terminals.Resize(req)
+	})
+	rpc.RegisterConn(router, rpc.MethodTerminalSubscribe, s.Subscribe)
+	rpc.RegisterConn(router, rpc.MethodTerminalUnsubscribe, s.Unsubscribe)
+}
 
-func (s *Service) Start(ctx context.Context, connection *rpc.Connection, req term.StartRequest) (any, error) {
+func (s *Service) Start(
+	ctx context.Context, connection *rpc.Connection, req term.StartRequest,
+) (term.StartResponse, error) {
 	handle, err := s.deps.Workspace.HandleFor(req.WorkspaceID)
 	if err != nil {
-		return nil, err
+		return term.StartResponse{}, err
 	}
 	return handle.TerminalStart(ctx, req)
 }
 
-func (s *Service) Send(ctx context.Context, req term.SendRequest) (any, error) {
-	return s.deps.Terminals.Send(req)
-}
-
-func (s *Service) Read(ctx context.Context, req term.ReadRequest) (any, error) {
-	return s.deps.Terminals.Read(req)
-}
-
-func (s *Service) Stop(ctx context.Context, req term.StopRequest) (any, error) {
-	return s.deps.Terminals.Stop(req)
-}
-
-func (s *Service) KillProcess(ctx context.Context, req term.KillProcessRequest) (any, error) {
-	return s.deps.Terminals.KillProcess(req)
-}
-
-func (s *Service) ListSessions(ctx context.Context, req term.ListSessionsRequest) (any, error) {
-	return s.deps.Terminals.ListSessions(req), nil
-}
-
-func (s *Service) ListPorts(ctx context.Context) (any, error) {
-	return s.deps.Terminals.ListDetectedPorts(), nil
-}
-
-func (s *Service) Resize(ctx context.Context, req term.ResizeRequest) (any, error) {
-	return s.deps.Terminals.Resize(req)
-}
-
-func (s *Service) Subscribe(ctx context.Context, connection *rpc.Connection, req term.SubscribeRequest) (any, error) {
+func (s *Service) Subscribe(
+	ctx context.Context, connection *rpc.Connection, req term.SubscribeRequest,
+) (term.SubscribeResponse, error) {
 	subscription, err := s.deps.Terminals.Subscribe(req)
 	if err != nil {
-		return nil, err
+		return term.SubscribeResponse{}, err
 	}
-	connection.AttachSubscription(req.SessionID, subscription.ID, subscription.Events, func(sessionID string, subscriptionID uint64) {
-		_, _ = s.deps.Terminals.Unsubscribe(term.UnsubscribeRequest{SessionID: sessionID, SubscriptionID: subscriptionID})
-	})
+	connection.AttachSubscription(
+		req.SessionID,
+		subscription.ID,
+		subscription.Events,
+		func(sessionID string, subscriptionID uint64) {
+			_, _ = s.deps.Terminals.Unsubscribe(
+				term.UnsubscribeRequest{SessionID: sessionID, SubscriptionID: subscriptionID},
+			)
+		},
+	)
 	return term.SubscribeResponse{Subscribed: true}, nil
 }
 
-func (s *Service) Unsubscribe(ctx context.Context, connection *rpc.Connection, req term.UnsubscribeRequest) (any, error) {
+func (s *Service) Unsubscribe(
+	ctx context.Context,
+	connection *rpc.Connection,
+	req term.UnsubscribeRequest,
+) (term.UnsubscribeResponse, error) {
 	connection.DetachSubscription(req.SessionID)
 	return term.UnsubscribeResponse{Unsubscribed: true}, nil
 }

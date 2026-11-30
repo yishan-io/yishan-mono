@@ -1,4 +1,4 @@
-import { readExternalClipboardSourcePaths as readExternalClipboardSourcePathsFromRpc } from "@renderer/domains/files/commands/fileCommands";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { extractPathsFromClipboardText } from "@shared/fileClipboardPaths";
 import type { ExternalClipboardReadOutcome } from "../../../externalApps";
 import { reportNativeExternalClipboardOutcome } from "../fileTreeEntries";
@@ -19,7 +19,7 @@ export async function resolveExternalClipboardSourcePaths(): Promise<{
   let nativeOutcome: ExternalClipboardReadOutcome | null = null;
 
   try {
-    nativeOutcome = await readExternalClipboardSourcePathsFromRpc();
+    nativeOutcome = await getDesktopHostBridge().readExternalClipboardSourcePaths();
     reportNativeExternalClipboardOutcome(nativeOutcome);
     if (nativeOutcome.kind === "success") {
       for (const sourcePath of nativeOutcome.sourcePaths) {
@@ -97,7 +97,7 @@ export async function resolveExternalClipboardSourcePaths(): Promise<{
  */
 export async function captureNativeExternalClipboardSourcePathsSnapshot(): Promise<string[] | null> {
   try {
-    const nativeClipboardResult = await readExternalClipboardSourcePathsFromRpc();
+    const nativeClipboardResult = await getDesktopHostBridge().readExternalClipboardSourcePaths();
     reportNativeExternalClipboardOutcome(nativeClipboardResult);
     if (nativeClipboardResult.kind === "success") {
       return nativeClipboardResult.sourcePaths;

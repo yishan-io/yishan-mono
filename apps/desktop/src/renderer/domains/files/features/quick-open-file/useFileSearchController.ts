@@ -1,3 +1,4 @@
+import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   useCallback,
@@ -6,8 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { searchFiles } from "../../../../domains/files/commands/fileCommands";
-import type { FileSearchResult } from "../../../../domains/files/commands/fileCommands";
+import { fileRpc } from "../../daemon/daemonFileClient";
 
 const MAX_FILE_SEARCH_RESULTS = 100;
 
@@ -16,7 +16,7 @@ type UseFileSearchControllerInput = {
   openFileSearchRequestKey: number;
   lastHandledFileSearchRequestKey: number;
   onFileSearchRequestHandled?: (requestKey: number) => void;
-  openSearchResult: (path: string) => Promise<void>;
+  openSearchResult: (path: string) => void | Promise<void>;
 };
 
 /** Manages quick-open file search state, filtering, keyboard navigation, and open actions. */
@@ -60,11 +60,12 @@ export function useFileSearchController({
 
     searchRequestIdRef.current += 1;
     const requestId = searchRequestIdRef.current;
-    void searchFiles({
-      workspaceId,
-      query: deferredFileSearchQuery,
-      limit: MAX_FILE_SEARCH_RESULTS,
-    })
+    void fileRpc()
+      .searchFiles({
+        workspaceId,
+        query: deferredFileSearchQuery,
+        limit: MAX_FILE_SEARCH_RESULTS,
+      })
       .then((results) => {
         if (requestId !== searchRequestIdRef.current) {
           return;

@@ -4,7 +4,7 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { loadLocalTaskTemplates, saveLocalTaskTemplates } from "../../commands/localTaskCommands";
+import { useLocalTaskTemplates, useSaveLocalTaskTemplates } from "../../hooks/useLocalTaskCatalogs";
 import type { LocalTaskTemplate } from "../../localTaskTypes";
 import { DEFAULT_LOCAL_TASK_TEMPLATE, localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 
@@ -24,18 +24,16 @@ export function LocalTaskTemplateControls({
   disabled,
 }: LocalTaskTemplateControlsProps) {
   const { t } = useTranslation();
-  const templates = localTaskTemplateStore((state) => state.templates);
-  const agentDefaultId = localTaskTemplateStore((state) => state.agentDefaultId);
-  const isTemplatesLoading = localTaskTemplateStore((state) => state.isTemplatesLoading);
+  const templatesQuery = useLocalTaskTemplates();
+  const saveTemplates = useSaveLocalTaskTemplates();
+  const templates = templatesQuery.data?.templates ?? null;
+  const agentDefaultId = templatesQuery.data?.agentDefaultId ?? DEFAULT_LOCAL_TASK_TEMPLATE.id;
+  const isTemplatesLoading = templatesQuery.isFetching || saveTemplates.isPending;
   const selectedTemplateId = localTaskTemplateStore((state) => state.selectedTemplateId);
   const setSelectedTemplateId = localTaskTemplateStore((state) => state.setSelectedTemplateId);
   const [templateName, setTemplateName] = useState("");
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [templatePendingDeletion, setTemplatePendingDeletion] = useState<LocalTaskTemplate | null>(null);
-
-  useEffect(() => {
-    if (templates === null) void loadLocalTaskTemplates();
-  }, [templates]);
 
   const selectedTemplate = useMemo(() => {
     if (!templates) return DEFAULT_LOCAL_TASK_TEMPLATE;
@@ -74,7 +72,7 @@ export function LocalTaskTemplateControls({
       ? [...templates, savedTemplate]
       : templates.map((template) => (template.id === savedTemplate.id ? savedTemplate : template));
     try {
-      await saveLocalTaskTemplates({ templates: updatedTemplates, agentDefaultId });
+      await saveTemplates.mutateAsync({ templates: updatedTemplates, agentDefaultId });
       setSelectedTemplateId(savedTemplate.id);
     } catch (error) {
       setTemplateError(getErrorMessage(error));
@@ -82,6 +80,7 @@ export function LocalTaskTemplateControls({
   }, [
     agentDefaultId,
     description,
+    saveTemplates.mutateAsync,
     isBuiltInTemplate,
     selectedTemplate.id,
     setSelectedTemplateId,
@@ -95,28 +94,36 @@ export function LocalTaskTemplateControls({
     const updatedAgentDefaultId =
       agentDefaultId === templatePendingDeletion.id ? DEFAULT_LOCAL_TASK_TEMPLATE.id : agentDefaultId;
     try {
-      await saveLocalTaskTemplates({ templates: updatedTemplates, agentDefaultId: updatedAgentDefaultId });
-      const builtInTemplate = localTaskTemplateStore
-        .getState()
-        .templates?.find((template) => template.id === DEFAULT_LOCAL_TASK_TEMPLATE.id);
+      const saved = await saveTemplates.mutateAsync({
+        templates: updatedTemplates,
+        agentDefaultId: updatedAgentDefaultId,
+      });
+      const builtInTemplate = saved.templates.find((template) => template.id === DEFAULT_LOCAL_TASK_TEMPLATE.id);
       setSelectedTemplateId(DEFAULT_LOCAL_TASK_TEMPLATE.id);
       onDescriptionChange(builtInTemplate?.content ?? DEFAULT_LOCAL_TASK_TEMPLATE.content);
       setTemplatePendingDeletion(null);
     } catch (error) {
       setTemplateError(getErrorMessage(error));
     }
-  }, [agentDefaultId, onDescriptionChange, setSelectedTemplateId, templatePendingDeletion, templates]);
+  }, [
+    agentDefaultId,
+    onDescriptionChange,
+    saveTemplates.mutateAsync,
+    setSelectedTemplateId,
+    templatePendingDeletion,
+    templates,
+  ]);
   const handleSetAgentDefault = useCallback(
     async (templateId: string) => {
       if (!templates || templateId === agentDefaultId) return;
       setTemplateError(null);
       try {
-        await saveLocalTaskTemplates({ templates, agentDefaultId: templateId });
+        await saveTemplates.mutateAsync({ templates, agentDefaultId: templateId });
       } catch (error) {
         setTemplateError(getErrorMessage(error));
       }
     },
-    [agentDefaultId, templates],
+    [agentDefaultId, saveTemplates.mutateAsync, templates],
   );
 
   if (templates === null) {

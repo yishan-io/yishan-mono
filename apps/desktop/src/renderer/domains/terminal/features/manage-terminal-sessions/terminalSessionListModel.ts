@@ -1,6 +1,7 @@
-import { closeTab, tabStore } from "@renderer/domains/workbench";
 import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
 import type { TerminalSessionSummary } from "../../daemon/terminalWireTypes";
+import { findSessionByDaemonId } from "../../state/terminalSessionStore";
+import { endTerminalSession } from "../../terminalSessionFlows";
 
 /** One stable React key per terminal session row. */
 export function buildSessionActionKey(sessionId: string): string {
@@ -26,21 +27,10 @@ export function sortTerminalSessions(sessions: TerminalSessionSummary[]): Termin
   return [...sessions].sort((left, right) => left.sessionId.localeCompare(right.sessionId));
 }
 
-/** Closes workspace terminal tabs backed by one stopped daemon session. */
+/** Ends the terminal session backed by one stopped daemon session; its tab closes with it. */
 export function closeTerminalTabsForSession(sessionId: string): void {
-  const normalizedSessionId = sessionId.trim();
-  if (!normalizedSessionId) {
-    return;
-  }
-
-  const tabIds = tabStore
-    .getState()
-    .tabs.filter((tab) => tab.kind === "terminal" && tab.data.sessionId?.trim() === normalizedSessionId)
-    .map((tab) => tab.id);
-
-  for (const tabId of tabIds) {
-    closeTab(tabId);
-  }
+  const session = findSessionByDaemonId(sessionId.trim());
+  if (session) endTerminalSession(session.id);
 }
 
 /** Resolves one display pair of workspace and repo names for one terminal session. */

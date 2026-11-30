@@ -105,7 +105,9 @@ func (c *Collector) snapshotDirtyRowsByOrg() (map[string][]sqlite.HourlyUsageRow
 			orgID = attribution.OrgIDForWorkspace(c.registry, row.WorkspaceID)
 		}
 		if orgID == "" {
-			log.Warn().Str("workspaceId", row.WorkspaceID).Msg("token usage row has no organization attribution; leaving it dirty")
+			log.Warn().
+				Str("workspaceId", row.WorkspaceID).
+				Msg("token usage row has no organization attribution; leaving it dirty")
 			continue
 		}
 		rowsByOrg[orgID] = append(rowsByOrg[orgID], row)

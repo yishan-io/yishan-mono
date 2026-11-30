@@ -16,20 +16,55 @@ func buildHookNotificationPayload(event normalizedHookEvent) map[string]any {
 
 	switch event.eventType {
 	case "start":
-		return hookNotificationPayload(event, "Run Started", "Workspace "+event.workspaceID+" is running.", "success", true, "")
+		return hookNotificationPayload(
+			event,
+			"Run Started",
+			"Workspace "+event.workspaceID+" is running.",
+			"success",
+			true,
+			"",
+		)
 	case "wait_input":
-		return hookNotificationPayload(event, "Input Required", "Workspace "+event.workspaceID+" is waiting for your approval or input.", "error", false, "pending-question")
+		return hookNotificationPayload(
+			event,
+			"Input Required",
+			"Workspace "+event.workspaceID+" is waiting for your approval or input.",
+			"error",
+			false,
+			"pending-question",
+		)
 	case "stop":
 		if isFailedHookEvent(event.rawEventType) {
-			return hookNotificationPayload(event, "Run Failed", "Workspace "+event.workspaceID+" has stopped with an error.", "error", false, "run-failed")
+			return hookNotificationPayload(
+				event,
+				"Run Failed",
+				"Workspace "+event.workspaceID+" has stopped with an error.",
+				"error",
+				false,
+				"run-failed",
+			)
 		}
-		return hookNotificationPayload(event, "Run Completed", "Workspace "+event.workspaceID+" has completed successfully.", "success", false, "run-finished")
+		return hookNotificationPayload(
+			event,
+			"Run Completed",
+			"Workspace "+event.workspaceID+" has completed successfully.",
+			"success",
+			false,
+			"run-finished",
+		)
 	default:
 		return nil
 	}
 }
 
-func hookNotificationPayload(event normalizedHookEvent, title string, body string, tone string, silent bool, notificationEventType string) map[string]any {
+func hookNotificationPayload(
+	event normalizedHookEvent,
+	title string,
+	body string,
+	tone string,
+	silent bool,
+	notificationEventType string,
+) map[string]any {
 	payload := map[string]any{
 		"id":          newHookEventID(),
 		"title":       title,

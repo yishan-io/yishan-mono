@@ -71,7 +71,8 @@ func TestReadPiSession_UsesLatestMatchingReadableSession(t *testing.T) {
 	if session.Messages[0].Role != "user" || session.Messages[0].Content != "investigate archive drain" {
 		t.Fatalf("unexpected first message: %+v", session.Messages[0])
 	}
-	if session.Messages[1].Role != "assistant" || session.Messages[1].Content != "I found the issue.\n\nIt needs a Pi reader." {
+	if session.Messages[1].Role != "assistant" ||
+		session.Messages[1].Content != "I found the issue.\n\nIt needs a Pi reader." {
 		t.Fatalf("unexpected second message: %+v", session.Messages[1])
 	}
 }

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { terminalSessionStore } from "@renderer/domains/terminal";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
+import { tabStore } from "../../state/tabStore";
 import { WorkspacePortsMenuControl } from "./WorkspacePortsMenuControl";
 
 const mocked = vi.hoisted(() => ({
@@ -31,19 +32,20 @@ vi.mock("@renderer/domains/terminal", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/terminal")>();
   return {
     ...actual,
-    killTerminalProcess: mocked.killTerminalProcess,
-    listDetectedPorts: mocked.listDetectedPorts,
-    subscribeDetectedPorts: mocked.subscribeDetectedPorts,
+    terminalRpc: () => ({ killProcess: mocked.killTerminalProcess, listDetectedPorts: mocked.listDetectedPorts }),
   };
 });
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    activateWorkspace: mocked.activateWorkspace,
-  };
-});
+// Port changes arrive as a daemon event; route them to the test's port subscription.
+vi.mock("@renderer/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/events")>()),
+  subscribeDaemonEvent: (topic: string, listener: (payload: { ports: unknown[] }) => void) =>
+    topic === "terminal.detectedPorts.changed"
+      ? (mocked.subscribeDetectedPorts as (onPorts: (ports: unknown[]) => void) => () => void)((ports) =>
+          listener({ ports }),
+        )
+      : () => undefined,
+}));
 
 let navigateToSettings: (() => void) | null = null;
 
@@ -76,8 +78,8 @@ function renderWorkspaceShell() {
   );
 }
 
-const initialWorkspaceState = workspaceStore.getState();
 const initialTabState = tabStore.getState();
+const initialSessionState = terminalSessionStore.getState();
 
 describe("WorkspacePortsMenuControl", () => {
   beforeEach(() => {
@@ -97,25 +99,29 @@ describe("WorkspacePortsMenuControl", () => {
       },
     ]);
 
-    workbenchNavigationStore.setState({
+    workspaceSelectionStore.setState({
       activeProjectId: "repo-1",
       activeWorkspaceId: "workspace-1",
     });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "workspace-1",
-          repoId: "repo-1",
-          name: "Workspace 1",
-          title: "Workspace 1",
-          sourceBranch: "main",
-          branch: "main",
-          summaryId: "workspace-1",
-          worktreePath: "/tmp/repo-1/workspace-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "workspace-1",
+        projectId: "repo-1",
+        name: "Workspace 1",
+        sourceBranch: "main",
+        branch: "main",
+        localPath: "/tmp/repo-1/workspace-1",
+      },
+    ]);
 
+    terminalSessionStore.setState(initialSessionState, true);
+    terminalSessionStore.getState().add({
+      id: "terminal-tab-1",
+      workspaceId: "workspace-1",
+      title: "Terminal",
+      paneId: "pane-1",
+      daemonSessionId: "terminal-session-1",
+    });
     tabStore.setState({
       tabs: [
         {
@@ -124,11 +130,6 @@ describe("WorkspacePortsMenuControl", () => {
           title: "Terminal",
           pinned: false,
           kind: "terminal",
-          data: {
-            title: "Terminal",
-            paneId: "pane-1",
-            sessionId: "terminal-session-1",
-          },
         },
       ],
       selectedTabId: "terminal-tab-1",
@@ -141,8 +142,8 @@ describe("WorkspacePortsMenuControl", () => {
   afterEach(() => {
     cleanup();
     navigateToSettings = null;
-    workspaceStore.setState(initialWorkspaceState, true);
     tabStore.setState(initialTabState, true);
+    terminalSessionStore.setState(initialSessionState, true);
     vi.clearAllMocks();
   });
 

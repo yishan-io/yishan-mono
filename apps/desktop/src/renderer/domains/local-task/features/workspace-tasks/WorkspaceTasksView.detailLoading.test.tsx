@@ -1,12 +1,26 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { getQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as daemon from "../../daemon/localTaskDaemonClient";
+import { resetMockLocalTaskCatalogs, setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import type { LocalTask, LocalTaskWorkspaceLink } from "../../localTaskTypes";
+import { localTaskKeys } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { WorkspaceTasksView } from "./WorkspaceTasksView";
 
+/** Renders with the app's query client, the one the commands write to. */
+function QueryWrapper({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={rendererQueryClient}>{children}</QueryClientProvider>;
+}
+
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("../../daemon/localTaskDaemonClient", () => ({
   localTaskClient: {
     create: vi.fn(),
@@ -73,6 +87,8 @@ function deferredTask() {
 }
 
 afterEach(() => {
+  rendererQueryClient.clear();
+  resetMockLocalTaskCatalogs();
   cleanup();
   localTaskStore.setState(initialState, true);
   vi.clearAllMocks();
@@ -95,23 +111,26 @@ describe("WorkspaceTasksView detail loading", () => {
         { name: "outcome.md", path: "/context/historical-task/outcome.md" },
       ],
     });
-    localTaskStore.setState({
-      workspaceLoadState: "loaded",
-      workspaceLinks: [historicalLink],
-      selectedWorkspaceTaskId: historicalTask.id,
-      taskById: {},
-    });
+    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
+    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([historicalLink]);
+    localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id });
 
     const view = render(
       <section hidden={false}>
         <WorkspaceTasksView workspaceId="workspace-1" />
       </section>,
+      { wrapper: QueryWrapper },
     );
     expect(daemon.localTaskClient.get).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /historical-task/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));
     expect(daemon.localTaskClient.get).toHaveBeenCalledTimes(1);
 
-    localTaskStore.getState().upsertTaskEntity({ ...historicalTask, id: "unrelated-task" });
+    act(() => {
+      rendererQueryClient.setQueryData(localTaskKeys.task(getQueryScope(), "unrelated-task"), {
+        ...historicalTask,
+        id: "unrelated-task",
+      });
+    });
     view.rerender(
       <section hidden>
         <WorkspaceTasksView workspaceId="workspace-1" />
@@ -126,7 +145,7 @@ describe("WorkspaceTasksView detail loading", () => {
     expect(daemon.localTaskClient.get).toHaveBeenCalledWith(historicalTask.id);
 
     delayed.resolve(historicalTask);
-    await waitFor(() => expect(localTaskStore.getState().taskById[historicalTask.id]).toEqual(historicalTask));
+    await waitFor(() => expect(screen.getAllByText("Delayed historical task").length).toBe(1));
     expect(daemon.localTaskClient.get).toHaveBeenCalledTimes(1);
   });
   it("shows a linked task detail failure and retries the same task", async () => {
@@ -146,15 +165,12 @@ describe("WorkspaceTasksView detail loading", () => {
         { name: "outcome.md", path: "/context/historical-task/outcome.md" },
       ],
     });
-    localTaskStore.setState({
-      workspaceLoadState: "loaded",
-      workspaceLinks: [historicalLink],
-      selectedWorkspaceTaskId: historicalTask.id,
-      taskById: {},
-    });
+    vi.mocked(daemon.localTaskClient.list).mockResolvedValue([]);
+    vi.mocked(daemon.localTaskClient.listWorkspaceLinks).mockResolvedValue([historicalLink]);
+    localTaskStore.setState({ selectedWorkspaceTaskId: historicalTask.id });
 
-    render(<WorkspaceTasksView workspaceId="workspace-1" />);
-    fireEvent.click(screen.getByRole("button", { name: /historical-task/ }));
+    render(<WorkspaceTasksView workspaceId="workspace-1" />, { wrapper: QueryWrapper });
+    fireEvent.click(await screen.findByRole("button", { name: /historical-task/ }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("transient detail failure");
     fireEvent.click(screen.getByRole("button", { name: "localTask.actions.retry" }));

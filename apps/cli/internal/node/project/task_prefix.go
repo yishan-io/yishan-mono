@@ -32,7 +32,11 @@ func legacyTaskPrefixCandidates(projectName string, projectID string) []string {
 	}
 	for index := range collisionCandidateCount {
 		normalized := (offset + index) % collisionCandidateCount
-		candidate := base + string(rune('A'+normalized/prefixAlphabetSize)) + string(rune('A'+normalized%prefixAlphabetSize))
+		candidate := base + string(
+			rune('A'+normalized/prefixAlphabetSize),
+		) + string(
+			rune('A'+normalized%prefixAlphabetSize),
+		)
 		if candidate != reservedTaskPrefix && candidate != initial {
 			candidates = append(candidates, candidate)
 		}

@@ -38,7 +38,11 @@ func TestExecuteLogoutClearsCredentialsAndRevokes(t *testing.T) {
 	assertCredentialsCleared(t, configPath)
 
 	if appConfig.API.Token != "" || appConfig.API.RefreshToken != "" {
-		t.Fatalf("expected in-memory credentials cleared, got token=%q refresh=%q", appConfig.API.Token, appConfig.API.RefreshToken)
+		t.Fatalf(
+			"expected in-memory credentials cleared, got token=%q refresh=%q",
+			appConfig.API.Token,
+			appConfig.API.RefreshToken,
+		)
 	}
 }
 

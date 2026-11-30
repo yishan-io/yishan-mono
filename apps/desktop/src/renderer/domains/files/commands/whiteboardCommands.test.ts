@@ -5,18 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   listFiles: vi.fn(),
   createFile: vi.fn(),
-  openTab: vi.fn(),
+  openFile: vi.fn(),
 }));
 
-vi.mock("./fileCommands", () => ({
-  listFiles: mocks.listFiles,
-  createFile: mocks.createFile,
+vi.mock("../daemon/daemonFileClient", () => ({
+  fileRpc: () => ({ listFiles: mocks.listFiles, writeFile: mocks.createFile }),
 }));
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return { ...actual, openTab: mocks.openTab };
-});
+vi.mock("../fileSessionFlows", () => ({ openWorkspaceFile: mocks.openFile }));
 
 import { createNewWhiteboard, resolveNextWhiteboardPath } from "./whiteboardCommands";
 
@@ -45,7 +41,7 @@ describe("createNewWhiteboard", () => {
     vi.clearAllMocks();
   });
 
-  it("creates a deduped whiteboard file and opens it as a file tab", async () => {
+  it("creates a deduped whiteboard file and opens it as a file", async () => {
     mocks.listFiles.mockResolvedValueOnce({
       files: [{ path: "whiteboard.excalidraw" }, { path: "readme.md" }],
     });
@@ -59,9 +55,8 @@ describe("createNewWhiteboard", () => {
       relativePath: "whiteboard-2.excalidraw",
       content: expect.stringContaining('"type":"excalidraw"'),
     });
-    expect(mocks.openTab).toHaveBeenCalledWith({
+    expect(mocks.openFile).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
-      kind: "file",
       path: "whiteboard-2.excalidraw",
       content: expect.stringContaining('"type":"excalidraw"'),
     });
@@ -74,7 +69,7 @@ describe("createNewWhiteboard", () => {
     await createNewWhiteboard("workspace-1");
 
     expect(mocks.createFile).toHaveBeenCalledWith(expect.objectContaining({ relativePath: "whiteboard.excalidraw" }));
-    expect(mocks.openTab).toHaveBeenCalledWith(expect.objectContaining({ path: "whiteboard.excalidraw" }));
+    expect(mocks.openFile).toHaveBeenCalledWith(expect.objectContaining({ path: "whiteboard.excalidraw" }));
   });
 
   it("returns null and opens nothing when listing fails", async () => {
@@ -84,6 +79,6 @@ describe("createNewWhiteboard", () => {
 
     expect(createdPath).toBeNull();
     expect(mocks.createFile).not.toHaveBeenCalled();
-    expect(mocks.openTab).not.toHaveBeenCalled();
+    expect(mocks.openFile).not.toHaveBeenCalled();
   });
 });

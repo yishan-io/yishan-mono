@@ -1,12 +1,12 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
 import { useGitAuthorName } from "@renderer/domains/git";
 
-import { projectStore } from "@renderer/domains/project";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { projectPath, useProjects } from "@renderer/domains/project";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsCompactTextField } from "../../../../ui/components/SettingsCompactControls";
 import { SettingsCard, SettingsControlRow, SettingsRows } from "../../../../ui/components/SettingsPrimitives";
+import { workspaceSelectionStore } from "../../state/workspaceSelectionStore";
 import {
   type GitBranchPrefixMode,
   resolveGitBranchPrefix,
@@ -22,16 +22,14 @@ const PREVIEW_BRANCH_SUFFIX = "dev-123-settings-polish";
  */
 export function GitWorkspaceSettingsView() {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
-  const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
+  const projects = useProjects();
+  const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
   const prefixMode = workspaceSettingsStore((state) => state.prefixMode);
   const customPrefix = workspaceSettingsStore((state) => state.customPrefix);
   const setPrefixMode = workspaceSettingsStore((state) => state.setPrefixMode);
   const setCustomPrefix = workspaceSettingsStore((state) => state.setCustomPrefix);
   const previewRepo = projects.find((repo) => repo.id === selectedProjectId) ?? projects[0];
-  const previewRepoPath = previewRepo
-    ? previewRepo.localPath?.trim() || previewRepo.path?.trim() || previewRepo.worktreePath?.trim() || ""
-    : "";
+  const previewRepoPath = previewRepo ? projectPath(previewRepo) : "";
 
   const authorNamePath = prefixMode === "user" ? previewRepoPath : "";
   const resolvedGitUserName = useGitAuthorName(authorNamePath);

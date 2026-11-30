@@ -9,14 +9,14 @@ import {
   DialogTitle,
   Stack,
 } from "@mui/material";
-import { useDialogRegistration } from "@renderer/domains/workbench";
-import { isFolderWorkspace, workspaceStore } from "@renderer/domains/workspace";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
+import { isFolderWorkspace, resolveWorkspaceProjectId, useWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { copyProjectTaskPrefix, ensureProjectTaskPrefix } from "../../commands/projectCommands";
 import { getDefaultWorktreeLocation } from "../../daemon/projectDaemonClient";
-import { projectStore } from "../../state/projectStore";
+import { useProjects } from "../../state/projectLookups";
 import { ProjectConfigCommandsSection } from "./projectConfigDialog/ProjectConfigCommandsSection";
 import { ProjectConfigGeneralSection } from "./projectConfigDialog/ProjectConfigGeneralSection";
 import { ProjectConfigIconPickerPopover } from "./projectConfigDialog/ProjectConfigIconPickerPopover";
@@ -37,8 +37,8 @@ type ProjectConfigDialogViewProps = {
 
 export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfigDialogViewProps) {
   const { t } = useTranslation();
-  const projects = projectStore((state) => state.projects);
-  const workspaces = workspaceStore((state) => state.workspaces);
+  const projects = useProjects();
+  const workspaces = useWorkspaces();
   const { repo, draft, setDraft, iconAnchorEl, setIconAnchorEl, repoGitUrl, repoKey, trimmedRepoLocalPath } =
     useProjectConfigFormState({ open, repoId, projects, getDefaultWorktreeLocation });
   const { isSaving, saveError, handlePickLocalFolder, handlePickWorktreeFolder, handleOpenRepoLocalPath, handleSave } =
@@ -83,7 +83,8 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfig
     }
   };
   const isFolderWorkspaceConfig = workspaces.some(
-    (workspace) => (workspace.repoId === repoId || workspace.projectId === repoId) && isFolderWorkspace(workspace),
+    (workspace) =>
+      (resolveWorkspaceProjectId(workspace) === repoId || workspace.id === repoId) && isFolderWorkspace(workspace),
   );
   const displayedSection = isFolderWorkspaceConfig && activeSection === "scripts" ? "general" : activeSection;
 

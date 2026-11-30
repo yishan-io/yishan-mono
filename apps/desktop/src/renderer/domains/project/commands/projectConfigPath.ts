@@ -1,7 +1,9 @@
-import { inspectGitRepositoryPath } from "@renderer/domains/git";
+import { gitRpc } from "@renderer/domains/git";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaceRpc, workspaceStore } from "@renderer/domains/workspace";
-import type { WorkspaceProjectRecord } from "../projectTypes";
+import { getWorkspaceRpc, getWorkspaces } from "@renderer/domains/workspace";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
+import { projectPath } from "../projectRules";
+import { updateCachedProjects } from "./projectCache";
 
 type ProjectPathChange = { localPath: string; workspaceId: string; nodeId: string };
 
@@ -26,30 +28,25 @@ export function createProjectConfigScope() {
 
 /** Validates a changed primary path without importing or creating filesystem rows. */
 export async function prepareProjectPathChange(
-  project: WorkspaceProjectRecord,
+  project: ProjectWithWorkspaces,
   localPath: string | undefined,
   organizationId: string | undefined,
 ): Promise<ProjectPathChange | undefined> {
   if (localPath === undefined) return undefined;
   const targetPath = localPath.trim();
   const nodeId = sessionStore.getState().daemonId?.trim();
-  const primary = workspaceStore
-    .getState()
-    .workspaces.find(
-      (workspace) =>
-        (workspace.projectId ?? workspace.repoId) === project.id &&
-        workspace.kind === "local" &&
-        workspace.nodeId === nodeId,
-    );
-  const currentPath = (project.localPath ?? project.path ?? primary?.worktreePath ?? "").trim();
-  if (targetPath === currentPath && (!primary || primary.worktreePath?.trim() === targetPath)) return undefined;
+  const primary = getWorkspaces().find(
+    (workspace) => workspace.projectId === project.id && workspace.kind === "primary" && workspace.nodeId === nodeId,
+  );
+  const currentPath = projectPath(project);
+  if (targetPath === currentPath && (!primary || primary.localPath.trim() === targetPath)) return undefined;
   if (!targetPath) throw new Error("Project local path must not be empty");
   if (!organizationId) throw new Error("An organization is required to update the project path");
   if (!primary?.id) throw new Error("The local primary workspace must be hydrated before updating its path");
   if (!nodeId || primary.nodeId !== nodeId) {
     throw new Error("The primary workspace must belong to the current daemon host");
   }
-  const inspection = await inspectGitRepositoryPath({ path: targetPath });
+  const inspection = await gitRpc().inspectPath({ path: targetPath });
   if (!inspection.isGitRepository) throw new Error("The project path must be a Git repository");
   const repositoryRoot = inspection.repositoryRoot;
   if (!repositoryRoot?.trim()) {
@@ -86,8 +83,11 @@ export async function syncProjectPathChange(
   if (!opened.opened?.includes(change.workspaceId) && !opened.skipped?.includes(change.workspaceId)) {
     throw new Error("Project path saved, but daemon did not confirm the primary workspace; retry saving");
   }
-  workspaceStore.getState().applyPrimaryWorkspacePath({
-    workspaceId: change.workspaceId,
-    worktreePath: change.localPath,
+  updateCachedProjects((draft) => {
+    const workspace = draft.flatMap((project) => project.workspaces).find((item) => item.id === change.workspaceId);
+    if (!workspace || workspace.kind !== "primary") return;
+    workspace.localPath = change.localPath;
+    workspace.state = "active";
+    workspace.health = undefined;
   });
 }

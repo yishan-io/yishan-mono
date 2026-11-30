@@ -16,7 +16,10 @@ func TestService_RequiredIdentifiersReturnDomainValidationErrors(t *testing.T) {
 		call func() error
 	}{
 		{"get task", func() error { _, err := service.Get(context.Background(), rpc.LocalTaskIDParams{}); return err }},
-		{"update task", func() error { _, err := service.Update(context.Background(), rpc.LocalTaskUpdateParams{}); return err }},
+		{
+			"update task",
+			func() error { _, err := service.Update(context.Background(), rpc.LocalTaskUpdateParams{}); return err },
+		},
 		{"unlink workspace", func() error {
 			_, err := service.UnlinkWorkspace(context.Background(), rpc.LocalTaskLinkIDParams{})
 			return err
@@ -59,7 +62,13 @@ func TestService_ListRejectsInvalidPriorityAndWorkspaceFilters(t *testing.T) {
 func TestService_ListAndSearchRejectInvalidTagFilters(t *testing.T) {
 	service, _, _ := newTestService(t)
 	invalidTags := []string{" "}
-	if _, err := service.List(context.Background(), rpc.LocalTaskListParams{Tags: invalidTags}); !errors.Is(err, domain.ErrInvalidTask) {
+	if _, err := service.List(
+		context.Background(),
+		rpc.LocalTaskListParams{Tags: invalidTags},
+	); !errors.Is(
+		err,
+		domain.ErrInvalidTask,
+	) {
 		t.Fatalf("List invalid tags error = %v", err)
 	}
 	if _, err := service.Search(context.Background(), rpc.LocalTaskSearchParams{

@@ -1,26 +1,19 @@
 import { useCallback } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { type RunningSubagentSummary, findMatchingRunningSubagent } from "../../../chat/agentChatSubagents";
-import { fetchAgentMessages } from "../../../commands/agentChatCommands";
-import { cancelSubagentRun, openSubagentSessionInRightSplitPane } from "../../../commands/agentChatSubagentCommands";
+import { cancelSubagentRun } from "../../../commands/agentChatSubagentCommands";
+import { fetchAgentMessages } from "../../../runtime/agentSessionRuntime";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { useOpenSubagentSession } from "./useOpenSubagentSession";
 
 type UseAgentChatSubagentActionsOptions = {
   tabId: string;
-  workspaceId: string;
-  cwd: string;
-  paneId?: string;
   sessionId: string | null;
 };
 
 /** Provides subagent rows plus their open and cancellation command handlers. */
-export function useAgentChatSubagentActions({
-  tabId,
-  workspaceId,
-  cwd,
-  paneId,
-  sessionId,
-}: UseAgentChatSubagentActionsOptions) {
+export function useAgentChatSubagentActions({ tabId, sessionId }: UseAgentChatSubagentActionsOptions) {
+  const openSubagentSession = useOpenSubagentSession(tabId);
   const { runningSubagents, subagentProgressTargets, subagentCancelStates } = agentChatStore(
     useShallow((state) => {
       const session = state.sessionsByTabId[tabId];
@@ -36,7 +29,6 @@ export function useAgentChatSubagentActions({
       console.debug("[AgentChatView] subagent open requested", {
         tabId,
         sessionId,
-        paneId,
         subagent,
         subagentProgressTargets,
       });
@@ -74,26 +66,9 @@ export function useAgentChatSubagentActions({
         });
         return;
       }
-      console.debug("[AgentChatView] subagent open dispatching", {
-        tabId,
-        workspaceId,
-        paneId,
-        sessionId,
-        agentId: subagent.agentId,
-        childSessionId,
-        title,
-      });
-      await openSubagentSessionInRightSplitPane({
-        workspaceId,
-        cwd,
-        parentPaneId: paneId,
-        parentSessionId: sessionId ?? undefined,
-        agentId: subagent.agentId,
-        childSessionId,
-        title,
-      });
+      openSubagentSession({ childSessionId, title });
     },
-    [cwd, paneId, sessionId, subagentProgressTargets, tabId, workspaceId],
+    [openSubagentSession, sessionId, subagentProgressTargets, tabId],
   );
   const handleCancelSubagent = useCallback(
     async (subagent: RunningSubagentSummary) => {

@@ -32,13 +32,8 @@ const (
 	KeyAPIAccessTokenExpiresAt  = "api_access_token_expires_at"
 	KeyAPIRefreshTokenExpiresAt = "api_refresh_token_expires_at"
 
-	// KeyCurrentOrgID is kept for migration reads from legacy credential.yaml.
-	// New writes go to settings.yaml via KeyDefaultOrgID.
-	KeyCurrentOrgID = "current_org_id"
-
-	KeyMemorySummarizerEnabled   = "memory.summarizer.enabled"
-	KeyMemorySummarizerAgentKind = "memory.summarizer.agent_kind"
-	KeyMemorySummarizerModel     = "memory.summarizer.model"
+	KeyMemorySummarizerEnabled = "memory.summarizer.enabled"
+	KeyMemorySummarizerModel   = "memory.summarizer.model"
 )
 
 func HomeDir() (string, error) {
@@ -106,9 +101,8 @@ type DaemonConfig struct {
 }
 
 type MemoryConfig struct {
-	SummarizerEnabled   bool
-	SummarizerAgentKind string
-	SummarizerModel     string
+	SummarizerEnabled bool
+	SummarizerModel   string
 }
 
 type SettingsConfig struct {
@@ -150,15 +144,10 @@ func Load(v *viper.Viper, explicitConfigPath string) (Config, error) {
 	}
 	settingsPath := SettingsFilePath(accountDataDir)
 
-	// Load user preferences from settings.yaml (handles migration from legacy
-	// credential.yaml and context.yaml automatically).
-	settingsCfg, err := LoadSettings(settingsPath, v)
+	settingsCfg, err := LoadSettings(settingsPath)
 	if err != nil {
 		return Config{}, fmt.Errorf("load settings file: %w", err)
 	}
-
-	// Clean up any leftover current_org_id in credential.yaml (migrated to settings.yaml).
-	_ = DeleteKeys(configPath, KeyCurrentOrgID)
 
 	return Config{
 		LogLevel:     v.GetString("log_level"),

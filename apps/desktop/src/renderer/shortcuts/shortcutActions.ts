@@ -1,8 +1,7 @@
-import { reloadWebview } from "@renderer/domains/browser";
+import { openBrowser, reloadWebview } from "@renderer/domains/browser";
 
-import { projectStore } from "@renderer/domains/project";
-import { activateWorkspace } from "@renderer/domains/workbench";
-import { requestTabFocus } from "@renderer/domains/workbench";
+import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
+import { getNavigatorWorkspaceIds, getWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { ACTIONS } from "../../shared/contracts/actions";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "../../shared/contracts/externalApps";
 import { createNewWhiteboard } from "../domains/files/commands/whiteboardCommands";
@@ -107,12 +106,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    context.commands.openTab({
-      workspaceId,
-      kind: "terminal",
-      title: context.terminalTabTitle,
-      reuseExisting: false,
-    });
+    context.commands.openTerminal({ workspaceId, title: context.terminalTabTitle });
     event.preventDefault();
     return true;
   }
@@ -134,35 +128,30 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    context.commands.openTab({
-      workspaceId,
-      kind: "terminal",
-      title: context.terminalTabTitle,
-      reuseExisting: false,
-    });
+    context.commands.openTerminal({ workspaceId, title: context.terminalTabTitle });
     event.preventDefault();
     return true;
   }
 
   if (target.command === "tabs.openAgentChat") {
     const workspaceId = context.activeWorkspaceId;
-    const workspace = context.workspaceStoreState.workspaces.find((item) => item.id === workspaceId);
-    if (!workspaceId || !workspace?.worktreePath) {
+    const workspace = getWorkspaces().find((item) => item.id === workspaceId);
+    if (!workspaceId || !workspace?.localPath) {
       return false;
     }
 
-    context.commands.openTab({ workspaceId, kind: "agent-chat", cwd: workspace.worktreePath });
+    context.commands.openAgentChat({ workspaceId, cwd: workspace.localPath });
     event.preventDefault();
     return true;
   }
 
   if (target.command === "agentChat.focusComposer") {
     const selectedTab = context.tabStoreState.tabs.find((tab) => tab.id === context.tabStoreState.selectedTabId);
-    if (selectedTab?.kind !== "agent-chat" || selectedTab.data.sessionView === "subagent-detail") {
+    if (selectedTab?.kind !== "agent-chat") {
       return false;
     }
 
-    requestTabFocus(selectedTab.id, "agent-composer", "manual");
+    context.commands.focusAgentComposer(selectedTab.id);
     event.preventDefault();
     return true;
   }
@@ -173,12 +162,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    context.commands.openTab({
-      workspaceId,
-      kind: "browser",
-      url: "",
-      reuseExisting: false,
-    });
+    openBrowser({ workspaceId, reuseExisting: false });
     event.preventDefault();
     return true;
   }
@@ -243,7 +227,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
 
   if (target.command === "workspace.selectPreviousWorkspace" || target.command === "workspace.selectNextWorkspace") {
     const direction = target.command === "workspace.selectNextWorkspace" ? 1 : -1;
-    const orderedIds = context.workspaceStoreState.orderedWorkspaceIds;
+    const orderedIds = getNavigatorWorkspaceIds();
     if (orderedIds.length === 0) {
       return false;
     }
@@ -256,7 +240,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    activateWorkspace({ workspaceId: nextId });
+    workspaceSelectionStore.getState().activateWorkspace({ workspaceId: nextId });
     event.preventDefault();
     return true;
   }
@@ -277,15 +261,15 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    const selectedWorkspace = context.workspaceStoreState.workspaces.find((workspace) => workspace.id === workspaceId);
-    const workspaceWorktreePath = selectedWorkspace?.worktreePath?.trim();
+    const selectedWorkspace = getWorkspaces().find((workspace) => workspace.id === workspaceId);
+    const workspaceWorktreePath = selectedWorkspace?.localPath?.trim();
     if (!workspaceWorktreePath) {
       return false;
     }
 
     void context.commands.openEntryInExternalApp({
       workspaceWorktreePath,
-      appId: projectStore.getState().lastUsedExternalAppId ?? SYSTEM_FILE_MANAGER_APP_ID,
+      appId: getLastUsedExternalAppId() ?? SYSTEM_FILE_MANAGER_APP_ID,
     });
     event.preventDefault();
     return true;

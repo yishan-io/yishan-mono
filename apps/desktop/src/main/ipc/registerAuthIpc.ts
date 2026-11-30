@@ -1,5 +1,5 @@
 import { ipcMain } from "electron";
-import { desktopHostChannels } from "../bridge/channels";
+import { desktopHostChannels } from "../../shared/contracts/desktopBridge/channels";
 
 type AuthIpcOperations = {
   getStatus(): Promise<unknown>;

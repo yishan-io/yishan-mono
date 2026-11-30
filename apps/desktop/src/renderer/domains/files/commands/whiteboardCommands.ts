@@ -1,5 +1,5 @@
-import { openTab } from "@renderer/domains/workbench";
-import { createFile, listFiles } from "./fileCommands";
+import { fileRpc } from "../daemon/daemonFileClient";
+import { openWorkspaceFile } from "../fileSessionFlows";
 
 const WHITEBOARD_BASE_NAME = "whiteboard";
 const WHITEBOARD_EXTENSION = "excalidraw";
@@ -40,22 +40,17 @@ export function resolveNextWhiteboardPath(existingPaths: readonly string[]): str
  */
 export async function createNewWhiteboard(workspaceId: string): Promise<string | null> {
   try {
-    const response = await listFiles({ workspaceId, relativePath: "", recursive: false });
+    const response = await fileRpc().listFiles({ workspaceId, relativePath: "", recursive: false });
     const existingPaths = response.files.map((entry) => entry.path);
     const relativePath = resolveNextWhiteboardPath(existingPaths);
 
-    await createFile({
+    await fileRpc().writeFile({
       workspaceId,
       relativePath,
       content: EMPTY_WHITEBOARD_CONTENT,
     });
 
-    openTab({
-      workspaceId,
-      kind: "file",
-      path: relativePath,
-      content: EMPTY_WHITEBOARD_CONTENT,
-    });
+    openWorkspaceFile({ workspaceId, path: relativePath, content: EMPTY_WHITEBOARD_CONTENT });
     return relativePath;
   } catch (error) {
     console.error("Failed to create whiteboard", error);

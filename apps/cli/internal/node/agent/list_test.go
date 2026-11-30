@@ -29,7 +29,12 @@ func TestPiListSessions_ReturnsSummaries(t *testing.T) {
 		t.Fatalf("write session: %v", err)
 	}
 
-	result, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiListSessions, mustMarshalJSON(t, map[string]any{"cwd": cwd}))
+	result, err := s.callAgentRPCForTest(
+		context.Background(),
+		nil,
+		rpc.MethodPiListSessions,
+		mustMarshalJSON(t, map[string]any{"cwd": cwd}),
+	)
 	if err != nil {
 		t.Fatalf("dispatchPi: %v", err)
 	}
@@ -64,7 +69,12 @@ func TestPiListSessions_ReadsSessionInfoName(t *testing.T) {
 			t.Fatalf("write session: %v", err)
 		}
 
-		result, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiListSessions, mustMarshalJSON(t, map[string]any{"cwd": cwd}))
+		result, err := s.callAgentRPCForTest(
+			context.Background(),
+			nil,
+			rpc.MethodPiListSessions,
+			mustMarshalJSON(t, map[string]any{"cwd": cwd}),
+		)
 		if err != nil {
 			t.Fatalf("dispatchPi: %v", err)
 		}
@@ -84,7 +94,12 @@ func TestPiListSessions_ReadsSessionInfoName(t *testing.T) {
 			t.Fatalf("write session: %v", err)
 		}
 
-		result, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiListSessions, mustMarshalJSON(t, map[string]any{"cwd": cwd}))
+		result, err := s.callAgentRPCForTest(
+			context.Background(),
+			nil,
+			rpc.MethodPiListSessions,
+			mustMarshalJSON(t, map[string]any{"cwd": cwd}),
+		)
 		if err != nil {
 			t.Fatalf("dispatchPi: %v", err)
 		}
@@ -103,7 +118,12 @@ func TestPiListSessions_ReadsSessionInfoName(t *testing.T) {
 			t.Fatalf("write session: %v", err)
 		}
 
-		result, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiListSessions, mustMarshalJSON(t, map[string]any{"cwd": cwd}))
+		result, err := s.callAgentRPCForTest(
+			context.Background(),
+			nil,
+			rpc.MethodPiListSessions,
+			mustMarshalJSON(t, map[string]any{"cwd": cwd}),
+		)
 		if err != nil {
 			t.Fatalf("dispatchPi: %v", err)
 		}
@@ -137,19 +157,24 @@ func TestPiGetSessionFile_ReturnsMatchingTranscriptPath(t *testing.T) {
 		t.Fatalf("write session: %v", err)
 	}
 
-	result, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiGetSessionFile, mustMarshalJSON(t, map[string]any{
-		"cwd":       cwd,
-		"sessionId": "session-abc",
-	}))
+	result, err := s.callAgentRPCForTest(
+		context.Background(),
+		nil,
+		rpc.MethodPiGetSessionFile,
+		mustMarshalJSON(t, map[string]any{
+			"cwd":       cwd,
+			"sessionId": "session-abc",
+		}),
+	)
 	if err != nil {
 		t.Fatalf("dispatchPi: %v", err)
 	}
-	resp, ok := result.(map[string]string)
+	resp, ok := result.(PiGetSessionFileResult)
 	if !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
-	if resp["filePath"] != path {
-		t.Fatalf("expected filePath %q, got %q", path, resp["filePath"])
+	if resp.FilePath != path {
+		t.Fatalf("expected filePath %q, got %q", path, resp.FilePath)
 	}
 }
 
@@ -160,19 +185,24 @@ func TestPiGetSessionFile_EmptyWhenNoTranscript(t *testing.T) {
 	s := newTestHandler(t)
 	cwd := filepath.Join(homeDir, "worktrees", "pi-project")
 
-	result, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiGetSessionFile, mustMarshalJSON(t, map[string]any{
-		"cwd":       cwd,
-		"sessionId": "session-abc",
-	}))
+	result, err := s.callAgentRPCForTest(
+		context.Background(),
+		nil,
+		rpc.MethodPiGetSessionFile,
+		mustMarshalJSON(t, map[string]any{
+			"cwd":       cwd,
+			"sessionId": "session-abc",
+		}),
+	)
 	if err != nil {
 		t.Fatalf("dispatchPi: %v", err)
 	}
-	resp, ok := result.(map[string]string)
+	resp, ok := result.(PiGetSessionFileResult)
 	if !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
-	if resp["filePath"] != "" {
-		t.Fatalf("expected empty filePath, got %q", resp["filePath"])
+	if resp.FilePath != "" {
+		t.Fatalf("expected empty filePath, got %q", resp.FilePath)
 	}
 }
 
@@ -182,10 +212,20 @@ func TestPiGetSessionFile_RequiresCWDAndSessionID(t *testing.T) {
 	_, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiGetSessionFile, json.RawMessage(`{}`))
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 
-	_, err = s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiGetSessionFile, mustMarshalJSON(t, map[string]any{"sessionId": "session-abc"}))
+	_, err = s.callAgentRPCForTest(
+		context.Background(),
+		nil,
+		rpc.MethodPiGetSessionFile,
+		mustMarshalJSON(t, map[string]any{"sessionId": "session-abc"}),
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 
-	_, err = s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiGetSessionFile, mustMarshalJSON(t, map[string]any{"cwd": "/tmp"}))
+	_, err = s.callAgentRPCForTest(
+		context.Background(),
+		nil,
+		rpc.MethodPiGetSessionFile,
+		mustMarshalJSON(t, map[string]any{"cwd": "/tmp"}),
+	)
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
@@ -201,22 +241,37 @@ func TestPiListActiveSessions_ReturnsLiveSessions(t *testing.T) {
 	}
 
 	connState := &rpc.Connection{}
-	_, err := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiStart, mustMarshalJSON(t, map[string]any{
-		"sessionId":   "session-1",
-		"tabId":       "tab-1",
-		"workspaceId": "workspace-1",
-		"cwd":         cwd,
-	}))
+	_, err := s.callAgentRPCForTest(
+		context.Background(),
+		connState,
+		rpc.MethodPiStart,
+		mustMarshalJSON(t, map[string]any{
+			"sessionId":   "session-1",
+			"tabId":       "tab-1",
+			"workspaceId": "workspace-1",
+			"cwd":         cwd,
+		}),
+	)
 	if err != nil {
 		t.Fatalf("dispatchPi start: %v", err)
 	}
 	defer func() {
-		_, _ = s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiStop, mustMarshalJSON(t, map[string]any{
-			"sessionId": "session-1",
-		}))
+		_, _ = s.callAgentRPCForTest(
+			context.Background(),
+			connState,
+			rpc.MethodPiStop,
+			mustMarshalJSON(t, map[string]any{
+				"sessionId": "session-1",
+			}),
+		)
 	}()
 
-	result, err := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiListActiveSessions, mustMarshalJSON(t, map[string]any{}))
+	result, err := s.callAgentRPCForTest(
+		context.Background(),
+		connState,
+		rpc.MethodPiListActiveSessions,
+		mustMarshalJSON(t, map[string]any{}),
+	)
 	if err != nil {
 		t.Fatalf("dispatchPi listActive: %v", err)
 	}
@@ -230,5 +285,33 @@ func TestPiListActiveSessions_ReturnsLiveSessions(t *testing.T) {
 	}
 	if summaries[0].SessionID != "session-1" || summaries[0].TabID != "tab-1" || summaries[0].CWD != cwd {
 		t.Fatalf("unexpected active session summary: %#v", summaries[0])
+	}
+	if summaries[0].Title != "" {
+		t.Fatalf("expected no title before a rename, got %q", summaries[0].Title)
+	}
+
+	if _, err := s.callAgentRPCForTest(
+		context.Background(),
+		connState,
+		rpc.MethodPiRename,
+		mustMarshalJSON(t, map[string]any{
+			"sessionId": "session-1",
+			"title":     "Fix the login flow",
+		}),
+	); err != nil {
+		t.Fatalf("dispatchPi rename: %v", err)
+	}
+	result, err = s.callAgentRPCForTest(
+		context.Background(),
+		connState,
+		rpc.MethodPiListActiveSessions,
+		mustMarshalJSON(t, map[string]any{}),
+	)
+	if err != nil {
+		t.Fatalf("dispatchPi listActive after rename: %v", err)
+	}
+	renamed, ok := result.([]rpc.PiActiveSessionSummary)
+	if !ok || len(renamed) != 1 || renamed[0].Title != "Fix the login flow" {
+		t.Fatalf("expected the renamed title in the listing, got %#v", result)
 	}
 }

@@ -24,7 +24,10 @@ func buildLocalTaskSearchQuery(search string, filter localtask.TaskFilter) (stri
 	where, arguments := buildLocalTaskFilter(filter, "local_tasks")
 	where = append([]string{"local_tasks_fts MATCH ?"}, where...)
 	arguments = append([]any{escapeLocalTaskFTS5(search)}, arguments...)
-	return query + " WHERE " + strings.Join(where, " AND ") + " ORDER BY bm25(local_tasks_fts), local_tasks.id", arguments
+	return query + " WHERE " + strings.Join(
+		where,
+		" AND ",
+	) + " ORDER BY bm25(local_tasks_fts), local_tasks.id", arguments
 }
 
 func escapeLocalTaskFTS5(query string) string {
@@ -90,7 +93,8 @@ func normalizedTaskFilterTags(tags []string) []string {
 }
 
 func appendTaskTagFilter(where []string, arguments []any, table string, column string, value string) ([]string, []any) {
-	condition := `EXISTS (SELECT 1 FROM local_task_tags JOIN local_task_tag_catalog AS catalog ON catalog.id = local_task_tags.tag_id WHERE local_task_id = ` + table + `.id AND ` + column + ` = ?)`
+	condition := `EXISTS (SELECT 1 FROM local_task_tags JOIN local_task_tag_catalog AS catalog ON catalog.id = ` +
+		`local_task_tags.tag_id WHERE local_task_id = ` + table + `.id AND ` + column + ` = ?)`
 	return append(where, condition), append(arguments, value)
 }
 
@@ -158,8 +162,22 @@ func scanLocalTasks(rows *sql.Rows) ([]localtask.Task, error) {
 func scanLocalTask(scanner interface{ Scan(...any) error }) (localtask.Task, error) {
 	task := localtask.Task{Tags: make([]string, 0)}
 	var taskKey, projectID, projectKind, projectName, organizationID, completedAt sql.NullString
-	err := scanner.Scan(&task.ID, &taskKey, &projectID, &projectKind, &projectName, &organizationID, &task.Title, &task.Description, &task.Status, &task.Priority,
-		&task.CreatedAt, &task.UpdatedAt, &completedAt, &task.HasActiveWorkspace)
+	err := scanner.Scan(
+		&task.ID,
+		&taskKey,
+		&projectID,
+		&projectKind,
+		&projectName,
+		&organizationID,
+		&task.Title,
+		&task.Description,
+		&task.Status,
+		&task.Priority,
+		&task.CreatedAt,
+		&task.UpdatedAt,
+		&completedAt,
+		&task.HasActiveWorkspace,
+	)
 	if err != nil {
 		return localtask.Task{}, err
 	}
@@ -203,8 +221,23 @@ func scanLocalTaskSearchResults(rows *sql.Rows) ([]localtask.SearchResult, error
 func scanLocalTaskSearchResult(scanner interface{ Scan(...any) error }) (localtask.SearchResult, error) {
 	var result localtask.SearchResult
 	var taskKey, projectID, projectKind, projectName, organizationID, completedAt sql.NullString
-	err := scanner.Scan(&result.ID, &taskKey, &projectID, &projectKind, &projectName, &organizationID, &result.Title, &result.Description, &result.Status,
-		&result.Priority, &result.CreatedAt, &result.UpdatedAt, &completedAt, &result.HasActiveWorkspace, &result.Rank)
+	err := scanner.Scan(
+		&result.ID,
+		&taskKey,
+		&projectID,
+		&projectKind,
+		&projectName,
+		&organizationID,
+		&result.Title,
+		&result.Description,
+		&result.Status,
+		&result.Priority,
+		&result.CreatedAt,
+		&result.UpdatedAt,
+		&completedAt,
+		&result.HasActiveWorkspace,
+		&result.Rank,
+	)
 	if err != nil {
 		return localtask.SearchResult{}, err
 	}

@@ -77,7 +77,9 @@ func (s *Service) RefreshHealth(ctx context.Context, workspaceID string) (string
 		// Recovery from error back to active: re-register the filesystem watcher
 		// that was removed on the error transition, so file-change events (which
 		// drive the Git Changes tab) resume without a daemon restart.
-		s.WatchAndTrack(ws)
+		if err := s.WatchAndTrack(ws); err != nil {
+			log.Warn().Err(err).Str("workspaceId", ws.ID).Msg("failed to re-watch recovered workspace")
+		}
 	}
 
 	if err := s.UpdateState(ctx, workspaceID, string(state), string(health)); err != nil {
@@ -94,7 +96,7 @@ func (s *Service) emitStateChanged(workspaceID string, state string, health stri
 		return
 	}
 	s.deps.Events.Publish(eventbus.Event{
-		Topic: "workspaceStateChanged",
+		Topic: eventbus.TopicWorkspaceStateChanged,
 		Payload: map[string]any{
 			"workspaceId": workspaceID,
 			"state":       state,

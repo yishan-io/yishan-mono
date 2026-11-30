@@ -1,7 +1,19 @@
 // @vitest-environment jsdom
 
+import { getQueryScope } from "@renderer/domains/session";
+import { rendererQueryClient } from "@renderer/queryClient";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  resetMockLocalTaskCatalogs,
+  saveTemplatesMock,
+  setMockTagCatalog,
+  setMockTemplates,
+} from "../../hooks/localTaskCatalogHooks.testUtils";
+import { resetMockLocalTaskDetails } from "../../hooks/localTaskDetailHooks.testUtils";
+import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
+import { resetMockWorkspaceLocalTasks } from "../../hooks/workspaceLocalTaskHooks.testUtils";
+import { localTaskKeys } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { DEFAULT_LOCAL_TASK_TEMPLATE, localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { CreateLocalTaskDialog } from "./CreateLocalTaskDialog";
@@ -11,12 +23,27 @@ const commands = vi.hoisted(() => ({
   createLocalTask: vi.fn(),
   createLocalTaskTag: vi.fn(),
   linkLocalTaskWorkspace: vi.fn(),
-  loadLocalTaskTagSuggestions: vi.fn(),
-  loadLocalTaskTemplates: vi.fn(),
-  saveLocalTaskTemplates: vi.fn(),
 }));
 
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useTaskHub", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockTaskHubHooks;
+});
+vi.mock("../../hooks/useWorkspaceLocalTasks", async () => {
+  return (await import("../../hooks/workspaceLocalTaskHooks.testUtils")).mockWorkspaceLocalTaskHooks;
+});
+vi.mock("../../hooks/useLocalTaskDetail", async () => {
+  return (await import("../../hooks/localTaskDetailHooks.testUtils")).mockLocalTaskDetailHooks;
+});
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("../../commands/localTaskCommands", () => commands);
+vi.mock("../../hooks/useLocalTaskMutations", async () =>
+  (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(commands),
+);
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, values?: { error?: string }) => (values?.error ? `${key} ${values.error}` : key),
@@ -24,35 +51,25 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 vi.mock("@renderer/domains/project", () => ({
-  projectStore: (
-    selector: (state: {
-      projects: Array<{ id: string; name: string; organizationId: string; icon: string; color: string }>;
-    }) => unknown,
-  ) =>
-    selector({
-      projects: [
-        {
-          id: "project-1",
-          name: "Renderer Project",
-          organizationId: "organization-1",
-          icon: "bug",
-          color: "error.main",
-        },
-      ],
-    }),
+  useProjects: () => [
+    {
+      id: "project-1",
+      name: "Renderer Project",
+      organizationId: "organization-1",
+      icon: "bug",
+      color: "error.main",
+    },
+  ],
   renderProjectIcon: (icon: string | undefined) => <span data-testid="project-icon" data-icon={icon} />,
 }));
 const workspaceMocks = vi.hoisted(() => ({
   workspaces: [
     {
       id: "folder-workspace-1",
-      repoId: "folder-project-1",
-      projectId: "local-folder",
+      projectId: "",
       name: "Local Folder",
-      title: "Local Folder",
       sourceBranch: "",
       branch: "",
-      summaryId: "folder-workspace-1",
       kind: "folder",
     },
   ],
@@ -61,6 +78,9 @@ vi.mock("@renderer/domains/workspace", () => ({
   workspaceStore: (selector: (state: { workspaces: typeof workspaceMocks.workspaces }) => unknown) =>
     selector({ workspaces: workspaceMocks.workspaces }),
   isFolderWorkspace: (workspace: { kind: string }) => workspace.kind === "folder",
+  getWorkspace: (id?: string) => workspaceMocks.workspaces.find((workspace) => workspace.id === id),
+  useWorkspaces: () => workspaceMocks.workspaces,
+  workspaceName: (workspace: { name?: string }) => workspace.name ?? "",
 }));
 vi.mock("@renderer/ui/components/VirtualizedListbox", () => ({
   VirtualizedListbox: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (
@@ -136,23 +156,27 @@ describe("CreateLocalTaskDialog", () => {
     }));
     commands.createAndLinkLocalTask.mockResolvedValue({ status: "linked", task: createdTask });
     commands.linkLocalTaskWorkspace.mockResolvedValue(undefined);
-    localTaskStore.setState({ ...initialState, tagCatalog: [] });
-    localTaskTemplateStore
-      .getState()
-      .setTemplates(
-        [DEFAULT_LOCAL_TASK_TEMPLATE, { id: "bug", name: "Bug", content: "## Reproduction\n\nSteps" }],
-        "default",
-      );
+    setMockTagCatalog([]);
+    localTaskStore.setState({ ...initialState });
+    const templates = {
+      templates: [DEFAULT_LOCAL_TASK_TEMPLATE, { id: "bug", name: "Bug", content: "## Reproduction\n\nSteps" }],
+      agentDefaultId: "default",
+    };
+    // The dialog reads templates with fetchQuery; the template controls use the hooks.
+    rendererQueryClient.setQueryData(localTaskKeys.templates(getQueryScope()), templates);
+    setMockTemplates(templates);
     localTaskTemplateStore.getState().setSelectedTemplateId("");
-    commands.saveLocalTaskTemplates.mockImplementation(async (input) => {
-      localTaskTemplateStore.getState().setTemplates(input.templates, input.agentDefaultId);
-    });
   });
 
   afterEach(() => {
+    resetMockLocalTaskDetails();
+    resetMockWorkspaceLocalTasks();
+    resetMockTaskHub();
+    resetMockLocalTaskCatalogs();
+    rendererQueryClient.clear();
     cleanup();
     localTaskStore.setState(initialState, true);
-    localTaskTemplateStore.getState().resetTemplates();
+    localTaskTemplateStore.setState({ selectedTemplateId: "" });
     window.localStorage.clear();
   });
 
@@ -193,7 +217,6 @@ describe("CreateLocalTaskDialog", () => {
     await waitFor(() =>
       expect((screen.getByTestId("local-task-description-editor") as HTMLTextAreaElement).value).toContain("## Goal"),
     );
-    expect(commands.loadLocalTaskTemplates).toHaveBeenCalled();
   });
 
   it("prefills the editable Markdown description from an explicitly selected template", async () => {
@@ -208,17 +231,15 @@ describe("CreateLocalTaskDialog", () => {
   });
 
   it("renders tag options outside the dialog so they are not clipped by the description editor toolbar", () => {
-    localTaskStore.setState({
-      tagCatalog: [
-        {
-          id: "tag-backend",
-          key: "backend",
-          name: "Backend",
-          aliases: ["Backend", "backend"],
-          color: null,
-        },
-      ],
-    });
+    setMockTagCatalog([
+      {
+        id: "tag-backend",
+        key: "backend",
+        name: "Backend",
+        aliases: ["Backend", "backend"],
+        color: null,
+      },
+    ]);
     renderDialog();
 
     const dialog = screen.getByRole("dialog");
@@ -289,13 +310,13 @@ describe("CreateLocalTaskDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "localTask.templates.delete" }));
 
     expect(screen.getByRole("heading", { name: "localTask.templates.deleteTitle" })).toBeTruthy();
-    expect(commands.saveLocalTaskTemplates).not.toHaveBeenCalled();
+    expect(saveTemplatesMock).not.toHaveBeenCalled();
     expect(commands.createLocalTask).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "localTask.templates.confirmDelete" }));
 
     await waitFor(() =>
-      expect(commands.saveLocalTaskTemplates).toHaveBeenCalledWith({
+      expect(saveTemplatesMock).toHaveBeenCalledWith({
         templates: [DEFAULT_LOCAL_TASK_TEMPLATE],
         agentDefaultId: "default",
       }),
@@ -305,7 +326,7 @@ describe("CreateLocalTaskDialog", () => {
 
   it("disables every mutable control while a mutation is loading", () => {
     renderDialog();
-    act(() => localTaskStore.setState({ isMutationLoading: true }));
+    setMockMutationLoading(true);
 
     expect((getTitleInput() as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("combobox", { name: "localTask.fields.project" }) as HTMLInputElement).disabled).toBe(

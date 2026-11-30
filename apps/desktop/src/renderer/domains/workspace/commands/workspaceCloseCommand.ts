@@ -1,27 +1,15 @@
-import { projectStore } from "@renderer/domains/project";
-import {
-  activateWorkspace,
-  removeRightPaneStateForWorkspace,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
+import { getProjects } from "@renderer/domains/project";
+import { workspaceName } from "../naming";
 
 import { sessionStore } from "@renderer/domains/session";
-import { syncTabStoreWithWorkspace } from "../../../domains/workspace/commands/workspaceTabSync";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import type { WorkspaceLifecycleScriptWarning } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
+import { getWorkspace } from "../state/workspaceLookups";
+import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { deleteLocalFolder } from "./localFolderCommands";
-import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
-import { notifyLifecycleScriptWarnings } from "./workspaceCreateCommand";
-
-type CloseWorkspaceResponse = {
-  workspace: { id: string; status: string };
-  workspaceId: string;
-  lifecycleScriptWarnings: WorkspaceLifecycleScriptWarning[];
-  terminalCleanupErrors?: string[];
-};
+import { selectAfterClose } from "./selectAfterClose";
+import { removeWorkspace } from "./workspaceCaches";
 
 function formatWorkspaceCloseError(error: unknown): string {
   const message = error instanceof Error ? error.message : "Workspace close failed.";
@@ -50,18 +38,14 @@ async function removeWorkspaceInBackground(input: {
 }): Promise<void> {
   const workspaceRpc = await getWorkspaceRpc();
 
-  const closed = (await workspaceRpc.close({
+  const closed = await workspaceRpc.close({
     workspaceId: input.workspaceId,
     organizationId: input.organizationId,
     projectId: input.projectId,
     branch: input.branch,
     removeBranch: input.removeBranch,
     postHook: input.postHook,
-  })) as CloseWorkspaceResponse | undefined;
-  if (!closed) {
-    return;
-  }
-  notifyLifecycleScriptWarnings(input.workspaceName, closed.lifecycleScriptWarnings, "post", input.postHook || "");
+  });
   if (closed.terminalCleanupErrors && closed.terminalCleanupErrors.length > 0) {
     const details = closed.terminalCleanupErrors.join("; ");
     enqueueWorkspaceErrorNotice({
@@ -73,11 +57,7 @@ async function removeWorkspaceInBackground(input: {
 
 /** Closes one workspace immediately in UI and schedules backend cleanup asynchronously. */
 export async function closeWorkspace(workspaceId: string, options?: { removeBranch?: boolean }): Promise<void> {
-  const store = workspaceStore.getState();
-  const previousWorkspaces = [...store.workspaces];
-  const orderedWorkspaceIds = [...store.orderedWorkspaceIds];
-  const activeWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-  const workspace = previousWorkspaces.find((item) => item.id === workspaceId);
+  const workspace = getWorkspace(workspaceId);
 
   if (!workspace) {
     return;
@@ -90,59 +70,35 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
   // path). Route the selected-folder close (Cmd+W or menu) through the delete
   // path so the folder + its tabs are removed cleanly.
   if (isFolderWorkspace(workspace)) {
-    removeRightPaneStateForWorkspace(workspaceId);
     void deleteLocalFolder(workspaceId).catch((error) => {
       console.error("Failed to delete local folder workspace", error);
       notifyWorkspaceCloseFailure({
-        workspaceName: workspace.name,
+        workspaceName: workspaceName(workspace),
         error,
       });
     });
     return;
   }
 
-  const projectId = workspace.projectId ?? workspace.repoId;
-  const project = projectStore.getState().projects.find((item) => item.id === projectId);
+  const projectId = workspace.projectId;
+  const project = getProjects().find((item) => item.id === projectId);
 
-  store.removeWorkspace({
-    repoId: projectId,
-    workspaceId,
-  });
-
-  // Cleanup per-workspace right-pane signals to avoid accumulating stale entries.
-  removeRightPaneStateForWorkspace(workspaceId);
-
-  if (activeWorkspaceId === workspaceId) {
-    const replacementWorkspace = resolveWorkspaceAfterClose({
-      closingWorkspaceId: workspaceId,
-      orderedWorkspaceIds,
-      preCloseWorkspaces: previousWorkspaces,
-    });
-    if (replacementWorkspace) {
-      activateWorkspace({
-        workspaceId: replacementWorkspace.id,
-        projectId: replacementWorkspace.projectId ?? replacementWorkspace.repoId,
-      });
-    } else {
-      workbenchNavigationStore.getState().setActiveWorkspaceId("");
-    }
-  }
-
-  await syncTabStoreWithWorkspace(previousWorkspaces);
+  selectAfterClose(workspaceId);
+  removeWorkspace(workspaceId);
 
   void removeWorkspaceInBackground({
     workspaceId,
-    workspaceName: workspace.name,
+    workspaceName: workspaceName(workspace),
     organizationId:
       workspace.organizationId?.trim() || sessionStore.getState().selectedOrganizationId?.trim() || undefined,
     projectId,
-    branch: workspace.branch,
+    branch: workspace.branch ?? "",
     removeBranch: options?.removeBranch,
     postHook: project?.postScript?.trim() || undefined,
   }).catch((error) => {
     console.error("Failed to close backend workspace", error);
     notifyWorkspaceCloseFailure({
-      workspaceName: workspace.name,
+      workspaceName: workspaceName(workspace),
       error,
     });
   });

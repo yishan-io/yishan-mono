@@ -23,7 +23,12 @@ func (s *GitService) commandRunner() CommandRunner {
 }
 
 // runReadCommand accepts exit 1 only for the native check-ignore protocol.
-func (s *GitService) runReadCommand(ctx context.Context, root, stdin string, allowNoMatch bool, args ...string) (string, error) {
+func (s *GitService) runReadCommand(
+	ctx context.Context,
+	root, stdin string,
+	allowNoMatch bool,
+	args ...string,
+) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}

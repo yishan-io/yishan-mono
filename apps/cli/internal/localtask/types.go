@@ -187,8 +187,6 @@ type Repository interface {
 	List(context.Context, TaskFilter) ([]Task, error)
 	Update(context.Context, string, TaskUpdate) (Task, error)
 	Search(context.Context, string, TaskFilter) ([]SearchResult, error)
-	ListWithoutTaskKey(context.Context) ([]Task, error)
-	SetTaskKeyIfEmpty(context.Context, string, string) (bool, error)
 	ListTags(context.Context) ([]Tag, error)
 	CreateTag(context.Context, TagCreate) (Tag, error)
 	RenameTag(context.Context, string, string) (Tag, error)
@@ -213,7 +211,9 @@ func ValidateTask(task Task) error {
 	if (task.ProjectKind == nil) != (task.ProjectName == nil) {
 		return ErrInvalidTask
 	}
-	if task.ProjectKind != nil && (*task.ProjectKind != ProjectKindFolder || task.ProjectID == nil || task.OrganizationID != nil || strings.TrimSpace(*task.ProjectName) == "") {
+	if task.ProjectKind != nil &&
+		(*task.ProjectKind != ProjectKindFolder || task.ProjectID == nil || task.OrganizationID != nil ||
+			strings.TrimSpace(*task.ProjectName) == "") {
 		return ErrInvalidTask
 	}
 	if err := validateTaskTagAssociations(task.Tags, task.TagRefs); err != nil {
@@ -308,7 +308,8 @@ func ValidateLinkStatus(status Status) error {
 
 // ValidateWorkspaceLink validates a Local Task workspace association.
 func ValidateWorkspaceLink(link WorkspaceLink) error {
-	if strings.TrimSpace(link.ID) == "" || strings.TrimSpace(link.LocalTaskID) == "" || strings.TrimSpace(link.WorkspaceID) == "" {
+	if strings.TrimSpace(link.ID) == "" || strings.TrimSpace(link.LocalTaskID) == "" ||
+		strings.TrimSpace(link.WorkspaceID) == "" {
 		return ErrInvalidLink
 	}
 	if !isValidStatus(link.Status) {

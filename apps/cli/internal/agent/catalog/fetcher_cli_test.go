@@ -92,7 +92,8 @@ func TestPiFetcherSetsPiAgentDirEnv(t *testing.T) {
 
 	tmpBin := t.TempDir()
 	envDump := filepath.Join(t.TempDir(), "env.txt")
-	script := "#!/bin/sh\nprintf '%s\\n' \"$PI_CODING_AGENT_DIR\" > " + envDump + "\nprintf '%s\\n' fake-provider/fake-model\n"
+	script := "#!/bin/sh\nprintf '%s\\n' \"$PI_CODING_AGENT_DIR\" " +
+		"> " + envDump + "\nprintf '%s\\n' fake-provider/fake-model\n"
 	if err := os.WriteFile(filepath.Join(tmpBin, "pi"), []byte(script), 0o755); err != nil {
 		t.Fatalf("write fake pi: %v", err)
 	}
@@ -151,7 +152,8 @@ func TestApplyPiModelCapabilitiesMergesModelsStore(t *testing.T) {
 	store := `{
   "deepseek": {
     "models": [
-      {"id": "deepseek-v4-flash", "reasoning": true, "thinkingLevelMap": {"minimal": null, "low": null, "medium": null, "high": "high", "max": "max"}},
+      {"id": "deepseek-v4-flash", "reasoning": true, "thinkingLevelMap": {"minimal": null, "low": null, "medium": ` +
+		`null, "high": "high", "max": "max"}},
       {"id": "deepseek-v4-pro", "thinkingLevelMap": {"high": "high"}}
     ]
   }
@@ -161,9 +163,17 @@ func TestApplyPiModelCapabilitiesMergesModelsStore(t *testing.T) {
 	}
 
 	models := []ModelInfo{
-		{ID: "deepseek/deepseek-v4-flash", Name: "deepseek-v4-flash"},              // store reasoning true overrides
-		{ID: "deepseek/deepseek-v4-pro", Name: "deepseek-v4-pro", Reasoning: true}, // store omits reasoning: column value preserved
-		{ID: "openrouter/openai/gpt-5", Name: "openai/gpt-5", Reasoning: true},     // absent from store: keeps column value
+		{ID: "deepseek/deepseek-v4-flash", Name: "deepseek-v4-flash"}, // store reasoning true overrides
+		{
+			ID:        "deepseek/deepseek-v4-pro",
+			Name:      "deepseek-v4-pro",
+			Reasoning: true,
+		}, // store omits reasoning: column value preserved
+		{
+			ID:        "openrouter/openai/gpt-5",
+			Name:      "openai/gpt-5",
+			Reasoning: true,
+		}, // absent from store: keeps column value
 	}
 	applyPiModelCapabilities(models, agentDir)
 
@@ -179,7 +189,8 @@ func TestApplyPiModelCapabilitiesMergesModelsStore(t *testing.T) {
 	if !models[1].Reasoning {
 		t.Errorf("models[1].Reasoning = false, want column-derived true preserved when the store entry omits reasoning")
 	}
-	if models[1].ThinkingLevelMap == nil || models[1].ThinkingLevelMap["high"] == nil || *models[1].ThinkingLevelMap["high"] != "high" {
+	if models[1].ThinkingLevelMap == nil || models[1].ThinkingLevelMap["high"] == nil ||
+		*models[1].ThinkingLevelMap["high"] != "high" {
 		t.Errorf("models[1].ThinkingLevelMap = %v, want map merged from the store entry", models[1].ThinkingLevelMap)
 	}
 	if models[2].ThinkingLevelMap != nil {
@@ -209,15 +220,34 @@ func TestSplitModelID(t *testing.T) {
 		ok       bool
 	}{
 		{id: "deepseek/deepseek-v4-flash", provider: "deepseek", key: "deepseek-v4-flash", ok: true},
-		{id: "openrouter/deepseek/deepseek-v4-flash", provider: "openrouter", key: "deepseek/deepseek-v4-flash", ok: true},
-		{id: "openrouter/~anthropic/claude-fable-latest", provider: "openrouter", key: "~anthropic/claude-fable-latest", ok: true},
+		{
+			id:       "openrouter/deepseek/deepseek-v4-flash",
+			provider: "openrouter",
+			key:      "deepseek/deepseek-v4-flash",
+			ok:       true,
+		},
+		{
+			id:       "openrouter/~anthropic/claude-fable-latest",
+			provider: "openrouter",
+			key:      "~anthropic/claude-fable-latest",
+			ok:       true,
+		},
 		{id: "no-slash", ok: false},
 		{id: "/leading", ok: false},
 		{id: "trailing/", ok: false},
 	} {
 		provider, key, ok := splitModelID(tc.id)
 		if ok != tc.ok || provider != tc.provider || key != tc.key {
-			t.Errorf("splitModelID(%q) = (%q, %q, %v), want (%q, %q, %v)", tc.id, provider, key, ok, tc.provider, tc.key, tc.ok)
+			t.Errorf(
+				"splitModelID(%q) = (%q, %q, %v), want (%q, %q, %v)",
+				tc.id,
+				provider,
+				key,
+				ok,
+				tc.provider,
+				tc.key,
+				tc.ok,
+			)
 		}
 	}
 }

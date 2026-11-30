@@ -1,9 +1,9 @@
-import { tabStore } from "@renderer/domains/workbench";
 import { MAX_SUBAGENT_CHILDREN } from "../chat/agentChatBudget";
 import type { AgentModel } from "../chat/agentChatTypes";
+import { isRecord } from "../chat/piPayload";
 import type { SubagentLiveTranscript } from "../chat/transcript/subagentSnapshots.types";
 import { agentChatStore } from "../state/agentChatStore";
-import { isRecord } from "./agentChatInboundMessage";
+import { agentSessionStore } from "../state/agentSessionStore";
 import { parseSubagentSnapshotMessages } from "./agentChatSubagentSnapshot";
 
 // ─── Subagent event parsers ───────────────────────────────────────────────────
@@ -107,16 +107,9 @@ export function applySubagentLiveTranscripts(
   parentTabId: string,
   transcripts: (Omit<SubagentLiveTranscript, "coverage"> & Partial<Pick<SubagentLiveTranscript, "coverage">>)[],
 ): void {
-  const detailTargets = tabStore.getState().tabs.flatMap((tab) =>
-    tab.kind === "agent-chat" && tab.data.sessionView === "subagent-detail" && tab.data.sessionId?.trim()
-      ? [
-          {
-            tabId: tab.id,
-            childSessionId: tab.data.sessionId.trim(),
-            sessionView: tab.data.sessionView,
-            subagentParentSessionId: tab.data.subagentParentSessionId,
-          },
-        ]
+  const detailTargets = Object.values(agentSessionStore.getState().sessions).flatMap((session) =>
+    session.view === "subagent"
+      ? [{ tabId: session.id, childSessionId: session.id, subagentParentSessionId: session.parentSessionId }]
       : [],
   );
   agentChatStore

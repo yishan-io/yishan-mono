@@ -1,4 +1,4 @@
-import { projectStore } from "@renderer/domains/project";
+import { getProjects, projectPath } from "@renderer/domains/project";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
 import { sessionStore } from "@renderer/domains/session";
@@ -26,72 +26,18 @@ type CreateWorkspaceInput = {
   };
 };
 
-type CreateWorkspaceResponse = {
-  workspaceId: string;
-  projectId?: string;
-  name: string;
-  sourceBranch: string;
-  branch: string;
-  worktreePath: string;
-  status: string;
-  lifecycleScriptWarnings: WorkspaceLifecycleScriptWarning[];
-};
-
-/**
- * Normalizes a raw lifecycle script warning from the daemon into the expected
- * shape. Handles both properly structured objects and legacy plain-string
- * warnings gracefully.
- */
-function normalizeLifecycleWarning(
-  raw: unknown,
-  fallbackKind: "setup" | "post",
-  fallbackCommand: string,
-): WorkspaceLifecycleScriptWarning {
-  if (typeof raw === "string") {
-    return {
-      scriptKind: fallbackKind,
-      timedOut: false,
-      message: raw,
-      command: fallbackCommand,
-      stdoutExcerpt: "",
-      stderrExcerpt: "",
-      exitCode: null,
-      signal: null,
-      logFilePath: null,
-    };
-  }
-
-  const record = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  return {
-    scriptKind: record.scriptKind === "setup" || record.scriptKind === "post" ? record.scriptKind : fallbackKind,
-    timedOut: Boolean(record.timedOut),
-    message: typeof record.message === "string" ? record.message : "",
-    command: typeof record.command === "string" && record.command ? record.command : fallbackCommand,
-    stdoutExcerpt: typeof record.stdoutExcerpt === "string" ? record.stdoutExcerpt : "",
-    stderrExcerpt: typeof record.stderrExcerpt === "string" ? record.stderrExcerpt : "",
-    exitCode: typeof record.exitCode === "number" ? record.exitCode : null,
-    signal: typeof record.signal === "string" ? record.signal : null,
-    logFilePath: typeof record.logFilePath === "string" ? record.logFilePath : null,
-  };
-}
-
 /**
  * Enqueues in-app lifecycle script warning notices for one workspace.
  */
 export function notifyLifecycleScriptWarnings(
   workspaceName: string,
   warnings: WorkspaceLifecycleScriptWarning[] | undefined,
-  fallbackKind: "setup" | "post",
-  fallbackCommand: string,
 ): void {
   if (!warnings || warnings.length === 0) {
     return;
   }
 
-  enqueueWorkspaceLifecycleWarnings({
-    workspaceName,
-    warnings: warnings.map((w) => normalizeLifecycleWarning(w, fallbackKind, fallbackCommand)),
-  });
+  enqueueWorkspaceLifecycleWarnings({ workspaceName, warnings });
 }
 
 function isReauthRequiredRemoteSyncWarning(message: string): boolean {
@@ -107,11 +53,11 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
     return;
   }
 
-  const project = projectStore.getState().projects.find((item) => item.id === projectId);
+  const project = getProjects().find((item) => item.id === projectId);
   const organizationId = sessionStore.getState().selectedOrganizationId?.trim() || "";
 
-  const repoKey = project?.repoKey?.trim() || project?.key?.trim() || "";
-  const sourcePath = project?.localPath?.trim() || project?.path?.trim() || "";
+  const repoKey = project?.repoKey?.trim() || project?.id || "";
+  const sourcePath = project ? projectPath(project) : "";
   const sourceBranch = input.sourceBranch?.trim() || "";
   const targetBranch = input.targetBranch?.trim() || sourceBranch;
   const missingPrerequisiteMessage = !organizationId
@@ -133,9 +79,9 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
   const normalizedNodeId = input.nodeId?.trim() || "";
 
   const workspaceRpc = await getWorkspaceRpc();
-  let created: Record<string, unknown>;
+  let workspaceId: string;
   try {
-    created = (await workspaceRpc.createWorkspace({
+    ({ id: workspaceId } = await workspaceRpc.createWorkspace({
       organizationId,
       nodeId: normalizedNodeId || undefined,
       localTaskId: input.localTaskId?.trim() || undefined,
@@ -148,24 +94,13 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
       contextEnabled: project?.contextEnabled ?? workspaceSettingsStore.getState().isDefaultContextEnabled,
       setupHook: project?.setupScript?.trim() || undefined,
       taskRun: input.taskRun,
-    })) as Record<string, unknown>;
+    }));
   } catch (error) {
     const message = getErrorMessage(error) || "Workspace creation failed.";
     const daemonPrefixMatch = message.match(/^daemon RPC error -?\d+:\s*(.*)$/s);
     enqueueWorkspaceErrorNotice({
       title: "Failed to create workspace",
       message: daemonPrefixMatch?.[1]?.trim() || message,
-    });
-    return;
-  }
-
-  const workspaceId =
-    (typeof created.id === "string" ? created.id : "") ||
-    (typeof created.workspaceId === "string" ? created.workspaceId : "");
-  if (!workspaceId) {
-    enqueueWorkspaceErrorNotice({
-      title: "Failed to create workspace",
-      message: "Daemon did not return a workspace ID",
     });
     return;
   }

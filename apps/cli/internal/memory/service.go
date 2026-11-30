@@ -40,14 +40,13 @@ func NewService(dbPath string, summarizerConfig SummarizerConfig, runAgent RunAg
 		return nil, fmt.Errorf("open memory db: %w", err)
 	}
 
-	normalizedConfig := normalizeSummarizerConfig(summarizerConfig)
 	svc := &Service{
 		db:           db,
-		config:       normalizedConfig,
+		config:       summarizerConfig,
 		taskContexts: make(map[string]TaskContextRef),
 	}
-	svc.summarizer = newSummarizer(normalizedConfig, runAgent)
-	svc.persona = newPersonaService(normalizedConfig, runAgent)
+	svc.summarizer = newSummarizer(summarizerConfig, runAgent)
+	svc.persona = newPersonaService(summarizerConfig, runAgent)
 	return svc, nil
 }
 
@@ -72,22 +71,20 @@ func (s *Service) GetConfig() SummarizerConfig {
 }
 
 func (s *Service) UpdateSummarizerConfig(cfg SummarizerConfig) {
-	normalizedConfig := normalizeSummarizerConfig(cfg)
-	s.config = normalizedConfig
+	s.config = cfg
 	if s.summarizer != nil {
-		s.summarizer.UpdateConfig(normalizedConfig)
+		s.summarizer.UpdateConfig(cfg)
 	}
 	if s.persona != nil {
-		s.persona.summarizer.UpdateConfig(normalizedConfig)
+		s.persona.summarizer.UpdateConfig(cfg)
 	}
-}
-
-func (s *Service) ReconcileNow(refs []WorkspaceRef) (reconcileResult, error) {
-	return s.ReconcileWithTaskContexts(refs, nil)
 }
 
 // ReconcileWithTaskContexts refreshes existing Memory roots and registered Local Task contexts.
-func (s *Service) ReconcileWithTaskContexts(refs []WorkspaceRef, taskContexts []TaskContextRef) (reconcileResult, error) {
+func (s *Service) ReconcileWithTaskContexts(
+	refs []WorkspaceRef,
+	taskContexts []TaskContextRef,
+) (reconcileResult, error) {
 	globalDir, err := globalMemoryDir()
 	if err != nil {
 		globalDir = ""
@@ -105,7 +102,13 @@ func (s *Service) ReconcileWithTaskContexts(refs []WorkspaceRef, taskContexts []
 	return result, nil
 }
 
-func (s *Service) Search(ctx context.Context, query string, projectID string, scope string, limit int) ([]MemorySearchResult, error) {
+func (s *Service) Search(
+	ctx context.Context,
+	query string,
+	projectID string,
+	scope string,
+	limit int,
+) ([]MemorySearchResult, error) {
 	_ = ctx
 	return s.db.SearchMemory(SearchInput{
 		Query:     query,
@@ -122,7 +125,8 @@ func (s *Service) OnFileChanged(filePath string, worktreePath string, projectID 
 		return s.db.IndexTaskContextFileOnDisk(filePath, taskContext, documentType)
 	}
 	contextRoot := resolveContextRoot(worktreePath)
-	if isTopLevelTaskContextPath(filePath, contextRoot) || s.isManagedTaskContextPath(filePath) || !shouldIndexPath(filePath) {
+	if isTopLevelTaskContextPath(filePath, contextRoot) || s.isManagedTaskContextPath(filePath) ||
+		!shouldIndexPath(filePath) {
 		return nil
 	}
 	return s.db.IndexFileOnDisk(filePath, contextRoot, projectID)

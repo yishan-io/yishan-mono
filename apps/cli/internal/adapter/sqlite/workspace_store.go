@@ -62,7 +62,8 @@ func (store *WorkspaceStore) CreateFolder(ctx context.Context, input FolderWorks
 		organizationValue = organizationID
 	}
 	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces
-		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state, health, name, created_at, updated_at)
+		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state, health, `+
+		`name, created_at, updated_at)
 		VALUES (?, ?, NULL, ?, 'folder', 'active', NULL, NULL, ?, 'active', NULL, ?, datetime('now'), datetime('now'))`,
 		id, organizationValue, input.NodeID, input.LocalPath, name)
 	if err != nil {
@@ -81,14 +82,17 @@ func (store *WorkspaceStore) CreateFolder(ctx context.Context, input FolderWorks
 // ListFolders returns all local-only folder workspaces in creation order.
 func (store *WorkspaceStore) ListFolders(ctx context.Context) ([]Workspace, error) {
 	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces
-		WHERE project_id IS NULL AND kind = 'folder' ORDER BY created_at, id`)
+		WHERE project_id IS NULL AND kind = 'folder' ORDER BY `+sortOrderClause)
 }
 
 // ListFoldersByOrganization returns the folder workspaces scoped to
 // organizationID in creation order.
-func (store *WorkspaceStore) ListFoldersByOrganization(ctx context.Context, organizationID string) ([]Workspace, error) {
+func (store *WorkspaceStore) ListFoldersByOrganization(
+	ctx context.Context,
+	organizationID string,
+) ([]Workspace, error) {
 	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces
-		WHERE project_id IS NULL AND kind = 'folder' AND organization_id = ? ORDER BY created_at, id`, organizationID)
+		WHERE project_id IS NULL AND kind = 'folder' AND organization_id = ? ORDER BY `+sortOrderClause, organizationID)
 }
 
 // List returns all local workspaces in creation order.
@@ -98,17 +102,30 @@ func (store *WorkspaceStore) List(ctx context.Context) ([]Workspace, error) {
 
 // ListLiveByProject returns local workspaces for projectID with live statuses.
 func (store *WorkspaceStore) ListLiveByProject(ctx context.Context, projectID string) ([]Workspace, error) {
-	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? AND status IN ('active', 'provisioning') ORDER BY created_at, id`, projectID)
+	return store.list(
+		ctx,
+		`SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? AND status IN ('active', 'provisioning') `+
+			`ORDER BY `+sortOrderClause,
+		projectID,
+	)
 }
 
 // ListByProject returns local workspaces for projectID.
 func (store *WorkspaceStore) ListByProject(ctx context.Context, projectID string) ([]Workspace, error) {
-	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? ORDER BY created_at, id`, projectID)
+	return store.list(
+		ctx,
+		`SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? ORDER BY created_at, id`,
+		projectID,
+	)
 }
 
 // ListByOrg returns local workspaces for organizationID.
 func (store *WorkspaceStore) ListByOrg(ctx context.Context, organizationID string) ([]Workspace, error) {
-	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces WHERE organization_id = ? ORDER BY created_at, id`, organizationID)
+	return store.list(
+		ctx,
+		`SELECT `+workspaceColumns+` FROM workspaces WHERE organization_id = ? ORDER BY created_at, id`,
+		organizationID,
+	)
 }
 
 // Get returns a workspace by ID.
@@ -168,7 +185,10 @@ func (store *WorkspaceStore) UpsertPR(ctx context.Context, pullRequest *Workspac
 }
 
 // ListPRsByWorkspace returns persisted pull requests for workspaceID.
-func (store *WorkspaceStore) ListPRsByWorkspace(ctx context.Context, workspaceID string) ([]WorkspacePullRequest, error) {
+func (store *WorkspaceStore) ListPRsByWorkspace(
+	ctx context.Context,
+	workspaceID string,
+) ([]WorkspacePullRequest, error) {
 	rows, err := store.database.QueryContext(ctx, `SELECT `+workspacePullRequestColumns+`
 		FROM workspace_pull_requests WHERE workspace_id = ? ORDER BY detected_at DESC, id`, workspaceID)
 	if err != nil {
@@ -263,10 +283,17 @@ func buildWorkspaceUpdate(update WorkspaceUpdate) (string, []any) {
 		assignments = append(assignments, "branch = ?")
 		arguments = append(arguments, *update.Branch)
 	}
+	if update.Name != nil {
+		assignments = append(assignments, "name = ?")
+		arguments = append(arguments, *update.Name)
+	}
 	if len(assignments) == 0 {
 		return "", nil
 	}
-	return `UPDATE workspaces SET ` + strings.Join(assignments, ", ") + `, updated_at = datetime('now') WHERE id = ?`, arguments
+	return `UPDATE workspaces SET ` + strings.Join(
+		assignments,
+		", ",
+	) + `, updated_at = datetime('now') WHERE id = ?`, arguments
 }
 
 func requireWorkspaceUpdated(workspaceID string, result sql.Result) error {

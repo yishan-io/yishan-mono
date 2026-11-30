@@ -50,13 +50,14 @@ Useful for testing or after manually editing PERSONA.md.
 Requires the summarizer to be configured (memory.summarizer.enabled = true in profile settings).`,
 	RunE: func(cobraCmd *cobra.Command, _ []string) error {
 		if !appConfig.Memory.SummarizerEnabled {
-			return fmt.Errorf("persona summarizer is not enabled — set memory.summarizer.enabled = true in your profile settings")
+			return fmt.Errorf(
+				"persona summarizer is not enabled — set memory.summarizer.enabled = true in your profile settings",
+			)
 		}
 
 		cfg := memory.SummarizerConfig{
-			Enabled:   appConfig.Memory.SummarizerEnabled,
-			AgentKind: appConfig.Memory.SummarizerAgentKind,
-			Model:     appConfig.Memory.SummarizerModel,
+			Enabled: appConfig.Memory.SummarizerEnabled,
+			Model:   appConfig.Memory.SummarizerModel,
 		}
 		ps := memory.NewPersonaSummarizer(cfg, nodesystem.BuildRunAgentFunc(""))
 		if !ps.Enabled() {

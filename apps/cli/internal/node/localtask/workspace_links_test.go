@@ -26,39 +26,96 @@ func TestService_LinkWorkspaceValidatesScope(t *testing.T) {
 			{name: "different project", project: linkScopePointer("p"), workspaceProject: "other", shouldReject: true},
 			{name: "missing project", project: linkScopePointer("p"), shouldReject: true},
 			{name: "matching organization", organization: linkScopePointer("o"), workspaceOrg: "o"},
-			{name: "different organization", organization: linkScopePointer("o"), workspaceOrg: "other", shouldReject: true},
+			{
+				name:         "different organization",
+				organization: linkScopePointer("o"),
+				workspaceOrg: "other",
+				shouldReject: true,
+			},
 			{name: "missing organization", organization: linkScopePointer("o"), shouldReject: true},
-			{name: "matching both", project: linkScopePointer("p"), organization: linkScopePointer("o"), workspaceProject: "p", workspaceOrg: "o"},
-			{name: "project matches org differs", project: linkScopePointer("p"), organization: linkScopePointer("o"), workspaceProject: "p", workspaceOrg: "other", shouldReject: true},
+			{
+				name:             "matching both",
+				project:          linkScopePointer("p"),
+				organization:     linkScopePointer("o"),
+				workspaceProject: "p",
+				workspaceOrg:     "o",
+			},
+			{
+				name:             "project matches org differs",
+				project:          linkScopePointer("p"),
+				organization:     linkScopePointer("o"),
+				workspaceProject: "p",
+				workspaceOrg:     "other",
+				shouldReject:     true,
+			},
 		} {
 			t.Run(source+"/"+test.name, func(t *testing.T) {
-				runWorkspaceScopeCase(t, source, test.project, test.organization, test.workspaceProject, test.workspaceOrg, test.shouldReject)
+				runWorkspaceScopeCase(
+					t,
+					source,
+					test.project,
+					test.organization,
+					test.workspaceProject,
+					test.workspaceOrg,
+					test.shouldReject,
+				)
 			})
 		}
 	}
 }
 
-func runWorkspaceScopeCase(t *testing.T, source string, project, organization *string, workspaceProject, workspaceOrg string, shouldReject bool) {
+func runWorkspaceScopeCase(
+	t *testing.T,
+	source string,
+	project, organization *string,
+	workspaceProject, workspaceOrg string,
+	shouldReject bool,
+) {
 	t.Helper()
 	service, store, repository := newTestService(t)
-	err := store.Create(context.Background(), &sqlite.Workspace{ID: "w", Kind: "folder", LocalPath: "/tmp/w", Status: "active", State: "active", ProjectID: workspaceProject, OrganizationID: workspaceOrg})
+	err := store.Create(
+		context.Background(),
+		&sqlite.Workspace{
+			ID:             "w",
+			Kind:           "folder",
+			LocalPath:      "/tmp/w",
+			Status:         "active",
+			State:          "active",
+			ProjectID:      workspaceProject,
+			OrganizationID: workspaceOrg,
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if source == "registry" {
-		service.deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{ID: "w", ProjectID: workspaceProject, OrgID: workspaceOrg}}}
+		service.deps.Registry = contextTestRegistry{
+			workspaces: []workspace.Workspace{{ID: "w", ProjectID: workspaceProject, OrgID: workspaceOrg}},
+		}
 		service.deps.WorkspaceStore = nil
 	}
-	task, err := repository.Create(context.Background(), domain.Task{Title: "Scoped", Priority: domain.PriorityMedium, ProjectID: project, OrganizationID: organization})
+	task, err := repository.Create(
+		context.Background(),
+		domain.Task{Title: "Scoped", Priority: domain.PriorityMedium, ProjectID: project, OrganizationID: organization},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertWorkspaceLinkScope(t, service, repository, task, shouldReject)
 }
 
-func assertWorkspaceLinkScope(t *testing.T, service *Service, repository domain.Repository, task domain.Task, shouldReject bool) {
+func assertWorkspaceLinkScope(
+	t *testing.T,
+	service *Service,
+	repository domain.Repository,
+	task domain.Task,
+	shouldReject bool,
+) {
 	t.Helper()
-	_, err := service.LinkWorkspace(context.Background(), rpc.LocalTaskLinkWorkspaceParams{TaskID: task.ID, WorkspaceID: "w"})
+	_, err := service.LinkWorkspace(
+		context.Background(),
+		rpc.LocalTaskLinkWorkspaceParams{TaskID: task.ID, WorkspaceID: "w"},
+	)
 	if shouldReject {
 		if !errors.Is(err, domain.ErrInvalidLink) {
 			t.Fatalf("link error = %v, want invalid link", err)

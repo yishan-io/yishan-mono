@@ -41,7 +41,9 @@ var (
 	// of the pi-supported values (off|minimal|low|medium|high|xhigh).
 	ErrInvalidAgentThinking   = errors.New("invalid agent thinking level")
 	ErrInvalidAgentDefinition = errors.New("invalid agent definition")
-	ErrStaleAgentDefinition   = errors.New("agent file changed or was removed; close and reopen the editor to reload it")
+	ErrStaleAgentDefinition   = errors.New(
+		"agent file changed or was removed; close and reopen the editor to reload it",
+	)
 )
 
 // PiAgentInfo is one agent definition's metadata. Name is the file basename
@@ -137,7 +139,14 @@ func GetPiAgentDetail(name string) (*PiAgentDetail, error) {
 // false) around the caller's prompt body. Model, thinking level, and tools
 // are frontmatter fields of the agent definition, so they travel with the
 // file.
-func CreatePiAgent(name string, description string, content string, model string, thinking string, tools []string) error {
+func CreatePiAgent(
+	name string,
+	description string,
+	content string,
+	model string,
+	thinking string,
+	tools []string,
+) error {
 	agentMutationMu.Lock()
 	defer agentMutationMu.Unlock()
 	trimmedName := strings.TrimSpace(name)

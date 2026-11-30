@@ -28,7 +28,12 @@ var projectListCmd = &cobra.Command{
 		client, err := resolveDaemonClient()
 		if err == nil {
 			var projects any
-			if callErr := client.Call(context.Background(), "project.list", map[string]any{"organizationId": orgID}, &projects); callErr == nil {
+			if callErr := client.Call(
+				context.Background(),
+				"project.list",
+				map[string]any{"organizationId": orgID},
+				&projects,
+			); callErr == nil {
 				return output.PrintAny(projects)
 			}
 		}

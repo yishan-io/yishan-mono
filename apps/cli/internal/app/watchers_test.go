@@ -36,16 +36,6 @@ func expectEventTopic(t *testing.T, events <-chan eventbus.Event, wantTopic stri
 	}
 }
 
-func expectNoEvent(t *testing.T, events <-chan eventbus.Event, wait time.Duration) {
-	t.Helper()
-
-	select {
-	case event := <-events:
-		t.Fatalf("expected no event, got topic %q", event.Topic)
-	case <-time.After(wait):
-	}
-}
-
 func evalSymlinks(t *testing.T, path string) string {
 	t.Helper()
 	resolved, err := filepath.EvalSymlinks(path)
@@ -67,7 +57,7 @@ func TestEventHubWorkspaceWatcherSink_PublishesWorkspaceFilesChangedPayload(t *t
 		ChangedRelativePaths: []string{"a.txt", "b/c.txt"},
 	})
 
-	event := expectEventTopic(t, events, "workspaceFilesChanged")
+	event := expectEventTopic(t, events, "workspace.files.changed")
 	payload, ok := event.Payload.(map[string]any)
 	if !ok {
 		t.Fatalf("payload type = %T, want map[string]any", event.Payload)
@@ -94,7 +84,7 @@ func TestEventHubWorkspaceWatcherSink_PublishesGitChangedPayload(t *testing.T) {
 		CurrentBranch: "feature-a",
 	})
 
-	event := expectEventTopic(t, events, "gitChanged")
+	event := expectEventTopic(t, events, "git.changed")
 	payload, ok := event.Payload.(map[string]any)
 	if !ok {
 		t.Fatalf("payload type = %T, want map[string]any", event.Payload)
@@ -115,7 +105,7 @@ func TestPublishWorkspacePullRequestUpdatedEvent(t *testing.T) {
 		PullRequest:           &workspace.WorkspacePullRequest{Number: 42, Status: "open"},
 	})
 
-	event := expectEventTopic(t, events, "workspacePullRequestUpdated")
+	event := expectEventTopic(t, events, "workspace.pullRequest.updated")
 	payload, ok := event.Payload.(map[string]any)
 	if !ok {
 		t.Fatalf("payload type = %T, want map[string]any", event.Payload)
@@ -159,7 +149,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.events.Publish(eventbus.Event{
-		Topic: "workspaceFilesChanged",
+		Topic: eventbus.TopicWorkspaceFilesChanged,
 		Payload: map[string]any{
 			"workspaceWorktreePath": root,
 			"changedRelativePaths":  []string{"b.txt"},
@@ -179,7 +169,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.events.Publish(eventbus.Event{
-		Topic: "workspaceFilesChanged",
+		Topic: eventbus.TopicWorkspaceFilesChanged,
 		Payload: map[string]any{
 			"workspaceWorktreePath": root,
 			"changedRelativePaths":  []string{},

@@ -13,8 +13,6 @@ import (
 
 	"database/sql"
 	"fmt"
-	"path/filepath"
-	"sync"
 
 	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/relay"
@@ -108,9 +106,6 @@ type App struct {
 	NodeID       string
 	logFilePath  string
 
-	// agentLifecycleCtx bounds pi agent process lifetimes; Close cancels it
-	// before stopping the agent manager.
-	agentLifecycleCtx context.Context
 	// serverCtx is the long-lived context RPC handlers use for server-side
 	// work (memory searches, relayed creates).
 	serverCtx context.Context
@@ -132,12 +127,9 @@ type App struct {
 	// scheduledJobs owns the local scheduler and background runs.
 	scheduledJobs *scheduledJobsRuntime
 
-	cleanupCtx            context.Context
-	cancelCleanup         context.CancelFunc
-	cancelAgentLifecycle  context.CancelFunc
-	fileCacheSubID        uint64
-	localTaskBackfillOnce sync.Once
-	localTaskBackfillWG   sync.WaitGroup
+	cleanupCtx     context.Context
+	cancelCleanup  context.CancelFunc
+	fileCacheSubID uint64
 }
 
 func resolveLocalTaskKeyAllocator(cfg Config, projects taskPrefixes) nodelocaltask.KeyAllocator {
@@ -159,11 +151,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	terminals := terminal.NewManager()
 	terminals.SetDaemonWSEndpoint(cfg.DaemonWSEndpoint)
 
-	legacyCleanupPath := filepath.Join(cfg.DataDir, sqlite.PendingCleanupFileName)
-	cleanupStore, err := sqlite.NewWorkspaceCleanupStore(cfg.Database, legacyCleanupPath)
-	if err != nil {
-		return nil, fmt.Errorf("create workspace cleanup store: %w", err)
-	}
+	cleanupStore := sqlite.NewWorkspaceCleanupStore(cfg.Database)
 
 	events := eventbus.NewHub()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
@@ -171,10 +159,20 @@ func Bootstrap(cfg Config) (*App, error) {
 		Gits:      gitService,
 		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.WorkspacePullRequest) error {
 			return store.UpsertPR(ctx, &workspace.StoredPullRequest{
-				WorkspaceID: workspaceID, OrganizationID: nodeworkspace.PROrgID(registry, workspaceID), PRID: fmt.Sprintf("%d", pr.Number),
-				Title: nodeworkspace.OptionalString(pr.Title), URL: nodeworkspace.OptionalString(pr.URL), Branch: nodeworkspace.OptionalString(pr.Branch),
-				BaseBranch: nodeworkspace.OptionalString(pr.BaseBranch), State: nodeworkspace.PRState(pr),
-				Metadata: nodeworkspace.OptionalString(nodeworkspace.MarshalPRMetadata(pr)), DetectedAt: nodeworkspace.PRDetectedAt(pr),
+				WorkspaceID:    workspaceID,
+				OrganizationID: nodeworkspace.PROrgID(registry, workspaceID),
+				PRID:           fmt.Sprintf("%d", pr.Number),
+				Title: nodeworkspace.OptionalString(
+					pr.Title,
+				),
+				URL:        nodeworkspace.OptionalString(pr.URL),
+				Branch:     nodeworkspace.OptionalString(pr.Branch),
+				BaseBranch: nodeworkspace.OptionalString(pr.BaseBranch),
+				State:      nodeworkspace.PRState(pr),
+				Metadata: nodeworkspace.OptionalString(
+					nodeworkspace.MarshalPRMetadata(pr),
+				),
+				DetectedAt: nodeworkspace.PRDetectedAt(pr),
 				ResolvedAt: nodeworkspace.PRResolvedAt(pr),
 			})
 		},
@@ -218,7 +216,6 @@ func Bootstrap(cfg Config) (*App, error) {
 	// Build the rpc service layer and the transport server, then the relay
 	// client (it needs the rpc server and the service as its message handler).
 	projectSvc := nodeproject.NewService(nodeproject.Deps{
-		Session:  cfg.Session,
 		Database: cfg.Database,
 		NodeID:   cfg.NodeID,
 	})
@@ -264,22 +261,26 @@ func Bootstrap(cfg Config) (*App, error) {
 			refreshTaskContextRegistrations(context.Background(), memorySvc, localTaskSvc)
 		},
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
-			_, err := localTaskSvc.LinkWorkspace(ctx, rpc.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID})
+			_, err := localTaskSvc.LinkWorkspace(
+				ctx,
+				rpc.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+			)
 			return err
 		},
 		UnlinkLocalTaskWorkspace: localTaskSvc.UnlinkWorkspaceAssociations,
 	})
 	agentSvc = nodeagent.NewService(nodeagent.Deps{
-		Workspace:         workspaceSvc,
-		AgentMgr:          agentMgr,
-		PIAuth:            piAuth,
-		ModelList:         modelList,
-		Events:            events,
-		Terminals:         terminals,
-		ContextStore:      contextStore,
-		AgentLifecycleCtx: agentLifecycleCtx,
-		DaemonWSEndpoint:  cfg.DaemonWSEndpoint,
-		ServerCtx:         context.Background(),
+		Workspace:            workspaceSvc,
+		AgentMgr:             agentMgr,
+		PIAuth:               piAuth,
+		ModelList:            modelList,
+		Events:               events,
+		Terminals:            terminals,
+		ContextStore:         contextStore,
+		AgentLifecycleCtx:    agentLifecycleCtx,
+		AgentLifecycleCancel: cancelAgentLifecycle,
+		DaemonWSEndpoint:     cfg.DaemonWSEndpoint,
+		ServerCtx:            context.Background(),
 	})
 	workspaceSvc.SetAgentCleanupLifecycle(
 		func(ctx context.Context, workspaceID string) (any, error) {
@@ -312,37 +313,36 @@ func Bootstrap(cfg Config) (*App, error) {
 		Memory:     memorySvc,
 		Registry:   registry,
 		Usage:      usage,
+		Terminals:  terminals,
 	})
 
 	app := &App{
-		registry:             registry,
-		store:                store,
-		files:                filesService,
-		git:                  gitService,
-		terminals:            terminals,
-		memory:               memorySvc,
-		modelList:            modelList,
-		agentMgr:             agentMgr,
-		piAuth:               piAuth,
-		tokenUsage:           tokenUsage,
-		events:               events,
-		watchers:             watchers,
-		prTracker:            prTracker,
-		cleanupStore:         cleanupStore,
-		contextStore:         contextStore,
-		database:             cfg.Database,
-		Session:              cfg.Session,
-		NodeID:               cfg.NodeID,
-		logFilePath:          cfg.LogFilePath,
-		serverCtx:            context.Background(),
-		agentLifecycleCtx:    agentLifecycleCtx,
-		cancelAgentLifecycle: cancelAgentLifecycle,
-		cleanupCtx:           cleanupCtx,
-		cancelCleanup:        cancelCleanup,
-		agentSvc:             agentSvc,
-		workspaceSvc:         workspaceSvc,
-		localTaskSvc:         localTaskSvc,
-		hookIngress:          hookIngress,
+		registry:      registry,
+		store:         store,
+		files:         filesService,
+		git:           gitService,
+		terminals:     terminals,
+		memory:        memorySvc,
+		modelList:     modelList,
+		agentMgr:      agentMgr,
+		piAuth:        piAuth,
+		tokenUsage:    tokenUsage,
+		events:        events,
+		watchers:      watchers,
+		prTracker:     prTracker,
+		cleanupStore:  cleanupStore,
+		contextStore:  contextStore,
+		database:      cfg.Database,
+		Session:       cfg.Session,
+		NodeID:        cfg.NodeID,
+		logFilePath:   cfg.LogFilePath,
+		serverCtx:     context.Background(),
+		cleanupCtx:    cleanupCtx,
+		cancelCleanup: cancelCleanup,
+		agentSvc:      agentSvc,
+		workspaceSvc:  workspaceSvc,
+		localTaskSvc:  localTaskSvc,
+		hookIngress:   hookIngress,
 	}
 
 	// Restore persisted workspaces and register a filesystem watcher for every
@@ -363,17 +363,21 @@ func Bootstrap(cfg Config) (*App, error) {
 		Session:      cfg.Session,
 		Events:       events,
 		ModelList:    modelList,
-		TokenUsage:   tokenUsage,
 		Memory:       memorySvc,
-		TaskContexts: localTaskSvc,
-		Registry:     registry,
 		ContextStore: contextStore,
 		SettingsPath: cfg.SettingsPath,
-		ServerCtx:    context.Background(),
 	})
 	overviewSvc := nodeoverview.NewService(nodeoverview.Deps{Store: sqlite.NewOverviewStore(cfg.Database)})
 	scheduledJobSvc := newScheduledJobService(cfg, projectSvc)
-	app.router = buildNamespaceRouter(agentSvc, workspaceSvc, terminalSvc, projectSvc, systemSvc, localTaskSvc, overviewSvc, scheduledJobSvc)
+	app.router = rpc.NewRouter()
+	workspaceSvc.Register(app.router)
+	systemSvc.Register(app.router)
+	terminalSvc.Register(app.router)
+	projectSvc.Register(app.router)
+	localTaskSvc.Register(app.router)
+	overviewSvc.Register(app.router)
+	scheduledJobSvc.Register(app.router)
+	agentSvc.Register(app.router)
 	app.rpcServer = rpc.NewServer(appHandler{router: app.router, agent: agentSvc})
 	app.rpcServer.BinaryFrameHandler = terminalSvc
 	app.relay = relay.NewClient(relay.ClientConfig{
@@ -411,18 +415,11 @@ func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 	a.hookIngress.ServeHTTP(w, r)
 }
 
-// NewRouter builds the namespace routing table for the node services (test
-// and composition helper; Bootstrap wires it into the app).
-func NewRouter(agentSvc *nodeagent.Service, workspaceSvc *nodeworkspace.Service, terminalSvc *nodeterminal.Service, projectSvc *nodeproject.Service, systemSvc *nodesystem.Service, localTaskSvc *nodelocaltask.Service, overviewSvc *nodeoverview.Service, scheduledJobSvc *nodescheduledjob.Service) *rpc.Router {
-	return buildNamespaceRouter(agentSvc, workspaceSvc, terminalSvc, projectSvc, systemSvc, localTaskSvc, overviewSvc, scheduledJobSvc)
-}
-
 // newScheduledJobService composes the scheduled job service; its scheduler
 // hooks are attached by newScheduledJobs.
 func newScheduledJobService(cfg Config, projectSvc *nodeproject.Service) *nodescheduledjob.Service {
 	return nodescheduledjob.NewService(nodescheduledjob.Deps{
-		Database: cfg.Database, NodeID: cfg.NodeID, Session: cfg.Session,
-		EnsureProjectsImported: projectSvc.EnsureImported,
+		Database: cfg.Database, NodeID: cfg.NodeID,
 		RunAgent: func(ctx context.Context, agentKind, prompt, model, projectPath string) (string, error) {
 			return nodesystem.RunAgent(ctx, agentKind, prompt, model, projectPath, cfg.DaemonWSEndpoint)
 		},

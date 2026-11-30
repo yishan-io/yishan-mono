@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => {
   return {
     inspectGitRepositoryPath: vi.fn(),
     promoteGitLocalProject: vi.fn(),
-    workspaceState: { workspaces: [] as Array<{ id: string; projectId: string; worktreePath: string }> },
+    workspaceState: { workspaces: [] as Array<{ id: string; projectId: string; localPath: string }> },
     projectState: { projects: [] as Array<{ id: string; sourceType: string }> },
     projectionState,
     subscribe: vi.fn((listener) => {
@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@renderer/domains/git", () => ({
-  inspectGitRepositoryPath: mocks.inspectGitRepositoryPath,
+  gitRpc: () => ({ inspectPath: mocks.inspectGitRepositoryPath }),
   gitProjectionStore: {
     subscribe: mocks.subscribe,
   },
@@ -29,9 +29,10 @@ vi.mock("@renderer/domains/git", () => ({
 vi.mock("@renderer/domains/workspace", () => ({
   isFolderWorkspace: () => false,
   workspaceStore: { getState: () => mocks.workspaceState },
+  getWorkspaces: () => mocks.workspaceState.workspaces,
 }));
-vi.mock("../state/projectStore", () => ({
-  projectStore: { getState: () => mocks.projectState },
+vi.mock("../state/projectLookups", () => ({
+  getProjects: () => mocks.projectState.projects,
 }));
 vi.mock("../commands/projectCommands", () => ({
   promoteGitLocalProject: mocks.promoteGitLocalProject,
@@ -54,7 +55,7 @@ afterEach(() => {
 
 describe("git-local project promotion runtime", () => {
   it("promotes a git-local project when initial inspection finds an origin remote", async () => {
-    mocks.workspaceState.workspaces = [{ id: "workspace-1", projectId: "project-1", worktreePath: "/tmp/project" }];
+    mocks.workspaceState.workspaces = [{ id: "workspace-1", projectId: "project-1", localPath: "/tmp/project" }];
     mocks.projectState.projects = [{ id: "project-1", sourceType: "git-local" }];
     mocks.inspectGitRepositoryPath.mockResolvedValue({
       isGitRepository: true,
@@ -70,7 +71,7 @@ describe("git-local project promotion runtime", () => {
   });
 
   it("skips projects without an origin remote", async () => {
-    mocks.workspaceState.workspaces = [{ id: "workspace-1", projectId: "project-1", worktreePath: "/tmp/project" }];
+    mocks.workspaceState.workspaces = [{ id: "workspace-1", projectId: "project-1", localPath: "/tmp/project" }];
     mocks.projectState.projects = [{ id: "project-1", sourceType: "git-local" }];
     mocks.inspectGitRepositoryPath.mockResolvedValue({ isGitRepository: true });
 
@@ -82,8 +83,8 @@ describe("git-local project promotion runtime", () => {
 
   it("checks a project when its primary path changes after a managed workspace was listed first", async () => {
     mocks.workspaceState.workspaces = [
-      { id: "workspace-managed", projectId: "project-1", worktreePath: "/tmp/project-worktrees/task" },
-      { id: "workspace-primary", projectId: "project-1", worktreePath: "/tmp/project" },
+      { id: "workspace-managed", projectId: "project-1", localPath: "/tmp/project-worktrees/task" },
+      { id: "workspace-primary", projectId: "project-1", localPath: "/tmp/project" },
     ];
     mocks.projectState.projects = [{ id: "project-1", sourceType: "git-local" }];
     mocks.inspectGitRepositoryPath.mockResolvedValue({
@@ -106,7 +107,7 @@ describe("git-local project promotion runtime", () => {
 
   it("coalesces duplicate Git projection events while a project check is in flight", async () => {
     let resolveInspection!: (value: { isGitRepository: boolean; remoteUrl: string }) => void;
-    mocks.workspaceState.workspaces = [{ id: "workspace-1", projectId: "project-1", worktreePath: "/tmp/project" }];
+    mocks.workspaceState.workspaces = [{ id: "workspace-1", projectId: "project-1", localPath: "/tmp/project" }];
     mocks.projectState.projects = [{ id: "project-1", sourceType: "git-local" }];
     mocks.inspectGitRepositoryPath.mockReturnValue(
       new Promise((resolve) => {

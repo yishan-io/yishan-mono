@@ -206,7 +206,7 @@ func (s *Store) List() ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer release()
+	defer releaseAuthLockLogged(release)
 
 	entries, err := readAuthFile(s.authPath())
 	if err != nil {
@@ -257,7 +257,7 @@ func (s *Store) Save(provider string, credential CredentialInput) error {
 	if err != nil {
 		return err
 	}
-	defer release()
+	defer releaseAuthLockLogged(release)
 
 	entries, err := readAuthFile(s.authPath())
 	if err != nil {
@@ -288,7 +288,7 @@ func (s *Store) Remove(provider string) error {
 	if err != nil {
 		return err
 	}
-	defer release()
+	defer releaseAuthLockLogged(release)
 
 	entries, err := readAuthFile(s.authPath())
 	if err != nil {
@@ -346,7 +346,10 @@ func validateCredential(provider string, credential CredentialInput) error {
 	}
 	for name, value := range credential.Env {
 		if !envVarNamePattern.MatchString(name) {
-			return fmt.Errorf("invalid environment variable name %q: use uppercase letters, numbers, or underscore", name)
+			return fmt.Errorf(
+				"invalid environment variable name %q: use uppercase letters, numbers, or underscore",
+				name,
+			)
 		}
 		if strings.TrimSpace(value) == "" {
 			return fmt.Errorf("environment variable %q cannot be empty", name)

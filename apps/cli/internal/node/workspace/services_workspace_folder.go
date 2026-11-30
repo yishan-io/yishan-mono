@@ -12,20 +12,33 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
+func pathExistsError(path string) error {
+	return rpc.NewRPCError(rpc.CodeInvalidParams, "a workspace already exists for path: "+path)
+}
+
+// errLocalDatabase is the error of a method that needs the local database when
+// the daemon runs without one.
+func errLocalDatabase() error {
+	return rpc.NewRPCError(rpc.CodeServerError, "local database is not configured")
+}
+
 // ImportLocalPath classifies and imports one local directory. Git directories
 // are returned for backend project creation. Non-git directories are persisted
 // as daemon-local folders. Classification happens exactly once per import.
-func (s *Service) ImportLocalPath(ctx context.Context, req rpc.WorkspaceImportLocalPathParams) (any, error) {
+func (s *Service) ImportLocalPath(
+	ctx context.Context,
+	req rpc.WorkspaceImportLocalPathParams,
+) (rpc.WorkspaceImportLocalPathResult, error) {
 	if s.deps.Database == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "local database is not configured")
+		return rpc.WorkspaceImportLocalPathResult{}, errLocalDatabase()
 	}
 	resolvedPath, err := s.validateLocalPath(req.Path)
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
 	inspect, err := s.inspectLocalPath(ctx, resolvedPath)
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
 	if inspect.IsGitRepository {
 		return rpc.WorkspaceImportLocalPathResult{
@@ -34,22 +47,22 @@ func (s *Service) ImportLocalPath(ctx context.Context, req rpc.WorkspaceImportLo
 	}
 	store := sqlite.NewWorkspaceStore(s.deps.Database)
 	if _, err := store.GetByPath(ctx, resolvedPath); err == nil {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "a workspace already exists for path: "+resolvedPath)
+		return rpc.WorkspaceImportLocalPathResult{}, pathExistsError(resolvedPath)
 	} else if !errors.Is(err, sqlite.ErrWorkspaceNotFound) {
-		return nil, err
+		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
 	created, err := store.CreateFolder(ctx, sqlite.FolderWorkspaceInput{
 		LocalPath: resolvedPath, NodeID: s.deps.NodeID, Name: req.Name, OrganizationID: req.OrganizationID,
 	})
 	if err != nil {
 		if isFolderPathUniqueViolation(err) {
-			return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "a workspace already exists for path: "+resolvedPath)
+			return rpc.WorkspaceImportLocalPathResult{}, pathExistsError(resolvedPath)
 		}
-		return nil, err
+		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
 	stored, err := store.Get(ctx, created.ID)
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
 	return rpc.WorkspaceImportLocalPathResult{Kind: "folder", Folder: &rpc.WorkspaceImportLocalPathFolder{
 		ID: stored.ID, LocalPath: stored.LocalPath, Name: stored.Name, State: stored.State, Health: stored.Health,
@@ -98,9 +111,12 @@ func isFolderPathUniqueViolation(err error) bool {
 // has persisted, scoped to req.OrganizationID when set (every folder
 // otherwise). They are not required to be open in the runtime manager; the
 // desktop opens them on demand.
-func (s *Service) ListLocalFolders(ctx context.Context, req rpc.WorkspaceListLocalFoldersParams) (any, error) {
+func (s *Service) ListLocalFolders(
+	ctx context.Context,
+	req rpc.WorkspaceListLocalFoldersParams,
+) ([]sqlite.Workspace, error) {
 	if s.deps.Database == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "local database is not configured")
+		return nil, errLocalDatabase()
 	}
 	store := sqlite.NewWorkspaceStore(s.deps.Database)
 	if organizationID := strings.TrimSpace(req.OrganizationID); organizationID != "" {
@@ -112,17 +128,21 @@ func (s *Service) ListLocalFolders(ctx context.Context, req rpc.WorkspaceListLoc
 // AdoptLocalFolders assigns every unowned legacy folder (created before
 // folders were organization-scoped) to req.OrganizationID, persisting the
 // change and updating open instances so new usage is attributed to it.
-func (s *Service) AdoptLocalFolders(ctx context.Context, req rpc.WorkspaceAdoptLocalFoldersParams) (any, error) {
+func (s *Service) AdoptLocalFolders(
+	ctx context.Context,
+	req rpc.WorkspaceAdoptLocalFoldersParams,
+) (rpc.WorkspaceAdoptLocalFoldersResult, error) {
 	if s.deps.Database == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "local database is not configured")
+		return rpc.WorkspaceAdoptLocalFoldersResult{}, errLocalDatabase()
 	}
 	organizationID := strings.TrimSpace(req.OrganizationID)
 	if organizationID == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "organizationId is required")
+		err := rpc.NewRPCError(rpc.CodeInvalidParams, "organizationId is required")
+		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
 	}
 	adoptedIDs, err := sqlite.NewWorkspaceStore(s.deps.Database).AdoptUnownedFolders(ctx, organizationID)
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
 	}
 	for _, folderID := range adoptedIDs {
 		s.deps.Registry.SetOrgID(folderID, organizationID)
@@ -137,12 +157,15 @@ func (s *Service) AdoptLocalFolders(ctx context.Context, req rpc.WorkspaceAdoptL
 // is currently open in the runtime manager, its terminals are stopped and it is
 // unregistered from memory before the row is deleted. Git teardown is not
 // performed: folder workspaces are plain directories, not worktrees.
-func (s *Service) DeleteLocalFolder(ctx context.Context, req rpc.WorkspaceDeleteLocalFolderParams) (any, error) {
+func (s *Service) DeleteLocalFolder(
+	ctx context.Context,
+	req rpc.WorkspaceDeleteLocalFolderParams,
+) (rpc.OKResult, error) {
 	if s.deps.Database == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "local database is not configured")
+		return rpc.OKResult{}, errLocalDatabase()
 	}
 	if strings.TrimSpace(req.ID) == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "id is required")
+		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "id is required")
 	}
 	// If the folder is currently open, stop its terminals and drop it from the
 	// manager so no live handle survives deletion. Mirror the workspace-close
@@ -160,7 +183,7 @@ func (s *Service) DeleteLocalFolder(ctx context.Context, req rpc.WorkspaceDelete
 	s.summarizeUsedAgents(req.ID, workspace.CloseRequest{WorkspaceID: req.ID})
 	s.clearAgentUsage(req.ID)
 	if err := sqlite.NewWorkspaceStore(s.deps.Database).Delete(ctx, req.ID); err != nil {
-		return nil, err
+		return rpc.OKResult{}, err
 	}
-	return map[string]any{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }

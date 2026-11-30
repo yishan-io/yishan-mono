@@ -13,18 +13,10 @@ import (
 	"yishan/apps/cli/internal/adapter/cloud/session"
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/node/context"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/workspace/instance"
 )
-
-// TaskContextSource provides derived Local Task roots for Memory indexing.
-type TaskContextSource interface {
-	ListContextRoots(context.Context) ([]localtask.ContextRoot, error)
-}
 
 // PreferenceStore is the generic persistence port for opaque JSON preferences.
 type PreferenceStore interface {
@@ -38,17 +30,11 @@ type Deps struct {
 	Session     *session.Session
 	Events      *eventbus.Hub
 	ModelList   *modellist.Service
-	TokenUsage  tokenusage.Service
 
 	Memory       *memory.Service
-	TaskContexts TaskContextSource
-	Registry     *instance.Registry
 	ContextStore *contextstore.Store
 
 	SettingsPath string
-	// ServerCtx is the long-lived context RPC handlers use for server-side
-	// work (memory searches).
-	ServerCtx context.Context
 }
 
 // Service implements the system.*, memory.*, and context.* RPC
@@ -60,9 +46,6 @@ type Service struct {
 
 // NewService builds the system application service.
 func NewService(deps Deps) *Service {
-	if deps.ServerCtx == nil {
-		deps.ServerCtx = context.Background()
-	}
 	return &Service{deps: deps}
 }
 
@@ -84,26 +67,29 @@ func validatePreferenceAddress(scope, key string) error {
 }
 
 // GetPreference returns {found:false} or {found:true,value:JSON}, including null.
-func (s *Service) GetPreference(ctx context.Context, request rpc.PreferencesGetParams) (any, error) {
+func (s *Service) GetPreference(ctx context.Context, request rpc.PreferencesGetParams) (sqlite.Preference, error) {
 	if err := validatePreferenceAddress(request.Scope, request.Key); err != nil {
-		return nil, err
+		return sqlite.Preference{}, err
 	}
 	if s.deps.Preferences == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
+		return sqlite.Preference{}, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
 	}
 	return s.deps.Preferences.Get(ctx, request.Scope, request.Key)
 }
 
 // SetPreference stores uninterpreted JSON and returns the authoritative value.
-func (s *Service) SetPreference(ctx context.Context, request rpc.PreferencesSetParams) (any, error) {
+func (s *Service) SetPreference(ctx context.Context, request rpc.PreferencesSetParams) (sqlite.Preference, error) {
 	if err := validatePreferenceAddress(request.Scope, request.Key); err != nil {
-		return nil, err
+		return sqlite.Preference{}, err
 	}
 	if len(request.Value) == 0 || len(request.Value) > maxPreferenceValueBytes || !json.Valid(request.Value) {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "value must be valid JSON of at most 1048576 bytes")
+		return sqlite.Preference{}, rpc.NewRPCError(
+			rpc.CodeInvalidParams,
+			"value must be valid JSON of at most 1048576 bytes",
+		)
 	}
 	if s.deps.Preferences == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
+		return sqlite.Preference{}, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
 	}
 	return s.deps.Preferences.Set(ctx, request.Scope, request.Key, request.Value, request.InitializeOnly)
 }

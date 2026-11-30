@@ -169,10 +169,23 @@ not what it renders (e.g., `ConfirmationDialog`, not `ModalWithTwoButtons`).
 
 ## 5. State Management
 
+### Server data (react-query)
+- Daemon and REST request/response data lives in react-query, not in Zustand. Each Domain
+  defines its keys and `queryOptions` in `domains/<d>/queries/` (no React), and views read
+  through hooks in `domains/<d>/hooks/`. Every daemon key starts with the session
+  `QueryScope` (user, daemon, organization).
+- Mutations use `useMutation` and invalidate the affected keys on success.
+- Daemon events map to `invalidateQueries`/`setQueryData` in one place
+  (`app/events/queryBindings.ts`), never in views.
+- Do not copy query data into a store, and do not hand-roll loading flags, request ids or
+  stale-response guards for request/response data.
+- Data that many Domains read outside React (projects, workspaces) is read through lookups
+  and written locally through the Domain's cache commands, which cancel the in-flight fetch
+  first. See "Shared cached data" in `apps/desktop/ARCHITECTURE.md`.
+
 ### Zustand store rules
-- Each store owns one domain. Do not mix concerns.
-- Stores are the **only** place that hold mutable application state. Views read from stores;
-  commands write to stores.
+- Zustand holds client state: UI selections and filters, optimistic overlays, and streaming
+  data (agent chat, terminal output). Each store owns one domain. Do not mix concerns.
 - Do not import one store from inside another store's mutation function. If a mutation
   needs state from another store, the **command** layer is responsible for reading both
   stores and passing the values as arguments to each store's action.
@@ -185,49 +198,36 @@ Zustand store instances are used in two ways in the same codebase:
 
 ```ts
 // As a React hook (inside a component):
-const workspaces = workspaceStore((state) => state.workspaces);
+const tabs = tabStore((state) => state.tabs);
 
 // As a plain object (in commands, outside React):
-workspaceStore.getState().addWorkspace(ws);
+tabStore.getState().selectTab(tabId);
 ```
 
 The `Store` suffix disambiguates the object from the domain it describes. Without it,
 `workspace((state) => ...)` is unreadable. The suffix is not optional.
 
 Rules:
-- Store instance variable: `<domain>Store` — e.g., `workspaceStore`, `tabStore`
-- Store filename: `<domain>Store.ts` — e.g., `workspaceStore.ts`, `tabStore.ts`
-- Store state type: `<Domain>StoreState` — e.g., `WorkspaceStoreState`, `TabStoreState`
-- Settings stores in `store/settings/` follow the same convention: `agentSettingsStore.ts`
+- Store instance variable: `<domain>Store` — e.g., `tabStore`, `sessionStore`
+- Store filename: `<domain>Store.ts` — e.g., `tabStore.ts`, `layoutStore.ts`
+- Store state type: `<Domain>StoreState` — e.g., `TabStoreState`
+- Settings stores follow the same convention: `workspaceSettingsStore.ts`
 
-The `Domain` suffix on **subfolder names** (`tabs-domain/`, `split-pane-domain/`) is not
-used. Subfolders within `store/` are named after the domain they serve, without a suffix:
-`tabs/`, `split-pane/`, `workspace/`. The `store/` parent already provides the context.
-
-### Store file structure
-```
-store/
-  # Core runtime stores — stay at root
-  workspaceStore.ts, tabStore.ts, splitPaneStore.ts, chatStore.ts, sessionStore.ts, types.ts
-
-  # workspaceStore internals
-  workspace/
-    actions.ts, actions.projects.ts, actions.selection.ts, actions.workspaces.ts, state.ts
-
-  # Persisted user settings — Store suffix on each file
-  settings/
-    agentSettingsStore.ts, gitBranchStore.ts, layoutStore.ts
-
-  # Domain logic (pure functions, no Zustand) — plain names, no suffix
-  tabs/, split-pane/
-```
+### Where stores live
+Each Domain keeps its stores in `domains/<domain>/state/` (see
+`apps/desktop/ARCHITECTURE.md`). A store holds client state only. When a store would only
+mirror daemon data, there is no store: the data stays in the query cache and other code
+reads it through the Domain's lookups (`state/<domain>Lookups.ts`).
 
 ### Commands vs actions vs views
-- **Views** call commands (via `useCommands()`) — never store actions directly.
-- **Commands** orchestrate: they call the API or daemon, then update one or more stores.
-- **Store actions** are pure state mutations — no I/O, no API calls.
-- **Domain helpers** (`tabs-domain/`, `split-pane-domain/`) are pure functions: they take
-  state snapshots and return state patches.
+- **Views** read query hooks and stores, and call commands or public store actions. They
+  never call transport directly.
+- **Commands** are business operations that add coordination or policy: they call the
+  daemon or API and update stores or invalidate queries. Do not keep commands that only
+  forward one call.
+- **Store actions** are synchronous state mutations — no I/O, no API calls.
+- **Domain concepts** (`tabs/`, `split-pane/`) are pure functions: they take state
+  snapshots and return state patches.
 
 ---
 
@@ -280,52 +280,16 @@ db/schema.ts      Table definitions, type exports
 
 ## 7. Go
 
-### Package structure (cli)
-```
-cmd/                Cobra command definitions only — no business logic
-internal/
-  app/              Composition root: builds the 5 node services, the rpc
-                    transport, and the relay client; owns startup/shutdown
-  daemon/           Daemon process lifecycle (lock, state, HTTP serving) + daemon client
-  rpc/              JSON-RPC/WebSocket transport, router, namespace handlers,
-                    wire error codes (MapRPCError)
-  node/             Local Node application boundary, split into vertical services:
-    workspace/        workspace.*/file.*/git.* + lifecycle application ops
-    agent/            pi.*/skill.*/customize.* + task runs + session registry
-    terminal/         terminal.* + remote stream state + binary frames
-    project/          project.* (list, preferences)
-    system/           system.*/memory.*/context.* + cli tools
-    hook/             agent hook ingress (pi notify bridge)
-    context/          renderer context store
-  workspace/        Workspace domain types + lifecycle rules + application/
-    instance/ pr/ watchers/ worktree/
-  agent/            Agent domain: session/process/command/setup/auth/catalog/kind
-  tokenusage/       Usage domain: collection/scanner/attribution/pricing/repository
-  memory/           Memory domain: store/reconcile/summarizer/persona
-  files/ git/ terminal/             Standalone capability packages
-  adapter/
-    cloud/            Cloud API client + DTOs (+ session, login)
-    sqlite/           SQLite store + migrations + row conversion
-    relay/            Relay envelopes + relay client
-  platform/
-    config/           Environment config reading
-    shellenv/         Shell environment resolution
-    logging/          Log file management
-    release/          Self-update + build info
-  eventbus/         Application event publication and subscription (frontend event hub)
-  archtest/         Forbidden-import architecture test
-```
+### Package structure and dependency contract (cli)
+
+`apps/cli/internal/README.md` is the package map and dependency contract;
+`internal/archtest` enforces it over `internal/` and `cmd/`, with existing
+violations in a `knownViolations` list that may only shrink. Do not add an
+entry to that list: fix the import.
 
 ### Workspace lifecycle layering (cli daemon)
-- Final CLI package dependency contract (Phases 13–19):
-  `daemon -> app`; `app -> node services + rpc + adapters + platform + domain`;
-  `rpc -> service interfaces + domain error mappers`;
-  `node services -> domain owners + capability interfaces`;
-  `adapters -> domain vocabulary`; `domain -X-> rpc/daemon/app/adapters`;
-  `capability owners -X-> rpc/daemon/app`. Enforced by `internal/archtest`.
-- `internal/app` is the only composition root: `app.Bootstrap` builds the five
-  vertical node services (`workspace`, `agent`, `terminal`, `project`, `system`),
-  the rpc transport (`appHandler` adapts the router + desktop-connection
+- `internal/app` is the only composition root: `app.Bootstrap` builds the
+  node services, the rpc transport (`appHandler` adapts the router + desktop-connection
   tracking), the relay client (`relayHandler` dispatches job.run / workspace
   snapshot / terminal messages), and the hook ingress. `App.Close` owns the
   shutdown order. The daemon only serves: `Run` resolves the account data dir
@@ -362,8 +326,7 @@ internal/
   support uses `test_support_test.go`. No test file exceeds 500 lines — split
   by behavior.
 - Test names never reference removed owners (`Manager`, `Dispatch`, `Handle`
-  RPC prefixes). A test file maps to one behavior owner or one explicit flow;
-  see `apps/cli/internal/test-ownership.md` for the per-file owner matrix.
+  RPC prefixes). A test file maps to one behavior owner or one explicit flow.
 
 ## 8. Naming Conventions
 
@@ -378,6 +341,11 @@ internal/
 - Generic names (`data`, `result`, `item`, `value`, `temp`, `info`, `record`, `obj`) are
   banned as variable names except inside trivial 2-line closures. Name the variable after
   what it represents in the domain.
+- **RPC methods and events use dot namespaces**, the same in Go and TypeScript. A method is
+  `<domain>.<verb>` (`workspace.create`, `terminal.listSessions`). An event is
+  `<domain>.<subject>.<happening>` (`workspace.create.started`, `git.changed`,
+  `terminal.session.changed`). The daemon owns the names; the desktop subscribes with the
+  same string and never renames an event.
 
 ### TypeScript-specific
 - Types and interfaces: `PascalCase`.
@@ -464,6 +432,8 @@ check a concrete output value or a specific side effect.
 - **300 lines**: a React component. If it exceeds this, extract sub-components or hooks.
 - **150 lines**: a custom hook. If it exceeds this, split into focused hooks.
 - **40 lines** (Go): a single function. If it exceeds this, extract named sub-functions.
+- **120 columns** (Go): a single line, with a tab counted as 4. `golangci-lint fmt` wraps code (golines);
+  the `lll` linter fails on the rest. Wrap long strings with `+` and rewrap long comments.
 
 ### When to split a TypeScript file
 - The file contains two or more exported symbols that are independently importable and
@@ -714,35 +684,3 @@ go vet ./...
 - Setup code never imports rpc or daemon (param decoding lives in the node
   RPC services); no setup function forwards to another package — the
   hook-install forwarder was removed and callers use `setup/hooks` directly.
-
-### Internal package taxonomy (cli, Phases 16–21)
-
-Package names match their directory roles (Phase 21): `adapter/cloud` is
-`package cloud`, `adapter/cloud/session` is `package session`
-(`session.Session` owns cloud authentication state), `adapter/sqlite` is
-`package sqlite`, `platform/logging` is `package logging`, and `events` is
-`package eventbus`.
-
-- Every top-level internal package has one documented role: composition
-  (`app`), host/transport (`daemon`, `rpc`), application boundary
-  (`node/*` vertical services), domain owner (`workspace`, `agent`,
-  `tokenusage`, `memory`), capability owner (`files`, `git`, `terminal`), edge adapter (`adapter/cloud`, `adapter/sqlite`,
-  `adapter/relay`), or platform owner (`platform/config`,
-  `platform/shellenv`, `platform/logging`, `platform/release`). The
-  `adapter` and `platform` roots contain no Go files.
-- Small packages live under their natural owner: `agent/kind` (shared
-  vocabulary), `git/exec`, `node/id`, `node/context` (renderer context
-  store), `workspace/worktree`, `workspace/watchers/fswatch`,
-  `cmd/output` (CLI output + exit-code policy).
-- Domain and capability owners return their own errors (`workspace.Error`,
-  `files.Error`, `git.Error`, `worktree.Error`, `terminal.Error`) and never import `rpc`; `rpc.MapRPCError` maps domain
-  errors to wire errors.
-- `internal/app` is the only composition root and may import every concrete
-  package; node services never import `internal/app` or `internal/daemon`.
-- Workspace lifecycle operations (open/close/hydrate/health/persist) live in
-  `node/workspace` (the workspace application service), not in the
-  `workspace/application` domain package: they depend on the SQLite adapter
-  and the cloud API client, and moving them into the application layer would
-  leak db/api into `workspace/application`, breaking the
-  `application -> domain + interfaces` contract.
-

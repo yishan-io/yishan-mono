@@ -15,12 +15,5 @@ const (
 // All is the full list of supported agent kinds.
 var All = []string{OpenCode, Claude, Codex, Gemini, Pi, Copilot, Cursor}
 
-// WithTokenTracking lists agents that have token tracking support.
-var WithTokenTracking = []string{OpenCode, Claude, Codex, Gemini, Pi}
-
-// WithActiveTokenScanners lists agents whose local scanners produce real token data.
-var WithActiveTokenScanners = []string{OpenCode, Claude, Codex, Pi}
-
-// WithReadableSessionText lists agents whose local session storage contains
-// readable conversation text (usable for memory summarization).
-var WithReadableSessionText = []string{OpenCode, Claude, Pi}
+// WithTokenTracking lists agents whose local scanners produce token usage data.
+var WithTokenTracking = []string{OpenCode, Claude, Codex, Pi}

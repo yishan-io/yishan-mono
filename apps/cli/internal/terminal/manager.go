@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -44,7 +45,7 @@ type session struct {
 	tabID                string
 	paneID               string
 	title                string
-	agentKind            string
+	agentKind            atomic.Value // string; the agent running in the session, updated by hook events
 	cmd                  *exec.Cmd
 	pty                  *os.File
 	output               bytes.Buffer
@@ -59,6 +60,28 @@ type session struct {
 	portHintFn           func()
 	portScanTail         []byte
 	destroyedPublished   atomic.Bool
+}
+
+// currentAgentKind returns the agent running in the session, or "" when none.
+func (s *session) currentAgentKind() string {
+	kind, _ := s.agentKind.Load().(string)
+	return kind
+}
+
+// SetAgentKindForTab records the agent now running in the sessions started for
+// tabID ("" when it stopped), so session listings report it.
+func (m *Manager) SetAgentKindForTab(tabID, agentKind string) {
+	tabID = strings.TrimSpace(tabID)
+	if tabID == "" {
+		return
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, s := range m.sessions {
+		if s.tabID == tabID {
+			s.agentKind.Store(strings.TrimSpace(agentKind))
+		}
+	}
 }
 
 func NewManager() *Manager {
@@ -91,6 +114,10 @@ func (m *Manager) publishPortsChanged(ports []DetectedPort) {
 	if listener == nil {
 		return
 	}
+	// The ports reach the frontend as JSON, where no ports must be [] rather than null.
+	if ports == nil {
+		ports = []DetectedPort{}
+	}
 	listener(ports)
 }
 
@@ -112,7 +139,7 @@ func (m *Manager) buildSessionLifecycleEvent(s *session, action string, status s
 		TabID:       s.tabID,
 		PaneID:      s.paneID,
 		Title:       s.title,
-		AgentKind:   s.agentKind,
+		AgentKind:   s.currentAgentKind(),
 		PID:         s.cmd.Process.Pid,
 		Status:      status,
 		StartedAt:   s.startedAt.Format(time.RFC3339Nano),

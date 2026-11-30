@@ -1,17 +1,15 @@
 import { Button, CircularProgress, Stack, Typography } from "@mui/material";
 
-import { projectStore } from "@renderer/domains/project";
+import { useProjects } from "@renderer/domains/project";
 
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { CreateScheduledJobInput } from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
 
 import { sessionStore } from "@renderer/domains/session";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
-import { createScheduledJob } from "../../commands/scheduledJobCommands";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { DEFAULT_FORM_DRAFT, useScheduledJobFormState } from "../../hooks/useScheduledJobFormState";
+import { useCreateScheduledJob } from "../../hooks/useScheduledJobs";
 import { SCHEDULED_JOB_AGENT_KIND } from "../../schedule/scheduledJobScheduleRules";
 import { ScheduledJobFormFields } from "../../ui/ScheduledJobFormFields";
 
@@ -28,8 +26,8 @@ const createCustomCronDescriptionSx = { display: "block", mt: 0.75 };
 export function CreateScheduledJobFormView({ onCreated, onCancel, onBusyChange }: CreateScheduledJobFormViewProps) {
   const { t } = useTranslation();
   const daemonId = sessionStore((state) => state.daemonId);
-  const selectedProjectId = workbenchNavigationStore((state) => state.activeProjectId);
-  const projects = projectStore((state) => state.projects);
+  const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
+  const projects = useProjects();
   const initialState = useMemo(
     () => ({ draft: { ...DEFAULT_FORM_DRAFT, projectId: selectedProjectId ?? "" }, ...createScheduleState }),
     [selectedProjectId],
@@ -49,15 +47,7 @@ export function CreateScheduledJobFormView({ onCreated, onCancel, onBusyChange }
     resetForm,
   } = useScheduledJobFormState({ initialState, projects, daemonId });
 
-  const createMutation = useMutation({
-    mutationFn: async (input: CreateScheduledJobInput) => {
-      await createScheduledJob(input);
-    },
-    onSuccess: () => {
-      resetForm({ draft: DEFAULT_FORM_DRAFT, ...createScheduleState });
-      onCreated();
-    },
-  });
+  const createMutation = useCreateScheduledJob();
 
   const isCreating = createMutation.isPending;
   useEffect(() => {
@@ -85,7 +75,13 @@ export function CreateScheduledJobFormView({ onCreated, onCancel, onBusyChange }
         prompt: draft.prompt.trim(),
         timezone: draft.timezone.trim() || "UTC",
       },
-      { onError: (error) => console.error("Failed to create scheduled job", error) },
+      {
+        onSuccess: () => {
+          resetForm({ draft: DEFAULT_FORM_DRAFT, ...createScheduleState });
+          onCreated();
+        },
+        onError: (error) => console.error("Failed to create scheduled job", error),
+      },
     );
   };
 

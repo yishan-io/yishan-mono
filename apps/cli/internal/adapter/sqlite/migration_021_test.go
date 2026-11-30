@@ -56,9 +56,13 @@ func applyMigrationsThrough020(t *testing.T, database *sql.DB) {
 
 func seedPre021FolderTasks(t *testing.T, database *sql.DB) {
 	t.Helper()
-	if _, err := database.Exec(`INSERT INTO workspaces (id, organization_id, project_id, node_id, kind, status, local_path, state, name) VALUES
+	if _, err := database.Exec(
+		`INSERT INTO workspaces (id, organization_id, project_id, node_id, kind, status, local_path, state, name) VALUES
 		('folder-local', NULL, NULL, 'node-local', 'folder', 'active', '/tmp/folder-local', 'active', 'Local Folder'),
-		('folder-project', 'org-1', 'project-1', 'node-project', 'folder', 'active', '/tmp/folder-project', 'active', 'Project Folder')`); err != nil {
+		('folder-project', 'org-1', 'project-1', 'node-project', 'folder', 'active', '/tmp/folder-project', ` +
+			`'active', ` +
+			`'Project Folder')`,
+	); err != nil {
 		t.Fatalf("seed folder workspaces: %v", err)
 	}
 	if _, err := database.Exec(`INSERT INTO local_tasks (id, project_id, title, status, priority) VALUES
@@ -67,7 +71,9 @@ func seedPre021FolderTasks(t *testing.T, database *sql.DB) {
 		('organization-folder-task', 'folder-local', 'Organization folder task', 'new', 'medium')`); err != nil {
 		t.Fatalf("seed folder tasks: %v", err)
 	}
-	if _, err := database.Exec(`UPDATE local_tasks SET organization_id = 'org-1' WHERE id = 'organization-folder-task'`); err != nil {
+	if _, err := database.Exec(
+		`UPDATE local_tasks SET organization_id = 'org-1' WHERE id = 'organization-folder-task'`,
+	); err != nil {
 		t.Fatalf("scope folder task to organization: %v", err)
 	}
 }
@@ -75,7 +81,8 @@ func seedPre021FolderTasks(t *testing.T, database *sql.DB) {
 func assert021FolderMetadata(t *testing.T, database *sql.DB, taskID, projectName string) {
 	t.Helper()
 	var kind, name string
-	if err := database.QueryRow(`SELECT project_kind, project_name FROM local_tasks WHERE id = ?`, taskID).Scan(&kind, &name); err != nil {
+	if err := database.QueryRow(`SELECT project_kind, project_name FROM local_tasks WHERE id = ?`, taskID).
+		Scan(&kind, &name); err != nil {
 		t.Fatalf("read folder metadata: %v", err)
 	}
 	if kind != "folder" || name != projectName {
@@ -86,7 +93,8 @@ func assert021FolderMetadata(t *testing.T, database *sql.DB, taskID, projectName
 func assert021ProjectScopedFolderTaskIsNotClassified(t *testing.T, database *sql.DB) {
 	t.Helper()
 	var kind, name *string
-	if err := database.QueryRow(`SELECT project_kind, project_name FROM local_tasks WHERE id = 'project-folder-task'`).Scan(&kind, &name); err != nil {
+	if err := database.QueryRow(`SELECT project_kind, project_name FROM local_tasks WHERE id = 'project-folder-task'`).
+		Scan(&kind, &name); err != nil {
 		t.Fatalf("read project-scoped folder metadata: %v", err)
 	}
 	if kind != nil || name != nil {
@@ -152,7 +160,9 @@ func findTaskProjectMetadata(tasks []localtask.Task) (string, string, error) {
 func assert021OrganizationScopedLocalFolderTaskIsNotClassified(t *testing.T, database *sql.DB) {
 	t.Helper()
 	var kind, name *string
-	if err := database.QueryRow(`SELECT project_kind, project_name FROM local_tasks WHERE id = 'organization-folder-task'`).Scan(&kind, &name); err != nil {
+	if err := database.QueryRow(`SELECT project_kind, project_name FROM local_tasks WHERE id = `+
+		`'organization-folder-task'`).
+		Scan(&kind, &name); err != nil {
 		t.Fatalf("read organization-scoped folder metadata: %v", err)
 	}
 	if kind != nil || name != nil {

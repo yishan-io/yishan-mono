@@ -21,7 +21,12 @@ func (c *Client) runSession(ctx context.Context, conn *websocket.Conn) {
 	for {
 		msgType, payload, err := conn.ReadMessage()
 		if err != nil {
-			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure, websocket.CloseNormalClosure) {
+			if websocket.IsUnexpectedCloseError(
+				err,
+				websocket.CloseGoingAway,
+				websocket.CloseAbnormalClosure,
+				websocket.CloseNormalClosure,
+			) {
 				log.Warn().Err(err).Msg("relay websocket read failed")
 			} else {
 				log.Info().Err(err).Msg("relay websocket disconnected")

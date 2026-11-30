@@ -29,13 +29,10 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../commands/agentCommands", () => ({
+vi.mock("../../daemon/daemonAgentProcedures", () => ({
   listAgentModels: () => mocked.listAgentModels(),
-}));
-
-vi.mock("../../commands/agentDefinitionCommands", () => ({
-  listAgentDefinitions: () => mocked.listAgentDefinitions(),
-  getAgentDefinitionDetail: (name: string) => mocked.getAgentDefinitionDetail(name),
+  listAgentDefinitions: async () => ({ agents: await mocked.listAgentDefinitions() }),
+  getAgentDefinitionDetail: ({ name }: { name: string }) => mocked.getAgentDefinitionDetail(name),
   createAgentDefinition: (input: {
     name: string;
     description: string;
@@ -45,8 +42,8 @@ vi.mock("../../commands/agentDefinitionCommands", () => ({
     tools: string[];
   }) => mocked.createAgentDefinition(input),
   updateAgentDefinition: (input: { name: string; content: string }) => mocked.updateAgentDefinition(input),
-  removeAgentDefinition: (name: string) => mocked.removeAgentDefinition(name),
-  restoreAgentDefinition: (name: string) => mocked.restoreAgentDefinition(name),
+  removeAgentDefinition: ({ name }: { name: string }) => mocked.removeAgentDefinition(name),
+  restoreAgentDefinition: ({ name }: { name: string }) => mocked.restoreAgentDefinition(name),
 }));
 
 const OFFICIAL = {

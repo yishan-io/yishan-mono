@@ -34,7 +34,9 @@ var workspaceListCmd = &cobra.Command{
 			return err
 		}
 		response, projectNames := flattenLocalWorkspaces(projects, strings.TrimSpace(projectID))
-		return output.PrintRenderData(renderWorkspacesList(response, verbose, strings.TrimSpace(projectID) == "", projectNames))
+		return output.PrintRenderData(
+			renderWorkspacesList(response, verbose, strings.TrimSpace(projectID) == "", projectNames),
+		)
 	},
 }
 
@@ -113,7 +115,8 @@ func init() {
 
 	addOrgIDFlag(workspaceListCmd)
 	workspaceListCmd.Flags().BoolP("verbose", "v", false, "show full response fields")
-	workspaceListCmd.Flags().String("project-id", "", "project ID (optional; if omitted, lists workspaces across all projects)")
+	workspaceListCmd.Flags().
+		String("project-id", "", "project ID (optional; if omitted, lists workspaces across all projects)")
 
 	addOrgIDFlag(workspaceFindCmd)
 	workspaceFindCmd.Flags().String("project-id", "", "project ID")
@@ -146,7 +149,9 @@ func validateWorkspaceKind(kind string) error {
 	case string(workspace.KindWorktree):
 		return nil
 	case string(workspace.KindPrimary):
-		return fmt.Errorf("workspace create only supports worktree workspaces; create a new project to create a primary workspace")
+		return fmt.Errorf(
+			"workspace create only supports worktree workspaces; create a new project to create a primary workspace",
+		)
 	default:
 		return fmt.Errorf("invalid kind %q: expected worktree", kind)
 	}

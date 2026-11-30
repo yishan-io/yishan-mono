@@ -184,7 +184,17 @@ func TestSyncManagedPiAgentFile_NoManifestIdenticalFileHealsBaseline(t *testing.
 func TestSyncManagedPiAgentFile_PreservesUpdatePiAgentOverwrite(t *testing.T) {
 	homeDir := withPiHome(t)
 	agentsDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "agents")
-	sourceDir := filepath.Join(homeDir, ".yishan", "pi", "agent", "npm", "node_modules", "@yishan-io", "pi-subagents", "agents")
+	sourceDir := filepath.Join(
+		homeDir,
+		".yishan",
+		"pi",
+		"agent",
+		"npm",
+		"node_modules",
+		"@yishan-io",
+		"pi-subagents",
+		"agents",
+	)
 	shipped := "---\nname: general\ndescription: General\nread_only: false\n---\n# shipped\n"
 	if err := os.MkdirAll(sourceDir, 0o755); err != nil {
 		t.Fatalf("create source dir: %v", err)

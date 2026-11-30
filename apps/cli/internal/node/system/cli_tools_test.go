@@ -2,13 +2,35 @@ package system
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
 
 	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
 	clitoolinstall "yishan/apps/cli/internal/agent/catalog/install"
+	"yishan/apps/cli/internal/rpc"
 )
+
+func TestCLIToolListStatuses_OptionalRefreshParams(t *testing.T) {
+	previous := cliToolRegistry
+	cliToolRegistry = clidetector.NewRegistry()
+	t.Cleanup(func() { cliToolRegistry = previous })
+	router := rpc.NewRouter()
+	var service *Service
+	service.Register(router)
+	for _, params := range []json.RawMessage{nil, json.RawMessage(`{}`), json.RawMessage(`{"refresh":true}`)} {
+		got, err := router.Call(context.Background(), nil, rpc.MethodCLIToolListStatuses, params)
+		if err != nil || len(got.([]clidetector.Status)) != 0 {
+			t.Fatalf("params %s: result = %#v, %v", params, got, err)
+		}
+	}
+	_, err := router.Call(context.Background(), nil, rpc.MethodCLIToolListStatuses,
+		json.RawMessage(`{"refresh":"yes"}`))
+	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+		t.Fatalf("invalid refresh: %v", err)
+	}
+}
 
 func TestInstallCLIToolRejectsUnknownTool(t *testing.T) {
 	t.Parallel()
@@ -55,14 +77,17 @@ func TestInstallCLITool_PiSuccessRunsManagedSetupWithExactContext(t *testing.T) 
 	installCalls := 0
 	setupCalls := 0
 	statusCalls := 0
-	withCLIToolInstallSeams(t,
-		clitoolinstall.NewRegistry(stubCLIToolInstaller{toolID: clitoolinstall.PiToolID, installFunc: func(got context.Context) error {
-			installCalls++
-			if got != ctx {
-				t.Fatal("installer did not receive exact context")
-			}
-			return nil
-		}}),
+	withCLIToolInstallSeams(
+		t,
+		clitoolinstall.NewRegistry(
+			stubCLIToolInstaller{toolID: clitoolinstall.PiToolID, installFunc: func(got context.Context) error {
+				installCalls++
+				if got != ctx {
+					t.Fatal("installer did not receive exact context")
+				}
+				return nil
+			}},
+		),
 		func(got context.Context) error {
 			setupCalls++
 			if got != ctx {
@@ -86,8 +111,11 @@ func TestInstallCLITool_PiSuccessRunsManagedSetupWithExactContext(t *testing.T) 
 
 func TestInstallCLITool_NonPiSkipsManagedSetup(t *testing.T) {
 	setupCalls := 0
-	withCLIToolInstallSeams(t,
-		clitoolinstall.NewRegistry(stubCLIToolInstaller{toolID: "other", installFunc: func(context.Context) error { return nil }}),
+	withCLIToolInstallSeams(
+		t,
+		clitoolinstall.NewRegistry(
+			stubCLIToolInstaller{toolID: "other", installFunc: func(context.Context) error { return nil }},
+		),
 		func(context.Context) error { setupCalls++; return nil },
 		func(toolID string) (clidetector.Status, error) { return clidetector.Status{ToolID: toolID}, nil },
 	)
@@ -104,8 +132,14 @@ func TestInstallCLITool_InstallerFailureSkipsSetupAndReturnsOriginalError(t *tes
 	installErr := errors.New("install failed")
 	setupCalls := 0
 	statusCalls := 0
-	withCLIToolInstallSeams(t,
-		clitoolinstall.NewRegistry(stubCLIToolInstaller{toolID: clitoolinstall.PiToolID, installFunc: func(context.Context) error { return installErr }}),
+	withCLIToolInstallSeams(
+		t,
+		clitoolinstall.NewRegistry(
+			stubCLIToolInstaller{
+				toolID:      clitoolinstall.PiToolID,
+				installFunc: func(context.Context) error { return installErr },
+			},
+		),
 		func(context.Context) error { setupCalls++; return nil },
 		func(string) (clidetector.Status, error) { statusCalls++; return clidetector.Status{}, nil },
 	)
@@ -122,8 +156,14 @@ func TestInstallCLITool_InstallerFailureSkipsSetupAndReturnsOriginalError(t *tes
 func TestInstallCLITool_CanceledContextReachesManagedSetup(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	withCLIToolInstallSeams(t,
-		clitoolinstall.NewRegistry(stubCLIToolInstaller{toolID: clitoolinstall.PiToolID, installFunc: func(context.Context) error { return nil }}),
+	withCLIToolInstallSeams(
+		t,
+		clitoolinstall.NewRegistry(
+			stubCLIToolInstaller{
+				toolID:      clitoolinstall.PiToolID,
+				installFunc: func(context.Context) error { return nil },
+			},
+		),
 		func(got context.Context) error {
 			if got != ctx || !errors.Is(got.Err(), context.Canceled) {
 				t.Fatalf("setup context = %v, want canceled original context", got.Err())
@@ -141,8 +181,14 @@ func TestInstallCLITool_CanceledContextReachesManagedSetup(t *testing.T) {
 func TestInstallCLITool_ManagedSetupFailurePropagatesAndSkipsStatus(t *testing.T) {
 	setupErr := errors.New("setup failed")
 	statusCalls := 0
-	withCLIToolInstallSeams(t,
-		clitoolinstall.NewRegistry(stubCLIToolInstaller{toolID: clitoolinstall.PiToolID, installFunc: func(context.Context) error { return nil }}),
+	withCLIToolInstallSeams(
+		t,
+		clitoolinstall.NewRegistry(
+			stubCLIToolInstaller{
+				toolID:      clitoolinstall.PiToolID,
+				installFunc: func(context.Context) error { return nil },
+			},
+		),
 		func(context.Context) error { return setupErr },
 		func(string) (clidetector.Status, error) { statusCalls++; return clidetector.Status{}, nil },
 	)
@@ -156,7 +202,12 @@ func TestInstallCLITool_ManagedSetupFailurePropagatesAndSkipsStatus(t *testing.T
 	}
 }
 
-func withCLIToolInstallSeams(t *testing.T, registry *clitoolinstall.Registry, managedSetup func(context.Context) error, statusLookup func(string) (clidetector.Status, error)) {
+func withCLIToolInstallSeams(
+	t *testing.T,
+	registry *clitoolinstall.Registry,
+	managedSetup func(context.Context) error,
+	statusLookup func(string) (clidetector.Status, error),
+) {
 	t.Helper()
 	originalRegistry := cliToolInstallerRegistry
 	originalManagedSetup := ensureDefaultPiExtensionSetup

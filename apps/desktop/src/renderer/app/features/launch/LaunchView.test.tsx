@@ -1,22 +1,23 @@
 // @vitest-environment jsdom
 
+import { agentSessionStore } from "@renderer/domains/agent";
+import { browserSessionStore } from "@renderer/domains/browser/state/browserSessionStore";
+import { terminalSessionStore } from "@renderer/domains/terminal";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LaunchView } from "./LaunchView";
 
+const initialTerminalSessionState = terminalSessionStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
+const initialBrowserSessionState = browserSessionStore.getState();
+
 const mocks = vi.hoisted(() => ({
-  openTab: vi.fn(),
   openWorkspaceFileSearch: vi.fn(),
   createNewWhiteboard: vi.fn(),
-  workspaces: [] as Array<{ id: string; status?: "active" | "closed" | "provisioning"; worktreePath?: string }>,
+  workspaces: [] as Array<{ id: string; status?: "active" | "closed" | "provisioning"; localPath?: string }>,
   progressByWorkspaceId: {} as Record<string, unknown>,
   fetchSessionHistory: vi.fn(),
 }));
-
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return { ...actual, openTab: mocks.openTab, openTabWithContentSeed: mocks.openTab };
-});
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -44,23 +45,20 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../../../domains/agent/commands/agentChatSessionHistory", () => ({
-  fetchSessionHistory: mocks.fetchSessionHistory,
+vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  listPiSessions: mocks.fetchSessionHistory,
 }));
 
 vi.mock("@renderer/domains/files", () => ({
   createNewWhiteboard: mocks.createNewWhiteboard,
-  requestDeleteSelection: vi.fn(),
-  requestFileSearch: vi.fn(),
-  requestSelectFolderInFileTree: vi.fn(),
-  requestUndo: vi.fn(),
+  fileTreeStore: { getState: () => ({ requestFileSearch: mocks.openWorkspaceFileSearch }) },
 }));
 
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   return {
     ...actual,
-    openWorkspaceFileSearch: mocks.openWorkspaceFileSearch,
   };
 });
 
@@ -89,11 +87,11 @@ vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => (
     selector({ progressByWorkspaceId: mocks.progressByWorkspaceId }),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: (selector: (state: { workspaces: Array<{ id: string; status?: string }> }) => unknown) =>
-    selector({ workspaces: mocks.workspaces }),
-}));
-
+vi.mock("../../../domains/workspace/state/workspaceLookups", async () =>
+  (await import("../../../domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocks.workspaces as never,
+  ),
+);
 vi.mock("@renderer/domains/agent/state/agentSettingsStore", () => ({
   agentSettingsStore: (selector: (state: { customCommandByAgentKind: Record<string, unknown> }) => unknown) =>
     selector({ customCommandByAgentKind: {} }),
@@ -103,6 +101,9 @@ describe("LaunchView", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    terminalSessionStore.setState(initialTerminalSessionState, true);
+    agentSessionStore.setState(initialAgentSessionState, true);
+    browserSessionStore.setState(initialBrowserSessionState, true);
     mocks.workspaces = [];
     mocks.progressByWorkspaceId = {};
   });
@@ -119,16 +120,13 @@ describe("LaunchView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Agent Chat" }));
 
-    expect(mocks.openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "agent-chat",
-      title: "agentChat.title",
-      cwd: undefined,
-    });
+    expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
+      { workspaceId: "workspace-1", title: "agentChat.title", cwd: "", view: "full", fresh: true, reveal: true },
+    ]);
   });
 
   it("opens a recent agent session", async () => {
-    mocks.workspaces = [{ id: "workspace-1", status: "active", worktreePath: "/tmp/project" }];
+    mocks.workspaces = [{ id: "workspace-1", status: "active", localPath: "/tmp/project" }];
     mocks.fetchSessionHistory.mockResolvedValueOnce([
       { sessionId: "history-1", timestamp: new Date().toISOString(), previewText: "Review the implementation" },
     ]);
@@ -136,7 +134,7 @@ describe("LaunchView", () => {
     render(<LaunchView workspaceId="workspace-1" />);
 
     expect(await screen.findByText("Recent agent sessions")).toBeTruthy();
-    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith("/tmp/project");
+    expect(mocks.fetchSessionHistory).toHaveBeenCalledWith({ cwd: "/tmp/project" });
     expect(screen.getByRole("button", { name: /Review the implementation/ })).toBeTruthy();
   });
 
@@ -155,7 +153,12 @@ describe("LaunchView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open browser tab" }));
     fireEvent.click(screen.getByRole("button", { name: "Search files" }));
 
-    expect(mocks.openTab).toHaveBeenCalledTimes(2);
+    expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
+      { workspaceId: "workspace-1", title: "Terminal", reveal: true },
+    ]);
+    expect(Object.values(browserSessionStore.getState().sessions)).toMatchObject([
+      { workspaceId: "workspace-1", url: "", reveal: true },
+    ]);
     expect(mocks.openWorkspaceFileSearch).toHaveBeenCalledTimes(1);
   });
 

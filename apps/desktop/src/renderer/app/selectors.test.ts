@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import { gitProjectionStore } from "@renderer/domains/git";
-import { workbenchNavigationStore } from "@renderer/domains/workbench";
+import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { describe, expect, it } from "vitest";
 import { projectStore } from "../domains/project/state/projectStore";
-import { workspaceStore } from "../domains/workspace/state/workspaceStore";
 import {
   resolveWorkspaceNotificationTone,
   selectProjectTree,
@@ -14,12 +15,8 @@ import {
 
 describe("composed selectors", () => {
   it("joins projects + workspaces", () => {
-    projectStore.setState({ projects: [{ id: "repo-1", name: "Repo 1" }] });
-    workspaceStore.setState({
-      workspaces: [
-        { id: "ws-1", repoId: "repo-1", name: "w", title: "w", sourceBranch: "", branch: "", summaryId: "ws-1" },
-      ],
-    });
+    seedProjects([{ id: "repo-1", name: "Repo 1" }]);
+    seedWorkspaces([{ id: "ws-1", projectId: "repo-1", name: "w", sourceBranch: "", branch: "" }]);
 
     const tree = selectProjectTree();
     expect(tree.projects[0]?.id).toBe("repo-1");
@@ -27,24 +24,19 @@ describe("composed selectors", () => {
   });
 
   it("resolves the selected workspace with its project", () => {
-    projectStore.setState({ projects: [{ id: "repo-1", name: "Repo 1" }] });
-    workbenchNavigationStore.setState({
+    seedProjects([{ id: "repo-1", name: "Repo 1" }]);
+    workspaceSelectionStore.setState({
       activeWorkspaceId: "ws-1",
     });
-    workspaceStore.setState({
-      workspaces: [
-        {
-          id: "ws-1",
-          projectId: "repo-1",
-          repoId: "repo-1",
-          name: "w",
-          title: "w",
-          sourceBranch: "",
-          branch: "",
-          summaryId: "ws-1",
-        },
-      ],
-    });
+    seedWorkspaces([
+      {
+        id: "ws-1",
+        projectId: "repo-1",
+        name: "w",
+        sourceBranch: "",
+        branch: "",
+      },
+    ]);
 
     const model = selectSelectedWorkspaceWithProject();
     expect(model.selectedWorkspace?.id).toBe("ws-1");

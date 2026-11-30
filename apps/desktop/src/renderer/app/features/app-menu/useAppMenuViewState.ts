@@ -1,7 +1,7 @@
-import { openExternalUrl } from "@renderer/domains/browser";
+import { logout } from "@renderer/domains/session";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { logout } from "../../../app/commands/appCommands";
 
 /** Owns local app menu state and behavior while preserving the public AppMenuView API. */
 export function useAppMenuViewState() {
@@ -44,9 +44,11 @@ export function useAppMenuViewState() {
 
   const handleOpenExternalUrl = useCallback((url: string) => {
     // fire-and-forget: external browser open should not block menu interaction.
-    void openExternalUrl(url).catch((error) => {
-      console.warn("Failed to open external URL", error);
-    });
+    void getDesktopHostBridge()
+      .openExternalUrl({ url: url })
+      .catch((error) => {
+        console.warn("Failed to open external URL", error);
+      });
     setMenuAnchor(null);
   }, []);
 

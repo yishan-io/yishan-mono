@@ -7,45 +7,28 @@ export {
   resolveVditorLang,
   type VditorEditorHandle,
 } from "./features/file-editor/vditor/vditorEditorFacade";
-export {
-  createFile,
-  createFolder,
-  deleteEntry,
-  listDetectedExternalAppIds,
-  listFiles,
-  openEntryInExternalApp,
-  readDiff,
-  readExternalClipboardSourcePaths,
-  readFile,
-  renameEntry,
-  resolveChatFilePath,
-  searchFiles,
-  writeFile,
-} from "./commands/fileCommands";
+export { type DaemonFileClient, fileRpc } from "./daemon/daemonFileClient";
+export { resolveChatFilePath } from "./commands/fileCommands";
 export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEntries";
 export { useDetectedExternalAppIds } from "./hooks/useDetectedExternalAppIds";
+export { fileTreeStore } from "./state/fileTreeStore";
+export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
 export {
-  incrementFileTreeRefreshVersion,
-  requestDeleteSelection,
-  requestFileSearch,
-  requestSelectFolderInFileTree,
-  requestUndo,
-} from "./commands/fileTreeCommands";
-export { fileTreeStore, type FileTreeStoreState } from "./state/fileTreeStore";
-export { fileTabContentStore, type FileTabContentStoreState } from "./state/fileTabContentStore";
-export { createNewWhiteboard, resolveNextWhiteboardPath } from "./commands/whiteboardCommands";
-export {
-  markFileTabSaved,
-  refreshFileTabFromDisk,
-  removeFileTabContent,
-  seedFileTabContent,
-  updateFileTabContent,
-} from "./commands/fileTabContentCommands";
+  type OpenWorkspaceFileInput,
+  applyEntryDeleted,
+  applyEntryRenamed,
+  openWorkspaceFile,
+  renameFileSession,
+} from "./fileSessionFlows";
+export { type FileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
+export { fileTabKind, mediaTabKind } from "./fileTabKinds";
+export { filesRightPanel } from "./rightPanel";
+export { startFileSessionSync } from "./subscriptions/fileSessionSync";
+export { createNewWhiteboard } from "./commands/whiteboardCommands";
 
 // Stable UI entry points for cross-feature composition.
 
 export { FileSearchOverlay } from "./features/quick-open-file/FileSearchOverlay";
-export { FileManagerView } from "./features/file-manager/FileManagerView";
 export {
   FILETREE_DRAG_MIME,
   extractSourcePathsFromDataTransfer,
@@ -56,37 +39,18 @@ export {
   type FileTreeDragEntry,
 } from "./features/file-manager/file-tree/dataTransfer";
 export { getFileTreeIcon } from "./ui/fileTreeIcons";
-export { FileTree, type FileTreeProps } from "./features/file-manager/file-tree";
-export {
-  buildHighlightedPathSegments,
-  splitFilePathForDisplay,
-  type FilePathDisplayParts,
-  type HighlightedPathSegment,
-} from "./ui/filePathDisplay";
+export { FileTabIcon } from "./ui/FileTabIcon";
+export { FileTree } from "./features/file-manager/file-tree";
+export { buildHighlightedPathSegments, splitFilePathForDisplay } from "./ui/filePathDisplay";
 export { FileEditor } from "./features/file-editor/FileEditor";
-export { AudioPreview } from "./features/file-editor/AudioPreview";
-export { ImagePreview } from "./features/file-editor/ImagePreview";
-export { UnsupportedFileView } from "./features/file-editor/UnsupportedFileView";
-export { VideoPreview } from "./features/file-editor/VideoPreview";
 
+export type { DiffFileChangeKind, FileDiffEntry } from "./features/diff-viewer/diffTypes";
 export { FileDiffViewer } from "./features/diff-viewer/FileDiffViewer";
 export { MultiFileDiffViewer } from "./features/diff-viewer/MultiFileDiffViewer";
 
 export { getDiffCssVariablesForPalette } from "./ui/diffTheme";
 
-export {
-  SYSTEM_DEFAULT_APP_ID,
-  SYSTEM_FILE_MANAGER_APP_ID,
-  findExternalAppPreset,
-  getExternalAppMenuEntries,
-  isExternalAppPlatformSupported,
-  isExternalAppPresetReliablyDetectableOnPlatform,
-  isExternalAppPresetSupportedOnPlatform,
-  type ExternalAppId,
-  type ExternalAppMenuEntry,
-  type ExternalAppPreset,
-} from "./externalApps";
-export type { ExternalClipboardReadOutcome, WorkspaceFileEntry } from "./externalApps";
+export { SYSTEM_FILE_MANAGER_APP_ID, type ExternalAppId } from "./externalApps";
 
 export {
   isAbsoluteUrl,
@@ -99,6 +63,3 @@ export { useMarkdownStyles } from "./features/markdown-preview/markdownStyles";
 export { MarkdownPreview } from "./features/markdown-preview/MarkdownPreview";
 export { MermaidPortal } from "./features/markdown-preview/MermaidPortal";
 export { extractMermaidBlocks } from "./features/markdown-preview/markdownPreviewDom";
-export { createFileTabPlaceholder } from "./features/file-editor/fileTabPlaceholder";
-export { getFileExtension } from "./features/file-editor/monaco/editorLanguage";
-export type { GitLineChange, GitLineChangeKind } from "./features/file-editor/git-gutter/gitGutterDiff";

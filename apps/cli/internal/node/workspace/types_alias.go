@@ -14,5 +14,3 @@ type preparedWorkspaceCreate = application.CreatePlan
 type workspaceCloseParams = application.CloseCommand
 
 type workspaceCreateStartedEvent = application.StartedEvent
-
-type workspaceCreateFailedEvent = application.FailedEvent

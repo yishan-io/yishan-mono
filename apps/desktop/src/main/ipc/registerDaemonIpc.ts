@@ -1,6 +1,6 @@
 import { ipcMain } from "electron";
-import { desktopHostChannels } from "../bridge/channels";
-import type { DaemonLogSource } from "../bridge/daemon";
+import { desktopHostChannels } from "../../shared/contracts/desktopBridge/channels";
+import type { DaemonLogSource } from "../../shared/contracts/desktopBridge/daemon";
 
 type DaemonIpcOperations = {
   getInfo(): Promise<unknown>;

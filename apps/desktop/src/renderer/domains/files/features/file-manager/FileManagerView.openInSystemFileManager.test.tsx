@@ -90,7 +90,6 @@ const mocks = vi.hoisted(() => {
   const subscribeWorkspaceGitChanged = vi.fn<(listener: unknown) => () => void>(() => () => {});
   const openTab = vi.fn();
   const closeTab = vi.fn();
-  const renameTabsForEntryRename = vi.fn();
   const setLastUsedExternalAppId = vi.fn();
   const repoFileTreePropsRef: { current: Record<string, unknown> | null } = {
     current: null,
@@ -100,7 +99,7 @@ const mocks = vi.hoisted(() => {
     current: {
       selectedWorkspaceId: string;
       selectedProjectId?: string;
-      workspaces: Array<{ id: string; worktreePath: string }>;
+      workspaces: Array<{ id: string; localPath: string }>;
       fileTreeRefreshVersion: number;
       fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
       gitRefreshVersionByWorktreePath: Record<string, number>;
@@ -108,14 +107,13 @@ const mocks = vi.hoisted(() => {
       tabs: Array<Record<string, unknown>>;
       openTab: typeof openTab;
       closeTab: typeof closeTab;
-      renameTabsForEntryRename: typeof renameTabsForEntryRename;
       setLastUsedExternalAppId: typeof setLastUsedExternalAppId;
       lastUsedExternalAppId?: string;
     };
   } = {
     current: {
       selectedWorkspaceId: "workspace-1",
-      workspaces: [{ id: "workspace-1", worktreePath: "/tmp/repo" }],
+      workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
       fileTreeRefreshVersion: 0,
       fileTreeChangedRelativePathsByWorktreePath: {},
       gitRefreshVersionByWorktreePath: {},
@@ -123,7 +121,6 @@ const mocks = vi.hoisted(() => {
       tabs: [],
       openTab,
       closeTab,
-      renameTabsForEntryRename,
       setLastUsedExternalAppId,
     },
   };
@@ -162,7 +159,6 @@ const mocks = vi.hoisted(() => {
     subscribeWorkspaceGitChanged,
     openTab,
     closeTab,
-    renameTabsForEntryRename,
     setLastUsedExternalAppId,
     repoFileTreePropsRef,
     stateRef,
@@ -171,40 +167,35 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@renderer/domains/files/commands/fileCommands", () => ({
-  listFiles: (input: unknown) => mocks.listFiles(input),
-  listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
-  searchFiles: (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
-  readFile: (input: unknown) => mocks.readFile(input),
-  writeFile: vi.fn(),
-  createFile: (input: unknown) => mocks.createFile(input),
-  createFolder: (input: unknown) => mocks.createFolder(input),
-  renameEntry: (input: unknown) => mocks.renameEntry(input),
-  deleteEntry: (input: unknown) => mocks.deleteEntry(input),
-  openEntryInExternalApp: (input: unknown) => mocks.openEntryInExternalApp(input),
-  listDetectedExternalAppIds: () => mocks.listDetectedExternalAppIds(),
-  readExternalClipboardSourcePaths: () => mocks.readExternalClipboardSourcePaths(),
-  copyFiles: (input: unknown) => mocks.copyFiles(input),
-  writeFileBase64: (input: unknown) => mocks.writeFileBase64(input),
-  writeClipboardText: vi.fn().mockResolvedValue(undefined),
+vi.mock("@renderer/platform/hostBridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/platform/hostBridge")>()),
+  getDesktopHostBridge: () => ({
+    openEntryInExternalApp: (input: unknown) => mocks.openEntryInExternalApp(input),
+    listDetectedExternalAppIds: () => mocks.listDetectedExternalAppIds(),
+    readExternalClipboardSourcePaths: () => mocks.readExternalClipboardSourcePaths(),
+    copyFiles: (input: unknown) => mocks.copyFiles(input),
+    writeFileBase64: (input: unknown) => mocks.writeFileBase64(input),
+  }),
+}));
+
+vi.mock("@renderer/domains/files/daemon/daemonFileClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/files/daemon/daemonFileClient")>()),
+  fileRpc: () => ({
+    listFiles: (input: unknown) => mocks.listFiles(input),
+    listFilesBatch: (input: ListFilesBatchInput) => mocks.listFilesBatch(input),
+    searchFiles: (input: { workspaceId: string; query: string }) => mocks.searchFiles(input),
+    readFile: (input: unknown) => mocks.readFile(input),
+    writeFile: (input: unknown) => mocks.createFile(input),
+    createFolder: (input: unknown) => mocks.createFolder(input),
+    renameEntry: (input: unknown) => mocks.renameEntry(input),
+    deleteEntry: (input: unknown) => mocks.deleteEntry(input),
+  }),
 }));
 
 vi.mock("@renderer/domains/git/commands/gitCommands", () => ({
-  readDiff: vi.fn(),
-  readCommitDiff: vi.fn(),
-  readBranchComparisonDiff: vi.fn(),
   listGitChanges: (...args: unknown[]) => mocks.listGitChanges(...args),
-  trackGitChanges: vi.fn(),
-  unstageGitChanges: vi.fn(),
-  revertGitChanges: vi.fn(),
-  commitGitChanges: vi.fn(),
-  getGitBranchStatus: vi.fn(),
-  listGitCommitsToTarget: vi.fn(),
   listGitBranches: vi.fn(),
   getGitAuthorName: vi.fn(),
-  pushGitBranch: vi.fn(),
-  publishGitBranch: vi.fn(),
-  subscribeWorkspaceGitChanged: (listener: unknown) => mocks.subscribeWorkspaceGitChanged(listener),
 }));
 
 vi.mock("@renderer/domains/workspace", async (importOriginal) => {
@@ -217,10 +208,16 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocks.workspaceStore,
+vi.mock("@renderer/domains/workspace/state/workspaceLookups", async () =>
+  (await import("@renderer/domains/workspace/state/workspaceLookups.testUtils")).createWorkspaceLookupsMock(
+    () => mocks.workspaceStore.getState().workspaces as never,
+  ),
+);
+vi.mock("@renderer/domains/project/state/projectLookups", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@renderer/domains/project/state/projectLookups")>()),
+  getLastUsedExternalAppId: () => mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
+  useLastUsedExternalAppId: () => mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
 }));
-
 vi.mock("@renderer/domains/project/state/projectStore", () => {
   const projectStore = (
     selector: (state: { lastUsedExternalAppId?: string; setLastUsedExternalAppId: (id: string) => void }) => unknown,
@@ -237,19 +234,15 @@ vi.mock("@renderer/domains/project/state/projectStore", () => {
     lastUsedExternalAppId: mocks.stateRef.current.lastUsedExternalAppId as string | undefined,
     setLastUsedExternalAppId: mocks.setLastUsedExternalAppId,
   });
-  return { projectStore, recordLastUsedExternalApp: mocks.setLastUsedExternalAppId };
+  return { projectStore };
 });
 
 vi.mock("@renderer/domains/session", () => ({
   sessionStore: { getState: () => ({ selectedOrganizationId: "org-1" }) },
 }));
 
-vi.mock("@renderer/domains/workbench/state/tabStore", () => ({
-  tabStore: mocks.workspaceStore,
-}));
-
-vi.mock("@renderer/domains/workbench/state/workbenchNavigationStore", () => ({
-  workbenchNavigationStore: mocks.navStore,
+vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
+  workspaceSelectionStore: mocks.navStore,
 }));
 
 vi.mock("@renderer/platform/platform", () => ({
@@ -263,31 +256,15 @@ vi.mock("./file-tree", () => ({
   },
 }));
 
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  const navState = () => ({
-    activeProjectId: (mocks.stateRef.current.selectedProjectId as string) ?? "",
-    activeWorkspaceId: (mocks.stateRef.current.selectedWorkspaceId as string) ?? "",
-  });
-  const navStore = Object.assign(
-    vi.fn((selector: (state: { activeProjectId: string; activeWorkspaceId: string }) => unknown) =>
-      selector(navState()),
-    ),
-    { getState: navState },
-  );
-  return {
-    ...actual,
-    workbenchNavigationStore: mocks.navStore,
-    tabStore: mocks.workspaceStore,
-    createFixedRuntimeLayer: vi.fn(() => ({
-      register: vi.fn(),
-      attach: vi.fn(),
-      detach: vi.fn(),
-      remove: vi.fn(),
-      refresh: vi.fn(),
-    })),
-  };
-});
+vi.mock("@renderer/ui/runtimeLayer/createFixedRuntimeLayer", () => ({
+  createFixedRuntimeLayer: vi.fn(() => ({
+    register: vi.fn(),
+    attach: vi.fn(),
+    detach: vi.fn(),
+    remove: vi.fn(),
+    refresh: vi.fn(),
+  })),
+}));
 
 vi.mock("@renderer/ui/components/ConfirmationDialog", () => ({
   ConfirmationDialog: ({

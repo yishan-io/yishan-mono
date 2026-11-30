@@ -29,7 +29,18 @@ func parseSessionSummaryLine(line []byte, shouldReadPreview bool) (map[string]an
 	decodeSessionSummaryFields(top, fields, "type")
 	switch strings.TrimSpace(getString(top, "type")) {
 	case "session":
-		decodeSessionSummaryFields(top, fields, "id", "sessionId", "session_id", "cwd", "timestamp", "model", "modelId", "parentSession")
+		decodeSessionSummaryFields(
+			top,
+			fields,
+			"id",
+			"sessionId",
+			"session_id",
+			"cwd",
+			"timestamp",
+			"model",
+			"modelId",
+			"parentSession",
+		)
 	case "session_info":
 		decodeSessionSummaryFields(top, fields, "name")
 	case "model_change":
@@ -103,7 +114,18 @@ func readSessionSummaryFields(encoded []byte) (map[string]json.RawMessage, bool)
 
 func isSummaryField(key string) bool {
 	switch key {
-	case "type", "id", "sessionId", "session_id", "cwd", "timestamp", "model", "modelId", "parentSession", "name", "message", "role":
+	case "type",
+		"id",
+		"sessionId",
+		"session_id",
+		"cwd",
+		"timestamp",
+		"model",
+		"modelId",
+		"parentSession",
+		"name",
+		"message",
+		"role":
 		return true
 	default:
 		return false
@@ -185,7 +207,8 @@ func skipSummaryValue(encoded []byte, start int) (int, bool) {
 }
 
 func isSummaryNumberByte(token byte) bool {
-	return (token >= '0' && token <= '9') || token == '-' || token == '+' || token == '.' || token == 'e' || token == 'E'
+	return (token >= '0' && token <= '9') || token == '-' || token == '+' || token == '.' || token == 'e' ||
+		token == 'E'
 }
 
 func isSummaryNumberInRange(encoded []byte) bool {

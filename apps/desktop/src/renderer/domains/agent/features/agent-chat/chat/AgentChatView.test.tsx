@@ -1,25 +1,20 @@
 // @vitest-environment jsdom
 
-import { requestTabFocus } from "@renderer/domains/workbench";
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { requestTabFocus, tabFocusApi } from "@renderer/app/runtime/tabFocusIntent";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage, AgentModel } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { AgentChatView } from "./AgentChatView";
+import { agentSessionStore } from "../../../state/agentSessionStore";
+import { AgentChatView as RealAgentChatView } from "./AgentChatView";
+
+const initialAgentSessionState = agentSessionStore.getState();
 
 const mocked = vi.hoisted(() => {
   const stateRef: {
     current: {
-      tabs: Array<{
-        id: string;
-        kind: "agent-chat";
-        data: {
-          userRenamed: boolean;
-          sessionView?: "full" | "subagent-detail";
-          subagentAgentId?: string;
-          subagentParentSessionId?: string;
-        };
-      }>;
       richComposerRenderCount: number;
       shouldExposeComposerAsTextbox: boolean;
       agentModelSelectorRenderCount: number;
@@ -42,7 +37,6 @@ const mocked = vi.hoisted(() => {
     };
   } = {
     current: {
-      tabs: [{ id: "tab-1", kind: "agent-chat", data: { userRenamed: true } }],
       richComposerRenderCount: 0,
       shouldExposeComposerAsTextbox: false,
       latestRichComposerProps: null,
@@ -60,9 +54,8 @@ const mocked = vi.hoisted(() => {
     stateRef,
     abortAgent: vi.fn(),
     ensurePiSession: vi.fn().mockResolvedValue("session-1"),
-    openSubagentSessionInRightSplitPane: vi.fn(),
+    openInOppositePane: vi.fn(),
     cancelSubagentRun: vi.fn(),
-    findTabWithSession: vi.fn(),
     clearPiSessionHandle: vi.fn(),
     reattachPiSession: vi.fn(),
     respondToAgentExtensionUiRequest: vi.fn(),
@@ -75,68 +68,49 @@ const mocked = vi.hoisted(() => {
     setAgentThinkingLevel: vi.fn(),
     stopPiSession: vi.fn().mockResolvedValue(undefined),
     sendAgentPrompt: vi.fn(),
-    startAgentChatSession: vi.fn(
-      async (opts: {
-        tabId: string;
-        workspaceId: string;
-        cwd: string;
-        sessionId?: string;
-        sessionView: string;
-        paneId?: string;
-        subagentParentSessionId?: string;
-      }) => {
-        // Replicate the read-only subagent-detail fast path: the transcript is
-        // streamed from the parent session, so no Pi session is started.
-        if (opts.sessionView === "subagent-detail" && opts.subagentParentSessionId) {
-          const childSessionId = opts.sessionId?.trim() || opts.tabId;
-          const parentTabId = mocked.findTabWithSession(opts.subagentParentSessionId);
-          const parentSession = parentTabId ? agentChatStore.getState().sessionsByTabId[parentTabId] : undefined;
-          const initialMessages = parentSession?.subagentLiveTranscripts[childSessionId] ?? [];
-          const isChildFinished = parentSession?.finishedSubagents.some(
-            (subagent) => subagent.childSessionId === childSessionId,
+    startAgentChatSession: vi.fn(async (sessionId: string) => {
+      const chat = agentSessionStore.getState().sessions[sessionId];
+      if (!chat) return;
+      // Replicate the read-only subagent fast path: the transcript is streamed from the
+      // parent session, so no Pi session is started.
+      if (chat.view === "subagent" && chat.parentSessionId) {
+        const parentSession = agentChatStore.getState().sessionsByTabId[chat.parentSessionId];
+        const initialMessages = parentSession?.subagentLiveTranscripts[sessionId] ?? [];
+        const isChildFinished = parentSession?.finishedSubagents.some(
+          (subagent) => subagent.childSessionId === sessionId,
+        );
+        const isParentTrackingChild =
+          !isChildFinished &&
+          Boolean(
+            parentSession?.subagentLiveTranscripts[sessionId] ||
+              parentSession?.subagentProgressTargets.some((target) => target.childSessionId === sessionId),
           );
-          const isParentTrackingChild =
-            !isChildFinished &&
-            Boolean(
-              parentSession?.subagentLiveTranscripts[childSessionId] ||
-                parentSession?.subagentProgressTargets.some((target) => target.childSessionId === childSessionId),
-            );
-          if (isParentTrackingChild) {
-            agentChatStore.getState().initSession(opts.tabId, childSessionId);
-            agentChatStore.getState().replaceMessages(opts.tabId, initialMessages);
-            agentChatStore.getState().setAvailableModels(opts.tabId, []);
-            agentChatStore.getState().markStateLoaded(opts.tabId);
-            return;
-          }
+        if (isParentTrackingChild) {
+          agentChatStore.getState().initSession(sessionId, sessionId);
+          agentChatStore.getState().replaceMessages(sessionId, initialMessages);
+          agentChatStore.getState().setAvailableModels(sessionId, []);
+          agentChatStore.getState().markStateLoaded(sessionId);
+          return;
         }
-        const resolved = await mocked.ensurePiSession({
-          tabId: opts.tabId,
-          workspaceId: opts.workspaceId,
-          cwd: opts.cwd,
-          sessionId: opts.sessionId,
-          sessionView: opts.sessionView,
-          paneId: opts.paneId,
-        });
-        const sessionId = typeof resolved === "object" && resolved ? (resolved.sessionId ?? "session-1") : "session-1";
-        await mocked.fetchAgentState({ tabId: opts.tabId, sessionId });
-        await mocked.fetchAgentMessages({ tabId: opts.tabId, sessionId });
-        await mocked.fetchAgentModels({ tabId: opts.tabId, sessionId });
-        await mocked.refreshAgentSessionStats(sessionId);
-      },
-    ),
+      }
+      await mocked.ensurePiSession({
+        sessionId,
+        workspaceId: chat.workspaceId,
+        cwd: chat.cwd,
+        view: chat.view,
+        fresh: chat.fresh,
+      });
+      await mocked.fetchAgentState({ tabId: sessionId, sessionId });
+      await mocked.fetchAgentMessages({ tabId: sessionId, sessionId });
+      await mocked.fetchAgentModels({ tabId: sessionId, sessionId });
+      await mocked.refreshAgentSessionStats(sessionId);
+    }),
     recoverAgentSessionAfterReconnect: vi.fn(
-      async (opts: {
-        tabId: string;
-        workspaceId: string;
-        cwd: string;
-        sessionId: string;
-        sessionView: string;
-        paneId?: string;
-      }) => {
-        await mocked.reattachPiSession(opts.tabId);
-        await mocked.fetchAgentState({ tabId: opts.tabId, sessionId: opts.sessionId });
-        await mocked.fetchAgentMessages({ tabId: opts.tabId, sessionId: opts.sessionId });
-        await mocked.fetchAgentModels({ tabId: opts.tabId, sessionId: opts.sessionId });
+      async (opts: { workspaceId: string; cwd: string; sessionId: string; view: string }) => {
+        await mocked.reattachPiSession(opts.sessionId);
+        await mocked.fetchAgentState({ tabId: opts.sessionId, sessionId: opts.sessionId });
+        await mocked.fetchAgentMessages({ tabId: opts.sessionId, sessionId: opts.sessionId });
+        await mocked.fetchAgentModels({ tabId: opts.sessionId, sessionId: opts.sessionId });
         await mocked.refreshAgentSessionStats(opts.sessionId);
       },
     ),
@@ -145,7 +119,6 @@ const mocked = vi.hoisted(() => {
         tabId: string;
         workspaceId: string;
         cwd: string;
-        paneId?: string;
         sessionId: string;
         providerId: string;
       }) => {
@@ -159,15 +132,8 @@ const mocked = vi.hoisted(() => {
         }
         await mocked.stopPiSession(opts.tabId);
         try {
-          const resolved = await mocked.ensurePiSession({
-            tabId: opts.tabId,
-            workspaceId: opts.workspaceId,
-            cwd: opts.cwd,
-            sessionId: opts.sessionId,
-            paneId: opts.paneId,
-          });
-          const sessionId =
-            typeof resolved === "object" && resolved ? (resolved.sessionId ?? opts.sessionId) : opts.sessionId;
+          await mocked.ensurePiSession({ sessionId: opts.sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
+          const sessionId = opts.sessionId;
           await mocked.fetchAgentState({ tabId: opts.tabId, sessionId });
           await mocked.fetchAgentMessages({ tabId: opts.tabId, sessionId });
           await mocked.fetchAgentModels({ tabId: opts.tabId, sessionId });
@@ -195,10 +161,6 @@ vi.mock("../../../commands/agentChatCommands", () => ({
   abortAgent: mocked.abortAgent,
   clearPiSessionHandle: mocked.clearPiSessionHandle,
   ensurePiSession: mocked.ensurePiSession,
-  fetchAgentMessages: mocked.fetchAgentMessages,
-  fetchAgentModels: mocked.fetchAgentModels,
-  fetchAgentState: mocked.fetchAgentState,
-  findTabWithSession: mocked.findTabWithSession,
   handleAgentPiEvent: vi.fn(),
   reattachPiSession: mocked.reattachPiSession,
   refreshAgentSessionStats: mocked.refreshAgentSessionStats,
@@ -206,8 +168,13 @@ vi.mock("../../../commands/agentChatCommands", () => ({
   sendAgentPrompt: mocked.sendAgentPrompt,
   stopPiSession: mocked.stopPiSession,
   startAgentChatSession: mocked.startAgentChatSession,
-  recoverAgentSessionAfterReconnect: mocked.recoverAgentSessionAfterReconnect,
   restartAgentSessionForProvider: mocked.restartAgentSessionForProvider,
+}));
+
+vi.mock("../../../runtime/agentSessionRuntime", () => ({
+  fetchAgentMessages: mocked.fetchAgentMessages,
+  fetchAgentModels: mocked.fetchAgentModels,
+  recoverAgentSessionAfterReconnect: mocked.recoverAgentSessionAfterReconnect,
 }));
 
 vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({
@@ -218,12 +185,6 @@ vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({
 
 vi.mock("../../../commands/agentChatSubagentCommands", () => ({
   cancelSubagentRun: mocked.cancelSubagentRun,
-  openSubagentSessionInRightSplitPane: mocked.openSubagentSessionInRightSplitPane,
-}));
-
-vi.mock("../../../../workbench/commands/tabCommands", () => ({
-  renameTab: vi.fn(),
-  readTabStoreState: () => ({ tabs: mocked.stateRef.current.tabs }),
 }));
 
 vi.mock("./composer/RichComposer", async () => {
@@ -314,23 +275,6 @@ vi.mock("react-i18next", () => ({
       return translations[key] ?? key;
     },
   }),
-}));
-
-vi.mock("../../../../workbench/state/tabStore", () => ({
-  tabStore: (
-    selector: (state: {
-      tabs: Array<{
-        id: string;
-        kind: "agent-chat";
-        data: {
-          userRenamed: boolean;
-          sessionView?: "full" | "subagent-detail";
-          subagentAgentId?: string;
-          subagentParentSessionId?: string;
-        };
-      }>;
-    }) => unknown,
-  ) => selector({ tabs: mocked.stateRef.current.tabs }),
 }));
 
 vi.mock("./agentChatSkillPromptTransform", () => ({
@@ -450,7 +394,7 @@ function createChildSessionMetadataMessage(input: {
 afterEach(() => {
   cleanup();
   agentChatStore.getState().removeSession("tab-1");
-  mocked.stateRef.current.tabs = [{ id: "tab-1", kind: "agent-chat", data: { userRenamed: true } }];
+  agentSessionStore.setState(initialAgentSessionState, true);
   mocked.stateRef.current.richComposerRenderCount = 0;
   mocked.stateRef.current.shouldExposeComposerAsTextbox = false;
   mocked.stateRef.current.latestRichComposerProps = null;
@@ -462,6 +406,39 @@ afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
 });
+
+type LegacyChatViewProps = {
+  tabId: string;
+  workspaceId: string;
+  cwd: string;
+  /** A session that was opened before (history): it resumes instead of starting fresh. */
+  sessionId?: string;
+  sessionView?: "full" | "subagent-detail";
+  subagentParentSessionId?: string;
+  isActive?: boolean;
+};
+
+/** Seeds the chat in the agent session store (as opening it does), then renders its view. */
+function AgentChatView(props: LegacyChatViewProps): ReactElement {
+  if (!agentSessionStore.getState().sessions[props.tabId]) {
+    const isSubagent = props.sessionView === "subagent-detail";
+    agentSessionStore.getState().add({
+      id: props.tabId,
+      workspaceId: props.workspaceId,
+      cwd: props.cwd,
+      title: "Agent Chat",
+      view: isSubagent ? "subagent" : "full",
+      parentSessionId: isSubagent ? props.subagentParentSessionId : undefined,
+      status: "live",
+      fresh: props.sessionId ? undefined : true,
+    });
+  }
+  return (
+    <TabsProvider value={{ ...inertTabsApi, focus: tabFocusApi, openInOppositePane: mocked.openInOppositePane }}>
+      <RealAgentChatView sessionId={props.tabId} isActive={props.isActive} />
+    </TabsProvider>
+  );
+}
 
 describe("AgentChatView", () => {
   it("shows a spinner immediately when opening a history session before local session state exists", () => {
@@ -499,35 +476,69 @@ describe("AgentChatView", () => {
     expect(screen.queryByTestId("agent-message-list")).toBeNull();
   });
 
-  it("passes paneId through to ensurePiSession during initialization", async () => {
-    render(<AgentChatView tabId="tab-pane" workspaceId="workspace-1" cwd="/tmp/project" paneId="pane-1" isActive />);
+  it("starts a new chat as fresh and a history chat as a resume", async () => {
+    render(<AgentChatView tabId="tab-new" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
     await waitFor(() => {
       expect(mocked.ensurePiSession).toHaveBeenCalledWith({
-        tabId: "tab-pane",
+        sessionId: "tab-new",
         workspaceId: "workspace-1",
         cwd: "/tmp/project",
-        sessionId: undefined,
-        sessionView: "full",
-        paneId: "pane-1",
+        view: "full",
+        fresh: true,
+      });
+    });
+
+    render(
+      <AgentChatView
+        tabId="tab-history"
+        workspaceId="workspace-1"
+        cwd="/tmp/project"
+        sessionId="tab-history"
+        isActive
+      />,
+    );
+
+    await waitFor(() => {
+      expect(mocked.ensurePiSession).toHaveBeenCalledWith({
+        sessionId: "tab-history",
+        workspaceId: "workspace-1",
+        cwd: "/tmp/project",
+        view: "full",
+        fresh: undefined,
       });
     });
   });
 
-  it("does not reinitialize the session when paneId changes after startup", async () => {
-    const { rerender } = render(
-      <AgentChatView tabId="tab-pane-move" workspaceId="workspace-1" cwd="/tmp/project" paneId="pane-1" isActive />,
-    );
-
-    await waitFor(() => {
-      expect(mocked.ensurePiSession).toHaveBeenCalledTimes(1);
+  it("shows the ended notice instead of the composer once the process ended, keeping the transcript", () => {
+    seedSession({ state: "idle", messages: [{ id: "assistant-1", role: "assistant", content: "done" }] });
+    agentSessionStore.getState().add({
+      id: "tab-1",
+      workspaceId: "workspace-1",
+      cwd: "/tmp/project",
+      title: "Agent Chat",
+      view: "full",
+      status: "ended",
+      fresh: true,
     });
 
-    rerender(
-      <AgentChatView tabId="tab-pane-move" workspaceId="workspace-1" cwd="/tmp/project" paneId="pane-2" isActive />,
-    );
+    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
-    expect(mocked.ensurePiSession).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("agentChat.ended.message")).toBeTruthy();
+    expect(screen.getByTestId("agent-message-list")).toBeTruthy();
+    expect(screen.queryByTestId("rich-composer")).toBeNull();
+  });
+
+  it("marks the chat viewed only while its view is active", () => {
+    seedSession();
+    const view = render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive={false} />);
+    expect(agentSessionStore.getState().viewedSessionIds).toEqual({});
+
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    view.rerender(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
+
+    expect(agentSessionStore.getState().viewedSessionIds).toEqual({ "tab-1": true });
+    vi.restoreAllMocks();
   });
 
   it("does not reinitialize when unrelated agent-tab metadata changes", async () => {
@@ -537,7 +548,6 @@ describe("AgentChatView", () => {
       expect(mocked.ensurePiSession).toHaveBeenCalledTimes(1);
     });
 
-    mocked.stateRef.current.tabs = [{ id: "tab-1", kind: "agent-chat", data: { userRenamed: false } }];
     rerender(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive={false} />);
 
     expect(mocked.ensurePiSession).toHaveBeenCalledTimes(1);
@@ -1014,21 +1024,20 @@ describe("AgentChatView", () => {
 
     const { fireEvent } = await import("@testing-library/react");
 
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" paneId="pane-parent" isActive />);
+    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
     fireEvent.click(screen.getByTestId("subagent-row-button-tool-agent-stream"));
 
     await waitFor(() => {
-      expect(mocked.openSubagentSessionInRightSplitPane).toHaveBeenCalledWith({
+      expect(agentSessionStore.getState().sessions["child-session-stream"]).toMatchObject({
         workspaceId: "workspace-1",
         cwd: "/tmp/project",
-        parentPaneId: "pane-parent",
-        parentSessionId: "session-1",
-        agentId: undefined,
-        childSessionId: "child-session-stream",
+        view: "subagent",
+        parentSessionId: "tab-1",
         title: "code-reviewer — Review the code quality of the services directory and return concise findings.",
       });
     });
+    expect(mocked.openInOppositePane).toHaveBeenCalledWith("child-session-stream", "tab-1");
   });
 
   it("does not offer cancel for a preparing subagent with a progress target", () => {
@@ -1058,7 +1067,7 @@ describe("AgentChatView", () => {
       },
     ]);
 
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" paneId="pane-parent" isActive />);
+    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
     expect(screen.getByTestId("subagent-row-state-tool-agent-stream").textContent).toBe("Preparing");
     expect(screen.queryByLabelText("Cancel sub-agent code-reviewer")).toBeNull();
@@ -1081,7 +1090,7 @@ describe("AgentChatView", () => {
 
     const { fireEvent } = await import("@testing-library/react");
 
-    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" paneId="pane-parent" isActive />);
+    render(<AgentChatView tabId="tab-1" workspaceId="workspace-1" cwd="/tmp/project" isActive />);
 
     expect(screen.getByText("Sub-agents")).toBeTruthy();
     expect(screen.getByText("Builder")).toBeTruthy();
@@ -1090,15 +1099,12 @@ describe("AgentChatView", () => {
     expect(screen.getByTestId("subagent-row-running-icon-child-session-1")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("subagent-row-button-child-session-1"));
-    expect(mocked.openSubagentSessionInRightSplitPane).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      parentPaneId: "pane-parent",
-      parentSessionId: "session-1",
-      agentId: "agent-1",
-      childSessionId: "child-session-1",
+    expect(agentSessionStore.getState().sessions["child-session-1"]).toMatchObject({
+      view: "subagent",
+      parentSessionId: "tab-1",
       title: "Builder — implement the chat row UI",
     });
+    expect(mocked.openInOppositePane).toHaveBeenCalledWith("child-session-1", "tab-1");
 
     fireEvent.click(screen.getByLabelText("Cancel sub-agent Builder"));
     expect(mocked.cancelSubagentRun).toHaveBeenCalledWith({
@@ -1109,7 +1115,7 @@ describe("AgentChatView", () => {
       agentName: "Builder",
       childSessionId: "child-session-1",
     });
-    expect(mocked.openSubagentSessionInRightSplitPane).toHaveBeenCalledTimes(1);
+    expect(mocked.openInOppositePane).toHaveBeenCalledTimes(1);
   });
 
   it("drops sub-agent rows started before the process died instead of rendering them", () => {
@@ -1167,37 +1173,25 @@ describe("AgentChatView", () => {
   });
 
   it("uses pushed parent-session data without starting a second Pi session for a running subagent", async () => {
-    mocked.stateRef.current.tabs = [
-      {
-        id: "tab-1",
-        kind: "agent-chat",
-        data: {
-          userRenamed: true,
-          sessionView: "subagent-detail",
-          subagentAgentId: "agent-1",
-          subagentParentSessionId: "parent-session-1",
-        },
-      },
-    ];
-    mocked.findTabWithSession.mockReturnValue("parent-tab");
-    agentChatStore.getState().initSession("parent-tab", "parent-session-1");
-    agentChatStore.getState().setSubagentLiveTranscripts("parent-tab", {
+    agentChatStore.getState().initSession("parent-session-1", "parent-session-1");
+    agentChatStore.getState().setSubagentLiveTranscripts("parent-session-1", {
       "session-1": [{ id: "child-message-1", role: "assistant", content: [{ type: "text", text: "Working" }] }],
     });
 
     render(
       <AgentChatView
-        tabId="tab-1"
+        tabId="session-1"
         workspaceId="workspace-1"
         cwd="/tmp/project"
         sessionId="session-1"
         sessionView="subagent-detail"
+        subagentParentSessionId="parent-session-1"
         isActive
       />,
     );
 
     await waitFor(() => {
-      expect(agentChatStore.getState().sessionsByTabId["tab-1"]?.messages).toEqual([
+      expect(agentChatStore.getState().sessionsByTabId["session-1"]?.messages).toEqual([
         { id: "child-message-1", role: "assistant", content: [{ type: "text", text: "Working" }] },
       ]);
     });
@@ -1210,22 +1204,10 @@ describe("AgentChatView", () => {
       name: "Claude Opus 4",
       provider: "Anthropic",
     };
-    mocked.stateRef.current.tabs = [
-      {
-        id: "tab-1",
-        kind: "agent-chat",
-        data: {
-          userRenamed: true,
-          sessionView: "subagent-detail",
-          subagentAgentId: "agent-1",
-          subagentParentSessionId: "parent-session-1",
-        },
-      },
-    ];
     const store = agentChatStore.getState();
     store.initSession("tab-1", "session-1");
-    store.initSession("parent-tab", "parent-session-1");
-    store.setCurrentModel("parent-tab", parentModel);
+    store.initSession("parent-session-1", "parent-session-1");
+    store.setCurrentModel("parent-session-1", parentModel);
 
     render(
       <AgentChatView
@@ -1233,13 +1215,14 @@ describe("AgentChatView", () => {
         workspaceId="workspace-1"
         cwd="/tmp/project"
         sessionView="subagent-detail"
+        subagentParentSessionId="parent-session-1"
         isActive
       />,
     );
 
     expect(screen.getByText("Model: Anthropic / Claude Opus 4")).toBeTruthy();
 
-    store.removeSession("parent-tab");
+    store.removeSession("parent-session-1");
   });
 
   it("shows the child model in a subagent footer instead of falling back to the parent model", () => {
@@ -1248,22 +1231,10 @@ describe("AgentChatView", () => {
       name: "Claude Opus 4",
       provider: "Anthropic",
     };
-    mocked.stateRef.current.tabs = [
-      {
-        id: "tab-1",
-        kind: "agent-chat",
-        data: {
-          userRenamed: true,
-          sessionView: "subagent-detail",
-          subagentAgentId: "agent-1",
-          subagentParentSessionId: "parent-session-1",
-        },
-      },
-    ];
     const store = agentChatStore.getState();
     store.initSession("tab-1", "session-1");
-    store.initSession("parent-tab", "parent-session-1");
-    store.setCurrentModel("parent-tab", parentModel);
+    store.initSession("parent-session-1", "parent-session-1");
+    store.setCurrentModel("parent-session-1", parentModel);
     store.setCurrentModel("tab-1", {
       id: "deepseek/deepseek-chat",
       name: "DeepSeek Chat",
@@ -1278,28 +1249,17 @@ describe("AgentChatView", () => {
         workspaceId="workspace-1"
         cwd="/tmp/project"
         sessionView="subagent-detail"
+        subagentParentSessionId="parent-session-1"
         isActive
       />,
     );
 
     expect(screen.getByText("Model: deepseek / DeepSeek Chat")).toBeTruthy();
 
-    store.removeSession("parent-tab");
+    store.removeSession("parent-session-1");
   });
 
   it("shows the child session thinking level in a subagent footer", () => {
-    mocked.stateRef.current.tabs = [
-      {
-        id: "tab-1",
-        kind: "agent-chat",
-        data: {
-          userRenamed: true,
-          sessionView: "subagent-detail",
-          subagentAgentId: "agent-1",
-          subagentParentSessionId: "parent-session-1",
-        },
-      },
-    ];
     seedSession({ thinkingLevel: "low" });
 
     render(
@@ -1308,6 +1268,7 @@ describe("AgentChatView", () => {
         workspaceId="workspace-1"
         cwd="/tmp/project"
         sessionView="subagent-detail"
+        subagentParentSessionId="parent-session-1"
         isActive
       />,
     );
@@ -1317,18 +1278,6 @@ describe("AgentChatView", () => {
   });
 
   it("omits the thinking-level caption when the child session has no recorded level", () => {
-    mocked.stateRef.current.tabs = [
-      {
-        id: "tab-1",
-        kind: "agent-chat",
-        data: {
-          userRenamed: true,
-          sessionView: "subagent-detail",
-          subagentAgentId: "agent-1",
-          subagentParentSessionId: "parent-session-1",
-        },
-      },
-    ];
     seedSession({ thinkingLevel: null });
 
     render(
@@ -1337,6 +1286,7 @@ describe("AgentChatView", () => {
         workspaceId="workspace-1"
         cwd="/tmp/project"
         sessionView="subagent-detail"
+        subagentParentSessionId="parent-session-1"
         isActive
       />,
     );
@@ -1346,19 +1296,6 @@ describe("AgentChatView", () => {
   });
 
   it("renders subagent detail as read-only without interactive cancellation", async () => {
-    mocked.stateRef.current.tabs = [
-      {
-        id: "tab-1",
-        kind: "agent-chat",
-        data: {
-          userRenamed: true,
-          sessionView: "subagent-detail",
-          subagentAgentId: "agent-1",
-          subagentParentSessionId: "parent-session-1",
-        },
-      },
-    ];
-    mocked.findTabWithSession.mockReturnValue("parent-tab");
     seedSession({
       state: "running",
       messages: [
@@ -1383,6 +1320,7 @@ describe("AgentChatView", () => {
         workspaceId="workspace-1"
         cwd="/tmp/project"
         sessionView="subagent-detail"
+        subagentParentSessionId="parent-session-1"
         isActive
       />,
     );
@@ -1393,19 +1331,6 @@ describe("AgentChatView", () => {
   });
 
   it("does not show subagent detail cancellation when the child tab is not locally marked running", async () => {
-    mocked.stateRef.current.tabs = [
-      {
-        id: "tab-1",
-        kind: "agent-chat",
-        data: {
-          userRenamed: true,
-          sessionView: "subagent-detail",
-          subagentAgentId: "agent-1",
-          subagentParentSessionId: "parent-session-1",
-        },
-      },
-    ];
-    mocked.findTabWithSession.mockReturnValue("parent-tab");
     seedSession({
       state: "idle",
       messages: [
@@ -1425,6 +1350,7 @@ describe("AgentChatView", () => {
         workspaceId="workspace-1"
         cwd="/tmp/project"
         sessionView="subagent-detail"
+        subagentParentSessionId="parent-session-1"
         isActive
       />,
     );
@@ -1535,11 +1461,9 @@ describe("AgentChatView", () => {
 
     expect(mocked.stopPiSession).toHaveBeenCalledWith("tab-1");
     expect(mocked.ensurePiSession).toHaveBeenCalledWith({
-      tabId: "tab-1",
+      sessionId: "session-1",
       workspaceId: "workspace-1",
       cwd: "/tmp/project",
-      sessionId: "session-1",
-      paneId: undefined,
     });
     expect(mocked.fetchAgentModels).toHaveBeenCalled();
   });

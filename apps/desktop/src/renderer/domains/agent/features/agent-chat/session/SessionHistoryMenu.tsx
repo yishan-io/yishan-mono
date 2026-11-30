@@ -1,7 +1,7 @@
 import { Box, Menu, MenuItem, Typography } from "@mui/material";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchSessionHistory } from "../../../../../domains/agent/commands/agentChatSessionHistory";
+import { listPiSessions } from "../../../daemon/daemonAgentProcedures";
 import type * as Rpc from "../../../daemon/daemonAgentTypes";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
 
@@ -39,7 +39,7 @@ export function SessionHistoryMenu({ cwd, anchorEl, onClose, onSelectSession }: 
   const loadSessions = useCallback(async () => {
     try {
       setError(null);
-      const summaries = await fetchSessionHistory(cwd);
+      const summaries = await listPiSessions({ cwd });
       if (!mountedRef.current) return;
       setSessions(summaries);
     } catch (err) {

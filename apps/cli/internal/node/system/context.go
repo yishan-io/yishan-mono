@@ -4,33 +4,31 @@ import (
 	"context"
 	"strings"
 
+	contextstore "yishan/apps/cli/internal/node/context"
 	"yishan/apps/cli/internal/rpc"
 )
 
-// ContextService implementation: each method reads or updates the renderer
-// context store.
-
-func (s *Service) GetState() (any, error) {
+func (s *Service) getContextState(context.Context) (contextstore.ContextState, error) {
 	return s.deps.ContextStore.GetState(), nil
 }
 
-func (s *Service) SetCurrentOrg(ctx context.Context, req rpc.ContextSetCurrentOrgParams) (any, error) {
+func (s *Service) setCurrentOrg(_ context.Context, req rpc.ContextSetCurrentOrgParams) (rpc.OKResult, error) {
 	orgID := strings.TrimSpace(req.OrgID)
 	if orgID == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "orgId is required")
+		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "orgId is required")
 	}
 	if err := s.deps.ContextStore.SetCurrentOrg(orgID); err != nil {
-		return nil, err
+		return rpc.OKResult{}, err
 	}
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }
 
-func (s *Service) SetActiveProject(ctx context.Context, req rpc.ContextSetActiveProjectParams) (any, error) {
+func (s *Service) setActiveProject(_ context.Context, req rpc.ContextSetActiveProjectParams) (rpc.OKResult, error) {
 	s.deps.ContextStore.SetActiveProject(strings.TrimSpace(req.ProjectID))
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }
 
-func (s *Service) SetActiveFile(ctx context.Context, req rpc.ContextSetActiveFileParams) (any, error) {
+func (s *Service) setActiveFile(_ context.Context, req rpc.ContextSetActiveFileParams) (rpc.OKResult, error) {
 	s.deps.ContextStore.SetActiveFile(strings.TrimSpace(req.FilePath))
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }

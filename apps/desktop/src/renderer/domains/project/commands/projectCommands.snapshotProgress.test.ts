@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
+import { refreshWorkspaceLists as loadWorkspaceSnapshot } from "@renderer/domains/workspace/queries/workspaceListRefresh";
+import { followWorkspaceListChanges } from "@renderer/domains/workspace/subscriptions/workspaceListSync.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadWorkspaceSnapshot } from "../../../app/commands/workspaceSnapshotFlow";
 import { sessionStore } from "../../../domains/session/state/sessionStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { workspaceStore } from "../../../domains/workspace/state/workspaceStore";
 
 const apiMocks = vi.hoisted(() => ({
   listOrganizations: vi.fn(),
@@ -21,27 +20,24 @@ const rpcMocks = vi.hoisted(() => ({
   listLocalFolders: vi.fn(async () => []),
 }));
 
-vi.mock("@renderer/rpc/client", () => ({
-  subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  request: async (
-    method: string,
-    params?: { organizationId?: string; scope?: string; key?: string; value?: unknown },
-  ) => {
-    if (params?.key === "project.filter")
-      return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
-    if (method === "project.listWithWorkspaces") {
-      return rpcMocks.listProjects(params);
-    }
-    return undefined;
-  },
-}));
-
-vi.mock("../../../events/desktopRpcEventBus", () => ({
-  subscribeDesktopRpcEvent: vi.fn(() => vi.fn()),
-}));
+vi.mock("@renderer/rpc/client", async () =>
+  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
+    subscribeConnectionStatus: vi.fn(() => vi.fn()),
+    request: async (
+      method: string,
+      params?: { organizationId?: string; scope?: string; key?: string; value?: unknown },
+    ) => {
+      if (params?.key === "project.filter")
+        return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
+      if (method === "project.listWithWorkspaces") {
+        return rpcMocks.listProjects(params);
+      }
+      return undefined;
+    },
+  }),
+);
 
 vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
-  subscribeDaemonConnectionStatus: vi.fn(() => vi.fn()),
   getWorkspaceRpc: () =>
     Promise.resolve({
       listLocalFolders: rpcMocks.listLocalFolders,
@@ -49,15 +45,11 @@ vi.mock("../../../domains/workspace/daemon/daemonWorkspaceClient", () => ({
     }),
 }));
 
-const initialWorkspaceStoreState = workspaceStore.getState();
-const initialTabStoreState = tabStore.getState();
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceCreateProgressState = workspaceCreateProgressStore.getState();
 
 afterEach(() => {
   localStorage.clear();
-  workspaceStore.setState(initialWorkspaceStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
   sessionStore.setState(initialSessionStoreState, true);
   workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressState, true);
   vi.clearAllMocks();
@@ -65,6 +57,7 @@ afterEach(() => {
 
 describe("loadWorkspaceSnapshot progress reconciliation", () => {
   it("clears stale create progress for hydrated active workspaces", async () => {
+    followWorkspaceListChanges();
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
@@ -94,7 +87,6 @@ describe("loadWorkspaceSnapshot progress reconciliation", () => {
             branch: "feature-a",
             sourceBranch: "main",
             localPath: "/tmp/workspaces/project-1/feature-a",
-            latestPullRequest: null,
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
           },
@@ -108,6 +100,7 @@ describe("loadWorkspaceSnapshot progress reconciliation", () => {
   });
 
   it("keeps create progress incomplete for provisioning or pathless hydrated workspaces", async () => {
+    followWorkspaceListChanges();
     sessionStore.setState({
       organizations: [{ id: "org-1", name: "Org 1" }],
       selectedOrganizationId: "org-1",
@@ -138,7 +131,6 @@ describe("loadWorkspaceSnapshot progress reconciliation", () => {
             branch: "feature-a",
             sourceBranch: "main",
             localPath: "/tmp/workspaces/project-1/feature-a",
-            latestPullRequest: null,
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
           },
@@ -153,7 +145,6 @@ describe("loadWorkspaceSnapshot progress reconciliation", () => {
             branch: "feature-b",
             sourceBranch: "main",
             localPath: "",
-            latestPullRequest: null,
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
           },

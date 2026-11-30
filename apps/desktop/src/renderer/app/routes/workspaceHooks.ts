@@ -1,54 +1,47 @@
-import type { listActivePiSessions } from "@renderer/domains/agent";
-import type { AgentChatRecoveryCoordinator } from "@renderer/domains/agent";
-import { SYSTEM_FILE_MANAGER_APP_ID, type openEntryInExternalApp } from "@renderer/domains/files";
+import { popupStore } from "@renderer/app/state/popupStore";
+import { tabStore } from "@renderer/app/state/tabStore";
+import {
+  agentSessionStore,
+  type listActivePiSessions,
+  restoreAgentChatSessionsFromDaemon,
+} from "@renderer/domains/agent";
+import { openBrowser } from "@renderer/domains/browser";
+import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
-import type { refreshProgressingLocalTaskCount, selectLocalTaskWorkspace } from "@renderer/domains/local-task";
-import { projectStore } from "@renderer/domains/project";
-import type { TerminalRecoveryCoordinator } from "@renderer/domains/terminal";
-import type { listTerminalSessions, setActiveWorkspace } from "@renderer/domains/terminal";
+import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
+import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
+import type { TerminalSessionSummary } from "@renderer/domains/terminal";
+import { restoreTerminalSessionsFromDaemon, terminalSessionStore } from "@renderer/domains/terminal";
 import {
-  type activateWorkspace,
-  type closeTab,
-  type openTab,
-  popupStore,
-  type setSelectedTab,
-  tabStore,
-  workbenchNavigationStore,
-} from "@renderer/domains/workbench";
-import {
-  type deleteSelectedFileTreeEntry,
+  type WorkspaceSelectionState,
+  getWorkspace,
   resolveWorkspaceProjectId,
-  type toggleLeftPaneVisibility,
-  type toggleRightPaneVisibility,
-  type undoFileTreeOperation,
-  workspaceStore,
+  workspaceSelectionStore,
 } from "@renderer/domains/workspace";
+import type { DesktopHostBridge } from "@shared/contracts/desktopBridge/desktopBridge";
 import { type RefObject, useEffect, useRef } from "react";
 import { useLocation, type useNavigate } from "react-router-dom";
-import type { loadWorkspaceSnapshot } from "../../app/commands/workspaceSnapshotFlow";
 import { ACTIONS } from "../../events";
-import { subscribeAppActionEvent } from "../../events";
+import { subscribeHostEvent } from "../../events";
 import { isEditableActiveElement } from "../../shortcuts/editableTarget";
 import { parseWorkspaceSessionNavigationPath } from "./workspaceNavigation";
 
 /** The command surface the workspace route needs to compose (Desktop 11 Phase 46). */
 export type WorkspaceViewCommands = {
-  activateWorkspace: typeof activateWorkspace;
-  toggleLeftPaneVisibility: typeof toggleLeftPaneVisibility;
-  toggleRightPaneVisibility: typeof toggleRightPaneVisibility;
-  deleteSelectedFileTreeEntry: typeof deleteSelectedFileTreeEntry;
-  undoFileTreeOperation: typeof undoFileTreeOperation;
-  selectTab: typeof setSelectedTab;
-  closeTab: typeof closeTab;
-  openTab: typeof openTab;
+  activateWorkspace: WorkspaceSelectionState["activateWorkspace"];
+  toggleLeftPaneVisibility: () => void;
+  toggleRightPaneVisibility: () => void;
+  deleteSelectedFileTreeEntry: () => void;
+  undoFileTreeOperation: () => void;
+  selectTab: (tabId: string) => void;
+  closeTab: (tabId: string) => void;
   listActivePiSessions: typeof listActivePiSessions;
-  listTerminalSessions: typeof listTerminalSessions;
-  setActiveWorkspace: typeof setActiveWorkspace;
-  openEntryInExternalApp: typeof openEntryInExternalApp;
+  listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
+  setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;
+  openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
   refreshWorkspaceGitChanges: typeof refreshWorkspaceGitChanges;
   refreshProgressingLocalTaskCount: typeof refreshProgressingLocalTaskCount;
-  selectLocalTaskWorkspace: typeof selectLocalTaskWorkspace;
-  loadWorkspaceSnapshot: typeof loadWorkspaceSnapshot;
+  refreshWorkspaceLists: () => Promise<void>;
 };
 
 /** Subscribes global app actions and routes them to workspace-level commands. */
@@ -62,7 +55,7 @@ export function useWorkspaceAppActions(input: {
   isWorkspaceRouteRef.current = location.pathname === "/";
 
   useEffect(() => {
-    return subscribeAppActionEvent((payload) => {
+    return subscribeHostEvent("app.action", (payload) => {
       if (payload.action !== ACTIONS.NAVIGATE && popupStore.getState().isPopupOpen) {
         return;
       }
@@ -78,8 +71,7 @@ export function useWorkspaceAppActions(input: {
         }
         const { workspaceId, sessionId, tabId } = parseWorkspaceSessionNavigationPath(targetPath);
         if (workspaceId) {
-          const storeState = workspaceStore.getState();
-          const workspace = storeState.workspaces.find((item) => item.id === workspaceId);
+          const workspace = getWorkspace(workspaceId);
           cmd.activateWorkspace({
             workspaceId,
             projectId: workspace ? resolveWorkspaceProjectId(workspace) : undefined,
@@ -106,38 +98,33 @@ export function useWorkspaceAppActions(input: {
       }
 
       if (payload.action === ACTIONS.OPEN_TERMINAL_TAB) {
-        const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+        const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
         if (!workspaceId) {
           return;
         }
 
-        cmd.openTab({ workspaceId, kind: "terminal", title: "Terminal" });
+        terminalSessionStore.getState().open({ workspaceId, title: "Terminal" });
         return;
       }
 
       if (payload.action === ACTIONS.OPEN_BROWSER_TAB) {
-        const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+        const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
         if (!workspaceId) {
           return;
         }
 
-        cmd.openTab({ workspaceId, kind: "browser", url: "" });
+        openBrowser({ workspaceId });
         return;
       }
 
       if (payload.action === ACTIONS.OPEN_AGENT_CHAT_TAB) {
-        const workspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
-        const selectedWorkspace = workspaceStore.getState().workspaces.find((w) => w.id === workspaceId);
+        const workspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
+        const selectedWorkspace = getWorkspace(workspaceId);
         if (!workspaceId) {
           return;
         }
 
-        cmd.openTab({
-          workspaceId,
-          kind: "agent-chat",
-          title: "Agent Chat",
-          cwd: selectedWorkspace?.worktreePath ?? undefined,
-        });
+        agentSessionStore.getState().open({ workspaceId, cwd: selectedWorkspace?.localPath ?? "" });
         return;
       }
 
@@ -152,20 +139,18 @@ export function useWorkspaceAppActions(input: {
       }
 
       if (payload.action === ACTIONS.WORKSPACE_OPEN_SELECTED_IN_EXTERNAL_APP) {
-        const selectedWorkspaceId = workbenchNavigationStore.getState().activeWorkspaceId;
+        const selectedWorkspaceId = workspaceSelectionStore.getState().activeWorkspaceId;
         if (!selectedWorkspaceId) {
           return;
         }
-        const selectedWorkspace = workspaceStore
-          .getState()
-          .workspaces.find((workspace) => workspace.id === selectedWorkspaceId);
-        if (!selectedWorkspace?.worktreePath) {
+        const selectedWorkspace = getWorkspace(selectedWorkspaceId);
+        if (!selectedWorkspace?.localPath) {
           return;
         }
 
         void cmd.openEntryInExternalApp({
-          workspaceWorktreePath: selectedWorkspace.worktreePath,
-          appId: projectStore.getState().lastUsedExternalAppId ?? SYSTEM_FILE_MANAGER_APP_ID,
+          workspaceWorktreePath: selectedWorkspace.localPath,
+          appId: getLastUsedExternalAppId() ?? SYSTEM_FILE_MANAGER_APP_ID,
         });
         return;
       }
@@ -187,14 +172,12 @@ export function useWorkspaceAppActions(input: {
   }, [cmd, navigate]);
 }
 
-/** Loads workspace data and restores terminal tabs persisted from previous sessions. */
+/** Loads workspace data and brings back the terminal and agent chat sessions the daemon still runs. */
 export function useWorkspaceBootstrap(input: {
   cmd: WorkspaceViewCommands;
-  terminalRecoveryCoordinator: TerminalRecoveryCoordinator;
-  agentChatRecoveryCoordinator: AgentChatRecoveryCoordinator;
   selectedOrganizationId: string | undefined;
 }) {
-  const { cmd, terminalRecoveryCoordinator, agentChatRecoveryCoordinator, selectedOrganizationId } = input;
+  const { cmd, selectedOrganizationId } = input;
 
   useEffect(() => {
     if (!selectedOrganizationId?.trim()) {
@@ -202,50 +185,40 @@ export function useWorkspaceBootstrap(input: {
     }
 
     let disposed = false;
-    let unsubscribeTerminalPersist: (() => void) | undefined;
-    let unsubscribeAgentChatPersist: (() => void) | undefined;
 
     const loadWorkspaceData = async () => {
-      await cmd.loadWorkspaceSnapshot();
+      await cmd.refreshWorkspaceLists();
       if (disposed) {
         return;
       }
-      await Promise.all([
-        cmd.refreshProgressingLocalTaskCount(),
-        cmd.selectLocalTaskWorkspace(workbenchNavigationStore.getState().activeWorkspaceId || null),
-      ]);
+      await cmd.refreshProgressingLocalTaskCount();
       if (disposed) {
         return;
       }
 
-      const restoredTerminalWorkspaceId = await terminalRecoveryCoordinator.restoreTerminalTabsFromDaemon({
-        listTerminalSessions: () => cmd.listTerminalSessions({ includeExited: false }),
-      });
-      const restoredAgentChatResult = await agentChatRecoveryCoordinator.restoreAgentChatTabsFromDaemon({
-        listActivePiSessions: () => cmd.listActivePiSessions(),
-      });
-      const restoredWorkspaceId =
-        restoredAgentChatResult.selectedWorkspaceId ??
-        restoredTerminalWorkspaceId ??
-        restoredAgentChatResult.fallbackWorkspaceId;
-      if (restoredWorkspaceId && restoredWorkspaceId !== workbenchNavigationStore.getState().activeWorkspaceId) {
-        cmd.activateWorkspace({ workspaceId: restoredWorkspaceId });
-      }
-
-      if (!disposed) {
-        unsubscribeTerminalPersist = terminalRecoveryCoordinator.startPersistingTerminalTabs();
-        unsubscribeAgentChatPersist = agentChatRecoveryCoordinator.startPersistingAgentChatTabs();
-      }
+      await restoreTerminalSessionsFromDaemon(() => cmd.listTerminalSessions({ includeExited: false }));
+      await restoreAgentChatSessionsFromDaemon(() => cmd.listActivePiSessions());
     };
 
     void loadWorkspaceData();
 
     return () => {
       disposed = true;
-      unsubscribeTerminalPersist?.();
-      unsubscribeAgentChatPersist?.();
     };
-  }, [cmd, selectedOrganizationId, terminalRecoveryCoordinator, agentChatRecoveryCoordinator]);
+  }, [cmd, selectedOrganizationId]);
+}
+
+/** Returns to the workspace pane when the selected organization changes to another one. */
+export function useCloseOverlayOnOrganizationChange(
+  selectedOrganizationId: string | undefined,
+  closeOverlay: () => void,
+) {
+  const previousOrganizationIdRef = useRef(selectedOrganizationId);
+  useEffect(() => {
+    const previous = previousOrganizationIdRef.current;
+    previousOrganizationIdRef.current = selectedOrganizationId;
+    if (previous && previous !== selectedOrganizationId) closeOverlay();
+  }, [closeOverlay, selectedOrganizationId]);
 }
 
 /** Observes one container element and reports its width whenever it changes. */

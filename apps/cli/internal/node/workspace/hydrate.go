@@ -31,12 +31,6 @@ func (s *Service) Hydrate(ctx context.Context) error {
 		if !isLiveWorkspaceStatus(storedWorkspace.Status) {
 			continue
 		}
-		// Folder workspaces are plain local directories that the desktop opens
-		// on demand (workspace.openProject). They are not git worktrees, so they
-		// must never be auto-opened here at daemon boot.
-		if storedWorkspace.Kind == string(workspace.KindFolder) {
-			continue
-		}
 		// A provisioning row has no worktree yet (create is in flight, or the
 		// daemon stopped mid-create): a missing path is expected then, not an
 		// error. Skip it so it is never opened and marked error/path-missing;
@@ -60,7 +54,8 @@ func (s *Service) Hydrate(ctx context.Context) error {
 			s.registerErrorWorkspace(storedWorkspace, workspace.HealthNotWorktree)
 			continue
 		}
-		if storedWorkspace.State != string(workspace.StateActive) || (storedWorkspace.Health != nil && *storedWorkspace.Health != "") {
+		if storedWorkspace.State != string(workspace.StateActive) ||
+			(storedWorkspace.Health != nil && *storedWorkspace.Health != "") {
 			s.persistState(ctx, storedWorkspace.ID, string(workspace.StateActive), "")
 		}
 		if err := s.hydratePullRequest(ctx, storedWorkspace.ID); err != nil {
@@ -123,8 +118,13 @@ func canonicalizeWorkspacePath(path string) string {
 }
 
 func (s *Service) hydrate(storedWorkspace workspace.StoredWorkspace) error {
-	_, err := s.Open(workspace.OpenRequest{ID: storedWorkspace.ID, Path: storedWorkspace.LocalPath,
-		OrgID: storedWorkspace.OrganizationID, ProjectID: storedWorkspace.ProjectID, Kind: workspace.Kind(storedWorkspace.Kind)})
+	_, err := s.Open(workspace.OpenRequest{
+		ID:        storedWorkspace.ID,
+		Path:      storedWorkspace.LocalPath,
+		OrgID:     storedWorkspace.OrganizationID,
+		ProjectID: storedWorkspace.ProjectID,
+		Kind:      workspace.Kind(storedWorkspace.Kind),
+	})
 	if err != nil {
 		return fmt.Errorf("restore workspace %q: %w", storedWorkspace.ID, err)
 	}
@@ -149,7 +149,9 @@ func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) er
 	return nil
 }
 
-func parsePersistedPullRequest(persistedPullRequest workspace.StoredPullRequest) (*workspace.WorkspacePullRequest, error) {
+func parsePersistedPullRequest(
+	persistedPullRequest workspace.StoredPullRequest,
+) (*workspace.WorkspacePullRequest, error) {
 	pullRequest := &workspace.WorkspacePullRequest{}
 	if persistedPullRequest.Metadata != nil {
 		if err := json.Unmarshal([]byte(*persistedPullRequest.Metadata), pullRequest); err != nil {

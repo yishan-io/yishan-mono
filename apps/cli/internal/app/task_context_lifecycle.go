@@ -10,13 +10,23 @@ import (
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 )
 
-func refreshTaskContextRegistrations(ctx context.Context, memorySvc *memory.Service, localTaskSvc *nodelocaltask.Service) {
+func refreshTaskContextRegistrations(
+	ctx context.Context,
+	memorySvc *memory.Service,
+	localTaskSvc *nodelocaltask.Service,
+) {
 	if err := loadTaskContextRegistrations(ctx, memorySvc, localTaskSvc); err != nil {
 		log.Warn().Err(err).Msg("failed to refresh Local Task context registrations")
 	}
 }
 
-func refreshTaskContextTitle(ctx context.Context, memorySvc *memory.Service, localTaskSvc *nodelocaltask.Service, taskID string, taskTitle string) {
+func refreshTaskContextTitle(
+	ctx context.Context,
+	memorySvc *memory.Service,
+	localTaskSvc *nodelocaltask.Service,
+	taskID string,
+	taskTitle string,
+) {
 	refreshTaskContextRegistrations(ctx, memorySvc, localTaskSvc)
 	if memorySvc == nil {
 		return
@@ -26,7 +36,11 @@ func refreshTaskContextTitle(ctx context.Context, memorySvc *memory.Service, loc
 	}
 }
 
-func loadTaskContextRegistrations(ctx context.Context, memorySvc *memory.Service, localTaskSvc *nodelocaltask.Service) error {
+func loadTaskContextRegistrations(
+	ctx context.Context,
+	memorySvc *memory.Service,
+	localTaskSvc *nodelocaltask.Service,
+) error {
 	if memorySvc == nil || localTaskSvc == nil {
 		return nil
 	}

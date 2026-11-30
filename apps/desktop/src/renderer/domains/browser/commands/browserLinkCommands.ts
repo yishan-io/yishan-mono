@@ -1,6 +1,6 @@
 import { displaySettingsStore } from "@renderer/domains/settings";
-import { openTab, workbenchNavigationStore } from "@renderer/domains/workbench";
-import { openExternalUrl } from "../host/browserHost";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { openBrowser } from "./browserOpenCommands";
 
 /**
  * Browser link commands — open a URL per the user's link-target preference
@@ -33,25 +33,19 @@ function isHttpUrl(url: string): boolean {
   }
 }
 
-function resolveActiveWorkspaceId(): string | undefined {
-  return workbenchNavigationStore.getState().activeWorkspaceId || undefined;
-}
-
 /** Opens one link in a built-in browser tab (when configured) or the OS browser. */
 export async function openLink(options: OpenLinkOptions): Promise<OpenLinkResult> {
   const { url, workspaceId } = options;
   const linkTarget = displaySettingsStore.getState().linkTarget;
 
   if (linkTarget === "built-in" && isHttpUrl(url)) {
-    const resolvedWorkspaceId = workspaceId ?? resolveActiveWorkspaceId();
-    if (resolvedWorkspaceId) {
-      openTab({ kind: "browser", workspaceId: resolvedWorkspaceId, url });
+    if (openBrowser({ workspaceId, url })) {
       return { opened: true };
     }
   }
 
   try {
-    const result = await openExternalUrl(url);
+    const result = await getDesktopHostBridge().openExternalUrl({ url: url });
     if (result.opened) {
       return { opened: true };
     }

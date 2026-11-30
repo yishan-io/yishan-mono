@@ -112,7 +112,11 @@ func TestGitServiceBranchDiffSummaryDivergedBranch(t *testing.T) {
 		t.Fatalf("expected 1 commit ahead of origin/main, got %d", len(comparison.Commits))
 	}
 	if len(comparison.AllChangedFiles) != 1 {
-		t.Fatalf("expected 1 changed file (feature.txt only), got %d: %v", len(comparison.AllChangedFiles), comparison.AllChangedFiles)
+		t.Fatalf(
+			"expected 1 changed file (feature.txt only), got %d: %v",
+			len(comparison.AllChangedFiles),
+			comparison.AllChangedFiles,
+		)
 	}
 	if comparison.AllChangedFiles[0].Path != "feature.txt" {
 		t.Fatalf("expected changed file feature.txt, got %q", comparison.AllChangedFiles[0].Path)

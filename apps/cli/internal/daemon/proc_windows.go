@@ -22,7 +22,7 @@ func IsProcessRunning(pid int) bool {
 	if err != nil {
 		return false
 	}
-	defer p.Release()
+	defer func() { _ = p.Release() }()
 
 	// On Windows, FindProcess always succeeds; signal 0 check not supported.
 	// Use a zero signal to test if the process handle is valid.

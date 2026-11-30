@@ -40,7 +40,11 @@ func usageWhere(filter OverviewFilter, alias string) (string, []any) {
 
 // GetTokenUsageSeries returns usage buckets plus range totals. Day buckets
 // are UTC-aligned.
-func (s *OverviewStore) GetTokenUsageSeries(ctx context.Context, filter OverviewFilter, granularity OverviewGranularity) (OverviewTokenUsageResult, error) {
+func (s *OverviewStore) GetTokenUsageSeries(
+	ctx context.Context,
+	filter OverviewFilter,
+	granularity OverviewGranularity,
+) (OverviewTokenUsageResult, error) {
 	bucketExpr := "bucket_start_hour_utc"
 	if granularity == OverviewGranularityDay {
 		bucketExpr = "(bucket_start_hour_utc / 86400000) * 86400000"
@@ -77,8 +81,17 @@ func (s *OverviewStore) GetTokenUsageSeries(ctx context.Context, filter Overview
 func scanTokenUsageBucket(rows *sql.Rows) (OverviewTokenUsageSeriesItem, int64, error) {
 	var item OverviewTokenUsageSeriesItem
 	var bucketMillis, costMicros int64
-	if err := rows.Scan(&bucketMillis, &item.TotalTokens, &item.InputTokens, &item.OutputTokens,
-		&item.CachedInputTokens, &item.CachedWriteTokens, &item.TurnCount, &item.ToolCallCount, &costMicros); err != nil {
+	if err := rows.Scan(
+		&bucketMillis,
+		&item.TotalTokens,
+		&item.InputTokens,
+		&item.OutputTokens,
+		&item.CachedInputTokens,
+		&item.CachedWriteTokens,
+		&item.TurnCount,
+		&item.ToolCallCount,
+		&costMicros,
+	); err != nil {
 		return item, 0, fmt.Errorf("scan token usage bucket: %w", err)
 	}
 	item.BucketStartUtc = time.UnixMilli(bucketMillis).UTC().Format(time.RFC3339)
@@ -96,7 +109,10 @@ func (result *OverviewTokenUsageResult) addBucket(item OverviewTokenUsageSeriesI
 
 // GetModelBreakdown returns per (model, agent kind) totals ordered by tokens
 // descending, with each row's share of the range total in percent.
-func (s *OverviewStore) GetModelBreakdown(ctx context.Context, filter OverviewFilter) (OverviewModelBreakdownResult, error) {
+func (s *OverviewStore) GetModelBreakdown(
+	ctx context.Context,
+	filter OverviewFilter,
+) (OverviewModelBreakdownResult, error) {
 	where, args := usageWhere(filter, "")
 	rows, err := s.database.QueryContext(ctx, `SELECT model_normalized, agent_kind,
 		SUM(total_tokens) AS tokens, SUM(input_tokens), SUM(output_tokens), SUM(total_cost_micros_usd)

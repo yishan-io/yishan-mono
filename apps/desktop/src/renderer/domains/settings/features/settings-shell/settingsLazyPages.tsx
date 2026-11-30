@@ -12,10 +12,9 @@ import { lazy } from "react";
  *   editorSettingsStore / useCodeTheme), so an eager settings→domain edge
  *   closes the eval-time cycle and breaks ~30 tests (TDZ / i18n-mock
  *   ordering errors).
- * - DaemonSettingsView imports the workbench index (useDialogRegistration);
- *   workbench eagerly imports the files index (tabCommands), and files views
- *   value-import the settings index — eager loading it closes
- *   settings→workbench→files→settings.
+ * - DaemonSettingsView imports the files index (useDialogRegistration route);
+ *   files views value-import the settings index — eager loading it closes
+ *   settings→files→settings.
  *
  * LanguageSettingsView used to force laziness too: it imports `../../../../i18n`,
  * whose module scope ran `i18n.init()` — that side effect moved to

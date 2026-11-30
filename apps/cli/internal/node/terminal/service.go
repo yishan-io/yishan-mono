@@ -9,7 +9,6 @@ import (
 	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/events"
 	nodeworkspace "yishan/apps/cli/internal/node/workspace"
-	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 )
 
@@ -30,11 +29,6 @@ type Deps struct {
 // method tail; the service type already carries the namespace.
 type Service struct {
 	deps Deps
-
-	// router is the namespace routing table for tests (callRPCForTest routes
-	// through the same path rpc.Server uses for live connections). Production
-	// composes the router in internal/app and leaves this nil.
-	router *rpc.Router
 }
 
 // NewService builds the terminal application service and wires terminal
@@ -54,7 +48,7 @@ func WireTerminalListeners(terminals *term.Manager, events *eventbus.Hub) {
 	}
 	terminals.SetPortsChangedListener(func(ports []term.DetectedPort) {
 		events.Publish(eventbus.Event{
-			Topic: "terminalDetectedPortsChanged",
+			Topic: eventbus.TopicTerminalDetectedPortsChange,
 			Payload: map[string]any{
 				"ports": ports,
 			},
@@ -62,7 +56,7 @@ func WireTerminalListeners(terminals *term.Manager, events *eventbus.Hub) {
 	})
 	terminals.SetSessionsChangedListener(func(event term.SessionLifecycleEvent) {
 		events.Publish(eventbus.Event{
-			Topic: "terminalSessionChanged",
+			Topic: eventbus.TopicTerminalSessionChanged,
 			Payload: map[string]any{
 				"action":      event.Action,
 				"sessionId":   event.SessionID,

@@ -44,7 +44,11 @@ func TestDetectAmbientBedrock(t *testing.T) {
 		if err := os.MkdirAll(filepath.Join(home, ".aws"), 0o700); err != nil {
 			t.Fatalf("mkdir .aws: %v", err)
 		}
-		if err := os.WriteFile(filepath.Join(home, ".aws", "credentials"), []byte(ambientTestAWSCreds), 0o600); err != nil {
+		if err := os.WriteFile(
+			filepath.Join(home, ".aws", "credentials"),
+			[]byte(ambientTestAWSCreds),
+			0o600,
+		); err != nil {
 			t.Fatalf("write credentials: %v", err)
 		}
 		t.Setenv("HOME", home)
@@ -59,7 +63,11 @@ func TestDetectAmbientBedrock(t *testing.T) {
 		if err := os.MkdirAll(filepath.Join(home, ".aws"), 0o700); err != nil {
 			t.Fatalf("mkdir .aws: %v", err)
 		}
-		if err := os.WriteFile(filepath.Join(home, ".aws", "config"), []byte("[profile ai-bedrock]\nregion = us-east-1\n"), 0o600); err != nil {
+		if err := os.WriteFile(
+			filepath.Join(home, ".aws", "config"),
+			[]byte("[profile ai-bedrock]\nregion = us-east-1\n"),
+			0o600,
+		); err != nil {
 			t.Fatalf("write config: %v", err)
 		}
 		t.Setenv("HOME", home)

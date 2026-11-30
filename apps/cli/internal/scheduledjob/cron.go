@@ -60,7 +60,14 @@ func ParseCron(expression string) (Cron, error) {
 		}
 		fields[index] = field
 	}
-	return Cron{Source: strings.Join(parts, " "), minute: fields[0], hour: fields[1], dayOfMonth: fields[2], month: fields[3], dayOfWeek: fields[4]}, nil
+	return Cron{
+		Source:     strings.Join(parts, " "),
+		minute:     fields[0],
+		hour:       fields[1],
+		dayOfMonth: fields[2],
+		month:      fields[3],
+		dayOfWeek:  fields[4],
+	}, nil
 }
 
 func parseCronField(input string, label string, minValue int, maxValue int) (cronField, error) {

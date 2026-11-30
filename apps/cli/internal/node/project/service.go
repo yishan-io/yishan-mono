@@ -9,17 +9,13 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"sync"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
 // Deps are the explicit dependencies of the project application service.
 type Deps struct {
-	// Session provides the cloud API client used by the one-time import.
-	Session *session.Session
 	// Database holds the local projects and workspaces tables.
 	Database *sql.DB
 	// NodeID identifies this daemon; primary workspaces are recorded per node.
@@ -29,14 +25,6 @@ type Deps struct {
 // Service implements the project.* RPC namespace.
 type Service struct {
 	deps Deps
-
-	// importMu serializes the one-time per-organization import.
-	importMu sync.Mutex
-
-	// router is the namespace routing table for tests (callRPCForTest routes
-	// through the same path rpc.Server uses for live connections). Production
-	// composes the router in internal/app and leaves this nil.
-	router *rpc.Router
 }
 
 // NewService builds the project application service.
@@ -44,9 +32,9 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
-// projectWithWorkspaces is the project + live workspaces shape returned by
+// ProjectWithWorkspaces is the project + live workspaces shape returned by
 // project.listWithWorkspaces and the project mutations.
-type projectWithWorkspaces struct {
+type ProjectWithWorkspaces struct {
 	sqlite.Project
 	Workspaces []sqlite.Workspace `json:"workspaces"`
 }
@@ -55,16 +43,11 @@ func (s *Service) store() *sqlite.ProjectStore {
 	return sqlite.NewProjectStore(s.deps.Database)
 }
 
-func (s *Service) apiConfigured() bool {
-	return s.deps.Session != nil && s.deps.Session.APIConfigured()
-}
-
 // List returns the organization's local projects.
-func (s *Service) List(ctx context.Context, req rpc.ProjectListParams) (any, error) {
+func (s *Service) List(ctx context.Context, req rpc.ProjectListParams) ([]sqlite.Project, error) {
 	if s.deps.Database == nil {
 		return []sqlite.Project{}, nil
 	}
-	s.EnsureImported(ctx, req.OrganizationID)
 	projects, err := s.store().ListByOrganization(ctx, req.OrganizationID)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
@@ -74,16 +57,18 @@ func (s *Service) List(ctx context.Context, req rpc.ProjectListParams) (any, err
 
 // ListWithWorkspaces returns the organization's local projects with this
 // host's live workspaces.
-func (s *Service) ListWithWorkspaces(ctx context.Context, req rpc.ProjectListWithWorkspacesParams) (any, error) {
+func (s *Service) ListWithWorkspaces(
+	ctx context.Context,
+	req rpc.ProjectListWithWorkspacesParams,
+) ([]ProjectWithWorkspaces, error) {
 	if s.deps.Database == nil {
-		return []projectWithWorkspaces{}, nil
+		return []ProjectWithWorkspaces{}, nil
 	}
-	s.EnsureImported(ctx, req.OrganizationID)
 	projects, err := s.store().ListByOrganization(ctx, req.OrganizationID)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
 	}
-	results := make([]projectWithWorkspaces, 0, len(projects))
+	results := make([]ProjectWithWorkspaces, 0, len(projects))
 	for _, project := range projects {
 		withWorkspaces, err := s.withWorkspaces(ctx, project)
 		if err != nil {
@@ -94,12 +79,12 @@ func (s *Service) ListWithWorkspaces(ctx context.Context, req rpc.ProjectListWit
 	return results, nil
 }
 
-func (s *Service) withWorkspaces(ctx context.Context, project sqlite.Project) (projectWithWorkspaces, error) {
+func (s *Service) withWorkspaces(ctx context.Context, project sqlite.Project) (ProjectWithWorkspaces, error) {
 	workspaces, err := sqlite.NewWorkspaceStore(s.deps.Database).ListLiveByProject(ctx, project.ID)
 	if err != nil {
-		return projectWithWorkspaces{}, fmt.Errorf("list workspaces for project %q: %w", project.ID, err)
+		return ProjectWithWorkspaces{}, fmt.Errorf("list workspaces for project %q: %w", project.ID, err)
 	}
-	return projectWithWorkspaces{Project: project, Workspaces: workspaces}, nil
+	return ProjectWithWorkspaces{Project: project, Workspaces: workspaces}, nil
 }
 
 // Project returns one local project (used by the workspace and Local
@@ -116,4 +101,19 @@ func (s *Service) Project(ctx context.Context, projectID string) (sqlite.Project
 		return sqlite.Project{}, false, err
 	}
 	return project, true, nil
+}
+
+// Register registers the project.* methods. Every method has real logic
+// (storage guard, ownership check, input trimming, error mapping), so each
+// stays a Service method.
+func (s *Service) Register(router *rpc.Router) {
+	rpc.Register(router, rpc.MethodProjectList, s.List)
+	rpc.Register(router, rpc.MethodProjectListWithWkspaces, s.ListWithWorkspaces)
+	rpc.Register(router, rpc.MethodProjectCreate, s.Create)
+	rpc.Register(router, rpc.MethodProjectUpdate, s.Update)
+	rpc.Register(router, rpc.MethodProjectDelete, s.Delete)
+	rpc.Register(router, rpc.MethodProjectPromoteGit, s.PromoteGit)
+	rpc.Register(router, rpc.MethodProjectEnsureTaskPrefix, s.EnsureTaskPrefix)
+	rpc.Register(router, rpc.MethodProjectReorder, s.Reorder)
+	rpc.Register(router, rpc.MethodProjectReorderWkspaces, s.ReorderWorkspaces)
 }

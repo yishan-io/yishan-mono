@@ -4,26 +4,19 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef } from "react";
 import {
   EMPTY_FOLD_STATE,
-  EMPTY_ORDER_STATE,
   FETCH_RETRY_BASE_MS,
   FETCH_RETRY_MAX_MS,
   type FoldState,
-  type OrderState,
   PUSH_DEBOUNCE_MS,
+  buildFoldSignature,
   buildPushPayload,
-  buildSignatureFromPreferences,
-  buildSignatureFromState,
-  seedFromPreferences,
+  foldStateFromPreferences,
 } from "./workspaceNavigatorPreferences";
 
 type ProjectListPersistenceInput = {
   organizationId: string;
-  orderState: OrderState;
   foldState: FoldState;
-  workspaceOrderByParentId: Record<string, string[]>;
   setFoldState: React.Dispatch<React.SetStateAction<FoldState>>;
-  setOrderState: React.Dispatch<React.SetStateAction<OrderState>>;
-  setWorkspaceOrderByParentId: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 };
 
 type PendingPush = {
@@ -32,7 +25,7 @@ type PendingPush = {
 };
 
 /**
- * Persists the project list order/fold state to the daemon
+ * Persists the project list fold state to the daemon
  * (preferences.get / preferences.set, project.navigator).
  *
  * - On mount or org switch, persisted state is fetched and seeds local state.
@@ -48,22 +41,14 @@ type PendingPush = {
  *   and are replaced by the persisted state once it loads.
  */
 export function useWorkspaceNavigatorPersistence(input: ProjectListPersistenceInput): void {
-  const {
-    organizationId,
-    orderState,
-    foldState,
-    workspaceOrderByParentId,
-    setFoldState,
-    setOrderState,
-    setWorkspaceOrderByParentId,
-  } = input;
+  const { organizationId, foldState, setFoldState } = input;
 
   const hydratedRef = useRef(false);
   const lastPushedSignatureRef = useRef("");
   const pendingPushRef = useRef<PendingPush | null>(null);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load persisted order/fold state when the org changes, retrying until the
+  // Load persisted fold state when the org changes, retrying until the
   // daemon responds. Missing or corrupt state seeds empty defaults.
   useEffect(() => {
     const org = organizationId.trim();
@@ -75,8 +60,6 @@ export function useWorkspaceNavigatorPersistence(input: ProjectListPersistenceIn
       retryTimerRef.current = null;
     }
     setFoldState({ ...EMPTY_FOLD_STATE });
-    setOrderState({ ...EMPTY_ORDER_STATE });
-    setWorkspaceOrderByParentId({});
     if (!org) {
       return;
     }
@@ -89,8 +72,9 @@ export function useWorkspaceNavigatorPersistence(input: ProjectListPersistenceIn
         if (cancelled) {
           return;
         }
-        seedFromPreferences(preferences, setFoldState, setOrderState, setWorkspaceOrderByParentId);
-        lastPushedSignatureRef.current = buildSignatureFromPreferences(preferences);
+        const persistedFoldState = foldStateFromPreferences(preferences);
+        setFoldState(persistedFoldState);
+        lastPushedSignatureRef.current = buildFoldSignature(persistedFoldState);
         hydratedRef.current = true;
       } catch (error) {
         console.error("Failed to load project list preferences", getErrorMessage(error));
@@ -114,18 +98,18 @@ export function useWorkspaceNavigatorPersistence(input: ProjectListPersistenceIn
         retryTimerRef.current = null;
       }
     };
-  }, [organizationId, setFoldState, setOrderState, setWorkspaceOrderByParentId]);
+  }, [organizationId, setFoldState]);
 
-  // Debounced push of order/fold state to the daemon after hydration.
+  // Debounced push of fold state to the daemon after hydration.
   useEffect(() => {
     if (!hydratedRef.current || !organizationId.trim()) {
       return;
     }
-    const signature = buildSignatureFromState(orderState, foldState, workspaceOrderByParentId);
+    const signature = buildFoldSignature(foldState);
     if (signature === lastPushedSignatureRef.current) {
       return;
     }
-    const preferences = buildPushPayload(orderState, foldState, workspaceOrderByParentId);
+    const preferences = buildPushPayload(foldState);
     pendingPushRef.current = { organizationId: organizationId.trim(), preferences };
     const timer = setTimeout(() => {
       lastPushedSignatureRef.current = signature;
@@ -133,7 +117,7 @@ export function useWorkspaceNavigatorPersistence(input: ProjectListPersistenceIn
       void pushPreferences(organizationId.trim(), preferences);
     }, PUSH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [foldState, orderState, organizationId, workspaceOrderByParentId]);
+  }, [foldState, organizationId]);
 
   // Flush a pending debounced push on unmount / beforeunload so the final
   // reorder survives an immediate app restart.

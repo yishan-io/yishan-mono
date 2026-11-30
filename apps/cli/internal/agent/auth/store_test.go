@@ -198,13 +198,41 @@ func TestStore_SaveValidation(t *testing.T) {
 		{name: "empty key and env", provider: "deepseek", key: "   ", wantErr: true},
 		{name: "invalid provider chars", provider: "DeepSeek!", key: "sk-x", wantErr: true},
 		{name: "non-allowlisted provider", provider: "openai-codex", key: "sk-x", wantErr: true},
-		{name: "oversized provider id", provider: strings.Repeat("p", providerIDMaxLength+1), key: "sk-x", wantErr: true},
+		{
+			name:     "oversized provider id",
+			provider: strings.Repeat("p", providerIDMaxLength+1),
+			key:      "sk-x",
+			wantErr:  true,
+		},
 		{name: "oversized key", provider: "deepseek", key: strings.Repeat("k", keyMaxLength+1), wantErr: true},
-		{name: "invalid env name", provider: "deepseek", key: "sk-x", env: map[string]string{"aws-profile": "x"}, wantErr: true},
-		{name: "empty env value", provider: "deepseek", key: "sk-x", env: map[string]string{"AWS_PROFILE": " "}, wantErr: true},
-		{name: "too many env pairs", provider: "deepseek", key: "sk-x", env: manyEnvPairs(envMaxPairs + 1), wantErr: true},
+		{
+			name:     "invalid env name",
+			provider: "deepseek",
+			key:      "sk-x",
+			env:      map[string]string{"aws-profile": "x"},
+			wantErr:  true,
+		},
+		{
+			name:     "empty env value",
+			provider: "deepseek",
+			key:      "sk-x",
+			env:      map[string]string{"AWS_PROFILE": " "},
+			wantErr:  true,
+		},
+		{
+			name:     "too many env pairs",
+			provider: "deepseek",
+			key:      "sk-x",
+			env:      manyEnvPairs(envMaxPairs + 1),
+			wantErr:  true,
+		},
 		{name: "valid save", provider: "anthropic", key: "sk-ant-valid", wantErr: false},
-		{name: "env-only save", provider: "amazon-bedrock", env: map[string]string{"AWS_PROFILE": "sandbox"}, wantErr: false},
+		{
+			name:     "env-only save",
+			provider: "amazon-bedrock",
+			env:      map[string]string{"AWS_PROFILE": "sandbox"},
+			wantErr:  false,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -321,7 +349,10 @@ func TestStore_SaveWritesEnvAndListsEnvType(t *testing.T) {
 	t.Parallel()
 	store, dir := newTestStore(t)
 
-	if err := store.Save("amazon-bedrock", CredentialInput{Env: map[string]string{"AWS_PROFILE": "sandbox"}}); err != nil {
+	if err := store.Save(
+		"amazon-bedrock",
+		CredentialInput{Env: map[string]string{"AWS_PROFILE": "sandbox"}},
+	); err != nil {
 		t.Fatalf("Save env-only: %v", err)
 	}
 

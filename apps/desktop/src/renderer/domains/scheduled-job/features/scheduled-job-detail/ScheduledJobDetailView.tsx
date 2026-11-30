@@ -1,18 +1,17 @@
 import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
-import { PaneHeader } from "@renderer/domains/workbench";
-import { PaneToggleButton } from "@renderer/domains/workbench";
-import { SplitPaneLayout } from "@renderer/domains/workbench";
-import { useWorkspacePaneVisibilityContext } from "@renderer/domains/workbench";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { SplitPaneLayout } from "@renderer/ui/components/SplitPaneLayout";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuPanelLeft, LuPause, LuPencil, LuPlay, LuTrash2, LuZap } from "react-icons/lu";
-import type { ScheduledJobRecord } from "../../../../domains/scheduled-job/commands/scheduledJobCommands";
-import { scheduledJobStore } from "../../../../domains/scheduled-job/state/scheduledJobStore";
+import type { ScheduledJobRecord } from "../../schedule/scheduledJobTypes";
 
-import { sessionStore } from "@renderer/domains/session";
-import { useDialogRegistration } from "@renderer/domains/workbench";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
+import { PaneHeader } from "@renderer/ui/components/PaneHeader";
+import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
+import { useIsScheduledJobBusy } from "../../hooks/useScheduledJobs";
 import { EditScheduledJobDialogView } from "../scheduled-job-update/EditScheduledJobDialogView";
 import { ScheduledJobDetailFields } from "./ScheduledJobDetailFields";
 import { ScheduledJobRunsSidebar } from "./ScheduledJobRunsSidebar";
@@ -30,8 +29,7 @@ export function ScheduledJobDetailView({ job, onBack }: ScheduledJobDetailViewPr
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
   const toggleLeftTooltipLabel = `${t("layout.toggleLeftSidebar")} (${toggleLeftShortcutLabel})`;
   const shouldReserveMacInset = getRendererPlatform() === "darwin" && leftCollapsed;
-  const isPending = scheduledJobStore((state) => state.pendingActionIds.includes(job.id));
-  const orgId = sessionStore((state) => state.selectedOrganizationId) ?? "";
+  const isPending = useIsScheduledJobBusy(job.id);
   const {
     runsPaneWidth,
     isEditOpen,
@@ -45,7 +43,7 @@ export function ScheduledJobDetailView({ job, onBack }: ScheduledJobDetailViewPr
     handleResume,
     handleConfirmDelete,
     handleRunNow,
-  } = useScheduledJobDetailState({ job, orgId, onBack });
+  } = useScheduledJobDetailState({ job, onBack });
 
   useDialogRegistration(isDeleteOpen);
 
@@ -138,7 +136,7 @@ export function ScheduledJobDetailView({ job, onBack }: ScheduledJobDetailViewPr
           onResizeMove={handleResizeMove}
           sideContent={
             <Box sx={{ width: runsPaneWidth, minWidth: runsPaneWidth, height: "100%" }}>
-              <ScheduledJobRunsSidebar orgId={orgId} job={job} />
+              <ScheduledJobRunsSidebar job={job} />
             </Box>
           }
         >

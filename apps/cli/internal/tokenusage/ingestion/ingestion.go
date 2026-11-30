@@ -33,7 +33,14 @@ func WorktreeRefsFromRegistry(workspaces []workspace.Workspace) []record.Worktre
 
 // BuildScanInput assembles the scanner input for one agent scan: the registry
 // worktree refs, the scan window, and the pricing catalog.
-func BuildScanInput(registry *instance.Registry, runID string, scanSinceUnixMilli int64, ingestedAt int64, sessionRoot string, catalog pricing.Catalog) scanner.ScanInput {
+func BuildScanInput(
+	registry *instance.Registry,
+	runID string,
+	scanSinceUnixMilli int64,
+	ingestedAt int64,
+	sessionRoot string,
+	catalog pricing.Catalog,
+) scanner.ScanInput {
 	return scanner.ScanInput{
 		RunID:              runID,
 		IngestedAt:         ingestedAt,

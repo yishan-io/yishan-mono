@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { TabsProvider, inertTabsApi } from "@renderer/app/contracts/tabs";
+import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -12,6 +14,7 @@ import {
   recoverAttachedTerminalRuntime,
 } from "../../../../domains/terminal/runtime/terminalRuntimeRegistry";
 import { __resetTerminalSessionServiceForTests } from "../../../../domains/terminal/runtime/terminalSessionService";
+import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalView } from "./TerminalView";
 
 type TerminalOutputEvent =
@@ -19,34 +22,7 @@ type TerminalOutputEvent =
   | { type: "exit"; sessionId: string; exitCode: number | null; signalCode: string | number | null };
 
 const mocked = vi.hoisted(() => {
-  const stateRef: { current: Record<string, unknown> } = {
-    current: {},
-  };
   const subscriptions = new Map<string, { onData: (event: TerminalOutputEvent) => void }>();
-  const workspaceStore = Object.assign(
-    vi.fn((selector: (state: Record<string, unknown>) => unknown) => selector(stateRef.current)),
-    {
-      getState: () => stateRef.current,
-    },
-  );
-  const tabStore = Object.assign(
-    vi.fn((selector: (state: Record<string, unknown>) => unknown) => selector(stateRef.current)),
-    {
-      setState: (
-        updater:
-          | Record<string, unknown>
-          | ((state: Record<string, unknown>) => Record<string, unknown> | Partial<Record<string, unknown>>),
-      ) => {
-        const patch = typeof updater === "function" ? updater(stateRef.current) : updater;
-        stateRef.current = {
-          ...stateRef.current,
-          ...patch,
-        };
-      },
-      getState: () => stateRef.current,
-      subscribe: vi.fn(() => () => {}),
-    },
-  );
   const createTerminalSession = vi.fn();
   const listTerminalSessions = vi.fn().mockResolvedValue([]);
   const readTerminalOutput = vi.fn();
@@ -65,10 +41,6 @@ const mocked = vi.hoisted(() => {
     },
   );
   const writeTerminalInput = vi.fn().mockResolvedValue({ ok: true });
-  const renameTab = vi.fn((tabId: string, title: string) => {
-    const state = stateRef.current as { tabs?: Array<{ id: string; title: string }> };
-    state.tabs = state.tabs?.map((tab) => (tab.id === tabId ? { ...tab, title } : tab));
-  });
   const xtermFocus = vi.fn();
   const xtermClear = vi.fn();
   const xtermReset = vi.fn();
@@ -78,10 +50,6 @@ const mocked = vi.hoisted(() => {
     callback?.();
   });
   const fitTerminal = vi.fn();
-  const closeTab = vi.fn((tabId: string) => {
-    const state = stateRef.current as { closeTab?: (nextTabId: string) => void };
-    state.closeTab?.(tabId);
-  });
   const selectTab = vi.fn();
   const searchAddon = {
     findNext: vi.fn(),
@@ -100,9 +68,6 @@ const mocked = vi.hoisted(() => {
   }));
 
   return {
-    stateRef,
-    workspaceStore,
-    tabStore,
     createTerminalSession,
     listTerminalSessions,
     readTerminalOutput,
@@ -116,9 +81,7 @@ const mocked = vi.hoisted(() => {
     xtermRefresh,
     xtermWrite,
     fitTerminal,
-    closeTab,
     selectTab,
-    renameTab,
     searchAddon,
     loadTerminalAddons,
     setTerminalCustomKeyEventHandler: (handler: ((event: KeyboardEvent) => boolean) | undefined) => {
@@ -156,32 +119,21 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("../../../../domains/workspace/state/workspaceStore", () => ({
-  workspaceStore: mocked.workspaceStore,
-}));
-
-vi.mock("../../../../domains/workbench/state/tabStore", () => ({
-  tabStore: mocked.tabStore,
-}));
-
-vi.mock("../../../../domains/workbench/commands/tabCommands", () => ({
-  bindTerminalTabSession: vi.fn(),
-  closeTab: mocked.closeTab,
-  renameTab: mocked.renameTab,
-  setSelectedTab: mocked.selectTab,
-}));
-
-vi.mock("../../../../domains/terminal/commands/terminalCommands", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../../domains/terminal/commands/terminalCommands")>();
+vi.mock("../../../../domains/terminal/daemon/daemonTerminalClient", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../domains/terminal/daemon/daemonTerminalClient")>();
+  const closeSession = vi.fn().mockResolvedValue(undefined);
   return {
     ...actual,
-    createTerminalSession: mocked.createTerminalSession,
-    listTerminalSessions: mocked.listTerminalSessions,
-    readTerminalOutput: mocked.readTerminalOutput,
-    resizeTerminal: mocked.resizeTerminal,
-    subscribeTerminalOutput: mocked.subscribeTerminalOutput,
-    writeTerminalInput: mocked.writeTerminalInput,
-    closeTerminalSession: vi.fn().mockResolvedValue(undefined),
+    terminalRpc: () => ({
+      createSession: mocked.createTerminalSession,
+      listSessions: mocked.listTerminalSessions,
+      readOutput: mocked.readTerminalOutput,
+      resize: mocked.resizeTerminal,
+      subscribeOutput: (input: { sessionId: string }, handlers: object) =>
+        mocked.subscribeTerminalOutput({ sessionId: input.sessionId, ...handlers } as never),
+      writeInput: mocked.writeTerminalInput,
+      closeSession,
+    }),
   };
 });
 
@@ -268,6 +220,7 @@ vi.mock("../../../../domains/terminal/runtime/terminalAddons", () => ({
 
 afterEach(() => {
   cleanup();
+  terminalSessionStore.setState(initialSessionState, true);
   __resetTerminalRuntimeRegistryForTests();
   __resetTerminalSessionServiceForTests();
   vi.useRealTimers();
@@ -321,81 +274,38 @@ function createDomRect(width: number, height: number): DOMRect {
   } as DOMRect;
 }
 
-/** Builds the minimal workspace-store state required by TerminalView. */
-function buildStoreState() {
-  const state: {
-    tabs: Array<{
-      id: string;
-      workspaceId: string;
-      title: string;
-      pinned: boolean;
-      kind: "terminal";
-      data: {
-        title: string;
-        launchCommand?: string;
-        sessionId?: string;
-      };
-    }>;
-    workspaces: Array<{
-      id: string;
-      name: string;
-      title: string;
-      sourceBranch: string;
-      branch: string;
-      summaryId: string;
-      repoId: string;
-      worktreePath: string;
-    }>;
-    closeTab: ReturnType<typeof vi.fn>;
-    setTerminalTabSessionId: (tabId: string, sessionId: string) => void;
-  } = {
-    tabs: [
-      {
-        id: "terminal-tab-1",
-        workspaceId: "workspace-1",
-        title: "Terminal",
-        pinned: false,
-        kind: "terminal",
-        data: {
-          title: "Terminal",
-        },
-      },
-    ],
-    workspaces: [
-      {
-        id: "workspace-1",
-        name: "Workspace 1",
-        title: "Workspace 1",
-        sourceBranch: "origin/main",
-        branch: "main",
-        summaryId: "summary-1",
-        repoId: "repo-1",
-        worktreePath: "/tmp/workspace-1",
-      },
-    ],
-    closeTab: vi.fn(),
-    setTerminalTabSessionId: (tabId: string, sessionId: string) => {
-      state.tabs = state.tabs.map((tab) =>
-        tab.id === tabId && tab.kind === "terminal"
-          ? {
-              ...tab,
-              data: {
-                ...tab.data,
-                sessionId,
-              },
-            }
-          : tab,
-      );
-    },
-  };
+const initialSessionState = terminalSessionStore.getState();
 
-  return state;
+/** Seeds the workspace and the terminal sessions the view renders; defaults to one session. */
+function seedTerminalSessions(
+  sessions: Array<{ id: string; title?: string; launchCommand?: string }> = [{ id: "terminal-tab-1" }],
+): void {
+  seedWorkspaces([
+    {
+      id: "workspace-1",
+      name: "Workspace 1",
+      sourceBranch: "origin/main",
+      branch: "main",
+      projectId: "repo-1",
+      localPath: "/tmp/workspace-1",
+    },
+  ]);
+  terminalSessionStore.setState(initialSessionState, true);
+  for (const session of sessions) {
+    terminalSessionStore.getState().add({
+      id: session.id,
+      workspaceId: "workspace-1",
+      title: session.title ?? "Terminal",
+      launchCommand: session.launchCommand,
+    });
+  }
 }
+
+const sessionTitle = (id: string) => terminalSessionStore.getState().sessions[id]?.title;
 
 describe("TerminalView", () => {
   it("activates the tab when the xterm host is clicked", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-host-click",
       cols: 120,
@@ -413,10 +323,9 @@ describe("TerminalView", () => {
     stubTerminalBrowserApis();
 
     render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
+      <TabsProvider value={{ ...inertTabsApi, select: mocked.selectTab, openInOppositePane: vi.fn() }}>
+        <TerminalView tabId="terminal-tab-1" />
+      </TabsProvider>,
     );
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
@@ -432,9 +341,8 @@ describe("TerminalView", () => {
     expect(mocked.selectTab).toHaveBeenCalledWith("terminal-tab-1");
   });
 
-  it("closes tab when websocket reports session exited", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+  it("ends the session when websocket reports session exited", async () => {
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-1",
       cols: 120,
@@ -451,12 +359,7 @@ describe("TerminalView", () => {
 
     stubTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
@@ -475,25 +378,11 @@ describe("TerminalView", () => {
       signalCode: null,
     });
 
-    expect(state.closeTab).toHaveBeenCalledWith("terminal-tab-1");
+    expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeUndefined();
   });
 
   it("runs launch command without exec for regular terminal tabs", async () => {
-    const state = buildStoreState();
-    state.tabs = [
-      {
-        id: "terminal-tab-2",
-        workspaceId: "workspace-1",
-        title: "Codex",
-        pinned: false,
-        kind: "terminal",
-        data: {
-          title: "Codex",
-          launchCommand: "codex",
-        },
-      },
-    ];
-    mocked.stateRef.current = state;
+    seedTerminalSessions([{ id: "terminal-tab-2", title: "Codex", launchCommand: "codex" }]);
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-2",
       cols: 120,
@@ -510,19 +399,51 @@ describe("TerminalView", () => {
 
     stubTerminalBrowserApis();
 
-    render(<TerminalView tabId="terminal-tab-2" tabData={{ workspaceId: "workspace-1", launchCommand: "codex" }} />);
+    render(<TerminalView tabId="terminal-tab-2" />);
     await waitFor(() => {
       expect(mocked.writeTerminalInput).toHaveBeenCalledWith({
         sessionId: "session-2",
         data: "codex\r",
       });
     });
-    expect(mocked.renameTab).toHaveBeenCalledWith("terminal-tab-2", "codex");
+    expect(sessionTitle("terminal-tab-2")).toBe("codex");
+  });
+
+  it("marks the session viewed while mounted in a focused visible window", () => {
+    seedTerminalSessions();
+    mocked.createTerminalSession.mockResolvedValueOnce({ sessionId: "session-viewed", cols: 120, rows: 30 });
+    mocked.readTerminalOutput.mockResolvedValueOnce({
+      nextIndex: 0,
+      chunks: [],
+      exited: false,
+      exitCode: null,
+      signalCode: null,
+    });
+    mocked.resizeTerminal.mockResolvedValue({ ok: true });
+    stubTerminalBrowserApis();
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+
+    try {
+      const view = render(<TerminalView tabId="terminal-tab-1" />);
+      expect(terminalSessionStore.getState().viewedSessionIds).toEqual({ "terminal-tab-1": true });
+
+      hasFocus.mockReturnValue(false);
+      window.dispatchEvent(new Event("blur"));
+      expect(terminalSessionStore.getState().viewedSessionIds).toEqual({});
+
+      hasFocus.mockReturnValue(true);
+      window.dispatchEvent(new Event("focus"));
+      expect(terminalSessionStore.getState().viewedSessionIds).toEqual({ "terminal-tab-1": true });
+
+      view.unmount();
+      expect(terminalSessionStore.getState().viewedSessionIds).toEqual({});
+    } finally {
+      hasFocus.mockRestore();
+    }
   });
 
   it("updates terminal tab title from xterm title changes", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-title",
       cols: 120,
@@ -539,24 +460,18 @@ describe("TerminalView", () => {
 
     stubTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
 
     mocked.emitTerminalTitle("git status");
 
-    expect(mocked.renameTab).toHaveBeenCalledWith("terminal-tab-1", "git status");
+    expect(sessionTitle("terminal-tab-1")).toBe("git status");
   });
 
   it("strips terminal control sequences from xterm titles", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-escaped-title",
       cols: 120,
@@ -573,24 +488,18 @@ describe("TerminalView", () => {
 
     stubTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
 
     mocked.emitTerminalTitle("\u001b[31mpnpm test\u001b[0m\u0007");
 
-    expect(mocked.renameTab).toHaveBeenCalledWith("terminal-tab-1", "pnpm test");
+    expect(sessionTitle("terminal-tab-1")).toBe("pnpm test");
   });
 
   it("uses workspace directory title until xterm provides a title", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-default-title",
       cols: 120,
@@ -607,23 +516,17 @@ describe("TerminalView", () => {
 
     stubTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
 
-    expect(mocked.renameTab).toHaveBeenCalledWith("terminal-tab-1", "workspace-1");
-    expect(mocked.renameTab).not.toHaveBeenCalledWith("terminal-tab-1", "");
+    expect(sessionTitle("terminal-tab-1")).toBe("workspace-1");
+    expect(sessionTitle("terminal-tab-1")).not.toBe("");
   });
 
   it("ignores terminal OSC output titles", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-osc-title",
       cols: 120,
@@ -640,12 +543,7 @@ describe("TerminalView", () => {
 
     stubTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
@@ -657,12 +555,11 @@ describe("TerminalView", () => {
       nextIndex: 1,
     });
 
-    expect(mocked.renameTab).not.toHaveBeenCalledWith("terminal-tab-1", "yishan");
+    expect(sessionTitle("terminal-tab-1")).not.toBe("yishan");
   });
 
   it("drains queued live terminal output chunks without frame gaps", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-output",
       cols: 120,
@@ -679,12 +576,7 @@ describe("TerminalView", () => {
 
     const animationFrames = stubAsyncTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     while (animationFrames.length > 0) {
       animationFrames.shift()?.(0);
     }
@@ -718,8 +610,7 @@ describe("TerminalView", () => {
   });
 
   it("flushes output queued while xterm write is in flight immediately after completion", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-output-queued",
       cols: 120,
@@ -740,12 +631,7 @@ describe("TerminalView", () => {
       completeFirstWrite = callback;
     });
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     while (animationFrames.length > 0) {
       animationFrames.shift()?.(0);
     }
@@ -779,25 +665,7 @@ describe("TerminalView", () => {
   });
 
   it("truncates long command titles and keeps terminal tabs independent", async () => {
-    const state = buildStoreState();
-    const firstTerminalTab = state.tabs[0];
-    if (!firstTerminalTab) {
-      throw new Error("Expected default terminal tab");
-    }
-    state.tabs = [
-      firstTerminalTab,
-      {
-        id: "terminal-tab-2",
-        workspaceId: "workspace-1",
-        title: "Terminal",
-        pinned: false,
-        kind: "terminal",
-        data: {
-          title: "Terminal",
-        },
-      },
-    ];
-    mocked.stateRef.current = state;
+    seedTerminalSessions([{ id: "terminal-tab-1" }, { id: "terminal-tab-2" }]);
     mocked.createTerminalSession
       .mockResolvedValueOnce({ sessionId: "session-title-1", cols: 120, rows: 30 })
       .mockResolvedValueOnce({ sessionId: "session-title-2", cols: 120, rows: 30 });
@@ -810,25 +678,23 @@ describe("TerminalView", () => {
 
     render(
       <>
-        <TerminalView tabId="terminal-tab-1" tabData={{ workspaceId: "workspace-1" }} />
-        <TerminalView tabId="terminal-tab-2" tabData={{ workspaceId: "workspace-1" }} />
+        <TerminalView tabId="terminal-tab-1" />
+        <TerminalView tabId="terminal-tab-2" />
       </>,
     );
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalledTimes(2);
     });
-    mocked.renameTab.mockClear();
 
     mocked.emitTerminalTitle("pnpm test --filter apps/desktop -- --runInBand", 0);
     mocked.emitTerminalTitle("bun lint", 1);
 
-    expect(mocked.renameTab).toHaveBeenCalledWith("terminal-tab-1", "pnpm test --filter apps/desktop…");
-    expect(mocked.renameTab).toHaveBeenCalledWith("terminal-tab-2", "bun lint");
+    expect(sessionTitle("terminal-tab-1")).toBe("pnpm test --filter apps/desktop…");
+    expect(sessionTitle("terminal-tab-2")).toBe("bun lint");
   });
 
-  it("does not close tab when attach resolves after unmount", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+  it("keeps the session when attach resolves after unmount", async () => {
+    seedTerminalSessions();
 
     let resolveCreate: ((value: { sessionId: string; cols: number; rows: number }) => void) | undefined;
     const createPromise = new Promise<{ sessionId: string; cols: number; rows: number }>((resolve) => {
@@ -851,12 +717,7 @@ describe("TerminalView", () => {
 
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
 
-    const view = render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    const view = render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
@@ -870,12 +731,11 @@ describe("TerminalView", () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(state.closeTab).not.toHaveBeenCalled();
+    expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeDefined();
   });
 
   it("handles attach errors without unhandled rejection", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     const attachError = new Error("attach failed");
     mocked.createTerminalSession.mockRejectedValueOnce(attachError);
 
@@ -887,12 +747,7 @@ describe("TerminalView", () => {
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(errorSpy).toHaveBeenCalledWith(
         "[TerminalRegistry] Failed to init terminal session lifecycle",
@@ -904,8 +759,7 @@ describe("TerminalView", () => {
   });
 
   it("opens terminal search, navigates matches, and clears highlights", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-search-1",
       cols: 120,
@@ -927,12 +781,7 @@ describe("TerminalView", () => {
 
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     const terminalInput = document.querySelector("textarea");
     terminalInput?.focus();
     fireEvent.keyDown(document, { key: "f", ctrlKey: true });
@@ -972,8 +821,7 @@ describe("TerminalView", () => {
   });
 
   it("focuses xterm when requested", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-focus",
       cols: 120,
@@ -1000,19 +848,16 @@ describe("TerminalView", () => {
     });
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
 
-    const view = render(
-      <TerminalView tabId="terminal-tab-1" tabData={{ workspaceId: "workspace-1" }} focusRequestKey={0} />,
-    );
+    const view = render(<TerminalView tabId="terminal-tab-1" focusRequestKey={0} />);
     expect(mocked.xtermFocus).not.toHaveBeenCalled();
 
-    view.rerender(<TerminalView tabId="terminal-tab-1" tabData={{ workspaceId: "workspace-1" }} focusRequestKey={1} />);
+    view.rerender(<TerminalView tabId="terminal-tab-1" focusRequestKey={1} />);
 
     expect(mocked.xtermFocus).toHaveBeenCalledTimes(1);
   });
 
   it("retries wake recovery after a narrow-but-sane focus rect", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-wake-focus",
       cols: 120,
@@ -1029,12 +874,7 @@ describe("TerminalView", () => {
 
     const animationFrames = stubAsyncTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
@@ -1098,8 +938,7 @@ describe("TerminalView", () => {
   });
 
   it("recovers the terminal immediately when the document becomes visible with a sane rect", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-wake-visible",
       cols: 120,
@@ -1116,12 +955,7 @@ describe("TerminalView", () => {
 
     const animationFrames = stubAsyncTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.subscribeTerminalOutput).toHaveBeenCalled();
     });
@@ -1162,8 +996,7 @@ describe("TerminalView", () => {
   });
 
   it("releases macOS Cmd+W from terminal key handling for renderer tab close", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-mac-close",
       cols: 120,
@@ -1186,12 +1019,7 @@ describe("TerminalView", () => {
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)");
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
@@ -1201,8 +1029,7 @@ describe("TerminalView", () => {
   });
 
   it("keeps Ctrl+W handled by terminal key forwarding", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-ctrl-w",
       cols: 120,
@@ -1224,12 +1051,7 @@ describe("TerminalView", () => {
 
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
@@ -1239,8 +1061,7 @@ describe("TerminalView", () => {
   });
 
   it("clears terminal output for macOS Cmd+K without closing the session", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-cmd-k",
       cols: 120,
@@ -1263,12 +1084,7 @@ describe("TerminalView", () => {
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)");
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
@@ -1278,12 +1094,11 @@ describe("TerminalView", () => {
     expect(handled).toBe(false);
     expect(mocked.xtermClear).toHaveBeenCalledTimes(1);
     expect(mocked.writeTerminalInput).not.toHaveBeenCalled();
-    expect(mocked.closeTab).not.toHaveBeenCalled();
+    expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeDefined();
   });
 
   it("forwards Shift+Enter as line feed input for multiline agent composition", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-shift-enter",
       cols: 120,
@@ -1305,12 +1120,7 @@ describe("TerminalView", () => {
 
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });
@@ -1339,8 +1149,7 @@ describe("TerminalView", () => {
   });
 
   it("sends single ASCII key input as string and renders only PTY echo", async () => {
-    const state = buildStoreState();
-    mocked.stateRef.current = state;
+    seedTerminalSessions();
     mocked.createTerminalSession.mockResolvedValueOnce({
       sessionId: "session-ascii-input",
       cols: 120,
@@ -1357,12 +1166,7 @@ describe("TerminalView", () => {
 
     stubTerminalBrowserApis();
 
-    render(
-      <TerminalView
-        tabId="terminal-tab-1"
-        tabData={{ workspaceId: "workspace-1", worktreePath: "/tmp/workspace-1" }}
-      />,
-    );
+    render(<TerminalView tabId="terminal-tab-1" />);
     await waitFor(() => {
       expect(mocked.createTerminalSession).toHaveBeenCalled();
     });

@@ -29,7 +29,8 @@ export function ScheduledJobRunStatusIcon({ status, size }: ScheduledJobRunStatu
     return null;
   }
 
-  const { color, Icon } = ICON_CONFIG_BY_RUN_STATUS[status];
+  // biome-ignore lint/style/noNonNullAssertion: the daemon owns and validates the run status values.
+  const { color, Icon } = ICON_CONFIG_BY_RUN_STATUS[status]!;
 
   return (
     <Box

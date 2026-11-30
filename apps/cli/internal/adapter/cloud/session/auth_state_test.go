@@ -64,7 +64,8 @@ func TestRuntimeAPIClient_ClearsPersistedCredentialsAfterPermanentRefreshFailure
 		t.Fatalf("seed credential file: %v", err)
 	}
 
-	if _, err := session.APIClient().DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
+	if _, err := session.APIClient().
+		DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
 		t.Fatal("expected permanent refresh failure")
 	}
 	if cfg.API.Token != "" || cfg.API.RefreshToken != "" {
@@ -119,10 +120,18 @@ func TestRuntimeClearAuthState_DoesNotAllowStaleClientToRestoreCredentials(t *te
 	if err := session.ClearAuthState(); err != nil {
 		t.Fatalf("clear auth state: %v", err)
 	}
-	if _, err := staleClient.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
+	if _, err := staleClient.DoRaw(
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	); err == nil {
 		t.Fatal("expected stale client refresh to be rejected")
 	}
-	if _, err := staleClient.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
+	if _, err := staleClient.DoRaw(
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	); err == nil {
 		t.Fatal("expected stale client not to reuse tokens from rejected refresh")
 	}
 

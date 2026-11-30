@@ -1,28 +1,14 @@
-import {
-  buildWorkspaceFileUrl,
-  createFile,
-  createFolder,
-  deleteEntry,
-  openEntryInExternalApp,
-  readFile,
-  renameEntry,
-} from "@renderer/domains/files/commands/fileCommands";
-import { recordLastUsedExternalApp } from "@renderer/domains/project";
+import { projectStore } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
-import type { OpenTabInput, WorkbenchTab } from "@renderer/domains/workbench";
 import { writeClipboardText } from "@renderer/platform/clipboard";
+import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useRef } from "react";
+import { fileRpc } from "../../../daemon/daemonFileClient";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID, type WorkspaceFileEntry } from "../../../externalApps";
-import {
-  isAudioFile,
-  isExcalidrawFile,
-  isImageFile,
-  isUnsupportedFileTab,
-  isVideoFile,
-} from "../../file-editor/monaco/editorLanguage";
-import { LARGE_FILE_OPEN_THRESHOLD_BYTES, getUtf8ByteLength, resolveWorkspaceAbsolutePath } from "../fileTreeEntries";
+import { applyEntryDeleted, applyEntryRenamed, openWorkspaceFile as openFileSession } from "../../../fileSessionFlows";
+import { resolveWorkspaceAbsolutePath } from "../fileTreeEntries";
 import type { FileTreeUndoAction } from "../operations/useFileTreeUndo";
-import { isDeletedPathDirectory, resolveTabIdsToCloseAfterDelete } from "../rightPaneDelete";
+import { isDeletedPathDirectory } from "../rightPaneDelete";
 
 const alwaysCurrent = () => true;
 
@@ -30,13 +16,9 @@ type UseFileTreeCrudInput = {
   isCurrentListing?: () => boolean;
   selectedWorkspaceWorktreePath: string | undefined;
   selectedWorkspaceId: string | undefined;
-  tabs: WorkbenchTab[];
   repoFiles: string[];
   /** Full entry list from the daemon — used to look up isIgnored at tab-open time. */
   repoEntries: WorkspaceFileEntry[];
-  closeTab: (tabId: string) => void;
-  renameTabsForEntryRename: (workspaceId: string, fromPath: string, toPath: string) => void;
-  openTab: (tab: OpenTabInput) => void;
   loadAllRepoFiles: () => Promise<string[]>;
   pushUndoAction: (action: FileTreeUndoAction) => void;
   requestFileTreeSelection: (path: string | null, focus?: boolean) => void;
@@ -46,12 +28,8 @@ export function useFileTreeCrud({
   isCurrentListing = alwaysCurrent,
   selectedWorkspaceWorktreePath,
   selectedWorkspaceId,
-  tabs,
   repoFiles,
   repoEntries,
-  closeTab,
-  renameTabsForEntryRename,
-  openTab,
   loadAllRepoFiles,
   pushUndoAction,
   requestFileTreeSelection,
@@ -59,110 +37,16 @@ export function useFileTreeCrud({
   const isDeletingEntryRef = useRef(false);
 
   const openWorkspaceFile = useCallback(
-    async (path: string, options?: { temporary?: boolean }) => {
+    (path: string, options?: { temporary?: boolean }) => {
       if (!isCurrentListing() || !selectedWorkspaceWorktreePath) {
         return;
       }
 
-      const entry = repoEntries.find((e) => e.path === path);
-      const isIgnored = entry?.isIgnored ?? false;
-
-      try {
-        if (isUnsupportedFileTab(path)) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "file",
-            path,
-            content: "",
-            temporary: Boolean(options?.temporary),
-            isUnsupported: true,
-            unsupportedReason: "type",
-            isIgnored,
-          });
-          requestFileTreeSelection(path, false);
-          return;
-        }
-
-        if (isImageFile(path)) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "image",
-            path,
-            dataUrl: buildWorkspaceFileUrl({
-              workspaceWorktreePath: selectedWorkspaceWorktreePath,
-              relativePath: path,
-            }),
-            temporary: Boolean(options?.temporary),
-          });
-          requestFileTreeSelection(path, false);
-          return;
-        }
-
-        if (isVideoFile(path)) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "video",
-            path,
-            dataUrl: buildWorkspaceFileUrl({
-              workspaceWorktreePath: selectedWorkspaceWorktreePath,
-              relativePath: path,
-            }),
-            temporary: Boolean(options?.temporary),
-          });
-          requestFileTreeSelection(path, false);
-          return;
-        }
-
-        if (isAudioFile(path)) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "audio",
-            path,
-            dataUrl: buildWorkspaceFileUrl({
-              workspaceWorktreePath: selectedWorkspaceWorktreePath,
-              relativePath: path,
-            }),
-            temporary: Boolean(options?.temporary),
-          });
-          requestFileTreeSelection(path, false);
-          return;
-        }
-
-        const response = await readFile({
-          workspaceId: selectedWorkspaceId ?? "",
-          relativePath: path,
-        });
-        if (!isCurrentListing()) return;
-
-        if (!isExcalidrawFile(path) && getUtf8ByteLength(response.content) > LARGE_FILE_OPEN_THRESHOLD_BYTES) {
-          openTab({
-            workspaceId: selectedWorkspaceId,
-            kind: "file",
-            path,
-            content: "",
-            temporary: Boolean(options?.temporary),
-            isUnsupported: true,
-            unsupportedReason: "size",
-            isIgnored,
-          });
-          requestFileTreeSelection(path, false);
-          return;
-        }
-
-        openTab({
-          workspaceId: selectedWorkspaceId,
-          kind: "file",
-          path,
-          content: response.content,
-          temporary: Boolean(options?.temporary),
-          isIgnored,
-        });
-        requestFileTreeSelection(path, false);
-      } catch (error) {
-        console.error("Failed to load workspace workspace file", error);
-      }
+      const isIgnored = repoEntries.find((entry) => entry.path === path)?.isIgnored ?? false;
+      openFileSession({ workspaceId: selectedWorkspaceId, path, preview: options?.temporary, isIgnored });
+      requestFileTreeSelection(path, false);
     },
-    [isCurrentListing, openTab, repoEntries, requestFileTreeSelection, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [isCurrentListing, repoEntries, requestFileTreeSelection, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const handleDeleteEntry = useCallback(
@@ -178,7 +62,7 @@ export function useFileTreeCrud({
         let deleteUndoAction: FileTreeUndoAction | null = null;
         if (!targetIsDirectory) {
           try {
-            const response = await readFile({
+            const response = await fileRpc().readFile({
               workspaceId: selectedWorkspaceId ?? "",
               relativePath: targetPath,
             });
@@ -194,16 +78,13 @@ export function useFileTreeCrud({
           }
         }
 
-        await deleteEntry({
+        await fileRpc().deleteEntry({
           workspaceId: selectedWorkspaceId ?? "",
           relativePath: targetPath,
         });
         if (!isCurrentListing()) return;
 
-        const tabIdsToClose = resolveTabIdsToCloseAfterDelete(tabs, targetPath, targetIsDirectory);
-        for (const tabId of tabIdsToClose) {
-          closeTab(tabId);
-        }
+        applyEntryDeleted(selectedWorkspaceId ?? "", targetPath, targetIsDirectory);
 
         if (deleteUndoAction) {
           pushUndoAction(deleteUndoAction);
@@ -216,7 +97,7 @@ export function useFileTreeCrud({
         isDeletingEntryRef.current = false;
       }
     },
-    [isCurrentListing, closeTab, loadAllRepoFiles, pushUndoAction, repoFiles, selectedWorkspaceId, selectedWorkspaceWorktreePath, tabs],
+    [isCurrentListing, loadAllRepoFiles, pushUndoAction, repoFiles, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const onCreateFile = useCallback(
@@ -226,7 +107,7 @@ export function useFileTreeCrud({
       }
 
       try {
-        await createFile({
+        await fileRpc().writeFile({
           workspaceId: selectedWorkspaceId ?? "",
           relativePath: path,
           content: "",
@@ -236,12 +117,7 @@ export function useFileTreeCrud({
         await loadAllRepoFiles();
         if (!isCurrentListing()) return;
 
-        openTab({
-          workspaceId: selectedWorkspaceId,
-          kind: "file",
-          path,
-          content: "",
-        });
+        openFileSession({ workspaceId: selectedWorkspaceId, path, content: "" });
         pushUndoAction({
           kind: "create-file",
           path,
@@ -250,7 +126,7 @@ export function useFileTreeCrud({
         console.error("Failed to create workspace file", error);
       }
     },
-    [isCurrentListing, openTab, pushUndoAction, loadAllRepoFiles, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [isCurrentListing, pushUndoAction, loadAllRepoFiles, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const onCreateFolder = useCallback(
@@ -260,7 +136,7 @@ export function useFileTreeCrud({
       }
 
       try {
-        await createFolder({
+        await fileRpc().createFolder({
           workspaceId: selectedWorkspaceId ?? "",
           relativePath: path,
         });
@@ -293,14 +169,14 @@ export function useFileTreeCrud({
       const targetPath = parentPath ? `${parentPath}/${nextName}` : nextName;
 
       try {
-        await renameEntry({
+        await fileRpc().renameEntry({
           workspaceId: selectedWorkspaceId ?? "",
           fromRelativePath: path,
           toRelativePath: targetPath,
         });
         if (!isCurrentListing()) return;
 
-        renameTabsForEntryRename(selectedWorkspaceId ?? "", path, targetPath);
+        applyEntryRenamed(selectedWorkspaceId ?? "", path, targetPath);
 
         pushUndoAction({
           kind: "rename",
@@ -312,7 +188,7 @@ export function useFileTreeCrud({
         console.error("Failed to rename workspace entry", error);
       }
     },
-    [isCurrentListing, pushUndoAction, loadAllRepoFiles, renameTabsForEntryRename, selectedWorkspaceId, selectedWorkspaceWorktreePath],
+    [isCurrentListing, pushUndoAction, loadAllRepoFiles, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const onCopyPath = useCallback(
@@ -346,7 +222,7 @@ export function useFileTreeCrud({
       }
 
       try {
-        await openEntryInExternalApp({
+        await getDesktopHostBridge().openEntryInExternalApp({
           workspaceWorktreePath: selectedWorkspaceWorktreePath,
           appId: SYSTEM_FILE_MANAGER_APP_ID,
           relativePath: path,
@@ -367,13 +243,13 @@ export function useFileTreeCrud({
       const selectedOrganizationId = sessionStore.getState().selectedOrganizationId ?? "";
 
       try {
-        await openEntryInExternalApp({
+        await getDesktopHostBridge().openEntryInExternalApp({
           workspaceWorktreePath: selectedWorkspaceWorktreePath,
           appId: input.appId,
           relativePath: input.path?.trim() || undefined,
         });
         if (!isCurrentListing()) return;
-        recordLastUsedExternalApp(selectedOrganizationId, input.appId);
+        projectStore.getState().setLastUsedExternalAppId(selectedOrganizationId, input.appId);
       } catch (error) {
         console.error("Failed to open workspace entry in external app", error);
       }

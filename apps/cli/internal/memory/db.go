@@ -13,7 +13,9 @@ import (
 )
 
 // ErrSchemaMigrationRequired indicates that a writable reconcile must upgrade the memory index.
-var ErrSchemaMigrationRequired = errors.New("memory index schema is outdated; run 'yishan memory reconcile' to upgrade it")
+var ErrSchemaMigrationRequired = errors.New(
+	"memory index schema is outdated; run 'yishan memory reconcile' to upgrade it",
+)
 
 // fileType classifies a memory file by its location inside the context dir.
 type fileType string
@@ -226,9 +228,20 @@ func (db *DB) UpsertFile(file memoryFile) error {
 	defer db.mu.Unlock()
 
 	_, err := db.conn.Exec(
-		`INSERT OR REPLACE INTO memory_files (path, project_path, project_id, type, source, task_id, task_title, document_type, body, fingerprint, indexed_at)
+		`INSERT OR REPLACE INTO memory_files (path, project_path, project_id, type, source, task_id, task_title, `+
+			`document_type, body, fingerprint, indexed_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		file.Path, file.ProjectPath, file.ProjectID, string(file.Type), file.Source, file.TaskID, file.TaskTitle, file.DocumentType, file.Body, file.Fingerprint, file.IndexedAt,
+		file.Path,
+		file.ProjectPath,
+		file.ProjectID,
+		string(file.Type),
+		file.Source,
+		file.TaskID,
+		file.TaskTitle,
+		file.DocumentType,
+		file.Body,
+		file.Fingerprint,
+		file.IndexedAt,
 	)
 	return err
 }
@@ -277,9 +290,13 @@ func (db *DB) GetByPath(path string) (memoryFile, bool, error) {
 	var file memoryFile
 	var typeStr string
 	err := db.conn.QueryRow(
-		`SELECT id, path, project_path, project_id, type, source, task_id, task_title, document_type, body, fingerprint, indexed_at FROM memory_files WHERE path = ?`,
+		`SELECT id, path, project_path, project_id, type, source, task_id, task_title, document_type, body, `+
+			`fingerprint, indexed_at FROM memory_files WHERE path = ?`,
 		path,
-	).Scan(&file.ID, &file.Path, &file.ProjectPath, &file.ProjectID, &typeStr, &file.Source, &file.TaskID, &file.TaskTitle, &file.DocumentType, &file.Body, &file.Fingerprint, &file.IndexedAt)
+	).Scan(
+		&file.ID, &file.Path, &file.ProjectPath, &file.ProjectID, &typeStr, &file.Source, &file.TaskID,
+		&file.TaskTitle, &file.DocumentType, &file.Body, &file.Fingerprint, &file.IndexedAt,
+	)
 	if err == sql.ErrNoRows {
 		return memoryFile{}, false, nil
 	}
@@ -311,39 +328,18 @@ func (db *DB) AllPaths() ([]string, error) {
 	return paths, rows.Err()
 }
 
-func (db *DB) DeleteAllNotIn(paths []string) error {
-	db.mu.Lock()
-	defer db.mu.Unlock()
-
-	if len(paths) == 0 {
-		_, err := db.conn.Exec(`DELETE FROM memory_files`)
-		return err
-	}
-
-	query := `DELETE FROM memory_files WHERE path NOT IN (`
-	args := make([]any, len(paths))
-	for i, p := range paths {
-		if i > 0 {
-			query += ", "
-		}
-		query += "?"
-		args[i] = p
-	}
-	query += ")"
-
-	_, err := db.conn.Exec(query, args...)
-	return err
-}
-
 func (db *DB) Search(query string, projectID string, fileType fileType, limit int) ([]MemorySearchResult, error) {
 	db.mu.RLock()
 	defer db.mu.RUnlock()
 
 	ftsQuery := escapeFTS5(query)
-	stmt := `SELECT m.path, snippet(memory_fts, 2, '<mark>', '</mark>', '...', 40), rank, CASE WHEN m.source = 'task_context' THEN m.source ELSE '' END, m.task_id, m.task_title, m.document_type
+	stmt := `SELECT m.path, snippet(memory_fts, 2, '<mark>', '</mark>', '...', 40), rank, CASE WHEN m.source = ` +
+		`'task_context' THEN m.source ELSE '' END, m.task_id, m.task_title, m.document_type
 		FROM memory_fts
 		JOIN memory_files m ON memory_fts.rowid = m.id
-		WHERE memory_fts MATCH '` + escapeSQLString(ftsQuery) + `'`
+		WHERE memory_fts MATCH '` + escapeSQLString(
+		ftsQuery,
+	) + `'`
 	args := []any{}
 
 	if projectID != "" {
@@ -367,7 +363,15 @@ func (db *DB) Search(query string, projectID string, fileType fileType, limit in
 	var results []MemorySearchResult
 	for rows.Next() {
 		var r MemorySearchResult
-		if err := rows.Scan(&r.Path, &r.Snippet, &r.Score, &r.Source, &r.TaskID, &r.TaskTitle, &r.DocumentType); err != nil {
+		if err := rows.Scan(
+			&r.Path,
+			&r.Snippet,
+			&r.Score,
+			&r.Source,
+			&r.TaskID,
+			&r.TaskTitle,
+			&r.DocumentType,
+		); err != nil {
 			return nil, err
 		}
 		results = append(results, r)

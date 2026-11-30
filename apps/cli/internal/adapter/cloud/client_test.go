@@ -160,7 +160,11 @@ func TestNewRuntimeClient_ClearsPersistedCredentialsAfterPermanentRefreshFailure
 	t.Cleanup(server.Close)
 
 	configPath := filepath.Join(t.TempDir(), "credential.yaml")
-	if err := os.WriteFile(configPath, []byte("api_token: expired-access\napi_refresh_token: invalid-refresh\n"), 0o600); err != nil {
+	if err := os.WriteFile(
+		configPath,
+		[]byte("api_token: expired-access\napi_refresh_token: invalid-refresh\n"),
+		0o600,
+	); err != nil {
 		t.Fatalf("seed credential file: %v", err)
 	}
 	cfg := &config.Config{
@@ -172,7 +176,9 @@ func TestNewRuntimeClient_ClearsPersistedCredentialsAfterPermanentRefreshFailure
 		},
 	}
 
-	if _, err := NewRuntimeClient(cfg).DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
+	if _, err := NewRuntimeClient(
+		cfg,
+	).DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
 		t.Fatal("expected permanent refresh failure")
 	}
 	if cfg.API.Token != "" || cfg.API.RefreshToken != "" {
@@ -201,7 +207,11 @@ func TestDoRawProactivelyRefreshesBeforeAccessTokenExpiry(t *testing.T) {
 			http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
 		case "/auth/refresh":
 			refreshAttempts += 1
-			_, _ = w.Write([]byte(`{"accessToken":"fresh-access","refreshToken":"next-refresh","accessTokenExpiresAt":"2030-01-01T00:10:00Z","refreshTokenExpiresAt":"2030-01-01T01:10:00Z"}`))
+			_, _ = w.Write(
+				[]byte(
+					`{"accessToken":"fresh-access","refreshToken":"next-refresh","accessTokenExpiresAt":"2030-01-01T00:10:00Z","refreshTokenExpiresAt":"2030-01-01T01:10:00Z"}`,
+				),
+			)
 		default:
 			http.NotFound(w, r)
 		}
@@ -281,7 +291,11 @@ func TestDoRawRefreshSuccessRetriesOriginalRequest(t *testing.T) {
 			if body["refreshToken"] != "valid-refresh" {
 				t.Fatalf("expected valid refresh token, got %q", body["refreshToken"])
 			}
-			_, _ = w.Write([]byte(`{"accessToken":"fresh-access","refreshToken":"next-refresh","accessTokenExpiresAt":"access-exp","refreshTokenExpiresAt":"refresh-exp"}`))
+			_, _ = w.Write(
+				[]byte(
+					`{"accessToken":"fresh-access","refreshToken":"next-refresh","accessTokenExpiresAt":"access-exp","refreshTokenExpiresAt":"refresh-exp"}`,
+				),
+			)
 		default:
 			http.NotFound(w, r)
 		}

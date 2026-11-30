@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
 import { DaemonSettingsView } from "./DaemonSettingsView";
 
 const mocked = vi.hoisted(() => ({
@@ -72,7 +73,7 @@ describe("DaemonSettingsView", () => {
       wsUrl: "ws://127.0.0.1:4242/ws",
     });
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText("0.2.0")).toBeTruthy();
@@ -86,7 +87,7 @@ describe("DaemonSettingsView", () => {
   it("shows an error state when daemon info cannot be loaded", async () => {
     mocked.getDaemonInfo.mockRejectedValue(new Error("daemon unavailable"));
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText("settings.daemon.loadError")).toBeTruthy();
@@ -100,7 +101,7 @@ describe("DaemonSettingsView", () => {
       .mockResolvedValueOnce({ version: "0.1.0", daemonId: "daemon-1", wsUrl: "ws://old/ws" })
       .mockResolvedValueOnce({ version: "0.2.0", daemonId: "daemon-2", wsUrl: "ws://new/ws" });
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText("0.1.0")).toBeTruthy();
@@ -128,7 +129,7 @@ describe("DaemonSettingsView", () => {
       },
     });
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText("wss://relay.example/ws")).toBeTruthy();
@@ -149,7 +150,7 @@ describe("DaemonSettingsView", () => {
       daemonInfo: { daemonId: "daemon-456", version: "0.3.0", wsUrl: "ws://127.0.0.1:4343/ws" },
     });
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText("0.2.0")).toBeTruthy();
@@ -184,7 +185,7 @@ describe("DaemonSettingsView", () => {
         : { ok: true, content: "" },
     );
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
     fireEvent.click(await screen.findByRole("button", { name: "settings.daemon.log.action" }));
     await screen.findByRole("tab", { name: "settings.daemon.log.systemTab" });
 
@@ -213,7 +214,7 @@ describe("DaemonSettingsView", () => {
         }),
     );
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
     fireEvent.click(await screen.findByRole("button", { name: "settings.daemon.log.action" }));
     await waitFor(() => expect(resolveSystemLog).toBeDefined());
     fireEvent.click(screen.getByRole("tab", { name: "settings.daemon.log.accountTab" }));
@@ -235,7 +236,7 @@ describe("DaemonSettingsView", () => {
     });
     mocked.readDaemonLog.mockResolvedValue({ ok: false, error: "log unavailable" });
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText("0.2.0")).toBeTruthy();
@@ -257,7 +258,7 @@ describe("DaemonSettingsView", () => {
     mocked.getDaemonQuitOnExit.mockResolvedValue(true);
     mocked.setDaemonQuitOnExit.mockRejectedValue(new Error("save failed"));
 
-    render(<DaemonSettingsView />);
+    renderWithQueryClient(<DaemonSettingsView />);
 
     const toggle = await screen.findByRole("switch", { name: "settings.daemon.quitOnExit.label" });
     await waitFor(() => {

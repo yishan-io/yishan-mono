@@ -100,7 +100,7 @@ func (c *Connection) writeWithDeadline(write func() error) error {
 	if err := c.conn.SetWriteDeadline(time.Now().Add(websocketWriteTimeout)); err != nil {
 		return err
 	}
-	defer c.conn.SetWriteDeadline(time.Time{})
+	defer func() { _ = c.conn.SetWriteDeadline(time.Time{}) }()
 	return write()
 }
 
@@ -170,7 +170,12 @@ func (c *Connection) AddCloseHook(hook func()) {
 
 // AttachSubscription streams terminal events for one session to the client as
 // binary output frames, replacing any prior subscription for the same session.
-func (c *Connection) AttachSubscription(sessionID string, subscriptionID uint64, events <-chan terminal.Event, cancel func(sessionID string, subscriptionID uint64)) {
+func (c *Connection) AttachSubscription(
+	sessionID string,
+	subscriptionID uint64,
+	events <-chan terminal.Event,
+	cancel func(sessionID string, subscriptionID uint64),
+) {
 	handle := subscriptionHandle{sessionID: sessionID, subscriptionID: subscriptionID, cancel: cancel}
 	previous, hasPrevious, isAttached := c.registerSubscription(handle)
 	if !isAttached {

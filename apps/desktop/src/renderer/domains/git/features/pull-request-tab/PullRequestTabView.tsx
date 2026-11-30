@@ -1,7 +1,7 @@
 import { Box, Stack } from "@mui/material";
-import { PaneLoadingBar, workbenchNavigationStore } from "@renderer/domains/workbench";
 
-import { workspaceStore } from "@renderer/domains/workspace";
+import { useWorkspace } from "@renderer/domains/workspace";
+import { PaneLoadingBar } from "@renderer/ui/components/PaneLoadingBar";
 import { useMemo, useState } from "react";
 import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
 import PullRequestChecksSection from "./PullRequestChecksSection";
@@ -16,13 +16,7 @@ import { useWorkspacePullRequestState } from "./useWorkspacePullRequestState";
 /** Renders pull request, checks, and deployment details for the selected workspace. */
 export function PullRequestTabView({ active = true }: { active?: boolean }) {
   const { selectedWorkspaceId, pullRequest, historicalPullRequests, isLoading } = useWorkspacePullRequestState(active);
-  const worktreePath =
-    workspaceStore(
-      (state) =>
-        state.workspaces
-          .find((workspace) => workspace.id === workbenchNavigationStore.getState().activeWorkspaceId)
-          ?.worktreePath?.trim() ?? "",
-    ) || undefined;
+  const worktreePath = useWorkspace(selectedWorkspaceId)?.localPath?.trim() || undefined;
 
   const [mergeMethod, setMergeMethod] = useState<MergeMethod>("merge");
   const derivedState = useMemo(

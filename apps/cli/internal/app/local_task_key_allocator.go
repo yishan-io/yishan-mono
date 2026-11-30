@@ -29,7 +29,10 @@ func newLocalKeyAllocator(projects taskPrefixes, keys *sqlite.TaskKeyStore) *loc
 	return &localKeyAllocator{projects: projects, keys: keys}
 }
 
-func (allocator *localKeyAllocator) AllocateTaskKey(ctx context.Context, request nodelocaltask.KeyAllocationRequest) (string, error) {
+func (allocator *localKeyAllocator) AllocateTaskKey(
+	ctx context.Context,
+	request nodelocaltask.KeyAllocationRequest,
+) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}

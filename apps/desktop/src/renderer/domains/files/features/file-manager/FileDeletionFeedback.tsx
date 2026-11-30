@@ -1,5 +1,5 @@
 import { Alert, Box } from "@mui/material";
-import { useDialogRegistration } from "@renderer/domains/workbench";
+import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { ConfirmationDialog } from "@renderer/ui/components/ConfirmationDialog";
 import { useTranslation } from "react-i18next";
 

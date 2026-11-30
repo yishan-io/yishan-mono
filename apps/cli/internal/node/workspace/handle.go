@@ -21,16 +21,6 @@ func (s *Service) HandleFor(workspaceID string) (instance.Handle, error) {
 	return s.handleForInstance(ws), nil
 }
 
-// handleForPath resolves the canonical path and builds the handle for the
-// instance at that path.
-func (s *Service) HandleForPath(path string) (instance.Handle, error) {
-	ws, ok := s.deps.Registry.GetByPath(path)
-	if !ok {
-		return instance.Handle{}, notFound()
-	}
-	return s.handleForInstance(ws), nil
-}
-
 // getWorkspace returns the open instance for a workspace id, mapping a missing
 // instance to the RPC not-found error (instance reads go through the registry).
 func (s *Service) GetWorkspace(workspaceID string) (domain.Workspace, error) {

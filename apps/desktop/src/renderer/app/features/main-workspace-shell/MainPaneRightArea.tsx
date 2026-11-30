@@ -1,14 +1,8 @@
 import { Box } from "@mui/material";
-import { gitProjectionStore } from "@renderer/domains/git";
-import {
-  ColumnSeparator,
-  DEFAULT_RIGHT_PANE_TAB,
-  RightPaneTabBar,
-  layoutStore,
-  resizeRightPane,
-  setRightPaneTab,
-  useWorkspacePaneVisibilityContext,
-} from "@renderer/domains/workbench";
+import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
+import { RightPaneTabBar } from "@renderer/app/features/workspace-tabs/RightPaneTabBar";
+import { DEFAULT_RIGHT_PANE_TAB, layoutStore } from "@renderer/app/state/layoutStore";
+import { ColumnSeparator } from "@renderer/ui/components/ColumnSeparator";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { RightPaneView } from "./RightPaneView";
@@ -35,8 +29,7 @@ export function MainPaneRightArea({ selectedWorkspaceId, gitCapable, isErrorWork
   const activeRightPaneTab = layoutStore(
     (state) => state.rightPaneTabByWorkspaceId[selectedWorkspaceId] ?? DEFAULT_RIGHT_PANE_TAB,
   );
-  const changesCount = gitProjectionStore((state) => state.gitChangesCountByWorkspaceId[selectedWorkspaceId] ?? 0);
-  const rightPaneTabs = useMainPaneRightTabs({ gitCapable, changesCount });
+  const rightPaneTabs = useMainPaneRightTabs({ workspaceId: selectedWorkspaceId, gitCapable });
   const rightDragRef = useRef({ startX: 0, startWidth: 0 });
   const resizeRightStart = useCallback(
     (clientXStart: number) => {
@@ -47,7 +40,7 @@ export function MainPaneRightArea({ selectedWorkspaceId, gitCapable, isErrorWork
   );
   const resizeRightMove = useCallback((clientX: number) => {
     const { startX, startWidth } = rightDragRef.current;
-    resizeRightPane(clamp(startWidth + startX - clientX, RIGHT_MIN_WIDTH, RIGHT_MAX_WIDTH));
+    layoutStore.getState().setRightPaneWidth(clamp(startWidth + startX - clientX, RIGHT_MIN_WIDTH, RIGHT_MAX_WIDTH));
   }, []);
 
   return (
@@ -78,7 +71,7 @@ export function MainPaneRightArea({ selectedWorkspaceId, gitCapable, isErrorWork
           rightCollapsed={rightCollapsed}
           onToggleRightPane={onToggleRightPane}
           showRightPane={showRightPane}
-          onSelectTab={(tab) => setRightPaneTab(selectedWorkspaceId, tab)}
+          onSelectTab={(tab) => layoutStore.getState().setRightPaneTab(selectedWorkspaceId, tab)}
         />
       )}
     </>

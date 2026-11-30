@@ -44,7 +44,11 @@ func ListPiExtensions() ([]PiExtensionInfo, error) {
 		return nil, err
 	}
 
-	extensions := make([]PiExtensionInfo, 0, len(settings.Packages)+len(settings.Extensions)+len(defaultPiExtensionNames))
+	extensions := make(
+		[]PiExtensionInfo,
+		0,
+		len(settings.Packages)+len(settings.Extensions)+len(defaultPiExtensionNames),
+	)
 	seenSources := make(map[string]bool, len(settings.Packages))
 	seenLocalNames := make(map[string]bool, len(settings.Extensions))
 
@@ -139,11 +143,6 @@ func EnsureDefaultPiExtensions() error {
 // EnsureDefaultPiExtensionsContext installs every official extension with ctx.
 func EnsureDefaultPiExtensionsContext(ctx context.Context) error {
 	return installPiExtensions(ctx, defaultPiExtensionNames)
-}
-
-// RemoveDefaultPiExtensions removes every official extension with a background context.
-func RemoveDefaultPiExtensions() error {
-	return RemoveDefaultPiExtensionsContext(context.Background())
 }
 
 // RemoveDefaultPiExtensionsContext removes every official extension with ctx.

@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
-import type { DesktopEventEnvelope } from "../shared/contracts/desktopEventEnvelope";
-import { desktopHostChannels, desktopHostEventChannels } from "./bridge/channels";
-import type { DesktopBridge } from "./bridge/desktopBridge";
+import { desktopHostChannels, desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
+import type { DesktopBridge } from "../shared/contracts/desktopBridge/desktopBridge";
+import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
 
 /** Exposes immutable desktop bootstrap values for renderer transport initialization. */
 const bridge: DesktopBridge = {
@@ -37,8 +37,8 @@ const bridge: DesktopBridge = {
     writeClipboardText: (text: string) => ipcRenderer.invoke(desktopHostChannels.writeClipboardText, text),
   },
   events: {
-    subscribe: (listener: (envelope: DesktopEventEnvelope) => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, envelope: DesktopEventEnvelope) => {
+    subscribe: (listener: (envelope: HostEventEnvelope) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, envelope: HostEventEnvelope) => {
         listener(envelope);
       };
       ipcRenderer.on(desktopHostEventChannels.event, handler);

@@ -18,7 +18,11 @@ import (
 // however ScanLines only splits on \n. If a line ends with \r\n, the \r is
 // retained in the token — the caller (OnEvent) is responsible for stripping
 // trailing \r before JSON parsing.
-func readStdout(session *Session, stdout io.ReadCloser, onEvent func(sessionID, tabID, workspaceID string, event []byte)) {
+func readStdout(
+	session *Session,
+	stdout io.ReadCloser,
+	onEvent func(sessionID, tabID, workspaceID string, event []byte),
+) {
 	defer func() {
 		stdout.Close()
 		session.manager.removeSession(session.id)

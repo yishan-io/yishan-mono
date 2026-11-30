@@ -44,7 +44,17 @@ func TestDB_Search_BasicMatch(t *testing.T) {
 
 func TestDB_Search_NoMatch(t *testing.T) {
 	db := openTestDB(t)
-	if err := db.UpsertFile(memoryFile{Path: "/ctx/a.md", ProjectPath: "/ctx", ProjectID: "p1", Type: FileTypeMemory, Body: "hello world", Fingerprint: "fp", IndexedAt: 1}); err != nil {
+	if err := db.UpsertFile(
+		memoryFile{
+			Path:        "/ctx/a.md",
+			ProjectPath: "/ctx",
+			ProjectID:   "p1",
+			Type:        FileTypeMemory,
+			Body:        "hello world",
+			Fingerprint: "fp",
+			IndexedAt:   1,
+		},
+	); err != nil {
 		t.Fatal(err)
 	}
 	results, err := db.Search("caveman", "p1", "", 10)
@@ -87,7 +97,17 @@ func TestDB_Search_TypeFilter(t *testing.T) {
 
 	upsert := func(path string, ftype fileType, body string) {
 		t.Helper()
-		if err := db.UpsertFile(memoryFile{Path: path, ProjectPath: "/ctx", ProjectID: "p1", Type: ftype, Body: body, Fingerprint: "fp" + path, IndexedAt: 1}); err != nil {
+		if err := db.UpsertFile(
+			memoryFile{
+				Path:        path,
+				ProjectPath: "/ctx",
+				ProjectID:   "p1",
+				Type:        ftype,
+				Body:        body,
+				Fingerprint: "fp" + path,
+				IndexedAt:   1,
+			},
+		); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -107,11 +127,29 @@ func TestDB_Search_FTSTriggerSync(t *testing.T) {
 	// Verify that the FTS triggers keep the index in sync after UPDATE and DELETE.
 	db := openTestDB(t)
 
-	if err := db.UpsertFile(memoryFile{Path: "/ctx/a.md", ProjectPath: "/ctx", Type: FileTypeMemory, Body: "original content here", Fingerprint: "fp1", IndexedAt: 1}); err != nil {
+	if err := db.UpsertFile(
+		memoryFile{
+			Path:        "/ctx/a.md",
+			ProjectPath: "/ctx",
+			Type:        FileTypeMemory,
+			Body:        "original content here",
+			Fingerprint: "fp1",
+			IndexedAt:   1,
+		},
+	); err != nil {
 		t.Fatal(err)
 	}
 	// Update body — FTS should reflect new content.
-	if err := db.UpsertFile(memoryFile{Path: "/ctx/a.md", ProjectPath: "/ctx", Type: FileTypeMemory, Body: "completely different text now", Fingerprint: "fp2", IndexedAt: 2}); err != nil {
+	if err := db.UpsertFile(
+		memoryFile{
+			Path:        "/ctx/a.md",
+			ProjectPath: "/ctx",
+			Type:        FileTypeMemory,
+			Body:        "completely different text now",
+			Fingerprint: "fp2",
+			IndexedAt:   2,
+		},
+	); err != nil {
 		t.Fatal(err)
 	}
 

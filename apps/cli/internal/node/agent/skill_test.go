@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	setup "yishan/apps/cli/internal/agent/setup"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -26,14 +25,7 @@ func TestSkillListEmptyOnCleanHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SkillList: %v", err)
 	}
-	payload, ok := result.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map result, got %T", result)
-	}
-	skills, ok := payload["skills"].([]setup.SkillInfo)
-	if !ok {
-		t.Fatalf("expected []setup.SkillInfo, got %T", payload["skills"])
-	}
+	skills := result.Skills
 	if len(skills) != 0 {
 		t.Fatalf("expected no skills on clean home, got %#v", skills)
 	}
@@ -92,13 +84,25 @@ func withOfficialPackageSkillHome(t *testing.T) {
 		t.Fatalf("create package skill dir: %v", err)
 	}
 	pkgJSON := []byte(`{"name":"@yishan-io/pi-task","version":"1.0.0","pi":{"skills":["./skills"]}}`)
-	if err := os.WriteFile(filepath.Join(agentDir, "npm", "node_modules", "@yishan-io", "pi-task", "package.json"), pkgJSON, 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(agentDir, "npm", "node_modules", "@yishan-io", "pi-task", "package.json"),
+		pkgJSON,
+		0o644,
+	); err != nil {
 		t.Fatalf("write package.json: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(agentDir, "settings.json"), []byte(`{"packages":["npm:@yishan-io/pi-task"]}`), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(agentDir, "settings.json"),
+		[]byte(`{"packages":["npm:@yishan-io/pi-task"]}`),
+		0o644,
+	); err != nil {
 		t.Fatalf("write settings.json: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(skillDir, "SKILL.md"), []byte("---\nname: starting-task\ndescription: Start tasks\n---\n"), 0o644); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(skillDir, "SKILL.md"),
+		[]byte("---\nname: starting-task\ndescription: Start tasks\n---\n"),
+		0o644,
+	); err != nil {
 		t.Fatalf("write SKILL.md: %v", err)
 	}
 }
@@ -111,7 +115,12 @@ func TestSkillRemove_MissingName(t *testing.T) {
 
 func TestSkill_RoutesMutationMethods(t *testing.T) {
 	handler := newSkillTestHandler(t)
-	for _, method := range []string{rpc.MethodSkillAdd, rpc.MethodSkillRemove, rpc.MethodSkillUpdate, rpc.MethodSkillUpdateAll} {
+	for _, method := range []string{
+		rpc.MethodSkillAdd,
+		rpc.MethodSkillRemove,
+		rpc.MethodSkillUpdate,
+		rpc.MethodSkillUpdateAll,
+	} {
 		_, err := handler.callRPCForTest(context.Background(), method, mustMarshalSkillParams(t, map[string]any{}))
 		assertNotRPCErrorCode(t, err, rpc.CodeMethodNotFound, method)
 	}

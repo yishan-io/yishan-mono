@@ -151,7 +151,13 @@ func normalizeListedPath(path string) string {
 	return filepath.ToSlash(strings.TrimSuffix(path, "/"))
 }
 
-func appendGitEntries(ctx context.Context, root string, paths []string, ignored map[string]bool, entries map[string]FileEntry) error {
+func appendGitEntries(
+	ctx context.Context,
+	root string,
+	paths []string,
+	ignored map[string]bool,
+	entries map[string]FileEntry,
+) error {
 	for index, path := range paths {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -185,8 +191,10 @@ func isNonGitListingFailure(err error, output []byte) bool {
 		return true
 	}
 	lines := strings.Split(message, "\n")
-	return len(lines) == 2 && strings.HasPrefix(lines[0], "fatal: not a git repository (or any parent up to mount point ") &&
-		strings.HasSuffix(lines[0], ")") && lines[1] == "Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set)."
+	return len(lines) == 2 &&
+		strings.HasPrefix(lines[0], "fatal: not a git repository (or any parent up to mount point ") &&
+		strings.HasSuffix(lines[0], ")") &&
+		lines[1] == "Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set)."
 }
 
 func (s *FileService) runCheckIgnore(ctx context.Context, input []byte, args ...string) ([]byte, bool, error) {

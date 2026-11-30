@@ -9,9 +9,9 @@ import (
 func TestTriggerSchedulesDebounceTimer(t *testing.T) {
 	collector := newTestCollector(&stubHourlyUsageRepository{})
 
-	collector.Trigger("gemini", "test")
-	if _, ok := collector.timers["gemini"]; !ok {
-		t.Fatal("expected a debounce timer for gemini")
+	collector.Trigger(testAgentKind, "test")
+	if _, ok := collector.timers[testAgentKind]; !ok {
+		t.Fatal("expected a debounce timer for the test agent")
 	}
 
 	collector.Trigger("not-an-agent", "test")
@@ -25,13 +25,13 @@ func TestTriggerSchedulesDebounceTimer(t *testing.T) {
 // timer; it is coalesced into a single rerun request.
 func TestTriggerCoalescesIntoRerunWhenInFlight(t *testing.T) {
 	collector := newTestCollector(&stubHourlyUsageRepository{})
-	collector.inFlight["gemini"] = true
+	collector.inFlight[testAgentKind] = true
 
-	collector.Trigger("gemini", "test")
-	if _, ok := collector.timers["gemini"]; ok {
+	collector.Trigger(testAgentKind, "test")
+	if _, ok := collector.timers[testAgentKind]; ok {
 		t.Fatal("expected no new timer for in-flight agent")
 	}
-	if !collector.needsRerun["gemini"] {
+	if !collector.needsRerun[testAgentKind] {
 		t.Fatal("expected in-flight agent to be marked for rerun")
 	}
 }
@@ -42,8 +42,8 @@ func TestTriggerIsNoOpAfterClose(t *testing.T) {
 	collector := newTestCollector(&stubHourlyUsageRepository{})
 	collector.Close()
 
-	collector.Trigger("gemini", "test")
-	if _, ok := collector.timers["gemini"]; ok {
+	collector.Trigger(testAgentKind, "test")
+	if _, ok := collector.timers[testAgentKind]; ok {
 		t.Fatal("expected no timer after Close")
 	}
 }

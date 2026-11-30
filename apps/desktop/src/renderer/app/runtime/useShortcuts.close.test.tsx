@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { tabStore } from "@renderer/domains/workbench";
+import { tabStore } from "@renderer/app/state/tabStore";
 import { cleanup, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
