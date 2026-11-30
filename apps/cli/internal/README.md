@@ -12,7 +12,8 @@ cmd            CLI commands; use daemonctl for control and daemon.Run for the fo
 daemonctl      daemon process control and RPC client
 daemon/runtime shared state, lock, and log paths
 daemon         process host and composition root
-node/*         application services, one per RPC namespace group
+services       RPC registration and application logic in feature packages
+node/*         services that have not moved yet
 rpc            JSON-RPC transport: protocol, server, router, handlers
 cloudapi       cloud HTTP API client
 domain owners  workspace, agent, memory, localtask, scheduledjob, tokenusage
@@ -23,10 +24,9 @@ platform/*     config, shell environment, logging, version, lock files
 
 Rules on top of the layering:
 
-- `agent/kind` and `node/id` are shared vocabulary that any package may import.
+- Any package can import the shared agent kinds from `agent/kind`.
 - Adapters use domain vocabulary, never `workspace/application` orchestration.
-- `node/*` services do not import each other or adapters; `daemon` injects stores,
-  clients and collaborators.
+- `daemon` supplies stores, clients, and other dependencies to services.
 - Domain owners may use each other and capabilities (for example `tokenusage`
   reads `workspace/instance`).
 
@@ -43,17 +43,16 @@ layout, `depguard` will check imports against the new rules.
 | `daemon/runtime` | Shared | State file format, profile lock, and default log paths |
 | `daemonctl` | CLI | Background process control, health checks, and JSON-RPC client |
 | `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes and `MapRPCError` |
-| `node/workspace` | Application | `workspace.*`, `file.*`, `git.*`: workspace lifecycle, health, hydrate, watchers |
-| `node/agent` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |
+| `workspace/service` | Application | `workspace.*`, `file.*`, `git.*`: workspace lifecycle, health, hydrate, watchers |
+| `agent/pi/chat` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |
 | `node/terminal` | Application | `terminal.*` and binary terminal frames |
-| `node/project` | Application | `project.*` |
+| `project` | Application | `project.*` |
 | `node/localtask` | Application | `localTask.*` |
 | `node/scheduledjob` | Application | `scheduledJob.*` |
-| `node/overview` | Application | `overview.*`: per-device usage analytics |
+| `overview` | Application | `overview.*`: per-device usage analytics |
 | `node/system` | Application | `system.*`, `memory.*`, `context.*`, token usage; local scheduler; memory summarizer runner |
-| `node/hook` | Application | Agent hook HTTP ingress (pi notify bridge), usage tracker |
-| `node/context` | Application | Desktop context store (active project, workspace, file, org) |
-| `node/id` | Vocabulary | This daemon's node id |
+| `agent/hook` | Application | Agent hook HTTP ingress (pi notify bridge), usage tracker |
+| `desktopcontext` | Application | Desktop context store (active project, workspace, file, org) |
 | `workspace` | Domain | Workspace types and rules; `application/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
 | `agent` | Domain | `command/`, `setup/` (managed environment and hooks), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
 | `agent/pi/home` | Domain | Managed pi paths and credentials |

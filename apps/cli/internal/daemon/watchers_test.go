@@ -7,16 +7,16 @@ import (
 	"testing"
 	"time"
 
+	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/node/context"
-	nodeworkspace "yishan/apps/cli/internal/node/workspace"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
+	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 

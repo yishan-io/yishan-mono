@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	nodeworkspace "yishan/apps/cli/internal/node/workspace"
 	"yishan/apps/cli/internal/platform/sqlite"
+	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 )
 
 func openCleanupStoreTestDB(t *testing.T) *sql.DB {

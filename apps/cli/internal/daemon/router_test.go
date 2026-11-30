@@ -13,11 +13,11 @@ import (
 
 	"github.com/google/uuid"
 
+	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/cloudapi/session"
 	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
-	nodeagent "yishan/apps/cli/internal/node/agent"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	"yishan/apps/cli/internal/platform/config"

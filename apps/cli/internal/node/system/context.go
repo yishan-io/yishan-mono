@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	contextstore "yishan/apps/cli/internal/node/context"
+	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/rpc"
 )
 

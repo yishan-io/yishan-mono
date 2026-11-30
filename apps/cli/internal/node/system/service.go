@@ -12,9 +12,9 @@ import (
 
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	"yishan/apps/cli/internal/cloudapi/session"
+	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/memory"
-	"yishan/apps/cli/internal/node/context"
 	"yishan/apps/cli/internal/rpc"
 )
 

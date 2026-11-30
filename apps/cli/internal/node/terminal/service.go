@@ -8,8 +8,8 @@ package terminal
 import (
 	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/events"
-	nodeworkspace "yishan/apps/cli/internal/node/workspace"
 	term "yishan/apps/cli/internal/terminal"
+	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 )
 
 // Binary frame opcodes for terminal I/O live in the shared relay protocol

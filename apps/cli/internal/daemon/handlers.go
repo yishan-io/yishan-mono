@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	nodeagent "yishan/apps/cli/internal/node/agent"
+	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/rpc"
 )
 

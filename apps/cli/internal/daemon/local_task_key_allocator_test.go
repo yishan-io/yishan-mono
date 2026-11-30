@@ -6,8 +6,8 @@ import (
 
 	"yishan/apps/cli/internal/localtask"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
-	nodeproject "yishan/apps/cli/internal/node/project"
 	"yishan/apps/cli/internal/platform/sqlite"
+	nodeproject "yishan/apps/cli/internal/project"
 )
 
 func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {

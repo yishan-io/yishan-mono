@@ -11,10 +11,9 @@ import (
 	"strconv"
 	"time"
 
+	hook "yishan/apps/cli/internal/agent/hook"
 	"yishan/apps/cli/internal/cloudapi/session"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	hook "yishan/apps/cli/internal/node/hook"
-	nodeid "yishan/apps/cli/internal/node/id"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/platform/version"
@@ -94,8 +93,8 @@ func bindListener(cfg RunConfig) (net.Listener, string, int, error) {
 }
 
 func resolveDaemonID(statePath string) (string, error) {
-	daemonIDPath := filepath.Join(filepath.Dir(statePath), nodeid.FileName)
-	daemonID, err := nodeid.EnsureDaemonID(daemonIDPath)
+	daemonIDPath := filepath.Join(filepath.Dir(statePath), daemonIDFileName)
+	daemonID, err := ensureDaemonID(daemonIDPath)
 	if err != nil {
 		return "", fmt.Errorf("ensure daemon id: %w", err)
 	}

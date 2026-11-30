@@ -9,9 +9,9 @@ import (
 	"syscall"
 	"time"
 
+	hook "yishan/apps/cli/internal/agent/hook"
 	agentsetup "yishan/apps/cli/internal/agent/setup"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	hook "yishan/apps/cli/internal/node/hook"
 
 	"github.com/rs/zerolog/log"
 )

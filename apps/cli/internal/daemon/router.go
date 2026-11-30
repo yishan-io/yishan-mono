@@ -1,15 +1,15 @@
 package daemon
 
 import (
-	nodeagent "yishan/apps/cli/internal/node/agent"
+	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
-	nodeoverview "yishan/apps/cli/internal/node/overview"
-	nodeproject "yishan/apps/cli/internal/node/project"
 	nodescheduledjob "yishan/apps/cli/internal/node/scheduledjob"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
-	nodeworkspace "yishan/apps/cli/internal/node/workspace"
+	nodeoverview "yishan/apps/cli/internal/overview"
+	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
+	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 )
 
 // MethodTable lists the typed RPC methods for the TypeScript contract generator.
