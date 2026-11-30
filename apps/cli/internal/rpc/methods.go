@@ -88,7 +88,6 @@ const (
 	MethodCLIToolUninstall     = "cliTools.uninstall"
 
 	MethodSkillList      = "skill.list"
-	MethodSkillInfo      = "skill.info"
 	MethodSkillDetail    = "skill.detail"
 	MethodSkillAdd       = "skill.add"
 	MethodSkillRemove    = "skill.remove"

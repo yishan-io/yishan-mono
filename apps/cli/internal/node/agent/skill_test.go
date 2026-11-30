@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	setup "yishan/apps/cli/internal/agent/setup"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -26,14 +25,7 @@ func TestSkillListEmptyOnCleanHome(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SkillList: %v", err)
 	}
-	payload, ok := result.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map result, got %T", result)
-	}
-	skills, ok := payload["skills"].([]setup.SkillInfo)
-	if !ok {
-		t.Fatalf("expected []setup.SkillInfo, got %T", payload["skills"])
-	}
+	skills := result.Skills
 	if len(skills) != 0 {
 		t.Fatalf("expected no skills on clean home, got %#v", skills)
 	}

@@ -169,12 +169,12 @@ func TestPiGetSessionFile_ReturnsMatchingTranscriptPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dispatchPi: %v", err)
 	}
-	resp, ok := result.(map[string]string)
+	resp, ok := result.(PiGetSessionFileResult)
 	if !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
-	if resp["filePath"] != path {
-		t.Fatalf("expected filePath %q, got %q", path, resp["filePath"])
+	if resp.FilePath != path {
+		t.Fatalf("expected filePath %q, got %q", path, resp.FilePath)
 	}
 }
 
@@ -197,12 +197,12 @@ func TestPiGetSessionFile_EmptyWhenNoTranscript(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dispatchPi: %v", err)
 	}
-	resp, ok := result.(map[string]string)
+	resp, ok := result.(PiGetSessionFileResult)
 	if !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
-	if resp["filePath"] != "" {
-		t.Fatalf("expected empty filePath, got %q", resp["filePath"])
+	if resp.FilePath != "" {
+		t.Fatalf("expected empty filePath, got %q", resp.FilePath)
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -337,6 +338,27 @@ func TestSystemMethods_EventStreamAcceptsMissingParamsAndClosedConnection(t *tes
 	got, err := router.Call(context.Background(), connection, rpc.MethodFrontendEventsStream, nil)
 	if err != nil || got != (nodesystem.FrontendEventsStreamResult{Subscribed: true}) {
 		t.Fatalf("stream acknowledgement = %#v, %v", got, err)
+	}
+}
+
+func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
+	count := 0
+	for _, method := range MethodTable() {
+		if !strings.HasPrefix(method.Name, "pi.") && !strings.HasPrefix(method.Name, "skill.") &&
+			!strings.HasPrefix(method.Name, "customize.") {
+			continue
+		}
+		count++
+		if method.Result == nil || method.Result.Kind() == reflect.Interface {
+			t.Errorf("%s has no concrete result: %v", method.Name, method.Result)
+		}
+	}
+	if count != 28 {
+		t.Fatalf("agent methods = %d, want 28", count)
+	}
+	_, err := buildNamespaceRouter(routerServices{}).Call(context.Background(), nil, "skill.info", nil)
+	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+		t.Fatalf("removed skill.info: %v", err)
 	}
 }
 

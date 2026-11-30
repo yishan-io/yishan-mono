@@ -1,151 +1,76 @@
 import type {
   AgentModelList,
+  CustomizeAgentCreateParams,
+  CustomizeAgentNameParams,
+  CustomizeAgentUpdateParams,
+  CustomizeExtensionSourceParams,
+  PiActiveSessionSummary as DaemonPiActiveSessionSummary,
+  PiExtensionInfo as DaemonPiExtensionInfo,
+  PiGetSessionFileResult as DaemonPiGetSessionFileResult,
+  PiProviderListResult as DaemonPiProviderListResult,
+  PiSessionSummary as DaemonPiSessionSummary,
+  SkillDetail as DaemonSkillDetail,
+  SkillInfo as DaemonSkillInfo,
+  Entry,
   MemoryConfigResult,
   MemoryUpdateConfigParams,
   ModelInfo,
+  PiAgentDetail,
+  PiAgentInfo,
+  PiAgentsListResult,
+  PiExtensionsListResult,
+  PiGetSessionFileParams,
+  PiListSessionsParams,
+  SkillListResult,
 } from "@shared/contracts/generated/daemon";
 
-/**
- * Agent wire DTOs (desktop7 Phase 26). Owned by the Agent Domain
- * Infrastructure; the daemon payload shapes are the transport contract.
- * The root `rpc/wire` keeps only the wire protocol itself.
- */
-
-export type SkillSourceKind = "official" | "url" | "global" | "project" | "package" | "settings";
-
-export type SkillInfo = {
-  name: string;
-  description: string;
-  version: string;
-  source: string;
-  sourceKind: SkillSourceKind;
-  installed: boolean;
-  installedForAgents: string[];
-  official: boolean;
-  canUpdate: boolean;
-  hasUpdate: boolean;
-};
-
-export type SkillDetail = SkillInfo & {
-  files: Record<string, string>;
-};
-
-export type SkillListResponse = {
-  skills: SkillInfo[];
-};
-
-export type PiExtensionInfo = {
-  name: string;
-  description: string;
-  source: string;
-  version: string;
-  latestVersion: string;
-  hasUpdate: boolean;
-  official: boolean;
-  installed: boolean;
-};
-
-export type PiExtensionListResponse = {
-  extensions: PiExtensionInfo[];
-};
-
-export type PiExtensionMutationInput = {
-  source: string;
-};
-
-export type AgentDefinitionInfo = {
-  name: string;
-  description: string;
-  model: string;
-  thinking: string;
-  /** Null when the definition's frontmatter names no tools (a nil Go slice). */
-  tools: string[] | null;
-  official: boolean;
-};
-
-export type AgentDefinitionListResponse = {
-  agents: AgentDefinitionInfo[];
-};
-
-export type AgentDefinitionDetail = AgentDefinitionInfo & {
-  content: string;
-};
-
-export type AgentDefinitionCreateInput = {
-  name: string;
-  description: string;
-  content: string;
-  model: string;
-  thinking: string;
-  tools: string[];
-};
-
-export type AgentDefinitionUpdateInput = {
-  name: string;
-  content: string;
-  expectedOriginalContent?: string;
-};
-
-export type AgentDefinitionNameInput = {
-  name: string;
-};
-
+/** Skill source identifiers are owned by the daemon. */
+export type SkillSourceKind = DaemonSkillInfo["sourceKind"];
+/** One skill discovered by the daemon. */
+export type SkillInfo = DaemonSkillInfo;
+/** A skill and its files. */
+export type SkillDetail = DaemonSkillDetail;
+/** The skill-list envelope. */
+export type SkillListResponse = SkillListResult;
+/** One managed Pi extension. */
+export type PiExtensionInfo = DaemonPiExtensionInfo;
+/** The extension-list envelope. */
+export type PiExtensionListResponse = PiExtensionsListResult;
+/** An extension's source identity. */
+export type PiExtensionMutationInput = CustomizeExtensionSourceParams;
+/** Agent definition metadata; tools is always an array on the wire. */
+export type AgentDefinitionInfo = PiAgentInfo;
+/** The agent-definition list envelope. */
+export type AgentDefinitionListResponse = PiAgentsListResult;
+/** A definition and its source content. */
+export type AgentDefinitionDetail = PiAgentDetail;
+/** Fields accepted when creating an agent definition. */
+export type AgentDefinitionCreateInput = CustomizeAgentCreateParams;
+/** Fields accepted when updating an agent definition. */
+export type AgentDefinitionUpdateInput = CustomizeAgentUpdateParams;
+/** One agent definition's identity. */
+export type AgentDefinitionNameInput = CustomizeAgentNameParams;
 /** Editable memory summarizer fields accepted by the daemon. */
 export type MemoryUpdateConfigInput = MemoryUpdateConfigParams;
-
 /** The editable subset used by the memory settings form. */
 export type MemoryConfig = Pick<MemoryConfigResult, "enabled" | "model">;
-
-export type PiListSessionsInput = {
-  cwd: string;
-};
-
-export type PiGetSessionFileInput = {
-  sessionId: string;
-  cwd: string;
-};
-
-export type PiGetSessionFileResult = {
-  /** Full transcript path; empty when no transcript exists yet. */
-  filePath: string;
-};
-
+/** Directory used to locate session history. */
+export type PiListSessionsInput = PiListSessionsParams;
+/** A session transcript lookup. */
+export type PiGetSessionFileInput = PiGetSessionFileParams;
+/** A transcript path, empty when absent. */
+export type PiGetSessionFileResult = DaemonPiGetSessionFileResult;
+/** The optional empty input accepted by the local active-session adapter. */
 export type PiListActiveSessionsInput = Record<string, never>;
-
-export type PiSessionSummary = {
-  sessionId: string;
-  timestamp: string;
-  model?: string;
-  previewText?: string;
-  sessionName?: string;
-  cwd?: string;
-};
-
-/** One live agent-chat session. Session identity is shared by daemon runtime and Pi resume. */
-export type PiActiveSessionSummary = {
-  sessionId: string;
-  tabId: string;
-  workspaceId: string;
-  cwd: string;
-  /** The session's display name (set by pi.rename or a task run); absent until named. */
-  title?: string;
-};
-
+/** One historical Pi session. */
+export type PiSessionSummary = DaemonPiSessionSummary;
+/** One live session with its daemon and renderer identities. */
+export type PiActiveSessionSummary = DaemonPiActiveSessionSummary;
 /** One model from the daemon-owned model catalog. */
 export type AgentModelInfo = ModelInfo;
-
 /** One agent's model catalog, including cache metadata. */
 export type AgentModelsResult = AgentModelList;
-
-export type PiProviderStatus = {
-  provider: string;
-  type: string;
-  /** Credential source label for ambient (environment/cloud) entries. */
-  source?: string;
-  /** Stored provider-scoped env var NAMES (never values). */
-  envVars?: string[];
-};
-
-export type PiProviderListResult = {
-  providers: PiProviderStatus[];
-};
+/** Provider metadata, never credential values. */
+export type PiProviderStatus = Entry;
+/** The provider metadata envelope. */
+export type PiProviderListResult = DaemonPiProviderListResult;

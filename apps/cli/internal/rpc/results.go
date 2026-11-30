@@ -12,6 +12,36 @@ type OKResult struct {
 	OK bool `json:"ok"`
 }
 
+// AddedResult acknowledges adding a managed resource.
+type AddedResult struct {
+	Added bool `json:"added"`
+}
+
+// RemovedResult acknowledges removing a managed resource.
+type RemovedResult struct {
+	Removed bool `json:"removed"`
+}
+
+// UpdatedResult acknowledges updating a managed resource.
+type UpdatedResult struct {
+	Updated bool `json:"updated"`
+}
+
+// InstalledResult acknowledges installing a managed resource.
+type InstalledResult struct {
+	Installed bool `json:"installed"`
+}
+
+// CreatedResult acknowledges creating a managed resource.
+type CreatedResult struct {
+	Created bool `json:"created"`
+}
+
+// RestoredResult acknowledges restoring a managed resource.
+type RestoredResult struct {
+	Restored bool `json:"restored"`
+}
+
 // GitOutputResult carries the command output of a git or gh operation.
 type GitOutputResult struct {
 	Output string `json:"output"`

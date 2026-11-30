@@ -27,11 +27,7 @@ type routerServices struct {
 	ScheduledJob *nodescheduledjob.Service
 }
 
-// buildNamespaceRouter wires the JSON-RPC namespace routing table. Each
-// namespace has one transport owner: the rpc namespace handlers own decoding
-// and call exactly one typed service method; the daemon implements the
-// services. The agent namespaces (pi/skill/customize) route through the rpc
-// AgentHandler into the daemon's AgentService implementation.
+// buildNamespaceRouter composes the typed methods registered by each service.
 func buildNamespaceRouter(svcs routerServices) *rpc.Router {
 	agentSvc, workspaceSvc, terminalSvc, projectSvc := svcs.Agent, svcs.Workspace, svcs.Terminal, svcs.Project
 	systemSvc, localTaskSvc := svcs.System, svcs.LocalTask
@@ -44,9 +40,7 @@ func buildNamespaceRouter(svcs routerServices) *rpc.Router {
 	localTaskSvc.Register(router)
 	overviewSvc.Register(router)
 	scheduledJobSvc.Register(router)
-	router.Register("pi", &rpc.AgentHandler{Pi: agentSvc, Skill: agentSvc, Customize: agentSvc})
-	router.Register("skill", &rpc.AgentHandler{Pi: agentSvc, Skill: agentSvc, Customize: agentSvc})
-	router.Register("customize", &rpc.AgentHandler{Pi: agentSvc, Skill: agentSvc, Customize: agentSvc})
+	agentSvc.Register(router)
 	return router
 }
 

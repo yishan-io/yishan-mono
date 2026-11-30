@@ -58,9 +58,7 @@ func newTestService(t *testing.T, runtime *session.Session, nodeID string) *Serv
 		ServerCtx:            context.Background(),
 	})
 	router := rpc.NewRouter()
-	router.Register("pi", &rpc.AgentHandler{Pi: svc, Skill: svc, Customize: svc})
-	router.Register("skill", &rpc.AgentHandler{Pi: svc, Skill: svc, Customize: svc})
-	router.Register("customize", &rpc.AgentHandler{Pi: svc, Skill: svc, Customize: svc})
+	svc.Register(router)
 	svc.router = router
 	return svc
 }

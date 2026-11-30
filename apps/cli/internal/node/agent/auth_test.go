@@ -64,7 +64,7 @@ func TestPiProvider_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("saveProvider: %v", err)
 	}
-	if ok, _ := saveResult.(map[string]bool)["ok"]; !ok {
+	if !saveResult.(rpc.OKResult).OK {
 		t.Fatalf("saveProvider result = %v, want ok", saveResult)
 	}
 
@@ -72,8 +72,7 @@ func TestPiProvider_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listProviders: %v", err)
 	}
-	payload := listResult.(map[string]any)
-	providers := payload["providers"].([]piauth.Entry)
+	providers := listResult.(PiProviderListResult).Providers
 	if len(providers) != 1 || providers[0].Provider != "deepseek" || providers[0].Type != "api_key" {
 		t.Fatalf("listProviders = %+v, want one deepseek/api_key entry", providers)
 	}
@@ -83,7 +82,7 @@ func TestPiProvider_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("removeProvider: %v", err)
 	}
-	if ok, _ := removeResult.(map[string]bool)["ok"]; !ok {
+	if !removeResult.(rpc.OKResult).OK {
 		t.Fatalf("removeProvider result = %v, want ok", removeResult)
 	}
 
@@ -91,7 +90,7 @@ func TestPiProvider_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listProviders after remove: %v", err)
 	}
-	if providers := listResult.(map[string]any)["providers"].([]piauth.Entry); len(providers) != 0 {
+	if providers := listResult.(PiProviderListResult).Providers; len(providers) != 0 {
 		t.Fatalf("listProviders after remove = %+v, want empty", providers)
 	}
 }

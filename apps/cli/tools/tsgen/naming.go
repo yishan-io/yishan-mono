@@ -27,8 +27,9 @@ func propertyName(name string) string {
 // collision between two Go types is an error until a human picks the TS name of
 // (at least) one of them here.
 var tsNames = map[string]string{
-	"yishan/apps/cli/internal/adapter/sqlite.Workspace": "WorkspaceRecord", // the stored row
-	"yishan/apps/cli/internal/workspace.Workspace":      "Workspace",       // the runtime workspace
+	"yishan/apps/cli/internal/adapter/sqlite.Workspace":     "WorkspaceRecord",  // the stored row
+	"yishan/apps/cli/internal/workspace.Workspace":          "Workspace",        // the runtime workspace
+	"yishan/apps/cli/internal/agent/process.SessionSummary": "PiSessionSummary", // not the terminal session summary
 }
 
 // goKey is the key of t in tsNames.

@@ -19,13 +19,13 @@ import (
 // ErrWorkspaceCleanupAborted tells a joiner that a direct cleanup reopened the workspace.
 var ErrWorkspaceCleanupAborted = errors.New("workspace cleanup aborted")
 
-func (s *Service) Start(ctx context.Context, connState *rpc.Connection, req rpc.PiStartParams) (any, error) {
+func (s *Service) Start(ctx context.Context, connState *rpc.Connection, req rpc.PiStartParams) (PiStartResult, error) {
 	if err := validatePiStart(req); err != nil {
-		return nil, err
+		return PiStartResult{}, err
 	}
 	admission, err := s.piSessions.Admit(req.WorkspaceID)
 	if err != nil {
-		return nil, workspaceClosingError(req.WorkspaceID)
+		return PiStartResult{}, workspaceClosingError(req.WorkspaceID)
 	}
 	return s.startAdmittedPi(ctx, admission, connState, req)
 }
@@ -49,19 +49,19 @@ func (s *Service) startAdmittedPi(
 	admission *session.Admission,
 	connState *rpc.Connection,
 	req rpc.PiStartParams,
-) (any, error) {
+) (PiStartResult, error) {
 	defer s.piSessions.ReleaseAdmission(admission)
 	if err := s.rejectEndedTaskRun(req.SessionID); err != nil {
-		return nil, err
+		return PiStartResult{}, err
 	}
 	proc, err := s.startPiProcess(ctx, req)
 	if err != nil {
-		return nil, err
+		return PiStartResult{}, err
 	}
 	if !s.registerAdmittedPi(admission, connState, proc, req) {
-		return nil, workspaceClosingError(req.WorkspaceID)
+		return PiStartResult{}, workspaceClosingError(req.WorkspaceID)
 	}
-	return map[string]any{"sessionId": req.SessionID}, nil
+	return PiStartResult{SessionID: req.SessionID}, nil
 }
 
 func (s *Service) rejectEndedTaskRun(sessionID string) error {
@@ -184,17 +184,17 @@ func (s *Service) registerAdmittedPi(
 	return false
 }
 
-func (s *Service) Attach(ctx context.Context, connState *rpc.Connection, req rpc.PiAttachParams) (any, error) {
+func (s *Service) Attach(ctx context.Context, connState *rpc.Connection, req rpc.PiAttachParams) (rpc.OKResult, error) {
 	if req.SessionID == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
+		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
 	}
 	if err := s.waitForPiStart(ctx, req.SessionID); err != nil {
-		return nil, err
+		return rpc.OKResult{}, err
 	}
 	if err := s.attachPiSession(connState, req); err != nil {
-		return nil, err
+		return rpc.OKResult{}, err
 	}
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }
 
 func (s *Service) waitForPiStart(ctx context.Context, sessionID string) error {
@@ -249,14 +249,14 @@ func resolvePiStartPaneID(tabID string, paneID string) string {
 	return "pane-" + tabID
 }
 
-func (s *Service) Stop(ctx context.Context, req rpc.PiStopParams) (any, error) {
+func (s *Service) Stop(ctx context.Context, req rpc.PiStopParams) (rpc.OKResult, error) {
 	if req.SessionID == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
+		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
 	}
 	if err := s.stopRegisteredSession(ctx, req.SessionID); err != nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, err.Error())
 	}
-	return map[string]bool{"ok": true}, nil
+	return rpc.OKResult{OK: true}, nil
 }
 
 func (s *Service) stopRegisteredSession(ctx context.Context, sessionID string) error {
