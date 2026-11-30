@@ -1,4 +1,4 @@
-package auth
+package home
 
 import (
 	"errors"

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 const (
@@ -61,7 +61,7 @@ func FindSessionFile(ctx context.Context, cwd string, sessionID string) (string,
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	root, err := config.ManagedPiSessionsDir()
+	root, err := home.ManagedPiSessionsDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve managed session root: %w", err)
 	}
@@ -106,7 +106,7 @@ func findSessionFileInDir(ctx context.Context, sessionDir, sessionID string) (st
 // ListSessionSummaries reads managed sessions for one cwd and returns newest-first
 // summaries suitable for session history UI.
 func ListSessionSummaries(ctx context.Context, cwd string) ([]SessionSummary, error) {
-	root, err := config.ManagedPiSessionsDir()
+	root, err := home.ManagedPiSessionsDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed session root: %w", err)
 	}

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"yishan/apps/cli/internal/agent/process"
+	"yishan/apps/cli/internal/agent/pi/chat/process"
 )
 
 type ProcessManager interface {

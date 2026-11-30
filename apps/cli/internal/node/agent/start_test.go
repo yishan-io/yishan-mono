@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	agentmanager "yishan/apps/cli/internal/agent/process"
+	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"

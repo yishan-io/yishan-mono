@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	agentmanager "yishan/apps/cli/internal/agent/process"
+	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/rpc"
 )
 

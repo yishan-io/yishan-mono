@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
@@ -121,7 +122,7 @@ func managedWindowsBinaryCandidates(binary, pathValue, pathExtensions, pathSepar
 }
 
 func managedPiEnv() ([]string, error) {
-	piAgentDir, err := config.ManagedPiAgentDir()
+	piAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}

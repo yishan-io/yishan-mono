@@ -7,8 +7,8 @@ import (
 
 	"yishan/apps/cli/internal/platform/config"
 
-	"yishan/apps/cli/internal/agent/process"
-	"yishan/apps/cli/internal/agent/session"
+	"yishan/apps/cli/internal/agent/pi/chat/process"
+	"yishan/apps/cli/internal/agent/pi/chat/session"
 	"yishan/apps/cli/internal/rpc"
 	terminalruntime "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"

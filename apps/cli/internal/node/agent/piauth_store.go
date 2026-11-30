@@ -1,6 +1,6 @@
 package agent
 
-import piauth "yishan/apps/cli/internal/agent/auth"
+import piauth "yishan/apps/cli/internal/agent/pi/home"
 
 // NewManagedPiAuthStore builds the managed pi agent auth store, nil-safe:
 // a nil store means the store is unavailable and RPC handlers report a server

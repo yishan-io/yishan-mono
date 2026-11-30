@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // enumeratePackageSkills scans the skills/ dirs of every package listed in
@@ -153,7 +153,7 @@ func scanSettingsSkills() ([]DiscoveredSkill, error) {
 	if err != nil {
 		return nil, err
 	}
-	agentDir, err := config.ManagedPiAgentDir()
+	agentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return nil, err
 	}

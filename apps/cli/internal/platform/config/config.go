@@ -44,46 +44,6 @@ func HomeDir() (string, error) {
 	return filepath.Join(home, DirName), nil
 }
 
-func ManagedPiRootDir() (string, error) {
-	yishanHome, err := HomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(yishanHome, "pi"), nil
-}
-
-func ManagedPiAgentDir() (string, error) {
-	piRootDir, err := ManagedPiRootDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(piRootDir, "agent"), nil
-}
-
-func ManagedPiAgentsDir() (string, error) {
-	agentDir, err := ManagedPiAgentDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(agentDir, "agents"), nil
-}
-
-func ManagedPiSkillsDir() (string, error) {
-	agentDir, err := ManagedPiAgentDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(agentDir, "skills"), nil
-}
-
-func ManagedPiSessionsDir() (string, error) {
-	agentDir, err := ManagedPiAgentDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(agentDir, "sessions"), nil
-}
-
 type APIConfig struct {
 	BaseURL               string
 	Token                 string

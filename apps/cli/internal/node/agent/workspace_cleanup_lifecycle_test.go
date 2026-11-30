@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/agent/process"
-	"yishan/apps/cli/internal/agent/session"
+	"yishan/apps/cli/internal/agent/pi/chat/process"
+	"yishan/apps/cli/internal/agent/pi/chat/session"
 )
 
 func TestBeginWorkspaceAgentCleanup_CoalescesWithStopWorkspaceSessions(t *testing.T) {

@@ -53,7 +53,10 @@ layout, `depguard` will check imports against the new rules.
 | `node/context` | Application | Desktop context store (active project, workspace, file, org) |
 | `node/id` | Vocabulary | This daemon's node id |
 | `workspace` | Domain | Workspace types and rules; `application/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
-| `agent` | Domain | `session/` (pi session registry), `process/` (agent subprocesses, session history), `command/`, `setup/` (managed pi environment, hooks), `auth/` (pi credentials), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
+| `agent` | Domain | `command/`, `setup/` (managed environment and hooks), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
+| `agent/pi/home` | Domain | Managed pi paths and credentials |
+| `agent/pi/chat/session` | Domain | Pi chat session registry |
+| `agent/pi/chat/process` | Domain | Pi chat subprocesses and session history |
 | `memory` | Domain | Memory file index, session summarizer, persona |
 | `localtask` | Domain | Local task lifecycle and persistence contract |
 | `scheduledjob` | Domain | Cron schedules, job and run records |

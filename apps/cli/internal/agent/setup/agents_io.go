@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // Agent file I/O: path resolution, existence checks, and read/write of pi
@@ -83,7 +83,7 @@ func validateAgentPathName(name string) error {
 	return nil
 }
 
-// configManagedPiAgentsDir resolves the managed pi agents dir via config.
+// configManagedPiAgentsDir resolves the managed pi agents directory.
 func configManagedPiAgentsDir() (string, error) {
-	return config.ManagedPiAgentsDir()
+	return home.ManagedPiAgentsDir()
 }

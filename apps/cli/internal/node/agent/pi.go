@@ -7,12 +7,12 @@ import (
 	"strings"
 	eventbus "yishan/apps/cli/internal/events"
 
-	"yishan/apps/cli/internal/agent/process"
+	"yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/rpc"
 )
 
 // PiService implementation. Each method performs one pi session or provider
-// operation; session state coordination lives in internal/agent/session (the
+// operation; session state coordination lives in internal/agent/pi/chat/session (the
 // registry owns the maps and mutexes).
 
 // PiStartResult identifies the started session.

@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // SkillSourceKind classifies where a skill lives. Skills are read-only from
@@ -45,7 +45,7 @@ var (
 )
 
 func defaultAgentHomeSkillsRootResolver() (string, error) {
-	return config.ManagedPiSkillsDir()
+	return home.ManagedPiSkillsDir()
 }
 
 func defaultUserSkillsRootResolver() (string, error) {
@@ -57,7 +57,7 @@ func defaultUserSkillsRootResolver() (string, error) {
 }
 
 func defaultNPMPackagesRootResolver() (string, error) {
-	agentDir, err := config.ManagedPiAgentDir()
+	agentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return "", err
 	}
@@ -75,7 +75,7 @@ type agentSettings struct {
 }
 
 func defaultAgentSettingsLoader() (*agentSettings, error) {
-	agentDir, err := config.ManagedPiAgentDir()
+	agentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +97,7 @@ func defaultAgentSettingsLoader() (*agentSettings, error) {
 // (~/.yishan/pi/agent/trust.json), which maps absolute project paths to a
 // trust decision. Null entries mean "no decision recorded here".
 func defaultTrustStoreLoader() (map[string]any, error) {
-	agentDir, err := config.ManagedPiAgentDir()
+	agentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return nil, err
 	}

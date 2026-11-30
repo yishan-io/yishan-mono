@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"yishan/apps/cli/internal/agent/process"
-	"yishan/apps/cli/internal/agent/session"
+	"yishan/apps/cli/internal/agent/pi/chat/process"
+	"yishan/apps/cli/internal/agent/pi/chat/session"
 	"yishan/apps/cli/internal/rpc"
 )
 

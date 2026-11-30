@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // agentHomeDirForRealInstall resolves the real pi agent dir, used by the
 // real-layout smoke test which deliberately avoids any $HOME override.
 func agentHomeDirForRealInstall() (string, error) {
-	return config.ManagedPiAgentDir()
+	return home.ManagedPiAgentDir()
 }
 
 // writeSkill creates a skill dir with a SKILL.md frontmatter pair.

@@ -5,13 +5,13 @@ import (
 	"errors"
 	"os"
 
-	piauth "yishan/apps/cli/internal/agent/auth"
+	piauth "yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/rpc"
 )
 
 // Pi provider credential handlers: adapters for the piauth store. The store
 // itself (auth.json format, locking, ambient detection) lives in
-// internal/agent/auth.
+// internal/agent/pi/home.
 
 // PiProviderListResult lists provider metadata without credential values.
 type PiProviderListResult struct {

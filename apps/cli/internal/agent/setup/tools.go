@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 const (
@@ -160,7 +160,7 @@ func runToolCatalogCollector(ctx context.Context, collectorPath string) ([]strin
 	if err != nil {
 		return nil, fmt.Errorf("start pi tool catalog: %w", err)
 	}
-	agentDir, err := config.ManagedPiAgentDir()
+	agentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve pi tool catalog directory: %w", err)
 	}

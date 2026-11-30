@@ -13,7 +13,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 //go:embed assets/pi-agent/APPEND_SYSTEM.md
@@ -79,7 +79,7 @@ func RemoveDefaultPiExtensionSetupContext(ctx context.Context) error {
 }
 
 func ensureManagedPiAgents() error {
-	targetRootDir, err := config.ManagedPiAgentDir()
+	targetRootDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
@@ -91,7 +91,7 @@ func ensureManagedPiAgents() error {
 	if err != nil {
 		return err
 	}
-	targetDir, err := config.ManagedPiAgentsDir()
+	targetDir, err := home.ManagedPiAgentsDir()
 	if err != nil {
 		return fmt.Errorf("resolve managed pi agents dir: %w", err)
 	}
@@ -108,14 +108,14 @@ func syncManagedPiRootFiles(targetDir string) error {
 }
 
 func removeManagedPiSetupFiles() error {
-	targetRootDir, err := config.ManagedPiAgentDir()
+	targetRootDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
 	if err := removeManagedPiRootFiles(targetRootDir); err != nil {
 		return err
 	}
-	targetDir, err := config.ManagedPiAgentsDir()
+	targetDir, err := home.ManagedPiAgentsDir()
 	if err != nil {
 		return fmt.Errorf("resolve managed pi agents dir: %w", err)
 	}
@@ -253,7 +253,7 @@ func managedAgentNeedsWrite(targetDir string, fileName string, content []byte) (
 }
 
 func managedPiSubagentsAgentsDir() (string, error) {
-	piAgentDir, err := config.ManagedPiAgentDir()
+	piAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}

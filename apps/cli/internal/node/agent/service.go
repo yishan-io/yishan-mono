@@ -9,10 +9,10 @@ import (
 	"context"
 	"sync"
 
-	piauth "yishan/apps/cli/internal/agent/auth"
 	modellist "yishan/apps/cli/internal/agent/catalog"
-	agentmanager "yishan/apps/cli/internal/agent/process"
-	"yishan/apps/cli/internal/agent/session"
+	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	"yishan/apps/cli/internal/agent/pi/chat/session"
+	piauth "yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/node/context"
 	"yishan/apps/cli/internal/rpc"
@@ -56,7 +56,7 @@ type Service struct {
 	deps Deps
 
 	// piSessions owns the pi agent session registry (maps + mutexes live in
-	// internal/agent/session); the service only coordinates through it.
+	// internal/agent/pi/chat/session); the service only coordinates through it.
 	piSessions *session.Registry
 	// stopProcess is overridden by focused tests to exercise cleanup failures.
 	stopProcess func(*agentmanager.Session) error

@@ -3,7 +3,7 @@
 // write semantics that preserve OAuth token blobs byte-for-byte, provider-
 // scoped env values, and ambient cloud credential detection. The daemon layer
 // only adapts these to JSON-RPC.
-package auth
+package home
 
 import (
 	"encoding/json"
@@ -161,11 +161,51 @@ func NewStore(dir string, options ...Option) *Store {
 
 // NewManagedStore points the store at the yishan-managed pi agent dir.
 func NewManagedStore() (*Store, error) {
-	agentDir, err := config.ManagedPiAgentDir()
+	agentDir, err := ManagedPiAgentDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
 	return NewStore(agentDir), nil
+}
+
+func ManagedPiRootDir() (string, error) {
+	yishanHome, err := config.HomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(yishanHome, "pi"), nil
+}
+
+func ManagedPiAgentDir() (string, error) {
+	piRootDir, err := ManagedPiRootDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(piRootDir, "agent"), nil
+}
+
+func ManagedPiAgentsDir() (string, error) {
+	agentDir, err := ManagedPiAgentDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(agentDir, "agents"), nil
+}
+
+func ManagedPiSkillsDir() (string, error) {
+	agentDir, err := ManagedPiAgentDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(agentDir, "skills"), nil
+}
+
+func ManagedPiSessionsDir() (string, error) {
+	agentDir, err := ManagedPiAgentDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(agentDir, "sessions"), nil
 }
 
 func (s *Store) authPath() string {

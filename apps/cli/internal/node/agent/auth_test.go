@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	piauth "yishan/apps/cli/internal/agent/auth"
+	piauth "yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/rpc"
 )
 

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // Installed-extension metadata: reading package.json / README state from the
@@ -95,7 +95,7 @@ func readmeSummary(pkgDir string) string {
 // specs under git/<host>/<path>. Unsupported specs (local paths, extensions
 // array entries) have no install dir.
 func extensionPackageDir(name string, source string) (string, error) {
-	agentDir, err := config.ManagedPiAgentDir()
+	agentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return "", err
 	}

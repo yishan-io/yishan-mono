@@ -13,7 +13,7 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/tokenusage/attribution"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/record"
@@ -96,7 +96,7 @@ func resolvePiSessionRoot(sessionRoot string) (string, error) {
 	if strings.TrimSpace(sessionRoot) != "" {
 		return sessionRoot, nil
 	}
-	managedRoot, err := config.ManagedPiSessionsDir()
+	managedRoot, err := home.ManagedPiSessionsDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve managed pi session root: %w", err)
 	}

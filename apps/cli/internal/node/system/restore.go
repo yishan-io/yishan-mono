@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	agentcmd "yishan/apps/cli/internal/agent/command"
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/config"
 )
@@ -36,7 +37,7 @@ func BuildRunAgentFunc(daemonWSEndpoint string) memory.RunAgentFunc {
 // agentmanager.Manager.Start so spawned pi subprocesses read the managed
 // config/auth instead of the stale ~/.pi/agent default.
 func BuildAgentSubprocessEnv(baseEnv []string, daemonWSEndpoint string) ([]string, error) {
-	piAgentDir, err := config.ManagedPiAgentDir()
+	piAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}

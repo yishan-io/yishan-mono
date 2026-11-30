@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/config"
 )
 
@@ -93,7 +94,7 @@ func fillExtensionState(state *InstalledState) {
 }
 
 func managedPiSetupFilesExist() bool {
-	targetRootDir, err := config.ManagedPiAgentDir()
+	targetRootDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return false
 	}
@@ -102,7 +103,7 @@ func managedPiSetupFilesExist() bool {
 			return false
 		}
 	}
-	targetAgentsDir, err := config.ManagedPiAgentsDir()
+	targetAgentsDir, err := home.ManagedPiAgentsDir()
 	if err != nil {
 		return false
 	}

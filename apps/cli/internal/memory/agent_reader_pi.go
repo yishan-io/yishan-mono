@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 const maxPiSessionScanLineBytes = 1024 * 1024
@@ -44,7 +44,7 @@ func (r *agentDBReader) readPiSession(workspacePath string) (*sessionMessages, e
 }
 
 func resolvePiSessionRoots() ([]string, error) {
-	managedRoot, err := config.ManagedPiSessionsDir()
+	managedRoot, err := home.ManagedPiSessionsDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi session root: %w", err)
 	}

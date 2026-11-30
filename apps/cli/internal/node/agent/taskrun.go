@@ -6,8 +6,8 @@ import (
 	"strings"
 	"yishan/apps/cli/internal/events"
 
-	agentmanager "yishan/apps/cli/internal/agent/process"
-	"yishan/apps/cli/internal/agent/session"
+	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	"yishan/apps/cli/internal/agent/pi/chat/session"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"

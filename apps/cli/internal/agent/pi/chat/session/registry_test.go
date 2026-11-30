@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/agent/process"
+	"yishan/apps/cli/internal/agent/pi/chat/process"
 )
 
 func TestRegistry_AttachPreservesCanonicalWorkspace(t *testing.T) {

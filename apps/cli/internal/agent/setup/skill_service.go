@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 type SkillInfo struct {
@@ -156,7 +156,7 @@ func isOfficialPackageSkill(skill DiscoveredSkill) bool {
 }
 
 func readInstalledSkillFiles(name string) (map[string][]byte, error) {
-	piSkillsDir, err := config.ManagedPiSkillsDir()
+	piSkillsDir, err := home.ManagedPiSkillsDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi skills dir: %w", err)
 	}

@@ -11,7 +11,7 @@ import (
 
 	"yishan/apps/cli/internal/adapter/cloud/session"
 	modellist "yishan/apps/cli/internal/agent/catalog"
-	agentmanager "yishan/apps/cli/internal/agent/process"
+	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/node/context"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"

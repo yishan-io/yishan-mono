@@ -11,6 +11,7 @@ import (
 	"time"
 
 	agentcmd "yishan/apps/cli/internal/agent/command"
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
@@ -56,7 +57,7 @@ func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T)
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 
-	wantAgentDir, err := config.ManagedPiAgentDir()
+	wantAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		t.Fatalf("ManagedPiAgentDir() error = %v", err)
 	}
@@ -118,7 +119,7 @@ func TestBuildRunAgentFunc_SetsPiAgentDirOnSubprocess(t *testing.T) {
 		t.Fatalf("BuildRunAgentFunc() error = %v (output %q)", err, out)
 	}
 
-	wantAgentDir, err := config.ManagedPiAgentDir()
+	wantAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		t.Fatalf("ManagedPiAgentDir() error = %v", err)
 	}
@@ -144,7 +145,7 @@ func TestRunAgent_SetsPiAgentDirOnSubprocess(t *testing.T) {
 		t.Fatalf("run agent error = %v (output %q)", err, out)
 	}
 
-	wantAgentDir, err := config.ManagedPiAgentDir()
+	wantAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		t.Fatalf("ManagedPiAgentDir() error = %v", err)
 	}
