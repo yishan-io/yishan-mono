@@ -32,6 +32,14 @@ type IngressDeps struct {
 	// summarization); owned here so the ingress never reaches into the
 	// node.Service.
 	Usage *UsageTracker
+	// Terminals records the agent running in a terminal tab, so terminal
+	// session listings report it. Optional.
+	Terminals TerminalAgentRecorder
+}
+
+// TerminalAgentRecorder is the part of the terminal manager the ingress uses.
+type TerminalAgentRecorder interface {
+	SetAgentKindForTab(tabID, agentKind string)
 }
 
 // Ingress is the agent hook HTTP handler.
@@ -41,6 +49,7 @@ type Ingress struct {
 	memory     *memory.Service
 	registry   *instance.Registry
 	usage      *UsageTracker
+	terminals  TerminalAgentRecorder
 
 	// waiting records sessions last seen in wait_input. A per-tool event
 	// (PostToolUse*) arriving for such a session means the user answered the
@@ -57,6 +66,7 @@ func NewIngress(deps IngressDeps) *Ingress {
 		memory:     deps.Memory,
 		registry:   deps.Registry,
 		usage:      deps.Usage,
+		terminals:  deps.Terminals,
 		waiting:    map[string]bool{},
 	}
 }
@@ -157,6 +167,9 @@ func (i *Ingress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		agentForEvent := event.agent
 		if event.eventType == "stop" {
 			agentForEvent = ""
+		}
+		if i.terminals != nil {
+			i.terminals.SetAgentKindForTab(event.tabID, agentForEvent)
 		}
 		i.events.Publish(eventbus.Event{
 			Topic: eventbus.TopicTerminalAgentChanged,

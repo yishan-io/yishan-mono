@@ -91,6 +91,11 @@ export type TerminalDetectedPort = {
 export type TerminalSessionSummary = {
   sessionId: string;
   workspaceId: string;
+  /** The renderer's identity for the session; absent for sessions started elsewhere (the CLI). */
+  tabId?: string;
+  paneId?: string;
+  title?: string;
+  agentKind?: string;
   pid: number;
   status: "running" | "exited";
   startedAt?: string;

@@ -59,10 +59,16 @@ type ListSessionsRequest struct {
 type SessionSummary struct {
 	SessionID   string `json:"sessionId"`
 	WorkspaceID string `json:"workspaceId"`
-	PID         int    `json:"pid"`
-	Status      string `json:"status"`
-	StartedAt   string `json:"startedAt,omitempty"`
-	ExitedAt    string `json:"exitedAt,omitempty"`
+	// TabID is the renderer's identity for the session; empty for sessions
+	// started elsewhere (for example the CLI).
+	TabID     string `json:"tabId,omitempty"`
+	PaneID    string `json:"paneId,omitempty"`
+	Title     string `json:"title,omitempty"`
+	AgentKind string `json:"agentKind,omitempty"`
+	PID       int    `json:"pid"`
+	Status    string `json:"status"`
+	StartedAt string `json:"startedAt,omitempty"`
+	ExitedAt  string `json:"exitedAt,omitempty"`
 }
 
 type DetectedPort struct {

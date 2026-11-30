@@ -300,6 +300,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		Memory:     memorySvc,
 		Registry:   registry,
 		Usage:      usage,
+		Terminals:  terminals,
 	})
 
 	app := &App{

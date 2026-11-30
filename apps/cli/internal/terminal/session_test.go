@@ -461,3 +461,41 @@ func waitForTerminalFileContent(t *testing.T, path string) string {
 	t.Fatalf("timed out waiting for %s", path)
 	return ""
 }
+
+func TestListSessionsReportsTabIdentityAndTheCurrentAgent(t *testing.T) {
+	m := NewManager()
+	started, err := m.Start(context.Background(), t.TempDir(), StartRequest{
+		WorkspaceID: "workspace-1",
+		TabID:       "tab-1",
+		PaneID:      "pane-1",
+		Title:       "Shell",
+		AgentKind:   "pi",
+		Command:     "cat",
+	})
+	if err != nil {
+		t.Fatalf("start terminal: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = m.Stop(StopRequest{SessionID: started.SessionID})
+	})
+
+	assertSummary := func(wantAgent string) {
+		t.Helper()
+		sessions := m.ListSessions(ListSessionsRequest{})
+		if len(sessions) != 1 {
+			t.Fatalf("expected one session, got %d", len(sessions))
+		}
+		got := sessions[0]
+		if got.TabID != "tab-1" || got.PaneID != "pane-1" || got.Title != "Shell" || got.AgentKind != wantAgent {
+			t.Fatalf("unexpected summary %#v (want agent %q)", got, wantAgent)
+		}
+	}
+
+	assertSummary("pi")
+	m.SetAgentKindForTab("tab-1", "opencode")
+	assertSummary("opencode")
+	m.SetAgentKindForTab("other-tab", "codex")
+	assertSummary("opencode")
+	m.SetAgentKindForTab("tab-1", "")
+	assertSummary("")
+}

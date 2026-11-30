@@ -467,3 +467,39 @@ func TestServeAgentHookResumesRunningAfterPostToolUseWhileWaiting(t *testing.T) 
 	case <-time.After(50 * time.Millisecond):
 	}
 }
+
+type recordedAgentKind struct{ tabID, agentKind string }
+
+type fakeTerminalAgentRecorder struct{ calls []recordedAgentKind }
+
+func (f *fakeTerminalAgentRecorder) SetAgentKindForTab(tabID, agentKind string) {
+	f.calls = append(f.calls, recordedAgentKind{tabID: tabID, agentKind: agentKind})
+}
+
+func TestServeAgentHookRecordsTheTerminalAgentOnStartAndStop(t *testing.T) {
+	terminals := &fakeTerminalAgentRecorder{}
+	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), Usage: NewUsageTracker(), Terminals: terminals})
+
+	for _, event := range []string{"Start", "Stop"} {
+		response := postHookPayload(t, ingress, map[string]any{
+			"agent":       "opencode",
+			"workspaceId": "ws-1",
+			"tabId":       "tab-1",
+			"paneId":      "pane-1",
+			"event":       event,
+		})
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s: expected status %d, got %d", event, http.StatusOK, response.Code)
+		}
+	}
+
+	want := []recordedAgentKind{{tabID: "tab-1", agentKind: "opencode"}, {tabID: "tab-1", agentKind: ""}}
+	if len(terminals.calls) != len(want) {
+		t.Fatalf("expected %d recorded agents, got %#v", len(want), terminals.calls)
+	}
+	for i := range want {
+		if terminals.calls[i] != want[i] {
+			t.Fatalf("call %d: expected %#v, got %#v", i, want[i], terminals.calls[i])
+		}
+	}
+}

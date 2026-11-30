@@ -34,12 +34,12 @@ func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartR
 		tabID:       strings.TrimSpace(req.TabID),
 		paneID:      strings.TrimSpace(req.PaneID),
 		title:       strings.TrimSpace(req.Title),
-		agentKind:   strings.TrimSpace(req.AgentKind),
 		cmd:         cmd,
 		pty:         ptyFile,
 		startedAt:   time.Now().UTC(),
 		subs:        make(map[uint64]chan Event),
 	}
+	s.agentKind.Store(strings.TrimSpace(req.AgentKind))
 	s.portHintFn = m.requestPortScanHint
 	s.running.Store(true)
 	s.exitCode.Store(-1)
@@ -104,6 +104,10 @@ func (m *Manager) ListSessions(req ListSessionsRequest) []SessionSummary {
 		summary := SessionSummary{
 			SessionID:   s.id,
 			WorkspaceID: s.workspaceID,
+			TabID:       s.tabID,
+			PaneID:      s.paneID,
+			Title:       s.title,
+			AgentKind:   s.currentAgentKind(),
 			PID:         s.cmd.Process.Pid,
 			Status:      status,
 			StartedAt:   s.startedAt.Format(time.RFC3339Nano),
