@@ -1,11 +1,11 @@
-import type { DaemonRequest } from "@renderer/rpc";
+import type { DaemonCall } from "@renderer/rpc";
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from "vitest";
 import { DaemonWorkspaceClient } from "./daemonWorkspaceClient";
 
 /** Test doubles answer whatever the daemon would; the client trusts the shape. */
-const asRequest = (invoke: unknown) => invoke as DaemonRequest;
+const asRequest = (invoke: unknown) => invoke as DaemonCall;
 
 describe("DaemonWorkspaceClient", () => {
   it("reuses listed workspace ids when worktree paths only differ by slashes", async () => {
@@ -165,7 +165,7 @@ describe("DaemonWorkspaceClient", () => {
     await client.listLocalFolders();
 
     expect(invoke).toHaveBeenNthCalledWith(1, "workspace.listLocalFolders", { organizationId: "org-1" });
-    expect(invoke).toHaveBeenNthCalledWith(2, "workspace.listLocalFolders");
+    expect(invoke).toHaveBeenNthCalledWith(2, "workspace.listLocalFolders", {});
   });
 
   it("adopts unowned local folders into an organization", async () => {

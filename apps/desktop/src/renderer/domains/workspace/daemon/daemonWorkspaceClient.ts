@@ -1,31 +1,30 @@
 import {
-  type DaemonRequest,
-  request,
+  type DaemonCall,
+  call,
   subscribeConnectionStatus as subscribeDaemonConnectionStatusFromTransport,
 } from "@renderer/rpc";
-import type { DaemonLocalFolder } from "../local-folder/snapshotTypes";
 import type {
-  DaemonFolderRecord,
-  DaemonWorkspace,
-  DaemonWorkspacePullRequestRecord,
-  DaemonWorkspacePullRequestRow,
-  WorkspaceCloseExecutionInput,
-  WorkspaceCloseExecutionResponse,
-  WorkspaceCloseProjectInput,
-  WorkspaceCloseProjectOutput,
-  WorkspaceCreateInput,
-  WorkspaceCreateResponse,
-  WorkspaceHealthInput,
-  WorkspaceHealthOutput,
-  WorkspaceImportLocalPathResult,
-  WorkspaceListResponse,
-  WorkspaceOpenProjectInput,
-  WorkspaceOpenProjectOutput,
-  WorkspaceRefreshPullRequestInput,
-  WorkspaceSyncContextLinkInput,
-  WorkspaceSyncContextLinkResponse,
+  CloseCommand,
+  CreateCommand,
+  SyncContextLinkRequest,
+  SyncContextLinkResult,
+  Workspace,
+  WorkspaceCloseProjectParams,
+  WorkspaceCloseProjectResult,
+  WorkspaceCloseResult,
+  WorkspaceCreateResult,
+  WorkspaceHealthParams,
+  WorkspaceHealthResult,
+  WorkspaceImportLocalPathFolder,
+  WorkspaceOpenProjectParams,
+  WorkspaceOpenProjectResult,
+} from "@shared/contracts/generated/daemon";
+import type { DaemonLocalFolder } from "../local-folder/snapshotTypes";
+import {
+  type DaemonWorkspacePullRequestRecord,
+  normalizeWorktreePath,
+  toPullRequestRecord,
 } from "./daemonWorkspaceWire";
-import { normalizeWorktreePath, toPullRequestRecord } from "./daemonWorkspaceWire";
 
 const WORKSPACE_CREATE_TIMEOUT_MS = 40 * 60 * 1_000;
 
@@ -34,24 +33,30 @@ export type LocalPathImport =
   | { kind: "folder"; folder: DaemonLocalFolder }
   | { kind: "git"; remoteUrl?: string; currentBranch?: string };
 
+/** What the Workspace Domain says to close a workspace: the id, or a path or cwd that resolves to it. */
+export type WorkspaceCloseExecutionInput = Pick<
+  CloseCommand,
+  "workspaceId" | "organizationId" | "projectId" | "branch" | "removeBranch" | "postHook"
+>;
+
 /** Maps one daemon folder row to the folder the Workspace Domain shows. */
-function toLocalFolder({ id, localPath, name, state, health }: DaemonFolderRecord): DaemonLocalFolder {
+function toLocalFolder({ id, localPath, name, state, health }: WorkspaceImportLocalPathFolder): DaemonLocalFolder {
   return { id, path: localPath, name, state, health };
 }
 
-/** Workspace namespace methods for the daemon RPC client. Inputs and results are trusted as typed. */
+/** Workspace namespace methods for the daemon RPC client. Params and results are the generated types. */
 export class DaemonWorkspaceClient {
   constructor(
-    private readonly invoke: DaemonRequest,
+    private readonly invoke: DaemonCall,
     readonly workspaceIdByWorktreePath: Map<string, string>,
   ) {}
 
-  list(): Promise<DaemonWorkspace[]> {
+  list(): Promise<Workspace[]> {
     return this.invoke("list");
   }
 
-  async refreshPullRequest({ workspaceId }: WorkspaceRefreshPullRequestInput): Promise<DaemonWorkspace> {
-    const workspace = await this.invoke<DaemonWorkspace>("workspace.refreshPullRequest", { workspaceId });
+  async refreshPullRequest({ workspaceId }: { workspaceId: string }): Promise<Workspace> {
+    const workspace = await this.invoke("workspace.refreshPullRequest", { workspaceId });
     this.workspaceIdByWorktreePath.set(normalizeWorktreePath(workspace.path), workspace.id);
     return workspace;
   }
@@ -85,7 +90,7 @@ export class DaemonWorkspaceClient {
     throw new Error("workspaceId or workspaceWorktreePath is required");
   }
 
-  createWorkspace(input: WorkspaceCreateInput): Promise<WorkspaceCreateResponse> {
+  createWorkspace(input: CreateCommand): Promise<WorkspaceCreateResult> {
     return this.invoke("workspace.create", input, WORKSPACE_CREATE_TIMEOUT_MS);
   }
 
@@ -93,11 +98,11 @@ export class DaemonWorkspaceClient {
     await this.invoke("workspace.rename", { workspaceId, name });
   }
 
-  syncContextLink(input: WorkspaceSyncContextLinkInput): Promise<WorkspaceSyncContextLinkResponse> {
+  syncContextLink(input: SyncContextLinkRequest): Promise<SyncContextLinkResult> {
     return this.invoke("workspace.syncContextLink", input);
   }
 
-  async close(input: WorkspaceCloseExecutionInput): Promise<WorkspaceCloseExecutionResponse> {
+  async close(input: WorkspaceCloseExecutionInput): Promise<WorkspaceCloseResult> {
     const { organizationId, projectId, branch, removeBranch = false, postHook = "" } = input;
     const workspaceId = await this.resolveId(input);
     return this.invoke("workspace.close", {
@@ -114,37 +119,32 @@ export class DaemonWorkspaceClient {
 
   /** Lists the pull requests the daemon recorded for one workspace, newest detection first. */
   async listPullRequests(workspaceId: string): Promise<DaemonWorkspacePullRequestRecord[]> {
-    const { pullRequests } = await this.invoke<{ pullRequests: DaemonWorkspacePullRequestRow[] }>(
-      "workspace.listPullRequests",
-      { workspaceId },
-    );
+    const { pullRequests } = await this.invoke("workspace.listPullRequests", { workspaceId });
     return pullRequests.map(toPullRequestRecord);
   }
 
-  health(input: WorkspaceHealthInput): Promise<WorkspaceHealthOutput> {
+  health(input: WorkspaceHealthParams): Promise<WorkspaceHealthResult> {
     return this.invoke("workspace.health", input);
   }
 
-  openProject(input: WorkspaceOpenProjectInput): Promise<WorkspaceOpenProjectOutput> {
+  openProject(input: WorkspaceOpenProjectParams): Promise<WorkspaceOpenProjectResult> {
     return this.invoke("workspace.openProject", input);
   }
 
-  closeProject(input: WorkspaceCloseProjectInput): Promise<WorkspaceCloseProjectOutput> {
+  closeProject(input: WorkspaceCloseProjectParams): Promise<WorkspaceCloseProjectResult> {
     return this.invoke("workspace.closeProject", input);
   }
 
   async importLocalPath(input: { path: string; name?: string; organizationId?: string }): Promise<LocalPathImport> {
-    const result = await this.invoke<WorkspaceImportLocalPathResult>("workspace.importLocalPath", input);
+    const result = await this.invoke("workspace.importLocalPath", input);
     if (result.kind === "git") return { kind: "git", remoteUrl: result.remoteUrl, currentBranch: result.currentBranch };
     // The daemon always returns the folder it created for a non-git directory.
-    return { kind: "folder", folder: toLocalFolder(result.folder as DaemonFolderRecord) };
+    return { kind: "folder", folder: toLocalFolder(result.folder as WorkspaceImportLocalPathFolder) };
   }
 
   /** Lists daemon folders, scoped to `organizationId` when given (all folders otherwise). */
   async listLocalFolders(organizationId?: string): Promise<DaemonLocalFolder[]> {
-    const folders = organizationId
-      ? await this.invoke<DaemonFolderRecord[]>("workspace.listLocalFolders", { organizationId })
-      : await this.invoke<DaemonFolderRecord[]>("workspace.listLocalFolders");
+    const folders = await this.invoke("workspace.listLocalFolders", { organizationId });
     return folders.map(toLocalFolder);
   }
 
@@ -175,7 +175,7 @@ export async function getWorkspaceRpc(): Promise<DaemonWorkspaceClient> {
         workspaceIdByWorktreePath.clear();
       }
     });
-    cachedWorkspaceRpc = new DaemonWorkspaceClient(request, workspaceIdByWorktreePath);
+    cachedWorkspaceRpc = new DaemonWorkspaceClient(call, workspaceIdByWorktreePath);
   }
   return cachedWorkspaceRpc;
 }

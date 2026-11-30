@@ -121,7 +121,24 @@ func TestGenerate_MethodsEntries(t *testing.T) {
 	}
 }
 
-func TestGenerate_NameCollisionIsQualifiedByPackage(t *testing.T) {
+func TestGenerate_NameCollisionFailsAndNamesBothTypes(t *testing.T) {
+	_, err := Generate([]rpc.MethodInfo{
+		{Name: "a.one", Result: reflect.TypeFor[alpha.Result]()},
+		{Name: "a.two", Result: reflect.TypeFor[beta.Result]()},
+	})
+	if err == nil {
+		t.Fatal("expected a collision error")
+	}
+	for _, want := range []string{"fixtures/alpha.Result", "fixtures/beta.Result", "tsNames"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error lacks %q: %v", want, err)
+		}
+	}
+}
+
+func TestGenerate_TsNamesOverrideResolvesACollision(t *testing.T) {
+	tsNames[goKey(reflect.TypeFor[alpha.Result]())] = "AlphaThing"
+	defer delete(tsNames, goKey(reflect.TypeFor[alpha.Result]()))
 	out, err := Generate([]rpc.MethodInfo{
 		{Name: "a.one", Result: reflect.TypeFor[alpha.Result]()},
 		{Name: "a.two", Result: reflect.TypeFor[beta.Result]()},
@@ -129,19 +146,10 @@ func TestGenerate_NameCollisionIsQualifiedByPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wants := []string{
-		"export type AlphaResult = {",
-		"export type BetaResult = {",
-		"result: AlphaResult",
-		"result: BetaResult",
-	}
-	for _, want := range wants {
+	for _, want := range []string{"export type AlphaThing = {", "export type Result = {", "result: AlphaThing"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}
-	}
-	if strings.Contains(out, "export type Result =") {
-		t.Errorf("a colliding type kept the bare name:\n%s", out)
 	}
 }
 

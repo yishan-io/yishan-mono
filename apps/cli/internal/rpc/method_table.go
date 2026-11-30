@@ -53,6 +53,34 @@ func RegisterNoParams[Res any](router *Router, name string, fn func(ctx context.
 	})
 }
 
+// RegisterOptionalParams binds a method whose params may be absent: missing
+// params decode to the zero Req. Present params must still be valid.
+func RegisterOptionalParams[Req, Res any](
+	router *Router,
+	name string,
+	fn func(ctx context.Context, req Req) (Res, error),
+) {
+	router.addMethod(methodEntry{
+		info: MethodInfo{Name: name, Params: reflect.TypeFor[Req](), Result: resultType[Res]()},
+		call: func(ctx context.Context, _ *Connection, params json.RawMessage) (any, error) {
+			var req Req
+			if len(params) > 0 {
+				if err := DecodeParams(params, &req); err != nil {
+					return nil, err
+				}
+			}
+			return fn(ctx, req)
+		},
+	})
+}
+
+// WithoutContext adapts a function that takes no context to a table method.
+func WithoutContext[Req, Res any](fn func(Req) (Res, error)) func(context.Context, Req) (Res, error) {
+	return func(_ context.Context, req Req) (Res, error) {
+		return fn(req)
+	}
+}
+
 // RegisterConn binds a method that also needs the calling connection (for
 // example to attach a subscription to it).
 func RegisterConn[Req, Res any](

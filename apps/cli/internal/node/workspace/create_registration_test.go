@@ -31,14 +31,14 @@ func TestWorkspaceCreate_ReturnsPendingWhenAPIRegistrationIsSkipped(t *testing.T
 		t.Fatalf("handleWorkspaceCreate returned unexpected error: %v", err)
 	}
 
-	record, ok := result.(map[string]any)
+	record, ok := result.(rpc.WorkspaceCreateResult)
 	if !ok {
-		t.Fatalf("expected map result, got %T", result)
+		t.Fatalf("expected create result, got %T", result)
 	}
-	if record["status"] != "pending" {
-		t.Errorf("expected status %q, got %q", "pending", record["status"])
+	if record.Status != "pending" {
+		t.Errorf("expected status %q, got %q", "pending", record.Status)
 	}
-	if record["id"] == "" || record["id"] == nil {
+	if record.ID == "" {
 		t.Errorf("expected non-empty workspace id in result")
 	}
 }
@@ -81,13 +81,13 @@ func TestWorkspaceCreate_UsesAuthoritativeAPIWorkspaceID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("handleWorkspaceCreate returned unexpected error: %v", err)
 	}
-	resultMap, ok := result.(map[string]any)
+	created, ok := result.(rpc.WorkspaceCreateResult)
 	if !ok {
-		t.Fatalf("expected map result, got %T", result)
+		t.Fatalf("expected create result, got %T", result)
 	}
-	workspaceID, ok := resultMap["id"].(string)
-	if !ok || workspaceID == "" {
-		t.Fatalf("expected a locally generated workspace id, got %v", resultMap["id"])
+	workspaceID := created.ID
+	if workspaceID == "" {
+		t.Fatalf("expected a locally generated workspace id, got %v", created.ID)
 	}
 
 	snapshotEvent := <-events

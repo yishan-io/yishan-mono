@@ -177,10 +177,7 @@ func newTestServiceWithAgentAndInspectResolver(
 		ServerCtx:         context.Background(),
 	})
 	router := rpc.NewRouter()
-	router.Register("list", &rpc.WorkspaceHandler{Services: svc})
-	router.Register("workspace", &rpc.WorkspaceHandler{Services: svc})
-	router.Register("file", &rpc.FileHandler{Services: svc})
-	svc.RegisterGit(router)
+	svc.Register(router)
 	svc.router = router
 	return svc, agentSvc
 }

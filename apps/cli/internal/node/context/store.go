@@ -27,16 +27,24 @@ func NewStore(settingsFilePath string) *Store {
 	return &Store{settingsFilePath: settingsFilePath}
 }
 
+// ContextState is a snapshot of the current context; it is also the context.getState result.
+type ContextState struct {
+	ActiveOrgID       string `json:"activeOrgId"`
+	ActiveProjectID   string `json:"activeProjectId"`
+	ActiveWorkspaceID string `json:"activeWorkspaceId"`
+	ActiveFilePath    string `json:"activeFilePath"`
+}
+
 // GetState returns a snapshot of the current context.
-func (s *Store) GetState() map[string]any {
+func (s *Store) GetState() ContextState {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	return map[string]any{
-		"activeOrgId":       s.ActiveOrgID,
-		"activeProjectId":   s.ActiveProjectID,
-		"activeWorkspaceId": s.ActiveWorkspaceID,
-		"activeFilePath":    s.ActiveFilePath,
+	return ContextState{
+		ActiveOrgID:       s.ActiveOrgID,
+		ActiveProjectID:   s.ActiveProjectID,
+		ActiveWorkspaceID: s.ActiveWorkspaceID,
+		ActiveFilePath:    s.ActiveFilePath,
 	}
 }
 

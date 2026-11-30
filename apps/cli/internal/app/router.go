@@ -37,11 +37,8 @@ func buildNamespaceRouter(svcs routerServices) *rpc.Router {
 	systemSvc, localTaskSvc := svcs.System, svcs.LocalTask
 	overviewSvc, scheduledJobSvc := svcs.Overview, svcs.ScheduledJob
 	router := rpc.NewRouter()
-	router.Register("list", &rpc.WorkspaceHandler{Services: workspaceSvc})
-	router.Register("workspace", &rpc.WorkspaceHandler{Services: workspaceSvc})
-	router.Register("context", &rpc.ContextHandler{Services: systemSvc})
-	workspaceSvc.RegisterGit(router)
-	router.Register("file", &rpc.FileHandler{Services: workspaceSvc})
+	workspaceSvc.Register(router)
+	systemSvc.Register(router)
 	router.Register("terminal", &rpc.TerminalHandler{Services: terminalSvc})
 	router.Register("memory", &rpc.MemoryHandler{Services: systemSvc})
 	router.Register("preferences", &rpc.PreferencesHandler{Services: systemSvc})

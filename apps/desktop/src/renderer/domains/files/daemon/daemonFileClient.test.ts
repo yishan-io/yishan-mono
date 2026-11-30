@@ -19,7 +19,7 @@ describe("file listing freshness delivery", () => {
   });
 
   it("keeps legacy requests and array parsing unchanged", async () => {
-    const invoke = vi.fn().mockResolvedValue([directory]);
+    const invoke = vi.fn().mockResolvedValue({ files: [directory] });
     expect(await new DaemonFileClient(invoke).listFiles({ workspaceId: "ws" })).toEqual({
       files: [{ ...directory, path: "src/" }],
     });

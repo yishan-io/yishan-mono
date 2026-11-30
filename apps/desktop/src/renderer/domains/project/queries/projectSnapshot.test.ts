@@ -1,4 +1,4 @@
-import type { Project, Workspace } from "@shared/contracts/generated/daemon";
+import type { Project, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
 import { toProjectSnapshot } from "./projectSnapshot";
 
@@ -26,7 +26,7 @@ function buildProject(overrides: Partial<Project> = {}): Project {
   };
 }
 
-function buildWorkspace(overrides: Partial<Workspace> = {}): Workspace {
+function buildWorkspace(overrides: Partial<WorkspaceRecord> = {}): WorkspaceRecord {
   return {
     id: "ws-1",
     organizationId: "org-1",
@@ -44,7 +44,7 @@ function buildWorkspace(overrides: Partial<Workspace> = {}): Workspace {
   };
 }
 
-const snapshotOf = (project: Project, workspaces: Workspace[]) => toProjectSnapshot([{ ...project, workspaces }]);
+const snapshotOf = (project: Project, workspaces: WorkspaceRecord[]) => toProjectSnapshot([{ ...project, workspaces }]);
 
 describe("toProjectSnapshot", () => {
   it("maps projects and managed workspaces from the daemon list", () => {

@@ -1,20 +1,11 @@
-import { type DaemonRequest, request } from "@renderer/rpc";
+import { type DaemonCall, call } from "@renderer/rpc";
+import type { FileEntry, FileReadResult, FileSearchResult, GitDiffContent } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
 /**
- * File wire DTOs (desktop7 Phase 25). Owned by the Files Domain
- * Infrastructure; the daemon payload shapes are the transport contract.
+ * File Domain inputs and results (desktop7 Phase 25). The daemon's own shapes are the generated
+ * types of the Go method table; the types here are the Domain's call surface over them.
  */
-
-export type DaemonFileEntry = {
-  path: string;
-  name: string;
-  isDir: boolean;
-  isIgnored: boolean;
-  size: number;
-  mode: number;
-  modifiedAt: string;
-};
 
 export type FileListInput = {
   workspaceId: string;
@@ -67,15 +58,8 @@ export type FileDeleteInput = {
 };
 
 export type FileListResponse = {
-  files: DaemonFileEntry[];
+  files: FileEntry[];
   isFresh?: boolean;
-};
-
-export type FileSearchResult = {
-  path: string;
-  score: number;
-  highlightedPathIndexes: number[];
-  isDirectory?: boolean;
 };
 
 export type FileListBatchResponse = {
@@ -84,14 +68,10 @@ export type FileListBatchResponse = {
       relativePath: string;
       recursive: boolean;
     };
-    files: DaemonFileEntry[];
+    files: FileEntry[];
     isFresh?: boolean;
     error?: string;
   }>;
-};
-
-export type FileReadResponse = {
-  content: string;
 };
 
 export type FileWriteResponse = {
@@ -103,13 +83,8 @@ export type FileMutationOkResponse = {
   ok: true;
 };
 
-export type FileDiffResponse = {
-  oldContent: string;
-  newContent: string;
-};
-
 /** Normalizes daemon file-entry paths so directories always keep a trailing slash. */
-function normalizeDaemonFileEntries(files: DaemonFileEntry[]): DaemonFileEntry[] {
+function normalizeDaemonFileEntries(files: FileEntry[]): FileEntry[] {
   return files.map((entry) => {
     const trimmedPath = entry.path.replace(/\\/g, "/").replace(/\/+$/, "");
     return { ...entry, path: entry.isDir ? `${trimmedPath}/` : trimmedPath };
@@ -118,7 +93,7 @@ function normalizeDaemonFileEntries(files: DaemonFileEntry[]): DaemonFileEntry[]
 
 /** File namespace methods for the daemon RPC client. Inputs and results are trusted as typed. */
 export class DaemonFileClient {
-  constructor(private readonly invoke: DaemonRequest) {}
+  constructor(private readonly invoke: DaemonCall) {}
 
   async listFiles({
     workspaceId,
@@ -127,12 +102,9 @@ export class DaemonFileClient {
     includeFreshness = false,
   }: FileListInput): Promise<FileListResponse> {
     const params = { workspaceId, path: relativePath, recursive };
-    // With freshness the daemon answers a snapshot; without it, the bare list.
-    if (includeFreshness) {
-      const snapshot = await this.invoke<FileListResponse>("file.list", { ...params, includeFreshness: true });
-      return { files: normalizeDaemonFileEntries(snapshot.files), isFresh: snapshot.isFresh };
-    }
-    return { files: normalizeDaemonFileEntries(await this.invoke<DaemonFileEntry[]>("file.list", params)) };
+    // The daemon fills `isFresh` only when freshness was asked for.
+    const response = await this.invoke("file.list", includeFreshness ? { ...params, includeFreshness } : params);
+    return { files: normalizeDaemonFileEntries(response.files), isFresh: response.isFresh };
   }
 
   async listFilesBatch({
@@ -163,12 +135,12 @@ export class DaemonFileClient {
     return this.invoke("file.search", { workspaceId, query, limit, includeDirectories });
   }
 
-  readFile({ workspaceId, relativePath }: FileReadInput): Promise<FileReadResponse> {
+  readFile({ workspaceId, relativePath }: FileReadInput): Promise<FileReadResult> {
     return this.invoke("file.read", { workspaceId, path: relativePath });
   }
 
   async writeFile({ workspaceId, relativePath, content }: FileWriteInput): Promise<FileWriteResponse> {
-    const written = await this.invoke<number>("file.write", { workspaceId, path: relativePath, content });
+    const written = await this.invoke("file.write", { workspaceId, path: relativePath, content });
     return { ok: true, written };
   }
 
@@ -191,7 +163,7 @@ export class DaemonFileClient {
     return { ok: true };
   }
 
-  readDiff({ workspaceId, relativePath }: FileReadInput): Promise<FileDiffResponse> {
+  readDiff({ workspaceId, relativePath }: FileReadInput): Promise<GitDiffContent> {
     return this.invoke("file.diff", { workspaceId, path: relativePath });
   }
 }
@@ -204,7 +176,7 @@ let cachedFileRpc: DaemonFileClient | null = null;
  */
 export function fileRpc(): DaemonFileClient {
   if (!cachedFileRpc) {
-    cachedFileRpc = new DaemonFileClient(request);
+    cachedFileRpc = new DaemonFileClient(call);
   }
   return cachedFileRpc;
 }

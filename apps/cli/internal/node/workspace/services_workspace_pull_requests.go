@@ -10,17 +10,20 @@ import (
 // ListPullRequests returns the pull requests the PR tracker has recorded for a
 // workspace, newest detection first. History is read from the local store, so
 // it is available for workspaces that are not currently open.
-func (s *Service) ListPullRequests(ctx context.Context, req rpc.WorkspaceListPullRequestsParams) (any, error) {
+func (s *Service) ListPullRequests(
+	ctx context.Context,
+	req rpc.WorkspaceListPullRequestsParams,
+) (rpc.WorkspaceListPullRequestsResult, error) {
 	workspaceID := strings.TrimSpace(req.WorkspaceID)
 	if workspaceID == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId is required")
+		return rpc.WorkspaceListPullRequestsResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId is required")
 	}
 	if s.deps.Store == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "local database is not configured")
+		return rpc.WorkspaceListPullRequestsResult{}, errLocalDatabase()
 	}
 	stored, err := s.deps.Store.ListPRsByWorkspace(ctx, workspaceID)
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceListPullRequestsResult{}, err
 	}
 	records := make([]rpc.WorkspacePullRequestRecord, 0, len(stored))
 	for _, pullRequest := range stored {

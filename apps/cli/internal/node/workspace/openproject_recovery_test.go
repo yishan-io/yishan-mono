@@ -88,7 +88,7 @@ func openFolderProjectAsync(s *Service, folderPath string) (<-chan rpc.Workspace
 			errorCh <- err
 			return
 		}
-		resultCh <- result.(rpc.WorkspaceOpenProjectResult)
+		resultCh <- result
 	}()
 	return resultCh, errorCh
 }

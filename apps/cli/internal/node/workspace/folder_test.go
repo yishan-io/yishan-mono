@@ -212,7 +212,7 @@ func TestWorkspaceDeleteLocalFolder_RemovesRow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("delete local folder: %v", err)
 	}
-	if _, ok := result.(map[string]any); !ok {
+	if _, ok := result.(rpc.OKResult); !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
 	if _, err := store.Get(context.Background(), created.ID); err == nil {

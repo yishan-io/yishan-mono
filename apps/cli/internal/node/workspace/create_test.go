@@ -51,8 +51,8 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("handleWorkspaceCreate: %v", err)
 	}
-	pending, ok := result.(map[string]any)
-	if !ok || pending["status"] != "pending" || pending["id"] != "ws-seq-1" {
+	pending, ok := result.(rpc.WorkspaceCreateResult)
+	if !ok || pending.Status != "pending" || pending.ID != "ws-seq-1" {
 		t.Fatalf("create result = %#v, want {id: ws-seq-1, status: pending}", result)
 	}
 
@@ -391,8 +391,8 @@ func TestCreateLocalTask_LinksBeforeCreateAcceptance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("workspace create: %v", err)
 	}
-	accepted, ok := result.(map[string]any)
-	if !ok || accepted["workspaceName"] != "task-link" || accepted["branch"] != "task-link" {
+	accepted, ok := result.(rpc.WorkspaceCreateResult)
+	if !ok || accepted.WorkspaceName != "task-link" || accepted.Branch != "task-link" {
 		t.Fatalf("create acceptance = %#v, want resolved workspaceName and branch", result)
 	}
 	if linkedTaskID != "task-1" || linkedWorkspaceID != "ws-task-link" {

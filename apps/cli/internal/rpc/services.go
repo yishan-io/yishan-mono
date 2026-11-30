@@ -3,51 +3,13 @@ package rpc
 import (
 	"context"
 	"encoding/json"
-	"yishan/apps/cli/internal/files"
 
 	"yishan/apps/cli/internal/terminal"
-	"yishan/apps/cli/internal/workspace"
 )
 
 // The Services interfaces are the application-facing contract the rpc
 // namespace handlers call. Each RPC method maps to exactly one typed service
 // method. The daemon implements them; handlers never construct services.
-
-// WorkspaceService backs the workspace.* and list RPC methods. Each method is
-// named after the wire method tail; the service type already carries the
-// namespace. ListWorkspaces keeps its name because the bare "list" method is
-// the workspace list (file.List is the file.* list).
-type WorkspaceService interface {
-	ListWorkspaces() (any, error)
-	Create(ctx context.Context, req WorkspaceCreateParams) (any, error)
-	Close(ctx context.Context, req WorkspaceCloseParams) (any, error)
-	RefreshPullRequest(ctx context.Context, req workspace.RefreshPullRequestRequest) (any, error)
-	ListPullRequests(ctx context.Context, req WorkspaceListPullRequestsParams) (any, error)
-	SetActive(ctx context.Context, req terminal.SetActiveWorkspaceRequest) (any, error)
-	Rename(ctx context.Context, req WorkspaceRenameParams) (any, error)
-	SyncContextLink(ctx context.Context, req workspace.SyncContextLinkRequest) (any, error)
-	Health(ctx context.Context, req WorkspaceHealthParams) (any, error)
-	OpenProject(ctx context.Context, req WorkspaceOpenProjectParams) (any, error)
-	CloseProject(ctx context.Context, req WorkspaceCloseProjectParams) (any, error)
-	ImportLocalPath(ctx context.Context, req WorkspaceImportLocalPathParams) (any, error)
-	ListLocalFolders(ctx context.Context, req WorkspaceListLocalFoldersParams) (any, error)
-	AdoptLocalFolders(ctx context.Context, req WorkspaceAdoptLocalFoldersParams) (any, error)
-	DeleteLocalFolder(ctx context.Context, req WorkspaceDeleteLocalFolderParams) (any, error)
-}
-
-// FileService backs the file.* RPC methods. Each method is named after the
-// wire method tail; the service type already carries the namespace.
-type FileService interface {
-	Read(ctx context.Context, req FileReadParams) (any, error)
-	List(ctx context.Context, req FileListParams) (files.ListSnapshot, error)
-	Search(ctx context.Context, req FileSearchParams) (any, error)
-	Stat(ctx context.Context, req FileReadParams) (any, error)
-	Write(ctx context.Context, req FileWriteParams) (any, error)
-	Delete(ctx context.Context, req FileDeleteParams) (any, error)
-	Move(ctx context.Context, req FileMoveParams) (any, error)
-	Mkdir(ctx context.Context, req FileMkdirParams) (any, error)
-	Diff(ctx context.Context, req FileReadParams) (any, error)
-}
 
 // TerminalService backs the terminal.* RPC methods. Connection-bound
 // subscriptions are wired by the handler (the connection is passed in). Each
@@ -74,15 +36,6 @@ type MemoryService interface {
 	Status(ctx context.Context) (any, error)
 	Config(ctx context.Context) (any, error)
 	SetConfig(ctx context.Context, req MemoryUpdateConfigParams) (any, error)
-}
-
-// ContextService backs the context.* RPC methods. Each method is named after
-// the wire method tail; the service type already carries the namespace.
-type ContextService interface {
-	GetState() (any, error)
-	SetCurrentOrg(ctx context.Context, req ContextSetCurrentOrgParams) (any, error)
-	SetActiveProject(ctx context.Context, req ContextSetActiveProjectParams) (any, error)
-	SetActiveFile(ctx context.Context, req ContextSetActiveFileParams) (any, error)
 }
 
 // LocalTaskService backs the localTask.* RPC methods.

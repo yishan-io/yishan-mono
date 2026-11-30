@@ -36,7 +36,7 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
-	createTaskWorkspace := func(id string) map[string]any {
+	createTaskWorkspace := func(id string) rpc.WorkspaceCreateResult {
 		raw, err := json.Marshal(map[string]any{
 			"id": id, "localTaskId": "task-1", "organizationId": "org-1", "projectId": "project-1", "nodeId": "node-1",
 			"repoKey": repoKey, "workspaceName": "ship-release", "sourcePath": sourceRepo,
@@ -49,7 +49,7 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 		if err != nil {
 			t.Fatalf("workspace create: %v", err)
 		}
-		accepted, ok := result.(map[string]any)
+		accepted, ok := result.(rpc.WorkspaceCreateResult)
 		if !ok {
 			t.Fatalf("create acceptance = %#v, want object", result)
 		}
@@ -57,13 +57,13 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 	}
 
 	first := createTaskWorkspace("ws-task-title-1")
-	if first["workspaceName"] != "ship-release" || first["branch"] != "task/ship-release" {
+	if first.WorkspaceName != "ship-release" || first.Branch != "task/ship-release" {
 		t.Fatalf("first acceptance = %#v, want unsuffixed name and branch", first)
 	}
 	collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)
 
 	second := createTaskWorkspace("ws-task-title-2")
-	if second["workspaceName"] != "ship-release-2" || second["branch"] != "task/ship-release-2" {
+	if second.WorkspaceName != "ship-release-2" || second.Branch != "task/ship-release-2" {
 		t.Fatalf("second acceptance = %#v, want suffixed name and branch", second)
 	}
 	events := collectUntil(t, eventCh, "workspace.create.completed", 30*time.Second)

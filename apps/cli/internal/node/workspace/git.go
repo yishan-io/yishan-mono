@@ -36,10 +36,10 @@ func onWorkspaceWith[Req rpc.WorkspaceScoped, Res any](
 	}
 }
 
-// RegisterGit registers the git.* methods. Every method but git.renameBranch
+// registerGit registers the git.* methods. Every method but git.renameBranch
 // forwards to the workspace handle or the git service; renameBranch also
 // records the branch on the stored row, so it stays a Service method.
-func (s *Service) RegisterGit(router *rpc.Router) {
+func (s *Service) registerGit(router *rpc.Router) {
 	s.registerGitReads(router)
 	s.registerGitChanges(router)
 	s.registerGitBranches(router)

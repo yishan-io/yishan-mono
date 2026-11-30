@@ -81,6 +81,7 @@ describe("FileQuickOpenDialog", () => {
             path: "src/components/Button.tsx",
             score: 1,
             highlightedPathIndexes: [0, 1, 2],
+            isDirectory: false,
           },
         ]}
         placeholder="Search files..."

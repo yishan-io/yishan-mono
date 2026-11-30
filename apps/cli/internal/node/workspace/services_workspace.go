@@ -8,49 +8,45 @@ import (
 
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"
 )
 
-// WorkspaceService implementation: each method performs one workspace
-// application operation. Create/close route through application.Service;
-// the rest operate on the instance registry / manager.
-
-func (s *Service) ListWorkspaces() (any, error) {
-	return s.deps.Registry.List(), nil
-}
-
-func (s *Service) Create(ctx context.Context, req rpc.WorkspaceCreateParams) (any, error) {
+// Create accepts a workspace create; the worktree arrives with the
+// create-completed event.
+func (s *Service) Create(ctx context.Context, req rpc.WorkspaceCreateParams) (rpc.WorkspaceCreateResult, error) {
 	result, err := s.app.Create(ctx, application.CreateCommand(req))
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceCreateResult{}, err
 	}
-	return map[string]any{
-		"id": result.ID, "status": result.Status, "workspaceName": result.WorkspaceName, "branch": result.Branch,
+	return rpc.WorkspaceCreateResult{
+		ID: result.ID, Status: result.Status, WorkspaceName: result.WorkspaceName, Branch: result.Branch,
 	}, nil
 }
 
-func (s *Service) Close(ctx context.Context, req rpc.WorkspaceCloseParams) (any, error) {
+// Close closes a workspace.
+func (s *Service) Close(ctx context.Context, req rpc.WorkspaceCloseParams) (rpc.WorkspaceCloseResult, error) {
 	result, err := s.app.Close(ctx, application.CloseCommand(req))
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceCloseResult{}, err
 	}
-	response := map[string]any{
-		"workspace":   map[string]string{"id": result.WorkspaceID, "status": result.Status},
-		"workspaceId": result.WorkspaceID,
-	}
-	if len(result.TerminalCleanupErrors) > 0 {
-		response["terminalCleanupErrors"] = result.TerminalCleanupErrors
-	}
-	return response, nil
+	return rpc.WorkspaceCloseResult{
+		Workspace:             rpc.WorkspaceClosedRef{ID: result.WorkspaceID, Status: result.Status},
+		WorkspaceID:           result.WorkspaceID,
+		TerminalCleanupErrors: result.TerminalCleanupErrors,
+	}, nil
 }
 
-func (s *Service) RefreshPullRequest(ctx context.Context, req workspace.RefreshPullRequestRequest) (any, error) {
+// RefreshPullRequest refreshes the pull request of a workspace given by id or
+// worktree path and answers the refreshed workspace.
+func (s *Service) RefreshPullRequest(
+	_ context.Context,
+	req workspace.RefreshPullRequestRequest,
+) (workspace.Workspace, error) {
 	workspaceID := strings.TrimSpace(req.WorkspaceID)
 	workspacePath := strings.TrimSpace(req.Path)
 	if workspaceID == "" && workspacePath == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId or path is required")
+		return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId or path is required")
 	}
 
 	ws, err := func() (workspace.Workspace, error) {
@@ -64,7 +60,7 @@ func (s *Service) RefreshPullRequest(ctx context.Context, req workspace.RefreshP
 		return resolvedWorkspace, nil
 	}()
 	if err != nil {
-		return nil, err
+		return workspace.Workspace{}, err
 	}
 
 	if ws.Kind != workspace.KindFolder {
@@ -72,48 +68,37 @@ func (s *Service) RefreshPullRequest(ctx context.Context, req workspace.RefreshP
 		s.deps.PRTracker.RefreshWorkspaceByPath(ws.Path)
 	}
 
-	refreshedWorkspace, err := s.GetWorkspace(ws.ID)
-	if err != nil {
-		return nil, err
-	}
-	return refreshedWorkspace, nil
-}
-
-func (s *Service) SetActive(ctx context.Context, req terminal.SetActiveWorkspaceRequest) (any, error) {
-	return s.deps.Terminals.SetActiveWorkspace(req)
+	return s.GetWorkspace(ws.ID)
 }
 
 // Rename stores a workspace's display name; the list returns it as name.
-func (s *Service) Rename(ctx context.Context, req rpc.WorkspaceRenameParams) (any, error) {
+func (s *Service) Rename(ctx context.Context, req rpc.WorkspaceRenameParams) (rpc.WorkspaceRenameResult, error) {
 	name := strings.TrimSpace(req.Name)
 	if strings.TrimSpace(req.WorkspaceID) == "" || name == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId and name are required")
+		return rpc.WorkspaceRenameResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId and name are required")
 	}
 	if s.deps.Store == nil {
-		return nil, notFound()
+		return rpc.WorkspaceRenameResult{}, notFound()
 	}
 	if err := s.deps.Store.Update(ctx, req.WorkspaceID, workspace.StoredWorkspaceUpdate{Name: &name}); err != nil {
 		if errors.Is(err, workspace.ErrWorkspaceNotFound) {
-			return nil, notFound()
+			return rpc.WorkspaceRenameResult{}, notFound()
 		}
-		return nil, fmt.Errorf("rename workspace: %w", err)
+		return rpc.WorkspaceRenameResult{}, fmt.Errorf("rename workspace: %w", err)
 	}
-	return map[string]bool{"renamed": true}, nil
+	return rpc.WorkspaceRenameResult{Renamed: true}, nil
 }
 
-func (s *Service) SyncContextLink(ctx context.Context, req workspace.SyncContextLinkRequest) (any, error) {
-	return workspace.SyncContextLink(req)
-}
-
-func (s *Service) Health(ctx context.Context, req rpc.WorkspaceHealthParams) (any, error) {
+// Health refreshes and reports the health of a workspace.
+func (s *Service) Health(ctx context.Context, req rpc.WorkspaceHealthParams) (rpc.WorkspaceHealthResult, error) {
 	ws, err := s.GetWorkspace(req.WorkspaceID)
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceHealthResult{}, err
 	}
 
 	state, health, healthErr, err := s.RefreshHealth(ctx, req.WorkspaceID)
 	if err != nil {
-		return nil, err
+		return rpc.WorkspaceHealthResult{}, err
 	}
 
 	return rpc.WorkspaceHealthResult{
@@ -125,7 +110,11 @@ func (s *Service) Health(ctx context.Context, req rpc.WorkspaceHealthParams) (an
 	}, nil
 }
 
-func (s *Service) OpenProject(ctx context.Context, req rpc.WorkspaceOpenProjectParams) (any, error) {
+// OpenProject opens the listed workspaces of a project.
+func (s *Service) OpenProject(
+	ctx context.Context,
+	req rpc.WorkspaceOpenProjectParams,
+) (rpc.WorkspaceOpenProjectResult, error) {
 	opened, skipped, openErrors := []string{}, []string{}, []string{}
 	for _, entry := range req.Workspaces {
 		workspaceID, didOpenWorkspace, err := s.openProjectWorkspace(ctx, entry)
@@ -156,7 +145,11 @@ func (s *Service) OpenProject(ctx context.Context, req rpc.WorkspaceOpenProjectP
 	}, nil
 }
 
-func (s *Service) CloseProject(ctx context.Context, req rpc.WorkspaceCloseProjectParams) (any, error) {
+// CloseProject stops the terminals of the listed workspaces.
+func (s *Service) CloseProject(
+	_ context.Context,
+	req rpc.WorkspaceCloseProjectParams,
+) (rpc.WorkspaceCloseProjectResult, error) {
 	stopped := []string{}
 	for _, wsID := range req.WorkspaceIDs {
 		wsID = strings.TrimSpace(wsID)

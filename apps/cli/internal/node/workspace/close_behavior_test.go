@@ -46,12 +46,12 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("handleWorkspaceClose: %v", err)
 	}
-	closeResult, ok := result.(map[string]any)
-	if !ok || closeResult["workspaceId"] != "ws-close-1" {
+	closeResult, ok := result.(rpc.WorkspaceCloseResult)
+	if !ok || closeResult.WorkspaceID != "ws-close-1" {
 		t.Fatalf("close result = %#v, want workspaceId ws-close-1", result)
 	}
-	if workspaceEntry, ok := closeResult["workspace"].(map[string]string); !ok || workspaceEntry["status"] != "closed" {
-		t.Fatalf("close result workspace entry = %#v, want status closed", closeResult["workspace"])
+	if closeResult.Workspace.Status != "closed" {
+		t.Fatalf("close result workspace entry = %#v, want status closed", closeResult.Workspace)
 	}
 
 	// Workspace records are local only: api-service is never told.

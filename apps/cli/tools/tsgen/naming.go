@@ -23,55 +23,41 @@ func propertyName(name string) string {
 	return fmt.Sprintf("%q", name)
 }
 
-// assignNames gives every discovered struct a TS name. The name is the Go
-// type name. When several types share one, each of them is prefixed with the
-// last element of its package path ("git.Result" and "rpc.Result" become
-// GitResult and RpcResult); if that still collides, more path elements are
-// added. A collision that cannot be resolved is an error.
+// tsNames are the explicit TS names of Go types, keyed by "pkgpath.Type". A name
+// collision between two Go types is an error until a human picks the TS name of
+// (at least) one of them here.
+var tsNames = map[string]string{
+	"yishan/apps/cli/internal/adapter/sqlite.Workspace": "WorkspaceRecord", // the stored row
+	"yishan/apps/cli/internal/workspace.Workspace":      "Workspace",       // the runtime workspace
+}
+
+// goKey is the key of t in tsNames.
+func goKey(t reflect.Type) string {
+	return t.PkgPath() + "." + t.Name()
+}
+
+// assignNames gives every discovered struct a TS name: its entry in tsNames, or
+// the Go type name. Two types with the same name are an error that names both.
 func (g *generator) assignNames() error {
-	groups := map[string][]reflect.Type{}
+	byName := map[string]reflect.Type{}
 	for _, t := range g.structs {
-		groups[baseName(t)] = append(groups[baseName(t)], t)
+		name, ok := tsNames[goKey(t)]
+		if !ok {
+			name = baseName(t)
+		}
+		if reservedNames[name] {
+			return fmt.Errorf("type %s: the name %q is reserved", goKey(t), name)
+		}
+		if other, dup := byName[name]; dup {
+			return fmt.Errorf(
+				"types %s and %s both map to the TS name %s: pick a name for one in tsNames (naming.go)",
+				goKey(other), goKey(t), name,
+			)
+		}
+		byName[name] = t
+		g.names[t] = name
 	}
-	for base, group := range groups {
-		if len(group) == 1 {
-			g.names[group[0]] = base
-			continue
-		}
-		if err := g.nameCollision(base, group); err != nil {
-			return err
-		}
-	}
-	return g.checkNames()
-}
-
-func (g *generator) nameCollision(base string, group []reflect.Type) error {
-	for depth := 1; depth <= 8; depth++ {
-		names := map[string]bool{}
-		for _, t := range group {
-			names[qualifiedName(t, depth)] = true
-		}
-		if len(names) < len(group) {
-			continue
-		}
-		for _, t := range group {
-			g.names[t] = qualifiedName(t, depth)
-		}
-		return nil
-	}
-	return fmt.Errorf("cannot give the types named %s distinct TS names", base)
-}
-
-// qualifiedName prefixes the type name with the last `depth` package path
-// elements, each in PascalCase.
-func qualifiedName(t reflect.Type, depth int) string {
-	parts := strings.Split(t.PkgPath(), "/")
-	parts = parts[max(0, len(parts)-depth):]
-	var b strings.Builder
-	for _, part := range parts {
-		b.WriteString(pascal(part))
-	}
-	return b.String() + baseName(t)
+	return nil
 }
 
 // baseName is the Go type name with an upper-case first letter, because an
@@ -79,40 +65,6 @@ func qualifiedName(t reflect.Type, depth int) string {
 func baseName(t reflect.Type) string {
 	name := t.Name()
 	return strings.ToUpper(name[:1]) + name[1:]
-}
-
-func pascal(s string) string {
-	var b strings.Builder
-	upper := true
-	for _, r := range s {
-		if r == '-' || r == '_' || r == '.' {
-			upper = true
-			continue
-		}
-		if upper {
-			b.WriteString(strings.ToUpper(string(r)))
-			upper = false
-			continue
-		}
-		b.WriteRune(r)
-	}
-	return b.String()
-}
-
-// checkNames rejects reserved names and names two types ended up sharing.
-func (g *generator) checkNames() error {
-	seen := map[string]reflect.Type{}
-	for _, t := range g.structs {
-		name := g.names[t]
-		if reservedNames[name] {
-			return fmt.Errorf("type %s: the name %q is reserved", t, name)
-		}
-		if other, dup := seen[name]; dup {
-			return fmt.Errorf("types %s and %s both map to TS name %s", other, t, name)
-		}
-		seen[name] = t
-	}
-	return nil
 }
 
 // sortedStructs lists the discovered structs ordered by TS name.

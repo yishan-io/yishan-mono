@@ -697,7 +697,7 @@ describe("ordinary file-tree queue through operations", () => {
       const request = params as { path: string; includeFreshness?: boolean };
       return request.includeFreshness
         ? { files: entries([request.path || "root.ts"]), isFresh: request.path !== "" }
-        : entries(["legacy.ts"]);
+        : { files: entries(["legacy.ts"]) };
     });
     const client = new daemon.DaemonFileClient(invoke as DaemonRequest);
     const snapshots = await client.listFilesBatch({

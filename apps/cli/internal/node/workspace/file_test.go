@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/files"
@@ -114,8 +115,10 @@ func TestFile_ListSnapshotRPC(t *testing.T) {
 	}
 	params, _ := json.Marshal(rpc.FileListParams{WorkspaceID: opened.ID, Recursive: true})
 	response, err := handler.callRPCForTest(context.Background(), rpc.MethodFileList, params)
-	if _, ok := response.([]files.FileEntry); !ok || err != nil {
-		t.Fatalf("legacy=%T err=%v", response, err)
+	wire, marshalErr := json.Marshal(response)
+	isObject := strings.HasPrefix(string(wire), `{"files":[`) && !strings.Contains(string(wire), "isFresh")
+	if err != nil || marshalErr != nil || !isObject {
+		t.Fatalf("without freshness=%s err=%v", wire, err)
 	}
 }
 

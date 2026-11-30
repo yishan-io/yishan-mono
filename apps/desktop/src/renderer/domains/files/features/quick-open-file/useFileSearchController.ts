@@ -1,3 +1,4 @@
+import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   useCallback,
@@ -6,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { FileSearchResult } from "../../daemon/daemonFileClient";
 import { fileRpc } from "../../daemon/daemonFileClient";
 
 const MAX_FILE_SEARCH_RESULTS = 100;

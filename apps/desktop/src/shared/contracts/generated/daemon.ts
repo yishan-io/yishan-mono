@@ -5,6 +5,138 @@
 // (apps/cli/internal/rpc/method_table.go). A list or map is never null; an
 // optional property is one Go omits when empty; a nullable one is a Go pointer.
 
+export type CloseCommand = {
+  workspaceId: string;
+  organizationId?: string;
+  projectId?: string;
+  branch?: string;
+  worktreePath?: string;
+  removeBranch?: boolean;
+  forceWorktree?: boolean;
+  forceBranch?: boolean;
+  postHook?: string;
+};
+
+export type ContextSetActiveFileParams = {
+  filePath: string;
+};
+
+export type ContextSetActiveProjectParams = {
+  projectId: string;
+};
+
+export type ContextSetCurrentOrgParams = {
+  orgId: string;
+};
+
+export type ContextState = {
+  activeOrgId: string;
+  activeProjectId: string;
+  activeWorkspaceId: string;
+  activeFilePath: string;
+};
+
+export type CreateCommand = {
+  id?: string;
+  localTaskId?: string;
+  organizationId?: string;
+  nodeId?: string;
+  projectId?: string;
+  repoKey?: string;
+  workspaceName?: string;
+  sourcePath?: string;
+  targetBranch?: string;
+  sourceBranch?: string;
+  contextEnabled?: boolean;
+  setupHook?: string;
+  taskRun?: TaskRunConfig;
+  kind?: string;
+  branch?: string;
+};
+
+export type FileDeleteParams = {
+  workspaceId: string;
+  path: string;
+  recursive?: boolean;
+};
+
+export type FileDeleteResult = {
+  deleted: boolean;
+};
+
+export type FileEntry = {
+  path: string;
+  name: string;
+  isDir: boolean;
+  isIgnored: boolean;
+  size: number;
+  mode: number;
+  modifiedAt: string;
+};
+
+export type FileListParams = {
+  includeFreshness?: boolean;
+  workspaceId: string;
+  path?: string;
+  recursive?: boolean;
+};
+
+export type FileListResult = {
+  files: FileEntry[];
+  isFresh?: boolean;
+};
+
+export type FileMkdirParams = {
+  workspaceId: string;
+  path: string;
+  parents?: boolean;
+  mode?: number;
+};
+
+export type FileMkdirResult = {
+  created: boolean;
+};
+
+export type FileMoveParams = {
+  workspaceId: string;
+  fromPath: string;
+  toPath: string;
+};
+
+export type FileMoveResult = {
+  moved: boolean;
+};
+
+export type FileReadParams = {
+  workspaceId: string;
+  path: string;
+};
+
+export type FileReadResult = {
+  content: string;
+};
+
+export type FileSearchParams = {
+  workspaceId: string;
+  query: string;
+  limit?: number;
+  includeDirectories?: boolean;
+};
+
+export type FileSearchResult = {
+  path: string;
+  score: number;
+  highlightedPathIndexes: number[];
+  isDirectory: boolean;
+};
+
+export type FileWriteParams = {
+  workspaceId: string;
+  path: string;
+  content: string;
+  mode?: number;
+};
+
 export type GitBranchDiffParams = {
   workspaceId: string;
   targetBranch: string;
@@ -225,6 +357,14 @@ export type GitWorktreeCreateResult = {
   created: boolean;
 };
 
+export type HookResult = {
+  skipped: boolean;
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  error?: string;
+};
+
 export type OKResult = {
   ok: boolean;
 };
@@ -333,10 +473,187 @@ export type ProjectWithWorkspaces = {
   createdByUserId?: string;
   createdAt: string;
   updatedAt: string;
-  workspaces: Workspace[];
+  workspaces: WorkspaceRecord[];
+};
+
+export type RefreshPullRequestRequest = {
+  workspaceId?: string;
+  path?: string;
+};
+
+export type SetActiveWorkspaceRequest = {
+  workspaceId?: string;
+};
+
+export type SetActiveWorkspaceResponse = {
+  updated: boolean;
+};
+
+export type SyncContextLinkRequest = {
+  repoKey: string;
+  projectId?: string;
+  nonGit: boolean;
+  enabled: boolean;
+  worktreePaths: string[];
+};
+
+export type SyncContextLinkResult = {
+  updated: string[];
+  skipped: string[];
+  errors: Record<string, string>;
+};
+
+export type TaskRunConfig = {
+  agentKind: string;
+  prompt: string;
+  model?: string;
 };
 
 export type Workspace = {
+  id: string;
+  path: string;
+  orgId?: string;
+  projectId?: string;
+  kind: string;
+  state: string;
+  health?: string;
+  setupHookResult?: HookResult;
+  pullRequest?: WorkspacePullRequest;
+};
+
+export type WorkspaceAdoptLocalFoldersParams = {
+  organizationId: string;
+};
+
+export type WorkspaceAdoptLocalFoldersResult = {
+  adoptedIds: string[];
+};
+
+export type WorkspaceCloseProjectParams = {
+  workspaceIds: string[];
+};
+
+export type WorkspaceCloseProjectResult = {
+  stopped: string[];
+};
+
+export type WorkspaceCloseResult = {
+  workspace: WorkspaceClosedRef;
+  workspaceId: string;
+  terminalCleanupErrors?: string[];
+};
+
+export type WorkspaceClosedRef = {
+  id: string;
+  status: string;
+};
+
+export type WorkspaceCreateResult = {
+  id: string;
+  status: string;
+  workspaceName: string;
+  branch: string;
+};
+
+export type WorkspaceDeleteLocalFolderParams = {
+  id: string;
+};
+
+export type WorkspaceHealthParams = {
+  workspaceId: string;
+};
+
+export type WorkspaceHealthResult = {
+  workspaceId: string;
+  state: string;
+  health?: string;
+  path: string;
+  error?: string;
+};
+
+export type WorkspaceImportLocalPathFolder = {
+  id: string;
+  localPath: string;
+  name?: string;
+  state?: string;
+  health?: string;
+};
+
+export type WorkspaceImportLocalPathParams = {
+  path: string;
+  name?: string;
+  organizationId?: string;
+};
+
+export type WorkspaceImportLocalPathResult = {
+  kind: string;
+  folder?: WorkspaceImportLocalPathFolder;
+  remoteUrl?: string;
+  currentBranch?: string;
+};
+
+export type WorkspaceListLocalFoldersParams = {
+  organizationId?: string;
+};
+
+export type WorkspaceListPullRequestsParams = {
+  workspaceId: string;
+};
+
+export type WorkspaceListPullRequestsResult = {
+  pullRequests: WorkspacePullRequestRecord[];
+};
+
+export type WorkspaceOpenProjectEntry = {
+  workspaceId: string;
+  worktreePath: string;
+  projectId?: string;
+  orgId?: string;
+  kind?: string;
+};
+
+export type WorkspaceOpenProjectParams = {
+  workspaces: WorkspaceOpenProjectEntry[];
+};
+
+export type WorkspaceOpenProjectResult = {
+  opened: string[];
+  skipped: string[];
+  errors: string[];
+};
+
+export type WorkspacePullRequest = {
+  number: number;
+  title?: string;
+  url?: string;
+  branch?: string;
+  baseBranch?: string;
+  githubState?: string;
+  status?: string;
+  reviewDecision?: string;
+  isDraft?: boolean;
+  complete?: boolean;
+  updatedAt?: string;
+  checks?: GitPullRequestCheck[];
+  deployments?: GitPullRequestDeployment[];
+};
+
+export type WorkspacePullRequestRecord = {
+  id: string;
+  workspaceId: string;
+  organizationId: string;
+  prId: string;
+  title: string | null;
+  url: string | null;
+  branch: string | null;
+  baseBranch: string | null;
+  state: string;
+  metadata: string | null;
+  detectedAt: string;
+  resolvedAt: string | null;
+};
+
+export type WorkspaceRecord = {
   id: string;
   organizationId: string;
   projectId: string;
@@ -353,7 +670,29 @@ export type Workspace = {
   updatedAt: string;
 };
 
+export type WorkspaceRenameParams = {
+  workspaceId: string;
+  name: string;
+};
+
+export type WorkspaceRenameResult = {
+  renamed: boolean;
+};
+
 export type DaemonMethods = {
+  "context.getState": { params: undefined; result: ContextState };
+  "context.setActiveFile": { params: ContextSetActiveFileParams; result: OKResult };
+  "context.setActiveProject": { params: ContextSetActiveProjectParams; result: OKResult };
+  "context.setCurrentOrg": { params: ContextSetCurrentOrgParams; result: OKResult };
+  "file.delete": { params: FileDeleteParams; result: FileDeleteResult };
+  "file.diff": { params: FileReadParams; result: GitDiffContent };
+  "file.list": { params: FileListParams; result: FileListResult };
+  "file.mkdir": { params: FileMkdirParams; result: FileMkdirResult };
+  "file.move": { params: FileMoveParams; result: FileMoveResult };
+  "file.read": { params: FileReadParams; result: FileReadResult };
+  "file.search": { params: FileSearchParams; result: FileSearchResult[] };
+  "file.stat": { params: FileReadParams; result: FileEntry };
+  "file.write": { params: FileWriteParams; result: number };
   "git.authorName": { params: GitStatusParams; result: string };
   "git.branchDiff": { params: GitBranchDiffParams; result: GitDiffContent };
   "git.branchDiffSummary": { params: GitTargetBranchParams; result: GitBranchDiffSummary };
@@ -378,6 +717,7 @@ export type DaemonMethods = {
   "git.unstage": { params: GitPathsParams; result: GitUnstageResult };
   "git.worktree.create": { params: GitCreateWorktreeParams; result: GitWorktreeCreateResult };
   "git.worktree.remove": { params: GitRemoveWorktreeParams; result: GitRemovedResult };
+  "list": { params: undefined; result: Workspace[] };
   "project.create": { params: ProjectCreateParams; result: ProjectWithWorkspaces };
   "project.delete": { params: ProjectRefParams; result: OKResult };
   "project.ensureTaskPrefix": { params: ProjectRefParams; result: Project };
@@ -387,4 +727,18 @@ export type DaemonMethods = {
   "project.reorder": { params: ProjectReorderParams; result: OKResult };
   "project.reorderWorkspaces": { params: ProjectReorderWorkspacesParams; result: OKResult };
   "project.update": { params: ProjectUpdateParams; result: ProjectWithWorkspaces };
+  "workspace.adoptLocalFolders": { params: WorkspaceAdoptLocalFoldersParams; result: WorkspaceAdoptLocalFoldersResult };
+  "workspace.close": { params: CloseCommand; result: WorkspaceCloseResult };
+  "workspace.closeProject": { params: WorkspaceCloseProjectParams; result: WorkspaceCloseProjectResult };
+  "workspace.create": { params: CreateCommand; result: WorkspaceCreateResult };
+  "workspace.deleteLocalFolder": { params: WorkspaceDeleteLocalFolderParams; result: OKResult };
+  "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };
+  "workspace.importLocalPath": { params: WorkspaceImportLocalPathParams; result: WorkspaceImportLocalPathResult };
+  "workspace.listLocalFolders": { params: WorkspaceListLocalFoldersParams; result: WorkspaceRecord[] };
+  "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: WorkspaceListPullRequestsResult };
+  "workspace.openProject": { params: WorkspaceOpenProjectParams; result: WorkspaceOpenProjectResult };
+  "workspace.refreshPullRequest": { params: RefreshPullRequestRequest; result: Workspace };
+  "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };
+  "workspace.setActive": { params: SetActiveWorkspaceRequest; result: SetActiveWorkspaceResponse };
+  "workspace.syncContextLink": { params: SyncContextLinkRequest; result: SyncContextLinkResult };
 };

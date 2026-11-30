@@ -1,8 +1,8 @@
 import { Box, Dialog, DialogContent, InputAdornment, TextField, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
+import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import { type KeyboardEvent as ReactKeyboardEvent, useRef } from "react";
 import { BiSearch } from "react-icons/bi";
-import type { FileSearchResult } from "../../daemon/daemonFileClient";
 import { buildHighlightedPathSegments, splitFilePathForDisplay } from "../../ui/filePathDisplay";
 import { getFileTreeIcon } from "../../ui/fileTreeIcons";
 

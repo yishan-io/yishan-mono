@@ -149,8 +149,7 @@ func (s *Service) skillLifecycleTargetError(name string) error {
 // selected in the desktop, or "" when none is selected (used to surface
 // project-level skills in the skill list).
 func (s *Service) activeWorkspaceRoot() string {
-	state := s.deps.ContextStore.GetState()
-	workspaceID, _ := state["activeWorkspaceId"].(string)
+	workspaceID := s.deps.ContextStore.GetState().ActiveWorkspaceID
 	if workspaceID == "" {
 		return ""
 	}

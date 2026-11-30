@@ -10,7 +10,7 @@ import (
 
 func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
 	router := rpc.NewRouter()
-	(*Service)(nil).RegisterGit(router)
+	(*Service)(nil).registerGit(router)
 	registered := map[string]bool{}
 	for _, info := range router.Methods() {
 		registered[info.Name] = true
@@ -62,6 +62,31 @@ func TestGitMethods_UnknownWorkspaceIsNotFound(t *testing.T) {
 		_, err := svc.callRPCForTest(context.Background(), method, json.RawMessage(`{"workspaceId":"missing"}`))
 		if got := rpc.MapRPCError(err); got == nil || got.Code != rpc.CodeNotFound {
 			t.Errorf("%s: error = %#v, want not found", method, got)
+		}
+	}
+}
+
+func TestRegister_RegistersListWorkspaceAndFileMethods(t *testing.T) {
+	router := rpc.NewRouter()
+	(*Service)(nil).Register(router)
+	registered := map[string]bool{}
+	for _, info := range router.Methods() {
+		registered[info.Name] = true
+	}
+	want := []string{
+		rpc.MethodList,
+		rpc.MethodWorkspaceCreate, rpc.MethodWorkspaceClose, rpc.MethodWorkspaceRefreshPullRequest,
+		rpc.MethodWorkspaceListPullRequests, rpc.MethodWorkspaceSetActive, rpc.MethodWorkspaceRename,
+		rpc.MethodWorkspaceSyncContextLink, rpc.MethodWorkspaceHealth, rpc.MethodWorkspaceOpenProject,
+		rpc.MethodWorkspaceCloseProject, rpc.MethodWorkspaceImportLocalPath, rpc.MethodWorkspaceListLocalFolders,
+		rpc.MethodWorkspaceAdoptLocalFolders, rpc.MethodWorkspaceDeleteLocalFolder,
+		rpc.MethodFileRead, rpc.MethodFileList, rpc.MethodFileSearch, rpc.MethodFileStat, rpc.MethodFileWrite,
+		rpc.MethodFileDelete, rpc.MethodFileMove, rpc.MethodFileMkdir, rpc.MethodFileDiff,
+		rpc.MethodGitStatus,
+	}
+	for _, name := range want {
+		if !registered[name] {
+			t.Errorf("%s is not registered", name)
 		}
 	}
 }

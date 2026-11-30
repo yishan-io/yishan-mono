@@ -53,6 +53,14 @@ type FileMkdirParams struct {
 	Mode        uint32 `json:"mode,omitempty"`
 }
 
+// WorkspaceKey implements WorkspaceScoped for the workspace-scoped file params.
+func (p FileReadParams) WorkspaceKey() string   { return p.WorkspaceID }
+func (p FileSearchParams) WorkspaceKey() string { return p.WorkspaceID }
+func (p FileWriteParams) WorkspaceKey() string  { return p.WorkspaceID }
+func (p FileDeleteParams) WorkspaceKey() string { return p.WorkspaceID }
+func (p FileMoveParams) WorkspaceKey() string   { return p.WorkspaceID }
+func (p FileMkdirParams) WorkspaceKey() string  { return p.WorkspaceID }
+
 // ---- git namespace ----
 
 type GitStatusParams struct {

@@ -1,6 +1,6 @@
 import { resolveHydratedWorkspaceDisplayMetadata } from "@renderer/domains/workspace";
 import type { WorkspaceItem, WorkspaceStatus } from "@renderer/domains/workspace";
-import type { ProjectWithWorkspaces, Workspace } from "@shared/contracts/generated/daemon";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { getFileName } from "@shared/path/paths";
 import type { WorkspaceProjectRecord } from "../projectTypes";
 import type { ProjectSnapshot } from "./projectKeys";
@@ -13,7 +13,7 @@ import type { ProjectSnapshot } from "./projectKeys";
  */
 export function toProjectSnapshot(records: ProjectWithWorkspaces[]): ProjectSnapshot {
   const workspacesFromApi = records.flatMap((record) => record.workspaces);
-  const preferredWorkspaceByProjectId = new Map<string, Workspace>();
+  const preferredWorkspaceByProjectId = new Map<string, WorkspaceRecord>();
   for (const workspace of workspacesFromApi) {
     const projectId = workspace.projectId.trim();
     if (!projectId) continue;
