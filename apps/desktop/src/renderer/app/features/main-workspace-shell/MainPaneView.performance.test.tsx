@@ -27,7 +27,14 @@ const AGENT_CHAT_TAB = {
 const tabs = [AGENT_CHAT_TAB];
 
 vi.mock("@renderer/domains/browser", () => ({
-  removeWebviewsForClosedTabs: vi.fn(),
+  browserTabKind: {
+    kind: "browser",
+    subscribe: () => () => {},
+    getSessions: () => [],
+    render: () => null,
+    onClose: vi.fn(),
+  },
+  openBrowser: vi.fn(),
 }));
 
 vi.mock("@renderer/domains/files", () => ({

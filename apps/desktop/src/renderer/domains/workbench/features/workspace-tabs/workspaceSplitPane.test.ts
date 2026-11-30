@@ -24,7 +24,7 @@ describe("toTabBarDescriptor", () => {
   });
 
   it("marks other tabs as neither", () => {
-    const tab: WorkbenchTab = { ...base, kind: "browser", data: { url: "" } };
+    const tab: WorkbenchTab = { ...base, kind: "browser", data: {} };
 
     expect(toTabBarDescriptor(tab)).toMatchObject({ isDirty: false, isTemporary: false });
   });

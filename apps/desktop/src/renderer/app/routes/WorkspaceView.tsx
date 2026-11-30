@@ -19,7 +19,6 @@ import { terminalRpc } from "@renderer/domains/terminal";
 import {
   SplitPaneLayout,
   layoutStore,
-  openTab,
   setSelectedTab,
   tabStore,
   useWorkspacePaneVisibility,
@@ -95,7 +94,6 @@ export function WorkspaceView() {
       undoFileTreeOperation: () => fileTreeStore.getState().requestUndo(),
       selectTab: setSelectedTab,
       closeTab: closeTabWithCleanup,
-      openTab,
       listActivePiSessions,
       listTerminalSessions: (params) => terminalRpc().listSessions(params),
       setActiveWorkspace: (params) => terminalRpc().setActiveWorkspace(params),

@@ -83,6 +83,7 @@ describe("WorkspaceSplitPane close wiring", () => {
         ]}
         worktreePath="/tmp/workspace"
         tabFileCommands={{
+          openBrowser: vi.fn(),
           openTerminal: vi.fn(),
           openAgentChat: vi.fn(),
           renameAgentChat: vi.fn(),
@@ -123,10 +124,11 @@ describe("WorkspaceSplitPane close wiring", () => {
         workspaceId="workspace-1"
         isActive
         workspaceTabs={[
-          { id: "tab-1", workspaceId: "workspace-1", title: "Tab", pinned: false, kind: "browser", data: { url: "" } },
+          { id: "tab-1", workspaceId: "workspace-1", title: "Tab", pinned: false, kind: "browser", data: {} },
         ]}
         worktreePath="/tmp/workspace"
         tabFileCommands={{
+          openBrowser: vi.fn(),
           openTerminal: vi.fn(),
           openAgentChat: vi.fn(),
           renameAgentChat: vi.fn(),
@@ -184,6 +186,7 @@ describe("WorkspaceSplitPane close wiring", () => {
           workspaceTabs={workspaceTabs}
           worktreePath="/tmp/workspace"
           tabFileCommands={{
+            openBrowser: vi.fn(),
             openTerminal: vi.fn(),
             openAgentChat: vi.fn(),
             renameAgentChat: vi.fn(),

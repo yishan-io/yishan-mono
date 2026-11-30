@@ -4,7 +4,7 @@ import { agentSessionStore } from "@renderer/domains/agent";
 import { fileTreeStore } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { openTab, setSelectedTab } from "@renderer/domains/workbench";
+import { setSelectedTab } from "@renderer/domains/workbench";
 import { splitPaneStore, tabStore } from "@renderer/domains/workbench";
 import {
   activateWorkspacePane,
@@ -42,7 +42,6 @@ const shortcutActions: ShortcutActionRegistry = {
   openAgentChat: (input) => {
     agentSessionStore.getState().open(input);
   },
-  openTab,
   openTerminal: (input) => {
     terminalSessionStore.getState().open(input);
   },

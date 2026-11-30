@@ -2,7 +2,7 @@ import type { createNewWhiteboard } from "@renderer/domains/files";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkbenchTab } from "../../../../domains/workbench/tabs";
-import type { closeTab, openTab, setSelectedTab as selectTab } from "../../commands/tabCommands";
+import type { closeTab, setSelectedTab as selectTab } from "../../commands/tabCommands";
 import type { SplitDropRegion } from "./pane/SplitDropZone";
 import { resolveDropResult } from "./pane/SplitDropZone";
 import type { TabBarCreateOption } from "./pane/TabBar";
@@ -12,12 +12,13 @@ import { selectActivePane, selectPane } from "../../state/workbenchSelectors";
 
 /** Tab commands supplied to the pane tab handlers (workbench tab commands + files tab-file commands). */
 export type PaneTabHandlersCommands = {
-  openTab: typeof openTab;
   closeTab: typeof closeTab;
   selectTab: typeof selectTab;
   createNewWhiteboard: typeof createNewWhiteboard;
   /** Renames the file a file tab shows, on disk first; the tab follows. */
   renameFile: (tabId: string, name: string) => Promise<void>;
+  /** Opens a blank browser page in the workspace, or shows the one that is already blank. */
+  openBrowser: (input: { workspaceId: string }) => void;
   /** Opens a new terminal session in the workspace (its tab appears and is selected). */
   openTerminal: (input: { workspaceId: string; title: string }) => void;
   /** Opens an agent chat in the workspace, or reveals the one that already shows `sessionId`. */
@@ -77,7 +78,7 @@ export function usePaneTabHandlers({
         return;
       }
       if (option === "browser") {
-        cmd.openTab({ workspaceId, kind: "browser", url: "" });
+        cmd.openBrowser({ workspaceId });
         return;
       }
       if (option === "agent-chat") {

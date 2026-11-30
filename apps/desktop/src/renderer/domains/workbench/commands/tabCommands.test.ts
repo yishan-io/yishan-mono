@@ -14,15 +14,7 @@ import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   consumeExplicitlyClosedTerminalTabId,
 } from "../../terminal/runtime/terminalCloseTombstones";
-import {
-  closeAllTabs,
-  closeOtherTabs,
-  closeTab,
-  openTab,
-  renameTab,
-  setSelectedTab,
-  toggleTabPinned,
-} from "./tabCommands";
+import { closeAllTabs, closeOtherTabs, closeTab, setSelectedTab, toggleTabPinned } from "./tabCommands";
 
 const rpcMocks = vi.hoisted(() => ({
   ensureWorkspaceChatSession: vi.fn(),
@@ -89,7 +81,7 @@ describe("tabCommands", () => {
           title: "A",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-b",
@@ -97,7 +89,7 @@ describe("tabCommands", () => {
           title: "B",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-c",
@@ -105,7 +97,7 @@ describe("tabCommands", () => {
           title: "C",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-d",
@@ -152,7 +144,7 @@ describe("tabCommands", () => {
           title: "A",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-b",
@@ -160,7 +152,7 @@ describe("tabCommands", () => {
           title: "B",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-c",
@@ -168,7 +160,7 @@ describe("tabCommands", () => {
           title: "C",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-d",
@@ -219,7 +211,7 @@ describe("tabCommands", () => {
           title: "A",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-b",
@@ -227,7 +219,7 @@ describe("tabCommands", () => {
           title: "B",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-c",
@@ -235,7 +227,7 @@ describe("tabCommands", () => {
           title: "C",
           pinned: false,
           kind: "browser",
-          data: { url: "" },
+          data: {},
         },
         {
           id: "tab-d",

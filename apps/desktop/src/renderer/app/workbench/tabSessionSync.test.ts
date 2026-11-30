@@ -143,7 +143,7 @@ describe("startTabSessionSync", () => {
       title: "Browser",
       pinned: false,
       kind: "browser",
-      data: { url: "" },
+      data: {},
     });
 
     kind.set([session("b")]);
@@ -159,7 +159,7 @@ describe("startTabSessionSync", () => {
       title: "Orphan",
       pinned: false,
       kind: "terminal",
-      data: { title: "Orphan" },
+      data: {},
     });
 
     stop = startTabSessionSync([kind.def]);
@@ -177,7 +177,7 @@ describe("startTabSessionSync", () => {
     expect(tabs().map((tab) => tab.id)).toEqual(["a"]);
   });
 
-  it("updates the tab title and agent kind when the session changes", () => {
+  it("updates the tab title and icon when the session changes", () => {
     const kind = createKind();
     stop = startTabSessionSync([kind.def]);
     kind.set([session("a")]);
@@ -185,7 +185,7 @@ describe("startTabSessionSync", () => {
     kind.set([session("a", { title: "Renamed", icon: "codex" })]);
 
     expect(tabs()).toHaveLength(1);
-    expect(tabs()[0]).toMatchObject({ id: "a", title: "Renamed", data: { agentKind: "codex" } });
+    expect(tabs()[0]).toMatchObject({ id: "a", title: "Renamed", icon: "codex" });
   });
 
   it("stops following sessions after teardown", () => {

@@ -1,14 +1,10 @@
-import type { DesktopAgentKind } from "@renderer/domains/agent";
-import { generateId } from "@shared/ids/generateId";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { OpenTabInput, WorkbenchTab } from "../tabs";
+import type { WorkbenchTab } from "../tabs";
 import {
   closeAllTabsState,
   closeOtherTabsState,
   closeTabState,
-  openTabState,
-  renameTabState,
   reorderTabState,
   toggleTabPinnedState,
 } from "../tabs/index";
@@ -29,32 +25,22 @@ export type TabStoreState = {
   resolveTabForWorkspace: (workspaceId: string) => void;
   selectTab: (tabId: string) => void;
   retainWorkspaceTabs: (workspaceIds: string[], activeWorkspaceId: string) => string[];
-  openTab: (input: OpenTabInput, options: { workspaceId: string }) => void;
   /**
    * Adds a tab that follows a Domain session (app/workbench/tabSessionSync); it becomes its
    * workspace's selected tab only when that workspace has none yet.
    */
   addTab: (tab: WorkbenchTab) => void;
-  /** Updates what the tab bar shows for a session-following tab: its title, (terminals) agent icon, and modified / preview marks. */
+  /** Updates what the tab bar shows for a session-following tab: its title, icon, and modified / preview marks. */
   setTabProjection: (
     tabId: string,
-    projection: { title: string; agentKind?: DesktopAgentKind; modified?: boolean; preview?: boolean },
+    projection: { title: string; icon?: string; modified?: boolean; preview?: boolean },
   ) => void;
   closeTab: (tabId: string, options?: CloseTabOptions) => void;
   closeOtherTabs: (tabId: string) => void;
   closeAllTabs: (tabId: string) => void;
-  setBrowserTabFaviconUrl: (tabId: string, faviconUrl: string | undefined) => void;
-  /** Persists the current navigated URL on a browser tab so it survives unmount/remount cycles. */
-  setBrowserTabUrl: (tabId: string, url: string) => void;
   toggleTabPinned: (tabId: string) => void;
   reorderTab: (draggedTabId: string, targetTabId: string, position: "before" | "after") => void;
-  renameTab: (tabId: string, title: string) => void;
 };
-
-/** Creates a client-only tab id for local UI tab lifecycle. */
-function createClientTabId(): string {
-  return generateId();
-}
 
 /** Stores all tab state and tab actions. */
 export const tabStore = create<TabStoreState>()(
@@ -136,16 +122,6 @@ export const tabStore = create<TabStoreState>()(
 
         return removedTabIds;
       },
-      openTab: (input, options) => {
-        const nextTabId = createClientTabId();
-        set(
-          (state) =>
-            openTabState(state, input, nextTabId, {
-              ...options,
-              selectedWorkspaceId: options.workspaceId,
-            }) ?? state,
-        );
-      },
       addTab: (tab) => {
         set((state) => {
           if (state.tabs.some((existing) => existing.id === tab.id)) return;
@@ -160,9 +136,7 @@ export const tabStore = create<TabStoreState>()(
           if (tab.title !== projection.title) tab.title = projection.title;
           if (tab.modified !== projection.modified) tab.modified = projection.modified;
           if (tab.preview !== projection.preview) tab.preview = projection.preview;
-          if (tab.kind === "terminal" && tab.data.agentKind !== projection.agentKind) {
-            tab.data.agentKind = projection.agentKind;
-          }
+          if (tab.icon !== projection.icon) tab.icon = projection.icon;
         });
       },
       closeTab: (tabId, options) => {
@@ -174,54 +148,11 @@ export const tabStore = create<TabStoreState>()(
       closeAllTabs: (tabId) => {
         set((state) => closeAllTabsState(state, tabId) ?? state);
       },
-      setBrowserTabFaviconUrl: (tabId, faviconUrl) => {
-        const normalizedTabId = tabId.trim();
-        const normalizedFaviconUrl = faviconUrl?.trim();
-        if (!normalizedTabId) {
-          return;
-        }
-
-        set((state) => ({
-          tabs: state.tabs.map((tab: WorkbenchTab) =>
-            tab.id === normalizedTabId && tab.kind === "browser"
-              ? (() => {
-                  const nextData = { ...tab.data };
-                  if (normalizedFaviconUrl) {
-                    nextData.faviconUrl = normalizedFaviconUrl;
-                  } else {
-                    nextData.faviconUrl = undefined;
-                  }
-
-                  return {
-                    ...tab,
-                    data: nextData,
-                  };
-                })()
-              : tab,
-          ),
-        }));
-      },
-      setBrowserTabUrl: (tabId, url) => {
-        const normalizedTabId = tabId.trim();
-        if (!normalizedTabId) {
-          return;
-        }
-
-        set((state) => {
-          const tab = state.tabs.find((t: WorkbenchTab) => t.id === normalizedTabId && t.kind === "browser");
-          if (tab && tab.kind === "browser") {
-            tab.data.url = url;
-          }
-        });
-      },
       toggleTabPinned: (tabId) => {
         set((state) => toggleTabPinnedState(state, tabId));
       },
       reorderTab: (draggedTabId, targetTabId, position) => {
         set((state) => reorderTabState(state, draggedTabId, targetTabId, position) ?? state);
-      },
-      renameTab: (tabId, title) => {
-        set((state) => renameTabState(state, tabId, title) ?? state);
       },
     };
   }),

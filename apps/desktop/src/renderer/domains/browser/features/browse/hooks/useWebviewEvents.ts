@@ -1,5 +1,5 @@
-import { renameTab, setBrowserTabFaviconUrl } from "@renderer/domains/workbench";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { browserSessionStore } from "../../../state/browserSessionStore";
 
 export function useWebviewEvents(args: {
   tabId: string;
@@ -44,13 +44,13 @@ export function useWebviewEvents(args: {
       setPageTitle(nextTitle);
       const currentUrl = webview.getURL?.() || resolvedUrl;
       addHistoryEntry(currentUrl, nextTitle);
-      renameTab(tabId, nextTitle);
+      browserSessionStore.getState().setTitle(tabId, nextTitle);
     };
 
     const handleFaviconUpdated = (event: Event) => {
       const favicons = (event as { favicons?: string[] }).favicons;
       const faviconUrl = favicons?.[0];
-      setBrowserTabFaviconUrl(tabId, faviconUrl);
+      browserSessionStore.getState().setFaviconUrl(tabId, faviconUrl);
       if (faviconUrl) {
         const currentUrl = webview.getURL?.() || resolvedUrl;
         addHistoryEntry(currentUrl, pageTitleRef.current, faviconUrl);

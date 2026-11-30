@@ -7,20 +7,6 @@ export function toggleTabPinnedState(state: TabStoreStateSlice, tabId: string): 
   };
 }
 
-/** Renames one tab id while preserving all other tab fields. */
-export function renameTabState(
-  state: TabStoreStateSlice,
-  tabId: string,
-  title: string,
-): Partial<TabStoreStateSlice> | null {
-  const targetTab = state.tabs.find((tab) => tab.id === tabId);
-  if (!targetTab || targetTab.title === title) {
-    return null;
-  }
-
-  return { tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, title } : tab)) };
-}
-
 /** Reorders tabs inside one workspace and pin-group while preserving global list shape. */
 export function reorderTabState(
   state: TabStoreStateSlice,

@@ -1,5 +1,3 @@
-import { Box } from "@mui/material";
-import { BrowserView } from "@renderer/domains/browser";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { Fragment, useCallback } from "react";
 import { findTabKind } from "../../workbench/tabKinds";
@@ -26,22 +24,6 @@ export function useTabContentRenderer({ focusContentRequestKey }: TabContentRend
               active: isSelected,
             })}
           </Fragment>
-        );
-      }
-
-      if (tab.kind === "browser") {
-        return (
-          <Box
-            key={tab.id}
-            sx={{
-              position: "absolute",
-              inset: 0,
-              display: isSelected ? "flex" : "none",
-              flexDirection: "column",
-            }}
-          >
-            <BrowserView tabId={tab.id} initialUrl={tab.data.url} />
-          </Box>
         );
       }
 

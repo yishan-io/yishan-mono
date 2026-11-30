@@ -14,7 +14,10 @@ afterEach(() => {
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { SUPPORTED_KEY_BINDINGS, type ShortContext, getShortcutDefinitions } from "./keybindings";
 
+const browserMocks = vi.hoisted(() => ({ openBrowser: vi.fn() }));
+
 vi.mock("@renderer/domains/browser", () => ({
+  openBrowser: browserMocks.openBrowser,
   reloadWebview: vi.fn(),
 }));
 
@@ -32,7 +35,7 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
           title: "Tab 1",
           pinned: false,
           kind: "terminal",
-          data: { title: "Terminal" },
+          data: {},
         },
       ],
       selectedTabId: "tab-1",
@@ -44,7 +47,7 @@ function createShortcutContext(input: Partial<ShortContext> = {}): ShortContext 
           title: "Tab 1",
           pinned: false,
           kind: "terminal",
-          data: { title: "Terminal" },
+          data: {},
         },
       ]),
       resolveTabForWorkspace: vi.fn(),
@@ -257,22 +260,12 @@ describe("getShortcutDefinitions", () => {
     const openBrowser = runtimeDefinitions.find((definition) => definition.id === "open-browser");
     expect(openBrowser).toBeTruthy();
 
-    const openTab = vi.fn();
-    const context = createShortcutContext({
-      commands: {
-        ...createShortcutContext().commands,
-        openTab,
-      },
-    });
+    browserMocks.openBrowser.mockClear();
+    const context = createShortcutContext();
 
     openBrowser?.run(context, new KeyboardEvent("keydown", { key: "B", metaKey: true, shiftKey: true }));
 
-    expect(openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "browser",
-      url: "",
-      reuseExisting: false,
-    });
+    expect(browserMocks.openBrowser).toHaveBeenCalledWith({ workspaceId: "workspace-1", reuseExisting: false });
   });
 
   it("requests focus for the active agent chat composer", () => {
@@ -330,7 +323,7 @@ describe("getShortcutDefinitions", () => {
             title: "Browser",
             pinned: false,
             kind: "browser",
-            data: { url: "https://example.com" },
+            data: {},
           },
         ],
       } as TabStoreState,
@@ -742,7 +735,7 @@ describe("getShortcutDefinitions", () => {
             title: "Tab 1",
             pinned: false,
             kind: "browser",
-            data: { url: "" },
+            data: {},
           },
           {
             id: "tab-2",
@@ -750,7 +743,7 @@ describe("getShortcutDefinitions", () => {
             title: "Tab 2",
             pinned: false,
             kind: "browser",
-            data: { url: "" },
+            data: {},
           },
         ]),
       },
@@ -800,7 +793,7 @@ describe("getShortcutDefinitions", () => {
             title: "Pinned",
             pinned: true,
             kind: "browser",
-            data: { url: "" },
+            data: {},
           },
           {
             id: "tab-2",
@@ -808,7 +801,7 @@ describe("getShortcutDefinitions", () => {
             title: "Regular",
             pinned: false,
             kind: "browser",
-            data: { url: "" },
+            data: {},
           },
         ]),
       },

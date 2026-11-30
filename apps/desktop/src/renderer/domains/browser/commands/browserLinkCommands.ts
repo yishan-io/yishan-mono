@@ -1,7 +1,6 @@
 import { displaySettingsStore } from "@renderer/domains/settings";
-import { openTab } from "@renderer/domains/workbench";
-import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { openBrowser } from "./browserOpenCommands";
 
 /**
  * Browser link commands — open a URL per the user's link-target preference
@@ -34,19 +33,13 @@ function isHttpUrl(url: string): boolean {
   }
 }
 
-function resolveActiveWorkspaceId(): string | undefined {
-  return workspaceSelectionStore.getState().activeWorkspaceId || undefined;
-}
-
 /** Opens one link in a built-in browser tab (when configured) or the OS browser. */
 export async function openLink(options: OpenLinkOptions): Promise<OpenLinkResult> {
   const { url, workspaceId } = options;
   const linkTarget = displaySettingsStore.getState().linkTarget;
 
   if (linkTarget === "built-in" && isHttpUrl(url)) {
-    const resolvedWorkspaceId = workspaceId ?? resolveActiveWorkspaceId();
-    if (resolvedWorkspaceId) {
-      openTab({ kind: "browser", workspaceId: resolvedWorkspaceId, url });
+    if (openBrowser({ workspaceId, url })) {
       return { opened: true };
     }
   }

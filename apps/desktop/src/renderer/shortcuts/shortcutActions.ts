@@ -1,4 +1,4 @@
-import { reloadWebview } from "@renderer/domains/browser";
+import { openBrowser, reloadWebview } from "@renderer/domains/browser";
 
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import { requestTabFocus } from "@renderer/domains/workbench";
@@ -163,12 +163,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    context.commands.openTab({
-      workspaceId,
-      kind: "browser",
-      url: "",
-      reuseExisting: false,
-    });
+    openBrowser({ workspaceId, reuseExisting: false });
     event.preventDefault();
     return true;
   }

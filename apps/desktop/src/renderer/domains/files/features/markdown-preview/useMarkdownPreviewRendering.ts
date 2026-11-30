@@ -1,4 +1,5 @@
 import { useTabs } from "@renderer/app/contracts/tabs";
+import { openBrowser } from "@renderer/domains/browser";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openWorkspaceFile } from "../../fileSessionFlows";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
@@ -40,6 +41,13 @@ export function useMarkdownPreviewRendering({
     (path: string, options: { opposite: boolean }) => {
       const key = openWorkspaceFile({ path });
       if (key && options.opposite) tabs.openInOppositePane(key);
+    },
+    [tabs],
+  );
+  const openUrlBeside = useCallback(
+    (url: string) => {
+      const key = openBrowser({ url });
+      if (key) tabs.openInOppositePane(key);
     },
     [tabs],
   );
@@ -101,12 +109,13 @@ export function useMarkdownPreviewRendering({
       content,
       onContentChange,
       openFile,
+      openUrlBeside,
     });
     setMermaidBlocks(nextMermaidBlocks);
     if (nextOutlineData) {
       setOutlineData(nextOutlineData);
     }
-  }, [container, html, worktreePath, fileDir, canEdit, content, onContentChange, openFile]);
+  }, [container, html, worktreePath, fileDir, canEdit, content, onContentChange, openFile, openUrlBeside]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: html drives innerHTML mutation via container
   useEffect(() => {

@@ -7,13 +7,13 @@
  */
 import { resetAgentLifecycleState } from "@renderer/domains/agent";
 import { startAgentWorkspaceSync } from "@renderer/domains/agent";
-import { openLink } from "@renderer/domains/browser";
+import { openLink, startBrowserSessionSync } from "@renderer/domains/browser";
 import { startFileSessionSync } from "@renderer/domains/files";
 import { startDiffSessionSync } from "@renderer/domains/git";
 import { startProgressingCountSync } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
 import { createTerminalEventHandlers } from "@renderer/domains/terminal";
-import { setActiveWorkspaceIdReader, startWorkbenchEventHandlers } from "@renderer/domains/workbench";
+import { setActiveWorkspaceIdReader } from "@renderer/domains/workbench";
 import {
   startWorkspaceEventHandlers,
   startWorkspaceListReloadOnIdentityChange,
@@ -34,7 +34,7 @@ export function startBackendEventHandlers() {
   const stopAgentWorkspaceSync = startAgentWorkspaceSync();
   const stopFileSessionSync = startFileSessionSync();
   const stopDiffSessionSync = startDiffSessionSync();
-  const stopWorkbenchEventHandlers = startWorkbenchEventHandlers();
+  const stopBrowserSessionSync = startBrowserSessionSync();
 
   const stopQueryBindings = startQueryBindings();
   const stopWorkspaceListSync = startWorkspaceListSync();
@@ -63,7 +63,7 @@ export function startBackendEventHandlers() {
     stopAgentWorkspaceSync();
     stopFileSessionSync();
     stopDiffSessionSync();
-    stopWorkbenchEventHandlers();
+    stopBrowserSessionSync();
     resetAgentLifecycleState();
   };
 }

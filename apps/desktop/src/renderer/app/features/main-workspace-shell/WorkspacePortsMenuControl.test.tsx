@@ -140,7 +140,7 @@ describe("WorkspacePortsMenuControl", () => {
           title: "Terminal",
           pinned: false,
           kind: "terminal",
-          data: { title: "Terminal" },
+          data: {},
         },
       ],
       selectedTabId: "terminal-tab-1",

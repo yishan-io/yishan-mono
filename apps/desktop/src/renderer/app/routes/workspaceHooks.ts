@@ -4,13 +4,14 @@ import {
   type listActivePiSessions,
   restoreAgentChatSessionsFromDaemon,
 } from "@renderer/domains/agent";
+import { openBrowser } from "@renderer/domains/browser";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
 import { getLastUsedExternalAppId, projectStore } from "@renderer/domains/project";
 import type { TerminalSessionSummary } from "@renderer/domains/terminal";
 import { restoreTerminalSessionsFromDaemon, terminalSessionStore } from "@renderer/domains/terminal";
-import { type closeTab, type openTab, type setSelectedTab, tabStore } from "@renderer/domains/workbench";
+import { type closeTab, type setSelectedTab, tabStore } from "@renderer/domains/workbench";
 import {
   type WorkspaceSelectionState,
   getWorkspace,
@@ -36,7 +37,6 @@ export type WorkspaceViewCommands = {
   undoFileTreeOperation: () => void;
   selectTab: typeof setSelectedTab;
   closeTab: typeof closeTab;
-  openTab: typeof openTab;
   listActivePiSessions: typeof listActivePiSessions;
   listTerminalSessions: (params?: { includeExited?: boolean }) => Promise<TerminalSessionSummary[]>;
   setActiveWorkspace: (params: { workspaceId?: string }) => Promise<unknown>;
@@ -115,7 +115,7 @@ export function useWorkspaceAppActions(input: {
           return;
         }
 
-        cmd.openTab({ workspaceId, kind: "browser", url: "" });
+        openBrowser({ workspaceId });
         return;
       }
 

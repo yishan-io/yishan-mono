@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { agentSessionStore } from "@renderer/domains/agent";
+import { browserSessionStore } from "@renderer/domains/browser/state/browserSessionStore";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,20 +9,15 @@ import { LaunchView } from "./LaunchView";
 
 const initialTerminalSessionState = terminalSessionStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();
+const initialBrowserSessionState = browserSessionStore.getState();
 
 const mocks = vi.hoisted(() => ({
-  openTab: vi.fn(),
   openWorkspaceFileSearch: vi.fn(),
   createNewWhiteboard: vi.fn(),
   workspaces: [] as Array<{ id: string; status?: "active" | "closed" | "provisioning"; worktreePath?: string }>,
   progressByWorkspaceId: {} as Record<string, unknown>,
   fetchSessionHistory: vi.fn(),
 }));
-
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return { ...actual, openTab: mocks.openTab };
-});
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -106,6 +102,7 @@ describe("LaunchView", () => {
     vi.clearAllMocks();
     terminalSessionStore.setState(initialTerminalSessionState, true);
     agentSessionStore.setState(initialAgentSessionState, true);
+    browserSessionStore.setState(initialBrowserSessionState, true);
     mocks.workspaces = [];
     mocks.progressByWorkspaceId = {};
   });
@@ -158,7 +155,9 @@ describe("LaunchView", () => {
     expect(Object.values(terminalSessionStore.getState().sessions)).toMatchObject([
       { workspaceId: "workspace-1", title: "Terminal", reveal: true },
     ]);
-    expect(mocks.openTab).toHaveBeenCalledTimes(1);
+    expect(Object.values(browserSessionStore.getState().sessions)).toMatchObject([
+      { workspaceId: "workspace-1", url: "", reveal: true },
+    ]);
     expect(mocks.openWorkspaceFileSearch).toHaveBeenCalledTimes(1);
   });
 

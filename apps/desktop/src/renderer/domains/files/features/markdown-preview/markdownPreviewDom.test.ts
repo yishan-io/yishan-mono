@@ -4,7 +4,7 @@ import { fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { postProcessMarkdownPreview } from "./markdownPreviewDom";
 
-const openTabMock = vi.fn();
+const openUrlBesideMock = vi.fn();
 const openFileMock = vi.fn();
 const buildWorkspaceFileUrlMock = vi.fn();
 const openLinkMock = vi.fn();
@@ -22,8 +22,6 @@ vi.mock("@renderer/domains/files/workspaceFileUrl", async (importOriginal) => ({
 
 vi.mock("@renderer/domains/workbench", () => ({
   TAB_FOCUS_REQUEST_EVENT: "yishan-tab-focus-request",
-  openTab: (input: unknown) => openTabMock(input),
-  openTabInOppositePane: (input: unknown) => openTabMock(input),
   createFixedRuntimeLayer: vi.fn(() => ({
     register: vi.fn(),
     attach: vi.fn(),
@@ -41,7 +39,7 @@ describe("postProcessMarkdownPreview", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
     buildWorkspaceFileUrlMock.mockReset();
-    openTabMock.mockReset();
+    openUrlBesideMock.mockReset();
     openFileMock.mockReset();
     openLinkMock.mockReset();
     enqueueWorkspaceErrorNoticeMock.mockReset();
@@ -71,6 +69,7 @@ describe("postProcessMarkdownPreview", () => {
       content: "- [x] Task",
       onContentChange,
       openFile: openFileMock,
+      openUrlBeside: openUrlBesideMock,
     });
 
     expect(result.mermaidBlocks).toEqual([{ id: "mermaid-placeholder-0", code: "graph TD\nA-->B" }]);
@@ -112,6 +111,7 @@ describe("postProcessMarkdownPreview", () => {
       content: "- [x] Task",
       onContentChange,
       openFile: openFileMock,
+      openUrlBeside: openUrlBesideMock,
     });
 
     expect(container.querySelector("[data-mermaid-id='mermaid-placeholder-0']")).toBeTruthy();
@@ -134,6 +134,7 @@ describe("postProcessMarkdownPreview", () => {
       canEdit: false,
       content: "",
       openFile: openFileMock,
+      openUrlBeside: openUrlBesideMock,
     });
 
     const [fileLink, webLink] = Array.from(container.querySelectorAll("a"));
@@ -141,6 +142,6 @@ describe("postProcessMarkdownPreview", () => {
     fireEvent.click(webLink as HTMLAnchorElement, { metaKey: true });
 
     expect(openFileMock).toHaveBeenCalledWith("docs/guide.md", { opposite: true });
-    expect(openTabMock).toHaveBeenCalledWith({ kind: "browser", url: "https://example.com" });
+    expect(openUrlBesideMock).toHaveBeenCalledWith("https://example.com");
   });
 });

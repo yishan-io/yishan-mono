@@ -1,15 +1,7 @@
-import type { DesktopAgentKind } from "@renderer/domains/agent";
-import {
-  collectLeaves,
-  findOppositePaneId,
-  removeTabFromPane,
-  splitRootPane,
-} from "../../../domains/workbench/split-pane";
-import { createPaneId, splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
+import { collectLeaves, removeTabFromPane } from "../../../domains/workbench/split-pane";
+import { splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
 import type { CloseTabOptions, TabStoreState } from "../../../domains/workbench/state/tabStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
-import type { OpenTabInput } from "../../../domains/workbench/tabs";
-import { type TabFocusKind, type TabFocusTarget, requestTabFocus } from "../runtime/tabFocusIntent";
 import { getActiveWorkspaceId } from "../state/activeWorkspaceScope";
 
 type TabStoreFacade = typeof tabStore & {
@@ -26,11 +18,6 @@ export function readTabStoreState(): TabStoreState {
   return (tabStore as unknown as (selector: (state: TabStoreState) => TabStoreState) => TabStoreState)(
     (state) => state,
   );
-}
-
-/** Resolves the active workspace id when a command does not carry one. */
-function resolveActiveWorkspaceId(input?: { workspaceId?: string }): string | undefined {
-  return input?.workspaceId ?? getActiveWorkspaceId();
 }
 
 /**
@@ -103,112 +90,9 @@ export function setSelectedTab(tabId: string) {
   readTabStoreState().selectTab(tabId);
 }
 
-/** Requests focus on the next frame for an eligible tab created by the current open-tab operation. */
-function requestFocusForNewTab(previousTabIds: Set<string>): void {
-  const snapshot = readTabStoreState();
-  const selectedTab = snapshot.tabs.find((tab) => tab.id === snapshot.selectedTabId);
-  if (!selectedTab || previousTabIds.has(selectedTab.id)) {
-    return;
-  }
-
-  const focusRequest: { target: TabFocusTarget; kind: TabFocusKind } | undefined =
-    selectedTab.kind === "terminal" ? { target: "terminal", kind: "auto" } : undefined;
-  if (!focusRequest) {
-    return;
-  }
-
-  window.requestAnimationFrame(() => {
-    const createdTabStillExists = readTabStoreState().tabs.some((tab) => tab.id === selectedTab.id);
-    if (!createdTabStillExists) {
-      return;
-    }
-
-    requestTabFocus(selectedTab.id, focusRequest.target, focusRequest.kind);
-  });
-}
-
-/** Opens one tab from one normalized tab input payload. */
-export function openTab(input: OpenTabInput) {
-  const snapshot = readTabStoreState();
-  const previousTabIds = new Set(snapshot.tabs.map((tab) => tab.id));
-  const workspaceId = resolveActiveWorkspaceId(input);
-  if (!workspaceId) {
-    return;
-  }
-  snapshot.openTab(input, { workspaceId });
-  requestFocusForNewTab(previousTabIds);
-}
-
-/**
- * Opens a tab in the opposite pane (cmd+click behavior):
- * - If no split exists, creates a horizontal split and opens the tab in the new pane.
- * - If a split exists, opens the tab in the pane opposite to the current active one.
- *
- * The split pane layout is updated first, then the tab is opened.
- * The auto-registration in `WorkspaceSplitPaneView` picks up the correct target pane
- * because it reads the current `activePaneId` after the split is already in place.
- */
-export function openTabInOppositePane(input: OpenTabInput): void {
-  const workspaceId = input.workspaceId ?? getActiveWorkspaceId();
-  if (!workspaceId) {
-    return;
-  }
-
-  // Step 1: Ensure the split exists and determine the target pane
-  const layout = splitPaneStore.getState().layoutByWorkspaceId[workspaceId];
-
-  if (layout) {
-    const oppositeId = findOppositePaneId(layout.root, layout.activePaneId);
-    if (oppositeId) {
-      // Split exists — set active pane to the opposite one so the auto-registration
-      // hooks in WorkspaceSplitPaneView pick the right pane
-      splitPaneStore.getState().setActivePane(workspaceId, oppositeId);
-    } else if (layout.root.kind === "leaf") {
-      // No split yet — create one with the new pane as second (right/bottom)
-      const next = splitRootPane(layout, "horizontal", createPaneId(), createPaneId());
-      if (!next) {
-        // Fallback to normal open
-        openTab(input);
-        return;
-      }
-      splitPaneStore.setState({
-        layoutByWorkspaceId: {
-          ...splitPaneStore.getState().layoutByWorkspaceId,
-          [workspaceId]: next,
-        },
-      });
-    } else {
-      // Fallback to normal open
-      openTab(input);
-      return;
-    }
-  } else {
-    // Fallback to normal open
-    openTab(input);
-    return;
-  }
-
-  const previousTabIds = new Set(readTabStoreState().tabs.map((tab) => tab.id));
-
-  // Step 2: Open the tab — WorkspaceSplitPaneView's auto-registration effect will
-  // place it in the current active pane (which is now the target opposite pane)
-  readTabStoreState().openTab(input, { workspaceId });
-  requestFocusForNewTab(previousTabIds);
-}
-
 /** Toggles pinned state for one tab id. */
 export function toggleTabPinned(tabId: string) {
   readTabStoreState().toggleTabPinned(tabId);
-}
-
-/** Renames one tab title. */
-export function renameTab(tabId: string, title: string) {
-  readTabStoreState().renameTab(tabId, title);
-}
-
-/** Stores one browser tab favicon URL. */
-export function setBrowserTabFaviconUrl(tabId: string, faviconUrl: string | undefined) {
-  readTabStoreState().setBrowserTabFaviconUrl(tabId, faviconUrl);
 }
 
 /** Retains only tabs that belong to the provided workspace ids; returns the removed tab ids. */

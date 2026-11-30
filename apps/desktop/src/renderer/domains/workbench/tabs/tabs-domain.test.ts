@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  type TabStoreStateSlice,
-  closeAllTabsState,
-  closeOtherTabsState,
-  closeTabState,
-  openTabState,
-  renameTabState,
-  reorderTabState,
-} from ".";
+import { type TabStoreStateSlice, closeAllTabsState, closeOtherTabsState, closeTabState, reorderTabState } from ".";
 
 function createBaseState(): TabStoreStateSlice {
   return {
@@ -18,9 +10,7 @@ function createBaseState(): TabStoreStateSlice {
         title: "Untitled 1",
         pinned: false,
         kind: "browser",
-        data: {
-          url: "https://other.example",
-        },
+        data: {},
       },
       {
         id: "diff-1",
@@ -36,9 +26,7 @@ function createBaseState(): TabStoreStateSlice {
         title: "Terminal",
         pinned: false,
         kind: "terminal",
-        data: {
-          title: "Terminal",
-        },
+        data: {},
       },
     ],
     selectedTabId: "diff-1",
@@ -48,48 +36,6 @@ function createBaseState(): TabStoreStateSlice {
     },
   };
 }
-
-describe("tabs-domain open", () => {
-  it("opens a browser tab and selects it", () => {
-    const state = createBaseState();
-    const patch = openTabState(
-      state,
-      {
-        kind: "browser",
-        url: "https://example.com",
-      },
-      "new-browser",
-      { selectedWorkspaceId: "workspace-1" },
-    );
-
-    expect(patch).toBeTruthy();
-    expect(patch?.selectedTabId).toBe("new-browser");
-    const created = patch?.tabs?.find((tab) => tab.id === "new-browser");
-    expect(created?.kind).toBe("browser");
-  });
-
-  it("selects the existing browser tab when reopening the same url", () => {
-    const state = createBaseState();
-    const patch = openTabState(state, { kind: "browser", url: "https://other.example" }, "unused", {
-      selectedWorkspaceId: "workspace-1",
-    });
-
-    expect(patch?.selectedTabId).toBe("session-1");
-    expect(patch?.tabs).toBeUndefined();
-  });
-
-  it("opens a second browser tab for the same url when reuse is off", () => {
-    const state = createBaseState();
-    const patch = openTabState(
-      state,
-      { kind: "browser", url: "https://other.example", reuseExisting: false },
-      "second",
-      { selectedWorkspaceId: "workspace-1" },
-    );
-
-    expect(patch?.selectedTabId).toBe("second");
-  });
-});
 
 describe("tabs-domain close", () => {
   it("removes tab metadata on closeTabState", () => {
@@ -216,9 +162,7 @@ describe("tabs-domain close", () => {
           title: "Pinned",
           pinned: true,
           kind: "browser",
-          data: {
-            url: "https://example.com",
-          },
+          data: {},
         },
       ],
     };
@@ -242,9 +186,7 @@ describe("tabs-domain close", () => {
           title: "Pinned",
           pinned: true,
           kind: "browser",
-          data: {
-            url: "https://example.com",
-          },
+          data: {},
         },
       ],
     };
@@ -284,37 +226,5 @@ describe("tabs-domain layout and session", () => {
       .map((tab) => tab.id);
     expect(workspaceOneNonPinned[0]).toBe("diff-2");
     expect(patch?.selectedTabId).toBe("diff-2");
-  });
-
-  it("renames a tab and returns updated tabs", () => {
-    const state = createBaseState();
-    const patch = renameTabState(state, "session-1", "New Title");
-
-    expect(patch).toBeTruthy();
-    const renamedTab = patch?.tabs?.find((tab) => tab.id === "session-1");
-    expect(renamedTab?.title).toBe("New Title");
-  });
-
-  it("returns null when title is unchanged", () => {
-    const state = createBaseState();
-    const patch = renameTabState(state, "session-1", "Untitled 1");
-
-    expect(patch).toBeNull();
-  });
-
-  it("returns null for non-existent tab id", () => {
-    const state = createBaseState();
-    const patch = renameTabState(state, "non-existent", "New Title");
-
-    expect(patch).toBeNull();
-  });
-
-  it("does not modify other tabs when renaming one tab", () => {
-    const state = createBaseState();
-    const patch = renameTabState(state, "session-1", "Renamed");
-
-    expect(patch).toBeTruthy();
-    const unchanged = patch?.tabs?.find((tab) => tab.id === "diff-1");
-    expect(unchanged?.title).toBe("a.ts");
   });
 });

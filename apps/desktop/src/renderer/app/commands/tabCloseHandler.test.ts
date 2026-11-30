@@ -99,7 +99,7 @@ function seedTerminal(id: string, options: { daemonSessionId?: string; pinned?: 
     title: options.title ?? "Terminal",
     pinned: options.pinned ?? false,
     kind: "terminal" as const,
-    data: { title: options.title ?? "Terminal" },
+    data: {},
   };
 }
 

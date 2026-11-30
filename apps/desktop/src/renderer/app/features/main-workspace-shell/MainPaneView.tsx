@@ -6,7 +6,7 @@ import {
   renameAgentSession,
 } from "@renderer/domains/agent";
 import { AgentIcon, SessionHistoryMenu } from "@renderer/domains/agent";
-import { removeWebviewsForClosedTabs } from "@renderer/domains/browser";
+import { openBrowser } from "@renderer/domains/browser";
 import { FileSearchOverlay, getFileTreeIcon } from "@renderer/domains/files";
 import { createNewWhiteboard, renameFileSession } from "@renderer/domains/files";
 
@@ -67,9 +67,6 @@ export function MainPaneView() {
   const gitCapable = !isFolderWorkspace(selectedWorkspace) && supportsGitFeatures(selectedProject?.sourceType);
 
   useEffect(() => {
-    const browserTabIds = new Set(tabs.filter((tab) => tab.kind === "browser").map((tab) => tab.id));
-    removeWebviewsForClosedTabs(browserTabIds);
-
     const terminalTabIds = new Set(tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id));
     const agentChatTabIds = new Set(
       tabs.filter((tab) => tab.kind === "agent-chat" || tab.kind === "agent-subagent").map((tab) => tab.id),
@@ -158,6 +155,7 @@ export function MainPaneView() {
                     worktreePath={workspaces.find((ws) => ws.id === wsId)?.worktreePath}
                     agentChatTabIsRunningByTabId={agentChatTabIsRunningByTabId}
                     tabFileCommands={{
+                      openBrowser,
                       openTerminal: (input) => {
                         terminalSessionStore.getState().open(input);
                       },

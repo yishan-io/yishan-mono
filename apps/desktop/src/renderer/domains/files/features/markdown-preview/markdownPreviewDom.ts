@@ -1,5 +1,4 @@
 import { openLink } from "@renderer/domains/browser";
-import { openTabInOppositePane } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { buildWorkspaceFileUrl } from "../../workspaceFileUrl";
 import { type MarkdownOutlineData, extractMarkdownOutline } from "./markdownOutlineTree";
@@ -80,11 +79,15 @@ function resolveWorkspaceImageUrls(container: HTMLElement, worktreePath: string,
 /** Opens a workspace file a markdown link points to; `opposite` shows it beside the preview. */
 export type OpenMarkdownFile = (path: string, options: { opposite: boolean }) => void;
 
+/** Shows a web page in a browser tab beside the preview. */
+export type OpenMarkdownUrlBeside = (url: string) => void;
+
 function attachLinkHandlers(
   container: HTMLElement,
   worktreePath: string | undefined,
   fileDir: string,
   openFile: OpenMarkdownFile,
+  openUrlBeside: OpenMarkdownUrlBeside,
 ): void {
   const links = Array.from(container.querySelectorAll("a[href]"));
   for (const link of links) {
@@ -101,7 +104,7 @@ function attachLinkHandlers(
       if (isAbsoluteUrl(href)) {
         if (isOppositeOpen) {
           // Open external URL in a browser tab on the opposite pane
-          openTabInOppositePane({ kind: "browser", url: href });
+          openUrlBeside(href);
         } else {
           void openMarkdownLink(href);
         }
@@ -159,6 +162,7 @@ export function postProcessMarkdownPreview({
   content,
   onContentChange,
   openFile,
+  openUrlBeside,
 }: {
   container: HTMLElement;
   html: string;
@@ -168,6 +172,7 @@ export function postProcessMarkdownPreview({
   content: string;
   onContentChange?: (content: string) => void;
   openFile: OpenMarkdownFile;
+  openUrlBeside: OpenMarkdownUrlBeside;
 }): {
   mermaidBlocks: Array<{ id: string; code: string }>;
   outlineData: MarkdownOutlineData | null;
@@ -183,7 +188,7 @@ export function postProcessMarkdownPreview({
     };
   }
 
-  attachLinkHandlers(container, worktreePath, fileDir, openFile);
+  attachLinkHandlers(container, worktreePath, fileDir, openFile, openUrlBeside);
   attachTaskListHandlers(container, content, canEdit, onContentChange);
 
   return {

@@ -16,21 +16,17 @@ export {
   createAdjacentPaneWithTab,
   moveTabToPane,
   closeTab,
-  openTab,
-  openTabInOppositePane,
   paneSelectTab,
   registerTabInPane,
-  renameTab,
   reorderPaneTab,
   resolveTabForWorkspace,
   retainWorkspaceTabs,
   setActivePane,
-  setBrowserTabFaviconUrl,
   setSelectedTab,
   splitWorkspacePane,
   unregisterTabFromPane,
 } from "./commands/tabCommands";
-export type { OpenTabInput, WorkbenchTab } from "./tabs";
+export type { WorkbenchTab } from "./tabs";
 export {
   TAB_FOCUS_REQUEST_EVENT,
   clearTabFocus,
@@ -54,5 +50,4 @@ export { ColumnSeparator, SplitPaneLayout, TabPanel } from "./features/workspace
 export { useWorkspacePaneVisibility } from "./hooks/useWorkspacePaneVisibility";
 export type { WorkspaceTabPlacement } from "./features/workspace-tabs/useWorkspaceTabPlacements";
 
-export { startWorkbenchEventHandlers } from "./subscriptions/workbenchEventHandlers";
 export { setActiveWorkspaceIdReader } from "./state/activeWorkspaceScope";

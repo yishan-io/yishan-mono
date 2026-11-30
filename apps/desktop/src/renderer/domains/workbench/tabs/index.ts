@@ -1,22 +1,7 @@
 import { closeAllTabsState, closeOtherTabsState, closeTabState } from "./close";
-import { renameTabState, reorderTabState, toggleTabPinnedState } from "./layout";
-import { openTabState } from "./open";
+import { reorderTabState, toggleTabPinnedState } from "./layout";
 
-export {
-  closeAllTabsState,
-  closeOtherTabsState,
-  closeTabState,
-  openTabState,
-  renameTabState,
-  reorderTabState,
-  toggleTabPinnedState,
-};
+export { closeAllTabsState, closeOtherTabsState, closeTabState, reorderTabState, toggleTabPinnedState };
 
-export type {
-  OpenTabInput,
-  TabStoreStateSlice,
-  WorkbenchTab,
-  WorkbenchTabBase,
-  WorkbenchTabDataByKind,
-} from "./types";
+export type { TabStoreStateSlice, WorkbenchTab, WorkbenchTabBase, WorkbenchTabKind } from "./types";
 export { resolveSelectedTabIdForWorkspace } from "./selection";

@@ -1,6 +1,6 @@
 import { Box, Typography, useTheme } from "@mui/material";
 import { type TabsApi, useTabs } from "@renderer/app/contracts/tabs";
-import { openLink } from "@renderer/domains/browser";
+import { openBrowser, openLink } from "@renderer/domains/browser";
 import {
   MermaidPortal,
   extractMermaidBlocks,
@@ -12,7 +12,6 @@ import {
 } from "@renderer/domains/files";
 import { editorSettingsStore } from "@renderer/domains/settings";
 import { useCodeTheme } from "@renderer/domains/settings";
-import { openTabInOppositePane } from "@renderer/domains/workbench";
 import { getWorkspaces, selectFolderInFileTree } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
@@ -242,7 +241,8 @@ export function AgentMarkdownContent({ content, workspacePath, renderMode = "fin
           if (isAbsoluteUrl(href)) {
             if (isOppositeOpen) {
               // Open external URL in a browser tab on the opposite pane
-              openTabInOppositePane({ kind: "browser", url: href });
+              const key = openBrowser({ url: href });
+              if (key) tabs.openInOppositePane(key);
             } else {
               void openLink({ url: href });
             }

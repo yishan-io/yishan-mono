@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AgentMarkdownContent } from "./AgentMarkdownContent";
 
 const mocked = vi.hoisted(() => ({
-  openTab: vi.fn(),
-  openTabInOppositePane: vi.fn(),
+  openBrowser: vi.fn((): string | undefined => undefined),
+  openLink: vi.fn(),
   openChatFileTab: vi.fn(async (): Promise<string | null> => null),
   openInOppositePane: vi.fn(),
   notifyChatFileWorkspaceUnavailable: vi.fn(),
@@ -30,9 +30,9 @@ vi.mock("@renderer/domains/files/features/markdown-preview/mermaidIframeRenderer
   },
 }));
 
-vi.mock("../../../../../domains/workbench/commands/tabCommands", () => ({
-  openTab: mocked.openTab,
-  openTabInOppositePane: mocked.openTabInOppositePane,
+vi.mock("@renderer/domains/browser", () => ({
+  openBrowser: mocked.openBrowser,
+  openLink: mocked.openLink,
 }));
 
 vi.mock("../../../../../domains/agent/commands/agentChatCommands", () => ({
@@ -150,7 +150,6 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("apps/desktop/src");
   });
 
@@ -168,7 +167,6 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("apps/desktop/src");
   });
 
@@ -186,7 +184,6 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith(".my-context/tasks");
   });
 
@@ -228,7 +225,6 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.openChatFileTab).toHaveBeenCalledWith({
       workspaceId: "workspace-1",
       relativePath: "apps/desktop/src/index.ts",
@@ -298,7 +294,6 @@ describe("AgentMarkdownContent", () => {
     const fileLink = container.querySelector(".file-link") as HTMLElement;
     fireEvent.click(fileLink);
 
-    expect(mocked.openTab).not.toHaveBeenCalled();
     expect(mocked.openChatFileTab).not.toHaveBeenCalled();
     expect(mocked.notifyChatFileWorkspaceUnavailable).toHaveBeenCalledOnce();
   });
@@ -371,5 +366,28 @@ describe("AgentMarkdownContent", () => {
     // When the resolved path starts with workspacePath, the prefix is stripped.
     // For ../ paths that go above workspacePath, the full resolved absolute path is passed.
     expect(mocked.selectFolderInFileTree).toHaveBeenCalledWith("/project/apps/sibling-dir");
+  });
+
+  it("opens a plain web link through the link setting and a cmd+click one in a browser tab beside the chat", async () => {
+    mocked.parse.mockResolvedValue('<p><a href="https://example.com/docs">docs</a></p>');
+    mocked.openBrowser.mockReturnValueOnce("browser-key");
+
+    const { container } = renderWithAppTheme(
+      <TabsProvider value={{ openInOppositePane: mocked.openInOppositePane }}>
+        <AgentMarkdownContent content="[docs](https://example.com/docs)" workspacePath="/project" />
+      </TabsProvider>,
+    );
+    await waitFor(() => {
+      expect(container.querySelector("a")).not.toBeNull();
+    });
+    const link = container.querySelector("a") as HTMLElement;
+
+    fireEvent.click(link);
+    expect(mocked.openLink).toHaveBeenCalledWith({ url: "https://example.com/docs" });
+    expect(mocked.openBrowser).not.toHaveBeenCalled();
+
+    fireEvent.click(link, { metaKey: true });
+    expect(mocked.openBrowser).toHaveBeenCalledWith({ url: "https://example.com/docs" });
+    expect(mocked.openInOppositePane).toHaveBeenCalledWith("browser-key");
   });
 });

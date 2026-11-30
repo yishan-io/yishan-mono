@@ -10,22 +10,18 @@ import type { WorkbenchTab } from "@renderer/domains/workbench";
  */
 
 // Transitional: the tab store's tab type is still per kind (tab plan, step 5).
-function toTab(kind: string, session: TabSession): WorkbenchTab {
-  const base = {
+function toTab(kind: WorkbenchTab["kind"], session: TabSession): WorkbenchTab {
+  return {
     id: session.key,
     workspaceId: session.workspaceId,
     title: session.title,
+    icon: session.icon,
     pinned: false,
     modified: session.modified,
     preview: session.preview,
+    kind,
+    data: {},
   };
-  if (kind === "terminal") {
-    return { ...base, kind, data: { title: session.title, agentKind: session.icon as never } };
-  }
-  if (kind === "agent-chat" || kind === "agent-subagent" || kind === "file" || kind === "media" || kind === "diff") {
-    return { ...base, kind, data: {} };
-  }
-  throw new Error(`No tab shape for kind ${kind}`);
 }
 
 /** What takes focus when a tab of the kind is revealed: a terminal, or an agent chat's composer (not a read-only sub-agent view). */
@@ -87,7 +83,7 @@ function findTabToReplace(session: TabSession): { old?: WorkbenchTab; isOtherKin
 
 /** Adds the tab for a new session; returns the tab it took over from when that tab's session must end. */
 function addSessionTab(kind: string, session: TabSession): WorkbenchTab | undefined {
-  const tab = toTab(kind, session);
+  const tab = toTab(kind as WorkbenchTab["kind"], session);
   const { old, isOtherKindsPreview } = findTabToReplace(session);
   if (old) addInPlaceOf(tab, old, Boolean(session.reveal));
   else tabStore.getState().addTab(tab);
@@ -109,7 +105,7 @@ function reconcileKind(def: TabKindDefinition): WorkbenchTab[] {
     } else {
       tabStore.getState().setTabProjection(session.key, {
         title: session.title,
-        agentKind: session.icon as never,
+        icon: session.icon,
         modified: session.modified,
         preview: session.preview,
       });

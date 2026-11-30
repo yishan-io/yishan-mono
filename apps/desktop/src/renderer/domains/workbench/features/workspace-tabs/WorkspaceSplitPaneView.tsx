@@ -6,7 +6,7 @@ import { LuMessageCircle, LuSquareTerminal } from "react-icons/lu";
 import type { PaneLeaf, SplitPaneNode } from "../../../../domains/workbench/split-pane";
 import { selectPaneForTab } from "../../../../domains/workbench/state/workbenchSelectors";
 import type { WorkbenchTab } from "../../../../domains/workbench/tabs";
-import { openTab, setSelectedTab as selectTab, toggleTabPinned } from "../../commands/tabCommands";
+import { setSelectedTab as selectTab, toggleTabPinned } from "../../commands/tabCommands";
 import { splitPaneStore } from "../../state/splitPaneStore";
 import { tabStore } from "../../state/tabStore";
 import { selectLayoutByWorkspaceId } from "../../state/workbenchSelectors";
@@ -29,6 +29,8 @@ export type WorkspaceSplitPaneProps = {
   agentChatTabIsRunningByTabId: Record<string, boolean>;
   /** Files tab-file commands used by tab gestures (App-composed; files-owned). */
   tabFileCommands: {
+    /** Opens a blank browser page in the workspace, or shows the one that is already blank. */
+    openBrowser: (input: { workspaceId: string }) => void;
     /** Opens a new terminal session in the workspace (its tab appears and is selected). */
     openTerminal: (input: { workspaceId: string; title: string }) => void;
     /** Opens an agent chat in the workspace, or reveals the one that already shows `sessionId`. */
@@ -109,7 +111,6 @@ export function WorkspaceSplitPane({
   // Stable identity: passed to the tab handlers; a fresh object every render would re-run their effects.
   const cmd = useMemo(
     () => ({
-      openTab,
       closeTab: closeTabWithCleanup,
       selectTab,
       ...tabFileCommands,
@@ -221,15 +222,15 @@ export function WorkspaceSplitPane({
     (tab: { id: string; kind?: string }) => {
       const fullTab = tabById.get(tab.id);
       if (fullTab?.kind === "terminal") {
-        if (fullTab.data.agentKind) {
-          return renderAgentIcon ? renderAgentIcon(fullTab.data.agentKind) : <LuSquareTerminal size={14} />;
+        if (fullTab.icon) {
+          return renderAgentIcon ? renderAgentIcon(fullTab.icon) : <LuSquareTerminal size={14} />;
         }
         return <LuSquareTerminal size={14} />;
       }
       if (fullTab?.kind === "agent-chat" || fullTab?.kind === "agent-subagent") {
         return agentChatTabIsRunningByTabId[fullTab.id] ? <CliSpinner fontSize={14} /> : <LuMessageCircle size={14} />;
       }
-      if (fullTab?.kind === "browser") return <FaviconIcon url={fullTab.data.faviconUrl} size={14} />;
+      if (fullTab?.kind === "browser") return <FaviconIcon url={fullTab.icon} size={14} />;
       if (fullTab?.kind === "file" || fullTab?.kind === "media" || fullTab?.kind === "diff") {
         // A file tab's title is the file name, which is all the icon needs; a diff's adds a "diff: " prefix.
         const iconPath = fullTab.kind === "diff" ? fullTab.title.replace(/^diff: /, "") : fullTab.title;
