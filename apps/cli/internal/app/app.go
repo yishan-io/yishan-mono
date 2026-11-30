@@ -14,7 +14,6 @@ import (
 	"database/sql"
 	"fmt"
 
-	"yishan/apps/cli/internal/adapter/relay"
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	piauth "yishan/apps/cli/internal/agent/pi/home"
@@ -35,6 +34,7 @@ import (
 	nodeworkspace "yishan/apps/cli/internal/node/workspace"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/rpc/relay"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/workspace"

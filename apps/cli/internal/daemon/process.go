@@ -9,11 +9,11 @@ import (
 	"os"
 	"os/signal"
 
-	"yishan/apps/cli/internal/adapter/relay"
 	"yishan/apps/cli/internal/app"
 	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/logging"
+	"yishan/apps/cli/internal/rpc/relay"
 
 	"github.com/rs/zerolog/log"
 )

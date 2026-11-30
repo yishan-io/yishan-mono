@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/relay"
 	"yishan/apps/cli/internal/app"
 	"yishan/apps/cli/internal/cloudapi/session"
 	hook "yishan/apps/cli/internal/node/hook"
@@ -19,6 +18,7 @@ import (
 	"yishan/apps/cli/internal/platform/config"
 	release "yishan/apps/cli/internal/platform/release"
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/rpc/relay"
 )
 
 func bootstrapDaemon(cfg RunConfig, statePath string, runtime *session.Session) (*daemonRuntime, error) {

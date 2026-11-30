@@ -1,7 +1,7 @@
 # internal — CLI daemon package map
 
-Every package has one role. `adapter/`, `node/` and `platform/` contain no Go
-files of their own; they group their children.
+Every package has one role. `node/` and `platform/` group packages and
+contain no Go files of their own.
 
 ## Dependency contract
 
@@ -14,7 +14,6 @@ app            composition root: builds and wires everything below
 node/*         application services, one per RPC namespace group
 rpc            JSON-RPC transport: protocol, server, router, handlers
 cloudapi       cloud HTTP API client
-adapter/*      relay
 domain owners  workspace, agent, memory, localtask, scheduledjob, tokenusage
 capabilities   files, git, terminal
 events         application event hub
@@ -66,7 +65,7 @@ layout, `depguard` will check imports against the new rules.
 | `events` | Infrastructure | Event hub (package name `eventbus`) for frontend events |
 | `cloudapi` | Infrastructure | Cloud API client and DTOs; `session/` (auth state, token refresh), `login/` (OAuth browser flow) |
 | `platform/sqlite` | Platform | `yishan.db` stores, embedded migrations, row conversion |
-| `adapter/relay` | Edge adapter | Relay envelopes and relay client |
+| `rpc/relay` | Transport | Relay envelopes and relay client |
 | `platform/config` | Platform | Profiles, credential and settings files, account data dir |
 | `platform/shellenv` | Platform | Login shell environment and managed runtime env |
 | `platform/logging` | Platform | Log files |

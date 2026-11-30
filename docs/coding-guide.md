@@ -314,10 +314,8 @@ imports against the new rules.
 - Capability packages (`files`, `git`, `terminal`) stay
   independent — they are not workspace internals. `workspace/worktree` and
   `workspace/watchers/fswatch` are single-owner packages under their owner.
-- The relay adapter (`adapter/relay`) and
-  platform packages (`platform/config`, `platform/shellenv`,
-  `platform/logging`, `platform/release`, `platform/sqlite`) have no Go files in their roots —
-  the roots only classify children.
+- `rpc/relay` handles relay connections. The `platform/` directory groups
+  platform packages and contains no Go files of its own.
 
 ### Test filename and ownership rules (cli)
 - A unit test uses the production-file stem; a use-case test uses the use-case
