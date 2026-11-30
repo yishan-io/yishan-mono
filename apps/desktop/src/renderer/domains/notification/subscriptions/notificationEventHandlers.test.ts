@@ -11,7 +11,8 @@ import {
   recordExplicitlyClosedTerminalTabId,
 } from "../../terminal/runtime/terminalCloseTombstones";
 
-import { createNotificationEventHandlers } from "./notificationEventHandlers";
+import { agentSessionStore } from "../../../domains/agent/state/agentSessionStore";
+import { createNotificationEventHandlers, isRelevantTerminalFocusedForNotification } from "./notificationEventHandlers";
 
 let testBus = createDaemonEventTestBus();
 beforeEach(() => {
@@ -776,5 +777,33 @@ describe("createNotificationEventHandlers", () => {
     expect(playNotificationSound).not.toHaveBeenCalled();
 
     stopBindings();
+  });
+});
+
+describe("isRelevantTerminalFocusedForNotification", () => {
+  const payload = (tabId: string) =>
+    ({
+      observerStatus: { sessionKey: `workspace-1:${tabId}:pane-1`, normalizedEventType: "wait_input" },
+    }) as unknown as DaemonEventPayload<"notification.event">;
+  const initialAgentSessions = agentSessionStore.getState();
+
+  afterEach(() => {
+    agentSessionStore.setState(initialAgentSessions, true);
+    vi.restoreAllMocks();
+  });
+
+  it("treats an agent chat that is viewed in a focused window as being looked at", () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    agentSessionStore.getState().setViewed("chat-1", true);
+
+    expect(isRelevantTerminalFocusedForNotification(payload("chat-1"))).toBe(true);
+    expect(isRelevantTerminalFocusedForNotification(payload("chat-2"))).toBe(false);
+  });
+
+  it("does not treat a viewed chat as looked at when the window lost focus", () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    agentSessionStore.getState().setViewed("chat-1", true);
+
+    expect(isRelevantTerminalFocusedForNotification(payload("chat-1"))).toBe(false);
   });
 });

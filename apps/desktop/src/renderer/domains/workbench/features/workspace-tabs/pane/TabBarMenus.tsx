@@ -54,34 +54,32 @@ export function CreateTabMenu({
       {options.map((item) => (
         <Box key={item.option}>
           <MenuItem
-              onClick={() => {
-                onCreateTab(item.option);
-                onClose();
-              }}
-              disabled={disabled}
-              sx={{ gap: 1 }}
-              aria-label={`${createMenuLabel}: ${item.label}`}
-            >
-              {item.icon}
-              <Box
-                sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, width: "100%" }}
-              >
-                <Box component="span">{item.label}</Box>
-                {item.shortcutLabel ? (
-                  <Typography
-                    variant="caption"
-                    component="span"
-                    aria-hidden="true"
-                    sx={{
-                      color: "text.secondary",
-                      fontSize: 13,
-                      lineHeight: 1,
-                    }}
-                  >
-                    {item.shortcutLabel}
-                  </Typography>
-                ) : null}
-              </Box>
+            onClick={() => {
+              onCreateTab(item.option);
+              onClose();
+            }}
+            disabled={disabled}
+            sx={{ gap: 1 }}
+            aria-label={`${createMenuLabel}: ${item.label}`}
+          >
+            {item.icon}
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, width: "100%" }}>
+              <Box component="span">{item.label}</Box>
+              {item.shortcutLabel ? (
+                <Typography
+                  variant="caption"
+                  component="span"
+                  aria-hidden="true"
+                  sx={{
+                    color: "text.secondary",
+                    fontSize: 13,
+                    lineHeight: 1,
+                  }}
+                >
+                  {item.shortcutLabel}
+                </Typography>
+              ) : null}
+            </Box>
           </MenuItem>
         </Box>
       ))}
@@ -163,10 +161,8 @@ type TabContextMenuProps = {
   onCloseAllTabs?: (tabId: string) => void;
   /** Agent-chat session id of the context tab; enables the copy-session-info items. */
   sessionId?: string;
-  /** Working directory of the agent session; used to resolve the transcript file path. */
-  cwd?: string;
   /** Resolves one agent transcript file path (supplied by the caller; agent-owned). */
-  fetchAgentSessionFilePath?: (sessionId: string, cwd: string) => Promise<string>;
+  fetchAgentSessionFilePath?: (sessionId: string) => Promise<string>;
 };
 
 export function TabContextMenu({
@@ -188,7 +184,6 @@ export function TabContextMenu({
   onCloseOtherTabs,
   onCloseAllTabs,
   sessionId,
-  cwd,
   fetchAgentSessionFilePath: fetchAgentSessionFilePathFromProps,
 }: TabContextMenuProps) {
   const open = Boolean(contextMenu);
@@ -196,13 +191,13 @@ export function TabContextMenu({
   const [sessionFilePath, setSessionFilePath] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open || !sessionId || !cwd || !fetchAgentSessionFilePathFromProps) {
+    if (!open || !sessionId || !fetchAgentSessionFilePathFromProps) {
       setSessionFilePath(null);
       return;
     }
     let cancelled = false;
     setSessionFilePath(null);
-    fetchAgentSessionFilePathFromProps(sessionId, cwd)
+    fetchAgentSessionFilePathFromProps(sessionId)
       .then((filePath) => {
         if (!cancelled) {
           setSessionFilePath(filePath);
@@ -217,7 +212,7 @@ export function TabContextMenu({
     return () => {
       cancelled = true;
     };
-  }, [open, sessionId, cwd, fetchAgentSessionFilePathFromProps]);
+  }, [open, sessionId, fetchAgentSessionFilePathFromProps]);
 
   return (
     <Menu

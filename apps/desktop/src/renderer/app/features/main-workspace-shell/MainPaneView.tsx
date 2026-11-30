@@ -1,12 +1,11 @@
 import { Box } from "@mui/material";
 import {
-  WorkspaceAgentChatSurface,
   agentChatStore,
+  agentSessionStore,
   fetchAgentSessionFilePath,
-  findTabWithSession,
+  renameAgentSession,
 } from "@renderer/domains/agent";
 import { AgentIcon, SessionHistoryMenu } from "@renderer/domains/agent";
-import { formatAgentSessionTitle } from "@renderer/domains/agent";
 import { removeWebviewsForClosedTabs } from "@renderer/domains/browser";
 import { FileSearchOverlay, getFileTreeIcon } from "@renderer/domains/files";
 import {
@@ -43,7 +42,9 @@ import {
   closeTabWithCleanup,
 } from "../../commands/tabCloseHandler";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
+import { findTabKind } from "../../workbench/tabKinds";
 import { LaunchView } from "../launch/LaunchView";
+import { KeptMountedTabSurface } from "../tab-content/KeptMountedTabSurface";
 import { type TabContentRendererCommands, useTabContentRenderer } from "../tab-content/useTabContentRenderer";
 import { MainPaneTitleBarView } from "../title-bar/MainPaneTitleBarView";
 import { MainPaneRightArea } from "./MainPaneRightArea";
@@ -101,22 +102,9 @@ export function MainPaneView() {
       }
     },
   });
-  const renderAgentChatSurface = useCallback(
-    (input: {
-      tab: Extract<WorkbenchTab, { kind: "agent-chat" }>;
-      isWorkspaceActive: boolean;
-      isDraggingSplit: boolean;
-      isSelected: boolean;
-      isInActivePane: boolean;
-      rect: { left: number; top: number; width: number; height: number } | null;
-      paneId: string;
-      lastKnownRectByTabIdRef: React.MutableRefObject<
-        Record<string, { left: number; top: number; width: number; height: number }>
-      >;
-      handleFocusPane: (paneId: string) => void;
-    }) => {
-      return <WorkspaceAgentChatSurface key={input.tab.id} {...input} />;
-    },
+  const isKeptMounted = useCallback((tab: WorkbenchTab) => Boolean(findTabKind(tab.kind)?.keepMounted), []);
+  const renderKeptMountedSurface = useCallback(
+    (input: Parameters<typeof KeptMountedTabSurface>[0]) => <KeptMountedTabSurface key={input.tab.id} {...input} />,
     [],
   );
   const gitCapable = !isFolderWorkspace(selectedWorkspace) && supportsGitFeatures(selectedProject?.sourceType);
@@ -126,7 +114,9 @@ export function MainPaneView() {
     removeWebviewsForClosedTabs(browserTabIds);
 
     const terminalTabIds = new Set(tabs.filter((tab) => tab.kind === "terminal").map((tab) => tab.id));
-    const agentChatTabIds = new Set(tabs.filter((tab) => tab.kind === "agent-chat").map((tab) => tab.id));
+    const agentChatTabIds = new Set(
+      tabs.filter((tab) => tab.kind === "agent-chat" || tab.kind === "agent-subagent").map((tab) => tab.id),
+    );
     terminalFocusStore.getState().retainOpenTabs(terminalTabIds);
     retainOpenTabFocus(agentChatTabIds);
     disposeTerminalRuntimesForClosedTabs(terminalTabIds);
@@ -214,6 +204,10 @@ export function MainPaneView() {
                       openTerminal: (input) => {
                         terminalSessionStore.getState().open(input);
                       },
+                      openAgentChat: (input) => {
+                        agentSessionStore.getState().open(input);
+                      },
+                      renameAgentChat: (sessionId, title) => renameAgentSession(sessionId, title, { byUser: true }),
                       createNewWhiteboard,
                       renameEntry: (input) => fileRpc().renameEntry(input),
                     }}
@@ -239,10 +233,9 @@ export function MainPaneView() {
                       />
                     )}
                     lastUsedExternalAppId={lastUsedExternalAppId}
-                    findTabWithSession={findTabWithSession}
-                    formatAgentSessionTitle={formatAgentSessionTitle}
                     renderTabContent={renderTabContent}
-                    renderAgentChatSurface={renderAgentChatSurface}
+                    isKeptMounted={isKeptMounted}
+                    renderKeptMountedSurface={renderKeptMountedSurface}
                     closeTabWithCleanup={closeTabWithCleanup}
                     closeOtherTabsWithCleanup={closeOtherTabsWithCleanup}
                     closeAllTabsWithCleanup={closeAllTabsWithCleanup}

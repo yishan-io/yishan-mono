@@ -26,6 +26,8 @@ export type ShortcutActionRegistry = {
   openCreateWorkspaceDialog: typeof openCreateWorkspaceDialog;
   openEntryInExternalApp: DesktopHostBridge["openEntryInExternalApp"];
   openTab: typeof openTab;
+  /** Opens a new agent chat in the workspace (its tab appears and is selected). */
+  openAgentChat: (input: { workspaceId: string; cwd: string }) => void;
   /** Opens a new terminal session in the workspace (its tab appears and is selected). */
   openTerminal: (input: { workspaceId: string; title: string }) => void;
   openWorkspaceFileSearch: () => void;

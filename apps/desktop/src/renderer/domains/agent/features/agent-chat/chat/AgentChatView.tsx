@@ -1,42 +1,67 @@
 import { Alert, Box, CircularProgress, Typography } from "@mui/material";
-import { tabStore } from "@renderer/domains/workbench";
-import type { AgentChatSessionView } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
-import { memo, useCallback, useEffect, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { respondToAgentExtensionUiRequest } from "../../../commands/agentChatCommands";
+import { agentSessionStore } from "../../../state/agentSessionStore";
 import { setAgentChatStreamTabVisible } from "../../../subscriptions/agentChatPiEventShared";
 
 import { AgentChatComposerPane } from "./AgentChatComposerPane";
 import { AgentChatContentLayout } from "./AgentChatContentLayout";
+import { AgentChatEndedNotice } from "./AgentChatEndedNotice";
 import { MemoizedAgentChatTranscriptPane } from "./AgentChatTranscriptPane";
 import { AgentPendingUiPrompt } from "./AgentPendingUiPrompt";
 import { AGENT_CHAT_TIP_KEYS, AGENT_CHAT_TIP_PREFIX_KEY } from "./agentChatTipCatalog";
 import { useAgentChatSessionLifecycle } from "./useAgentChatSessionLifecycle";
+import { useAgentChatViewed } from "./useAgentChatViewed";
 
 type AgentChatViewProps = {
-  tabId: string;
-  workspaceId: string;
-  cwd: string;
-  sessionId?: string;
-  sessionView?: AgentChatSessionView;
-  paneId?: string;
+  /** The chat's Pi session id; the chat itself comes from the agent session store. */
+  sessionId: string;
   isActive?: boolean;
 };
 
-function AgentChatViewComponent({
+function AgentChatViewComponent({ sessionId: tabId, isActive = true }: AgentChatViewProps) {
+  const chat = agentSessionStore((state) => state.sessions[tabId]);
+  if (!chat) return null;
+  return (
+    <AgentChatBody
+      tabId={tabId}
+      workspaceId={chat.workspaceId}
+      cwd={chat.cwd}
+      isReadOnlySubagentDetail={chat.view === "subagent"}
+      isEnded={chat.status === "ended"}
+      isFresh={Boolean(chat.fresh)}
+      parentSessionId={chat.parentSessionId}
+      isActive={isActive}
+    />
+  );
+}
+
+type AgentChatBodyProps = {
+  tabId: string;
+  workspaceId: string;
+  cwd: string;
+  isReadOnlySubagentDetail: boolean;
+  isEnded: boolean;
+  /** The chat was never started when its view mounted: it has no history to wait for. */
+  isFresh: boolean;
+  parentSessionId: string | undefined;
+  isActive: boolean;
+};
+
+function AgentChatBody({
   tabId,
   workspaceId,
   cwd,
-  sessionId,
-  sessionView = "full",
-  paneId,
-  isActive = true,
-}: AgentChatViewProps) {
+  isReadOnlySubagentDetail,
+  isEnded,
+  isFresh,
+  parentSessionId,
+  isActive,
+}: AgentChatBodyProps) {
   const { t } = useTranslation();
-  const isReadOnlySubagentDetail = sessionView === "subagent-detail";
-  const foundTab = tabStore((state) => state.tabs.find((tab) => tab.id === tabId));
-  const agentChatTab = foundTab?.kind === "agent-chat" ? foundTab : undefined;
+  const [startedFresh] = useState(isFresh);
   const session = agentChatStore((state) => state.sessionsByTabId[tabId]);
   const hasSession = Boolean(session);
   const sessionState = session?.state ?? (hasSession ? "idle" : "starting");
@@ -49,24 +74,15 @@ function AgentChatViewComponent({
   const pendingUiRequest = session?.pendingUiRequest ?? null;
   const pendingUiAutoResponse = session?.pendingUiAutoResponse ?? null;
   const liveSessionId = session?.sessionId ?? null;
-  const subagentParentSessionId =
-    agentChatTab?.data.sessionView === "subagent-detail" ? agentChatTab.data.subagentParentSessionId : undefined;
   const isInitialHistoryLoadPending =
-    Boolean(sessionId) && (!hasSession || !hasLoadedMessages || !hasLoadedModels || !hasLoadedState);
+    !startedFresh && (!hasSession || !hasLoadedMessages || !hasLoadedModels || !hasLoadedState);
   const isReadyForAutoFocus = hasLoadedMessages && hasLoadedModels && hasLoadedState;
 
   const emptyHelpLines = useMemo(() => AGENT_CHAT_TIP_KEYS.map((key) => t(key)), [t]);
   const emptyHelpPrefix = t(AGENT_CHAT_TIP_PREFIX_KEY);
 
-  useAgentChatSessionLifecycle({
-    tabId,
-    workspaceId,
-    cwd,
-    sessionId,
-    sessionView,
-    paneId,
-    subagentParentSessionId,
-  });
+  useAgentChatSessionLifecycle(tabId);
+  useAgentChatViewed(tabId, isActive);
 
   useEffect(() => {
     setAgentChatStreamTabVisible(tabId, isActive);
@@ -223,12 +239,10 @@ function AgentChatViewComponent({
     <AgentChatContentLayout>
       <MemoizedAgentChatTranscriptPane
         tabId={tabId}
-        workspaceId={workspaceId}
         cwd={cwd}
-        paneId={paneId}
         isActive={isActive}
         isReadOnlySubagentDetail={isReadOnlySubagentDetail}
-        parentSessionId={subagentParentSessionId}
+        parentSessionId={parentSessionId}
         emptyHelpLines={isReadOnlySubagentDetail ? undefined : emptyHelpLines}
         emptyHelpPrefix={isReadOnlySubagentDetail ? undefined : emptyHelpPrefix}
       />
@@ -239,7 +253,9 @@ function AgentChatViewComponent({
           </Alert>
         </Box>
       ) : null}
-      {!isReadOnlySubagentDetail ? (
+      {isEnded ? (
+        <AgentChatEndedNotice sessionId={tabId} />
+      ) : !isReadOnlySubagentDetail ? (
         pendingUiRequest ? (
           <AgentPendingUiPrompt
             request={pendingUiRequest}
@@ -252,7 +268,6 @@ function AgentChatViewComponent({
             tabId={tabId}
             workspaceId={workspaceId}
             cwd={cwd}
-            paneId={paneId}
             isActive={isActive}
             isReadyForAutoFocus={isReadyForAutoFocus}
           />

@@ -141,14 +141,14 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
       return false;
     }
 
-    context.commands.openTab({ workspaceId, kind: "agent-chat", cwd: workspace.worktreePath });
+    context.commands.openAgentChat({ workspaceId, cwd: workspace.worktreePath });
     event.preventDefault();
     return true;
   }
 
   if (target.command === "agentChat.focusComposer") {
     const selectedTab = context.tabStoreState.tabs.find((tab) => tab.id === context.tabStoreState.selectedTabId);
-    if (selectedTab?.kind !== "agent-chat" || selectedTab.data.sessionView === "subagent-detail") {
+    if (selectedTab?.kind !== "agent-chat") {
       return false;
     }
 

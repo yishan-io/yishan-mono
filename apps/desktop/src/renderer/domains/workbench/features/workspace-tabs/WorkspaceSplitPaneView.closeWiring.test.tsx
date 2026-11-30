@@ -71,11 +71,17 @@ describe("WorkspaceSplitPane close wiring", () => {
             title: "Pi chat",
             pinned: false,
             kind: "agent-chat",
-            data: { cwd: "/tmp/workspace" },
+            data: {},
           },
         ]}
         worktreePath="/tmp/workspace"
-        tabFileCommands={{ openTerminal: vi.fn(), createNewWhiteboard: vi.fn(), renameEntry: vi.fn() }}
+        tabFileCommands={{
+          openTerminal: vi.fn(),
+          openAgentChat: vi.fn(),
+          renameAgentChat: vi.fn(),
+          createNewWhiteboard: vi.fn(),
+          renameEntry: vi.fn(),
+        }}
         openTabRefreshCommands={{
           readFile: vi.fn(),
           readDiff: vi.fn(),
@@ -86,10 +92,9 @@ describe("WorkspaceSplitPane close wiring", () => {
         }}
         agentChatTabIsRunningByTabId={{ "tab-1": true }}
         lastUsedExternalAppId={undefined}
-        findTabWithSession={vi.fn()}
-        formatAgentSessionTitle={(title) => title}
         renderTabContent={() => null}
-        renderAgentChatSurface={() => null}
+        isKeptMounted={() => false}
+        renderKeptMountedSurface={() => null}
         closeTabWithCleanup={vi.fn()}
         closeOtherTabsWithCleanup={vi.fn()}
         closeAllTabsWithCleanup={vi.fn()}
@@ -121,7 +126,13 @@ describe("WorkspaceSplitPane close wiring", () => {
           { id: "tab-1", workspaceId: "workspace-1", title: "Tab", pinned: false, kind: "browser", data: { url: "" } },
         ]}
         worktreePath="/tmp/workspace"
-        tabFileCommands={{ openTerminal: vi.fn(), createNewWhiteboard: vi.fn(), renameEntry: vi.fn() }}
+        tabFileCommands={{
+          openTerminal: vi.fn(),
+          openAgentChat: vi.fn(),
+          renameAgentChat: vi.fn(),
+          createNewWhiteboard: vi.fn(),
+          renameEntry: vi.fn(),
+        }}
         openTabRefreshCommands={{
           readFile: vi.fn(),
           readDiff: vi.fn(),
@@ -132,10 +143,9 @@ describe("WorkspaceSplitPane close wiring", () => {
         }}
         agentChatTabIsRunningByTabId={{}}
         lastUsedExternalAppId={undefined}
-        findTabWithSession={vi.fn()}
-        formatAgentSessionTitle={(title) => title}
         renderTabContent={() => null}
-        renderAgentChatSurface={() => null}
+        isKeptMounted={() => false}
+        renderKeptMountedSurface={() => null}
         closeTabWithCleanup={closeTabWithCleanup}
         closeOtherTabsWithCleanup={closeOtherTabsWithCleanup}
         closeAllTabsWithCleanup={closeAllTabsWithCleanup}

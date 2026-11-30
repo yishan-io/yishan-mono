@@ -185,7 +185,8 @@ boundary adapter (daemon/, api/, host/, persistence/) -> transport + DTO mapping
 
 Domains never import `app`, except `app/contracts/`: the interfaces App
 offers to Domains (for example `useDialogRegistration`, the pane visibility
-context, and later the tab kind definition). `app/contracts/` holds types,
+context, the tab kind definition, and `useTabs()` for asking where a tab
+goes). `app/contracts/` holds types,
 contexts and hooks only, imports no Domain and no other app code, and App
 provides the implementations. Nothing deep-imports another Domain's
 internals.

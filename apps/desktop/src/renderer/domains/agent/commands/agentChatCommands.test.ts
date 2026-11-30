@@ -5,6 +5,7 @@ import { renamePiSession } from "../../../domains/agent/daemon/daemonAgentProced
 import { splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { agentChatStore } from "../state/agentChatStore";
+import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import {
   notifyChatFileWorkspaceUnavailable,
   openChatFileTab,
@@ -13,6 +14,7 @@ import {
 } from "./agentChatCommands";
 
 const initialAgentChatStoreState = agentChatStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
 const initialTabStoreState = tabStore.getState();
 const initialSplitPaneStoreState = splitPaneStore.getState();
 
@@ -66,6 +68,7 @@ vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", () => ({
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
+  agentSessionStore.setState(initialAgentSessionState, true);
   tabStore.setState(initialTabStoreState, true);
   splitPaneStore.setState(initialSplitPaneStoreState, true);
   // The reopen test leaves a deferred pi.stop implementation behind; reset it so
@@ -97,39 +100,41 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
 vi.mock("../../workspace/state/workspaceLifecycleNoticeStore", () => ({
   enqueueWorkspaceErrorNotice: openChatMocks.enqueueWorkspaceErrorNotice,
 }));
+/** A chat shown by the agent session store that was opened before (it resumes its Pi session). */
+function seedChat(id: string, overrides: Partial<AgentSession> = {}) {
+  agentSessionStore.getState().add({
+    id,
+    workspaceId: "workspace-1",
+    cwd: "/tmp/project",
+    title: "Agent Chat",
+    view: "full",
+    status: "live",
+    ...overrides,
+  });
+}
+
 describe("agentChatCommands.startAgentChatSession", () => {
   it("classifies pre-existing history as interrupted after a fresh start", async () => {
     mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockResolvedValue({ sessionId: "session-1" });
 
-    await startAgentChatSession({
-      tabId: "tab-fresh",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "session-1",
-      sessionView: "full",
-    });
+    seedChat("session-1");
+    await startAgentChatSession("session-1");
 
-    expect(agentChatStore.getState().sessionsByTabId["tab-fresh"]?.subagentSessionEndedAtMs).not.toBeNull();
+    expect(agentChatStore.getState().sessionsByTabId["session-1"]?.subagentSessionEndedAtMs).not.toBeNull();
   });
 
   it("does not rehydrate an already loaded session when its UI remounts", async () => {
     mocks.start.mockResolvedValue({ sessionId: "session-loaded" });
-    const options = {
-      tabId: "tab-loaded",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "session-loaded",
-      sessionView: "full" as const,
-    };
+    seedChat("session-loaded");
 
-    await startAgentChatSession(options);
-    agentChatStore.getState().replaceMessages("tab-loaded", []);
-    agentChatStore.getState().setAvailableModels("tab-loaded", []);
-    agentChatStore.getState().markStateLoaded("tab-loaded");
+    await startAgentChatSession("session-loaded");
+    agentChatStore.getState().replaceMessages("session-loaded", []);
+    agentChatStore.getState().setAvailableModels("session-loaded", []);
+    agentChatStore.getState().markStateLoaded("session-loaded");
     mocks.send.mockClear();
 
-    await startAgentChatSession(options);
+    await startAgentChatSession("session-loaded");
 
     expect(mocks.send).not.toHaveBeenCalledWith(
       expect.objectContaining({ command: expect.objectContaining({ type: "get_messages" }) }),
@@ -148,15 +153,10 @@ describe("agentChatCommands.startAgentChatSession", () => {
   it("keeps rows live after an attach to a still-alive process", async () => {
     mocks.attach.mockResolvedValue({ ok: true });
 
-    await startAgentChatSession({
-      tabId: "tab-attach",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "session-1",
-      sessionView: "full",
-    });
+    seedChat("session-attach");
+    await startAgentChatSession("session-attach");
 
-    expect(agentChatStore.getState().sessionsByTabId["tab-attach"]?.subagentSessionEndedAtMs).toBeNull();
+    expect(agentChatStore.getState().sessionsByTabId["session-attach"]?.subagentSessionEndedAtMs).toBeNull();
   });
 
   it("notifies when a chat is not associated with an open workspace", () => {

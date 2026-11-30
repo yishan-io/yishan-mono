@@ -11,22 +11,26 @@ import type { WorkbenchTab } from "@renderer/domains/workbench";
 
 // Transitional: the tab store's tab type is still per kind (tab plan, step 5).
 function toTab(kind: string, session: TabSession): WorkbenchTab {
-  if (kind !== "terminal") throw new Error(`No tab shape for kind ${kind}`);
-  return {
-    id: session.key,
-    workspaceId: session.workspaceId,
-    title: session.title,
-    pinned: false,
-    kind: "terminal",
-    data: { title: session.title, agentKind: session.icon as never },
-  };
+  const base = { id: session.key, workspaceId: session.workspaceId, title: session.title, pinned: false };
+  if (kind === "terminal") {
+    return { ...base, kind, data: { title: session.title, agentKind: session.icon as never } };
+  }
+  if (kind === "agent-chat" || kind === "agent-subagent") return { ...base, kind, data: {} };
+  throw new Error(`No tab shape for kind ${kind}`);
 }
+
+/** What takes focus when a tab of the kind is revealed: a terminal, or an agent chat's composer (not a read-only sub-agent view). */
+const FOCUS_TARGET_BY_KIND: Record<string, "terminal" | "agent-composer" | undefined> = {
+  terminal: "terminal",
+  "agent-chat": "agent-composer",
+};
 
 function reveal(kind: string, key: string): void {
   setSelectedTab(key);
-  if (kind !== "terminal") return;
+  const target = FOCUS_TARGET_BY_KIND[kind];
+  if (!target) return;
   window.requestAnimationFrame(() => {
-    if (tabStore.getState().tabs.some((tab) => tab.id === key)) requestTabFocus(key, "terminal", "auto");
+    if (tabStore.getState().tabs.some((tab) => tab.id === key)) requestTabFocus(key, target, "auto");
   });
 }
 
@@ -39,15 +43,14 @@ function reconcileKind(def: TabKindDefinition): void {
     if (!sessions.has(tab.id)) closeTab(tab.id);
   }
   for (const session of sessions.values()) {
-    if (!tabIds.has(session.key)) {
-      tabStore.getState().addTab(toTab(def.kind, session));
-      if (session.reveal) {
-        reveal(def.kind, session.key);
-        def.onRevealed?.(session.key);
-      }
-      continue;
+    const isNew = !tabIds.has(session.key);
+    if (isNew) tabStore.getState().addTab(toTab(def.kind, session));
+    else tabStore.getState().setTabProjection(session.key, { title: session.title, agentKind: session.icon as never });
+    // A session that is already shown can be asked to reveal again (a chat opened twice).
+    if (session.reveal) {
+      reveal(def.kind, session.key);
+      def.onRevealed?.(session.key);
     }
-    tabStore.getState().setTabProjection(session.key, { title: session.title, agentKind: session.icon as never });
   }
 }
 

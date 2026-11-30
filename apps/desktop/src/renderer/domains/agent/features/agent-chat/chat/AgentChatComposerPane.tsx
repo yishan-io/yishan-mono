@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/settings";
-import { TAB_FOCUS_REQUEST_EVENT, consumeTabFocus, getTabFocusRequest, tabStore } from "@renderer/domains/workbench";
+import { TAB_FOCUS_REQUEST_EVENT, consumeTabFocus, getTabFocusRequest } from "@renderer/domains/workbench";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
@@ -22,7 +22,6 @@ type AgentChatComposerPaneProps = {
   tabId: string;
   workspaceId: string;
   cwd: string;
-  paneId?: string;
   isActive: boolean;
   isReadyForAutoFocus: boolean;
 };
@@ -31,7 +30,6 @@ function AgentChatComposerPaneComponent({
   tabId,
   workspaceId,
   cwd,
-  paneId,
   isActive,
   isReadyForAutoFocus,
 }: AgentChatComposerPaneProps) {
@@ -39,8 +37,6 @@ function AgentChatComposerPaneComponent({
   const slashCommands = useAgentChatSlashCommands();
   const agentChatWidth = displaySettingsStore((state) => state.agentChatWidth);
   const isFixedWidth = agentChatWidth === "fixed";
-  const foundTab = tabStore((state) => state.tabs.find((tab) => tab.id === tabId));
-  const agentChatTab = foundTab?.kind === "agent-chat" ? foundTab : undefined;
   const {
     sessionId,
     sessionState,
@@ -68,7 +64,7 @@ function AgentChatComposerPaneComponent({
     }),
   );
   const { runningSubagents, subagentProgressTargets, subagentCancelStates, handleOpenSubagent, handleCancelSubagent } =
-    useAgentChatSubagentActions({ tabId, workspaceId, cwd, paneId, sessionId });
+    useAgentChatSubagentActions({ tabId, sessionId });
   const shortcutOverrides = keybindingSettingsStore((state) => state.overridesById);
   const focusShortcutHint = useMemo(() => {
     const focusShortcutBinding = getSupportedKeyBindings(shortcutOverrides).find(
@@ -108,7 +104,6 @@ function AgentChatComposerPaneComponent({
     sessionState,
     messageCount,
     hasStreamingMessage,
-    userRenamed: agentChatTab?.data.userRenamed,
     slashCommands,
   });
 
@@ -158,7 +153,6 @@ function AgentChatComposerPaneComponent({
     tabId,
     workspaceId,
     cwd,
-    paneId,
     sessionId,
     sessionState,
   });

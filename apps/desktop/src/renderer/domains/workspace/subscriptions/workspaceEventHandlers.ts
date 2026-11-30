@@ -6,8 +6,8 @@
  */
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
 
+import { agentSessionStore } from "@renderer/domains/agent";
 import { gitProjectionStore, inspectGitRepository } from "@renderer/domains/git";
-import { openTab } from "@renderer/domains/workbench";
 import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDaemonEvent } from "@renderer/events";
 
 import { fileTreeStore } from "@renderer/domains/files";
@@ -101,10 +101,9 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
 
     const taskRunSessionId = payload.taskRunSessionId?.trim();
     if (taskRunSessionId && payload.worktreePath) {
-      openTab({
+      agentSessionStore.getState().open({
         workspaceId: payload.workspaceId,
-        kind: "agent-chat",
-        ...(payload.taskRunTitle?.trim() ? { title: payload.taskRunTitle.trim() } : {}),
+        title: payload.taskRunTitle?.trim(),
         cwd: payload.worktreePath,
         sessionId: taskRunSessionId,
       });

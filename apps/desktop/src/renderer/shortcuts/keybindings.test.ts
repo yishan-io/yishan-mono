@@ -297,7 +297,7 @@ describe("getShortcutDefinitions", () => {
             title: "Agent Chat",
             pinned: false,
             kind: "agent-chat",
-            data: { userRenamed: true },
+            data: {},
           },
         ],
         selectedTabId: "tab-agent-chat",

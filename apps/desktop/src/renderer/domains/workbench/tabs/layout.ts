@@ -70,30 +70,13 @@ export function renameTabState(
   state: TabStoreStateSlice,
   tabId: string,
   title: string,
-  options?: { userRenamed?: boolean },
 ): Partial<TabStoreStateSlice> | null {
   const targetTab = state.tabs.find((tab) => tab.id === tabId);
   if (!targetTab || targetTab.title === title) {
     return null;
   }
 
-  // A programmatic title update (e.g. terminal output title) must not overwrite
-  // a name the user explicitly set.
-  if (!options?.userRenamed && targetTab.kind === "agent-chat" && targetTab.data.userRenamed) {
-    return null;
-  }
-
-  return {
-    tabs: state.tabs.map((tab) => {
-      if (tab.id !== tabId) {
-        return tab;
-      }
-      if (options?.userRenamed && tab.kind === "agent-chat") {
-        return { ...tab, title, data: { ...tab.data, userRenamed: true } };
-      }
-      return { ...tab, title };
-    }),
-  };
+  return { tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, title } : tab)) };
 }
 
 /** Applies one file-tree rename to open file and diff tabs in one workspace. */

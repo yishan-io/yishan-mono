@@ -31,9 +31,6 @@ export type FileDiffEntry = {
   deletions: number;
 };
 
-/** Visual mode for one agent-chat tab/session attachment. */
-export type AgentChatSessionView = "full" | "subagent-detail";
-
 export type WorkbenchTabDataByKind = {
   diff: {
     path: string;
@@ -57,15 +54,9 @@ export type WorkbenchTabDataByKind = {
     url: string;
     faviconUrl?: string;
   };
-  "agent-chat": {
-    /** Single source of truth for agent-chat identity: one live/runtime session id per tab. */
-    sessionId?: string;
-    cwd: string;
-    userRenamed?: boolean;
-    sessionView?: AgentChatSessionView;
-    subagentAgentId?: string;
-    subagentParentSessionId?: string;
-  };
+  /** Agent chats and sub-agent views follow Domain sessions; the tab holds only placement and the title. */
+  "agent-chat": Record<string, never>;
+  "agent-subagent": Record<string, never>;
 };
 
 export type WorkbenchTabBase = {
@@ -107,6 +98,10 @@ export type WorkbenchTab =
   | (WorkbenchTabBase & {
       kind: "agent-chat";
       data: WorkbenchTabDataByKind["agent-chat"];
+    })
+  | (WorkbenchTabBase & {
+      kind: "agent-subagent";
+      data: WorkbenchTabDataByKind["agent-subagent"];
     });
 
 export type OpenTabInput =
@@ -160,16 +155,4 @@ export type OpenTabInput =
       kind: "browser";
       url?: string;
       reuseExisting?: boolean;
-    }
-  | {
-      workspaceId?: string;
-      kind: "agent-chat";
-      title?: string;
-      /** Working directory for the pi agent process. Defaults to workspace worktree path. */
-      cwd?: string;
-      /** Single session id used for both live attach and persisted Pi resume. */
-      sessionId?: string;
-      sessionView?: AgentChatSessionView;
-      subagentAgentId?: string;
-      subagentParentSessionId?: string;
     };

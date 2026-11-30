@@ -1,10 +1,8 @@
-import { stopPiSession } from "@renderer/domains/agent";
 import { fileTabContentStore } from "@renderer/domains/files";
 import { diffTabContentStore } from "@renderer/domains/git";
 import { closeAllTabs, closeOtherTabs, closeTab, tabStore } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import type { CloseTabOptions } from "@renderer/domains/workbench";
-import { clearTabFocus } from "@renderer/domains/workbench";
 import { findTabKind } from "../workbench/tabKinds";
 /**
  * App Tab-close handler (desktop6-adjust.md W5 task 10-11).
@@ -19,17 +17,6 @@ import { findTabKind } from "../workbench/tabKinds";
  *         -> Agent, Terminal, Files, or Git cleanup Command
  *         -> Workbench remove-Tab Command
  */
-
-type AgentChatTab = Extract<WorkbenchTab, { kind: "agent-chat" }>;
-
-/** Releases agent-chat sessions for tabs that are being closed. */
-function stopAgentChatSessionsForTabs(tabs: AgentChatTab[]): void {
-  for (const tab of tabs) {
-    clearTabFocus(tab.id);
-    // fire-and-forget: tab closure must not wait for daemon session cleanup.
-    void stopPiSession(tab.id).catch(() => {});
-  }
-}
 
 /** Ends the sessions of tabs that follow one; their tabs close with them. */
 function closeSessionTabs(tabs: WorkbenchTab[]): void {
@@ -52,10 +39,6 @@ export function closeTabWithCleanup(tabId: string, options?: CloseTabOptions): v
     return;
   }
 
-  if (tab.kind === "agent-chat") {
-    clearTabFocus(tab.id);
-    void stopPiSession(tab.id).catch(() => {});
-  }
   const sessionKind = findTabKind(tab.kind);
   if (sessionKind) {
     // The tab follows a Domain session: ending it closes the tab.
@@ -75,11 +58,9 @@ export function closeOtherTabsWithCleanup(tabId: string): void {
   }
 
   const removedTabs = tabs.filter((tab) => tab.workspaceId === target.workspaceId && tab.id !== tabId && !tab.pinned);
-  const removedAgentChatTabs = removedTabs.filter((tab): tab is AgentChatTab => tab.kind === "agent-chat");
   const removedTabIds = removedTabs.map((tab) => tab.id);
 
   closeSessionTabs(removedTabs);
-  stopAgentChatSessionsForTabs(removedAgentChatTabs);
   if (removedTabIds.length > 0) {
     removeTabContentStores(removedTabIds);
   }
@@ -95,11 +76,9 @@ export function closeAllTabsWithCleanup(tabId: string): void {
   }
 
   const removedTabs = tabs.filter((tab) => tab.workspaceId === target.workspaceId && !tab.pinned);
-  const removedAgentChatTabs = removedTabs.filter((tab): tab is AgentChatTab => tab.kind === "agent-chat");
   const removedTabIds = removedTabs.map((tab) => tab.id);
 
   closeSessionTabs(removedTabs);
-  stopAgentChatSessionsForTabs(removedAgentChatTabs);
   if (removedTabIds.length > 0) {
     removeTabContentStores(removedTabIds);
   }

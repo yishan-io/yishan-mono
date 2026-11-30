@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   consumeExplicitlyClosedTerminalTabId,
@@ -11,12 +12,10 @@ import { tabStore } from "../../domains/workbench/state/tabStore";
 import { closeAllTabsWithCleanup, closeOtherTabsWithCleanup, closeTabWithCleanup } from "./tabCloseHandler";
 
 const rpcMocks = vi.hoisted(() => ({
-  closeAgentSession: vi.fn(),
   closeSession: vi.fn(async () => undefined),
   enqueueWorkspaceErrorNotice: vi.fn(),
   stopPiSession: vi.fn(async () => {}),
-  clearAgentChatComposerFocus: vi.fn(),
-  clearTerminalAgentStatus: vi.fn(),
+  clearAgentStatusForSession: vi.fn(),
   closeTab: vi.fn(),
   closeOtherTabs: vi.fn(),
   closeAllTabs: vi.fn(),
@@ -32,16 +31,13 @@ vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   };
 });
 
-vi.mock("../../domains/agent/commands/agentChatCommands", () => ({
+vi.mock("../../domains/agent/runtime/agentSessionRuntime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../domains/agent/runtime/agentSessionRuntime")>()),
   stopPiSession: rpcMocks.stopPiSession,
 }));
 
 vi.mock("../../domains/agent/commands/agentSessionLifecycle", () => ({
-  clearTerminalAgentStatus: rpcMocks.clearTerminalAgentStatus,
-}));
-
-vi.mock("../../domains/workbench/runtime/tabFocusIntent", () => ({
-  clearTabFocus: rpcMocks.clearAgentChatComposerFocus,
+  clearAgentStatusForSession: rpcMocks.clearAgentStatusForSession,
 }));
 
 vi.mock("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore", async (importOriginal) => {
@@ -60,6 +56,25 @@ vi.mock("@renderer/domains/terminal/daemon/daemonTerminalClient", () => ({
 const initialTabStoreState = tabStore.getState();
 const initialSplitPaneStoreState = splitPaneStore.getState();
 const initialTerminalSessionState = terminalSessionStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
+
+/** An agent chat session with its tab, as the tab-session sync keeps them. */
+function seedAgentChat(
+  id: string,
+  options: { pinned?: boolean; view?: "full" | "subagent"; workspaceId?: string } = {},
+) {
+  const workspaceId = options.workspaceId ?? "workspace-1";
+  const view = options.view ?? "full";
+  agentSessionStore.getState().add({ id, workspaceId, cwd: "/tmp/project", title: "Agent Chat", view, status: "live" });
+  return {
+    id,
+    workspaceId,
+    title: "Agent Chat",
+    pinned: options.pinned ?? false,
+    kind: view === "full" ? ("agent-chat" as const) : ("agent-subagent" as const),
+    data: {},
+  };
+}
 
 /** A terminal session with its tab, as the tab-session sync keeps them. */
 function seedTerminal(id: string, options: { daemonSessionId?: string; pinned?: boolean; title?: string } = {}) {
@@ -83,30 +98,23 @@ afterEach(() => {
   tabStore.setState(initialTabStoreState, true);
   splitPaneStore.setState(initialSplitPaneStoreState, true);
   terminalSessionStore.setState(initialTerminalSessionState, true);
+  agentSessionStore.setState(initialAgentSessionState, true);
   vi.clearAllMocks();
   __resetExplicitlyClosedTerminalTabIdsForTests();
 });
 
 describe("tabCloseHandler", () => {
-  it("stops the pi session when an agent-chat tab with a session id closes", async () => {
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-1",
-          workspaceId: "workspace-1",
-          title: "Agent Chat",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "session-1" },
-        },
-      ],
-    });
+  it("stops the pi session and ends the chat when an agent chat tab closes", async () => {
+    tabStore.setState({ tabs: [seedAgentChat("chat-1")] });
 
-    closeTabWithCleanup("tab-1");
+    closeTabWithCleanup("chat-1");
     await Promise.resolve();
 
-    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("tab-1");
-    expect(rpcMocks.closeTab).toHaveBeenCalledWith("tab-1", undefined);
+    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-1");
+    expect(rpcMocks.clearAgentStatusForSession).toHaveBeenCalledWith("chat-1");
+    expect(agentSessionStore.getState().sessions["chat-1"]).toBeUndefined();
+    // The tab closes through the tab-session sync, not through the close command.
+    expect(rpcMocks.closeTab).not.toHaveBeenCalled();
   });
 
   it("ends the terminal session and closes its daemon session when a terminal tab is closed", async () => {
@@ -133,115 +141,41 @@ describe("tabCloseHandler", () => {
     expect(terminalSessionStore.getState().sessions["tab-terminal-pending"]).toBeUndefined();
   });
 
-  it("clears deferred composer focus when an agent-chat tab closes", () => {
+  it("ends the chats of removed sibling tabs and keeps pinned and other-workspace chats", async () => {
     tabStore.setState({
       tabs: [
-        {
-          id: "tab-agent-chat",
-          workspaceId: "workspace-1",
-          title: "Agent Chat",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project" },
-        },
+        seedAgentChat("chat-keep"),
+        seedAgentChat("chat-close"),
+        seedAgentChat("chat-pinned", { pinned: true }),
+        seedAgentChat("chat-other", { workspaceId: "workspace-2" }),
       ],
     });
 
-    closeTabWithCleanup("tab-agent-chat");
-
-    expect(rpcMocks.clearAgentChatComposerFocus).toHaveBeenCalledWith("tab-agent-chat");
-    expect(rpcMocks.closeTab).toHaveBeenCalledWith("tab-agent-chat", undefined);
-  });
-
-  it("releases agent-chat sessions for removed sibling tabs", async () => {
-    tabStore.setState({
-      tabs: [
-        {
-          id: "tab-1",
-          workspaceId: "workspace-1",
-          title: "A",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "session-1" },
-        },
-        {
-          id: "tab-2",
-          workspaceId: "workspace-1",
-          title: "B",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "session-2" },
-        },
-        {
-          id: "tab-pinned",
-          workspaceId: "workspace-1",
-          title: "Pinned",
-          pinned: true,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "session-pinned" },
-        },
-        {
-          id: "tab-3",
-          workspaceId: "workspace-2",
-          title: "C",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/other", sessionId: "session-3" },
-        },
-      ],
-    });
-
-    closeOtherTabsWithCleanup("tab-1");
+    closeOtherTabsWithCleanup("chat-keep");
     await Promise.resolve();
 
-    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("tab-2");
-    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("tab-pinned");
-    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("tab-3");
-    expect(rpcMocks.closeOtherTabs).toHaveBeenCalledWith("tab-1");
+    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-close");
+    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("chat-pinned");
+    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("chat-other");
+    expect(Object.keys(agentSessionStore.getState().sessions).sort()).toEqual([
+      "chat-keep",
+      "chat-other",
+      "chat-pinned",
+    ]);
+    expect(rpcMocks.closeOtherTabs).toHaveBeenCalledWith("chat-keep");
   });
 
-  it("releases all agent-chat tabs while leaving child-session ownership to detail tabs", async () => {
+  it("closes sub-agent views with their sibling chats and leaves their process ownership to the runtime", async () => {
     tabStore.setState({
-      tabs: [
-        {
-          id: "tab-keep",
-          workspaceId: "workspace-1",
-          title: "Keep",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "session-keep", userRenamed: false, sessionView: "full" },
-        },
-        {
-          id: "tab-agent",
-          workspaceId: "workspace-1",
-          title: "Agent",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "agent-session", userRenamed: false, sessionView: "full" },
-        },
-        {
-          id: "tab-subagent-detail",
-          workspaceId: "workspace-1",
-          title: "Sub-agent",
-          pinned: false,
-          kind: "agent-chat",
-          data: {
-            cwd: "/tmp/project",
-            sessionId: "child-session",
-            userRenamed: false,
-            sessionView: "subagent-detail",
-          },
-        },
-      ],
+      tabs: [seedAgentChat("chat-keep"), seedAgentChat("chat-agent"), seedAgentChat("child-1", { view: "subagent" })],
     });
 
-    closeOtherTabsWithCleanup("tab-keep");
+    closeOtherTabsWithCleanup("chat-keep");
     await vi.waitFor(() => {
-      expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("tab-agent");
-      expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("tab-subagent-detail");
+      expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-agent");
+      expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("child-1");
     });
-    expect(rpcMocks.clearAgentChatComposerFocus).toHaveBeenCalledWith("tab-agent");
-    expect(rpcMocks.clearAgentChatComposerFocus).toHaveBeenCalledWith("tab-subagent-detail");
+    expect(Object.keys(agentSessionStore.getState().sessions)).toEqual(["chat-keep"]);
   });
 
   it("ends terminal sessions for removed sibling tabs", async () => {
@@ -296,43 +230,18 @@ describe("tabCloseHandler", () => {
     });
   });
 
-  it("closes all tabs and releases agent-chat sessions for same workspace", async () => {
+  it("closes all tabs and ends agent chats for same workspace", async () => {
     tabStore.setState({
-      tabs: [
-        {
-          id: "tab-1",
-          workspaceId: "workspace-1",
-          title: "A",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "session-1" },
-        },
-        {
-          id: "tab-2",
-          workspaceId: "workspace-1",
-          title: "B",
-          pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "session-2" },
-        },
-        {
-          id: "tab-pinned",
-          workspaceId: "workspace-1",
-          title: "Pinned",
-          pinned: true,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionId: "session-pinned" },
-        },
-      ],
+      tabs: [seedAgentChat("chat-1"), seedAgentChat("chat-2"), seedAgentChat("chat-pinned", { pinned: true })],
     });
 
-    closeAllTabsWithCleanup("tab-1");
+    closeAllTabsWithCleanup("chat-1");
     await Promise.resolve();
 
-    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("tab-1");
-    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("tab-2");
-    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("tab-pinned");
-    expect(rpcMocks.closeAllTabs).toHaveBeenCalledWith("tab-1");
+    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-1");
+    expect(rpcMocks.stopPiSession).toHaveBeenCalledWith("chat-2");
+    expect(rpcMocks.stopPiSession).not.toHaveBeenCalledWith("chat-pinned");
+    expect(rpcMocks.closeAllTabs).toHaveBeenCalledWith("chat-1");
   });
 
   it("ends terminal sessions for workspace tabs during close all", async () => {

@@ -53,18 +53,8 @@ export function buildTabDataByInput<T extends OpenTabInput>(input: T): Workbench
     } as WorkbenchTabDataByKind[T["kind"]];
   }
 
-  if (input.kind === "browser") {
-    return {
-      url: input.url?.trim() || "",
-    } as WorkbenchTabDataByKind[T["kind"]];
-  }
-
   return {
-    cwd: input.cwd || "",
-    sessionId: input.sessionId || undefined,
-    sessionView: input.sessionView ?? "full",
-    subagentAgentId: input.subagentAgentId || undefined,
-    subagentParentSessionId: input.subagentParentSessionId || undefined,
+    url: input.url?.trim() || "",
   } as WorkbenchTabDataByKind[T["kind"]];
 }
 
@@ -178,23 +168,12 @@ function createTabFromOpenInput(input: OpenTabInput, workspaceId: string, tabId:
     };
   }
 
-  if (input.kind === "browser") {
-    return {
-      id: tabId,
-      workspaceId,
-      title: "Browser",
-      pinned: false,
-      kind: "browser",
-      data: buildTabDataByInput(input),
-    };
-  }
-
   return {
     id: tabId,
     workspaceId,
-    title: input.title?.trim() || "Agent Chat",
+    title: "Browser",
     pinned: false,
-    kind: "agent-chat",
+    kind: "browser",
     data: buildTabDataByInput(input),
   };
 }

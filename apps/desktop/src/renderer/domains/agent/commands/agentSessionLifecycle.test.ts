@@ -12,7 +12,7 @@ import {
 } from "../../terminal/runtime/terminalCloseTombstones";
 
 import { createNotificationEventHandlers } from "../../notification/subscriptions/notificationEventHandlers";
-import { clearTerminalAgentStatus } from "./agentSessionLifecycle";
+import { clearAgentStatusForSession } from "./agentSessionLifecycle";
 
 let testBus = createDaemonEventTestBus();
 beforeEach(() => {
@@ -140,7 +140,7 @@ function createTerminalSessionChangedHarness() {
 const initialTabStoreState = tabStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
 
-describe("clearTerminalAgentStatus", () => {
+describe("clearAgentStatusForSession", () => {
   beforeEach(() => {
     tabStore.setState(initialTabStoreState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
@@ -153,7 +153,7 @@ describe("clearTerminalAgentStatus", () => {
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
-  it("clearTerminalAgentStatus removes lifecycle entries for a closed tab and clears workspace status", async () => {
+  it("clearAgentStatusForSession removes lifecycle entries for a closed tab and clears workspace status", async () => {
     const gitHarness = createGitChangedHarness();
     const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
     const inAppNotificationHarness = createInAppNotificationHarness();
@@ -195,7 +195,7 @@ describe("clearTerminalAgentStatus", () => {
 
     expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenLastCalledWith({ "workspace-1": "running" });
 
-    clearTerminalAgentStatus("tab-agent-1");
+    clearAgentStatusForSession("tab-agent-1");
 
     expect(setWorkspaceAgentStatusByWorkspaceId).toHaveBeenLastCalledWith({});
 

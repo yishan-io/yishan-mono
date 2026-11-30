@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
+import { agentSessionStore } from "@renderer/domains/agent";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LaunchView } from "./LaunchView";
 
 const initialTerminalSessionState = terminalSessionStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
 
 const mocks = vi.hoisted(() => ({
   openTab: vi.fn(),
@@ -103,6 +105,7 @@ describe("LaunchView", () => {
     cleanup();
     vi.clearAllMocks();
     terminalSessionStore.setState(initialTerminalSessionState, true);
+    agentSessionStore.setState(initialAgentSessionState, true);
     mocks.workspaces = [];
     mocks.progressByWorkspaceId = {};
   });
@@ -119,12 +122,9 @@ describe("LaunchView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Agent Chat" }));
 
-    expect(mocks.openTab).toHaveBeenCalledWith({
-      workspaceId: "workspace-1",
-      kind: "agent-chat",
-      title: "agentChat.title",
-      cwd: undefined,
-    });
+    expect(Object.values(agentSessionStore.getState().sessions)).toMatchObject([
+      { workspaceId: "workspace-1", title: "agentChat.title", cwd: "", view: "full", fresh: true, reveal: true },
+    ]);
   });
 
   it("opens a recent agent session", async () => {

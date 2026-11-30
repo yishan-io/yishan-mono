@@ -23,7 +23,6 @@ export {
 };
 
 export type {
-  AgentChatSessionView,
   DiffFileChangeKind,
   DiffTabSource,
   FileDiffEntry,

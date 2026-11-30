@@ -1,5 +1,4 @@
 import { Box, Typography } from "@mui/material";
-import { AgentChatView } from "@renderer/domains/agent";
 import { BrowserView } from "@renderer/domains/browser";
 import { fileTabContentStore } from "@renderer/domains/files";
 import {
@@ -241,22 +240,11 @@ export function useTabContentRenderer({
         const def = findTabKind(tab.kind);
         return (
           <Fragment key={tab.id}>
-            {def?.render(tab.id, { focusRequestKey: shouldFocusContent ? focusContentRequestKey : 0 })}
+            {def?.render(tab.id, {
+              focusRequestKey: shouldFocusContent ? focusContentRequestKey : 0,
+              active: isSelected,
+            })}
           </Fragment>
-        );
-      }
-
-      if (tab.kind === "agent-chat") {
-        return (
-          <Box key={tab.id} sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-            <AgentChatView
-              tabId={tab.id}
-              workspaceId={tab.workspaceId}
-              cwd={tab.data.cwd}
-              sessionId={tab.data.sessionId}
-              sessionView={tab.data.sessionView}
-            />
-          </Box>
         );
       }
 

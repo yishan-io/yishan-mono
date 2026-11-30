@@ -7,7 +7,6 @@ type UseAgentChatProviderAddParams = {
   tabId: string;
   workspaceId: string;
   cwd: string;
-  paneId?: string;
   sessionId: string | null;
   sessionState: AgentSessionState;
 };
@@ -21,7 +20,6 @@ export function useAgentChatProviderAdd({
   tabId,
   workspaceId,
   cwd,
-  paneId,
   sessionId,
   sessionState,
 }: UseAgentChatProviderAddParams) {
@@ -43,12 +41,11 @@ export function useAgentChatProviderAdd({
         tabId,
         workspaceId,
         cwd,
-        paneId,
         sessionId,
         providerId,
       });
     },
-    [cwd, paneId, sessionId, sessionState, tabId, workspaceId],
+    [cwd, sessionId, sessionState, tabId, workspaceId],
   );
 
   return {

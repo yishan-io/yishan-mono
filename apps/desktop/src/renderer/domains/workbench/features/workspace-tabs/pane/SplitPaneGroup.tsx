@@ -13,10 +13,8 @@ type TabDescriptor = {
   kind?: string;
   isDirty?: boolean;
   isTemporary?: boolean;
-  /** Present for agent-chat tabs: pi resume/runtime session id. */
+  /** Present for agent tabs: the Pi session id. */
   sessionId?: string;
-  /** Present for agent-chat tabs: working directory of the pi process. */
-  cwd?: string;
 };
 
 export type SplitPaneGroupProps = {
@@ -46,7 +44,7 @@ export type SplitPaneGroupProps = {
   getTabIcon?: (tab: TabDescriptor) => ReactNode;
   /** Called when the user clicks the history button in the tab bar. */
   onHistoryClick?: (event: React.MouseEvent<HTMLElement>) => void;
-  fetchAgentSessionFilePath?: (sessionId: string, cwd: string) => Promise<string>;
+  fetchAgentSessionFilePath?: (sessionId: string) => Promise<string>;
   disabled?: boolean;
   onContentPlaceholderChange?: (paneId: string, placeholder: HTMLDivElement | null) => void;
   /** Renders tab content for the selected tab. */

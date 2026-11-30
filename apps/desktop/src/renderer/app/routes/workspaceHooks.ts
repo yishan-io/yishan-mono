@@ -1,6 +1,9 @@
 import { popupStore } from "@renderer/app/workbench/popupStore";
-import type { listActivePiSessions } from "@renderer/domains/agent";
-import type { AgentChatRecoveryCoordinator } from "@renderer/domains/agent";
+import {
+  agentSessionStore,
+  type listActivePiSessions,
+  restoreAgentChatSessionsFromDaemon,
+} from "@renderer/domains/agent";
 import { SYSTEM_FILE_MANAGER_APP_ID } from "@renderer/domains/files";
 import type { refreshWorkspaceGitChanges } from "@renderer/domains/git";
 import type { refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
@@ -123,12 +126,7 @@ export function useWorkspaceAppActions(input: {
           return;
         }
 
-        cmd.openTab({
-          workspaceId,
-          kind: "agent-chat",
-          title: "Agent Chat",
-          cwd: selectedWorkspace?.worktreePath ?? undefined,
-        });
+        agentSessionStore.getState().open({ workspaceId, cwd: selectedWorkspace?.worktreePath ?? "" });
         return;
       }
 
@@ -176,13 +174,12 @@ export function useWorkspaceAppActions(input: {
   }, [cmd, navigate]);
 }
 
-/** Loads workspace data and restores terminal tabs persisted from previous sessions. */
+/** Loads workspace data and brings back the terminal and agent chat sessions the daemon still runs. */
 export function useWorkspaceBootstrap(input: {
   cmd: WorkspaceViewCommands;
-  agentChatRecoveryCoordinator: AgentChatRecoveryCoordinator;
   selectedOrganizationId: string | undefined;
 }) {
-  const { cmd, agentChatRecoveryCoordinator, selectedOrganizationId } = input;
+  const { cmd, selectedOrganizationId } = input;
 
   useEffect(() => {
     if (!selectedOrganizationId?.trim()) {
@@ -190,7 +187,6 @@ export function useWorkspaceBootstrap(input: {
     }
 
     let disposed = false;
-    let unsubscribeAgentChatPersist: (() => void) | undefined;
 
     const loadWorkspaceData = async () => {
       await cmd.refreshWorkspaceLists();
@@ -203,27 +199,15 @@ export function useWorkspaceBootstrap(input: {
       }
 
       await restoreTerminalSessionsFromDaemon(() => cmd.listTerminalSessions({ includeExited: false }));
-      const restoredAgentChatResult = await agentChatRecoveryCoordinator.restoreAgentChatTabsFromDaemon({
-        listActivePiSessions: () => cmd.listActivePiSessions(),
-      });
-      const restoredWorkspaceId =
-        restoredAgentChatResult.selectedWorkspaceId ?? restoredAgentChatResult.fallbackWorkspaceId;
-      if (restoredWorkspaceId && restoredWorkspaceId !== workspaceSelectionStore.getState().activeWorkspaceId) {
-        cmd.activateWorkspace({ workspaceId: restoredWorkspaceId });
-      }
-
-      if (!disposed) {
-        unsubscribeAgentChatPersist = agentChatRecoveryCoordinator.startPersistingAgentChatTabs();
-      }
+      await restoreAgentChatSessionsFromDaemon(() => cmd.listActivePiSessions());
     };
 
     void loadWorkspaceData();
 
     return () => {
       disposed = true;
-      unsubscribeAgentChatPersist?.();
     };
-  }, [cmd, selectedOrganizationId, agentChatRecoveryCoordinator]);
+  }, [cmd, selectedOrganizationId]);
 }
 
 /** Returns to the workspace pane when the selected organization changes to another one. */

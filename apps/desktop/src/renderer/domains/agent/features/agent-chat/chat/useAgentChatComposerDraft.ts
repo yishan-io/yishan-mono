@@ -1,8 +1,8 @@
 import { fileRpc } from "@renderer/domains/files";
-import { renameTab } from "@renderer/domains/workbench";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { renameAgentSession } from "../../../agentSessionFlows";
 import type { AgentModel } from "../../../chat/agentChatTypes";
 import { abortAgent, compactAgent, sendAgentPrompt } from "../../../commands/agentChatCommands";
 import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
@@ -22,15 +22,12 @@ type UseAgentChatComposerDraftInput = {
   sessionState: string;
   messageCount: number;
   hasStreamingMessage: boolean;
-  /** Whether the tab was renamed by the user (suppresses the auto title rename). */
-  userRenamed: boolean | undefined;
   slashCommands: RichComposerSlashCommand[];
 };
 
 /** Owns composer draft text, attachments, submit, and session-control actions. */
 export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput) {
-  const { tabId, workspaceId, sessionId, sessionState, messageCount, hasStreamingMessage, userRenamed, slashCommands } =
-    input;
+  const { tabId, workspaceId, sessionId, sessionState, messageCount, hasStreamingMessage, slashCommands } = input;
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const pendingImageReads = useRef(new Map<string, FileReader>());
@@ -57,8 +54,9 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
       if (!sessionId || (!prompt && attachments.length === 0) || pendingImageReads.current.size > 0) return false;
       if (attachments.some((a) => a.kind === "image" && !a.data)) return false;
 
-      if (prompt && messageCount === 0 && !hasStreamingMessage && !userRenamed) {
-        renameTab(tabId, formatAgentSessionTitle(prompt));
+      if (prompt && messageCount === 0 && !hasStreamingMessage) {
+        // The first prompt titles the chat unless the user already named it.
+        void renameAgentSession(tabId, formatAgentSessionTitle(prompt), { byUser: false });
       }
 
       const nextMessage = await transformAgentChatPromptForSkills(prompt, slashCommands);
@@ -83,7 +81,7 @@ export function useAgentChatComposerDraft(input: UseAgentChatComposerDraftInput)
       setAttachments((current) => current.filter((a) => !attachments.some((sent) => sent.id === a.id)));
       return true;
     },
-    [attachments, hasStreamingMessage, messageCount, sessionId, slashCommands, tabId, userRenamed],
+    [attachments, hasStreamingMessage, messageCount, sessionId, slashCommands, tabId],
   );
 
   const handleAddFile = useCallback((path: string, isDirectory = false) => {

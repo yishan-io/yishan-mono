@@ -37,10 +37,8 @@ export type TabBarDescriptor = {
   kind?: string;
   isDirty?: boolean;
   isTemporary?: boolean;
-  /** Present for agent-chat tabs: pi resume/runtime session id. */
+  /** Present for agent tabs: the Pi session id (the tab id). */
   sessionId?: string;
-  /** Present for agent-chat tabs: working directory of the pi process. */
-  cwd?: string;
 };
 
 /** Converts a full WorkbenchTab to the lightweight descriptor used by TabBar/SplitPaneGroup. */
@@ -54,7 +52,6 @@ export function toTabBarDescriptor(tab: WorkbenchTab): TabBarDescriptor {
     isTemporary: ["file", "image", "diff"].includes(tab.kind)
       ? (tab.data as { isTemporary: boolean }).isTemporary
       : false,
-    sessionId: tab.kind === "agent-chat" ? tab.data.sessionId : undefined,
-    cwd: tab.kind === "agent-chat" ? tab.data.cwd : undefined,
+    sessionId: tab.kind === "agent-chat" || tab.kind === "agent-subagent" ? tab.id : undefined,
   };
 }

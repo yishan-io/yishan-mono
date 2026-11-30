@@ -1,3 +1,4 @@
+import { agentSessionStore } from "@renderer/domains/agent";
 import { createNewWhiteboard, fileTreeStore } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
 import { openTabWithContentSeed } from "@renderer/domains/workbench";
@@ -27,13 +28,11 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       label: t("launch.actions.openAgentChat"),
       shortcutLabel: getShortcutDisplayLabelById("open-agent-chat", platform),
       icon: <LuSparkles size={16} />,
-      onClick: () =>
-        openTabWithContentSeed({
-          workspaceId,
-          kind: "agent-chat",
-          title: t("agentChat.title"),
-          cwd: workspace?.worktreePath || undefined,
-        }),
+      onClick: () => {
+        agentSessionStore
+          .getState()
+          .open({ workspaceId, title: t("agentChat.title"), cwd: workspace?.worktreePath ?? "" });
+      },
     },
     {
       id: "whiteboard",

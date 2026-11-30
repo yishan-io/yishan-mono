@@ -1,22 +1,20 @@
 import { Box, Typography } from "@mui/material";
-import { memo, useCallback } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { openSubagentSessionInRightSplitPane } from "../../../commands/agentChatSubagentCommands";
 
 import type { AgentModel, AgentQueueState } from "../../../chat/agentChatTypes";
 import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
 import { formatSupportedThinkingLevels } from "../../../providers/agentThinkingLevels";
 import { THINKING_LEVEL_LABELS } from "../../select-model/ThinkingLevelControl";
 import { AgentMessageList } from "../transcript/AgentMessageList";
+import { useOpenSubagentSession } from "./useOpenSubagentSession";
 
 const EMPTY_PRESENTATION: TranscriptDisplay = { rows: [] };
 const EMPTY_QUEUE: AgentQueueState = { steering: [], followUp: [] };
 
 type AgentChatTranscriptPaneProps = {
   tabId: string;
-  workspaceId: string;
   cwd: string;
-  paneId?: string;
   isActive: boolean;
   isReadOnlySubagentDetail: boolean;
   parentSessionId?: string;
@@ -67,9 +65,7 @@ function AgentChatSubagentDetailFooter({ model, contextTokens, thinkingLevel }: 
 
 function AgentChatTranscriptPane({
   tabId,
-  workspaceId,
   cwd,
-  paneId,
   isActive,
   isReadOnlySubagentDetail,
   parentSessionId,
@@ -82,30 +78,18 @@ function AgentChatTranscriptPane({
   const presentation = session?.presentation ?? EMPTY_PRESENTATION;
   const sessionState = session?.state ?? "starting";
   const compactionReason = session?.compactionReason ?? null;
-  const sessionId = session?.sessionId;
   const currentModel = session?.currentModel ?? null;
   const parentModel = (() => {
     if (!parentSessionId) {
       return null;
     }
 
-    return Object.values(sessions).find((candidate) => candidate.sessionId === parentSessionId)?.currentModel ?? null;
+    return sessions[parentSessionId]?.currentModel ?? null;
   })();
   const queue = session?.queue ?? EMPTY_QUEUE;
   const footerModel = currentModel ?? parentModel;
   const thinkingLevel = session?.thinkingLevel ?? null;
-  const handleOpenCompletedSubagent = useCallback(
-    async (target: { agentId?: string; childSessionId: string; title: string }) => {
-      await openSubagentSessionInRightSplitPane({
-        workspaceId,
-        cwd,
-        parentPaneId: paneId,
-        parentSessionId: sessionId,
-        ...target,
-      });
-    },
-    [cwd, paneId, sessionId, workspaceId],
-  );
+  const openSubagentSession = useOpenSubagentSession(tabId);
 
   const isWorking = sessionState === "running" || sessionState === "compacting";
   const workingLabel =
@@ -123,7 +107,7 @@ function AgentChatTranscriptPane({
         queuedMessages={isReadOnlySubagentDetail ? undefined : queue}
         emptyHelpLines={emptyHelpLines}
         emptyHelpPrefix={emptyHelpPrefix}
-        onOpenCompletedSubagent={handleOpenCompletedSubagent}
+        onOpenCompletedSubagent={openSubagentSession}
       />
       {isReadOnlySubagentDetail ? (
         <AgentChatSubagentDetailFooter

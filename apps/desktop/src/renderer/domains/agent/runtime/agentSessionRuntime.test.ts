@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { splitPaneStore } from "../../../domains/workbench/state/splitPaneStore";
-import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { sendAgentPrompt } from "../commands/agentChatCommands";
 import { agentChatStore } from "../state/agentChatStore";
+import { agentSessionStore } from "../state/agentSessionStore";
 import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
-import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
-import { registerAgentSession } from "../subscriptions/agentChatPiEventShared";
 import { clearPiSessionHandle, ensurePiSession, releasePiSession, stopPiSession } from "./agentSessionRuntime";
 
 const initialAgentChatStoreState = agentChatStore.getState();
-const initialTabStoreState = tabStore.getState();
-const initialSplitPaneStoreState = splitPaneStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
@@ -64,98 +60,79 @@ vi.mock("../../../domains/agent/daemon/daemonAgentProcedures", () => ({
 
 afterEach(() => {
   agentChatStore.setState(initialAgentChatStoreState, true);
-  tabStore.setState(initialTabStoreState, true);
-  splitPaneStore.setState(initialSplitPaneStoreState, true);
+  agentSessionStore.setState(initialAgentSessionState, true);
   // The reopen test leaves a deferred pi.stop implementation behind; reset it so
   // later tests never hang on an unresolved stop.
   mocks.stop.mockReset();
   vi.clearAllMocks();
 });
-describe("agentSessionRuntime.ensurePiSession", () => {
-  it("passes paneId through to pi.start", async () => {
-    mocks.start.mockResolvedValue({ sessionId: "generated-session-id" });
+const base = { workspaceId: "workspace-1", cwd: "/tmp/project" };
 
-    await ensurePiSession({
-      tabId: "tab-pane-explicit",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      paneId: "pane-1",
-    });
+describe("agentSessionRuntime.ensurePiSession", () => {
+  it("starts a fresh chat under its own id with a deterministic pane id", async () => {
+    mocks.start.mockResolvedValue({ sessionId: "fresh-chat-1" });
+
+    const result = await ensurePiSession({ ...base, sessionId: "fresh-chat-1", fresh: true });
 
     expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "tab-pane-explicit",
-      sessionId: "generated-session-id",
+      tabId: "fresh-chat-1",
+      sessionId: "fresh-chat-1",
       onEvent: expect.any(Function),
     });
     expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
-
+    expect(mocks.attach).not.toHaveBeenCalled();
     expect(mocks.start).toHaveBeenCalledWith({
-      sessionId: "generated-session-id",
-      tabId: "tab-pane-explicit",
+      sessionId: "fresh-chat-1",
+      tabId: "fresh-chat-1",
       workspaceId: "workspace-1",
       cwd: "/tmp/project",
-      paneId: "pane-1",
+      paneId: "pane-fresh-chat-1",
       resume: undefined,
     });
+    expect(result.attached).toBe(false);
   });
 
-  it("uses a deterministic pane fallback when paneId is omitted", async () => {
-    mocks.start.mockResolvedValue({ sessionId: "pi-session-2" });
-
-    await ensurePiSession({
-      tabId: "tab-pane-fallback",
-      workspaceId: "workspace-2",
-      cwd: "/tmp/project-2",
+  it("marks a fresh chat as started once its process runs", async () => {
+    mocks.start.mockResolvedValue({ sessionId: "fresh-chat-2" });
+    agentSessionStore.getState().add({
+      id: "fresh-chat-2",
+      ...base,
+      title: "Agent Chat",
+      view: "full",
+      status: "live",
+      fresh: true,
     });
 
-    expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "tab-pane-fallback",
-      sessionId: "generated-session-id",
-      onEvent: expect.any(Function),
-    });
-    expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
+    await ensurePiSession({ ...base, sessionId: "fresh-chat-2", fresh: true });
 
-    expect(mocks.start).toHaveBeenCalledWith({
-      sessionId: "generated-session-id",
-      tabId: "tab-pane-fallback",
-      workspaceId: "workspace-2",
-      cwd: "/tmp/project-2",
-      paneId: "pane-tab-pane-fallback",
-      resume: undefined,
-    });
+    expect(agentSessionStore.getState().sessions["fresh-chat-2"]?.fresh).toBeUndefined();
   });
 
   it("reopens history sessions by attaching first and starting with the existing session id when not found", async () => {
     mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockResolvedValue({ sessionId: "history-session-1" });
 
-    const result = await ensurePiSession({
-      tabId: "tab-history-resume",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "history-session-1",
-      paneId: "pane-history",
-    });
+    const result = await ensurePiSession({ ...base, sessionId: "history-session-1" });
+
     expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "tab-history-resume",
+      tabId: "history-session-1",
       sessionId: "history-session-1",
       onEvent: expect.any(Function),
     });
     expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
-
     expect(mocks.attach).toHaveBeenCalledTimes(1);
     expect(mocks.attach).toHaveBeenCalledWith({
       sessionId: "history-session-1",
-      tabId: "tab-history-resume",
+      tabId: "history-session-1",
       workspaceId: "workspace-1",
       cwd: "/tmp/project",
     });
     expect(mocks.start).toHaveBeenCalledWith({
       sessionId: "history-session-1",
-      tabId: "tab-history-resume",
+      tabId: "history-session-1",
       workspaceId: "workspace-1",
       cwd: "/tmp/project",
-      paneId: "pane-history",
+      paneId: "pane-history-session-1",
       resume: undefined,
     });
     expect(result.attached).toBe(false);
@@ -164,22 +141,17 @@ describe("agentSessionRuntime.ensurePiSession", () => {
   it("attaches without starting when the requested session is live on the daemon", async () => {
     mocks.attach.mockResolvedValue({ ok: true });
 
-    const result = await ensurePiSession({
-      tabId: "tab-reattach",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "live-session-1",
-    });
+    const result = await ensurePiSession({ ...base, sessionId: "live-session-1" });
 
     expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "tab-reattach",
+      tabId: "live-session-1",
       sessionId: "live-session-1",
       onEvent: expect.any(Function),
     });
     expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
     expect(mocks.attach).toHaveBeenCalledWith({
       sessionId: "live-session-1",
-      tabId: "tab-reattach",
+      tabId: "live-session-1",
       workspaceId: "workspace-1",
       cwd: "/tmp/project",
     });
@@ -193,12 +165,7 @@ describe("agentSessionRuntime.ensurePiSession", () => {
       .mockResolvedValueOnce({ ok: true });
     mocks.start.mockRejectedValue(Object.assign(new Error("agent session already exists"), { code: -32003 }));
 
-    const result = await ensurePiSession({
-      tabId: "tab-race",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "raced-session-1",
-    });
+    const result = await ensurePiSession({ ...base, sessionId: "raced-session-1" });
 
     expect(mocks.attach).toHaveBeenCalledTimes(2);
     expect(mocks.start).toHaveBeenCalledTimes(1);
@@ -208,18 +175,11 @@ describe("agentSessionRuntime.ensurePiSession", () => {
   it("propagates attach errors other than not-found without starting", async () => {
     mocks.attach.mockRejectedValue(new Error("daemon unavailable"));
 
-    await expect(
-      ensurePiSession({
-        tabId: "tab-attach-failure",
-        workspaceId: "workspace-1",
-        cwd: "/tmp/project",
-        sessionId: "missing-session-1",
-      }),
-    ).rejects.toThrow("daemon unavailable");
+    await expect(ensurePiSession({ ...base, sessionId: "missing-session-1" })).rejects.toThrow("daemon unavailable");
 
     expect(mocks.start).not.toHaveBeenCalled();
     expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "tab-attach-failure",
+      tabId: "missing-session-1",
       sessionId: "missing-session-1",
       onEvent: expect.any(Function),
     });
@@ -230,43 +190,22 @@ describe("agentSessionRuntime.ensurePiSession", () => {
     mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockRejectedValue(new Error("pi session file missing"));
 
-    await expect(
-      ensurePiSession({
-        tabId: "tab-start-failure",
-        workspaceId: "workspace-1",
-        cwd: "/tmp/project",
-        sessionId: "missing-session-2",
-      }),
-    ).rejects.toThrow("pi session file missing");
+    await expect(ensurePiSession({ ...base, sessionId: "missing-session-2" })).rejects.toThrow(
+      "pi session file missing",
+    );
 
     expect(mocks.attach).toHaveBeenCalledTimes(1);
   });
 
-  it("prefers explicit session ids over stale local chat-session state", async () => {
-    agentChatStore.getState().initSession("tab-explicit-live", "stale-session");
-    mocks.attach.mockResolvedValue({ ok: true });
+  it("starts the chat session again from a clean transcript after its handle was cleared", async () => {
+    agentChatStore.getState().initSession("restarted-session", "restarted-session");
+    agentChatStore.getState().setSessionError("restarted-session", "boom");
+    mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
+    mocks.start.mockResolvedValue({ sessionId: "restarted-session" });
 
-    await ensurePiSession({
-      tabId: "tab-explicit-live",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "live-session-2",
-    });
+    await ensurePiSession({ ...base, sessionId: "restarted-session" });
 
-    expect(registerAgentChatEventRouter).toHaveBeenCalledWith({
-      tabId: "tab-explicit-live",
-      sessionId: "live-session-2",
-      onEvent: expect.any(Function),
-    });
-    expect(ensureAgentChatEventRouterReady).toHaveBeenCalled();
-
-    expect(mocks.attach).toHaveBeenCalledWith({
-      sessionId: "live-session-2",
-      tabId: "tab-explicit-live",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-    });
-    expect(mocks.start).not.toHaveBeenCalled();
+    expect(agentChatStore.getState().sessionsByTabId["restarted-session"]?.error).toBeNull();
   });
 
   it("clears the previous turn error when sending a new prompt", async () => {
@@ -291,20 +230,14 @@ describe("agentSessionRuntime.ensurePiSession", () => {
   });
 
   it("unsubscribes and still stops the backend session after clearing a stale local handle", async () => {
-    const unsubscribe = vi.fn();
-    mocks.start.mockResolvedValue({ sessionId: "generated-session-id" });
+    mocks.start.mockResolvedValue({ sessionId: "clear-handle" });
 
-    await ensurePiSession({
-      tabId: "tab-clear-handle",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-    });
-    registerAgentSession({ tabId: "tab-clear-handle", sessionId: "generated-session-id" });
+    await ensurePiSession({ ...base, sessionId: "clear-handle", fresh: true });
 
-    clearPiSessionHandle("tab-clear-handle");
-    await stopPiSession("tab-clear-handle");
+    clearPiSessionHandle("clear-handle");
+    await stopPiSession("clear-handle");
 
-    expect(mocks.stop).toHaveBeenCalledWith({ sessionId: "generated-session-id" });
+    expect(mocks.stop).toHaveBeenCalledWith({ sessionId: "clear-handle" });
   });
 
   it("stops a Pi session even when the tab closes while pi.start is still in flight", async () => {
@@ -316,29 +249,25 @@ describe("agentSessionRuntime.ensurePiSession", () => {
         }),
     );
 
-    const ensurePromise = ensurePiSession({
-      tabId: "tab-close-during-start",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-    });
+    const ensurePromise = ensurePiSession({ ...base, sessionId: "close-during-start", fresh: true });
 
     await Promise.resolve();
 
-    const stopPromise = stopPiSession("tab-close-during-start");
+    const stopPromise = stopPiSession("close-during-start");
     expect(mocks.stop).not.toHaveBeenCalled();
 
     await vi.waitFor(() => {
       expect(mocks.start).toHaveBeenCalled();
     });
-    resolveStart?.({ sessionId: "generated-session-id" });
+    resolveStart?.({ sessionId: "close-during-start" });
 
     await ensurePromise;
     await stopPromise;
 
-    expect(mocks.stop).toHaveBeenCalledWith({ sessionId: "generated-session-id" });
+    expect(mocks.stop).toHaveBeenCalledWith({ sessionId: "close-during-start" });
   });
 
-  it("concurrent ensurePiSession calls await in-flight startup and return the same session ID", async () => {
+  it("concurrent ensurePiSession calls await in-flight startup and share one process", async () => {
     let resolveStart: ((value: { sessionId: string }) => void) | undefined;
     mocks.start.mockImplementation(
       () =>
@@ -348,21 +277,13 @@ describe("agentSessionRuntime.ensurePiSession", () => {
     );
 
     // First call starts Pi but hasn't resolved yet.
-    const firstPromise = ensurePiSession({
-      tabId: "tab-concurrent",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-    });
+    const firstPromise = ensurePiSession({ ...base, sessionId: "tab-concurrent", fresh: true });
 
     // Yield to let the first call register its handle before the second starts.
     await Promise.resolve();
 
     // Second call (simulates Strict Mode remount) finds the in-flight handle.
-    const secondPromise = ensurePiSession({
-      tabId: "tab-concurrent",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-    });
+    const secondPromise = ensurePiSession({ ...base, sessionId: "tab-concurrent", fresh: true });
 
     // Pi hasn't started yet — second call must be waiting, not resolved.
     let secondResolved = false;
@@ -376,13 +297,12 @@ describe("agentSessionRuntime.ensurePiSession", () => {
     await vi.waitFor(() => {
       expect(mocks.start).toHaveBeenCalled();
     });
-    resolveStart?.({ sessionId: "generated-session-id" });
+    resolveStart?.({ sessionId: "tab-concurrent" });
 
-    const [id1, id2] = await Promise.all([firstPromise, secondPromise]);
+    const [first, second] = await Promise.all([firstPromise, secondPromise]);
 
-    expect(id1.sessionId).toBe("generated-session-id");
-    expect(id2.sessionId).toBe("generated-session-id");
-    expect(id1.attached).toBe(false);
+    expect(first.attached).toBe(false);
+    expect(second.attached).toBe(true);
     // Pi must have been started only once.
     expect(mocks.start).toHaveBeenCalledTimes(1);
   });
@@ -391,13 +311,7 @@ describe("agentSessionRuntime.ensurePiSession", () => {
     mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
     mocks.start.mockResolvedValue({ sessionId: "history-close-reopen" });
 
-    // Open the history session in a first tab.
-    await ensurePiSession({
-      tabId: "tab-close",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "history-close-reopen",
-    });
+    await ensurePiSession({ ...base, sessionId: "history-close-reopen" });
 
     // Close the tab; pi.stop stays in flight until the test resolves it.
     let resolveStop: (() => void) | undefined;
@@ -407,20 +321,15 @@ describe("agentSessionRuntime.ensurePiSession", () => {
           resolveStop = resolve;
         }),
     );
-    const stopPromise = stopPiSession("tab-close");
+    const stopPromise = stopPiSession("history-close-reopen");
     await vi.waitFor(() => {
       expect(mocks.stop).toHaveBeenCalledWith({ sessionId: "history-close-reopen" });
     });
 
-    // Reopen the same history session in a new tab while the stop is in flight.
-    const reopenPromise = ensurePiSession({
-      tabId: "tab-reopen",
-      workspaceId: "workspace-1",
-      cwd: "/tmp/project",
-      sessionId: "history-close-reopen",
-    });
+    // Reopen the same session (the same id, so the same handle key) while the stop is in flight.
+    const reopenPromise = ensurePiSession({ ...base, sessionId: "history-close-reopen" });
 
-    // The reopen must wait for the teardown instead of racing pi.start.
+    // The reopen must wait for the teardown instead of reusing the closing handle or racing pi.start.
     let reopenSettled = false;
     void reopenPromise.then(() => {
       reopenSettled = true;
@@ -440,82 +349,56 @@ describe("agentSessionRuntime.ensurePiSession", () => {
     expect(reopenSettled).toBe(true);
     expect(mocks.attach).toHaveBeenCalledTimes(2);
     expect(mocks.start).toHaveBeenCalledTimes(2);
-    expect(mocks.attach).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sessionId: "history-close-reopen", tabId: "tab-reopen" }),
-    );
-    expect(mocks.start).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sessionId: "history-close-reopen", tabId: "tab-reopen" }),
-    );
   });
 
-  describe("subagent-detail sessions and releasePiSession", () => {
-    const seedSubagentTab = (tabId: string, sessionId: string) => {
-      tabStore.setState(
-        {
-          ...tabStore.getState(),
-          tabs: [
-            {
-              id: tabId,
-              workspaceId: "workspace-1",
-              title: "Builder detail",
-              pinned: false,
-              kind: "agent-chat",
-              data: { cwd: "/tmp/project", sessionId, sessionView: "subagent-detail" },
-            },
-          ],
-        },
-        true,
-      );
+  describe("subagent views and releasePiSession", () => {
+    const seedSubagentSession = (id: string) => {
+      agentSessionStore.getState().add({
+        id,
+        ...base,
+        title: "Builder detail",
+        view: "subagent",
+        parentSessionId: "parent-1",
+        status: "live",
+      });
     };
 
-    it("stops the child session on close when the detail tab had to start its process", async () => {
-      seedSubagentTab("subagent-started", "child-started");
+    it("stops the child session on close when the detail view had to start its process", async () => {
+      seedSubagentSession("child-started");
       mocks.attach.mockRejectedValue({ code: -32004, message: "agent session not found" });
       mocks.start.mockResolvedValue({ sessionId: "child-started" });
       mocks.stop.mockResolvedValue(undefined);
 
-      await ensurePiSession({
-        tabId: "subagent-started",
-        workspaceId: "workspace-1",
-        cwd: "/tmp/project",
-        sessionId: "child-started",
-        sessionView: "subagent-detail",
-      });
-      await stopPiSession("subagent-started");
+      await ensurePiSession({ ...base, sessionId: "child-started", view: "subagent" });
+      await stopPiSession("child-started");
 
       expect(mocks.stop).toHaveBeenCalledWith({ sessionId: "child-started" });
     });
 
-    it("only releases the child session on close when the detail tab attached", async () => {
-      seedSubagentTab("subagent-attached", "child-attached");
+    it("only releases the child session on close when the detail view attached", async () => {
+      seedSubagentSession("child-attached");
       mocks.attach.mockResolvedValue({ ok: true });
 
-      await ensurePiSession({
-        tabId: "subagent-attached",
-        workspaceId: "workspace-1",
-        cwd: "/tmp/project",
-        sessionId: "child-attached",
-        sessionView: "subagent-detail",
-      });
-      await stopPiSession("subagent-attached");
+      await ensurePiSession({ ...base, sessionId: "child-attached", view: "subagent" });
+      await stopPiSession("child-attached");
 
       expect(mocks.stop).not.toHaveBeenCalled();
-      expect(agentChatStore.getState().sessionsByTabId["subagent-attached"]).toBeUndefined();
+      expect(agentChatStore.getState().sessionsByTabId["child-attached"]).toBeUndefined();
     });
 
-    it("closes subagent-detail tabs without a handle without stopping the child session", async () => {
-      seedSubagentTab("subagent-tab", "child-session-1");
-      agentChatStore.getState().initSession("subagent-tab", "child-session-1");
+    it("closes subagent views without a handle without stopping the child session", async () => {
+      seedSubagentSession("child-no-handle");
+      agentChatStore.getState().initSession("child-no-handle", "child-no-handle");
 
-      await stopPiSession("subagent-tab");
+      await stopPiSession("child-no-handle");
 
       expect(mocks.stop).not.toHaveBeenCalled();
-      expect(agentChatStore.getState().sessionsByTabId["subagent-tab"]).toBeUndefined();
+      expect(agentChatStore.getState().sessionsByTabId["child-no-handle"]).toBeUndefined();
     });
 
     it("releasePiSession drops a started full chat without calling pi.stop", async () => {
-      mocks.start.mockResolvedValue({ sessionId: "generated-session-id" });
-      await ensurePiSession({ tabId: "tab-release", workspaceId: "workspace-1", cwd: "/tmp/project" });
+      mocks.start.mockResolvedValue({ sessionId: "tab-release" });
+      await ensurePiSession({ ...base, sessionId: "tab-release", fresh: true });
       expect(agentChatStore.getState().sessionsByTabId["tab-release"]).toBeDefined();
 
       releasePiSession("tab-release");
@@ -542,17 +425,13 @@ describe("agentSessionRuntime.ensurePiSession", () => {
             resolveStart = resolve;
           }),
       );
-      const ensurePromise = ensurePiSession({
-        tabId: "tab-release-in-flight",
-        workspaceId: "workspace-1",
-        cwd: "/tmp/project",
-      });
+      const ensurePromise = ensurePiSession({ ...base, sessionId: "tab-release-in-flight", fresh: true });
       await vi.waitFor(() => {
         expect(mocks.start).toHaveBeenCalled();
       });
 
       releasePiSession("tab-release-in-flight");
-      resolveStart?.({ sessionId: "generated-session-id" });
+      resolveStart?.({ sessionId: "tab-release-in-flight" });
       await ensurePromise.catch(() => undefined);
       await vi.waitFor(() => {
         expect(agentChatStore.getState().sessionsByTabId["tab-release-in-flight"]).toBeUndefined();

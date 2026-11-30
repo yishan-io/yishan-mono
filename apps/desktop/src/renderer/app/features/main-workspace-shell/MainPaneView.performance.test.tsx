@@ -21,18 +21,10 @@ const AGENT_CHAT_TAB = {
   title: "Agent chat",
   pinned: false,
   kind: "agent-chat" as const,
-  data: { cwd: workspace.worktreePath, sessionId: "session-1", sessionView: "full" as const },
+  data: {},
 };
 
 const tabs = [AGENT_CHAT_TAB];
-
-vi.mock("@renderer/domains/agent", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/agent")>();
-  return {
-    ...actual,
-    WorkspaceAgentChatSurface: () => null,
-  };
-});
 
 vi.mock("@renderer/domains/browser", () => ({
   removeWebviewsForClosedTabs: vi.fn(),
@@ -65,6 +57,7 @@ vi.mock("@renderer/domains/terminal", () => ({
   disposeTerminalRuntimesForClosedTabs: vi.fn(),
   forceFitTerminalRuntimes: vi.fn(),
   terminalFocusStore: { getState: () => ({ retainOpenTabs: vi.fn() }) },
+  terminalTabKind: { kind: "terminal" },
 }));
 
 vi.mock("@renderer/domains/workbench", () => ({

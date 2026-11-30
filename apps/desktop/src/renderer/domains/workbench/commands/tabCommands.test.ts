@@ -65,38 +65,6 @@ afterEach(() => {
 });
 
 describe("tabCommands", () => {
-  it("requests composer focus only for a newly created full agent-chat tab", () => {
-    let focusFrame: FrameRequestCallback | undefined;
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      focusFrame = callback;
-      return 1;
-    });
-    tabStore.setState({
-      tabs: [],
-      selectedTabId: "",
-      selectedTabIdByWorkspaceId: {},
-    });
-
-    openTab({ workspaceId: "workspace-1", kind: "agent-chat", cwd: "/tmp/project" });
-
-    expect(getTabFocusRequest(tabStore.getState().selectedTabId)).toBeUndefined();
-    focusFrame?.(0);
-    expect(getTabFocusRequest(tabStore.getState().selectedTabId)).toEqual({
-      target: "agent-composer",
-      kind: "auto",
-    });
-
-    consumeTabFocus(tabStore.getState().selectedTabId);
-    openTab({
-      workspaceId: "workspace-1",
-      kind: "agent-chat",
-      cwd: "/tmp/project",
-      sessionView: "subagent-detail",
-    });
-
-    expect(rpcMocks.requestNewAgentChatComposerFocus).not.toHaveBeenCalled();
-  });
-
   it("keeps the remaining pane's selected tab when closing a selected subagent tab in a split layout", () => {
     splitPaneStore.setState({
       layoutByWorkspaceId: {
@@ -144,8 +112,8 @@ describe("tabCommands", () => {
           workspaceId: "workspace-1",
           title: "Sub-agent",
           pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionView: "subagent-detail" },
+          kind: "agent-subagent",
+          data: {},
         },
       ],
       selectedTabId: "tab-d",
@@ -207,8 +175,8 @@ describe("tabCommands", () => {
           workspaceId: "workspace-1",
           title: "Sub-agent",
           pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionView: "subagent-detail" },
+          kind: "agent-subagent",
+          data: {},
         },
       ],
       selectedTabId: "tab-d",
@@ -274,8 +242,8 @@ describe("tabCommands", () => {
           workspaceId: "workspace-1",
           title: "Sub-agent",
           pinned: false,
-          kind: "agent-chat",
-          data: { cwd: "/tmp/project", sessionView: "subagent-detail" },
+          kind: "agent-subagent",
+          data: {},
         },
       ],
       selectedTabId: "tab-c",

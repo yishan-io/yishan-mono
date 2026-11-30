@@ -83,11 +83,7 @@ export function createSubagentSnapshotActions(
         );
         synchronizeSubagentSnapshotDetails(state.sessionsByTabId, parent);
         for (const target of options.detailTargets ?? []) {
-          if (
-            target.sessionView !== "subagent-detail" ||
-            (target.subagentParentSessionId && target.subagentParentSessionId !== parent.sessionId)
-          )
-            continue;
+          if (target.subagentParentSessionId && target.subagentParentSessionId !== parent.sessionId) continue;
           applyDetailSnapshot(state.sessionsByTabId[target.tabId], parent, target.childSessionId);
         }
       });

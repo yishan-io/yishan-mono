@@ -36,34 +36,10 @@ export function findExistingTab(
     );
   }
 
-  if (input.kind === "browser") {
-    if (input.reuseExisting === false) {
-      return undefined;
-    }
-    return tabs.find(
-      (tab) => tab.workspaceId === targetWorkspaceId && tab.kind === "browser" && tab.data.url === input.url,
-    );
+  if (input.reuseExisting === false) {
+    return undefined;
   }
-
-  // Agent chat tabs: a history session is one conversation — reopening it
-  // focuses the tab that already owns it instead of creating a duplicate tab
-  // that races the same session id. Fresh chats (no sessionId) are always new;
-  // subagent-detail tabs dedupe within their own view kind.
-  if (input.kind === "agent-chat") {
-    const sessionId = input.sessionId?.trim();
-    if (!sessionId) {
-      return undefined;
-    }
-
-    const isSubagentDetail = input.sessionView === "subagent-detail";
-    return tabs.find(
-      (tab) =>
-        tab.workspaceId === targetWorkspaceId &&
-        tab.kind === "agent-chat" &&
-        tab.data.sessionId?.trim() === sessionId &&
-        Boolean(tab.data.sessionView === "subagent-detail") === isSubagentDetail,
-    );
-  }
-
-  return undefined;
+  return tabs.find(
+    (tab) => tab.workspaceId === targetWorkspaceId && tab.kind === "browser" && tab.data.url === input.url,
+  );
 }

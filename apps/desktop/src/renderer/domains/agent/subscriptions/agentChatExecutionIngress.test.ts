@@ -61,8 +61,7 @@ it.each(["turn_end", "agent_settled", "session_end"])(
         ?.transcript.rows.filter((row) => row.kind === "turn")
         .every((row) => !row.turn.isWorking),
     ).toBe(true);
-    if (type === "session_end") expect(session()?.state).toBe("error");
-    if (type === "agent_settled") expect(session()?.state).toBe("idle");
+    if (type === "session_end" || type === "agent_settled") expect(session()?.state).toBe("idle");
     const settledSource = call("running")?.execution?.source.id;
     send({ type });
     expect(call("running")?.execution?.source.id).toBe(settledSource);

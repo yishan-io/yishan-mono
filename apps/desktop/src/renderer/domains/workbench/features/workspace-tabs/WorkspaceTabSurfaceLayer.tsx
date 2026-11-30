@@ -15,9 +15,11 @@ type WorkspaceTabSurfaceLayerProps = {
   >;
   handleFocusPane: (paneId: string) => void;
   renderTabContent: (tab: WorkbenchTab, isSelected: boolean, isInActivePane: boolean) => React.ReactNode;
-  /** App-composed portal surface for agent-chat tabs (product UI). */
-  renderAgentChatSurface: (input: {
-    tab: Extract<WorkbenchTab, { kind: "agent-chat" }>;
+  /** Whether the tab's content stays mounted while hidden (App-supplied). */
+  isKeptMounted: (tab: WorkbenchTab) => boolean;
+  /** App-composed portal surface for tabs that stay mounted (product UI). */
+  renderKeptMountedSurface: (input: {
+    tab: WorkbenchTab;
     isWorkspaceActive: boolean;
     isDraggingSplit: boolean;
     isSelected: boolean;
@@ -40,7 +42,8 @@ export function WorkspaceTabSurfaceLayer({
   lastKnownRectByTabIdRef,
   handleFocusPane,
   renderTabContent,
-  renderAgentChatSurface,
+  isKeptMounted,
+  renderKeptMountedSurface,
 }: WorkspaceTabSurfaceLayerProps) {
   const renderTabSurface = useCallback(
     (
@@ -116,8 +119,8 @@ export function WorkspaceTabSurfaceLayer({
         const rect = placement?.rect ?? null;
         const paneId = placement?.paneId ?? "";
 
-        if (tab.kind === "agent-chat") {
-          return renderAgentChatSurface({
+        if (isKeptMounted(tab)) {
+          return renderKeptMountedSurface({
             tab,
             isWorkspaceActive: isActive,
             isDraggingSplit,

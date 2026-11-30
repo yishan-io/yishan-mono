@@ -3,13 +3,12 @@ import type { WorkspaceTabPlacement } from "@renderer/domains/workbench";
 import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { memo } from "react";
 import type { MutableRefObject } from "react";
-import { AgentChatView } from "./AgentChatView";
+import { findTabKind } from "../../workbench/tabKinds";
 
-type AgentChatTab = Extract<WorkbenchTab, { kind: "agent-chat" }>;
 type SurfaceRect = NonNullable<WorkspaceTabPlacement["rect"]>;
 
-type WorkspaceAgentChatSurfaceProps = {
-  tab: AgentChatTab;
+type KeptMountedTabSurfaceProps = {
+  tab: WorkbenchTab;
   isWorkspaceActive: boolean;
   isDraggingSplit: boolean;
   isSelected: boolean;
@@ -37,7 +36,7 @@ function areRectsEqual(leftRect: WorkspaceTabPlacement["rect"], rightRect: Works
   );
 }
 
-function WorkspaceAgentChatSurfaceComponent({
+function KeptMountedTabSurfaceComponent({
   tab,
   isWorkspaceActive,
   isDraggingSplit,
@@ -47,7 +46,7 @@ function WorkspaceAgentChatSurfaceComponent({
   paneId,
   lastKnownRectByTabIdRef,
   handleFocusPane,
-}: WorkspaceAgentChatSurfaceProps) {
+}: KeptMountedTabSurfaceProps) {
   const hasArea = Boolean(rect && rect.width > 1 && rect.height > 1);
   if (hasArea && rect) {
     lastKnownRectByTabIdRef.current[tab.id] = rect;
@@ -90,26 +89,16 @@ function WorkspaceAgentChatSurfaceComponent({
         }
       }}
     >
-      <AgentChatView
-        tabId={tab.id}
-        workspaceId={tab.workspaceId}
-        cwd={tab.data.cwd}
-        sessionId={tab.data.sessionId}
-        sessionView={tab.data.sessionView}
-        paneId={paneId}
-        isActive={shouldShow && !isDraggingSplit}
-      />
+      {findTabKind(tab.kind)?.render(tab.id, { focusRequestKey: 0, active: shouldShow && !isDraggingSplit })}
     </Box>
   );
 }
 
-function areEqual(previousProps: WorkspaceAgentChatSurfaceProps, nextProps: WorkspaceAgentChatSurfaceProps): boolean {
+function areEqual(previousProps: KeptMountedTabSurfaceProps, nextProps: KeptMountedTabSurfaceProps): boolean {
   return (
     previousProps.tab.id === nextProps.tab.id &&
+    previousProps.tab.kind === nextProps.tab.kind &&
     previousProps.tab.workspaceId === nextProps.tab.workspaceId &&
-    previousProps.tab.data.cwd === nextProps.tab.data.cwd &&
-    previousProps.tab.data.sessionId === nextProps.tab.data.sessionId &&
-    previousProps.tab.data.sessionView === nextProps.tab.data.sessionView &&
     previousProps.isWorkspaceActive === nextProps.isWorkspaceActive &&
     previousProps.isDraggingSplit === nextProps.isDraggingSplit &&
     previousProps.isSelected === nextProps.isSelected &&
@@ -119,5 +108,8 @@ function areEqual(previousProps: WorkspaceAgentChatSurfaceProps, nextProps: Work
   );
 }
 
-/** Memoized portal surface for one agent chat tab to avoid unnecessary rerenders on unrelated tab switches. */
-export const WorkspaceAgentChatSurface = memo(WorkspaceAgentChatSurfaceComponent, areEqual);
+/**
+ * Memoized portal surface for one tab whose kind keeps its content mounted while hidden (an agent
+ * chat attaches to its process when it mounts), so unrelated tab switches do not re-render it.
+ */
+export const KeptMountedTabSurface = memo(KeptMountedTabSurfaceComponent, areEqual);

@@ -30,7 +30,6 @@ export type SubagentSnapshot = SubagentLiveTranscript & {
 export type SubagentDetailTarget = {
   tabId: string;
   childSessionId: string;
-  sessionView: string;
   subagentParentSessionId?: string;
 };
 

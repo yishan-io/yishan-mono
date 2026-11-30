@@ -1,5 +1,6 @@
 import { closeTabWithCleanup } from "@renderer/app/commands/tabCloseHandler";
 import { popupStore } from "@renderer/app/workbench/popupStore";
+import { agentSessionStore } from "@renderer/domains/agent";
 import { fileTreeStore } from "@renderer/domains/files";
 import { keybindingSettingsStore } from "@renderer/domains/settings";
 import { terminalSessionStore } from "@renderer/domains/terminal";
@@ -38,6 +39,9 @@ const shortcutActions: ShortcutActionRegistry = {
   focusWorkspaceFileTree,
   openCreateWorkspaceDialog,
   openEntryInExternalApp: (input) => getDesktopHostBridge().openEntryInExternalApp(input),
+  openAgentChat: (input) => {
+    agentSessionStore.getState().open(input);
+  },
   openTab,
   openTerminal: (input) => {
     terminalSessionStore.getState().open(input);

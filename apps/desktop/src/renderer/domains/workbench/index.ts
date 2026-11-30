@@ -11,7 +11,6 @@
 export { createFixedRuntimeLayer } from "./runtime/runtimeSurfaceLayer";
 
 export {
-  bindAgentChatTabSession,
   closeAllTabs,
   closeOtherTabs,
   createAdjacentPaneWithTab,
@@ -29,14 +28,13 @@ export {
   resolveTabForWorkspace,
   retainWorkspaceTabs,
   setActivePane,
-  setAgentChatTabSubagentControl,
   setBrowserTabFaviconUrl,
   setFileTabDirty,
   setSelectedTab,
   splitWorkspacePane,
   unregisterTabFromPane,
 } from "./commands/tabCommands";
-export type { AgentChatSessionView, DiffFileChangeKind, FileDiffEntry, OpenTabInput, WorkbenchTab } from "./tabs";
+export type { DiffFileChangeKind, FileDiffEntry, OpenTabInput, WorkbenchTab } from "./tabs";
 export {
   TAB_FOCUS_REQUEST_EVENT,
   clearTabFocus,

@@ -1,8 +1,10 @@
 import type { DaemonEventPayload } from "@renderer/events";
 import { generateId } from "@shared/ids/generateId";
 import type { AgentQueueState } from "../chat/agentChatTypes";
+import { clearAgentStatusForSession } from "../commands/agentSessionLifecycle";
 import { flushAgentChatStreamBuffer } from "../runtime/agentChatStreamBuffer";
 import { agentChatStore } from "../state/agentChatStore";
+import { agentSessionStore } from "../state/agentSessionStore";
 import {
   PER_MESSAGE_UTF8_BYTES,
   normalizeIncomingAgentMessage,
@@ -65,12 +67,16 @@ export function handleAgentPiEvent(payload: PiEventPayload): void {
       flushAgentChatStreamBuffer(tabId);
       agentChatStore.getState().finalizeStreamingMessage(tabId);
       agentChatStore.getState().settleToolExecutions(tabId, "interrupted");
-      // The owning Pi process exited. The whole tab is invalid: surface the
-      // error immediately and treat every previously running sub-agent row as
+      // The owning Pi process exited while the user kept the tab (a closed tab
+      // stops listening first): mark the chat ended, so the user can continue
+      // it or close it, and treat every previously running sub-agent row as
       // interrupted history (they died with the process). Preserve the partially
       // streamed message as a finalized transcript entry and mark the turn
       // inactive, so a dead process never leaves the turn looking working.
-      agentChatStore.getState().setSessionError(tabId, "Agent session ended unexpectedly");
+      agentSessionStore.getState().update(tabId, { status: "ended" });
+      // A killed process never sends its stop hook: do not leave the workspace looking busy.
+      clearAgentStatusForSession(tabId);
+      agentChatStore.getState().setSessionState(tabId, "idle");
       agentChatStore.getState().setSubagentSessionEndedAt(tabId, Date.now());
       agentChatStore.getState().setTurnActive(tabId, false);
       break;

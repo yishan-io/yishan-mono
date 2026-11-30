@@ -1,16 +1,15 @@
 // @vitest-environment jsdom
+import { TabsProvider } from "@renderer/app/contracts/tabs";
 import { renderWithAppTheme } from "@renderer/testUtils/renderWithAppTheme";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
+import { agentSessionStore } from "../../../state/agentSessionStore";
 import { normalizeIncomingAgentMessage } from "../../../subscriptions/agentChatInboundMessage";
 import { MemoizedAgentChatTranscriptPane as TranscriptPane } from "../chat/AgentChatTranscriptPane";
 
-const navigation = vi.hoisted(() => ({ open: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("../../../commands/agentChatSubagentCommands", () => ({
-  openSubagentSessionInRightSplitPane: navigation.open,
-}));
+const navigation = vi.hoisted(() => ({ open: vi.fn() }));
 // Geometry is outside this integration: mount every real model row deterministically.
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count, getItemKey }: { count: number; getItemKey: (index: number) => string | number }) => ({
@@ -36,15 +35,15 @@ function getSession(tabId = PARENT_TAB) {
 }
 function renderPane(tabId = PARENT_TAB, isDetail = false) {
   return renderWithAppTheme(
-    <TranscriptPane
-      tabId={tabId}
-      workspaceId="workspace"
-      cwd="/project"
-      paneId="left"
-      isActive
-      isReadOnlySubagentDetail={isDetail}
-      parentSessionId={isDetail ? parentSessionId : undefined}
-    />,
+    <TabsProvider value={{ openInOppositePane: navigation.open }}>
+      <TranscriptPane
+        tabId={tabId}
+        cwd="/project"
+        isActive
+        isReadOnlySubagentDetail={isDetail}
+        parentSessionId={isDetail ? parentSessionId : undefined}
+      />
+    </TabsProvider>,
   );
 }
 function createReadOwner(id: string): AgentMessage {
@@ -86,10 +85,20 @@ beforeEach(() => {
   parentSessionId = `model-parent-session-${++sessionSequence}`;
   agentChatStore.setState({ sessionsByTabId: {} });
   store().initSession(PARENT_TAB, parentSessionId);
+  agentSessionStore.getState().add({
+    id: PARENT_TAB,
+    workspaceId: "workspace",
+    cwd: "/project",
+    title: "Parent",
+    view: "full",
+    status: "live",
+  });
 });
 afterEach(() => {
   cleanup();
   agentChatStore.setState({ sessionsByTabId: {} });
+  agentSessionStore.getState().remove(PARENT_TAB);
+  agentSessionStore.getState().remove("actual-child");
 });
 
 describe("real store → transcript Pane → model rows", () => {
@@ -256,15 +265,14 @@ describe("real store → transcript Pane → model rows", () => {
     act(() => store().appendMessage(PARENT_TAB, createChildEvent("completed")));
     expect(screen.getByText("completed")).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open sub-agent reader" })));
-    expect(navigation.open).toHaveBeenCalledExactlyOnceWith({
+    expect(agentSessionStore.getState().sessions["actual-child"]).toMatchObject({
       workspaceId: "workspace",
       cwd: "/project",
-      parentPaneId: "left",
-      parentSessionId: parentSessionId,
-      childSessionId: "actual-child",
-      agentId: "actual-agent",
+      view: "subagent",
+      parentSessionId: PARENT_TAB,
       title: "reader",
     });
+    expect(navigation.open).toHaveBeenCalledExactlyOnceWith("actual-child", PARENT_TAB);
   });
 
   it("renders owned child snapshots, footer usage and terminal updates without leaking foreign ownership", () => {
@@ -274,13 +282,11 @@ describe("real store → transcript Pane → model rows", () => {
       {
         tabId: "detail",
         childSessionId: "actual-child",
-        sessionView: "subagent-detail",
         subagentParentSessionId: parentSessionId,
       },
       {
         tabId: "foreign",
         childSessionId: "actual-child",
-        sessionView: "subagent-detail",
         subagentParentSessionId: "other-parent",
       },
     ];

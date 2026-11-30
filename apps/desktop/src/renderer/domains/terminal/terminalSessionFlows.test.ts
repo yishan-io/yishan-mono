@@ -9,14 +9,14 @@ import { terminalSessionStore } from "./state/terminalSessionStore";
 
 const mocks = vi.hoisted(() => ({
   closeSession: vi.fn(async (_input: { sessionId: string }) => undefined),
-  clearTerminalAgentStatus: vi.fn(),
+  clearAgentStatusForSession: vi.fn(),
   enqueueWorkspaceErrorNotice: vi.fn(),
 }));
 
 vi.mock("./daemon/daemonTerminalClient", () => ({
   terminalRpc: () => ({ closeSession: mocks.closeSession }),
 }));
-vi.mock("@renderer/domains/agent", () => ({ clearTerminalAgentStatus: mocks.clearTerminalAgentStatus }));
+vi.mock("@renderer/domains/agent", () => ({ clearAgentStatusForSession: mocks.clearAgentStatusForSession }));
 vi.mock("@renderer/domains/workspace", () => ({ enqueueWorkspaceErrorNotice: mocks.enqueueWorkspaceErrorNotice }));
 
 import { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
@@ -36,7 +36,7 @@ describe("endTerminalSession", () => {
     endTerminalSession("a");
 
     expect(terminalSessionStore.getState().sessions).toEqual({});
-    expect(mocks.clearTerminalAgentStatus).toHaveBeenCalledWith("a");
+    expect(mocks.clearAgentStatusForSession).toHaveBeenCalledWith("a");
     expect(mocks.closeSession).not.toHaveBeenCalled();
     expect(consumeExplicitlyClosedTerminalTabId("a")).toBe(false);
   });
@@ -50,7 +50,7 @@ describe("closeTerminalSession", () => {
 
     expect(mocks.closeSession).toHaveBeenCalledWith({ sessionId: "d1" });
     expect(terminalSessionStore.getState().sessions).toEqual({});
-    expect(mocks.clearTerminalAgentStatus).toHaveBeenCalledWith("a");
+    expect(mocks.clearAgentStatusForSession).toHaveBeenCalledWith("a");
     expect(consumeExplicitlyClosedTerminalTabId("a")).toBe(true);
   });
 

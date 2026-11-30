@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
+import { agentSessionStore } from "../../../domains/agent/state/agentSessionStore";
 import { chatStore } from "../../../domains/agent/state/chatStore";
 import { tabStore } from "../../../domains/workbench/state/tabStore";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
@@ -141,17 +142,20 @@ function createTerminalSessionChangedHarness() {
 }
 
 const initialTabStoreState = tabStore.getState();
+const initialAgentSessionState = agentSessionStore.getState();
 const initialWorkspaceCreateProgressStoreState = workspaceCreateProgressStore.getState();
 
 describe("createWorkspaceEventHandlers", () => {
   beforeEach(() => {
     tabStore.setState(initialTabStoreState, true);
+    agentSessionStore.setState(initialAgentSessionState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
 
   afterEach(() => {
     tabStore.setState(initialTabStoreState, true);
+    agentSessionStore.setState(initialAgentSessionState, true);
     workspaceCreateProgressStore.setState(initialWorkspaceCreateProgressStoreState, true);
     __resetExplicitlyClosedTerminalTabIdsForTests();
   });
@@ -738,7 +742,7 @@ describe("createWorkspaceEventHandlers", () => {
     stopBindings();
   });
 
-  it("opens an agent chat tab when workspace-create completion carries a task-run session", () => {
+  it("shows an agent chat when workspace-create completion carries a task-run session", () => {
     const gitHarness = createGitChangedHarness();
     const workspaceFilesHarness = createWorkspaceFilesChangedHarness();
     const inAppNotificationHarness = createInAppNotificationHarness();
@@ -790,13 +794,18 @@ describe("createWorkspaceEventHandlers", () => {
       taskRunStatus: "started",
     } as DaemonEventPayload<"workspace.create.completed">);
 
-    expect(tabStore.getState().tabs).toHaveLength(1);
-    expect(tabStore.getState().tabs[0]).toMatchObject({
-      kind: "agent-chat",
-      workspaceId: "workspace-1",
-      title: "Task: investigate bug",
-      data: { sessionId: "chat-task-1", cwd: "/tmp/workspace-1", sessionView: "full" },
-    });
+    // The daemon runs the task under this session id: the chat resumes (attaches), it is not a fresh chat.
+    expect(Object.values(agentSessionStore.getState().sessions)).toEqual([
+      {
+        id: "chat-task-1",
+        workspaceId: "workspace-1",
+        title: "Task: investigate bug",
+        cwd: "/tmp/workspace-1",
+        view: "full",
+        status: "live",
+        reveal: true,
+      },
+    ]);
 
     stopBindings();
   });

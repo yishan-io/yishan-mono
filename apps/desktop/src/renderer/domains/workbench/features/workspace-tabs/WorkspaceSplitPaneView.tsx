@@ -9,7 +9,6 @@ import type { WorkbenchTab } from "../../../../domains/workbench/tabs";
 import {
   openTab,
   promoteTemporaryTab,
-  renameTab,
   renameTabsForEntryRename,
   setSelectedTab as selectTab,
   toggleTabPinned,
@@ -43,6 +42,10 @@ export type WorkspaceSplitPaneProps = {
   tabFileCommands: {
     /** Opens a new terminal session in the workspace (its tab appears and is selected). */
     openTerminal: (input: { workspaceId: string; title: string }) => void;
+    /** Opens an agent chat in the workspace, or reveals the one that already shows `sessionId`. */
+    openAgentChat: (input: { workspaceId: string; cwd: string; title?: string; sessionId?: string }) => void;
+    /** Renames an agent chat as the user (the daemon keeps the name). */
+    renameAgentChat: (sessionId: string, title: string) => void;
     createNewWhiteboard: (workspaceId: string) => Promise<string | null>;
     renameEntry: (input: {
       workspaceId: string;
@@ -53,7 +56,7 @@ export type WorkspaceSplitPaneProps = {
   /** Refreshes open file/diff tabs after backend changes (App-composed; files/git-owned). */
   openTabRefreshCommands: OpenTabAutoRefreshCommands;
   /** Resolves one agent transcript file path for the tab context menu (App-supplied). */
-  fetchAgentSessionFilePath?: (sessionId: string, cwd: string) => Promise<string>;
+  fetchAgentSessionFilePath?: (sessionId: string) => Promise<string>;
   /** Renders one agent icon (App-supplied; agent-owned). */
   renderAgentIcon?: (agentKind: string, label?: string) => React.ReactNode;
   /** Resolves one file tab icon src (App-supplied; files-owned). */
@@ -67,19 +70,17 @@ export type WorkspaceSplitPaneProps = {
   }) => React.ReactNode;
   /** Last used external app id for "open in app" actions. */
   lastUsedExternalAppId: ExternalAppId | undefined;
-  /** Opens an existing agent-chat tab for a session, or null when absent. */
-  findTabWithSession: (sessionId: string) => string | undefined;
-  /** Formats an agent session title for the tab bar. */
-  formatAgentSessionTitle: (title: string) => string;
   /** App-composed tab content renderer (product UI). */
   renderTabContent: (tab: WorkbenchTab, isSelected: boolean, isInActivePane: boolean) => React.ReactNode;
   /** App-owned tab-close commands with resource cleanup. */
   closeTabWithCleanup: (tabId: string, options?: { preferredSelectedTabId?: string }) => void;
   closeOtherTabsWithCleanup: (tabId: string) => void;
   closeAllTabsWithCleanup: (tabId: string) => void;
-  /** App-composed agent-chat surface renderer (product UI). */
-  renderAgentChatSurface: (input: {
-    tab: Extract<WorkbenchTab, { kind: "agent-chat" }>;
+  /** Whether the tab's content stays mounted while hidden (App-supplied). */
+  isKeptMounted: (tab: WorkbenchTab) => boolean;
+  /** App-composed portal surface for tabs that stay mounted (product UI). */
+  renderKeptMountedSurface: (input: {
+    tab: WorkbenchTab;
     isWorkspaceActive: boolean;
     isDraggingSplit: boolean;
     isSelected: boolean;
@@ -112,10 +113,9 @@ export function WorkspaceSplitPane({
   resolveFileTabIcon,
   renderSessionHistoryMenu,
   lastUsedExternalAppId,
-  findTabWithSession,
-  formatAgentSessionTitle,
   renderTabContent,
-  renderAgentChatSurface,
+  isKeptMounted,
+  renderKeptMountedSurface,
   closeTabWithCleanup,
   closeOtherTabsWithCleanup,
   closeAllTabsWithCleanup,
@@ -127,7 +127,6 @@ export function WorkspaceSplitPane({
       openTab,
       closeTab: closeTabWithCleanup,
       selectTab,
-      renameTab,
       renameTabsForEntryRename,
       ...tabFileCommands,
     }),
@@ -258,7 +257,7 @@ export function WorkspaceSplitPane({
         }
         return <LuSquareTerminal size={14} />;
       }
-      if (fullTab?.kind === "agent-chat") {
+      if (fullTab?.kind === "agent-chat" || fullTab?.kind === "agent-subagent") {
         return agentChatTabIsRunningByTabId[fullTab.id] ? <CliSpinner fontSize={14} /> : <LuMessageCircle size={14} />;
       }
       if (fullTab?.kind === "browser") return <FaviconIcon url={fullTab.data.faviconUrl} size={14} />;
@@ -369,7 +368,8 @@ export function WorkspaceSplitPane({
         lastKnownRectByTabIdRef={lastKnownRectByTabIdRef}
         handleFocusPane={handleFocusPane}
         renderTabContent={renderTabContent}
-        renderAgentChatSurface={renderAgentChatSurface}
+        isKeptMounted={isKeptMounted}
+        renderKeptMountedSurface={renderKeptMountedSurface}
       />
       {workspace?.worktreePath &&
         renderSessionHistoryMenu?.({
@@ -377,25 +377,10 @@ export function WorkspaceSplitPane({
           anchorEl: historyMenuAnchor,
           onClose: () => setHistoryMenuAnchor(null),
           onSelectSession: (session, title) => {
-            // Check if this Pi session is already active in a full agent-chat
-            // tab (subagent-detail tabs are read-only and not candidates).
-            const existingTabId =
-              findTabWithSession(session.sessionId) ??
-              workspaceTabs.find(
-                (tab) =>
-                  tab.kind === "agent-chat" &&
-                  tab.data.sessionView !== "subagent-detail" &&
-                  tab.data.sessionId === session.sessionId,
-              )?.id;
-            if (existingTabId) {
-              selectTab(existingTabId);
-              return;
-            }
-            openTab({
+            tabFileCommands.openAgentChat({
               workspaceId,
-              kind: "agent-chat",
-              title: formatAgentSessionTitle(title),
-              cwd: session.cwd?.trim() || workspace.worktreePath,
+              cwd: session.cwd?.trim() || workspace.worktreePath || "",
+              title,
               sessionId: session.sessionId,
             });
           },

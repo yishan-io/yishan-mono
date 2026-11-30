@@ -23,7 +23,7 @@ export { AGENT_SETTINGS_LABEL_KEY_BY_KIND } from "./ui/agentIconPresentation";
 export type { AgentModelInfo } from "./commands/agentCommands";
 export { listAgentModels } from "./commands/agentCommands";
 export {
-  clearTerminalAgentStatus,
+  clearAgentStatusForSession,
   parseObserverSessionKey,
   recordAgentObserverStatus,
   resetAgentLifecycleState,
@@ -33,9 +33,7 @@ export { formatAgentSessionTitle } from "./skills/agentSkillText";
 export { agentChatStore } from "./state/agentChatStore";
 export { chatStore, type WorkspaceAgentStatus, type WorkspaceUnreadTone } from "./state/chatStore";
 // Stable UI entry points for cross-feature composition.
-export { AgentChatView } from "./features/agent-chat/chat/AgentChatView";
 export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessions";
-export { WorkspaceAgentChatSurface } from "./features/agent-chat/chat/WorkspaceAgentChatSurface";
 export { AgentIcon } from "./ui/AgentIcon";
 
 export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistoryMenu";
@@ -48,11 +46,13 @@ export {
 } from "./features/select-model";
 export { ProviderMark } from "./ui/ProviderMark";
 
-export { findTabWithSession, stopPiSession } from "./commands/agentChatCommands";
-export { releasePiSession } from "./runtime/agentSessionRuntime";
+export { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";
+export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";
+export { renameAgentSession } from "./agentSessionFlows";
+export { startAgentWorkspaceSync } from "./subscriptions/agentWorkspaceSync";
 export { fetchAgentSessionFilePath, listActivePiSessions } from "./commands/agentChatSessionHistory";
 
-export { AgentChatRecoveryCoordinator } from "./runtime/agentChatRecovery";
+export { restoreAgentChatSessionsFromDaemon } from "./runtime/agentChatRestore";
 // Agent configuration + definition commands (desktop7 Phase 23 — moved from Settings).
 export { getVoiceTranscriptionUsage } from "./api/voiceTranscriptionApi";
 export type { VoiceTranscriptionUsageRecord } from "./api/types";

@@ -1,6 +1,3 @@
-import { tabStore } from "@renderer/domains/workbench";
-import { bindAgentChatTabSession } from "@renderer/domains/workbench";
-import type { AgentChatSessionView } from "@renderer/domains/workbench";
 import { delay } from "@shared/async/delay";
 /**
  * AgentSessionRuntime — one owner for Pi session handles and lifecycle races.
@@ -28,14 +25,15 @@ import {
   stopPiSession as stopPiSessionProcedure,
 } from "../daemon/daemonAgentProcedures";
 import { agentChatStore } from "../state/agentChatStore";
+import { type AgentSession, agentSessionStore } from "../state/agentSessionStore";
 import { agentSettingsStore } from "../state/agentSettingsStore";
 import { ensureAgentChatEventRouterReady, registerAgentChatEventRouter } from "../subscriptions/agentChatEventRouter";
 import { handleAgentPiEvent } from "../subscriptions/agentChatPiEventHandler";
 import { clearAgentChatSessionStatsSequence, refreshAgentSessionStats } from "../subscriptions/agentChatPiEventShared";
 import { disposeAgentChatStreamBuffer, flushAgentChatStreamBuffer } from "./agentChatStreamBuffer";
 
+/** One handle per Pi session, keyed by the session id (which is also the tab id sent to the daemon). */
 type PiSessionHandle = {
-  sessionId: string;
   unsubscribe: (() => void) | null;
   state: "starting" | "running" | "closing";
   closeRequested: boolean;
@@ -57,63 +55,53 @@ const PI_SESSION_NOT_FOUND_RPC_CODE = -32004;
 const CLOSING_SESSION_WAIT_TIMEOUT_MS = 6_000;
 
 /**
- * Ensures a Pi RPC session exists for a tab. Idempotent — subsequent calls
- * for the same tabId return the existing session.
+ * Ensures a Pi RPC session exists for an agent chat. Idempotent — subsequent
+ * calls for the same session id return the existing handle.
  *
  * Returns whether the session process was already alive (attached or reused)
  * rather than freshly started, so callers can classify pre-existing transcript
  * history as interrupted when the previous owner process is gone.
+ *
+ * `fresh` marks a chat that was never started: it creates the Pi session with
+ * the default model. Any other session id may still run on the daemon, so it
+ * attaches first and starts (Pi resumes it from its session file) only when
+ * the daemon does not know it.
  */
 export async function ensurePiSession(opts: {
-  tabId: string;
+  sessionId: string;
   workspaceId: string;
   cwd: string;
-  sessionId?: string;
-  sessionView?: AgentChatSessionView;
-  paneId?: string;
-}): Promise<{ sessionId: string; attached: boolean }> {
-  const existing = activePiSessions.get(opts.tabId);
+  view?: AgentSession["view"];
+  fresh?: boolean;
+}): Promise<{ attached: boolean }> {
+  const { sessionId } = opts;
+  const existing = activePiSessions.get(sessionId);
   if (existing) {
     // If Pi startup is still in flight, wait before declaring the session ready.
     // Without this, a concurrent call (e.g. React Strict Mode remount) would
-    // return the session ID and immediately try to send commands before Pi exists.
+    // return and immediately try to send commands before Pi exists.
+    if (existing.state === "closing") {
+      // The same session is being stopped (it was closed and opened again at once): wait for the
+      // teardown, then start over instead of reusing the handle of a process that is going away.
+      await closingSessions.get(sessionId)?.catch(() => undefined);
+      if (activePiSessions.get(sessionId) === existing) activePiSessions.delete(sessionId);
+      return ensurePiSession(opts);
+    }
     if (existing.startPromise) {
       await existing.startPromise.catch(() => {
         // Startup failed — handle was removed. Fall through to create a new session.
       });
-      if (activePiSessions.get(opts.tabId) !== existing) {
+      if (activePiSessions.get(sessionId) !== existing) {
         return ensurePiSession(opts);
       }
     }
-    return { sessionId: existing.sessionId, attached: true };
+    return { attached: true };
   }
 
-  const requestedSessionId = opts.sessionId?.trim();
-  const chatSession = agentChatStore.getState().sessionsByTabId[opts.tabId];
-  if (chatSession && !requestedSessionId) {
-    const routerDispose = registerAgentChatEventRouter({
-      tabId: opts.tabId,
-      sessionId: chatSession.sessionId,
-      onEvent: (payload) => handleAgentPiEvent(payload),
-    });
-    // Set the handle before awaiting so concurrent calls find it immediately.
-    activePiSessions.set(opts.tabId, {
-      sessionId: chatSession.sessionId,
-      unsubscribe: routerDispose,
-      state: "running",
-      closeRequested: false,
-      ownsSessionOnClose: true,
-      startPromise: null,
-    });
-    await ensureAgentChatEventRouterReady();
-    return { sessionId: chatSession.sessionId, attached: true };
-  }
-
-  const sessionId = requestedSessionId || generateId();
-  agentChatStore.getState().initSession(opts.tabId, sessionId);
+  agentChatStore.getState().initSession(sessionId, sessionId);
   let didAttach = false;
   const routerDispose = registerAgentChatEventRouter({
-    tabId: opts.tabId,
+    tabId: sessionId,
     sessionId,
     onEvent: (payload) => handleAgentPiEvent(payload),
   });
@@ -124,14 +112,13 @@ export async function ensurePiSession(opts: {
     resolveDeferredStart = resolve;
   });
   const handle: PiSessionHandle = {
-    sessionId,
     unsubscribe: routerDispose,
     state: "starting",
     closeRequested: false,
-    ownsSessionOnClose: opts.sessionView !== "subagent-detail",
+    ownsSessionOnClose: opts.view !== "subagent",
     startPromise: deferredStartPromise,
   };
-  activePiSessions.set(opts.tabId, handle);
+  activePiSessions.set(sessionId, handle);
   await ensureAgentChatEventRouterReady();
   // A previous tab may have just been closed for this session id; wait for its
   // teardown to finish so pi.start spawns a fresh process instead of falling
@@ -140,32 +127,26 @@ export async function ensurePiSession(opts: {
   const startPiSession = async (): Promise<{ sessionId: string } | { ok: boolean }> => {
     // Unhydrated settings are not an absent preference. Keep this await within
     // the startup promise so failures follow the same handle cleanup path.
-    if (!requestedSessionId && !agentSettingsStore.persist.hasHydrated()) {
+    if (opts.fresh && !agentSettingsStore.persist.hasHydrated()) {
       await agentSettingsStore.persist.rehydrate();
     }
-    const defaultModel = requestedSessionId ? undefined : agentSettingsStore.getState().defaultModel;
+    const defaultModel = opts.fresh ? agentSettingsStore.getState().defaultModel : undefined;
     return await startPiSessionProcedure({
       ...defaultModel,
       sessionId,
-      tabId: opts.tabId,
-      paneId: resolveAgentChatPaneId(opts.tabId, opts.paneId),
+      tabId: sessionId,
+      paneId: `pane-${sessionId}`,
       workspaceId: opts.workspaceId,
       cwd: opts.cwd,
     });
   };
+  const attachSession = () =>
+    attachPiSessionProcedure({ sessionId, tabId: sessionId, workspaceId: opts.workspaceId, cwd: opts.cwd });
 
-  // A requested session (restored, task run, history, finished subagent) may still run on the
-  // daemon: attach first, and start (Pi resumes it from its session file) only when it does not.
-  // Starting first made the daemon wait for the running one to stop before reporting it exists.
   const attachOrStart = async (): Promise<unknown> => {
-    if (!requestedSessionId) return await startPiSession();
+    if (opts.fresh) return await startPiSession();
     try {
-      const attached = await attachPiSessionProcedure({
-        sessionId,
-        tabId: opts.tabId,
-        workspaceId: opts.workspaceId,
-        cwd: opts.cwd,
-      });
+      const attached = await attachSession();
       didAttach = true;
       return attached;
     } catch (error) {
@@ -174,12 +155,7 @@ export async function ensurePiSession(opts: {
         // Started by someone else in between: attach to it after all.
         if (!isPiSessionAlreadyRunningError(startError)) throw startError;
         didAttach = true;
-        return await attachPiSessionProcedure({
-          sessionId,
-          tabId: opts.tabId,
-          workspaceId: opts.workspaceId,
-          cwd: opts.cwd,
-        });
+        return await attachSession();
       });
     }
   };
@@ -190,16 +166,13 @@ export async function ensurePiSession(opts: {
       // Whoever starts the process stops it: a subagent detail that had to start the child's
       // process (to read a finished child's transcript) owns it; one that attached does not.
       if (!didAttach && !handle.releaseRequested) handle.ownsSessionOnClose = true;
-      bindAgentChatTabSession({
-        tabId: opts.tabId,
-        sessionId,
-      });
+      if (opts.fresh) agentSessionStore.getState().update(sessionId, { fresh: undefined });
 
       if (handle.closeRequested) {
         if (handle.ownsSessionOnClose) {
-          await closePiSessionHandle(opts.tabId, handle);
+          await closePiSessionHandle(sessionId, handle);
         } else {
-          releasePiSessionHandle(opts.tabId, handle);
+          releasePiSessionHandle(sessionId, handle);
         }
         return;
       }
@@ -208,8 +181,8 @@ export async function ensurePiSession(opts: {
     })
     .catch((error) => {
       handle.unsubscribe?.();
-      if (activePiSessions.get(opts.tabId) === handle) {
-        activePiSessions.delete(opts.tabId);
+      if (activePiSessions.get(sessionId) === handle) {
+        activePiSessions.delete(sessionId);
       }
       throw error;
     });
@@ -220,26 +193,7 @@ export async function ensurePiSession(opts: {
     () => resolveDeferredStart?.(),
   );
   await startPromise;
-  return { sessionId, attached: didAttach };
-}
-
-/** Returns the tabId that currently owns the given agent-chat session, if any. */
-export function findTabWithSession(sessionId: string): string | undefined {
-  const openTabIds = new Set(tabStore.getState().tabs.map((tab) => tab.id));
-
-  for (const [tabId, session] of activePiSessions) {
-    if (session.sessionId === sessionId && openTabIds.has(tabId)) {
-      return tabId;
-    }
-  }
-
-  const sessions = agentChatStore.getState().sessionsByTabId;
-  for (const [tabId, session] of Object.entries(sessions)) {
-    if (session.sessionId === sessionId && openTabIds.has(tabId)) {
-      return tabId;
-    }
-  }
-  return undefined;
+  return { attached: didAttach };
 }
 
 /** Drops one local Pi-session handle so future startup can recreate or reattach it. */
@@ -256,42 +210,37 @@ export async function reattachPiSession(tabId: string): Promise<void> {
     return;
   }
 
-  const tab = tabStore.getState().tabs.find((tab) => tab.id === tabId);
+  const chat = agentSessionStore.getState().sessions[tabId];
   await attachPiSessionProcedure({
-    sessionId: session.sessionId,
+    sessionId: tabId,
     tabId,
-    workspaceId: tab?.workspaceId,
-    cwd: tab?.kind === "agent-chat" ? tab.data.cwd : undefined,
+    workspaceId: chat?.workspaceId,
+    cwd: chat?.cwd,
   });
   // Events can be missed while disconnected. Let the immediately following
   // get_state response establish the current idle/running/compacting phase.
   agentChatStore.getState().setSessionState(tabId, "starting");
 }
 
-/** Stops the Pi RPC session for a tab. Called when the tab is closed. */
+/**
+ * Stops the Pi RPC session of a chat. Called when the user closes its tab; reads
+ * the chat synchronously, so the caller may remove it right after the call.
+ */
 export async function stopPiSession(tabId: string): Promise<void> {
   flushAgentChatStreamBuffer(tabId);
   disposeAgentChatStreamBuffer(tabId);
 
+  const isReadOnlySubagentView = agentSessionStore.getState().sessions[tabId]?.view === "subagent";
   const session = activePiSessions.get(tabId);
   if (!session) {
-    const fallbackTab = tabStore.getState().tabs.find((tab) => tab.id === tabId);
-    const isReadOnlySubagentDetail =
-      fallbackTab?.kind === "agent-chat" && fallbackTab.data.sessionView === "subagent-detail";
-    const fallbackSessionId =
-      agentChatStore.getState().sessionsByTabId[tabId]?.sessionId ??
-      (fallbackTab?.kind === "agent-chat" ? fallbackTab.data.sessionId : undefined);
-
-    if (fallbackSessionId && !isReadOnlySubagentDetail) {
-      const stopPromise = Promise.resolve(stopPiSessionProcedure({ sessionId: fallbackSessionId })).catch(() => {});
-      trackClosingSession(fallbackSessionId, stopPromise);
+    if (!isReadOnlySubagentView) {
+      const stopPromise = Promise.resolve(stopPiSessionProcedure({ sessionId: tabId })).catch(() => {});
+      trackClosingSession(tabId, stopPromise);
       await stopPromise;
     }
 
     agentChatStore.getState().removeSession(tabId);
-    if (fallbackSessionId) {
-      clearAgentChatSessionStatsSequence(fallbackSessionId);
-    }
+    clearAgentChatSessionStatsSequence(tabId);
     return;
   }
 
@@ -305,7 +254,7 @@ export async function stopPiSession(tabId: string): Promise<void> {
 
   if (activePiSessions.get(tabId) !== session) {
     agentChatStore.getState().removeSession(tabId);
-    clearAgentChatSessionStatsSequence(session.sessionId);
+    clearAgentChatSessionStatsSequence(tabId);
     return;
   }
 
@@ -380,50 +329,42 @@ export async function fetchAgentMessages(opts: {
 }
 
 /**
- * Recovers one agent-chat tab after a daemon reconnect: reattaches the live
+ * Recovers one agent chat after a daemon reconnect: reattaches the live
  * session, rehydrates state/messages/models/stats, and falls back to a fresh
  * start when the daemon no longer holds the session. Owned by the Runtime so
  * React mounts never run the recovery race themselves.
  */
 export async function recoverAgentSessionAfterReconnect(opts: {
-  tabId: string;
+  sessionId: string;
   workspaceId: string;
   cwd: string;
-  sessionId: string;
-  sessionView: AgentChatSessionView;
-  paneId?: string;
+  view: AgentSession["view"];
 }): Promise<void> {
+  const { sessionId } = opts;
+  const hydrate = async () => {
+    await fetchAgentState({ tabId: sessionId, sessionId });
+    await fetchAgentMessages({ tabId: sessionId, sessionId });
+    await fetchAgentModels({ tabId: sessionId, sessionId });
+    await refreshAgentSessionStats(sessionId);
+  };
   try {
-    await reattachPiSession(opts.tabId);
+    await reattachPiSession(sessionId);
     // The process survived the connection drop; rows stay live.
-    agentChatStore.getState().setSubagentSessionEndedAt(opts.tabId, null);
-    await fetchAgentState({ tabId: opts.tabId, sessionId: opts.sessionId });
-    await fetchAgentMessages({ tabId: opts.tabId, sessionId: opts.sessionId });
-    await fetchAgentModels({ tabId: opts.tabId, sessionId: opts.sessionId });
-    await refreshAgentSessionStats(opts.sessionId);
+    agentChatStore.getState().setSubagentSessionEndedAt(sessionId, null);
+    await hydrate();
   } catch {
     // The daemon no longer holds the session (e.g. it was re-run and started
     // fresh). Drop the stale handle and re-start the session so the tab heals
     // itself instead of staying broken.
-    clearPiSessionHandle(opts.tabId);
+    clearPiSessionHandle(sessionId);
     try {
-      const { attached } = await ensurePiSession({
-        tabId: opts.tabId,
-        workspaceId: opts.workspaceId,
-        cwd: opts.cwd,
-        sessionId: opts.sessionId,
-        sessionView: opts.sessionView,
-        paneId: opts.paneId,
-      });
+      const { attached } = await ensurePiSession(opts);
       // Fresh start resets the session; classify pre-existing rows as
       // interrupted when the previous process is gone.
-      agentChatStore.getState().setSubagentSessionEndedAt(opts.tabId, attached ? null : Date.now());
-      await fetchAgentState({ tabId: opts.tabId, sessionId: opts.sessionId });
-      await fetchAgentMessages({ tabId: opts.tabId, sessionId: opts.sessionId });
-      await fetchAgentModels({ tabId: opts.tabId, sessionId: opts.sessionId });
-      await refreshAgentSessionStats(opts.sessionId);
+      agentChatStore.getState().setSubagentSessionEndedAt(sessionId, attached ? null : Date.now());
+      await hydrate();
     } catch (recoveryError) {
-      agentChatStore.getState().setSessionError(opts.tabId, getErrorMessage(recoveryError));
+      agentChatStore.getState().setSessionError(sessionId, getErrorMessage(recoveryError));
     }
   }
 }
@@ -440,15 +381,6 @@ function isPiSessionAlreadyRunningError(error: unknown): boolean {
   }
 
   return getErrorMessage(error).includes("agent session already exists");
-}
-
-function resolveAgentChatPaneId(tabId: string, paneId: string | undefined): string {
-  const normalizedPaneId = paneId?.trim();
-  if (normalizedPaneId) {
-    return normalizedPaneId;
-  }
-
-  return `pane-${tabId}`;
 }
 
 /** Records an in-flight pi.stop so a concurrent reopen can await it. */
@@ -472,7 +404,7 @@ function releasePiSessionHandle(tabId: string, session: PiSessionHandle): void {
     activePiSessions.delete(tabId);
   }
   agentChatStore.getState().removeSession(tabId);
-  clearAgentChatSessionStatsSequence(session.sessionId);
+  clearAgentChatSessionStatsSequence(tabId);
 }
 
 async function closePiSessionHandle(tabId: string, session: PiSessionHandle): Promise<void> {
@@ -482,13 +414,13 @@ async function closePiSessionHandle(tabId: string, session: PiSessionHandle): Pr
 
   session.state = "closing";
 
-  const stopPromise = Promise.resolve(stopPiSessionProcedure({ sessionId: session.sessionId })).catch(() => {});
-  trackClosingSession(session.sessionId, stopPromise);
+  const stopPromise = Promise.resolve(stopPiSessionProcedure({ sessionId: tabId })).catch(() => {});
+  trackClosingSession(tabId, stopPromise);
   await stopPromise;
 
   if (activePiSessions.get(tabId) === session) {
     activePiSessions.delete(tabId);
   }
   agentChatStore.getState().removeSession(tabId);
-  clearAgentChatSessionStatsSequence(session.sessionId);
+  clearAgentChatSessionStatsSequence(tabId);
 }

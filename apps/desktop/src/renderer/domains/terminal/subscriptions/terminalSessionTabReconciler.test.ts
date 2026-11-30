@@ -10,11 +10,11 @@ import {
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { reconcileTerminalSessionChanged } from "./terminalSessionTabReconciler";
 
-const agentMocks = vi.hoisted(() => ({ clearTerminalAgentStatus: vi.fn() }));
+const agentMocks = vi.hoisted(() => ({ clearAgentStatusForSession: vi.fn() }));
 
 vi.mock("../../agent/commands/agentSessionLifecycle", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../agent/commands/agentSessionLifecycle")>()),
-  clearTerminalAgentStatus: agentMocks.clearTerminalAgentStatus,
+  clearAgentStatusForSession: agentMocks.clearAgentStatusForSession,
 }));
 
 type TerminalSessionChangedPayload = DaemonEventPayload<"terminal.session.changed">;
@@ -73,7 +73,7 @@ describe("terminalSessionTabReconciler", () => {
         reveal: true,
       },
     ]);
-    expect(agentMocks.clearTerminalAgentStatus).not.toHaveBeenCalled();
+    expect(agentMocks.clearAgentStatusForSession).not.toHaveBeenCalled();
   });
 
   it("does not add a session when the workspace is unknown", () => {
@@ -142,7 +142,7 @@ describe("terminalSessionTabReconciler", () => {
     reconcileTerminalSessionChanged(createPayload({ action: "destroyed" }), {});
 
     expect(Object.keys(sessions())).toHaveLength(0);
-    expect(agentMocks.clearTerminalAgentStatus).toHaveBeenCalledWith("tab-1");
+    expect(agentMocks.clearAgentStatusForSession).toHaveBeenCalledWith("tab-1");
   });
 
   it("does nothing on destroy when no session matches", () => {
@@ -151,6 +151,6 @@ describe("terminalSessionTabReconciler", () => {
     reconcileTerminalSessionChanged(createPayload({ action: "destroyed" }), {});
 
     expect(Object.keys(sessions())).toHaveLength(0);
-    expect(agentMocks.clearTerminalAgentStatus).not.toHaveBeenCalled();
+    expect(agentMocks.clearAgentStatusForSession).not.toHaveBeenCalled();
   });
 });

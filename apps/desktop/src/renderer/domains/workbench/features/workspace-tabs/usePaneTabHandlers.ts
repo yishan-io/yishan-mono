@@ -5,7 +5,6 @@ import type { WorkbenchTab } from "../../../../domains/workbench/tabs";
 import type {
   closeTab,
   openTab,
-  renameTab,
   renameTabsForEntryRename,
   setSelectedTab as selectTab,
 } from "../../commands/tabCommands";
@@ -21,12 +20,15 @@ export type PaneTabHandlersCommands = {
   openTab: typeof openTab;
   closeTab: typeof closeTab;
   selectTab: typeof selectTab;
-  renameTab: typeof renameTab;
   renameTabsForEntryRename: typeof renameTabsForEntryRename;
   createNewWhiteboard: typeof createNewWhiteboard;
   renameEntry: DaemonFileClient["renameEntry"];
   /** Opens a new terminal session in the workspace (its tab appears and is selected). */
   openTerminal: (input: { workspaceId: string; title: string }) => void;
+  /** Opens an agent chat in the workspace, or reveals the one that already shows `sessionId`. */
+  openAgentChat: (input: { workspaceId: string; cwd: string; title?: string; sessionId?: string }) => void;
+  /** Renames an agent chat as the user. */
+  renameAgentChat: (sessionId: string, title: string) => void;
 };
 
 export type UsePaneTabHandlersOptions = {
@@ -84,12 +86,7 @@ export function usePaneTabHandlers({
         return;
       }
       if (option === "agent-chat") {
-        cmd.openTab({
-          workspaceId,
-          kind: "agent-chat",
-          title: t("agentChat.title"),
-          cwd: workspaceWorktreePath || undefined,
-        });
+        cmd.openAgentChat({ workspaceId, title: t("agentChat.title"), cwd: workspaceWorktreePath ?? "" });
         return;
       }
       if (option === "whiteboard") {
@@ -105,10 +102,11 @@ export function usePaneTabHandlers({
       const tab = workspaceTabs.find((item) => item.id === tabId);
       if (!tab) return;
 
-      if (tab.kind !== "file") {
-        cmd.renameTab(tabId, title, { userRenamed: true });
+      if (tab.kind === "agent-chat") {
+        cmd.renameAgentChat(tabId, title);
         return;
       }
+      if (tab.kind !== "file") return;
 
       if (!workspaceWorktreePath) return;
 

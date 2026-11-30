@@ -314,11 +314,6 @@ function normalizeSessionStats(value: unknown): AgentSessionStats | null {
 
 // ─── Pi session send commands ─────────────────────────────────────────────────
 
-/** Initializes the chat store entry for a tab. */
-export function registerAgentSession(opts: { tabId: string; sessionId: string }): void {
-  agentChatStore.getState().initSession(opts.tabId, opts.sessionId);
-}
-
 /** Publishes one chat tab's visibility so hidden tabs can flush less aggressively. */
 export function setAgentChatStreamTabVisible(tabId: string, visible: boolean): void {
   setBufferedAgentChatStreamTabVisible(tabId, visible);

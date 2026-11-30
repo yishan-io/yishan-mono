@@ -114,11 +114,7 @@ function requestFocusForNewTab(previousTabIds: Set<string>): void {
   }
 
   const focusRequest: { target: TabFocusTarget; kind: TabFocusKind } | undefined =
-    selectedTab.kind === "terminal"
-      ? { target: "terminal", kind: "auto" }
-      : selectedTab.kind === "agent-chat" && selectedTab.data.sessionView !== "subagent-detail"
-        ? { target: "agent-composer", kind: "auto" }
-        : undefined;
+    selectedTab.kind === "terminal" ? { target: "terminal", kind: "auto" } : undefined;
   if (!focusRequest) {
     return;
   }
@@ -215,8 +211,8 @@ export function promoteTemporaryTab(tabId: string) {
 }
 
 /** Renames one tab title. */
-export function renameTab(tabId: string, title: string, options?: { userRenamed?: boolean }) {
-  readTabStoreState().renameTab(tabId, title, options);
+export function renameTab(tabId: string, title: string) {
+  readTabStoreState().renameTab(tabId, title);
 }
 
 /** Stores one browser tab favicon URL. */
@@ -243,20 +239,6 @@ export function retainWorkspaceTabs(workspaceIds: string[]): string[] {
 /** Re-resolves the tab shown for one workspace after the selected workspace changed. */
 export function resolveTabForWorkspace(workspaceId: string): void {
   tabStore.getState().resolveTabForWorkspace(workspaceId);
-}
-
-/** Records the bound backend session id on one agent-chat tab. */
-export function bindAgentChatTabSession(input: { tabId: string; sessionId: string }): void {
-  tabStore.getState().setAgentChatTabSession(input);
-}
-
-/** Records subagent control metadata on one agent-chat tab. */
-export function setAgentChatTabSubagentControl(input: {
-  tabId: string;
-  agentId?: string;
-  parentSessionId?: string;
-}): void {
-  tabStore.getState().setAgentChatTabSubagentControl(input);
 }
 
 /** Selects one tab inside one pane of a workspace layout. */

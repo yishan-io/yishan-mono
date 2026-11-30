@@ -1,4 +1,4 @@
-import { chatStore } from "@renderer/domains/agent";
+import { agentSessionStore, chatStore } from "@renderer/domains/agent";
 
 import { getWorkspace } from "@renderer/domains/workspace";
 /**
@@ -115,9 +115,9 @@ function shouldDeliverPreferenceBackedNotification(
 }
 
 /**
- * Whether the user is looking at the terminal the event came from: its view is
- * on screen in a focused window (the terminal session's `viewed` state). Tests
- * inject a fake via `isRelevantTerminalFocused`.
+ * Whether the user is looking at the terminal or agent chat the event came
+ * from: its view is on screen in a focused window (the session's `viewed`
+ * state). Tests inject a fake via `isRelevantTerminalFocused`.
  */
 export function isRelevantTerminalFocusedForNotification(payload: NotificationEventPayload): boolean {
   if (typeof document === "undefined" || !document.hasFocus()) {
@@ -134,7 +134,10 @@ export function isRelevantTerminalFocusedForNotification(payload: NotificationEv
     return false;
   }
 
-  return Boolean(terminalSessionStore.getState().viewedSessionIds[sessionParts.tabId]);
+  const { tabId } = sessionParts;
+  return Boolean(
+    terminalSessionStore.getState().viewedSessionIds[tabId] || agentSessionStore.getState().viewedSessionIds[tabId],
+  );
 }
 
 export function isNormalAgentCliExit(payload: NotificationEventPayload): boolean {

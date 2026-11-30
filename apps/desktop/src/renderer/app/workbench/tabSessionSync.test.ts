@@ -9,12 +9,12 @@ import { startTabSessionSync } from "./tabSessionSync";
 const initialTabs = tabStore.getState();
 
 /** A fake terminal kind over an in-memory session list. */
-function createKind() {
+function createKind(kindName = "terminal") {
   let sessions: TabSession[] = [];
   const listeners = new Set<() => void>();
   const onRevealed = vi.fn();
   const def: TabKindDefinition = {
-    kind: "terminal",
+    kind: kindName,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -97,6 +97,38 @@ describe("startTabSessionSync", () => {
     expect(getTabFocusRequest("a")).toBeUndefined();
     frame?.(0);
     expect(getTabFocusRequest("a")).toEqual({ target: "terminal", kind: "auto" });
+  });
+
+  it("focuses the composer of a revealed agent chat but nothing in a read-only sub-agent view", () => {
+    const chat = createKind("agent-chat");
+    const subagent = createKind("agent-subagent");
+    stop = startTabSessionSync([chat.def, subagent.def]);
+
+    chat.set([session("chat", { reveal: true })]);
+    frame?.(0);
+    expect(getTabFocusRequest("chat")).toEqual({ target: "agent-composer", kind: "auto" });
+    expect(tabs().find((tab) => tab.id === "chat")).toMatchObject({ kind: "agent-chat", data: {} });
+
+    chat.set([session("chat")]);
+    frame = undefined;
+    subagent.set([session("child", { reveal: true })]);
+    expect(tabStore.getState().selectedTabId).toBe("child");
+    expect(frame).toBeUndefined();
+    expect(getTabFocusRequest("child")).toBeUndefined();
+    expect(tabs().find((tab) => tab.id === "child")).toMatchObject({ kind: "agent-subagent" });
+  });
+
+  it("reveals a session that is already shown when it asks to reveal again", () => {
+    const kind = createKind("agent-chat");
+    stop = startTabSessionSync([kind.def]);
+    kind.set([session("a"), session("b")]);
+    tabStore.getState().selectTab("b");
+
+    kind.set([session("a", { reveal: true }), session("b")]);
+
+    expect(tabStore.getState().selectedTabId).toBe("a");
+    expect(kind.onRevealed).toHaveBeenCalledWith("a");
+    expect(tabs()).toHaveLength(2);
   });
 
   it("closes tabs whose session is gone and leaves tabs of other kinds alone", () => {

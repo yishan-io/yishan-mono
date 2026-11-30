@@ -38,22 +38,18 @@ export type TabStoreState = {
    * workspace's selected tab only when that workspace has none yet.
    */
   addTab: (tab: WorkbenchTab) => void;
-  /** Updates what the tab bar shows for a session-following tab: its title and agent icon. */
+  /** Updates what the tab bar shows for a session-following tab: its title and (terminals) agent icon. */
   setTabProjection: (tabId: string, projection: { title: string; agentKind?: DesktopAgentKind }) => void;
   closeTab: (tabId: string, options?: CloseTabOptions) => void;
   closeOtherTabs: (tabId: string) => void;
   closeAllTabs: (tabId: string) => void;
-  /** Persists the single agent-chat session identity on one tab. */
-  setAgentChatTabSession: (input: { tabId: string; sessionId: string }) => void;
-  /** Persists subagent-control metadata on one agent-chat tab. */
-  setAgentChatTabSubagentControl: (input: { tabId: string; agentId?: string; parentSessionId?: string }) => void;
   setBrowserTabFaviconUrl: (tabId: string, faviconUrl: string | undefined) => void;
   /** Persists the current navigated URL on a browser tab so it survives unmount/remount cycles. */
   setBrowserTabUrl: (tabId: string, url: string) => void;
   toggleTabPinned: (tabId: string) => void;
   promoteTemporaryTab: (tabId: string) => void;
   reorderTab: (draggedTabId: string, targetTabId: string, position: "before" | "after") => void;
-  renameTab: (tabId: string, title: string, options?: { userRenamed?: boolean }) => void;
+  renameTab: (tabId: string, title: string) => void;
   renameTabsForEntryRename: (workspaceId: string, fromPath: string, toPath: string) => void;
   /** Syncs the dirty presentation flag on one file tab (content lives in Files state). */
   setFileTabDirty: (tabId: string, isDirty: boolean) => void;
@@ -164,9 +160,11 @@ export const tabStore = create<TabStoreState>()(
       setTabProjection: (tabId, projection) => {
         set((state) => {
           const tab = state.tabs.find((item) => item.id === tabId);
-          if (!tab || tab.kind !== "terminal") return;
+          if (!tab) return;
           if (tab.title !== projection.title) tab.title = projection.title;
-          if (tab.data.agentKind !== projection.agentKind) tab.data.agentKind = projection.agentKind;
+          if (tab.kind === "terminal" && tab.data.agentKind !== projection.agentKind) {
+            tab.data.agentKind = projection.agentKind;
+          }
         });
       },
       closeTab: (tabId, options) => {
@@ -177,48 +175,6 @@ export const tabStore = create<TabStoreState>()(
       },
       closeAllTabs: (tabId) => {
         set((state) => closeAllTabsState(state, tabId) ?? state);
-      },
-      setAgentChatTabSession: ({ tabId, sessionId }) => {
-        const normalizedTabId = tabId.trim();
-        const normalizedSessionId = sessionId.trim();
-        if (!normalizedTabId || !normalizedSessionId) {
-          return;
-        }
-
-        set((state) => ({
-          tabs: state.tabs.map((tab: WorkbenchTab) =>
-            tab.id === normalizedTabId && tab.kind === "agent-chat"
-              ? {
-                  ...tab,
-                  data: {
-                    ...tab.data,
-                    sessionId: normalizedSessionId,
-                  },
-                }
-              : tab,
-          ),
-        }));
-      },
-      setAgentChatTabSubagentControl: ({ tabId, agentId, parentSessionId }) => {
-        const normalizedTabId = tabId.trim();
-        if (!normalizedTabId) {
-          return;
-        }
-
-        set((state) => ({
-          tabs: state.tabs.map((tab: WorkbenchTab) =>
-            tab.id === normalizedTabId && tab.kind === "agent-chat"
-              ? {
-                  ...tab,
-                  data: {
-                    ...tab.data,
-                    subagentAgentId: agentId?.trim() || undefined,
-                    subagentParentSessionId: parentSessionId?.trim() || undefined,
-                  },
-                }
-              : tab,
-          ),
-        }));
       },
       setBrowserTabFaviconUrl: (tabId, faviconUrl) => {
         const normalizedTabId = tabId.trim();
@@ -269,8 +225,8 @@ export const tabStore = create<TabStoreState>()(
       reorderTab: (draggedTabId, targetTabId, position) => {
         set((state) => reorderTabState(state, draggedTabId, targetTabId, position) ?? state);
       },
-      renameTab: (tabId, title, options) => {
-        set((state) => renameTabState(state, tabId, title, options) ?? state);
+      renameTab: (tabId, title) => {
+        set((state) => renameTabState(state, tabId, title) ?? state);
       },
       renameTabsForEntryRename: (workspaceId, fromPath, toPath) => {
         set((state) => renameTabsForEntryRenameState(state, workspaceId, fromPath, toPath) ?? state);

@@ -404,7 +404,6 @@ describe("TabBar session info context menu", () => {
           pinned: false,
           kind: "agent-chat",
           sessionId: "session-abc",
-          cwd: "/fake/cwd",
         },
       ],
       selectedTabId: "agent",
@@ -435,7 +434,6 @@ describe("TabBar session info context menu", () => {
           pinned: false,
           kind: "agent-chat",
           sessionId: "session-abc",
-          cwd: "/fake/cwd",
         },
       ],
       selectedTabId: "agent",
@@ -457,7 +455,6 @@ describe("TabBar session info context menu", () => {
           pinned: false,
           kind: "agent-chat",
           sessionId: "session-abc",
-          cwd: "/fake/cwd",
         },
       ],
       selectedTabId: "agent",
@@ -470,7 +467,7 @@ describe("TabBar session info context menu", () => {
     });
     fireEvent.click(pathItem);
 
-    expect(fetchAgentSessionFilePathMock).toHaveBeenCalledWith("session-abc", "/fake/cwd");
+    expect(fetchAgentSessionFilePathMock).toHaveBeenCalledWith("session-abc");
     expect(copyToClipboard).toHaveBeenCalledWith("/fake/sessions/chat_session-abc.jsonl");
   });
 
@@ -484,7 +481,6 @@ describe("TabBar session info context menu", () => {
           pinned: false,
           kind: "agent-chat",
           sessionId: "session-abc",
-          cwd: "/fake/cwd",
         },
       ],
       selectedTabId: "agent",

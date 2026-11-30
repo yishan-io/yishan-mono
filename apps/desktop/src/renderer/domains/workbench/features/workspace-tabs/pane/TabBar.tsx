@@ -17,10 +17,8 @@ type WorkbenchTab = {
   kind?: string;
   isDirty?: boolean;
   isTemporary?: boolean;
-  /** Present for agent-chat tabs: pi resume/runtime session id. */
+  /** Present for agent tabs: the Pi session id. */
   sessionId?: string;
-  /** Present for agent-chat tabs: working directory of the pi process. */
-  cwd?: string;
 };
 
 export type TabBarCreateOption = "browser" | "terminal" | "agent-chat" | "whiteboard";
@@ -53,7 +51,7 @@ type TabBarProps = {
   /** Called when the user clicks the session history button. */
   onHistoryClick?: (event: React.MouseEvent<HTMLElement>) => void;
   /** Resolves one agent transcript file path for the tab context menu (supplied by the caller). */
-  fetchAgentSessionFilePath?: (sessionId: string, cwd: string) => Promise<string>;
+  fetchAgentSessionFilePath?: (sessionId: string) => Promise<string>;
 };
 
 /**
@@ -396,7 +394,6 @@ export function TabBar({
         onCloseOtherTabs={onCloseOtherTabs}
         onCloseAllTabs={onCloseAllTabs}
         sessionId={selectedContextTab?.sessionId}
-        cwd={selectedContextTab?.cwd}
         fetchAgentSessionFilePath={fetchAgentSessionFilePath}
       />
 

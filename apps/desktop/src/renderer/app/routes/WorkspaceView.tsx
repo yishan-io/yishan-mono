@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { AgentChatRecoveryCoordinator, listActivePiSessions } from "@renderer/domains/agent";
+import { listActivePiSessions } from "@renderer/domains/agent";
 import { fileTreeStore } from "@renderer/domains/files";
 import { gitProjectionStore, refreshWorkspaceGitChanges, useAllWorkspacesGitSync } from "@renderer/domains/git";
 import { TaskHubView, refreshProgressingLocalTaskCount } from "@renderer/domains/local-task";
@@ -12,6 +12,7 @@ import {
 } from "@renderer/domains/project";
 
 import { WorkspacePaneVisibilityProvider } from "@renderer/app/contracts/paneVisibility";
+import { TabsProvider } from "@renderer/app/contracts/tabs";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
 import { terminalRpc } from "@renderer/domains/terminal";
@@ -40,6 +41,7 @@ import { useSelectedWorkspaceWithProject } from "../../app/selectors";
 import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
 import { overlayPanelStore } from "../workbench/overlayPanelStore";
+import { tabsApi } from "../workbench/tabsApi";
 import { OnboardingView } from "./OnboardingView";
 import { RouteOverlay } from "./RouteOverlay";
 import {
@@ -52,7 +54,6 @@ import {
 } from "./workspaceHooks";
 
 /** The loaded workspaces, for the tab recovery coordinators. */
-const workspaceListAccess = { getState: () => ({ workspaces: getWorkspaces() }) };
 
 const LEFT_MIN_WIDTH = 240;
 const MAIN_MIN_WIDTH = 520;
@@ -107,9 +108,6 @@ export function WorkspaceView() {
   );
   useAllWorkspacesGitSync();
   useGitLocalProjectPromotion();
-  const [agentChatRecoveryCoordinator] = useState(
-    () => new AgentChatRecoveryCoordinator(tabStore, workspaceListAccess),
-  );
   const { leftCollapsed, onToggleLeftPane } = paneVisibility;
 
   const handleCloseOverlayPanel = useCallback(() => {
@@ -117,7 +115,7 @@ export function WorkspaceView() {
   }, [closeOverlayPanel]);
 
   useWorkspaceAppActions({ cmd, navigate });
-  useWorkspaceBootstrap({ cmd, agentChatRecoveryCoordinator, selectedOrganizationId });
+  useWorkspaceBootstrap({ cmd, selectedOrganizationId });
   useCloseOverlayOnOrganizationChange(selectedOrganizationId, closeOverlayPanel);
   useElementWidthObserver({
     elementRef: layoutRef,
@@ -197,7 +195,9 @@ export function WorkspaceView() {
         }
       >
         <Box sx={{ position: "relative", width: "100%", height: "100%", minWidth: 0 }}>
-          <MainPaneView />
+          <TabsProvider value={tabsApi}>
+            <MainPaneView />
+          </TabsProvider>
           {overlayPanel === "scheduledJob" ? (
             <RouteOverlay>
               <ScheduledJobView onClose={handleCloseOverlayPanel} />

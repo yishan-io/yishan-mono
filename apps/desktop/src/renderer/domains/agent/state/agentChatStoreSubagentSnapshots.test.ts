@@ -277,8 +277,8 @@ describe("detail lifecycle synchronization (slice C)", () => {
           },
         },
         detailTargets: [
-          { tabId: "history", childSessionId: "child", sessionView: "subagent-detail" },
-          { tabId: "detail", childSessionId: "child", sessionView: "subagent-detail" },
+          { tabId: "history", childSessionId: "child" },
+          { tabId: "detail", childSessionId: "child" },
         ],
       },
     );

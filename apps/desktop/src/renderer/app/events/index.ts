@@ -6,6 +6,7 @@
  * starts and stops them.
  */
 import { resetAgentLifecycleState } from "@renderer/domains/agent";
+import { startAgentWorkspaceSync } from "@renderer/domains/agent";
 import { openLink } from "@renderer/domains/browser";
 import { startProgressingCountSync } from "@renderer/domains/local-task";
 import { createNotificationEventHandlers } from "@renderer/domains/notification";
@@ -28,6 +29,7 @@ export function startBackendEventHandlers() {
   const stopWorkspaceEventHandlers = startWorkspaceEventHandlers();
   const stopNotificationEventHandlers = createNotificationEventHandlers({})();
   const stopTerminalEventHandlers = createTerminalEventHandlers({})();
+  const stopAgentWorkspaceSync = startAgentWorkspaceSync();
   const stopWorkbenchEventHandlers = startWorkbenchEventHandlers();
 
   const stopQueryBindings = startQueryBindings();
@@ -54,6 +56,7 @@ export function startBackendEventHandlers() {
     stopWorkspaceEventHandlers();
     stopNotificationEventHandlers();
     stopTerminalEventHandlers();
+    stopAgentWorkspaceSync();
     stopWorkbenchEventHandlers();
     resetAgentLifecycleState();
   };

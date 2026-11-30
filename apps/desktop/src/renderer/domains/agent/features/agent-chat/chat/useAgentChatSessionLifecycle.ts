@@ -1,59 +1,18 @@
-import type { AgentChatSessionView } from "@renderer/domains/workbench";
 import { subscribeDaemonConnectionStatus } from "@renderer/events";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { recoverAgentSessionAfterReconnect, startAgentChatSession } from "../../../commands/agentChatCommands";
-
 import { agentChatStore } from "../../../state/agentChatStore";
-
-type UseAgentChatSessionLifecycleOptions = {
-  tabId: string;
-  workspaceId: string;
-  cwd: string;
-  sessionId?: string;
-  sessionView: AgentChatSessionView;
-  paneId?: string;
-  subagentParentSessionId?: string;
-};
+import { agentSessionStore } from "../../../state/agentSessionStore";
 
 /**
- * Initializes an agent session and restores its daemon connection after
- * reconnects. React binding only — the session start and recovery races live
- * in AgentSessionRuntime via the AgentChatCommands surface.
+ * Initializes an agent chat's Pi session and restores its daemon connection
+ * after reconnects. React binding only — the session start and recovery races
+ * live in AgentSessionRuntime via the AgentChatCommands surface.
  */
-export function useAgentChatSessionLifecycle({
-  tabId,
-  workspaceId,
-  cwd,
-  sessionId,
-  sessionView,
-  paneId,
-  subagentParentSessionId,
-}: UseAgentChatSessionLifecycleOptions): void {
-  const startupPaneIdRef = useRef<string | undefined>(paneId);
-  const startupSessionIdRef = useRef<string | undefined>(sessionId);
-  const isReadOnlySubagentDetail = sessionView === "subagent-detail";
-
+export function useAgentChatSessionLifecycle(sessionId: string): void {
   useEffect(() => {
-    let isDisposed = false;
-
-    void startAgentChatSession({
-      tabId,
-      workspaceId,
-      cwd,
-      sessionId: startupSessionIdRef.current,
-      sessionView,
-      paneId: startupPaneIdRef.current,
-      subagentParentSessionId,
-    }).then(() => {
-      if (isDisposed) {
-        return;
-      }
-    });
-
-    return () => {
-      isDisposed = true;
-    };
-  }, [cwd, sessionView, subagentParentSessionId, tabId, workspaceId]);
+    void startAgentChatSession(sessionId);
+  }, [sessionId]);
 
   useEffect(() => {
     let hasObservedConnectedState = false;
@@ -67,27 +26,22 @@ export function useAgentChatSessionLifecycle({
           hasObservedConnectedState = true;
         } else if (shouldReattach) {
           shouldReattach = false;
-          const liveSessionId = agentChatStore.getState().sessionsByTabId[tabId]?.sessionId;
-          if (!liveSessionId) return;
-
-          // Subagent-detail tabs are read-only: they never own a daemon session
-          // to reattach, and their transcript is re-streamed by the parent's
-          // events, so there is nothing to recover here.
-          if (isReadOnlySubagentDetail) {
-            return;
-          }
+          const chat = agentSessionStore.getState().sessions[sessionId];
+          // Sub-agent views are read-only: they never own a daemon session to
+          // reattach, and their transcript is re-streamed by the parent's events.
+          // An ended chat has no process to reattach; the user continues it.
+          if (!chat || chat.view === "subagent" || chat.status === "ended") return;
+          if (!agentChatStore.getState().sessionsByTabId[sessionId]) return;
 
           // fire-and-forget: the connection-status subscription cannot await recovery.
           void recoverAgentSessionAfterReconnect({
-            tabId,
-            workspaceId,
-            cwd,
-            sessionId: liveSessionId,
-            sessionView,
-            paneId: startupPaneIdRef.current,
+            sessionId,
+            workspaceId: chat.workspaceId,
+            cwd: chat.cwd,
+            view: chat.view,
           });
         }
       }
     });
-  }, [cwd, isReadOnlySubagentDetail, sessionView, tabId, workspaceId]);
+  }, [sessionId]);
 }

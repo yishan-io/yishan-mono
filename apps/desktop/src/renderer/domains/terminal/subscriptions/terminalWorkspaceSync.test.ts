@@ -9,7 +9,7 @@ import { startTerminalWorkspaceSync } from "./terminalWorkspaceSync";
 
 vi.mock("@renderer/domains/agent", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/agent")>()),
-  clearTerminalAgentStatus: vi.fn(),
+  clearAgentStatusForSession: vi.fn(),
 }));
 
 const initialSessionState = terminalSessionStore.getState();
