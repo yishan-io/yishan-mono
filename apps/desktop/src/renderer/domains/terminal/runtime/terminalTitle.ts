@@ -9,7 +9,7 @@ export function resolveTerminalWorkspacePath(tab: { workspaceId: string } | unde
     return undefined;
   }
 
-  return getWorkspace(tab.workspaceId)?.worktreePath;
+  return getWorkspace(tab.workspaceId)?.localPath;
 }
 
 /** Builds one concise tab title from a current working directory. */

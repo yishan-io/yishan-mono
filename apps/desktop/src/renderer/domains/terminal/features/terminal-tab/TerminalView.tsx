@@ -37,7 +37,7 @@ type TerminalViewProps = {
  */
 export const TerminalView = memo(function TerminalView({ tabId, focusRequestKey = 0 }: TerminalViewProps) {
   const session = terminalSessionStore((state) => state.sessions[tabId]);
-  const worktreePath = useWorkspace(session?.workspaceId)?.worktreePath;
+  const worktreePath = useWorkspace(session?.workspaceId)?.localPath;
   // Seeds a runtime that does not exist yet; the session keeps the live values.
   const tabData = {
     workspaceId: session?.workspaceId ?? "",

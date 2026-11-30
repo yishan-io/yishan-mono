@@ -48,15 +48,12 @@ describe("gitProjectionCommands", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
         projectId: "repo-1",
         organizationId: "org-1",
         name: "Workspace 1",
-        title: "Workspace 1",
         sourceBranch: "",
         branch: "feature-a",
-        summaryId: "summary-1",
-        worktreePath: "/tmp/workspaces/workspace-1",
+        localPath: "/tmp/workspaces/workspace-1",
       },
     ]);
     rpcMocks.refreshWorkspacePullRequest.mockResolvedValueOnce({
@@ -86,13 +83,11 @@ describe("gitProjectionCommands", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Existing",
-        title: "Existing",
-        summaryId: "",
         sourceBranch: "",
         branch: "feature-a",
-        worktreePath: "/tmp/repo-1/.worktrees/existing",
+        localPath: "/tmp/repo-1/.worktrees/existing",
       },
     ]);
     gitProjectionStore.setState({
@@ -156,13 +151,11 @@ describe("gitProjectionCommands", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         sourceBranch: "main",
         branch: "feature-a",
-        worktreePath: "/tmp/worktrees/feature-a",
+        localPath: "/tmp/worktrees/feature-a",
       },
     ]);
     gitProjectionStore.setState({
@@ -200,13 +193,11 @@ describe("gitProjectionCommands", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         sourceBranch: "main",
         branch: "feature-a",
-        worktreePath: "/tmp/worktrees/feature-a",
+        localPath: "/tmp/worktrees/feature-a",
       },
     ]);
     gitProjectionStore.setState({
@@ -237,13 +228,11 @@ describe("gitProjectionCommands", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         sourceBranch: "main",
         branch: "feature-a",
-        worktreePath: "/tmp/worktrees/feature-a",
+        localPath: "/tmp/worktrees/feature-a",
       },
     ]);
     gitProjectionStore.setState({
@@ -282,13 +271,11 @@ describe("gitProjectionCommands", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         sourceBranch: "main",
         branch: "feature-a",
-        worktreePath: "/tmp/worktrees/feature-a",
+        localPath: "/tmp/worktrees/feature-a",
       },
     ]);
     gitProjectionStore.getState().setWorkspaceGitChangesCount("workspace-1", 7);
@@ -339,13 +326,11 @@ describe("gitProjectionCommands", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         sourceBranch: "",
         branch: "feature-a",
-        worktreePath: "/tmp/worktrees/feature-a",
+        localPath: "/tmp/worktrees/feature-a",
       },
     ]);
     gitProjectionStore.setState({

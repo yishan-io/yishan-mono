@@ -1,7 +1,7 @@
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import type { DaemonEventPayload } from "../../../../shared/contracts/daemonEvents";
-import type { WorkspaceItem } from "../workspaceTypes";
 
 export type WorkspaceCreateProgressStatus = DaemonEventPayload<"workspace.create.progress">["status"];
 
@@ -25,7 +25,7 @@ type WorkspaceCreateProgressStoreState = {
   applyWorkspaceCreateProgressEvent: (event: DaemonEventPayload<"workspace.create.progress">) => void;
   clearWorkspaceCreateProgress: (workspaceId: string) => void;
   reconcileHydratedWorkspaceCreateProgress: (
-    workspaces: Array<Pick<WorkspaceItem, "id" | "status" | "worktreePath">>,
+    workspaces: Array<Pick<WorkspaceRecord, "id" | "status" | "localPath">>,
   ) => void;
 };
 
@@ -66,12 +66,11 @@ export const workspaceCreateProgressStore = create<WorkspaceCreateProgressStoreS
       }
 
       set((state) => {
-        const record = (state.progressByWorkspaceId[workspaceId] ??= {
-          workspaceId,
-          steps: createDefaultSteps(),
-          updatedAt: event.createdAt,
-          isComplete: false,
-        });
+        let record = state.progressByWorkspaceId[workspaceId];
+        if (!record) {
+          record = { workspaceId, steps: createDefaultSteps(), updatedAt: event.createdAt, isComplete: false };
+          state.progressByWorkspaceId[workspaceId] = record;
+        }
         const nextStep: WorkspaceCreateProgressStep = {
           id: stepId,
           label: event.label.trim() || stepId,
@@ -98,7 +97,7 @@ export const workspaceCreateProgressStore = create<WorkspaceCreateProgressStoreS
       set((state) => {
         for (const workspace of workspaces) {
           const normalizedWorkspaceId = workspace.id.trim();
-          if (!normalizedWorkspaceId || workspace.status !== "active" || !workspace.worktreePath?.trim()) {
+          if (!normalizedWorkspaceId || workspace.status !== "active" || !workspace.localPath.trim()) {
             continue;
           }
           delete state.progressByWorkspaceId[normalizedWorkspaceId];

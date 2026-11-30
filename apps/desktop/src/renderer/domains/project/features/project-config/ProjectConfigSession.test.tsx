@@ -2,7 +2,7 @@
 
 import { getProjects } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -38,8 +38,16 @@ vi.mock("../../daemon/projectDaemonClient", () => ({
 
 const initialProjects = projectStore.getState();
 
-function setProject(localPath: string | undefined = "/tmp/current", path = "/tmp/fallback") {
-  seedProjects([{ id: "project-1", name: "Core", localPath, path, worktreePath: "/tmp/worktrees", missing: false }]);
+function setProject(localPath = "/tmp/current") {
+  seedProjects([{ id: "project-1", name: "Core", localPath }]);
+}
+
+function projectAt(id: string, name: string, localPath: string) {
+  return {
+    id,
+    name,
+    workspaces: [buildWorkspace({ id: `${id}-primary`, projectId: id, kind: "primary", localPath })],
+  };
 }
 
 function renderDialog() {
@@ -133,7 +141,7 @@ describe("Project config sessions", () => {
       new Promise<string>((resolve) => {
         resolveDefault = resolve;
       });
-    const projects = [{ id: "project-1", name: "Core", localPath: "/tmp/current", worktreePath: "" }];
+    const projects = [projectAt("project-1", "Core", "/tmp/current")];
     mocked.updateProjectConfig.mockRejectedValueOnce(new Error("Save rejected before default"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -175,10 +183,7 @@ describe("Project config sessions", () => {
 
   it("loads fresh drafts on reopening and switching projects", () => {
     const getDefaultWorktreeLocation = vi.fn(async () => "/tmp/default");
-    const projects = [
-      { id: "one", name: "One", localPath: "/one", worktreePath: "/trees" },
-      { id: "two", name: "Two", localPath: "/two", worktreePath: "/trees" },
-    ];
+    const projects = [projectAt("one", "One", "/one"), projectAt("two", "Two", "/two")];
     const { result, rerender } = renderHook(
       (props) =>
         useProjectConfigFormState({
@@ -189,7 +194,7 @@ describe("Project config sessions", () => {
     );
     act(() => result.current.setDraft((draft) => ({ ...draft, localPath: "/edited" })));
     rerender({ open: false, repoId: "one", projects });
-    const refreshed = projects.map((project) => ({ ...project, localPath: `${project.localPath}/fresh` }));
+    const refreshed = [projectAt("one", "One", "/one/fresh"), projectAt("two", "Two", "/two/fresh")];
     rerender({ open: true, repoId: "one", projects: refreshed });
     expect(result.current.draft.localPath).toBe("/one/fresh");
     rerender({ open: true, repoId: "two", projects: refreshed });
@@ -204,10 +209,7 @@ describe("Project config sessions", () => {
           resolveDefault = resolve;
         }),
     );
-    const projects = [
-      { id: "one", name: "One", localPath: "/one", worktreePath: "" },
-      { id: "two", name: "Two", localPath: "/two", worktreePath: "/two/trees" },
-    ];
+    const projects = [projectAt("one", "One", "/one"), projectAt("two", "Two", "/two")];
     const { result, rerender } = renderHook(
       (props) =>
         useProjectConfigFormState({
@@ -227,6 +229,6 @@ describe("Project config sessions", () => {
     rerender({ open: true, repoId: "two" });
     await act(async () => resolveStale("/stale"));
     expect(result.current.draft.localPath).toBe("/two");
-    expect(result.current.draft.worktreePath).toBe("/two/trees");
+    expect(result.current.draft.worktreePath).toBe("");
   });
 });

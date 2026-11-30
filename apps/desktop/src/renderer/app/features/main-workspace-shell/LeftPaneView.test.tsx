@@ -34,8 +34,13 @@ const mocked = vi.hoisted(() => {
 
   const stateRef: {
     current: {
-      projects: Array<{ id: string; name: string; path: string; hidden?: boolean }>;
-      workspaces: Array<{ id: string; repoId: string; name: string; branch: string }>;
+      projects: Array<{
+        id: string;
+        name: string;
+        workspaces: Array<{ kind: string; localPath: string }>;
+        hidden?: boolean;
+      }>;
+      workspaces: Array<{ id: string; projectId: string; name: string; branch: string }>;
       displayProjectIds: string[];
       setDisplayProjectIds: (repoIds: string[]) => void;
       setOrganizationDisplayProjectIds: (organizationId: string, repoIds: string[]) => void;
@@ -131,20 +136,13 @@ vi.mock("../../../domains/project/state/projectLookups", async () =>
     () => mocked.stateRef.current.displayProjectIds as string[] | undefined,
   ),
 );
-vi.mock("../../../domains/project/commands/projectSnapshotCache", () => ({
-  refreshProjectSnapshot: vi.fn(),
-  updateProjectSnapshot: (
-    recipe: (draft: { projects: Array<{ id: string; hidden?: boolean }>; workspaces: [] }) => void,
-  ) => {
-    const draft = {
-      projects: mocked.stateRef.current.projects.map((project) => ({ ...project })),
-      workspaces: [] as [],
-    };
+vi.mock("../../../domains/project/commands/projectCache", () => ({
+  refreshProjects: vi.fn(),
+  updateCachedProjects: (recipe: (draft: Array<{ id: string; hidden?: boolean }>) => void) => {
+    const draft = mocked.stateRef.current.projects.map((project) => ({ ...project }));
     recipe(draft);
-    mocked.stateRef.current.projects = draft.projects as typeof mocked.stateRef.current.projects;
-    mocked.stateRef.current.displayProjectIds = draft.projects
-      .filter((project) => !project.hidden)
-      .map((project) => project.id);
+    mocked.stateRef.current.projects = draft as typeof mocked.stateRef.current.projects;
+    mocked.stateRef.current.displayProjectIds = draft.filter((project) => !project.hidden).map((project) => project.id);
   },
 }));
 vi.mock("../../../domains/project/state/projectStore", () => {
@@ -228,8 +226,8 @@ describe("LeftPaneView deletion", () => {
   beforeEach(() => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     mocked.stateRef.current = {
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
-      workspaces: [{ id: "workspace-1", repoId: "repo-1", name: "Feature A", branch: "feature-a" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
+      workspaces: [{ id: "workspace-1", projectId: "repo-1", name: "Feature A", branch: "feature-a" }],
       displayProjectIds: ["repo-1"],
       setDisplayProjectIds: mocked.stateRef.current.setDisplayProjectIds,
       setOrganizationDisplayProjectIds: mocked.stateRef.current.setOrganizationDisplayProjectIds,
@@ -294,13 +292,13 @@ describe("LeftPaneView deletion", () => {
     mocked.stateRef.current = {
       ...mocked.stateRef.current,
       projects: [
-        { id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Client Portal", path: "/tmp/client-portal" },
+        { id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        { id: "repo-2", name: "Client Portal", workspaces: [{ kind: "primary", localPath: "/tmp/client-portal" }] },
       ],
       displayProjectIds: ["repo-1", "repo-2"],
       workspaces: [
-        { id: "workspace-1", repoId: "repo-1", name: "Feature A", branch: "feature-a" },
-        { id: "workspace-2", repoId: "repo-2", name: "Billing Queue", branch: "feature-billing" },
+        { id: "workspace-1", projectId: "repo-1", name: "Feature A", branch: "feature-a" },
+        { id: "workspace-2", projectId: "repo-2", name: "Billing Queue", branch: "feature-billing" },
       ],
     };
 
@@ -339,8 +337,13 @@ describe("LeftPaneView deletion", () => {
     mocked.stateRef.current = {
       ...mocked.stateRef.current,
       projects: [
-        { id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Client Portal", path: "/tmp/client-portal", hidden: true },
+        { id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        {
+          id: "repo-2",
+          name: "Client Portal",
+          workspaces: [{ kind: "primary", localPath: "/tmp/client-portal" }],
+          hidden: true,
+        },
       ],
       displayProjectIds: ["repo-1"],
     };

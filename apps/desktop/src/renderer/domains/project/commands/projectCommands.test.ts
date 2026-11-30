@@ -76,7 +76,7 @@ const rpcMocks = vi.hoisted(() => ({
   workspaceImportLocalPath: vi.fn(),
   workspaceAdoptLocalFolders: vi.fn(async () => undefined),
   workspaceListLocalFolders: vi.fn(
-    async () => [] as Array<{ id: string; path: string; name?: string; state?: string; health?: string }>,
+    async () => [] as Array<Partial<import("@shared/contracts/generated/daemon").WorkspaceRecord> & { id: string }>,
   ),
 }));
 
@@ -256,7 +256,7 @@ describe("projectCommands", () => {
     });
     rpcMocks.listProjects.mockResolvedValueOnce([]);
     rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
-      { id: "folder-1", path: "/tmp/folder-1", name: "Folder 1" },
+      { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
     ]);
 
     await loadWorkspaceSnapshot();
@@ -268,9 +268,8 @@ describe("projectCommands", () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: "folder-1",
-          projectId: LOCAL_FOLDER_PROJECT_ID,
           kind: "folder",
-          worktreePath: "/tmp/folder-1",
+          localPath: "/tmp/folder-1",
         }),
       ]),
     );
@@ -284,7 +283,7 @@ describe("projectCommands", () => {
     });
     apiMocks.listOrganizations.mockResolvedValueOnce([]);
     rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
-      { id: "folder-1", path: "/tmp/folder-1", name: "Folder 1" },
+      { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
     ]);
 
     await loadWorkspaceSnapshot();
@@ -294,9 +293,8 @@ describe("projectCommands", () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: "folder-1",
-          projectId: LOCAL_FOLDER_PROJECT_ID,
           kind: "folder",
-          worktreePath: "/tmp/folder-1",
+          localPath: "/tmp/folder-1",
         }),
       ]),
     );
@@ -309,7 +307,7 @@ describe("projectCommands", () => {
     });
     rpcMocks.listProjects.mockResolvedValueOnce([]);
     rpcMocks.workspaceListLocalFolders.mockResolvedValueOnce([
-      { id: "folder-1", path: "/tmp/folder-1", name: "Folder 1" },
+      { id: "folder-1", kind: "folder", localPath: "/tmp/folder-1", name: "Folder 1" },
     ]);
     // The user is viewing a folder before the snapshot reload. The snapshot
     // selection only considers project workspaces, so it would otherwise fall
@@ -322,13 +320,10 @@ describe("projectCommands", () => {
       {
         id: "folder-1",
         projectId: LOCAL_FOLDER_PROJECT_ID,
-        repoId: "folder-1",
         name: "Folder 1",
-        title: "Folder 1",
         sourceBranch: "",
         branch: "",
-        summaryId: "folder-1",
-        worktreePath: "/tmp/folder-1",
+        localPath: "/tmp/folder-1",
         kind: "folder",
       },
     ]);
@@ -344,7 +339,7 @@ describe("projectCommands", () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({
       kind: "folder",
-      folder: { id: "folder-1", path: "/tmp/plain-folder", name: "Plain Folder" },
+      folder: { id: "folder-1", localPath: "/tmp/plain-folder", name: "Plain Folder" },
     });
 
     await createProject({
@@ -363,9 +358,8 @@ describe("projectCommands", () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: "folder-1",
-          projectId: LOCAL_FOLDER_PROJECT_ID,
           kind: "folder",
-          worktreePath: "/tmp/plain-folder",
+          localPath: "/tmp/plain-folder",
           name: "Plain Folder",
         }),
       ]),
@@ -388,7 +382,7 @@ describe("projectCommands", () => {
     sessionStore.setState({ selectedOrganizationId: "org-1" });
     rpcMocks.workspaceImportLocalPath.mockResolvedValueOnce({
       kind: "folder",
-      folder: { id: "folder-new", path: "/tmp/new-folder", name: "New Folder" },
+      folder: { id: "folder-new", localPath: "/tmp/new-folder", name: "New Folder" },
     });
 
     await createProject({
@@ -537,10 +531,7 @@ describe("projectCommands", () => {
       {
         id: "project-1",
         name: "Project 1",
-        key: "project-1",
-        path: "/tmp/project-1",
         localPath: "/tmp/project-1",
-        worktreePath: "/tmp/project-1",
         sourceType: "git",
         repoProvider: "github",
         repoUrl: "https://github.com/test/project-1.git",
@@ -553,7 +544,6 @@ describe("projectCommands", () => {
         createdByUserId: "user-1",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
-        missing: false,
         defaultBranch: "main",
         commands: [],
       },
@@ -563,13 +553,10 @@ describe("projectCommands", () => {
         id: "workspace-1",
         organizationId: "org-1",
         projectId: "project-1",
-        repoId: "project-1",
         name: "feature-a",
-        title: "feature-a",
         sourceBranch: "main",
         branch: "feature-a",
-        summaryId: "workspace-1",
-        worktreePath: "/tmp/project-1/.worktrees/feature-a",
+        localPath: "/tmp/project-1/.worktrees/feature-a",
         nodeId: "node-1",
         kind: "managed",
       },
@@ -611,7 +598,7 @@ describe("projectCommands", () => {
     expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
-        worktreePath: "/tmp/project-1/.worktrees/feature-a",
+        localPath: "/tmp/project-1/.worktrees/feature-a",
       }),
     ]);
 
@@ -634,7 +621,7 @@ describe("projectCommands", () => {
     expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
-        worktreePath: "/tmp/project-1/.worktrees/feature-a",
+        localPath: "/tmp/project-1/.worktrees/feature-a",
       }),
     ]);
   });
@@ -691,13 +678,10 @@ describe("projectCommands", () => {
       {
         id: "workspace-1",
         projectId: "project-plain",
-        repoId: "project-plain",
         name: "local",
-        title: "local",
         sourceBranch: "",
         branch: "",
-        summaryId: "workspace-1",
-        worktreePath: "/tmp/plain-folder",
+        localPath: "/tmp/plain-folder",
       },
     ]);
 
@@ -755,7 +739,7 @@ describe("projectCommands", () => {
       expect.objectContaining({
         id: "workspace-1",
         projectId: "project-plain",
-        worktreePath: "/tmp/plain-folder",
+        localPath: "/tmp/plain-folder",
         nodeId: "node-1",
       }),
     ]);
@@ -820,7 +804,7 @@ describe("projectCommands", () => {
           projectId: "project-plain",
           sourceBranch: "main",
           branch: "main",
-          worktreePath: "/tmp/plain-folder",
+          localPath: "/tmp/plain-folder",
           nodeId: "node-1",
         }),
       ]),
@@ -952,7 +936,7 @@ describe("projectCommands", () => {
         id: "workspace-1",
         projectId: "project-remote-1",
         branch: "main",
-        worktreePath: "/tmp/remote-repo",
+        localPath: "/tmp/remote-repo",
         nodeId: "node-1",
       }),
     ]);
@@ -972,10 +956,7 @@ describe("projectCommands", () => {
       {
         id: "workspace-1",
         projectId: "repo-1",
-        repoId: "repo-1",
         name: "Feature",
-        title: "Feature",
-        summaryId: "workspace-1",
         sourceBranch: "main",
         branch: "feature",
       },
@@ -996,13 +977,9 @@ describe("projectCommands", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         localPath: "/tmp/repo-1",
-        gitUrl: "",
-        worktreePath: "/tmp/repo-1",
+        repoKey: "repo-1",
       },
     ]);
     const incrementFileTreeRefreshVersionSpy = vi
@@ -1028,7 +1005,7 @@ describe("projectCommands", () => {
     });
     await updateProjectConfig("repo-1", {
       name: "Repo 1",
-      worktreePath: "/tmp/repo-1",
+      localPath: "/tmp/repo-1",
       contextEnabled: true,
       icon: "folder",
       color: "#1E66F5",
@@ -1054,14 +1031,10 @@ describe("projectCommands", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "repo-key",
         repoKey: "repo-key",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         localPath: "/tmp/repo-1",
-        gitUrl: "",
-        worktreePath: "/tmp/repo-1",
+        repoUrl: "",
         contextEnabled: false,
       },
     ]);
@@ -1069,35 +1042,26 @@ describe("projectCommands", () => {
       {
         id: "ws-primary",
         projectId: "repo-1",
-        repoId: "repo-1",
         name: "local",
-        title: "local",
         sourceBranch: "main",
         branch: "main",
-        summaryId: "ws-primary",
-        worktreePath: "/tmp/repo-1",
+        localPath: "/tmp/repo-1",
       },
       {
         id: "ws-feature",
         projectId: "repo-1",
-        repoId: "repo-1",
         name: "feature-x",
-        title: "feature-x",
         sourceBranch: "main",
         branch: "feature-x",
-        summaryId: "ws-feature",
-        worktreePath: "/tmp/repo-1-worktrees/feature-x",
+        localPath: "/tmp/repo-1-worktrees/feature-x",
       },
       {
         id: "ws-other",
         projectId: "repo-2",
-        repoId: "repo-2",
         name: "main",
-        title: "main",
         sourceBranch: "main",
         branch: "main",
-        summaryId: "ws-other",
-        worktreePath: "/tmp/other-repo",
+        localPath: "/tmp/other-repo",
       },
     ]);
     const incrementFileTreeRefreshVersionSpy = vi
@@ -1124,7 +1088,7 @@ describe("projectCommands", () => {
 
     await updateProjectConfig("repo-1", {
       name: "Repo 1",
-      worktreePath: "/tmp/repo-1",
+      localPath: "/tmp/repo-1",
       contextEnabled: true,
     });
 
@@ -1147,14 +1111,9 @@ describe("projectCommands", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "repo-key",
         repoKey: "repo-key",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         localPath: "/tmp/repo-1",
-        gitUrl: "",
-        worktreePath: "/tmp/repo-1",
         contextEnabled: false,
       },
     ]);
@@ -1196,8 +1155,6 @@ describe("projectCommands", () => {
       {
         id: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         taskPrefix: "REPO",
       },
     ]);
@@ -1212,8 +1169,6 @@ describe("projectCommands", () => {
       {
         id: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         taskPrefix: "REPO",
       },
     ]);
@@ -1227,8 +1182,6 @@ describe("projectCommands", () => {
       {
         id: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         taskPrefix: null,
       },
     ]);
@@ -1252,9 +1205,6 @@ describe("projectCommands", () => {
         name: "Project 1",
         sourceType: "git-local",
         repoKey: "project-1",
-        repoUrl: null,
-        gitUrl: "",
-        repoProvider: null,
       },
     ]);
     const promoted = {
@@ -1291,7 +1241,6 @@ describe("projectCommands", () => {
       sourceType: "git",
       repoProvider: "github",
       repoUrl: "https://github.com/acme/project-1.git",
-      gitUrl: "https://github.com/acme/project-1.git",
       repoKey: "acme/project-1",
     });
   });

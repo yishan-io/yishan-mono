@@ -1,4 +1,5 @@
-import { type WorkspaceItem, useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WorkspaceFileEntry } from "../../../externalApps";
 import { fileTreeStore } from "../../../state/fileTreeStore";
@@ -6,11 +7,11 @@ import { mapIgnoredWorkspaceEntryPaths, mapWorkspaceEntryPaths } from "../fileTr
 import { FileTreeRefreshCancelledError, FileTreeRefreshRuntime, type FileTreeSnapshot } from "./fileTreeRefreshRuntime";
 
 const EMPTY_PATHS: string[] = [];
-function getIdentity(workspace: WorkspaceItem | undefined) {
-  return workspace?.worktreePath?.trim()
+function getIdentity(workspace: WorkspaceRecord | undefined) {
+  return workspace?.localPath?.trim()
     ? JSON.stringify([
         workspace.id,
-        workspace.worktreePath.trim(),
+        workspace.localPath.trim(),
         workspace.nodeId,
         workspace.organizationId,
         workspace.projectId,
@@ -24,7 +25,7 @@ export function useFileTreeListing() {
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const workspaces = useWorkspaces();
   const workspace = workspaces.find((candidate) => candidate.id === selectedWorkspaceId);
-  const selectedWorkspaceWorktreePath = workspace?.worktreePath?.trim() ?? "";
+  const selectedWorkspaceWorktreePath = workspace?.localPath?.trim() ?? "";
   const identity = getIdentity(workspace);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new workspace identity gets a fresh runtime holder.
   const runtime = useMemo<{ current: FileTreeRefreshRuntime | null }>(() => ({ current: null }), [identity]);

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { sessionStore } from "@renderer/domains/session";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
-import type { WorkspaceItem } from "@renderer/domains/workspace/workspaceTypes";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../state/terminalSessionStore";
 import { startTerminalWorkspaceSync } from "./terminalWorkspaceSync";
@@ -15,16 +15,14 @@ vi.mock("@renderer/domains/agent", async (importOriginal) => ({
 const initialSessionState = terminalSessionStore.getState();
 const initialAuthState = sessionStore.getState();
 
-function workspace(id: string): WorkspaceItem {
-  return {
+function workspace(id: string): WorkspaceRecord {
+  return buildWorkspace({
     id,
     name: id,
-    title: id,
-    repoId: `repo-${id}`,
+    projectId: `repo-${id}`,
     sourceBranch: "main",
     branch: "main",
-    summaryId: `summary-${id}`,
-  };
+  });
 }
 
 const sessionIds = () => Object.keys(terminalSessionStore.getState().sessions).sort();

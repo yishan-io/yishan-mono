@@ -10,6 +10,7 @@ export {
 export {
   LOCAL_WORKSPACE_DISPLAY_NAME,
   resolveHydratedWorkspaceDisplayMetadata,
-  resolveExplicitWorkspaceDisplayMetadata,
   resolveWorkspaceListDisplayName,
+  workspaceName,
+  workspaceTitle,
 } from "./workspaceDisplayNames";

@@ -22,7 +22,7 @@ const mocked = vi.hoisted(() => ({
   selectFolderInFileTree: vi.fn(),
   parse: vi.fn<(content: string) => Promise<string>>(),
   renderMermaid: vi.fn<(code: string, options: { isDark: boolean; fontFamily: string }) => Promise<string>>(),
-  workspaceState: { workspaces: [] as Array<{ id: string; worktreePath?: string | null }>, selectedWorkspaceId: "" },
+  workspaceState: { workspaces: [] as Array<{ id: string; localPath?: string | null }>, selectedWorkspaceId: "" },
 }));
 
 vi.mock("@renderer/domains/files/features/markdown-preview/markdownService", () => ({
@@ -88,7 +88,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("strips line ranges before opening a file link", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>.github/pull_request_template.md:32-37</code></p>");
 
     const { container } = renderWithAppTheme(
@@ -193,7 +193,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("keeps opening file tabs for paths with known extensions", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>apps/desktop/src/index.ts</code></p>");
 
     const { container } = renderWithAppTheme(
@@ -215,7 +215,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("resolves chat file opens through the workspace before opening the tab", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.workspaceState.selectedWorkspaceId = "workspace-1";
     mocked.parse.mockResolvedValueOnce("<p><code>apps/desktop/src/index.ts</code></p>");
 
@@ -237,7 +237,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("resolves cmd+click chat file opens into the opposite pane", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.workspaceState.selectedWorkspaceId = "workspace-1";
     mocked.parse.mockResolvedValueOnce("<p><code>apps/desktop/src/index.ts</code></p>");
 
@@ -264,7 +264,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("maps subdirectory-cwd transcripts to the workspace root and re-relativizes paths", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.workspaceState.selectedWorkspaceId = "workspace-1";
     mocked.parse.mockResolvedValueOnce("<p><code>db/index.ts</code></p>");
 
@@ -287,7 +287,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("does not open a file when no workspace owns the transcript cwd", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>src/a.ts</code></p>");
 
     const { container } = renderWithAppTheme(<AgentMarkdownContent content="`src/a.ts`" workspacePath="/elsewhere" />);
@@ -304,7 +304,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("does not open a file in the opposite pane when no workspace owns the transcript cwd", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>src/a.ts</code></p>");
 
     const { container } = renderWithAppTheme(<AgentMarkdownContent content="`src/a.ts`" workspacePath="/elsewhere" />);
@@ -338,7 +338,7 @@ describe("AgentMarkdownContent", () => {
   });
 
   it("treats extensionless dotfiles like .eslintrc as files, not folders", async () => {
-    mocked.workspaceState.workspaces = [{ id: "workspace-1", worktreePath: "/project" }];
+    mocked.workspaceState.workspaces = [{ id: "workspace-1", localPath: "/project" }];
     mocked.parse.mockResolvedValueOnce("<p><code>.eslintrc</code></p>");
 
     const { container } = renderWithAppTheme(<AgentMarkdownContent content="`.eslintrc`" workspacePath="/project" />);

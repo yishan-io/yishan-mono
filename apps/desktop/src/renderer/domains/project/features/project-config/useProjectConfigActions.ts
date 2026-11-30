@@ -35,7 +35,6 @@ export function useProjectConfigActions({
       config: {
         name: string;
         localPath: string;
-        worktreePath: string;
         contextEnabled?: boolean;
         icon?: string;
         color?: string;
@@ -110,7 +109,6 @@ export function useProjectConfigActions({
       config: {
         name: draft.name.trim() || repo.name,
         localPath: draft.localPath,
-        worktreePath: draft.worktreePath.trim(),
         contextEnabled: draft.contextEnabled,
         icon: findProjectIconOption(draft.icon)?.id ?? DEFAULT_PROJECT_ICON_ID,
         color: normalizedIconBgColor,

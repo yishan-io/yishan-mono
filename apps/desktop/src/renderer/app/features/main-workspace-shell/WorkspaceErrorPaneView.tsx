@@ -1,9 +1,10 @@
 import { ProjectDeleteDialogView, deleteProject, useProjectDeletionFlow, useProjects } from "@renderer/domains/project";
-import { WorkspaceErrorStateView, type WorkspaceItem, resolveWorkspaceProjectId } from "@renderer/domains/workspace";
+import { WorkspaceErrorStateView, resolveWorkspaceProjectId } from "@renderer/domains/workspace";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 
 type WorkspaceErrorPaneViewProps = {
-  workspace: WorkspaceItem;
+  workspace: WorkspaceRecord;
 };
 
 /** Composes workspace error recovery with the existing project deletion flow. */

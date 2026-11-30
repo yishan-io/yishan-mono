@@ -24,7 +24,7 @@ export function useWorkspacePullRequestState(enabled = true): WorkspacePullReque
   const [historicalPullRequests, setHistoricalPullRequests] = useState<WorkspacePullRequestRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const worktreePath = workspace?.worktreePath;
+  const worktreePath = workspace?.localPath;
 
   // Track whether we've already attempted an on-demand daemon refresh for this workspace
   // to avoid repeated calls while the tab stays open.

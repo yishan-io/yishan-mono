@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { deleteProject, getProjects, projectStore, updateProjectConfig } from "@renderer/domains/project";
+import { deleteProject, getProjects, projectPath, projectStore, updateProjectConfig } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
 import { getWorkspaces } from "@renderer/domains/workspace";
@@ -87,8 +87,6 @@ beforeEach(() => {
       name: "Old",
       organizationId: "org",
       localPath: "/old",
-      path: "/old",
-      worktreePath: "/worktrees",
       contextEnabled: false,
       taskPrefix: "KEEP",
       repoKey: "stable",
@@ -98,15 +96,12 @@ beforeEach(() => {
     {
       id: "primary",
       projectId: "project",
-      repoId: "project",
-      kind: "local",
+      kind: "primary",
       nodeId: "node",
       name: "local",
-      title: "local",
       branch: "main",
       sourceBranch: "main",
-      summaryId: "summary",
-      worktreePath: "/old",
+      localPath: "/old",
       state: "error",
       health: "path-missing",
     },
@@ -125,12 +120,13 @@ beforeEach(() => {
 
 const savePath = () => updateProjectConfig("project", { name: "Saved", localPath: "/new" });
 const expectSavedPath = () => {
-  expect(getProjects()[0]).toMatchObject({ name: "Saved", localPath: "/new" });
-  expect(getWorkspaces()[0]?.worktreePath).toBe("/new");
+  expect(getProjects()[0]).toMatchObject({ name: "Saved" });
+  expect(projectPath(getProjects()[0] ?? { workspaces: [] })).toBe("/new");
+  expect(getWorkspaces()[0]?.localPath).toBe("/new");
 };
 const expectNoOldWarmup = () => {
   expect(mocks.request).not.toHaveBeenCalledWith("workspace.openProject", {
-    workspaces: expect.arrayContaining([expect.objectContaining({ worktreePath: "/old" })]),
+    workspaces: expect.arrayContaining([expect.objectContaining({ localPath: "/old" })]),
   });
 };
 
@@ -148,7 +144,7 @@ describe("project writes and snapshot loads", () => {
     mocks.listProjects.mockResolvedValueOnce(snapshot("/authoritative", "Fresh"));
     await loadWorkspaceSnapshot();
     expect(getProjects()[0]?.name).toBe("Fresh");
-    expect(getWorkspaces()[0]?.worktreePath).toBe("/authoritative");
+    expect(getWorkspaces()[0]?.localPath).toBe("/authoritative");
   });
 
   it("does not resurrect a deleted project from a delayed list", async () => {
@@ -198,6 +194,6 @@ describe("project writes and snapshot loads", () => {
     mocks.listProjects.mockResolvedValueOnce(snapshot("/recovered", "Recovered"));
     await loadWorkspaceSnapshot();
     expect(getProjects()[0]?.name).toBe("Recovered");
-    expect(getWorkspaces()[0]?.worktreePath).toBe("/recovered");
+    expect(getWorkspaces()[0]?.localPath).toBe("/recovered");
   });
 });

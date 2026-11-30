@@ -4,6 +4,7 @@ import { sessionStore } from "@renderer/domains/session";
 
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
+import { workspaceName } from "../naming";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 import { normalizeCreateWorkspaceInput } from "../state/workspaceStoreMutations";
 
@@ -12,15 +13,13 @@ export { closeWorkspace } from "./workspaceCloseCommand";
 import { fileTreeStore } from "@renderer/domains/files";
 import { gitRpc } from "@renderer/domains/git";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import type { WorkspaceItem } from "../workspaceTypes";
-import { updateLocalFolders, updateProjectWorkspaces, updateWorkspace } from "./workspaceCaches";
+import { updateWorkspace, updateWorkspaceGroup } from "./workspaceCaches";
 export { deleteLocalFolder } from "./localFolderCommands";
 
 export const OPEN_CREATE_WORKSPACE_DIALOG_EVENT = "workspace:open-create-workspace-dialog";
 
 type OpenCreateWorkspaceDialogDetail = {
   projectId: string;
-  repoId?: string;
 };
 
 /**
@@ -35,11 +34,11 @@ export function subscribeOpenCreateWorkspaceDialog(
 ): () => void {
   const handleEvent = (event: Event) => {
     const customEvent = event as CustomEvent<OpenCreateWorkspaceDialogDetail>;
-    const projectId = customEvent.detail?.projectId?.trim() ?? customEvent.detail?.repoId?.trim();
+    const projectId = customEvent.detail?.projectId?.trim();
     if (!projectId) {
       return;
     }
-    listener({ projectId, repoId: projectId });
+    listener({ projectId });
   };
   window.addEventListener(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, handleEvent);
   return () => {
@@ -60,9 +59,8 @@ export function openCreateWorkspaceDialog() {
   }
   const selectedProjectId = workspaceSelectionStore.getState().activeProjectId.trim();
   const selectedWorkspaceProjectId = selectedWorkspace?.projectId;
-  const selectedWorkspaceRepoId = selectedWorkspace?.repoId;
   const fallbackProjectId = filterVisibleProjects(getProjects(), getVisibleProjectIds())[0]?.id;
-  const projectId = selectedProjectId || selectedWorkspaceProjectId || selectedWorkspaceRepoId || fallbackProjectId;
+  const projectId = selectedProjectId || selectedWorkspaceProjectId || fallbackProjectId;
 
   if (!projectId) {
     return;
@@ -76,7 +74,7 @@ export function openCreateWorkspaceDialog() {
 
   window.dispatchEvent(
     new CustomEvent<OpenCreateWorkspaceDialogDetail>(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, {
-      detail: { projectId, repoId: projectId },
+      detail: { projectId },
     }),
   );
 }
@@ -86,12 +84,11 @@ export function openCreateWorkspaceDialog() {
  * stores it; a failed write restores the previous name.
  */
 export async function renameWorkspace(input: {
-  projectId?: string;
-  repoId?: string;
+  projectId: string;
   workspaceId: string;
   name: string;
 }): Promise<void> {
-  const projectId = input.projectId ?? input.repoId ?? "";
+  const projectId = input.projectId;
   if (!projectId) {
     return;
   }
@@ -99,14 +96,13 @@ export async function renameWorkspace(input: {
   const showName = (name: string) =>
     updateWorkspace(input.workspaceId, (workspace) => {
       workspace.name = name;
-      workspace.title = name;
     });
   showName(input.name.trim());
   try {
     const workspaceRpc = await getWorkspaceRpc();
     await workspaceRpc.rename(input.workspaceId, input.name.trim());
   } catch (error) {
-    if (previous) showName(previous.name);
+    if (previous) showName(workspaceName(previous));
     throw error;
   }
 }
@@ -126,13 +122,11 @@ export async function reorderWorkspace(input: {
   }
   const dragged = getWorkspace(input.draggedWorkspaceId);
   const target = getWorkspace(input.targetWorkspaceId);
-  const sameGroup =
-    dragged && target && dragged.repoId === target.repoId && (dragged.nodeId ?? "") === (target.nodeId ?? "");
+  const sameGroup = dragged && target && dragged.projectId === target.projectId && dragged.nodeId === target.nodeId;
   if (!dragged || !sameGroup) return;
 
-  const update = isFolderWorkspace(dragged) ? updateLocalFolders : updateProjectWorkspaces;
   let previousOrder: string[] = [];
-  update((draft) => {
+  updateWorkspaceGroup(dragged.id, (draft) => {
     previousOrder = draft.map((workspace) => workspace.id);
     const from = draft.findIndex((workspace) => workspace.id === input.draggedWorkspaceId);
     if (from < 0) return;
@@ -143,12 +137,12 @@ export async function reorderWorkspace(input: {
   });
 
   const groupIds = getWorkspaces()
-    .filter((workspace) => workspace.repoId === dragged.repoId && workspace.nodeId === dragged.nodeId)
+    .filter((workspace) => workspace.projectId === dragged.projectId && workspace.nodeId === dragged.nodeId)
     .map((workspace) => workspace.id);
   try {
     await saveWorkspaceOrder(groupIds);
   } catch (error) {
-    update((draft) => {
+    updateWorkspaceGroup(dragged.id, (draft) => {
       draft.sort((left, right) => previousOrder.indexOf(left.id) - previousOrder.indexOf(right.id));
     });
     console.error("Failed to save workspace order", error);
@@ -157,25 +151,24 @@ export async function reorderWorkspace(input: {
 
 /** Renames one managed workspace branch in git and mirrors the new branch in renderer store state. */
 export async function renameWorkspaceBranch(input: {
-  projectId?: string;
-  repoId?: string;
+  projectId: string;
   workspaceId: string;
   branch: string;
 }) {
   const normalizedBranch = input.branch.trim();
-  const projectId = input.projectId ?? input.repoId ?? "";
+  const projectId = input.projectId;
   if (!projectId || !input.workspaceId || !normalizedBranch) {
     return;
   }
 
   const workspace = getWorkspaces().find(
-    (item) => item.id === input.workspaceId && (item.projectId ?? item.repoId) === projectId && item.kind !== "local",
+    (item) => item.id === input.workspaceId && item.projectId === projectId && item.kind !== "primary",
   );
   if (!workspace) {
     return;
   }
 
-  const workspaceWorktreePath = workspace.worktreePath?.trim();
+  const workspaceWorktreePath = workspace.localPath.trim();
   if (!workspaceWorktreePath || workspace.branch === normalizedBranch) {
     return;
   }

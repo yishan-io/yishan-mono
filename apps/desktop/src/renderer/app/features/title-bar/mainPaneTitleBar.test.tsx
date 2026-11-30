@@ -1,45 +1,43 @@
 // @vitest-environment jsdom
 
+import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkspaceProjectRecord } from "../../../domains/project/projectTypes";
-import type { WorkspaceItem } from "../../../domains/workspace/workspaceTypes";
 import { MainPaneTitleBarView } from "./MainPaneTitleBarView";
 import { renderWorkspaceKindIcon } from "./mainPaneTitleBar";
 import { RepoSelectorMenu } from "./mainPaneTitleBarMenus";
 
 const t = (key: string) => key;
 
-const remoteProject: WorkspaceProjectRecord = {
+const remoteProject: ProjectWithWorkspaces = {
   id: "repo-1",
   name: "Repo 1",
   sourceType: "git",
   repoKey: "repo-1",
   icon: "folder",
   color: "#111111",
-} as WorkspaceProjectRecord;
+  workspaces: [],
+} as unknown as ProjectWithWorkspaces;
 
-const folderWorkspace: WorkspaceItem = {
+const folderWorkspace = buildWorkspace({
   id: "folder-1",
-  projectId: LOCAL_FOLDER_PROJECT_ID,
-  repoId: "folder-1",
+  projectId: "",
   nodeId: "node-1",
   name: "My Folder",
-  title: "My Folder",
   sourceBranch: "",
   branch: "",
-  summaryId: "folder-1",
-  worktreePath: "/tmp/my-folder",
+  localPath: "/tmp/my-folder",
   kind: "folder",
   status: "active",
-};
+});
 
 const mocked = vi.hoisted(() => {
   const stateRef: {
     current: {
-      projects: WorkspaceProjectRecord[];
-      workspaces: WorkspaceItem[];
+      projects: ProjectWithWorkspaces[];
+      workspaces: WorkspaceRecord[];
       selectedProjectId: string;
       selectedWorkspaceId: string;
       displayProjectIds: string[];
@@ -54,23 +52,21 @@ const mocked = vi.hoisted(() => {
           repoKey: "repo-1",
           icon: "folder",
           color: "#111111",
-        } as WorkspaceProjectRecord,
+          workspaces: [],
+        } as unknown as ProjectWithWorkspaces,
       ],
       workspaces: [
         {
           id: "folder-1",
-          projectId: "local-folder",
-          repoId: "folder-1",
+          projectId: "",
           nodeId: "node-1",
           name: "My Folder",
-          title: "My Folder",
           sourceBranch: "",
           branch: "",
-          summaryId: "folder-1",
-          worktreePath: "/tmp/my-folder",
+          localPath: "/tmp/my-folder",
           kind: "folder",
           status: "active",
-        } as WorkspaceItem,
+        } as WorkspaceRecord,
       ],
       selectedProjectId: "local-folder",
       selectedWorkspaceId: "folder-1",

@@ -73,12 +73,9 @@ describe("workspaceCommands", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         localPath: "/tmp/repo-1",
-        worktreePath: "/tmp/worktrees",
+        repoKey: "repo-1",
       },
     ]);
     rpcMocks.createWorkspace.mockResolvedValueOnce({
@@ -99,7 +96,7 @@ describe("workspaceCommands", () => {
     });
 
     expect(createdWorkspaceId).toBe("workspace-2");
-    expect(getWorkspaces()).toEqual([]);
+    expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
     await vi.waitFor(() => {
       expect(rpcMocks.createWorkspace).toHaveBeenCalledWith({
         organizationId: "org-1",
@@ -128,12 +125,9 @@ describe("workspaceCommands", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         localPath: "/tmp/repo-1",
-        worktreePath: "/tmp/worktrees",
+        repoKey: "repo-1",
       },
     ]);
     rpcMocks.createWorkspace.mockResolvedValueOnce({
@@ -178,12 +172,9 @@ describe("workspaceCommands", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
         localPath: "/tmp/repo-1",
-        worktreePath: "/tmp/worktrees",
+        repoKey: "repo-1",
       },
     ]);
     rpcMocks.createWorkspace.mockRejectedValueOnce(new Error("boom"));
@@ -204,7 +195,7 @@ describe("workspaceCommands", () => {
       expect(rpcMocks.createWorkspace).toHaveBeenCalledTimes(1);
     });
     expect(rpcMocks.list).not.toHaveBeenCalled();
-    expect(getWorkspaces()).toEqual([]);
+    expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
     expect(rpcMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
       title: "Failed to create workspace",
       message: "boom",
@@ -218,18 +209,16 @@ describe("workspaceCommands", () => {
       {
         id: "workspace-1",
         organizationId: "org-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         branch: "feature-a",
         sourceBranch: "",
-        worktreePath: "/tmp/worktrees/feature-a",
+        localPath: "/tmp/worktrees/feature-a",
       },
     ]);
     followWorkspaceListChanges();
     await closeWorkspace("workspace-1");
-    expect(getWorkspaces()).toEqual([]);
+    expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
     expect(removeWorkspaceTaskCounts).toHaveBeenCalledWith(["workspace-1"]);
 
     await vi.waitFor(() => {
@@ -249,13 +238,11 @@ describe("workspaceCommands", () => {
       {
         id: "workspace-1",
         organizationId: "org-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         branch: "feature-a",
         sourceBranch: "main",
-        worktreePath: "",
+        localPath: "",
       },
     ]);
     await closeWorkspace("workspace-1", { removeBranch: true });

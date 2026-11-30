@@ -67,13 +67,11 @@ describe("workspaceCommands close behavior", () => {
       {
         id: "workspace-1",
         organizationId: "org-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         branch: "feature-a",
         sourceBranch: "main",
-        worktreePath: "/tmp/worktrees/feature-a",
+        localPath: "/tmp/worktrees/feature-a",
       },
     ]);
     rpcMocks.closeWorkspace.mockRejectedValueOnce(new Error("daemon RPC error -32000: server unavailable"));
@@ -93,13 +91,11 @@ describe("workspaceCommands close behavior", () => {
       {
         id: "workspace-1",
         organizationId: "org-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         branch: "feature-a",
         sourceBranch: "main",
-        worktreePath: "/tmp/worktrees/feature-a",
+        localPath: "/tmp/worktrees/feature-a",
       },
     ]);
     rpcMocks.closeWorkspace.mockResolvedValueOnce({
@@ -132,13 +128,11 @@ describe("workspaceCommands close behavior", () => {
       {
         id: "workspace-1",
         organizationId: "org-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "",
         branch: "feature-a",
         sourceBranch: "main",
-        worktreePath: "",
+        localPath: "",
       },
     ]);
 
@@ -174,13 +168,10 @@ describe("workspaceCommands close behavior", () => {
       {
         id: "folder-1",
         projectId: "local-folder",
-        repoId: "folder-1",
         name: "Folder 1",
-        title: "Folder 1",
-        summaryId: "folder-1",
         branch: "",
         sourceBranch: "",
-        worktreePath: "/tmp/folder-1",
+        localPath: "/tmp/folder-1",
         kind: "folder",
       },
     ]);

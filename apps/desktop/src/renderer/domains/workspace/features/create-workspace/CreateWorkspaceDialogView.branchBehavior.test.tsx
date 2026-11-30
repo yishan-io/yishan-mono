@@ -165,13 +165,11 @@ describe("CreateWorkspaceDialogView branch behavior", () => {
     seedWorkspaces([
       {
         id: "workspace-author-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Repo One",
-        title: "Repo One",
         sourceBranch: "main",
         branch: "main",
-        summaryId: "workspace-author-1",
-        worktreePath: "/tmp/repo-1",
+        localPath: "/tmp/repo-1",
       },
     ]);
 

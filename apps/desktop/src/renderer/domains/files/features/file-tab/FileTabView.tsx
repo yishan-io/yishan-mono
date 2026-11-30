@@ -27,7 +27,7 @@ type FileTabViewProps = {
 export function FileTabView({ sessionKey, active, focusRequestKey }: FileTabViewProps) {
   const { t } = useTranslation();
   const session = fileSessionStore((state) => state.sessions[sessionKey]);
-  const worktreePath = useWorkspace(session?.workspaceId ?? "")?.worktreePath;
+  const worktreePath = useWorkspace(session?.workspaceId ?? "")?.localPath;
   const lastUsedAppId = useLastUsedExternalAppId();
   const externalApp = lastUsedAppId ? findExternalAppPreset(lastUsedAppId) : null;
   const externalAppLabel = externalApp ? `Open in ${externalApp.label}` : "Open in external app";

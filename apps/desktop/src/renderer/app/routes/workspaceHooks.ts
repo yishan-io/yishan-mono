@@ -124,7 +124,7 @@ export function useWorkspaceAppActions(input: {
           return;
         }
 
-        agentSessionStore.getState().open({ workspaceId, cwd: selectedWorkspace?.worktreePath ?? "" });
+        agentSessionStore.getState().open({ workspaceId, cwd: selectedWorkspace?.localPath ?? "" });
         return;
       }
 
@@ -144,12 +144,12 @@ export function useWorkspaceAppActions(input: {
           return;
         }
         const selectedWorkspace = getWorkspace(selectedWorkspaceId);
-        if (!selectedWorkspace?.worktreePath) {
+        if (!selectedWorkspace?.localPath) {
           return;
         }
 
         void cmd.openEntryInExternalApp({
-          workspaceWorktreePath: selectedWorkspace.worktreePath,
+          workspaceWorktreePath: selectedWorkspace.localPath,
           appId: getLastUsedExternalAppId() ?? SYSTEM_FILE_MANAGER_APP_ID,
         });
         return;

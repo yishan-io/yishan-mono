@@ -31,7 +31,7 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       onClick: () => {
         agentSessionStore
           .getState()
-          .open({ workspaceId, title: t("agentChat.title"), cwd: workspace?.worktreePath ?? "" });
+          .open({ workspaceId, title: t("agentChat.title"), cwd: workspace?.localPath ?? "" });
       },
     },
     {
@@ -73,10 +73,6 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
   }
 
   return (
-    <LaunchActionsPanel
-      workspaceId={workspaceId}
-      workspacePath={workspace?.worktreePath}
-      launchActions={launchActions}
-    />
+    <LaunchActionsPanel workspaceId={workspaceId} workspacePath={workspace?.localPath} launchActions={launchActions} />
   );
 }

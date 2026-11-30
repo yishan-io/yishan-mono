@@ -1,23 +1,21 @@
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
-import type { WorkspaceItem } from "@renderer/domains/workspace/workspaceTypes";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { rendererQueryClient } from "@renderer/queryClient";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startProgressingCountSync } from "./progressingCountSync";
 
 const refresh = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../commands/localTaskCommands", () => ({ refreshProgressingLocalTaskCount: refresh }));
 
-const workspace = (id: string): WorkspaceItem => ({
-  id,
-  projectId: "project-1",
-  repoId: "project-1",
-  name: id,
-  title: id,
-  summaryId: id,
-  sourceBranch: "main",
-  branch: id,
-});
+const workspace = (id: string) =>
+  buildWorkspace({
+    id,
+    projectId: "project-1",
+    name: id,
+    sourceBranch: "main",
+    branch: id,
+  });
 
 let stop = () => {};
 afterEach(() => {

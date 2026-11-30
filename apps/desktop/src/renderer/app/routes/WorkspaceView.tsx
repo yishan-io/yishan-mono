@@ -70,7 +70,7 @@ export function WorkspaceView() {
   const projects = useProjects();
   const isProjectsLoaded = useIsProjectsLoaded();
   const { selectedWorkspaceId, selectedWorkspace } = useSelectedWorkspaceWithProject();
-  const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath;
+  const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath;
   const workspaceGitRefreshVersion = gitProjectionStore((state) =>
     selectedWorkspaceWorktreePath ? (state.gitRefreshVersionByWorktreePath?.[selectedWorkspaceWorktreePath] ?? 0) : 0,
   );

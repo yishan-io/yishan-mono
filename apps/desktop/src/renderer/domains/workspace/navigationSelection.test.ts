@@ -1,20 +1,13 @@
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import { buildProject } from "@renderer/domains/project/state/projectStore.testUtils";
+import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
 import { resolveNavigationSelection } from "./navigationSelection";
-import type { WorkspaceItem } from "./workspaceTypes";
 
-const project = (id: string): WorkspaceProjectRecord => ({ id, name: id });
-const workspace = (id: string, projectId: string): WorkspaceItem => ({
-  id,
-  projectId,
-  repoId: projectId,
-  name: id,
-  title: id,
-  sourceBranch: "main",
-  branch: "main",
-  summaryId: id,
-});
-const folder = (id: string): WorkspaceItem => ({ ...workspace(id, "local-folder"), repoId: id, kind: "folder" });
+const project = (id: string): ProjectWithWorkspaces => buildProject({ id });
+const workspace = (id: string, projectId: string): WorkspaceRecord =>
+  buildWorkspace({ id, projectId, name: id, sourceBranch: "main", branch: "main" });
+const folder = (id: string): WorkspaceRecord => ({ ...workspace(id, ""), kind: "folder" });
 
 describe("resolveNavigationSelection", () => {
   it("keeps the previous selection when its workspace is still shown", () => {

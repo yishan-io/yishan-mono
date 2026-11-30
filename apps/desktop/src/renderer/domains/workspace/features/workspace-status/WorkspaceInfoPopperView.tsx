@@ -2,15 +2,16 @@ import { Box, Paper, Popper, Stack, Typography } from "@mui/material";
 import type { GitPullRequest } from "@renderer/domains/git";
 import { PullRequestIcon } from "@renderer/domains/git";
 import { livePrStatus } from "@renderer/domains/git";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuGitBranch } from "react-icons/lu";
-import type { WorkspaceItem } from "../../../../domains/workspace/workspaceTypes";
 import { isFolderWorkspace } from "../../local-folder/localFolder";
+import { workspaceName } from "../../naming";
 
 type WorkspaceInfoPopperViewProps = {
   open: boolean;
   anchorEl: HTMLElement | null;
-  workspace: WorkspaceItem | undefined;
+  workspace: WorkspaceRecord | undefined;
   isPrimaryWorkspace: boolean;
   /** Live current branch read from the workspace path via the daemon. */
   currentBranch?: string;
@@ -100,7 +101,7 @@ export function WorkspaceInfoPopperView({
             }}
             noWrap
           >
-            {workspace?.name}
+            {workspace ? workspaceName(workspace) : ""}
           </Typography>
           {isFolder ? null : (
             <Stack

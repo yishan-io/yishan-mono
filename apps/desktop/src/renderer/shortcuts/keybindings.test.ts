@@ -357,13 +357,11 @@ describe("getShortcutDefinitions", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Workspace 1",
-        title: "Workspace 1",
         sourceBranch: "main",
         branch: "feature",
-        summaryId: "summary-1",
-        worktreePath: "/tmp/workspace-1",
+        localPath: "/tmp/workspace-1",
       },
     ]);
     const context = createShortcutContext({
@@ -403,13 +401,11 @@ describe("getShortcutDefinitions", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Workspace 1",
-        title: "Workspace 1",
         sourceBranch: "main",
         branch: "feature",
-        summaryId: "summary-1",
-        worktreePath: "/tmp/workspace-1",
+        localPath: "/tmp/workspace-1",
       },
     ]);
     const context = createShortcutContext({

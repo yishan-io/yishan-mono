@@ -522,10 +522,7 @@ describe("createWorkspaceEventHandlers", () => {
       {
         id: "workspace-1",
         projectId: "project-1",
-        repoId: "project-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "workspace-1",
         sourceBranch: "main",
         branch: "feature-a",
       },
@@ -581,13 +578,10 @@ describe("createWorkspaceEventHandlers", () => {
         id: "workspace-1",
         organizationId: "org-1",
         projectId: "project-1",
-        repoId: "project-1",
         name: "feature-a",
-        title: "feature-a",
         sourceBranch: "main",
         branch: "feature-a",
-        summaryId: "workspace-1",
-        worktreePath: "",
+        localPath: "",
         nodeId: "node-1",
         kind: "managed",
         status: "provisioning",
@@ -618,7 +612,7 @@ describe("createWorkspaceEventHandlers", () => {
     expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
-        worktreePath: "",
+        localPath: "",
         status: "provisioning",
       }),
     ]);
@@ -644,13 +638,10 @@ describe("createWorkspaceEventHandlers", () => {
         id: "workspace-1",
         organizationId: "org-1",
         projectId: "project-1",
-        repoId: "project-1",
         name: "feature-a",
-        title: "feature-a",
         sourceBranch: "main",
         branch: "feature-a",
-        summaryId: "workspace-1",
-        worktreePath: "",
+        localPath: "",
         nodeId: "node-1",
         kind: "managed",
         status: "provisioning",
@@ -674,7 +665,7 @@ describe("createWorkspaceEventHandlers", () => {
     expect(getWorkspaces()).toEqual([
       expect.objectContaining({
         id: "workspace-1",
-        worktreePath: "",
+        localPath: "",
         status: "provisioning",
       }),
     ]);
@@ -758,14 +749,11 @@ describe("createWorkspaceEventHandlers", () => {
       {
         id: "workspace-1",
         name: "Workspace 1",
-        title: "Workspace 1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         sourceBranch: "main",
         branch: "main",
-        summaryId: "summary-1",
         status: "provisioning",
-        preserveOnMissingSnapshot: true,
-        worktreePath: "",
+        localPath: "",
       },
     ]);
 

@@ -28,8 +28,8 @@ describe("open create workspace dialog command", () => {
     openCreateWorkspaceDialog();
 
     expect(eventListener).toHaveBeenCalledTimes(1);
-    const dispatchedEvent = eventListener.mock.calls[0]?.[0] as CustomEvent<{ repoId: string }>;
-    expect(dispatchedEvent.detail.repoId).toBe("repo-1");
+    const dispatchedEvent = eventListener.mock.calls[0]?.[0] as CustomEvent<{ projectId: string }>;
+    expect(dispatchedEvent.detail.projectId).toBe("repo-1");
 
     window.removeEventListener(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, eventListener as EventListener);
   });
@@ -43,13 +43,10 @@ describe("open create workspace dialog command", () => {
       {
         id: "folder-workspace-1",
         projectId: "local-folder",
-        repoId: "folder-workspace-1",
         name: "Folder",
-        title: "Folder",
-        summaryId: "folder-workspace-1",
         sourceBranch: "",
         branch: "",
-        worktreePath: "/tmp/plain-folder",
+        localPath: "/tmp/plain-folder",
         kind: "folder",
       },
     ]);

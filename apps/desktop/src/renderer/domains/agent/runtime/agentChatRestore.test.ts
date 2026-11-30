@@ -15,11 +15,10 @@ function seed(...ids: string[]) {
       id,
       name: id,
       title: id,
-      repoId: `repo-${id}`,
+      projectId: `repo-${id}`,
       sourceBranch: "main",
       branch: "main",
-      summaryId: `summary-${id}`,
-      worktreePath: `/work/${id}`,
+      localPath: `/work/${id}`,
     })),
   );
 }

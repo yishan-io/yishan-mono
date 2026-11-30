@@ -143,7 +143,7 @@ describe("CreateWorkspaceDialogView keyboard shortcuts", () => {
 
     await waitFor(() => {
       expect(getMockedCommands().renameWorkspace).toHaveBeenCalledWith({
-        repoId: "repo-1",
+        projectId: "repo-1",
         workspaceId: "workspace-1",
         name: "Renamed Via Shortcut",
       });

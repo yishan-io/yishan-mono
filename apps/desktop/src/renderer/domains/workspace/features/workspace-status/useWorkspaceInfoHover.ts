@@ -1,11 +1,11 @@
 import { gitProjectionStore } from "@renderer/domains/git";
 import { inspectGitRepository } from "@renderer/domains/git";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { WorkspaceItem } from "../../../../domains/workspace/workspaceTypes";
 import { isFolderWorkspace } from "../../local-folder/localFolder";
 
 type UseWorkspaceInfoHoverInput = {
-  workspaces: WorkspaceItem[];
+  workspaces: WorkspaceRecord[];
   displayWorkspaceIdByProjectId: Record<string, string>;
   closeDelayMs?: number;
 };
@@ -74,7 +74,7 @@ export function useWorkspaceInfoHover({
     }
 
     const workspace = workspaces.find((ws) => ws.id === hoveredWorkspaceId);
-    if (!workspace?.worktreePath?.trim()) {
+    if (!workspace?.localPath?.trim()) {
       return;
     }
     // Folder workspaces have no git state: never inspect git for them.
@@ -107,8 +107,8 @@ export function useWorkspaceInfoHover({
   );
   const isHoveredWorkspacePrimary = Boolean(
     hoveredWorkspace &&
-      (hoveredWorkspace.kind === "local" ||
-        displayWorkspaceIdByProjectId[hoveredWorkspace.repoId] === hoveredWorkspace.id),
+      (hoveredWorkspace.kind === "primary" ||
+        displayWorkspaceIdByProjectId[hoveredWorkspace.projectId] === hoveredWorkspace.id),
   );
   const isWorkspaceInfoOpen = Boolean(workspaceInfoAnchorEl) && Boolean(hoveredWorkspace);
 

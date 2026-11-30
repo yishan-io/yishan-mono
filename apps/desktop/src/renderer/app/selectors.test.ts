@@ -16,9 +16,7 @@ import {
 describe("composed selectors", () => {
   it("joins projects + workspaces", () => {
     seedProjects([{ id: "repo-1", name: "Repo 1" }]);
-    seedWorkspaces([
-      { id: "ws-1", repoId: "repo-1", name: "w", title: "w", sourceBranch: "", branch: "", summaryId: "ws-1" },
-    ]);
+    seedWorkspaces([{ id: "ws-1", projectId: "repo-1", name: "w", sourceBranch: "", branch: "" }]);
 
     const tree = selectProjectTree();
     expect(tree.projects[0]?.id).toBe("repo-1");
@@ -34,12 +32,9 @@ describe("composed selectors", () => {
       {
         id: "ws-1",
         projectId: "repo-1",
-        repoId: "repo-1",
         name: "w",
-        title: "w",
         sourceBranch: "",
         branch: "",
-        summaryId: "ws-1",
       },
     ]);
 

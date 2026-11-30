@@ -13,9 +13,9 @@ import {
 } from "@mui/material";
 import type { WorkspaceNotificationColor } from "@renderer/domains/notification";
 import { renderProjectIcon } from "@renderer/domains/project";
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
+import { workspaceName } from "@renderer/domains/workspace";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useTranslation } from "react-i18next";
 import { LuFolder, LuPlay } from "react-icons/lu";
@@ -26,9 +26,9 @@ type RepoSelectorMenuProps = {
   anchorEl: HTMLElement | null;
   repoSearchValue: string;
   setRepoSearchValue: (value: string) => void;
-  filteredRepoOptions: WorkspaceProjectRecord[];
+  filteredRepoOptions: ProjectWithWorkspaces[];
   /** Local folder workspaces shown under a synthetic "Local Folders" entry. */
-  localFolderWorkspaces: WorkspaceItem[];
+  localFolderWorkspaces: WorkspaceRecord[];
   isLocalFolderSelected: boolean;
   selectedProjectId: string;
   /** Activates one project; the caller resolves the workspace for it. */
@@ -55,7 +55,7 @@ export function RepoSelectorMenu({
   t,
 }: RepoSelectorMenuProps) {
   const visibleLocalFolderWorkspaces = localFolderWorkspaces.filter((workspace) =>
-    workspace.name.toLowerCase().includes(repoSearchValue.trim().toLowerCase()),
+    workspaceName(workspace).toLowerCase().includes(repoSearchValue.trim().toLowerCase()),
   );
   return (
     <Menu
@@ -115,10 +115,10 @@ type WorkspaceSelectorMenuProps = {
   anchorEl: HTMLElement | null;
   workspaceSearchValue: string;
   setWorkspaceSearchValue: (value: string) => void;
-  filteredWorkspaceOptions: WorkspaceItem[];
+  filteredWorkspaceOptions: WorkspaceRecord[];
   selectedWorkspaceId: string;
   /** Activates one workspace; the caller resolves the project for it. */
-  activateWorkspace: (workspace: WorkspaceItem) => void;
+  activateWorkspace: (workspace: WorkspaceRecord) => void;
   setWorkspaceMenuAnchorEl: (value: HTMLElement | null) => void;
   resolveWorkspaceIconColor: (workspaceId: string) => WorkspaceNotificationColor;
   primaryWorkspaceId: string | undefined;
@@ -174,7 +174,7 @@ export function WorkspaceSelectorMenu({
             {renderWorkspaceKindIcon(workspace, workspace.id === primaryWorkspaceId, 14)}
           </Box>
           <Typography variant="body2" noWrap>
-            {workspace.name}
+            {workspaceName(workspace)}
           </Typography>
         </MenuItem>
       ))}

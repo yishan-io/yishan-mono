@@ -15,9 +15,9 @@ describe("workspaceCreateProgressStore", () => {
     workspaceCreateProgressStore.getState().startWorkspaceCreateProgress("workspace-pathless");
 
     workspaceCreateProgressStore.getState().reconcileHydratedWorkspaceCreateProgress([
-      { id: "workspace-active", status: "active", worktreePath: "/tmp/workspace-active" },
-      { id: "workspace-provisioning", status: "provisioning", worktreePath: "/tmp/workspace-provisioning" },
-      { id: "workspace-pathless", status: "active", worktreePath: "" },
+      { id: "workspace-active", status: "active", localPath: "/tmp/workspace-active" },
+      { id: "workspace-provisioning", status: "provisioning", localPath: "/tmp/workspace-provisioning" },
+      { id: "workspace-pathless", status: "active", localPath: "" },
     ]);
 
     const state = workspaceCreateProgressStore.getState();
@@ -37,7 +37,7 @@ describe("workspaceCreateProgressStore", () => {
     workspaceCreateProgressStore
       .getState()
       .reconcileHydratedWorkspaceCreateProgress([
-        { id: "workspace-active", status: "active", worktreePath: "/tmp/workspace-active" },
+        { id: "workspace-active", status: "active", localPath: "/tmp/workspace-active" },
       ]);
 
     expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-active"]).toBeUndefined();

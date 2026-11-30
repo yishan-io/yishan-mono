@@ -1,6 +1,6 @@
 import { agentSessionStore, chatStore } from "@renderer/domains/agent";
 
-import { getWorkspace } from "@renderer/domains/workspace";
+import { getWorkspace, workspaceName } from "@renderer/domains/workspace";
 /**
  * Notification event handlers — owns notification.event effects: preference-
  * backed delivery, suppression policy, effect dedupe, system notification copy
@@ -272,13 +272,13 @@ export const DEFAULT_NOTIFICATION_EVENT_DEPENDENCIES: NotificationEventDependenc
   isRelevantTerminalFocused: isRelevantTerminalFocusedForNotification,
   resolveWorkspaceLabel: (workspaceId) => {
     const workspace = getWorkspace(workspaceId);
-    const workspaceName = workspace?.name?.trim();
-    if (!workspaceName) {
+    const workspaceLabel = workspace ? workspaceName(workspace).trim() : "";
+    if (!workspaceLabel) {
       return undefined;
     }
 
     const projectName = getProjectOfWorkspace(workspace)?.name?.trim();
-    return projectName ? `${projectName} / ${workspaceName}` : workspaceName;
+    return projectName ? `${projectName} / ${workspaceLabel}` : workspaceLabel;
   },
 };
 

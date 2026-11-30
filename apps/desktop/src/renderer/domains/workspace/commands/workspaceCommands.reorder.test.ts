@@ -1,8 +1,8 @@
-import { getWorkspaces } from "@renderer/domains/workspace";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 // @vitest-environment jsdom
+import { getWorkspaces } from "@renderer/domains/workspace";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkspaceItem } from "../workspaceTypes";
 import { reorderWorkspace } from "./workspaceCommands";
 
 const project = vi.hoisted(() => ({ saveWorkspaceOrder: vi.fn() }));
@@ -11,18 +11,8 @@ vi.mock("@renderer/domains/project", async (importOriginal) => ({
   saveWorkspaceOrder: project.saveWorkspaceOrder,
 }));
 
-function workspace(id: string, repoId: string): WorkspaceItem {
-  return {
-    id,
-    repoId,
-    projectId: repoId,
-    name: id,
-    title: id,
-    sourceBranch: "main",
-    branch: id,
-    summaryId: id,
-    nodeId: "node",
-  };
+function workspace(id: string, projectId: string): WorkspaceRecord {
+  return buildWorkspace({ id, projectId, name: id, sourceBranch: "main", branch: id, nodeId: "node" });
 }
 
 const ids = () => getWorkspaces().map((item) => item.id);
@@ -50,13 +40,13 @@ describe("reorderWorkspace", () => {
 
     await reorderWorkspace({ draggedWorkspaceId: "a2", targetWorkspaceId: "a1", position: "before" });
 
-    expect(ids()).toEqual(["a1", "b1", "a2"]);
+    expect(ids()).toEqual(["a1", "a2", "b1"]);
   });
 
   it("does not store anything for a move across projects", async () => {
     await reorderWorkspace({ draggedWorkspaceId: "b1", targetWorkspaceId: "a1", position: "before" });
 
-    expect(ids()).toEqual(["a1", "b1", "a2"]);
+    expect(ids()).toEqual(["a1", "a2", "b1"]);
     expect(project.saveWorkspaceOrder).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { updateProjectSnapshot } from "@renderer/domains/project";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { updateCachedProjects } from "@renderer/domains/project";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +29,7 @@ const projectMocks = vi.hoisted(() => ({
     color: "error.main",
     sourceType: "git",
     repoKey: "renderer-project",
-    localPath: "/projects/renderer-project",
+    workspaces: [{ kind: "primary", localPath: "/projects/renderer-project" }],
   })),
 }));
 const commands = vi.hoisted(() => ({
@@ -125,17 +125,14 @@ describe("resolveTaskHubProjectDisplays", () => {
       { "project-1": { id: "project-1", name: "Daemon Project", icon: "rocket", color: "primary.main" } },
       [],
       [
-        {
+        buildWorkspace({
           id: "folder-workspace-1",
-          repoId: "folder-repo-1",
-          projectId: "local-folder",
+          projectId: "",
           name: "My Folder",
-          title: "My Folder",
           sourceBranch: "",
           branch: "",
-          summaryId: "folder-workspace-1",
           kind: "folder",
-        },
+        }),
       ],
     );
 
@@ -225,13 +222,10 @@ describe("TaskHubView folder projects", () => {
   it("keeps a folder task resolved through a normal workspace reload, then removes it after the authoritative folder snapshot", () => {
     const folderWorkspace = {
       id: "folder-workspace-1",
-      repoId: "folder-repo-1",
-      projectId: "local-folder",
+      projectId: "",
       name: "My Folder",
-      title: "My Folder",
       sourceBranch: "",
       branch: "",
-      summaryId: "folder-workspace-1",
       kind: "folder" as const,
     };
     setMockHubTasks([{ ...task, projectId: "folder-workspace-1", projectKind: "folder", projectName: "My Folder" }]);
@@ -240,10 +234,10 @@ describe("TaskHubView folder projects", () => {
     render(<TaskHubView />);
 
     expect(screen.getByText("My Folder")).toBeTruthy();
-    // A project snapshot reload without workspaces leaves the folders alone.
+    // A project list reload without workspaces leaves the folders alone.
     act(() =>
-      updateProjectSnapshot((draft) => {
-        draft.workspaces = [];
+      updateCachedProjects((draft) => {
+        for (const project of draft) project.workspaces = [];
       }),
     );
 

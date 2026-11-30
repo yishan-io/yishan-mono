@@ -26,11 +26,9 @@ function seedWorkspace() {
     {
       id: "workspace-1",
       name: "Workspace 1",
-      title: "Workspace 1",
-      repoId: "repo-1",
+      projectId: "repo-1",
       sourceBranch: "main",
       branch: "main",
-      summaryId: "summary-1",
     },
   ]);
 }

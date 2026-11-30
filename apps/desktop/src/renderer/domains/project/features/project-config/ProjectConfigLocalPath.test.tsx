@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { getProjects } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { initI18n } from "@renderer/i18n";
@@ -36,8 +35,8 @@ vi.mock("../../daemon/projectDaemonClient", () => ({
 
 const initialProjects = projectStore.getState();
 
-function setProject(localPath: string | undefined = "/tmp/current", path = "/tmp/fallback") {
-  seedProjects([{ id: "project-1", name: "Core", localPath, path, worktreePath: "/tmp/worktrees", missing: false }]);
+function setProject(localPath = "/tmp/current") {
+  seedProjects([{ id: "project-1", name: "Core", localPath }]);
 }
 
 function renderDialog() {
@@ -79,20 +78,17 @@ describe("Project config local path", () => {
         "project-1",
         expect.objectContaining({
           localPath: "/tmp/moved",
-          worktreePath: "/tmp/worktrees",
         }),
       ),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 
-  it("initializes from legacy path and picks a folder using the current draft", async () => {
-    // undefined is omitted by legacy projects.
-    seedProjects(getProjects().map((project) => ({ ...project, localPath: undefined })));
+  it("initializes from the primary workspace path and picks a folder using the current draft", async () => {
     mocked.openLocalFolderDialog.mockResolvedValueOnce("/tmp/picked").mockResolvedValueOnce(null);
     renderDialog();
     const localPath = await screen.findByRole("textbox", { name: "Local path" });
-    await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/fallback"));
+    await waitFor(() => expect(localPath.getAttribute("value")).toBe("/tmp/current"));
     fireEvent.change(localPath, { target: { value: "/tmp/typed" } });
     fireEvent.click(screen.getByRole("button", { name: "Choose local folder" }));
     await waitFor(() => expect(mocked.openLocalFolderDialog).toHaveBeenCalledWith("/tmp/typed"));
@@ -105,7 +101,6 @@ describe("Project config local path", () => {
         "project-1",
         expect.objectContaining({
           localPath: "/tmp/picked",
-          worktreePath: "/tmp/worktrees",
         }),
       ),
     );
@@ -156,7 +151,7 @@ describe("Project config local path", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("saves an unchanged empty remote path even when a legacy path exists", async () => {
+  it("saves an unchanged empty remote path when the project has no path", async () => {
     setProject("");
     const { onClose } = renderDialog();
     const localPath = await screen.findByRole("textbox", { name: "Local path" });

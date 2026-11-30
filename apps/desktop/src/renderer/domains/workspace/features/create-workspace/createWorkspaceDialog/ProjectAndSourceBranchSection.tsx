@@ -11,14 +11,14 @@ import {
   useTheme,
 } from "@mui/material";
 import { renderProjectIcon } from "@renderer/domains/project";
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuFolderGit2, LuGitBranch } from "react-icons/lu";
 import { BranchDropdown, type BranchDropdownGroups } from "../BranchDropdown";
 import { compactSelectSx } from "../createWorkspaceForm";
 
 type ProjectAndSourceBranchSectionProps = {
-  selectableProjects: WorkspaceProjectRecord[];
+  selectableProjects: ProjectWithWorkspaces[];
   selectedProjectId: string;
   onProjectChange: (projectId: string) => void;
   sourceBranchOptions: string[];

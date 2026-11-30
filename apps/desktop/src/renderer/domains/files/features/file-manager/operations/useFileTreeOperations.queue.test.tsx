@@ -1,5 +1,5 @@
-import type { DaemonRequest } from "@renderer/rpc";
 // @vitest-environment jsdom
+import type { DaemonRequest } from "@renderer/rpc";
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,8 +11,8 @@ import { useFileTreeOperations } from "./useFileTreeOperations";
 const mocks = vi.hoisted(() => ({
   selectedId: "a",
   workspaces: [
-    { id: "a", worktreePath: "/a", nodeId: "node" },
-    { id: "b", worktreePath: "/b", nodeId: "node" },
+    { id: "a", localPath: "/a", nodeId: "node" },
+    { id: "b", localPath: "/b", nodeId: "node" },
   ],
   batch: vi.fn(),
   lazy: vi.fn(),
@@ -109,8 +109,8 @@ describe("ordinary file-tree queue through operations", () => {
     mocks.open.mockReset();
     mocks.selectedId = "a";
     mocks.workspaces = [
-      { id: "a", worktreePath: "/a", nodeId: "node" },
-      { id: "b", worktreePath: "/b", nodeId: "node" },
+      { id: "a", localPath: "/a", nodeId: "node" },
+      { id: "b", localPath: "/b", nodeId: "node" },
     ];
     mocks.batch.mockReset().mockResolvedValue(response(["src/", "src/old.ts", "lib/", "lib/old.ts"]));
     mocks.lazy
@@ -142,7 +142,7 @@ describe("ordinary file-tree queue through operations", () => {
     if (kind === "unmount") hook.unmount();
     else {
       if (kind === "switch") mocks.selectedId = "b";
-      if (kind === "root") firstWorkspace().worktreePath = "/new";
+      if (kind === "root") firstWorkspace().localPath = "/new";
       if (kind === "relink") firstWorkspace().nodeId = "other";
       hook.rerender();
     }
@@ -339,7 +339,7 @@ describe("ordinary file-tree queue through operations", () => {
       if (kind === "unmount") hook.unmount();
       else {
         if (kind === "switch") mocks.selectedId = "b";
-        if (kind === "root") firstWorkspace().worktreePath = "/new";
+        if (kind === "root") firstWorkspace().localPath = "/new";
         if (kind === "relink") firstWorkspace().nodeId = "other";
         hook.rerender();
       }
@@ -577,7 +577,7 @@ describe("ordinary file-tree queue through operations", () => {
         hook.unmount();
       } else {
         if (kind === "switch") mocks.selectedId = "b";
-        if (kind === "root") firstWorkspace().worktreePath = "/new";
+        if (kind === "root") firstWorkspace().localPath = "/new";
         if (kind === "relink") firstWorkspace().nodeId = "other";
         hook.rerender();
       }

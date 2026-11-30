@@ -1,4 +1,4 @@
-import type { WorkspaceProjectRecord } from "../projectTypes";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 
 /**
  * Builds a stand-in for state/projectLookups over test-owned data, for tests
@@ -9,7 +9,7 @@ import type { WorkspaceProjectRecord } from "../projectTypes";
  * Without visible ids, every project that is not hidden is shown.
  */
 export function createProjectLookupsMock(
-  readProjects: () => WorkspaceProjectRecord[] | undefined,
+  readProjects: () => ProjectWithWorkspaces[] | undefined,
   readVisibleIds?: () => string[] | undefined,
   readLastUsedExternalAppId: () => string | undefined = () => undefined,
 ) {

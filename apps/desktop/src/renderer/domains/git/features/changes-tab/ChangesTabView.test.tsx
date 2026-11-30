@@ -14,7 +14,7 @@ type WorkspaceStateFixture = {
   selectedWorkspaceId: string;
   workspaces: Array<{
     id: string;
-    worktreePath: string;
+    localPath: string;
     sourceBranch: string;
     projectId?: string;
     state?: "active" | "closing" | "error";
@@ -41,7 +41,7 @@ const mocks = vi.hoisted(() => ({
     workspaces: [
       {
         id: "workspace-1",
-        worktreePath: "/tmp/repo",
+        localPath: "/tmp/repo",
         sourceBranch: "main",
       },
     ],
@@ -140,7 +140,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          worktreePath: "/tmp/repo",
+          localPath: "/tmp/repo",
           sourceBranch: "main",
         },
       ],
@@ -176,7 +176,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          worktreePath: "/tmp/missing-worktree",
+          localPath: "/tmp/missing-worktree",
           sourceBranch: "main",
           state: "error",
         },
@@ -206,7 +206,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          worktreePath: "/tmp/repo",
+          localPath: "/tmp/repo",
           sourceBranch: "main",
           projectId: "project-1",
         },
@@ -223,7 +223,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          worktreePath: "/tmp/repo",
+          localPath: "/tmp/repo",
           sourceBranch: "main",
           projectId: "project-1",
           state: "error",
@@ -327,7 +327,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-2",
-          worktreePath: "/tmp/repo-2",
+          localPath: "/tmp/repo-2",
           sourceBranch: "main",
         },
       ],
@@ -395,7 +395,7 @@ describe("ChangesTabView", () => {
       workspaces: [
         {
           id: "workspace-2",
-          worktreePath: "/tmp/repo-2",
+          localPath: "/tmp/repo-2",
           sourceBranch: "main",
         },
       ],

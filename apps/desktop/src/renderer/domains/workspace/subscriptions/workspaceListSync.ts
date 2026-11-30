@@ -1,14 +1,14 @@
 import { chatStore } from "@renderer/domains/agent";
-import { type WorkspaceProjectRecord, getProjects, getVisibleProjectIds } from "@renderer/domains/project";
+import { getProjects, getVisibleProjectIds } from "@renderer/domains/project";
 import { rendererQueryClient } from "@renderer/queryClient";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { resolveNavigationSelection } from "../navigationSelection";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { getWorkspaces, isWorkspaceListLoaded } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
-import type { WorkspaceItem } from "../workspaceTypes";
 
 /** Keeps the navigation selection on a project and workspace that are still shown. */
-function reconcileNavigationSelection(projects: WorkspaceProjectRecord[], workspaces: WorkspaceItem[]): void {
+function reconcileNavigationSelection(projects: ProjectWithWorkspaces[], workspaces: WorkspaceRecord[]): void {
   const navigation = workspaceSelectionStore.getState();
   const selection = resolveNavigationSelection({
     projects,
@@ -35,8 +35,8 @@ function reconcileNavigationSelection(projects: WorkspaceProjectRecord[], worksp
  */
 export function startWorkspaceListSync(): () => void {
   // A list already loaded is the baseline; at app start nothing is loaded yet.
-  let previous: WorkspaceItem[] | undefined = isWorkspaceListLoaded() ? getWorkspaces() : undefined;
-  let previousProjects: WorkspaceProjectRecord[] | undefined = previous ? getProjects() : undefined;
+  let previous: WorkspaceRecord[] | undefined = isWorkspaceListLoaded() ? getWorkspaces() : undefined;
+  let previousProjects: ProjectWithWorkspaces[] | undefined = previous ? getProjects() : undefined;
   return rendererQueryClient.getQueryCache().subscribe(() => {
     if (!isWorkspaceListLoaded()) return;
     const workspaces = getWorkspaces();

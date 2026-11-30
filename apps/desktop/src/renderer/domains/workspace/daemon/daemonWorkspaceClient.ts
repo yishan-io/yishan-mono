@@ -18,8 +18,8 @@ import type {
   WorkspaceImportLocalPathFolder,
   WorkspaceOpenProjectParams,
   WorkspaceOpenProjectResult,
+  WorkspaceRecord,
 } from "@shared/contracts/generated/daemon";
-import type { DaemonLocalFolder } from "../local-folder/snapshotTypes";
 import {
   type DaemonWorkspacePullRequestRecord,
   normalizeWorktreePath,
@@ -30,7 +30,7 @@ const WORKSPACE_CREATE_TIMEOUT_MS = 40 * 60 * 1_000;
 
 /** Result of atomically classifying and importing one local directory. */
 export type LocalPathImport =
-  | { kind: "folder"; folder: DaemonLocalFolder }
+  | { kind: "folder"; folder: WorkspaceImportLocalPathFolder }
   | { kind: "git"; remoteUrl?: string; currentBranch?: string };
 
 /** What the Workspace Domain says to close a workspace: the id, or a path or cwd that resolves to it. */
@@ -38,11 +38,6 @@ export type WorkspaceCloseExecutionInput = Pick<
   CloseCommand,
   "workspaceId" | "organizationId" | "projectId" | "branch" | "removeBranch" | "postHook"
 >;
-
-/** Maps one daemon folder row to the folder the Workspace Domain shows. */
-function toLocalFolder({ id, localPath, name, state, health }: WorkspaceImportLocalPathFolder): DaemonLocalFolder {
-  return { id, path: localPath, name, state, health };
-}
 
 /** Workspace namespace methods for the daemon RPC client. Params and results are the generated types. */
 export class DaemonWorkspaceClient {
@@ -139,13 +134,12 @@ export class DaemonWorkspaceClient {
     const result = await this.invoke("workspace.importLocalPath", input);
     if (result.kind === "git") return { kind: "git", remoteUrl: result.remoteUrl, currentBranch: result.currentBranch };
     // The daemon always returns the folder it created for a non-git directory.
-    return { kind: "folder", folder: toLocalFolder(result.folder as WorkspaceImportLocalPathFolder) };
+    return { kind: "folder", folder: result.folder as WorkspaceImportLocalPathFolder };
   }
 
   /** Lists daemon folders, scoped to `organizationId` when given (all folders otherwise). */
-  async listLocalFolders(organizationId?: string): Promise<DaemonLocalFolder[]> {
-    const folders = await this.invoke("workspace.listLocalFolders", { organizationId });
-    return folders.map(toLocalFolder);
+  listLocalFolders(organizationId?: string): Promise<WorkspaceRecord[]> {
+    return this.invoke("workspace.listLocalFolders", { organizationId });
   }
 
   /** Assigns every legacy folder that has no organization to `organizationId`. */

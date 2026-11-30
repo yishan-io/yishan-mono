@@ -8,6 +8,18 @@ import { inspectGitRepository } from "../../../domains/git/commands/gitCommands"
 import { OPEN_CREATE_WORKSPACE_DIALOG_EVENT } from "../../../domains/workspace/commands/workspaceCommands";
 import { WorkspaceNavigatorView } from "./WorkspaceNavigatorView";
 
+type MockWorkspace = {
+  id: string;
+  name?: string;
+  sourceBranch?: string;
+  branch?: string;
+  localPath?: string;
+  projectId?: string;
+  nodeId?: string;
+  kind?: "worktree" | "primary" | "folder";
+  status?: "active" | "closed" | "provisioning";
+};
+
 const mocked = vi.hoisted(() => {
   const renameWorkspace = vi.fn();
   const renameWorkspaceBranch = vi.fn();
@@ -28,26 +40,11 @@ const mocked = vi.hoisted(() => {
       projects: Array<{
         id: string;
         name: string;
-        path: string;
-        missing: boolean;
-        worktreePath: string;
+        workspaces: MockWorkspace[];
         icon: string;
         color: string;
       }>;
-      workspaces: Array<{
-        id: string;
-        repoId: string;
-        name: string;
-        title: string;
-        sourceBranch: string;
-        branch: string;
-        summaryId: string;
-        worktreePath?: string;
-        projectId?: string;
-        nodeId?: string;
-        kind?: "managed" | "local" | "folder";
-        status?: "active" | "closed" | "provisioning";
-      }>;
+      workspaces: MockWorkspace[];
       selectedProjectId: string;
       selectedWorkspaceId: string;
       displayProjectIds: string[];
@@ -57,10 +54,10 @@ const mocked = vi.hoisted(() => {
       setWorkspaceCurrentBranch: (workspaceId: string, branch: string) => void;
       gitChangeTotalsByWorkspaceId: Record<string, { additions: number; deletions: number }>;
       setLastUsedExternalAppId: (appId: string) => void;
-      renameWorkspace: (input: { repoId: string; workspaceId: string; name: string }) => Promise<void>;
-      renameWorkspaceBranch: (input: { repoId: string; workspaceId: string; branch: string }) => Promise<void>;
-      closeWorkspace: (input: { repoId: string; workspaceId: string }) => Promise<void>;
-      deleteProject: (input: { repoId: string }) => Promise<void>;
+      renameWorkspace: (input: { projectId: string; workspaceId: string; name: string }) => Promise<void>;
+      renameWorkspaceBranch: (input: { projectId: string; workspaceId: string; branch: string }) => Promise<void>;
+      closeWorkspace: (input: { projectId: string; workspaceId: string }) => Promise<void>;
+      deleteProject: (input: { projectId: string }) => Promise<void>;
       workspaceAgentStatusByWorkspaceId: Record<string, "running" | "waiting_input">;
       workspaceUnreadToneByWorkspaceId: Record<string, "success" | "error">;
       markWorkspaceNotificationsRead: (workspaceId: string) => void;
@@ -275,6 +272,8 @@ vi.mock("@renderer/domains/project", async () => {
     LOCAL_FOLDER_PROJECT_ID: sharedWorkspace.LOCAL_FOLDER_PROJECT_ID,
     projectStore,
     supportsGitFeatures: projectRules.supportsGitFeatures,
+    projectPath: projectRules.projectPath,
+    projectDefaultBranch: projectRules.projectDefaultBranch,
     filterVisibleProjects: projectRules.filterVisibleProjects,
     renderProjectIcon: () => "R",
     ProjectDeleteDialogView: projectDeleteDialog.ProjectDeleteDialogView,
@@ -429,9 +428,7 @@ function renderFolderList() {
       {
         id: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
-        worktreePath: "/tmp/worktrees",
+        workspaces: [{ id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/repo-1" }],
         icon: "folder",
         color: "#111111",
       },
@@ -439,15 +436,12 @@ function renderFolderList() {
     workspaces: [
       {
         id: "folder-1",
-        repoId: "folder-1",
         projectId: "local-folder",
         nodeId: "node-1",
         name: "My Folder",
-        title: "My Folder",
         sourceBranch: "",
         branch: "",
-        summaryId: "folder-1",
-        worktreePath: "/tmp/my-folder",
+        localPath: "/tmp/my-folder",
         kind: "folder",
         status: "active",
       },
@@ -507,9 +501,7 @@ function renderRepoList(
       {
         id: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
-        missing: false,
-        worktreePath: "/tmp/worktrees",
+        workspaces: [{ id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/repo-1" }],
         icon: "folder",
         color: "#111111",
       },
@@ -517,13 +509,11 @@ function renderRepoList(
     workspaces: [
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Workspace 1",
-        title: "Workspace 1",
         sourceBranch: "main",
         branch: "feature/repo-fold",
-        summaryId: "summary-1",
-        worktreePath: "/tmp/worktrees/workspace-1",
+        localPath: "/tmp/worktrees/workspace-1",
       },
     ],
     selectedProjectId: "repo-1",
@@ -599,9 +589,7 @@ describe("WorkspaceNavigatorView", () => {
         {
           id: "repo-1",
           name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          worktreePath: "/tmp/worktrees",
+          workspaces: [{ id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/repo-1" }],
           icon: "folder",
           color: "#111111",
         },
@@ -609,13 +597,11 @@ describe("WorkspaceNavigatorView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           name: "Workspace 1",
-          title: "Workspace 1",
           sourceBranch: "main",
           branch: "feature/repo-fold",
-          summaryId: "summary-1",
-          worktreePath: "/tmp/worktrees/workspace-1",
+          localPath: "/tmp/worktrees/workspace-1",
         },
       ],
       selectedProjectId: "repo-1",
@@ -646,7 +632,7 @@ describe("WorkspaceNavigatorView", () => {
     act(() => {
       window.dispatchEvent(
         new CustomEvent(OPEN_CREATE_WORKSPACE_DIALOG_EVENT, {
-          detail: { repoId: "repo-1" },
+          detail: { projectId: "repo-1" },
         }),
       );
     });
@@ -660,9 +646,7 @@ describe("WorkspaceNavigatorView", () => {
         {
           id: "repo-1",
           name: "Repo 1",
-          path: "/tmp/repo-1",
-          missing: false,
-          worktreePath: "/tmp/worktrees",
+          workspaces: [{ id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/repo-1" }],
           icon: "folder",
           color: "#111111",
         },
@@ -670,14 +654,12 @@ describe("WorkspaceNavigatorView", () => {
       workspaces: [
         {
           id: "workspace-local-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           name: "local",
-          title: "local",
           sourceBranch: "main",
           branch: "main",
-          summaryId: "workspace-local-1",
-          worktreePath: "/tmp/repo-1",
-          kind: "local",
+          localPath: "/tmp/repo-1",
+          kind: "primary",
         },
       ],
       progressByWorkspaceId: {},
@@ -1122,7 +1104,7 @@ describe("WorkspaceNavigatorView", () => {
       {
         ...existingWorkspace,
         status: "provisioning",
-        worktreePath: "",
+        localPath: "",
       },
     ];
     cleanup();
@@ -1137,7 +1119,7 @@ describe("WorkspaceNavigatorView", () => {
       throw new Error("Expected seeded workspace");
     }
 
-    mocked.stateRef.current.workspaces = [{ ...existingWorkspace, status: "provisioning", worktreePath: "" }];
+    mocked.stateRef.current.workspaces = [{ ...existingWorkspace, status: "provisioning", localPath: "" }];
     mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "running" };
     mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "error" };
     cleanup();
@@ -1296,9 +1278,9 @@ describe("WorkspaceNavigatorView", () => {
         {
           id: "repo-1",
           name: "Repo 1",
-          path: "/tmp/worktrees/workspace-1",
-          missing: false,
-          worktreePath: "/tmp/worktrees/workspace-1",
+          workspaces: [
+            { id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/worktrees/workspace-1" },
+          ],
           icon: "folder",
           color: "#111111",
         },
@@ -1306,13 +1288,11 @@ describe("WorkspaceNavigatorView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           name: "Workspace 1",
-          title: "Workspace 1",
           sourceBranch: "main",
           branch: "main",
-          summaryId: "summary-1",
-          worktreePath: "/tmp/worktrees/workspace-1",
+          localPath: "/tmp/worktrees/workspace-1",
         },
       ],
       selectedProjectId: "repo-1",
@@ -1362,9 +1342,9 @@ describe("WorkspaceNavigatorView", () => {
         {
           id: "repo-1",
           name: "Repo 1",
-          path: "/tmp/worktrees/workspace-1",
-          missing: false,
-          worktreePath: "/tmp/worktrees/workspace-1",
+          workspaces: [
+            { id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/worktrees/workspace-1" },
+          ],
           icon: "folder",
           color: "#111111",
         },
@@ -1372,13 +1352,11 @@ describe("WorkspaceNavigatorView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           name: "Workspace 1",
-          title: "Workspace 1",
           sourceBranch: "main",
           branch: "main",
-          summaryId: "summary-1",
-          worktreePath: "/tmp/worktrees/workspace-1",
+          localPath: "/tmp/worktrees/workspace-1",
         },
       ],
       selectedProjectId: "repo-1",
@@ -1412,9 +1390,9 @@ describe("WorkspaceNavigatorView", () => {
         {
           id: "repo-1",
           name: "Repo 1",
-          path: "/tmp/worktrees/workspace-1",
-          missing: false,
-          worktreePath: "/tmp/worktrees/workspace-1",
+          workspaces: [
+            { id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/worktrees/workspace-1" },
+          ],
           icon: "folder",
           color: "#111111",
         },
@@ -1422,13 +1400,11 @@ describe("WorkspaceNavigatorView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           name: "Workspace 1",
-          title: "Workspace 1",
           sourceBranch: "",
           branch: "main",
-          summaryId: "summary-1",
-          worktreePath: "/tmp/worktrees/workspace-1",
+          localPath: "/tmp/worktrees/workspace-1",
         },
       ],
       selectedProjectId: "repo-1",

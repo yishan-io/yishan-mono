@@ -38,9 +38,7 @@ afterEach(() => {
 
 describe("tab close recovery", () => {
   it("does not restore an agent chat after close stops its daemon session", async () => {
-    seedWorkspaces([
-      { id: "workspace-1", name: "w", title: "w", repoId: "r", sourceBranch: "main", branch: "main", summaryId: "s" },
-    ]);
+    seedWorkspaces([{ id: "workspace-1", name: "w", projectId: "r", sourceBranch: "main", branch: "main" }]);
     daemon.activeSessions.set("chat-1", {
       sessionId: "chat-1",
       tabId: "chat-1",

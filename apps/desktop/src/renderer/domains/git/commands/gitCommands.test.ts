@@ -103,13 +103,10 @@ describe("gitCommands", () => {
       {
         id: "folder-workspace-1",
         projectId: "local-folder",
-        repoId: "folder-workspace-1",
         name: "Folder",
-        title: "Folder",
         sourceBranch: "",
         branch: "",
-        summaryId: "folder-workspace-1",
-        worktreePath: "/tmp/plain-folder",
+        localPath: "/tmp/plain-folder",
         kind: "folder",
       },
     ]);
@@ -125,13 +122,10 @@ describe("gitCommands", () => {
       {
         id: "folder-workspace-1",
         projectId: "local-folder",
-        repoId: "folder-workspace-1",
         name: "Folder",
-        title: "Folder",
         sourceBranch: "",
         branch: "",
-        summaryId: "folder-workspace-1",
-        worktreePath: "/tmp/plain-folder",
+        localPath: "/tmp/plain-folder",
         kind: "folder",
       },
     ]);
@@ -147,13 +141,10 @@ describe("gitCommands", () => {
       {
         id: "workspace-plain",
         projectId: "project-plain",
-        repoId: "project-plain",
         name: "local",
-        title: "local",
         sourceBranch: "",
         branch: "",
-        summaryId: "workspace-plain",
-        worktreePath: "/tmp/plain-folder",
+        localPath: "/tmp/plain-folder",
       },
     ]);
 

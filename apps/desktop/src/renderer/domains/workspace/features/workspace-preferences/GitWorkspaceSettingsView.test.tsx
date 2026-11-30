@@ -47,35 +47,27 @@ describe("GitWorkspaceSettingsView", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
         name: "Workspace One",
-        title: "Workspace One",
         sourceBranch: "main",
         branch: "main",
-        summaryId: "workspace-1",
-        worktreePath: "/tmp/worktrees-1",
+        localPath: "/tmp/worktrees-1",
       },
       {
         id: "workspace-author-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Workspace Author One",
-        title: "Workspace Author One",
         sourceBranch: "main",
         branch: "main",
-        summaryId: "workspace-author-1",
-        worktreePath: "/tmp/repo-1",
+        localPath: "/tmp/repo-1",
       },
     ]);
     workspaceSelectionStore.setState({ activeProjectId: "repo-1" });
     seedProjects([
       {
         id: "repo-1",
-        key: "repo-1",
         name: "Repo One",
-        path: "/tmp/repo-1",
         localPath: "/tmp/repo-1",
-        worktreePath: "/tmp/worktrees-1",
-        missing: false,
+        repoKey: "repo-1",
       },
     ]);
     mocked.getGitAuthorName.mockResolvedValue("Alice Chen");

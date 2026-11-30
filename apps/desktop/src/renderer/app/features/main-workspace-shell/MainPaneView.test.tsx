@@ -377,7 +377,7 @@ function buildStoreState(isInitializing: boolean) {
       {
         id: "repo-1",
         name: "Repo 1",
-        path: "/tmp/repo-1",
+        workspaces: [{ id: "repo-1-primary", projectId: "repo-1", kind: "primary", localPath: "/tmp/repo-1" }],
       },
     ],
     displayProjectIds: ["repo-1"],
@@ -385,7 +385,8 @@ function buildStoreState(isInitializing: boolean) {
     workspaces: [
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        localPath: "",
+        projectId: "repo-1",
         branch: "origin/main",
         title: "Workspace 1",
         name: "Workspace 1",
@@ -490,14 +491,14 @@ describe("MainPaneView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "origin/main",
           title: "Workspace 1",
           name: "Workspace 1",
-          worktreePath: "/tmp/workspace-1",
+          localPath: "/tmp/workspace-1",
         },
       ],
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       tabs: [
@@ -543,22 +544,22 @@ describe("MainPaneView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "origin/main",
           title: "Workspace 1",
           name: "Workspace 1",
-          worktreePath: "/tmp/workspace-1",
+          localPath: "/tmp/workspace-1",
         },
         {
           id: "workspace-2",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "feature/b",
           title: "Workspace 2",
           name: "Workspace 2",
-          worktreePath: "/tmp/workspace-2",
+          localPath: "/tmp/workspace-2",
         },
       ],
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       tabs: [
@@ -620,14 +621,14 @@ describe("MainPaneView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "origin/main",
           title: "Workspace 1",
           name: "Workspace 1",
-          worktreePath: "/tmp/workspace-1",
+          localPath: "/tmp/workspace-1",
         },
       ],
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-1",
       tabs: [
@@ -691,22 +692,22 @@ describe("MainPaneView", () => {
       workspaces: [
         {
           id: "workspace-1",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "origin/main",
           title: "Workspace 1",
           name: "Workspace 1",
-          worktreePath: "/tmp/workspace-1",
+          localPath: "/tmp/workspace-1",
         },
         {
           id: "workspace-empty",
-          repoId: "repo-1",
+          projectId: "repo-1",
           branch: "feature/empty",
           title: "Workspace Empty",
           name: "Workspace Empty",
-          worktreePath: "/tmp/workspace-empty",
+          localPath: "/tmp/workspace-empty",
         },
       ],
-      projects: [{ id: "repo-1", name: "Repo 1", path: "/tmp/repo-1" }],
+      projects: [{ id: "repo-1", name: "Repo 1", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] }],
       selectedProjectId: "repo-1",
       selectedWorkspaceId: "workspace-empty",
       tabs: [
@@ -801,11 +802,12 @@ describe("MainPaneView", () => {
   it("shows the error state view and hides the right pane and tab bar for a broken workspace", () => {
     const state = buildStoreState(false);
     // The mock store's inferred workspace shape is narrow; the runtime store
-    // accepts any WorkspaceItem, so widen through an explicit cast.
+    // accepts any WorkspaceRecord, so widen through an explicit cast.
     state.workspaces = [
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        localPath: "",
+        projectId: "repo-1",
         branch: "origin/main",
         title: "Workspace 1",
         name: "Workspace 1",
@@ -878,14 +880,28 @@ describe("MainPaneView", () => {
     mocked.stateRef.current = {
       ...buildStoreState(false),
       projects: [
-        { id: "repo-1", name: "Repo One", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Repo Two", path: "/tmp/repo-2" },
+        { id: "repo-1", name: "Repo One", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        { id: "repo-2", name: "Repo Two", workspaces: [{ kind: "primary", localPath: "/tmp/repo-2" }] },
       ],
       displayProjectIds: ["repo-1", "repo-2"],
       selectedProjectId: "repo-1",
       workspaces: [
-        { id: "workspace-1", repoId: "repo-1", name: "Workspace 1", branch: "origin/main", title: "Workspace 1" },
-        { id: "workspace-2", repoId: "repo-1", name: "Workspace 2", branch: "feature/a", title: "Workspace 2" },
+        {
+          id: "workspace-1",
+          localPath: "",
+          projectId: "repo-1",
+          name: "Workspace 1",
+          branch: "origin/main",
+          title: "Workspace 1",
+        },
+        {
+          id: "workspace-2",
+          localPath: "",
+          projectId: "repo-1",
+          name: "Workspace 2",
+          branch: "feature/a",
+          title: "Workspace 2",
+        },
       ],
       selectedWorkspaceId: "workspace-1",
       activateProject,
@@ -928,14 +944,28 @@ describe("MainPaneView", () => {
     mocked.stateRef.current = {
       ...buildStoreState(false),
       projects: [
-        { id: "repo-1", name: "Alpha Repo", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Beta Repo", path: "/tmp/repo-2" },
+        { id: "repo-1", name: "Alpha Repo", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        { id: "repo-2", name: "Beta Repo", workspaces: [{ kind: "primary", localPath: "/tmp/repo-2" }] },
       ],
       displayProjectIds: ["repo-1", "repo-2"],
       selectedProjectId: "repo-1",
       workspaces: [
-        { id: "workspace-1", repoId: "repo-1", name: "Alpha Workspace", branch: "origin/main", title: "Alpha" },
-        { id: "workspace-2", repoId: "repo-1", name: "Beta Workspace", branch: "feature/b", title: "Beta" },
+        {
+          id: "workspace-1",
+          localPath: "",
+          projectId: "repo-1",
+          name: "Alpha Workspace",
+          branch: "origin/main",
+          title: "Alpha",
+        },
+        {
+          id: "workspace-2",
+          localPath: "",
+          projectId: "repo-1",
+          name: "Beta Workspace",
+          branch: "feature/b",
+          title: "Beta",
+        },
       ],
     };
 
@@ -961,8 +991,8 @@ describe("MainPaneView", () => {
     mocked.stateRef.current = {
       ...buildStoreState(false),
       projects: [
-        { id: "repo-1", name: "Repo One", path: "/tmp/repo-1" },
-        { id: "repo-2", name: "Repo Two", path: "/tmp/repo-2" },
+        { id: "repo-1", name: "Repo One", workspaces: [{ kind: "primary", localPath: "/tmp/repo-1" }] },
+        { id: "repo-2", name: "Repo Two", workspaces: [{ kind: "primary", localPath: "/tmp/repo-2" }] },
       ],
       displayProjectIds: ["repo-1"],
       selectedProjectId: "repo-1",

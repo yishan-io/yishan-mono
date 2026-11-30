@@ -23,20 +23,21 @@ vi.mock("@renderer/domains/project", async () => {
   // the real values come from the deep ui/projectIcons module inside the
   // async factory (vi.mock factories are hoisted, so no module-scope refs).
   const projectIcons = await import("../../ui/projectIcons");
-  // The snapshot readers the workspace lookups use, built from modules with
+  // The project readers the workspace lookups use, built from modules with
   // no domain imports: importing state/projectLookups here would load the
   // session -> organization -> workspace chain, which waits on
   // this very mock.
-  const { EMPTY_PROJECT_SNAPSHOT, projectKeys } = await import("../../queries/projectKeys");
+  const { EMPTY_PROJECTS, projectKeys } = await import("../../queries/projectKeys");
   const { useQueryCacheData } = await import("@renderer/useQueryCacheData");
   const { rendererQueryClient } = await import("@renderer/queryClient");
   const { useQueryScope } = await import("../../../session/hooks/useQueryScope");
   const { getQueryScope } = await import("../../../session/queryScope");
   return {
-    getProjectSnapshot: () =>
-      rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) ?? EMPTY_PROJECT_SNAPSHOT,
-    useProjectSnapshot: () =>
-      useQueryCacheData(projectKeys.listWithWorkspaces(useQueryScope())) ?? EMPTY_PROJECT_SNAPSHOT,
+    getProjects: () =>
+      rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) ?? EMPTY_PROJECTS,
+    useProjects: () => useQueryCacheData(projectKeys.listWithWorkspaces(useQueryScope())) ?? EMPTY_PROJECTS,
+    isProjectsLoaded: () =>
+      rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) !== undefined,
     DEFAULT_PROJECT_ICON_ID: projectIcons.DEFAULT_PROJECT_ICON_ID,
     PROJECT_COLOR_PRESETS: projectIcons.PROJECT_COLOR_PRESETS,
     PROJECT_ICON_OPTIONS: projectIcons.PROJECT_ICON_OPTIONS,
@@ -84,13 +85,10 @@ describe("ProjectConfigDialogView", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "core-repo",
         name: "Core Repo",
-        path: "/Users/test/core-repo",
         localPath: "/Users/test/core-repo",
-        worktreePath: "/Users/test/worktrees",
-        gitUrl: "git@github.com:acme/core-repo.git",
-        missing: false,
+        repoKey: "core-repo",
+        repoUrl: "git@github.com:acme/core-repo.git",
       },
     ]);
 
@@ -105,7 +103,7 @@ describe("ProjectConfigDialogView", () => {
 
   it("offers generation when a project prefix is missing", () => {
     seedWorkspaces([]);
-    seedProjects([{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: null }]);
+    seedProjects([{ id: "repo-1", name: "Core Repo", taskPrefix: null }]);
 
     renderProjectConfigDialog();
 
@@ -115,7 +113,7 @@ describe("ProjectConfigDialogView", () => {
 
   it("offers copying an existing immutable task prefix", () => {
     seedWorkspaces([]);
-    seedProjects([{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: "CORE" }]);
+    seedProjects([{ id: "repo-1", name: "Core Repo", taskPrefix: "CORE" }]);
 
     renderProjectConfigDialog();
 
@@ -126,7 +124,7 @@ describe("ProjectConfigDialogView", () => {
 
   it("announces clipboard errors", async () => {
     seedWorkspaces([]);
-    seedProjects([{ id: "repo-1", name: "Core Repo", path: "/tmp/core-repo", missing: false, taskPrefix: "CORE" }]);
+    seedProjects([{ id: "repo-1", name: "Core Repo", taskPrefix: "CORE" }]);
     mocked.copyProjectTaskPrefix.mockRejectedValueOnce(new Error("Clipboard unavailable"));
 
     renderProjectConfigDialog();
@@ -141,13 +139,10 @@ describe("ProjectConfigDialogView", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "core-repo",
         name: "Core Repo",
-        path: "/Users/test/core-repo",
         localPath: "/Users/test/core-repo",
-        worktreePath: "/Users/test/worktrees",
-        gitUrl: "git@github.com:acme/core-repo.git",
-        missing: false,
+        repoKey: "core-repo",
+        repoUrl: "git@github.com:acme/core-repo.git",
       },
     ]);
 
@@ -163,12 +158,9 @@ describe("ProjectConfigDialogView", () => {
       {
         id: "folder-1",
         projectId: "local-folder",
-        repoId: "folder-1",
         name: "My Folder",
-        title: "My Folder",
         sourceBranch: "",
         branch: "",
-        summaryId: "folder-1",
         kind: "folder",
       },
     ]);
@@ -176,8 +168,6 @@ describe("ProjectConfigDialogView", () => {
       {
         id: "folder-1",
         name: "My Folder",
-        path: "/Users/test/my-folder",
-        missing: false,
       },
     ]);
 
@@ -191,13 +181,10 @@ describe("ProjectConfigDialogView", () => {
     seedProjects([
       {
         id: "repo-1",
-        key: "core-repo",
         name: "Core Repo",
-        path: "/Users/test/core-repo",
         localPath: "/Users/test/core-repo",
-        worktreePath: "/Users/test/worktrees",
-        gitUrl: "git@github.com:acme/core-repo.git",
-        missing: false,
+        repoKey: "core-repo",
+        repoUrl: "git@github.com:acme/core-repo.git",
       },
     ]);
 

@@ -115,7 +115,7 @@ export function createAllWorkspacesGitSyncRuntime() {
 
     const activeWorktreePaths = new Set(
       workspaces
-        .map((workspace) => workspace.worktreePath?.trim())
+        .map((workspace) => workspace.localPath?.trim())
         .filter((workspaceWorktreePath): workspaceWorktreePath is string => Boolean(workspaceWorktreePath)),
     );
     for (const worktreePath of Object.keys(lastSeen)) {
@@ -125,7 +125,7 @@ export function createAllWorkspacesGitSyncRuntime() {
     }
 
     for (const workspace of workspaces) {
-      const worktreePath = workspace.worktreePath?.trim();
+      const worktreePath = workspace.localPath?.trim();
       if (!worktreePath) {
         continue;
       }
@@ -140,7 +140,7 @@ export function createAllWorkspacesGitSyncRuntime() {
       if (isFolderWorkspace(workspace)) {
         continue;
       }
-      const project = projectByProjectId.get(workspace.projectId ?? workspace.repoId);
+      const project = projectByProjectId.get(workspace.projectId);
       if (!supportsGitFeatures(project?.sourceType)) {
         continue;
       }

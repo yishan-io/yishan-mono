@@ -1,7 +1,7 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
 import { useGitAuthorName } from "@renderer/domains/git";
 
-import { useProjects } from "@renderer/domains/project";
+import { projectPath, useProjects } from "@renderer/domains/project";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsCompactTextField } from "../../../../ui/components/SettingsCompactControls";
@@ -29,9 +29,7 @@ export function GitWorkspaceSettingsView() {
   const setPrefixMode = workspaceSettingsStore((state) => state.setPrefixMode);
   const setCustomPrefix = workspaceSettingsStore((state) => state.setCustomPrefix);
   const previewRepo = projects.find((repo) => repo.id === selectedProjectId) ?? projects[0];
-  const previewRepoPath = previewRepo
-    ? previewRepo.localPath?.trim() || previewRepo.path?.trim() || previewRepo.worktreePath?.trim() || ""
-    : "";
+  const previewRepoPath = previewRepo ? projectPath(previewRepo) : "";
 
   const authorNamePath = prefixMode === "user" ? previewRepoPath : "";
   const resolvedGitUserName = useGitAuthorName(authorNamePath);

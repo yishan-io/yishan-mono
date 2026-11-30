@@ -1,4 +1,5 @@
 import { getProjects } from "@renderer/domains/project";
+import { workspaceName } from "../naming";
 
 import { sessionStore } from "@renderer/domains/session";
 import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
@@ -72,14 +73,14 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
     void deleteLocalFolder(workspaceId).catch((error) => {
       console.error("Failed to delete local folder workspace", error);
       notifyWorkspaceCloseFailure({
-        workspaceName: workspace.name,
+        workspaceName: workspaceName(workspace),
         error,
       });
     });
     return;
   }
 
-  const projectId = workspace.projectId ?? workspace.repoId;
+  const projectId = workspace.projectId;
   const project = getProjects().find((item) => item.id === projectId);
 
   selectAfterClose(workspaceId);
@@ -87,17 +88,17 @@ export async function closeWorkspace(workspaceId: string, options?: { removeBran
 
   void removeWorkspaceInBackground({
     workspaceId,
-    workspaceName: workspace.name,
+    workspaceName: workspaceName(workspace),
     organizationId:
       workspace.organizationId?.trim() || sessionStore.getState().selectedOrganizationId?.trim() || undefined,
     projectId,
-    branch: workspace.branch,
+    branch: workspace.branch ?? "",
     removeBranch: options?.removeBranch,
     postHook: project?.postScript?.trim() || undefined,
   }).catch((error) => {
     console.error("Failed to close backend workspace", error);
     notifyWorkspaceCloseFailure({
-      workspaceName: workspace.name,
+      workspaceName: workspaceName(workspace),
       error,
     });
   });

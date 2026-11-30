@@ -1,16 +1,13 @@
+import { projectPath } from "@renderer/domains/project";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import type { WorkspaceItem } from "./workspaceTypes";
+import { isFolderWorkspace } from "./local-folder/localFolder";
 
-type NavigatorProject = {
-  id: string;
-  localPath?: string | null;
-  path?: string | null;
-  worktreePath?: string | null;
-};
+type NavigatorProject = Pick<ProjectWithWorkspaces, "id" | "workspaces">;
 
 /** One workspace row of the navigator. */
 export type NavigatorWorkspaceEntry = {
-  workspace: WorkspaceItem;
+  workspace: WorkspaceRecord;
   /** The project the row shows under; LOCAL_FOLDER_PROJECT_ID for a folder. */
   projectId: string;
   /** The project's workspace shown as its local checkout, or "" when none. */
@@ -26,26 +23,26 @@ export type NavigatorWorkspaceEntry = {
  */
 export function orderNavigatorWorkspaces(
   visibleProjects: readonly NavigatorProject[],
-  workspaces: readonly WorkspaceItem[],
+  workspaces: readonly WorkspaceRecord[],
 ): NavigatorWorkspaceEntry[] {
-  const workspacesByProjectId = new Map<string, WorkspaceItem[]>();
+  const workspacesByProjectId = new Map<string, WorkspaceRecord[]>();
   for (const workspace of workspaces) {
-    const list = workspacesByProjectId.get(workspace.repoId);
+    const list = workspacesByProjectId.get(workspace.projectId);
     if (list) list.push(workspace);
-    else workspacesByProjectId.set(workspace.repoId, [workspace]);
+    else workspacesByProjectId.set(workspace.projectId, [workspace]);
   }
 
   const entries: NavigatorWorkspaceEntry[] = [];
   for (const project of visibleProjects) {
     const projectWorkspaces = workspacesByProjectId.get(project.id) ?? [];
-    const projectPath = project.localPath?.trim() || project.path?.trim() || project.worktreePath?.trim() || "";
-    const localDisplayWorkspaceId = projectPath
+    const checkoutPath = projectPath(project);
+    const localDisplayWorkspaceId = checkoutPath
       ? (projectWorkspaces.find(
-          (workspace) => workspace.kind !== "local" && workspace.worktreePath?.trim() === projectPath,
+          (workspace) => workspace.kind !== "primary" && workspace.localPath.trim() === checkoutPath,
         )?.id ?? "")
       : "";
     const shown = localDisplayWorkspaceId
-      ? projectWorkspaces.filter((workspace) => workspace.kind !== "local")
+      ? projectWorkspaces.filter((workspace) => workspace.kind !== "primary")
       : projectWorkspaces;
     const byNode = [...shown].sort((a, b) => {
       const left = nodeOf(a);
@@ -56,11 +53,11 @@ export function orderNavigatorWorkspaces(
   }
 
   for (const workspace of workspaces) {
-    if (workspace.projectId === LOCAL_FOLDER_PROJECT_ID || workspace.kind === "folder") {
+    if (isFolderWorkspace(workspace)) {
       entries.push({ workspace, projectId: LOCAL_FOLDER_PROJECT_ID, localDisplayWorkspaceId: "" });
     }
   }
   return entries;
 }
 
-const nodeOf = (workspace: WorkspaceItem) => workspace.nodeId?.trim() || "unknown";
+const nodeOf = (workspace: WorkspaceRecord) => workspace.nodeId?.trim() || "unknown";

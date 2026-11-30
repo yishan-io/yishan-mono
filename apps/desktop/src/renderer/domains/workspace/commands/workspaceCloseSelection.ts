@@ -1,10 +1,10 @@
-import type { WorkspaceItem } from "../workspaceTypes";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 /** Inputs needed to choose the workspace that replaces one being closed. */
 export type WorkspaceCloseSelectionInput = {
   closingWorkspaceId: string;
   orderedWorkspaceIds: readonly string[];
-  preCloseWorkspaces: readonly WorkspaceItem[];
+  preCloseWorkspaces: readonly WorkspaceRecord[];
 };
 
 /**
@@ -13,10 +13,8 @@ export type WorkspaceCloseSelectionInput = {
  * Navigator order takes precedence only when it still contains the closing
  * workspace. In either order, the predecessor is preferred to the successor.
  */
-export function resolveWorkspaceAfterClose(
-  input: WorkspaceCloseSelectionInput,
-): WorkspaceItem | undefined {
-  const workspacesById = new Map<string, WorkspaceItem>();
+export function resolveWorkspaceAfterClose(input: WorkspaceCloseSelectionInput): WorkspaceRecord | undefined {
+  const workspacesById = new Map<string, WorkspaceRecord>();
   for (const workspace of input.preCloseWorkspaces) {
     if (!workspacesById.has(workspace.id)) {
       workspacesById.set(workspace.id, workspace);
@@ -39,7 +37,7 @@ export function resolveWorkspaceAfterClose(
 
 function getUniqueKnownWorkspaceIds(
   workspaceIds: readonly string[],
-  workspacesById: ReadonlyMap<string, WorkspaceItem>,
+  workspacesById: ReadonlyMap<string, WorkspaceRecord>,
 ): string[] {
   const uniqueWorkspaceIds = new Set<string>();
   for (const workspaceId of workspaceIds) {

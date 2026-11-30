@@ -60,7 +60,7 @@ const navStoreState: { current: { activeProjectId: string; activeWorkspaceId: st
 
 const workspaceStoreState: { current: Record<string, unknown> } = {
   current: {
-    workspaces: [{ id: "workspace-1", worktreePath: "/tmp/repo" }],
+    workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
     projects: [],
     gitChangesCountByWorkspaceId: {},
     tabs: [
@@ -581,7 +581,7 @@ describe("RightPaneView delete flow", () => {
     const previousProjects = workspaceStoreState.current.projects;
     const previousWorkspaces = workspaceStoreState.current.workspaces;
     workspaceStoreState.current.projects = [{ id: "project-1", sourceType: "unknown" }];
-    workspaceStoreState.current.workspaces = [{ id: "workspace-1", projectId: "project-1", worktreePath: "/tmp/repo" }];
+    workspaceStoreState.current.workspaces = [{ id: "workspace-1", projectId: "project-1", localPath: "/tmp/repo" }];
 
     render(<RightPaneView />);
 
@@ -609,13 +609,11 @@ describe("RightPaneView delete flow", () => {
       {
         id: "workspace-1",
         projectId: "local-folder",
-        repoId: "workspace-1",
         name: "Folder",
         title: "Folder",
         sourceBranch: "",
         branch: "",
-        summaryId: "workspace-1",
-        worktreePath: "/tmp/repo",
+        localPath: "/tmp/repo",
         kind: "folder",
       },
     ];

@@ -1,4 +1,4 @@
-import { supportsGitFeatures, useProject } from "@renderer/domains/project";
+import { projectDefaultBranch, supportsGitFeatures, useProject } from "@renderer/domains/project";
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
@@ -53,8 +53,8 @@ export function useChangesTabState() {
   // (replaces the former app/selectors hook; Domains plan D10).
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
-  const selectedProject = useProject(selectedWorkspace?.projectId ?? selectedWorkspace?.repoId);
-  const selectedWorkspaceWorktreePath = selectedWorkspace?.worktreePath;
+  const selectedProject = useProject(selectedWorkspace?.projectId);
+  const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath;
   const hasActiveWorkspace = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
   const selectedWorkspaceSourceBranch = useMemo(() => {
     // Folder workspaces and non-git projects have no branches: no source
@@ -63,7 +63,10 @@ export function useChangesTabState() {
     if (isFolderWorkspace(selectedWorkspace) || !supportsGitFeatures(selectedProject?.sourceType)) {
       return "";
     }
-    const raw = selectedWorkspace?.sourceBranch?.trim() || selectedProject?.defaultBranch?.trim() || "main";
+    const raw =
+      selectedWorkspace?.sourceBranch?.trim() ||
+      (selectedProject ? projectDefaultBranch(selectedProject).trim() : "") ||
+      "main";
     return raw.includes("/") ? raw : `origin/${raw}`;
   }, [selectedWorkspace, selectedProject]);
   const workspaceGitRefreshVersion = gitProjectionStore((state) => {

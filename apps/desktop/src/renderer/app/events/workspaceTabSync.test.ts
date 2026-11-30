@@ -2,24 +2,22 @@
 
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
 import { startWorkspaceListSync, workspaceSelectionStore } from "@renderer/domains/workspace";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
 import { removeWorkspace } from "@renderer/domains/workspace/commands/workspaceCaches";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { layoutStore } from "../state/layoutStore";
 import { tabStore } from "../state/tabStore";
 import { startFileTreeRevealSync, startWorkspaceTabSync } from "./workspaceTabSync";
 
-const workspace = (id: string): WorkspaceItem => ({
-  id,
-  projectId: "project-1",
-  repoId: "project-1",
-  name: id,
-  title: id,
-  summaryId: id,
-  sourceBranch: "main",
-  branch: id,
-});
+const workspace = (id: string) =>
+  buildWorkspace({
+    id,
+    projectId: "project-1",
+    name: id,
+    sourceBranch: "main",
+    branch: id,
+  });
 
 const initialTabs = tabStore.getState();
 const initialLayout = layoutStore.getState();

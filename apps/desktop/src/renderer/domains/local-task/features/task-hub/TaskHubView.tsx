@@ -12,10 +12,11 @@ import {
   Typography,
 } from "@mui/material";
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
-import { type WorkspaceProjectRecord, useProjects } from "@renderer/domains/project";
-import { type WorkspaceItem, useWorkspaces } from "@renderer/domains/workspace";
+import { useProjects } from "@renderer/domains/project";
+import { useWorkspaces } from "@renderer/domains/workspace";
 import { PaneHeader } from "@renderer/ui/components/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListFilter, LuListTodo, LuPanelLeft, LuPlus, LuRefreshCw, LuSearch } from "react-icons/lu";
@@ -35,7 +36,7 @@ import { useTaskHubWorkspaceCreation } from "./useTaskHubWorkspaceCreation";
 
 const TASK_HUB_PAGE_SIZE = 20;
 
-type TaskHubProjectFilterOption = Pick<WorkspaceProjectRecord, "id" | "name" | "icon">;
+type TaskHubProjectFilterOption = { id: string; name: string; icon?: string };
 type TaskHubProjectDisplay = LocalTaskProjectDisplay;
 type TaskHubProjectDisplays = {
   projectDisplayById: Record<string, TaskHubProjectDisplay>;
@@ -46,7 +47,7 @@ type TaskHubProjectDisplays = {
 export function resolveTaskHubProjectDisplays(
   projectDisplayById: Record<string, TaskHubProjectDisplay>,
   tasks: LocalTask[],
-  workspaces: WorkspaceItem[],
+  workspaces: WorkspaceRecord[],
 ): TaskHubProjectDisplays {
   const folderProjectIds = new Set<string>();
   const resolvedProjectDisplayById = { ...projectDisplayById };
@@ -70,7 +71,7 @@ export function resolveTaskHubProjectDisplays(
 
 /** Merges the renderer catalog with all daemon-resolved Hub project displays by stable project ID. */
 export function getTaskHubProjectFilterOptions(
-  projects: WorkspaceProjectRecord[],
+  projects: ProjectWithWorkspaces[],
   projectDisplayById: Record<string, TaskHubProjectFilterOption>,
 ): TaskHubProjectFilterOption[] {
   const projectsById = new Map(

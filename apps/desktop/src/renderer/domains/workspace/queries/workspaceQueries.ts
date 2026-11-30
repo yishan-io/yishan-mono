@@ -1,8 +1,7 @@
 import type { QueryScope } from "@renderer/domains/session";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { queryOptions } from "@tanstack/react-query";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
-import { toFolderWorkspaceItems } from "../local-folder/folderWorkspaceItems";
-import type { WorkspaceItem } from "../workspaceTypes";
 
 export const workspaceKeys = {
   all: (scope: QueryScope) => [scope, "workspace"] as const,
@@ -11,18 +10,17 @@ export const workspaceKeys = {
 
 export const workspaceQueries = {
   /**
-   * The local folder workspaces of the organization in stored order, as
-   * workspace list items. With an organization, folders that predate
+   * The local folder workspaces of the organization in stored order, as the
+   * daemon sends them. With an organization, folders that predate
    * organization scoping join it first (idempotent on the daemon).
    */
   localFolders: (scope: QueryScope) =>
     queryOptions({
       queryKey: workspaceKeys.localFolders(scope),
-      queryFn: async (): Promise<WorkspaceItem[]> => {
+      queryFn: async (): Promise<WorkspaceRecord[]> => {
         const workspaceRpc = await getWorkspaceRpc();
         if (scope.organizationId) await workspaceRpc.adoptLocalFolders(scope.organizationId);
-        const folders = await workspaceRpc.listLocalFolders(scope.organizationId || undefined);
-        return toFolderWorkspaceItems(folders, scope.daemonId);
+        return await workspaceRpc.listLocalFolders(scope.organizationId || undefined);
       },
     }),
 };

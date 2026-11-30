@@ -11,6 +11,7 @@ import {
   resolveWorkspaceIdForProject,
   resolveWorkspaceProjectId,
   useWorkspaces,
+  workspaceName,
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
@@ -50,7 +51,7 @@ export function MainPaneTitleBarView() {
   const localFolderWorkspaces = workspaces.filter((workspace) => isFolderWorkspace(workspace));
   const workspacesForSelectedRepo = isLocalFolderSelected
     ? localFolderWorkspaces
-    : workspaces.filter((workspace) => workspace.repoId === selectedRepo?.id);
+    : workspaces.filter((workspace) => workspace.projectId === selectedRepo?.id);
   const primaryWorkspaceId = resolvePrimaryWorkspaceId(selectedRepo, workspacesForSelectedRepo);
   const rendererPlatform = getRendererPlatform();
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", rendererPlatform);
@@ -84,7 +85,7 @@ export function MainPaneTitleBarView() {
     project.name.toLowerCase().includes(repoSearchValue.trim().toLowerCase()),
   );
   const filteredWorkspaceOptions = workspacesForSelectedRepo.filter((workspace) =>
-    workspace.name.toLowerCase().includes(workspaceSearchValue.trim().toLowerCase()),
+    workspaceName(workspace).toLowerCase().includes(workspaceSearchValue.trim().toLowerCase()),
   );
   const trimmedNewCommandNameValue = newCommandNameValue.trim();
   const trimmedNewCommandLineValue = newCommandLineValue.trim();
@@ -153,7 +154,6 @@ export function MainPaneTitleBarView() {
     try {
       await updateProjectConfig(selectedRepo.id, {
         name: selectedRepo.name,
-        worktreePath: selectedRepo.worktreePath ?? "",
         contextEnabled: selectedRepo.contextEnabled,
         icon: selectedRepo.icon ?? undefined,
         color: selectedRepo.color ?? undefined,
@@ -245,7 +245,7 @@ export function MainPaneTitleBarView() {
             }}
           >
             <Typography variant="body2" noWrap>
-              {selectedWorkspace?.name ?? t("workspace.emptySelection")}
+              {selectedWorkspace ? workspaceName(selectedWorkspace) : t("workspace.emptySelection")}
             </Typography>
           </Button>
         </Box>

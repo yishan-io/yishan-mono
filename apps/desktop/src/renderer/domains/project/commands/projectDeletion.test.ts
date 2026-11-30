@@ -1,6 +1,6 @@
+// @vitest-environment jsdom
 import { getProjects } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-// @vitest-environment jsdom
 import { sessionStore } from "@renderer/domains/session";
 import { getWorkspaces, startWorkspaceListSync, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
@@ -32,7 +32,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   sessionStore.setState({ selectedOrganizationId: "org", currentUserId: "actor", daemonId: "host" });
   seedProjects([
-    { id: "project", name: "Missing", path: "/missing" },
+    { id: "project", name: "Missing" },
     { id: "other", name: "Other" },
   ]);
   workspaceSelectionStore.getState().setActiveProjectId("project");
@@ -47,13 +47,10 @@ beforeEach(() => {
     ).map(([workspaceId, projectId]) => ({
       id: workspaceId,
       projectId,
-      repoId: projectId,
       name: workspaceId,
-      title: workspaceId,
       sourceBranch: "main",
       branch: "main",
-      summaryId: workspaceId,
-      worktreePath: "/missing",
+      localPath: "/missing",
     })),
   );
   stopListSync = startWorkspaceListSync();

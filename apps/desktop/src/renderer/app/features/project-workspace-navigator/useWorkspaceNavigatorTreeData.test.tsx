@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import { toFolderWorkspaceItems } from "@renderer/domains/workspace/local-folder/folderWorkspaceItems";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -13,13 +12,10 @@ function workspace(id: string, createdAt?: string, projectId = "project-a", node
     id,
     createdAt,
     projectId,
-    repoId: projectId,
     nodeId,
     name: id,
-    title: id,
     sourceBranch: "main",
     branch: "main",
-    summaryId: id,
   };
 }
 
@@ -37,8 +33,8 @@ function mountTree() {
 
 function loadProjects() {
   seedProjects([
-    { id: "project-b", name: "B", key: "b" },
-    { id: "project-a", name: "A", key: "a" },
+    { id: "project-b", name: "B" },
+    { id: "project-a", name: "A" },
   ]);
 }
 
@@ -51,13 +47,8 @@ describe("navigator order", () => {
       workspace("a2"),
       workspace("a1"),
       workspace("b1", undefined, "project-b"),
-      ...toFolderWorkspaceItems(
-        [
-          { id: "z", path: "/z" },
-          { id: "a", path: "/a" },
-        ],
-        undefined,
-      ),
+      { id: "z", kind: "folder", localPath: "/z" },
+      { id: "a", kind: "folder", localPath: "/a" },
     ]);
 
     const { result } = mountTree();

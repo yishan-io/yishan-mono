@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { sessionStore } from "@renderer/domains/session";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
-import type { WorkspaceItem } from "@renderer/domains/workspace/workspaceTypes";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { browserSessionStore } from "../state/browserSessionStore";
 import { startBrowserWorkspaceSync } from "./browserWorkspaceSync";
@@ -10,16 +10,14 @@ import { startBrowserWorkspaceSync } from "./browserWorkspaceSync";
 const initialSessions = browserSessionStore.getState();
 const initialAuthState = sessionStore.getState();
 
-function workspace(id: string): WorkspaceItem {
-  return {
+function workspace(id: string): WorkspaceRecord {
+  return buildWorkspace({
     id,
     name: id,
-    title: id,
-    repoId: `repo-${id}`,
+    projectId: `repo-${id}`,
     sourceBranch: "main",
     branch: "main",
-    summaryId: `summary-${id}`,
-  };
+  });
 }
 
 const workspaceIds = () =>

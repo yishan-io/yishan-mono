@@ -255,7 +255,7 @@ export function WorkspaceNavigatorView() {
     }
 
     const targetWorkspace = getWorkspace(targetWorkspaceId);
-    const targetWorktreePath = targetWorkspace?.worktreePath?.trim();
+    const targetWorktreePath = targetWorkspace?.localPath?.trim();
     if (!targetWorktreePath) {
       closeWorkspaceMenus();
       return;
@@ -284,7 +284,7 @@ export function WorkspaceNavigatorView() {
     }
 
     const targetWorkspace = getWorkspace(targetWorkspaceId);
-    const targetWorktreePath = targetWorkspace?.worktreePath?.trim();
+    const targetWorktreePath = targetWorkspace?.localPath?.trim();
     if (!targetWorktreePath) {
       closeWorkspaceMenus();
       return;

@@ -284,12 +284,10 @@ function seedTerminalSessions(
     {
       id: "workspace-1",
       name: "Workspace 1",
-      title: "Workspace 1",
       sourceBranch: "origin/main",
       branch: "main",
-      summaryId: "summary-1",
-      repoId: "repo-1",
-      worktreePath: "/tmp/workspace-1",
+      projectId: "repo-1",
+      localPath: "/tmp/workspace-1",
     },
   ]);
   terminalSessionStore.setState(initialSessionState, true);

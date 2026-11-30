@@ -1,6 +1,6 @@
 import { Box, FormControl, MenuItem, Select, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material";
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { OverviewTimeRange } from "../../daemon/overviewDaemonTypes";
@@ -13,7 +13,7 @@ const TIME_RANGE_OPTIONS: { value: OverviewTimeRange; label: string }[] = [
 ];
 
 type OverviewFiltersViewProps = {
-  projects: WorkspaceProjectRecord[];
+  projects: ProjectWithWorkspaces[];
 };
 
 export function OverviewFiltersView({ projects }: OverviewFiltersViewProps) {

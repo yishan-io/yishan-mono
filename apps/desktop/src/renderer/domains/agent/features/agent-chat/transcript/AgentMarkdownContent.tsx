@@ -47,7 +47,7 @@ function resolveChatWorkspace(workspacePath: string): { workspaceId: string; wor
   const workspaces = getWorkspaces();
   let best: { workspaceId: string; workspaceRoot: string } | undefined;
   for (const workspace of workspaces) {
-    const root = workspace.worktreePath;
+    const root = workspace.localPath;
     if (!root) {
       continue;
     }

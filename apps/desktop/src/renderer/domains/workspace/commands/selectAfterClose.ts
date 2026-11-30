@@ -1,6 +1,7 @@
 import { getWorkspaces } from "../state/workspaceLookups";
 import { getNavigatorWorkspaceIds } from "../state/workspaceOrder";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
+import { resolveWorkspaceProjectId } from "../workspaceTypes";
 import { resolveWorkspaceAfterClose } from "./workspaceCloseSelection";
 
 /**
@@ -18,7 +19,7 @@ export function selectAfterClose(workspaceId: string): void {
   if (replacement) {
     workspaceSelectionStore
       .getState()
-      .activateWorkspace({ workspaceId: replacement.id, projectId: replacement.projectId ?? replacement.repoId });
+      .activateWorkspace({ workspaceId: replacement.id, projectId: resolveWorkspaceProjectId(replacement) });
   } else {
     workspaceSelectionStore.getState().setActiveWorkspaceId("");
   }

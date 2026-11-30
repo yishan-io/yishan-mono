@@ -1,24 +1,23 @@
 import { chatStore } from "@renderer/domains/agent/state/chatStore";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
+import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { removeWorkspace } from "../commands/workspaceCaches";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { seedWorkspaces } from "../state/workspaceStore.testUtils";
-import type { WorkspaceItem } from "../workspaceTypes";
 import { startWorkspaceListSync } from "./workspaceListSync";
 
-const workspace = (id: string, extra: Partial<WorkspaceItem> = {}): WorkspaceItem => ({
-  id,
-  projectId: "project-1",
-  repoId: "project-1",
-  name: id,
-  title: id,
-  summaryId: id,
-  sourceBranch: "main",
-  branch: id,
-  ...extra,
-});
+const workspace = (id: string, extra: Partial<WorkspaceRecord> = {}) =>
+  buildWorkspace({
+    id,
+    projectId: "project-1",
+    name: id,
+    sourceBranch: "main",
+    branch: id,
+    ...extra,
+  });
 
 const initialChat = chatStore.getState();
 const initialProgress = workspaceCreateProgressStore.getState();
@@ -67,7 +66,7 @@ describe("startWorkspaceListSync", () => {
     spyOnCleanup();
     stop = startWorkspaceListSync();
 
-    seedWorkspaces([workspace("workspace-1", { status: "active", worktreePath: "/tmp/workspace-1" })]);
+    seedWorkspaces([workspace("workspace-1", { status: "active", localPath: "/tmp/workspace-1" })]);
 
     expect(workspaceCreateProgressStore.getState().progressByWorkspaceId["workspace-1"]).toBeUndefined();
   });
@@ -92,10 +91,7 @@ describe("startWorkspaceListSync", () => {
       { id: "project-1", name: "One" },
       { id: "project-2", name: "Two" },
     ]);
-    seedWorkspaces([
-      workspace("workspace-1"),
-      workspace("workspace-2", { projectId: "project-2", repoId: "project-2" }),
-    ]);
+    seedWorkspaces([workspace("workspace-1"), workspace("workspace-2", { projectId: "project-2" })]);
     workspaceSelectionStore.setState({ activeProjectId: "project-2", activeWorkspaceId: "workspace-2" });
     const { removeWorkspaceTaskCounts } = spyOnCleanup();
     stop = startWorkspaceListSync();

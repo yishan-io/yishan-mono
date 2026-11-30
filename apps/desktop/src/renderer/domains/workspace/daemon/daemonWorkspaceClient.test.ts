@@ -1,5 +1,5 @@
-import type { DaemonCall } from "@renderer/rpc";
 // @vitest-environment jsdom
+import type { DaemonCall } from "@renderer/rpc";
 
 import { describe, expect, it, vi } from "vitest";
 import { DaemonWorkspaceClient } from "./daemonWorkspaceClient";
@@ -71,7 +71,7 @@ describe("DaemonWorkspaceClient", () => {
     expect(invoke).toHaveBeenCalledWith("list");
   });
 
-  it("creates a local folder and maps localPath to path", async () => {
+  it("returns the folder the daemon created", async () => {
     const invoke = vi.fn(async (method: string, params?: unknown) => {
       if (method === "workspace.importLocalPath") {
         expect(params).toEqual({ path: "/tmp/repo", name: "My Folder" });
@@ -96,7 +96,7 @@ describe("DaemonWorkspaceClient", () => {
       kind: "folder",
       folder: {
         id: "folder-1",
-        path: "/tmp/repo",
+        localPath: "/tmp/repo",
         state: "ready",
         health: "healthy",
       },
@@ -136,7 +136,7 @@ describe("DaemonWorkspaceClient", () => {
     await expect(client.importLocalPath({ path: "/tmp/repo" })).rejects.toThrow("daemon refused to create");
   });
 
-  it("lists local folders, mapping localPath to path", async () => {
+  it("lists local folders as the daemon sends them", async () => {
     const invoke = vi.fn(async (method: string) => {
       if (method === "workspace.listLocalFolders") {
         return [
@@ -152,8 +152,8 @@ describe("DaemonWorkspaceClient", () => {
     const folders = await client.listLocalFolders();
 
     expect(folders).toEqual([
-      { id: "folder-1", path: "/tmp/a" },
-      { id: "folder-2", path: "/tmp/b", name: "B" },
+      { id: "folder-1", localPath: "/tmp/a" },
+      { id: "folder-2", localPath: "/tmp/b", name: "B" },
     ]);
   });
 

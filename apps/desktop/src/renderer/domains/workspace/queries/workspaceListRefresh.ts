@@ -1,4 +1,4 @@
-import { refreshProjectSnapshot } from "@renderer/domains/project";
+import { refreshProjects } from "@renderer/domains/project";
 import { getQueryScope } from "@renderer/domains/session";
 import { fetchLatestQuery } from "@renderer/queryClient";
 import { CancelledError } from "@tanstack/react-query";
@@ -14,7 +14,7 @@ import { workspaceQueries } from "./workspaceQueries";
  */
 export async function refreshWorkspaceLists(): Promise<void> {
   try {
-    await Promise.all([refreshProjectSnapshot(), fetchLatestQuery(workspaceQueries.localFolders(getQueryScope()))]);
+    await Promise.all([refreshProjects(), fetchLatestQuery(workspaceQueries.localFolders(getQueryScope()))]);
   } catch (error) {
     if (error instanceof CancelledError) return;
     throw error;

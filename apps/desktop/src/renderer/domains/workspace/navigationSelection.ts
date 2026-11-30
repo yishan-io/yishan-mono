@@ -2,13 +2,9 @@
  * Which project and workspace stay selected after the lists change: the
  * previous selection when it is still shown, otherwise the first shown one.
  */
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { isFolderWorkspace } from "./local-folder/localFolder";
-import type { WorkspaceItem } from "./workspaceTypes";
-
-function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
-  return workspace.projectId ?? workspace.repoId;
-}
+import { resolveWorkspaceProjectId } from "./workspaceTypes";
 
 /**
  * Keeps the previous selection when its workspace (or local folder) or
@@ -16,8 +12,8 @@ function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | 
  * its first workspace. A folder is kept but never chosen as the fallback.
  */
 export function resolveNavigationSelection(input: {
-  projects: WorkspaceProjectRecord[];
-  workspaces: WorkspaceItem[];
+  projects: ProjectWithWorkspaces[];
+  workspaces: WorkspaceRecord[];
   visibleProjectIds: string[];
   previousSelectedProjectId?: string;
   previousSelectedWorkspaceId?: string;

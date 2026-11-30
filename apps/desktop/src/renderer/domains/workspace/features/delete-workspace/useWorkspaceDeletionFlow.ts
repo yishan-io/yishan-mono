@@ -1,10 +1,6 @@
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
-
-type WorkspaceLike = {
-  id: string;
-  repoId: string;
-  name: string;
-};
+import { workspaceName } from "../../naming";
 
 export type PendingWorkspaceDeletion = {
   projectId: string;
@@ -14,7 +10,7 @@ export type PendingWorkspaceDeletion = {
 };
 
 type UseWorkspaceDeletionFlowInput = {
-  workspaces: WorkspaceLike[];
+  workspaces: WorkspaceRecord[];
   closeWorkspace: (workspaceId: string, input?: { removeBranch?: boolean }) => Promise<void>;
 };
 
@@ -24,7 +20,7 @@ export function useWorkspaceDeletionFlow({ workspaces, closeWorkspace }: UseWork
 
   const handleRequestWorkspaceDeletion = useCallback(
     (projectId: string, workspaceId: string) => {
-      const workspace = workspaces.find((item) => item.id === workspaceId && item.repoId === projectId);
+      const workspace = workspaces.find((item) => item.id === workspaceId && item.projectId === projectId);
       if (!workspace) {
         return;
       }
@@ -32,7 +28,7 @@ export function useWorkspaceDeletionFlow({ workspaces, closeWorkspace }: UseWork
       setPendingWorkspaceDeletion({
         projectId,
         workspaceId,
-        workspaceName: workspace.name,
+        workspaceName: workspaceName(workspace),
         allowRemoveBranch: true,
       });
     },

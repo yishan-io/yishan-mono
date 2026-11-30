@@ -4,8 +4,8 @@ const mocked = vi.hoisted(() => ({
   activateWorkspace: vi.fn(),
   openFile: vi.fn(),
   workspaces: [
-    { id: "workspace-managed", projectId: "project-1", repoId: "project-1", kind: "managed" },
-    { id: "workspace-local", projectId: "project-1", repoId: "project-1", kind: "local" },
+    { id: "workspace-managed", projectId: "project-1", kind: "worktree" },
+    { id: "workspace-local", projectId: "project-1", kind: "primary" },
   ],
 }));
 
@@ -18,7 +18,7 @@ vi.mock("@renderer/domains/workspace", () => ({
   workspaceStore: { getState: () => ({ workspaces: mocked.workspaces }) },
   getWorkspaces: () => mocked.workspaces,
   resolveLocalWorkspaceIdForProject: (workspaces: typeof mocked.workspaces, projectId: string) =>
-    workspaces.find((workspace) => workspace.kind === "local" && workspace.projectId === projectId)?.id ?? "",
+    workspaces.find((workspace) => workspace.kind === "primary" && workspace.projectId === projectId)?.id ?? "",
 }));
 
 import { navigateToLocalTaskProject, openLocalTaskContextFile } from "./localTaskCommands";
@@ -29,8 +29,8 @@ describe("Local Task navigation commands", () => {
     mocked.workspaces.splice(
       0,
       mocked.workspaces.length,
-      { id: "workspace-managed", projectId: "project-1", repoId: "project-1", kind: "managed" },
-      { id: "workspace-local", projectId: "project-1", repoId: "project-1", kind: "local" },
+      { id: "workspace-managed", projectId: "project-1", kind: "worktree" },
+      { id: "workspace-local", projectId: "project-1", kind: "primary" },
     );
   });
 

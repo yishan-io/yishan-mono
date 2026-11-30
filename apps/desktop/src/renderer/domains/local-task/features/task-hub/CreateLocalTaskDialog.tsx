@@ -15,9 +15,9 @@ import {
   type SelectChangeEvent,
   TextField,
 } from "@mui/material";
-import { type WorkspaceProjectRecord, renderProjectIcon, useProjects } from "@renderer/domains/project";
+import { renderProjectIcon, useProjects } from "@renderer/domains/project";
 import { getQueryScope } from "@renderer/domains/session";
-import { getWorkspace, isFolderWorkspace, useWorkspaces } from "@renderer/domains/workspace";
+import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { VirtualizedListbox } from "@renderer/ui/components/VirtualizedListbox";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -40,7 +40,7 @@ import { LocalTaskPriorityIcon } from "../../ui/LocalTaskPriorityIcon";
 import { LocalTaskTagsInput } from "../tags/LocalTaskTagsInput";
 import { LocalTaskDescriptionEditor } from "./LocalTaskDescriptionEditor";
 import { LocalTaskTemplateControls } from "./LocalTaskTemplateControls";
-import { getLocalTaskProjectOptions } from "./localTaskProjectOptions";
+import { type LocalTaskProjectOption, getLocalTaskProjectOptions } from "./localTaskProjectOptions";
 
 type CreateLocalTaskDialogProps = {
   open: boolean;
@@ -78,7 +78,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
   const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
   const { isMutationLoading } = useLocalTaskMutationState();
   const { catalog: tagCatalog } = useLocalTaskTagCatalog();
-  const [project, setProject] = useState<WorkspaceProjectRecord | null>(null);
+  const [project, setProject] = useState<LocalTaskProjectOption | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<LocalTaskPriority>("medium");
@@ -111,7 +111,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
     };
   }, [open]);
   const handleProjectChange = useCallback(
-    (_event: React.SyntheticEvent, nextProject: WorkspaceProjectRecord | null) => setProject(nextProject),
+    (_event: React.SyntheticEvent, nextProject: LocalTaskProjectOption | null) => setProject(nextProject),
     [],
   );
   const handlePriorityChange = useCallback(
@@ -146,7 +146,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
     [project, t],
   );
   const renderProjectOption = useCallback(
-    (optionProps: React.HTMLAttributes<HTMLLIElement>, option: WorkspaceProjectRecord) => (
+    (optionProps: React.HTMLAttributes<HTMLLIElement>, option: LocalTaskProjectOption) => (
       <Box component="li" {...optionProps} sx={PROJECT_OPTION_SX}>
         <Box sx={{ ...PROJECT_ICON_BADGE_SX, bgcolor: option.color ?? "primary.main" }}>
           {renderProjectIcon(option.icon ?? undefined, 10)}
@@ -188,7 +188,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
         const input = {
           id: createAttemptId,
           projectId: project?.id,
-          ...(folderWorkspace ? { projectKind: "folder" as const, projectName: folderWorkspace.name } : {}),
+          ...(folderWorkspace ? { projectKind: "folder" as const, projectName: workspaceName(folderWorkspace) } : {}),
           organizationId: project?.organizationId,
           title: trimmedTitle,
           description: description.trim(),

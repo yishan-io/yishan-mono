@@ -34,7 +34,7 @@ export type WorkspaceSplitPaneProps = {
  * `display: none` when inactive, so terminals/editors preserve their state.
  */
 export function WorkspaceSplitPane({ workspaceId, isActive, workspaceTabs }: WorkspaceSplitPaneProps) {
-  const worktreePath = useWorkspace(workspaceId)?.worktreePath;
+  const worktreePath = useWorkspace(workspaceId)?.localPath;
   const selectedTabId = tabStore((state) => state.selectedTabId);
   const workspace = { worktreePath };
   const [focusContentRequestKey, setFocusContentRequestKey] = useState(0);

@@ -20,20 +20,18 @@ describe("workspace branch rename command", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "workspace-1",
         sourceBranch: "main",
         branch: "feature-a",
-        worktreePath: "/tmp/worktrees/feature-a",
-        kind: "managed",
+        localPath: "/tmp/worktrees/feature-a",
+        kind: "worktree",
+        projectId: "repo-1",
       },
     ]);
     rpcMocks.renameGitBranch.mockResolvedValueOnce({ ok: true });
 
     await renameWorkspaceBranch({
-      repoId: "repo-1",
+      projectId: "repo-1",
       workspaceId: "workspace-1",
       branch: "feature-b",
     });
@@ -49,19 +47,17 @@ describe("workspace branch rename command", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
         name: "local",
-        title: "local",
-        summaryId: "workspace-1",
         sourceBranch: "main",
         branch: "main",
-        worktreePath: "/tmp/repo-1",
-        kind: "local",
+        localPath: "/tmp/repo-1",
+        kind: "primary",
+        projectId: "repo-1",
       },
     ]);
 
     await renameWorkspaceBranch({
-      repoId: "repo-1",
+      projectId: "repo-1",
       workspaceId: "workspace-1",
       branch: "feature-b",
     });
@@ -74,21 +70,19 @@ describe("workspace branch rename command", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
         name: "Feature A",
-        title: "Feature A",
-        summaryId: "workspace-1",
         sourceBranch: "main",
         branch: "feature-a",
-        worktreePath: "/tmp/worktrees/feature-a",
-        kind: "managed",
+        localPath: "/tmp/worktrees/feature-a",
+        kind: "worktree",
+        projectId: "repo-1",
       },
     ]);
     rpcMocks.renameGitBranch.mockRejectedValueOnce(new Error("rename failed"));
 
     await expect(
       renameWorkspaceBranch({
-        repoId: "repo-1",
+        projectId: "repo-1",
         workspaceId: "workspace-1",
         branch: "feature-b",
       }),

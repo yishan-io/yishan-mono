@@ -49,20 +49,16 @@ describe("createWorkspace acceptance", () => {
     seedProjects([
       {
         id: "project-created",
-        key: "project-created",
         name: "Created project",
-        path: "/tmp/project-created",
         localPath: "/tmp/project-created",
+        repoKey: "project-created",
       },
     ]);
     seedWorkspaces([
       {
         id: "workspace-existing",
         projectId: "project-existing",
-        repoId: "project-existing",
         name: "Existing workspace",
-        title: "Existing workspace",
-        summaryId: "workspace-existing",
         sourceBranch: "main",
         branch: "existing",
       },

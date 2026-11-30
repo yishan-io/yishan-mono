@@ -10,7 +10,7 @@ import {
   Stack,
 } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { isFolderWorkspace, useWorkspaces } from "@renderer/domains/workspace";
+import { isFolderWorkspace, resolveWorkspaceProjectId, useWorkspaces } from "@renderer/domains/workspace";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -83,7 +83,8 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: ProjectConfig
     }
   };
   const isFolderWorkspaceConfig = workspaces.some(
-    (workspace) => (workspace.repoId === repoId || workspace.projectId === repoId) && isFolderWorkspace(workspace),
+    (workspace) =>
+      (resolveWorkspaceProjectId(workspace) === repoId || workspace.id === repoId) && isFolderWorkspace(workspace),
   );
   const displayedSection = isFolderWorkspaceConfig && activeSection === "scripts" ? "general" : activeSection;
 

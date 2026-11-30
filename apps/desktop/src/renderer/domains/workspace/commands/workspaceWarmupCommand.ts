@@ -1,5 +1,7 @@
 import { sessionStore } from "@renderer/domains/session";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { getWorkspaceRpc } from "../daemon/daemonWorkspaceClient";
+import { resolveWorkspaceProjectId } from "../workspaceTypes";
 
 type WorkspaceOpenProjectEntry = {
   workspaceId: string;
@@ -9,22 +11,16 @@ type WorkspaceOpenProjectEntry = {
   kind?: "folder";
 };
 
-type WorkspaceOpenCandidate = {
-  id: string;
-  projectId?: string;
-  repoId?: string;
-  worktreePath?: string;
-  state?: "active" | "error" | "closing";
-  kind?: "managed" | "local" | "folder";
-};
+type WorkspaceOpenCandidate = Pick<WorkspaceRecord, "id" | "projectId" | "localPath"> &
+  Partial<Pick<WorkspaceRecord, "state" | "kind">>;
 
 export function buildWorkspaceOpenProjectEntries(
   workspaces: WorkspaceOpenCandidate[],
   organizationId: string,
 ): WorkspaceOpenProjectEntry[] {
   return workspaces.flatMap((workspace) => {
-    const projectId = workspace.projectId ?? workspace.repoId ?? "";
-    const worktreePath = workspace.worktreePath?.trim() ?? "";
+    const projectId = resolveWorkspaceProjectId(workspace);
+    const worktreePath = workspace.localPath.trim();
     if (!projectId || !workspace.id || !worktreePath) {
       return [];
     }

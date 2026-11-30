@@ -9,7 +9,7 @@ import { useFileSearchController } from "./useFileSearchController";
 export function FileSearchOverlay() {
   const { t } = useTranslation();
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
-  const selectedWorkspaceWorktreePath = useWorkspace(selectedWorkspaceId)?.worktreePath?.trim() ?? "";
+  const selectedWorkspaceWorktreePath = useWorkspace(selectedWorkspaceId)?.localPath?.trim() ?? "";
   const openFileSearchRequestKey = fileTreeStore((state) => state.fileSearchRequestKey);
   const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
 

@@ -102,7 +102,7 @@ const mocks = vi.hoisted(() => {
   const stateRef: {
     current: {
       selectedWorkspaceId: string;
-      workspaces: Array<{ id: string; worktreePath: string }>;
+      workspaces: Array<{ id: string; localPath: string }>;
       fileTreeRefreshVersion: number;
       fileTreeChangedRelativePathsByWorktreePath: Record<string, string[]>;
       gitRefreshVersionByWorktreePath: Record<string, number>;
@@ -116,7 +116,7 @@ const mocks = vi.hoisted(() => {
   } = {
     current: {
       selectedWorkspaceId: "workspace-1",
-      workspaces: [{ id: "workspace-1", worktreePath: "/tmp/repo" }],
+      workspaces: [{ id: "workspace-1", localPath: "/tmp/repo" }],
       fileTreeRefreshVersion: 0,
       fileTreeChangedRelativePathsByWorktreePath: {},
       gitRefreshVersionByWorktreePath: {},
@@ -563,7 +563,7 @@ describe("FileManagerView file search", () => {
 
     try {
       mocks.stateRef.current.selectedWorkspaceId = "workspace-1";
-      mocks.stateRef.current.workspaces = [{ id: "workspace-1", worktreePath: "" }];
+      mocks.stateRef.current.workspaces = [{ id: "workspace-1", localPath: "" }];
 
       render(<FileManagerView />);
 

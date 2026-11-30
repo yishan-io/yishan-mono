@@ -1,7 +1,9 @@
 import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 import {
   filterVisibleProjects,
+  projectPath,
   supportsGitFeatures,
   useProjects,
   useVisibleProjectIds,
@@ -9,7 +11,6 @@ import {
 
 import { chatStore } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
 import { orderNavigatorWorkspaces, useWorkspaces } from "@renderer/domains/workspace";
 import { resolveWorkspaceListDisplayName } from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
@@ -33,7 +34,7 @@ export type ProjectListTreeDataResult = {
   treeWorkspaces: WorkspaceTreeWorkspace[];
   expandedTreeItems: string[];
   displayWorkspaceIdByProjectId: Record<string, string>;
-  workspaceByProjectId: Record<string, WorkspaceItem[]>;
+  workspaceByProjectId: Record<string, WorkspaceRecord[]>;
 };
 
 /**
@@ -51,11 +52,11 @@ export function useWorkspaceNavigatorTreeData(input: { foldedProjectIds: string[
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
 
   const workspaceByProjectId = workspaces.reduce<Record<string, (typeof workspaces)[number][]>>((acc, workspace) => {
-    const existing = acc[workspace.repoId];
+    const existing = acc[workspace.projectId];
     if (existing) {
       existing.push(workspace);
     } else {
-      acc[workspace.repoId] = [workspace];
+      acc[workspace.projectId] = [workspace];
     }
     return acc;
   }, {});
@@ -97,7 +98,7 @@ export function useWorkspaceNavigatorTreeData(input: { foldedProjectIds: string[
             name: resolveWorkspaceListDisplayName(workspace, localDisplayWorkspaceId),
             projectId,
             nodeId,
-            kind: workspace.kind === "local" || localDisplayWorkspaceId === workspace.id ? "local" : "managed",
+            kind: workspace.kind === "primary" || localDisplayWorkspaceId === workspace.id ? "local" : "managed",
             additions: gitChangeTotalsByWorkspaceId[workspace.id]?.additions ?? 0,
             deletions: gitChangeTotalsByWorkspaceId[workspace.id]?.deletions ?? 0,
             runtimeStatus,
@@ -143,14 +144,13 @@ export function useWorkspaceNavigatorTreeData(input: { foldedProjectIds: string[
 
     for (const project of projects) {
       const projectWorkspaces = workspaceByProjectId[project.id] ?? [];
-      const preferredProjectPath =
-        project.localPath?.trim() || project.path?.trim() || project.worktreePath?.trim() || "";
+      const preferredProjectPath = projectPath(project);
       if (!preferredProjectPath) {
         continue;
       }
 
       const primaryWorkspace = projectWorkspaces.find(
-        (workspace) => workspace.kind !== "local" && workspace.worktreePath?.trim() === preferredProjectPath,
+        (workspace) => workspace.kind !== "primary" && workspace.localPath.trim() === preferredProjectPath,
       );
       if (primaryWorkspace) {
         displayWorkspaceIdByProjectIdMap[project.id] = primaryWorkspace.id;

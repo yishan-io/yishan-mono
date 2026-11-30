@@ -1,5 +1,5 @@
 import { Box, Checkbox, IconButton, MenuItem, MenuList, Popover, TextField, Typography } from "@mui/material";
-import { type WorkspaceProjectRecord, renderProjectIcon } from "@renderer/domains/project";
+import { renderProjectIcon } from "@renderer/domains/project";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuBox, LuChartNoAxesColumnIncreasing, LuChevronRight, LuCircleDot, LuTag } from "react-icons/lu";
@@ -16,7 +16,7 @@ import { LocalTaskTagOptionCheckbox } from "../../ui/LocalTaskTagOptionCheckbox"
 import { sortLocalTaskTagsSelectedFirst } from "../../ui/localTaskTagOptions";
 import { LocalTaskHubVirtualizedFilterValues } from "./LocalTaskHubVirtualizedFilterValues";
 
-type ProjectFilterOption = Pick<WorkspaceProjectRecord, "id" | "name" | "icon">;
+type ProjectFilterOption = { id: string; name: string; icon?: string };
 type FilterField = "projectId" | "status" | "priority" | "tagIds";
 
 type LocalTaskHubFilterMenuProps = {

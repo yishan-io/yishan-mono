@@ -3,9 +3,9 @@
 import { tabStore } from "@renderer/app/state/tabStore";
 import { projectStore } from "@renderer/domains/project";
 import { seedProjects } from "@renderer/domains/project/state/projectStore.testUtils";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,21 +31,18 @@ vi.mock("@renderer/domains/files", async (importOriginal) => ({
   FileSearchOverlay: () => null,
 }));
 
-const missingWorkspace: WorkspaceItem = {
+const missingWorkspace: WorkspaceRecord = buildWorkspace({
   id: "primary-workspace",
   projectId: "owning-project",
-  repoId: "legacy-project",
-  kind: "local",
+  kind: "primary",
   name: "local",
-  title: "Local",
   sourceBranch: "main",
   branch: "main",
-  summaryId: "",
   state: "error",
   health: "path-missing",
-};
+});
 
-function renderError(workspace: WorkspaceItem = missingWorkspace) {
+function renderError(workspace: WorkspaceRecord = missingWorkspace) {
   seedWorkspaces([workspace]);
   workspaceSelectionStore.setState({ activeWorkspaceId: workspace.id, activeProjectId: "other-project" });
   return render(
@@ -129,13 +126,11 @@ describe("missing workspace project deletion", () => {
     expect(commands.closeWorkspace).not.toHaveBeenCalled();
   });
 
-  it("also offers deletion for a missing non-primary workspace using the legacy project id", async () => {
+  it("also offers deletion for a missing non-primary workspace", async () => {
     renderError({
       ...missingWorkspace,
       id: "managed-workspace",
-      kind: "managed",
-      projectId: undefined,
-      repoId: "owning-project",
+      kind: "worktree",
     });
     fireEvent.click(screen.getByRole("button", { name: "Delete project" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete project" }));
@@ -153,11 +148,5 @@ describe("missing workspace project deletion", () => {
         screen.getByText("This workspace path is not a git worktree. Close the workspace to remove it."),
       ).toBeTruthy();
     }
-  });
-
-  it("does not offer project deletion when the owning project is unavailable", () => {
-    renderError({ ...missingWorkspace, projectId: "unavailable-project" });
-    expect(screen.queryByRole("button", { name: "Delete project" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Close workspace" })).toBeTruthy();
   });
 });

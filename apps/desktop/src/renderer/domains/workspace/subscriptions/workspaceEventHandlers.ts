@@ -65,11 +65,11 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
 
   listWorkspaceWorktreePaths: () =>
     getWorkspaces()
-      .map((workspace) => workspace.worktreePath?.trim() ?? "")
+      .map((workspace) => workspace.localPath?.trim() ?? "")
       .filter((workspaceWorktreePath) => workspaceWorktreePath.length > 0),
   resolveWorkspaceIdByWorktreePath: (worktreePath) => {
     const normalized = worktreePath.trim();
-    return getWorkspaces().find((ws) => ws.worktreePath?.trim() === normalized)?.id;
+    return getWorkspaces().find((ws) => ws.localPath?.trim() === normalized)?.id;
   },
   refreshWorkspaceCurrentBranch: async (workspaceId, currentBranch) => {
     if (currentBranch !== undefined) {

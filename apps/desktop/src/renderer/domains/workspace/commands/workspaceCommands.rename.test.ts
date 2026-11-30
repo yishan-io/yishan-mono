@@ -1,8 +1,8 @@
-import { getWorkspaces } from "@renderer/domains/workspace";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 // @vitest-environment jsdom
+import { getWorkspaces, workspaceName } from "@renderer/domains/workspace";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkspaceItem } from "../workspaceTypes";
 import { renameWorkspace } from "./workspaceCommands";
 
 const daemon = vi.hoisted(() => ({ rename: vi.fn() }));
@@ -11,17 +11,17 @@ vi.mock("../daemon/daemonWorkspaceClient", async (importOriginal) => ({
   getWorkspaceRpc: async () => ({ rename: daemon.rename }),
 }));
 
-const workspace: WorkspaceItem = {
+const workspace: WorkspaceRecord = buildWorkspace({
   id: "ws",
-  repoId: "project",
   projectId: "project",
   name: "feature",
-  title: "feature",
   sourceBranch: "main",
   branch: "feature",
-  summaryId: "ws",
+});
+const shownName = () => {
+  const shown = getWorkspaces()[0];
+  return shown ? workspaceName(shown) : undefined;
 };
-const shownName = () => getWorkspaces()[0]?.name;
 
 beforeEach(() => {
   seedWorkspaces([workspace]);
@@ -34,7 +34,7 @@ afterEach(() => {
 
 describe("renameWorkspace", () => {
   it("shows the new name and stores it on the daemon", async () => {
-    await renameWorkspace({ repoId: "project", workspaceId: "ws", name: " Checkout flow " });
+    await renameWorkspace({ projectId: "project", workspaceId: "ws", name: " Checkout flow " });
 
     expect(shownName()).toBe("Checkout flow");
     expect(daemon.rename).toHaveBeenCalledWith("ws", "Checkout flow");
@@ -43,7 +43,9 @@ describe("renameWorkspace", () => {
   it("restores the previous name when the write fails", async () => {
     daemon.rename.mockRejectedValueOnce(new Error("offline"));
 
-    await expect(renameWorkspace({ repoId: "project", workspaceId: "ws", name: "Other" })).rejects.toThrow("offline");
+    await expect(renameWorkspace({ projectId: "project", workspaceId: "ws", name: "Other" })).rejects.toThrow(
+      "offline",
+    );
 
     expect(shownName()).toBe("feature");
   });

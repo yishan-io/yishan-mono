@@ -1,29 +1,29 @@
+import { buildWorkspace } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { describe, expect, it } from "vitest";
 import { orderNavigatorWorkspaces } from "./navigatorOrder";
-import type { WorkspaceItem } from "./workspaceTypes";
 
-const workspace = (id: string, extra: Partial<WorkspaceItem> = {}): WorkspaceItem => ({
-  id,
-  projectId: "project-a",
-  repoId: "project-a",
-  name: id,
-  title: id,
-  summaryId: id,
-  sourceBranch: "main",
-  branch: id,
-  ...extra,
-});
+const workspace = (id: string, extra: Partial<WorkspaceRecord> = {}) =>
+  buildWorkspace({
+    id,
+    projectId: "project-a",
+    name: id,
+    sourceBranch: "main",
+    branch: id,
+    ...extra,
+  });
+const project = (id: string) => ({ id, workspaces: [] });
 const ids = (entries: ReturnType<typeof orderNavigatorWorkspaces>) => entries.map((entry) => entry.workspace.id);
 
 describe("orderNavigatorWorkspaces", () => {
   it("follows project order, groups a project's workspaces by node, and puts folders last", () => {
     const entries = orderNavigatorWorkspaces(
-      [{ id: "project-b" }, { id: "project-a" }],
+      [project("project-b"), project("project-a")],
       [
-        workspace("folder-1", { projectId: "local-folder", repoId: "folder-1", kind: "folder" }),
+        workspace("folder-1", { projectId: "local-folder", kind: "folder" }),
         workspace("a-node-b", { nodeId: "node-b" }),
         workspace("a1", { nodeId: "node-a" }),
-        workspace("b1", { projectId: "project-b", repoId: "project-b" }),
+        workspace("b1", { projectId: "project-b" }),
         workspace("a2", { nodeId: "node-a" }),
       ],
     );
@@ -32,13 +32,18 @@ describe("orderNavigatorWorkspaces", () => {
   });
 
   it("leaves out hidden projects' workspaces", () => {
-    expect(ids(orderNavigatorWorkspaces([{ id: "project-b" }], [workspace("a1")]))).toEqual([]);
+    expect(ids(orderNavigatorWorkspaces([project("project-b")], [workspace("a1")]))).toEqual([]);
   });
 
   it("shows a managed workspace at the project's path as its local checkout instead of the local row", () => {
     const entries = orderNavigatorWorkspaces(
-      [{ id: "project-a", localPath: "/repo" }],
-      [workspace("local", { kind: "local", worktreePath: "/repo" }), workspace("managed", { worktreePath: "/repo" })],
+      [
+        {
+          ...project("project-a"),
+          workspaces: [workspace("project-primary", { kind: "primary", localPath: "/repo" })],
+        },
+      ],
+      [workspace("local", { kind: "primary" }), workspace("managed", { localPath: "/repo" })],
     );
 
     expect(entries).toEqual([

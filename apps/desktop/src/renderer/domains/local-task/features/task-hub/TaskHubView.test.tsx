@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { buildProject } from "@renderer/domains/project/state/projectStore.testUtils";
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,7 +35,7 @@ const projectMocks = vi.hoisted(() => ({
     color: "error.main",
     sourceType: "git",
     repoKey: "renderer-project",
-    localPath: "/projects/renderer-project",
+    workspaces: [{ kind: "primary", localPath: "/projects/renderer-project" }],
   })),
 }));
 const commands = vi.hoisted(() => ({
@@ -133,8 +135,8 @@ describe("getTaskHubProjectFilterOptions", () => {
     expect(
       getTaskHubProjectFilterOptions(
         [
-          { id: "project-renderer", name: "Renderer Project" },
-          { id: "project-shared", name: "Stale Project" },
+          buildProject({ id: "project-renderer", name: "Renderer Project", icon: "" }),
+          buildProject({ id: "project-shared", name: "Stale Project", icon: "" }),
         ],
         {
           "project-daemon": { id: "project-daemon", name: "Daemon-only Project" },
@@ -219,11 +221,8 @@ describe("TaskHubView", () => {
 
     expect(screen.queryByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" })).toBeNull();
   });
-  it.each([
-    ["repository key", "repoKey"],
-    ["local path", "localPath"],
-  ] as const)("disables workspace creation when the project is missing its %s", (_prerequisite, field) => {
-    projectMocks.projects = [{ ...defaultProject, [field]: "" }];
+  it("disables workspace creation when the project has no local path", () => {
+    projectMocks.projects = [{ ...defaultProject, workspaces: [] }];
     render(<TaskHubView />);
 
     const createButton = screen.getByRole("button", { name: "localTask.actions.startWorkspaceForTask: Ship Task Hub" });

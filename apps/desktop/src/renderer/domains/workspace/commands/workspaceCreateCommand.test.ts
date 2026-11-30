@@ -14,9 +14,10 @@ const mocks = vi.hoisted(() => ({
   startWorkspaceCreateProgress: vi.fn(),
 }));
 
-vi.mock("@renderer/domains/project", () => ({
+vi.mock("@renderer/domains/project", async () => ({
   projectStore: { getState: () => mocks.projectState },
   getProjects: () => mocks.projectState.projects,
+  projectPath: (await import("../../project/projectRules")).projectPath,
 }));
 vi.mock("@renderer/domains/session", () => ({ sessionStore: { getState: () => mocks.sessionState } }));
 vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => ({
@@ -56,14 +57,15 @@ describe("createWorkspace", () => {
     [
       "repo key",
       () => {
-        mocks.projectState.projects = [{ id: "project-1", localPath: "/projects/one" }];
+        // A project missing from the list has no repository key to fall back on.
+        mocks.projectState.projects = [];
       },
       "The selected project is missing its repository key.",
     ],
     [
       "local path",
       () => {
-        mocks.projectState.projects = [{ id: "project-1", repoKey: "repo-1" }];
+        mocks.projectState.projects = [{ id: "project-1", repoKey: "repo-1", workspaces: [] }];
       },
       "The selected project is missing its local path.",
     ],
@@ -77,7 +79,9 @@ describe("createWorkspace", () => {
   });
 
   it("accepts creation without adding or activating a renderer workspace row", async () => {
-    mocks.projectState.projects = [{ id: "project-1", repoKey: "repo-1", localPath: "/projects/one" }];
+    mocks.projectState.projects = [
+      { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
+    ];
     mocks.getWorkspaceRpc.mockResolvedValue({ createWorkspace: mocks.createWorkspace });
     mocks.createWorkspace.mockResolvedValue({ id: "workspace-created" });
 
@@ -91,7 +95,9 @@ describe("createWorkspace", () => {
   });
 
   it("shows a visible error when a requested node cannot be used", async () => {
-    mocks.projectState.projects = [{ id: "project-1", repoKey: "repo-1", localPath: "/projects/one" }];
+    mocks.projectState.projects = [
+      { id: "project-1", repoKey: "repo-1", workspaces: [{ kind: "primary", localPath: "/projects/one" }] },
+    ];
     mocks.getWorkspaceRpc.mockResolvedValue({ createWorkspace: mocks.createWorkspace });
     mocks.createWorkspace.mockRejectedValue(new Error("Selected node is offline"));
 

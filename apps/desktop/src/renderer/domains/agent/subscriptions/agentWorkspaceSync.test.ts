@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { sessionStore } from "@renderer/domains/session";
-import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
-import type { WorkspaceItem } from "@renderer/domains/workspace/workspaceTypes";
+import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agentSessionStore } from "../state/agentSessionStore";
 import { startAgentWorkspaceSync } from "./agentWorkspaceSync";
@@ -21,8 +21,8 @@ vi.mock("../runtime/agentSessionRuntime", async (importOriginal) => ({
 const initialSessionState = agentSessionStore.getState();
 const initialAuthState = sessionStore.getState();
 
-function workspace(id: string): WorkspaceItem {
-  return { id, name: id, title: id, repoId: `repo-${id}`, sourceBranch: "main", branch: "main", summaryId: `s-${id}` };
+function workspace(id: string): WorkspaceRecord {
+  return buildWorkspace({ id, name: id, projectId: `repo-${id}`, sourceBranch: "main", branch: "main" });
 }
 
 function addChat(id: string, workspaceId: string, view: "full" | "subagent" = "full") {

@@ -66,13 +66,10 @@ const workspaceMocks = vi.hoisted(() => ({
   workspaces: [
     {
       id: "folder-workspace-1",
-      repoId: "folder-project-1",
-      projectId: "local-folder",
+      projectId: "",
       name: "Local Folder",
-      title: "Local Folder",
       sourceBranch: "",
       branch: "",
-      summaryId: "folder-workspace-1",
       kind: "folder",
     },
   ],
@@ -83,6 +80,7 @@ vi.mock("@renderer/domains/workspace", () => ({
   isFolderWorkspace: (workspace: { kind: string }) => workspace.kind === "folder",
   getWorkspace: (id?: string) => workspaceMocks.workspaces.find((workspace) => workspace.id === id),
   useWorkspaces: () => workspaceMocks.workspaces,
+  workspaceName: (workspace: { name?: string }) => workspace.name ?? "",
 }));
 vi.mock("@renderer/ui/components/VirtualizedListbox", () => ({
   VirtualizedListbox: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (

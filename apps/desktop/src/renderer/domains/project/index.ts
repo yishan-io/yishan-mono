@@ -6,8 +6,14 @@
  * subscribes with `projectStore(selector)`, and calls public actions with
  * `projectStore.getState().action()` — imported from this file only.
  */
-export { filterVisibleProjects, supportsGitFeatures } from "./projectRules";
-export type { WorkspaceProjectRecord, WorkspaceStoreOrganizationPreference } from "./projectTypes";
+export {
+  filterVisibleProjects,
+  projectDefaultBranch,
+  projectPath,
+  projectPrimaryWorkspace,
+  supportsGitFeatures,
+} from "./projectRules";
+export type { WorkspaceStoreOrganizationPreference } from "./projectTypes";
 export { deleteProject, updateProjectConfig } from "./commands/projectCommands";
 export {
   getProjectListPreferences,
@@ -19,9 +25,7 @@ export { projectStore } from "./state/projectStore";
 export {
   getProject,
   getProjectOfWorkspace,
-  getProjectSnapshot,
-  isProjectSnapshotLoaded,
-  useProjectSnapshot,
+  isProjectsLoaded,
   getProjects,
   getLastUsedExternalAppId,
   getVisibleProjectIds,
@@ -50,5 +54,4 @@ export { setVisibleProjectIds } from "./commands/projectVisibilityCommands";
 export { moveProject } from "./commands/projectOrderCommands";
 
 export { projectQueries } from "./queries/projectQueries";
-export { refreshProjectSnapshot, updateProjectSnapshot } from "./commands/projectSnapshotCache";
-export type { ProjectSnapshot } from "./queries/projectKeys";
+export { refreshProjects, updateCachedProjects } from "./commands/projectCache";

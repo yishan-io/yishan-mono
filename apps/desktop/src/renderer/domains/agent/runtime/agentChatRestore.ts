@@ -29,7 +29,7 @@ export async function restoreAgentChatSessionsFromDaemon(
     store.add({
       id,
       workspaceId: workspace.id,
-      cwd: daemonSession.cwd?.trim() || workspace.worktreePath || "",
+      cwd: daemonSession.cwd?.trim() || workspace.localPath || "",
       title: daemonSession.title?.trim() || DEFAULT_AGENT_CHAT_TITLE,
       view: "full",
       status: "live",

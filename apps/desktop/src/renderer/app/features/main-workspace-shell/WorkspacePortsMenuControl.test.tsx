@@ -106,13 +106,11 @@ describe("WorkspacePortsMenuControl", () => {
     seedWorkspaces([
       {
         id: "workspace-1",
-        repoId: "repo-1",
+        projectId: "repo-1",
         name: "Workspace 1",
-        title: "Workspace 1",
         sourceBranch: "main",
         branch: "main",
-        summaryId: "workspace-1",
-        worktreePath: "/tmp/repo-1/workspace-1",
+        localPath: "/tmp/repo-1/workspace-1",
       },
     ]);
 

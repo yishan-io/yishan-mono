@@ -1,4 +1,4 @@
-import { getProjects } from "@renderer/domains/project";
+import { getProjects, projectPath } from "@renderer/domains/project";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 
 import { sessionStore } from "@renderer/domains/session";
@@ -56,8 +56,8 @@ export async function createWorkspace(input: CreateWorkspaceInput): Promise<stri
   const project = getProjects().find((item) => item.id === projectId);
   const organizationId = sessionStore.getState().selectedOrganizationId?.trim() || "";
 
-  const repoKey = project?.repoKey?.trim() || project?.key?.trim() || "";
-  const sourcePath = project?.localPath?.trim() || project?.path?.trim() || "";
+  const repoKey = project?.repoKey?.trim() || project?.id || "";
+  const sourcePath = project ? projectPath(project) : "";
   const sourceBranch = input.sourceBranch?.trim() || "";
   const targetBranch = input.targetBranch?.trim() || sourceBranch;
   const missingPrerequisiteMessage = !organizationId

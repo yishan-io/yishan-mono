@@ -1,14 +1,13 @@
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { getFileName } from "@shared/path/paths";
-import type { WorkspaceItem } from "../workspaceTypes";
 
 export const LOCAL_WORKSPACE_DISPLAY_NAME = "local";
 const DEFAULT_MANAGED_WORKSPACE_DISPLAY_NAME = "workspace";
 
-/** Resolves stable store/display names for a hydrated API workspace record. */
-export function resolveHydratedWorkspaceDisplayMetadata(
-  workspace: Pick<WorkspaceRecord, "kind" | "branch" | "localPath" | "name">,
-): Pick<WorkspaceItem, "name" | "title"> {
+type DisplayInput = Pick<WorkspaceRecord, "kind" | "branch" | "localPath" | "name">;
+
+/** Resolves the display name and title of a workspace row. */
+export function resolveHydratedWorkspaceDisplayMetadata(workspace: DisplayInput): { name: string; title: string } {
   const chosenName = workspace.name?.trim();
   if (chosenName) return { name: chosenName, title: chosenName };
   if (workspace.kind === "primary") {
@@ -18,8 +17,14 @@ export function resolveHydratedWorkspaceDisplayMetadata(
     };
   }
 
+  const path = workspace.localPath?.trim() ?? "";
+  if (workspace.kind === "folder") {
+    const folderName = getFileName(path) || path;
+    return { name: folderName, title: folderName };
+  }
+
   const branchDisplayName = workspace.branch?.trim() || DEFAULT_MANAGED_WORKSPACE_DISPLAY_NAME;
-  const pathDisplayName = getFileName(workspace.localPath?.trim() ?? "");
+  const pathDisplayName = getFileName(path);
 
   return {
     name: branchDisplayName,
@@ -27,23 +32,24 @@ export function resolveHydratedWorkspaceDisplayMetadata(
   };
 }
 
-/** Resolves store/display names for an optimistic or explicitly named workspace row. */
-export function resolveExplicitWorkspaceDisplayMetadata(name: string): Pick<WorkspaceItem, "name" | "title"> {
-  const normalizedName = name.trim() || DEFAULT_MANAGED_WORKSPACE_DISPLAY_NAME;
-  return {
-    name: normalizedName,
-    title: normalizedName,
-  };
+/** The display name of a workspace row. */
+export function workspaceName(workspace: DisplayInput): string {
+  return resolveHydratedWorkspaceDisplayMetadata(workspace).name;
 }
 
-/** Resolves the left-pane row label for a workspace item. */
+/** The display title of a workspace row. */
+export function workspaceTitle(workspace: DisplayInput): string {
+  return resolveHydratedWorkspaceDisplayMetadata(workspace).title;
+}
+
+/** Resolves the left-pane row label for a workspace. */
 export function resolveWorkspaceListDisplayName(
-  workspace: Pick<WorkspaceItem, "id" | "kind" | "title">,
+  workspace: DisplayInput & Pick<WorkspaceRecord, "id">,
   localDisplayWorkspaceId: string,
 ): string {
-  if (workspace.kind === "local" || localDisplayWorkspaceId === workspace.id) {
+  if (workspace.kind === "primary" || localDisplayWorkspaceId === workspace.id) {
     return LOCAL_WORKSPACE_DISPLAY_NAME;
   }
 
-  return workspace.title;
+  return workspaceTitle(workspace);
 }

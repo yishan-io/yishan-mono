@@ -14,7 +14,7 @@ const initialBrowserSessionState = browserSessionStore.getState();
 const mocks = vi.hoisted(() => ({
   openWorkspaceFileSearch: vi.fn(),
   createNewWhiteboard: vi.fn(),
-  workspaces: [] as Array<{ id: string; status?: "active" | "closed" | "provisioning"; worktreePath?: string }>,
+  workspaces: [] as Array<{ id: string; status?: "active" | "closed" | "provisioning"; localPath?: string }>,
   progressByWorkspaceId: {} as Record<string, unknown>,
   fetchSessionHistory: vi.fn(),
 }));
@@ -126,7 +126,7 @@ describe("LaunchView", () => {
   });
 
   it("opens a recent agent session", async () => {
-    mocks.workspaces = [{ id: "workspace-1", status: "active", worktreePath: "/tmp/project" }];
+    mocks.workspaces = [{ id: "workspace-1", status: "active", localPath: "/tmp/project" }];
     mocks.fetchSessionHistory.mockResolvedValueOnce([
       { sessionId: "history-1", timestamp: new Date().toISOString(), previewText: "Review the implementation" },
     ]);

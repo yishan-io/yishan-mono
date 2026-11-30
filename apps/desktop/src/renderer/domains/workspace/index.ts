@@ -4,7 +4,7 @@
  * Exports the stable command surface, workspace models, and the public State
  * surfaces (selectors + actions). The Workspace Stores are internal.
  */
-export type { WorkspaceGitChangeTotals, WorkspaceItem, WorkspaceStatus } from "./workspaceTypes";
+export type { WorkspaceGitChangeTotals } from "./workspaceTypes";
 
 export { orderNavigatorWorkspaces, type NavigatorWorkspaceEntry } from "./navigatorOrder";
 export { getNavigatorWorkspaceIds } from "./state/workspaceOrder";
@@ -63,7 +63,12 @@ export { createWorkspaceEventHandlers, startWorkspaceEventHandlers } from "./sub
 // Workspace preferences + branch-naming settings (desktop7 Phase 23 — moved from Settings).
 export { WorkspaceSettingsView } from "./features/workspace-preferences/WorkspaceSettingsView";
 // Workspace display + local-folder model helpers (desktop7 Phase 24 — moved from root helpers).
-export { resolveHydratedWorkspaceDisplayMetadata, resolveWorkspaceListDisplayName } from "./naming";
+export {
+  resolveHydratedWorkspaceDisplayMetadata,
+  resolveWorkspaceListDisplayName,
+  workspaceName,
+  workspaceTitle,
+} from "./naming";
 export { isFolderWorkspace } from "./local-folder";
 
 export { getWorkspaceRpc } from "./daemon/daemonWorkspaceClient";

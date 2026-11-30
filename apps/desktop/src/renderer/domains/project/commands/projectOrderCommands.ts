@@ -2,14 +2,12 @@ import { sessionStore } from "@renderer/domains/session";
 import { saveProjectOrder } from "../daemon/projectDaemonClient";
 import { moveId } from "../projectRules";
 import { getProjects } from "../state/projectLookups";
-import { updateProjectSnapshot } from "./projectSnapshotCache";
+import { updateCachedProjects } from "./projectCache";
 
 function applyProjectOrder(projectIds: string[]): void {
   const rank = new Map(projectIds.map((id, index) => [id, index]));
-  updateProjectSnapshot((draft) => {
-    draft.projects.sort(
-      (a, b) => (rank.get(a.id) ?? Number.POSITIVE_INFINITY) - (rank.get(b.id) ?? Number.POSITIVE_INFINITY),
-    );
+  updateCachedProjects((draft) => {
+    draft.sort((a, b) => (rank.get(a.id) ?? Number.POSITIVE_INFINITY) - (rank.get(b.id) ?? Number.POSITIVE_INFINITY));
   });
 }
 

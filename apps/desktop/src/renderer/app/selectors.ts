@@ -1,7 +1,7 @@
 import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
 import type { WorkspaceNotificationTone } from "@renderer/domains/notification";
-import type { WorkspaceProjectRecord } from "@renderer/domains/project";
+import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 /**
  * Composed screen read models.
  *
@@ -13,18 +13,18 @@ import type { WorkspaceProjectRecord } from "@renderer/domains/project";
 
 import { layoutStore } from "@renderer/app/state/layoutStore";
 import { getProjectOfWorkspace, getProjects, getVisibleProjectIds, useProject } from "@renderer/domains/project";
-import type { WorkspaceItem } from "@renderer/domains/workspace";
-import { getWorkspace, getWorkspaces, useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
-
-/** Resolves a workspace's owning project id (folder workspaces use their repo id). */
-function resolveWorkspaceProjectId(workspace: Pick<WorkspaceItem, "projectId" | "repoId">): string {
-  return workspace.projectId ?? workspace.repoId;
-}
+import {
+  getWorkspace,
+  getWorkspaces,
+  resolveWorkspaceProjectId,
+  useWorkspace,
+  workspaceSelectionStore,
+} from "@renderer/domains/workspace";
 
 /** All projects + open workspaces (entity join). */
 export function selectProjectTree(): {
-  projects: WorkspaceProjectRecord[];
-  workspaces: WorkspaceItem[];
+  projects: ProjectWithWorkspaces[];
+  workspaces: WorkspaceRecord[];
 } {
   return {
     projects: getProjects(),
@@ -34,7 +34,7 @@ export function selectProjectTree(): {
 
 /** The workspace list ordered by the display filter. */
 export function selectWorkspaceList(): {
-  workspaces: WorkspaceItem[];
+  workspaces: WorkspaceRecord[];
   displayProjectIds: string[];
 } {
   return {
@@ -45,8 +45,8 @@ export function selectWorkspaceList(): {
 
 /** Selected workspace with its owning project (composed screen model). */
 export function selectSelectedWorkspaceWithProject(): {
-  selectedWorkspace: WorkspaceItem | undefined;
-  selectedProject: WorkspaceProjectRecord | undefined;
+  selectedWorkspace: WorkspaceRecord | undefined;
+  selectedProject: ProjectWithWorkspaces | undefined;
   selectedProjectId: string;
   selectedWorkspaceId: string;
 } {

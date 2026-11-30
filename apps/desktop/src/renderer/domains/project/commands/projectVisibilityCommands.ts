@@ -1,11 +1,11 @@
 import { sessionStore } from "@renderer/domains/session";
 import { updateProject } from "../daemon/projectDaemonClient";
 import { getProjects, getVisibleProjectIds } from "../state/projectLookups";
-import { updateProjectSnapshot } from "./projectSnapshotCache";
+import { updateCachedProjects } from "./projectCache";
 
 function applyHidden(hiddenById: Record<string, boolean>): void {
-  updateProjectSnapshot((draft) => {
-    for (const project of draft.projects) {
+  updateCachedProjects((draft) => {
+    for (const project of draft) {
       const hidden = hiddenById[project.id];
       if (hidden !== undefined) project.hidden = hidden;
     }

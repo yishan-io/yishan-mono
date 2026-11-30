@@ -94,7 +94,7 @@ function setupSelectedWorkspace() {
   navMock.navStore.setState({
     activeWorkspaceId: "workspace-1",
   });
-  seedWorkspaces([{ id: "workspace-1", worktreePath: "/tmp/workspace-1" } as never]);
+  seedWorkspaces([{ id: "workspace-1", localPath: "/tmp/workspace-1" } as never]);
 }
 
 function buildHistoricalPullRequest(
@@ -241,8 +241,8 @@ describe("PullRequestTabView", () => {
   it("applies merge results to the original workspace even if selection changes mid-flight", async () => {
     setupSelectedWorkspace();
     seedWorkspaces([
-      { id: "workspace-1", worktreePath: "/tmp/workspace-1" } as never,
-      { id: "workspace-2", worktreePath: "/tmp/workspace-2" } as never,
+      { id: "workspace-1", localPath: "/tmp/workspace-1" } as never,
+      { id: "workspace-2", localPath: "/tmp/workspace-2" } as never,
     ]);
     gitProjectionStore.setState({ pullRequestByWorkspaceId: {} });
     mocked.state.pullRequest = {

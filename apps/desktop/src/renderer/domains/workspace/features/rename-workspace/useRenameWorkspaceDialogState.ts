@@ -1,6 +1,7 @@
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
 import { renameWorkspace, renameWorkspaceBranch } from "../../commands/workspaceCommands";
-import type { WorkspaceItem } from "../../workspaceTypes";
+import { workspaceName } from "../../naming";
 
 /**
  * Rename workspace dialog draft state (desktop7 Phase 24).
@@ -18,7 +19,7 @@ export function useRenameWorkspaceDialogState({
   open: boolean;
   projectId: string;
   workspaceId?: string;
-  workspaces: WorkspaceItem[];
+  workspaces: WorkspaceRecord[];
 }) {
   const [name, setName] = useState("");
   const [targetBranch, setTargetBranch] = useState("");
@@ -26,7 +27,7 @@ export function useRenameWorkspaceDialogState({
   const hasInitializedRef = useRef(false);
 
   const selectedWorkspace = workspaces.find(
-    (workspace) => workspace.id === workspaceId && workspace.repoId === projectId && workspace.kind !== "local",
+    (workspace) => workspace.id === workspaceId && workspace.projectId === projectId && workspace.kind !== "primary",
   );
 
   useEffect(() => {
@@ -38,16 +39,16 @@ export function useRenameWorkspaceDialogState({
       return;
     }
     hasInitializedRef.current = true;
-    setName(selectedWorkspace?.name ?? "");
+    setName(selectedWorkspace ? workspaceName(selectedWorkspace) : "");
     setTargetBranch(selectedWorkspace?.branch ?? "");
-  }, [open, selectedWorkspace?.branch, selectedWorkspace?.name]);
+  }, [open, selectedWorkspace]);
 
   const sourceBranch = selectedWorkspace?.sourceBranch?.trim() ?? "";
 
   const hasRenameChanges = Boolean(
     selectedWorkspace &&
-      (name.trim() !== (selectedWorkspace.name.trim() ?? "") ||
-        targetBranch.trim() !== (selectedWorkspace.branch.trim() ?? "")),
+      (name.trim() !== workspaceName(selectedWorkspace).trim() ||
+        targetBranch.trim() !== (selectedWorkspace.branch ?? "").trim()),
   );
   const canRename =
     Boolean(selectedWorkspace) && !isSaving && Boolean(name.trim()) && Boolean(targetBranch.trim()) && hasRenameChanges;
@@ -63,8 +64,8 @@ export function useRenameWorkspaceDialogState({
       return false;
     }
 
-    const hasNameChanged = normalizedName !== selectedWorkspace.name.trim();
-    const hasBranchChanged = normalizedTargetBranch !== selectedWorkspace.branch.trim();
+    const hasNameChanged = normalizedName !== workspaceName(selectedWorkspace).trim();
+    const hasBranchChanged = normalizedTargetBranch !== (selectedWorkspace.branch ?? "").trim();
     if (!hasNameChanged && !hasBranchChanged) {
       return false;
     }
@@ -73,14 +74,14 @@ export function useRenameWorkspaceDialogState({
     try {
       if (hasNameChanged) {
         await renameWorkspace({
-          repoId: projectId,
+          projectId,
           workspaceId: selectedWorkspace.id,
           name: normalizedName,
         });
       }
       if (hasBranchChanged) {
         await renameWorkspaceBranch({
-          repoId: projectId,
+          projectId,
           workspaceId: selectedWorkspace.id,
           branch: normalizedTargetBranch,
         });

@@ -6,7 +6,8 @@ import {
   WorkspaceDeleteDialogView,
   WorkspaceInfoPopperView,
 } from "@renderer/domains/workspace";
-import type { PendingWorkspaceDeletion, WorkspaceItem } from "@renderer/domains/workspace";
+import type { PendingWorkspaceDeletion } from "@renderer/domains/workspace";
+import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 
 type ProjectListDialogOverlaysProps = {
@@ -32,7 +33,7 @@ type ProjectListDialogOverlaysProps = {
   handleConfirmProjectDeletion: () => void;
   isWorkspaceInfoOpen: boolean;
   workspaceInfoAnchorEl: HTMLElement | null;
-  hoveredWorkspace: WorkspaceItem | undefined;
+  hoveredWorkspace: WorkspaceRecord | undefined;
   isHoveredWorkspacePrimary: boolean;
   hoveredWorkspaceCurrentBranch: string | undefined;
   hoveredWorkspacePullRequest: GitPullRequest | undefined;

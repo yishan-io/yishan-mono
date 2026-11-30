@@ -7,7 +7,7 @@ import { fileTabKind, mediaTabKind } from "./fileTabKinds";
 import { fileSessionKey, fileSessionStore } from "./state/fileSessionStore";
 
 vi.mock("@renderer/domains/workspace", () => ({
-  useWorkspace: (id: string) => (id === "w1" ? { id, worktreePath: "/work/one" } : { id, worktreePath: "/work/two" }),
+  useWorkspace: (id: string) => (id === "w1" ? { id, localPath: "/work/one" } : { id, localPath: "/work/two" }),
 }));
 vi.mock("@renderer/domains/project", () => ({ useLastUsedExternalAppId: () => undefined }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));

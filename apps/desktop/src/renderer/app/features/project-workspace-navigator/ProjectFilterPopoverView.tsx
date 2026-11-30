@@ -13,7 +13,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { setVisibleProjectIds, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
+import { projectPath, setVisibleProjectIds, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -127,13 +127,7 @@ export function ProjectFilterPopoverView() {
           />
           <List dense disablePadding sx={{ mt: 1, maxHeight: 260, overflowY: "auto" }}>
             {repos
-              .filter((repo) =>
-                repoMatchesQuickSearch(
-                  repo.name,
-                  repo.path ?? repo.localPath ?? repo.worktreePath ?? "",
-                  repoQuickSearch,
-                ),
-              )
+              .filter((repo) => repoMatchesQuickSearch(repo.name, projectPath(repo), repoQuickSearch))
               .map((repo) => {
                 const checked = displayRepoIds.includes(repo.id);
                 const isLastSelected = checked && displayRepoIds.length === 1;

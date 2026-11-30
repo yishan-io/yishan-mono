@@ -12,7 +12,7 @@ import {
 
 import { useProjects } from "@renderer/domains/project";
 
-import { useWorkspaces } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceTitle } from "@renderer/domains/workspace";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard, SettingsSectionHeader } from "../../../../ui/components/SettingsPrimitives";
@@ -85,10 +85,10 @@ export function TerminalSettingsView() {
     return new Map(projects.map((repo) => [repo.id, repo.name]));
   }, [projects]);
   const workspaceNameById = useMemo(() => {
-    return new Map(workspaces.map((workspace) => [workspace.id, workspace.title]));
+    return new Map(workspaces.map((workspace) => [workspace.id, workspaceTitle(workspace)]));
   }, [workspaces]);
   const workspaceRepoIdByWorkspaceId = useMemo(() => {
-    return new Map(workspaces.map((workspace) => [workspace.id, workspace.repoId]));
+    return new Map(workspaces.map((workspace) => [workspace.id, workspace.projectId]));
   }, [workspaces]);
   const groupedSessions = useMemo(() => {
     const groups = new Map<

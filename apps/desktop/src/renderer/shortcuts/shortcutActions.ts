@@ -136,11 +136,11 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
   if (target.command === "tabs.openAgentChat") {
     const workspaceId = context.activeWorkspaceId;
     const workspace = getWorkspaces().find((item) => item.id === workspaceId);
-    if (!workspaceId || !workspace?.worktreePath) {
+    if (!workspaceId || !workspace?.localPath) {
       return false;
     }
 
-    context.commands.openAgentChat({ workspaceId, cwd: workspace.worktreePath });
+    context.commands.openAgentChat({ workspaceId, cwd: workspace.localPath });
     event.preventDefault();
     return true;
   }
@@ -262,7 +262,7 @@ export function executeShortcutTarget(context: ShortContext, event: KeyboardEven
     }
 
     const selectedWorkspace = getWorkspaces().find((workspace) => workspace.id === workspaceId);
-    const workspaceWorktreePath = selectedWorkspace?.worktreePath?.trim();
+    const workspaceWorktreePath = selectedWorkspace?.localPath?.trim();
     if (!workspaceWorktreePath) {
       return false;
     }
