@@ -1,4 +1,4 @@
-package release
+package selfupdate
 
 import (
 	"archive/tar"
@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/platform/shellenv"
+	"yishan/apps/cli/internal/platform/version"
 )
 
 const (
@@ -89,7 +90,7 @@ func releaseForVersion(version string) *Release {
 
 // IsNewer returns true when the release is newer than the running binary.
 func (r *Release) IsNewer() bool {
-	return r.Version != Version && Version != "dev"
+	return r.Version != version.Version && version.Version != "dev"
 }
 
 // Apply downloads, verifies, and replaces the current binary.

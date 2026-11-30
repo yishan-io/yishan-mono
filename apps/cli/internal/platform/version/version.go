@@ -1,3 +1,3 @@
-package release
+package version
 
 var Version = "dev"

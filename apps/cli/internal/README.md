@@ -17,7 +17,7 @@ cloudapi       cloud HTTP API client
 domain owners  workspace, agent, memory, localtask, scheduledjob, tokenusage
 capabilities   files, git, terminal
 events         application event hub
-platform/*     config, shell environment, logging, release, lock files
+platform/*     config, shell environment, logging, version, lock files
 ```
 
 Rules on top of the layering:
@@ -69,7 +69,8 @@ layout, `depguard` will check imports against the new rules.
 | `platform/config` | Platform | Profiles, credential and settings files, account data dir |
 | `platform/shellenv` | Platform | Login shell environment and managed runtime env |
 | `platform/logging` | Platform | Log files |
-| `platform/release` | Platform | Version and self-update |
+| `platform/version` | Platform | Build version |
+| `selfupdate` | Feature | CLI release lookup and binary replacement |
 | `platform/lockfile` | Platform | Advisory inter-process lock file |
 
 ## Errors

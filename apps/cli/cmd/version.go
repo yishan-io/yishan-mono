@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
-	release "yishan/apps/cli/internal/platform/release"
+	"yishan/apps/cli/internal/platform/version"
 )
 
 var versionCmd = &cobra.Command{
@@ -15,11 +15,11 @@ var versionCmd = &cobra.Command{
   yishan version --output json`,
 	RunE: func(_ *cobra.Command, _ []string) error {
 		if !output.IsJSONOutput() {
-			fmt.Println(release.Version)
+			fmt.Println(version.Version)
 			return nil
 		}
 
-		return output.PrintAny(map[string]string{"version": release.Version})
+		return output.PrintAny(map[string]string{"version": version.Version})
 	},
 }
 

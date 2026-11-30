@@ -8,7 +8,7 @@ import (
 	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/logging"
-	release "yishan/apps/cli/internal/platform/release"
+	"yishan/apps/cli/internal/platform/version"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
@@ -113,7 +113,7 @@ func configureLogger(level string, format string) error {
 		Level:   level,
 		Format:  format,
 		Out:     os.Stderr,
-		Version: release.Version,
+		Version: version.Version,
 	}
 	if activeLogFileWriter != nil {
 		cfg.FileOut = activeLogFileWriter

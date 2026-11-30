@@ -16,8 +16,8 @@ import (
 	hook "yishan/apps/cli/internal/node/hook"
 	nodeid "yishan/apps/cli/internal/node/id"
 	"yishan/apps/cli/internal/platform/config"
-	release "yishan/apps/cli/internal/platform/release"
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/platform/version"
 	"yishan/apps/cli/internal/rpc/relay"
 )
 
@@ -168,7 +168,7 @@ func buildHTTPServer(app *app.App, daemonID string, relayStatus *relay.Status) *
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"status":   "running",
-			"version":  release.Version,
+			"version":  version.Version,
 			"daemonId": daemonID,
 			"relay":    relayStatus.Snapshot(),
 		})

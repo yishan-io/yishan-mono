@@ -17,7 +17,7 @@ import (
 
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/cloudapi/session"
-	release "yishan/apps/cli/internal/platform/release"
+	"yishan/apps/cli/internal/platform/version"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -190,7 +190,7 @@ func (c *Client) Run(ctx context.Context) {
 		log.Info().
 			Str("relay_url", endpointWithMetadata).
 			Str("nodeId", c.nodeID).
-			Str("daemonVersion", release.Version).
+			Str("daemonVersion", version.Version).
 			Msg("relay websocket connected")
 		delay = reconnectInitialDelay
 		// Invalidate the cached token after a successful session ends so the
@@ -246,7 +246,7 @@ func appendClientMetadata(endpoint string, nodeID string) string {
 	if trimmed := strings.TrimSpace(nodeID); trimmed != "" {
 		query.Set("nodeId", trimmed)
 	}
-	if version := strings.TrimSpace(release.Version); version != "" {
+	if version := strings.TrimSpace(version.Version); version != "" {
 		query.Set("version", version)
 	}
 	parsed.RawQuery = query.Encode()
