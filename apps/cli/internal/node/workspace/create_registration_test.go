@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	"yishan/apps/cli/internal/adapter/cloud"
+	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/tokenusage/attribution"
 	"yishan/apps/cli/internal/tokenusage/record"
@@ -116,9 +116,9 @@ func (c *Collector) snapshotDirtyRowsByOrg() (map[string][]sqlite.HourlyUsageRow
 }
 
 func (c *Collector) syncRowsForOrg(orgID string, rows []sqlite.HourlyUsageRow) error {
-	rowInputs := make([]cloud.TokenUsageHourlyRowInput, 0, len(rows))
+	rowInputs := make([]cloudapi.TokenUsageHourlyRowInput, 0, len(rows))
 	for _, row := range rows {
-		rowInputs = append(rowInputs, cloud.TokenUsageHourlyRowInput{
+		rowInputs = append(rowInputs, cloudapi.TokenUsageHourlyRowInput{
 			ProjectID:             row.ProjectID,
 			WorkspaceID:           row.WorkspaceID,
 			WorkspacePath:         row.WorkspacePath,

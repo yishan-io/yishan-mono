@@ -15,8 +15,8 @@ import (
 
 	relayprotocol "yishan/packages/relay-protocol-go"
 
-	"yishan/apps/cli/internal/adapter/cloud"
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/cloudapi"
+	"yishan/apps/cli/internal/cloudapi/session"
 	release "yishan/apps/cli/internal/platform/release"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -212,7 +212,7 @@ func (c *Client) accessToken() (string, time.Time, error) {
 	if err != nil {
 		return "", time.Time{}, fmt.Errorf("get access token: %w", err)
 	}
-	expiry, ok := cloud.ParseExpiry(expiresAt)
+	expiry, ok := cloudapi.ParseExpiry(expiresAt)
 	if !ok {
 		// Without a known expiry, check again on the next reconnect window.
 		expiry = time.Now().Add(5 * time.Minute)

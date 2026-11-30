@@ -1,4 +1,4 @@
-package cloud
+package cloudapi
 
 // Workspace is api-service's workspace DTO. Workspace records live in the
 // daemon now; the type remains for the one-time project import (the

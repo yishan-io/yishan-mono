@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"yishan/apps/cli/internal/adapter/cloud"
+	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/daemon"
 	daemonclient "yishan/apps/cli/internal/daemon/client"
 	"yishan/apps/cli/internal/memory"
@@ -91,7 +91,7 @@ func classifyMemoryError(err error) string {
 // classifyAPIError maps cloud API HTTP status and token-refresh failures to
 // CLI codes.
 func classifyAPIError(err error) string {
-	var apiErr *cloud.APIError
+	var apiErr *cloudapi.APIError
 	if errors.As(err, &apiErr) {
 		switch apiErr.StatusCode {
 		case http.StatusBadRequest:
@@ -111,7 +111,7 @@ func classifyAPIError(err error) string {
 	}
 
 	// Token refresh failure (wraps an API 401)
-	var refreshErr *cloud.TokenRefreshError
+	var refreshErr *cloudapi.TokenRefreshError
 	if errors.As(err, &refreshErr) {
 		return "unauthenticated"
 	}

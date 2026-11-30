@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"yishan/apps/cli/internal/adapter/cloud"
 	catalog "yishan/apps/cli/internal/agent/catalog"
 	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
+	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/rpc"
 
 	"github.com/rs/zerolog/log"
@@ -113,7 +113,7 @@ func (s *Service) CLIToolUninstall(
 	return CLIToolMutationResult{OK: true, Status: status}, nil
 }
 
-func (s *Service) AppPersistAuthTokens(ctx context.Context, req cloud.TokenUpdate) (rpc.OKResult, error) {
+func (s *Service) AppPersistAuthTokens(ctx context.Context, req cloudapi.TokenUpdate) (rpc.OKResult, error) {
 	req.AccessToken = strings.TrimSpace(req.AccessToken)
 	req.RefreshToken = strings.TrimSpace(req.RefreshToken)
 	if req.AccessToken == "" {

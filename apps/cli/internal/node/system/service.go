@@ -10,8 +10,8 @@ import (
 	"encoding/json"
 	"yishan/apps/cli/internal/platform/sqlite"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
 	modellist "yishan/apps/cli/internal/agent/catalog"
+	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/node/context"

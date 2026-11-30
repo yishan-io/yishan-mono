@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/relay"
 	"yishan/apps/cli/internal/app"
+	"yishan/apps/cli/internal/cloudapi/session"
 	hook "yishan/apps/cli/internal/node/hook"
 	nodeid "yishan/apps/cli/internal/node/id"
 	"yishan/apps/cli/internal/platform/config"

@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"yishan/apps/cli/internal/adapter/cloud"
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/cloudapi"
+	"yishan/apps/cli/internal/cloudapi/session"
 	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
 	nodeagent "yishan/apps/cli/internal/node/agent"
@@ -244,7 +244,7 @@ func TestSystemMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 	router := rpc.NewRouter()
 	service.Register(router)
 	expiry := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
-	payload, err := json.Marshal(cloud.TokenUpdate{AccessToken: " test-access ", AccessTokenExpiresAt: expiry})
+	payload, err := json.Marshal(cloudapi.TokenUpdate{AccessToken: " test-access ", AccessTokenExpiresAt: expiry})
 	if err != nil {
 		t.Fatal(err)
 	}

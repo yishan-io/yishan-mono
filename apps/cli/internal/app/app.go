@@ -14,11 +14,11 @@ import (
 	"database/sql"
 	"fmt"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
 	"yishan/apps/cli/internal/adapter/relay"
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	piauth "yishan/apps/cli/internal/agent/pi/home"
+	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"

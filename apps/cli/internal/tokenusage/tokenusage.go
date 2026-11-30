@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/tokenusage/collection"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/repository"

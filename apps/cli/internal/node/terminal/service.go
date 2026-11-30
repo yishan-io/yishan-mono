@@ -6,7 +6,7 @@
 package terminal
 
 import (
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/events"
 	nodeworkspace "yishan/apps/cli/internal/node/workspace"
 	term "yishan/apps/cli/internal/terminal"

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/cloud"
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/cloudapi"
+	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/daemon"
 	daemonclient "yishan/apps/cli/internal/daemon/client"
 	"yishan/apps/cli/internal/rpc"
@@ -30,7 +30,7 @@ var probeDaemonHealthForAuthSync = daemon.ProbeHealth
 var newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
 	return daemonclient.New(wsURL, "")
 }
-var persistAuthTokensLocallyForAuthSync = func(update cloud.TokenUpdate) error {
+var persistAuthTokensLocallyForAuthSync = func(update cloudapi.TokenUpdate) error {
 	return session.New(&appConfig).PersistAuthTokens(update)
 }
 
@@ -38,7 +38,7 @@ type authTokenPersistenceResult struct {
 	Warning error
 }
 
-func persistAuthTokensForLogin(ctx context.Context, update cloud.TokenUpdate) (authTokenPersistenceResult, error) {
+func persistAuthTokensForLogin(ctx context.Context, update cloudapi.TokenUpdate) (authTokenPersistenceResult, error) {
 	daemonHandled, err := syncDaemonAuthTokens(ctx, update)
 	if daemonHandled && err == nil {
 		applyAuthTokenUpdate(update)
@@ -53,7 +53,7 @@ func persistAuthTokensForLogin(ctx context.Context, update cloud.TokenUpdate) (a
 	return authTokenPersistenceResult{}, nil
 }
 
-func applyAuthTokenUpdate(update cloud.TokenUpdate) {
+func applyAuthTokenUpdate(update cloudapi.TokenUpdate) {
 	appConfig.API.Token = update.AccessToken
 	appConfig.API.RefreshToken = update.RefreshToken
 	appConfig.API.AccessTokenExpiresAt = update.AccessTokenExpiresAt
@@ -63,7 +63,7 @@ func applyAuthTokenUpdate(update cloud.TokenUpdate) {
 	}
 }
 
-func syncDaemonAuthTokens(ctx context.Context, update cloud.TokenUpdate) (bool, error) {
+func syncDaemonAuthTokens(ctx context.Context, update cloudapi.TokenUpdate) (bool, error) {
 	statePath, err := resolveDaemonStatePathForAuthSync(appConfig.ConfigPath)
 	if err != nil {
 		return false, fmt.Errorf("resolve daemon state path: %w", err)

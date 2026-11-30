@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 	"time"
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/cloudapi/session"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	"yishan/apps/cli/internal/platform/config"

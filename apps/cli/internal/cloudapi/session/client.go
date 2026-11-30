@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/cloud"
+	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/config"
 
 	"github.com/spf13/viper"
@@ -36,7 +36,7 @@ func Configure(cfg *config.Config) {
 	defaultSession = New(cfg)
 }
 
-func APIClient() *cloud.Client {
+func APIClient() *cloudapi.Client {
 	return defaultSession.APIClient()
 }
 
@@ -48,7 +48,7 @@ func APIToken() string {
 	return defaultSession.APIToken()
 }
 
-func PersistAuthTokens(update cloud.TokenUpdate) error {
+func PersistAuthTokens(update cloudapi.TokenUpdate) error {
 	return defaultSession.PersistAuthTokens(update)
 }
 
@@ -74,23 +74,23 @@ func ReloadAuthConfig() error {
 	return defaultSession.ReloadAuthConfig()
 }
 
-func (r *Session) APIClient() *cloud.Client {
+func (r *Session) APIClient() *cloudapi.Client {
 	r.mu.RLock()
 	if r.appCfg == nil {
 		r.mu.RUnlock()
-		return cloud.NewRuntimeClient(&config.Config{})
+		return cloudapi.NewRuntimeClient(&config.Config{})
 	}
 	generation := r.authGeneration
 	apiConfig := r.appCfg.API
 	r.mu.RUnlock()
 
-	client := cloud.NewClient(
+	client := cloudapi.NewClient(
 		apiConfig.BaseURL,
 		apiConfig.Token,
 		apiConfig.RefreshToken,
 		apiConfig.AccessTokenExpiresAt,
 		apiConfig.RefreshTokenExpiresAt,
-		func(update cloud.TokenUpdate) error {
+		func(update cloudapi.TokenUpdate) error {
 			return r.persistRefreshedAuthTokens(generation, update)
 		},
 	)
@@ -115,7 +115,7 @@ func (r *Session) APIToken() string {
 	return r.appCfg.API.Token
 }
 
-func (r *Session) PersistAuthTokens(update cloud.TokenUpdate) error {
+func (r *Session) PersistAuthTokens(update cloudapi.TokenUpdate) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -130,7 +130,7 @@ func (r *Session) PersistAuthTokens(update cloud.TokenUpdate) error {
 	return r.persistAuthTokensLocked(update, true)
 }
 
-func (r *Session) persistRefreshedAuthTokens(generation uint64, update cloud.TokenUpdate) error {
+func (r *Session) persistRefreshedAuthTokens(generation uint64, update cloudapi.TokenUpdate) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.appCfg == nil || r.authGeneration != generation {
@@ -142,7 +142,7 @@ func (r *Session) persistRefreshedAuthTokens(generation uint64, update cloud.Tok
 	return r.persistAuthTokensLocked(update, false)
 }
 
-func (r *Session) persistAuthTokensLocked(update cloud.TokenUpdate, invalidateClients bool) error {
+func (r *Session) persistAuthTokensLocked(update cloudapi.TokenUpdate, invalidateClients bool) error {
 	if err := config.UpdateFile(r.appCfg.ConfigPath, func(cfg *viper.Viper) {
 		cfg.Set(config.KeyAPIBaseURL, r.appCfg.API.BaseURL)
 		cfg.Set(config.KeyAPIToken, update.AccessToken)
@@ -169,15 +169,15 @@ func (r *Session) persistAuthTokensLocked(update cloud.TokenUpdate, invalidateCl
 	return nil
 }
 
-func shouldRejectStaleTokenUpdate(cfg *config.Config, incoming cloud.TokenUpdate) bool {
-	currentRefreshExpiry, currentRefreshOK := cloud.ParseExpiry(cfg.API.RefreshTokenExpiresAt)
-	incomingRefreshExpiry, incomingRefreshOK := cloud.ParseExpiry(incoming.RefreshTokenExpiresAt)
+func shouldRejectStaleTokenUpdate(cfg *config.Config, incoming cloudapi.TokenUpdate) bool {
+	currentRefreshExpiry, currentRefreshOK := cloudapi.ParseExpiry(cfg.API.RefreshTokenExpiresAt)
+	incomingRefreshExpiry, incomingRefreshOK := cloudapi.ParseExpiry(incoming.RefreshTokenExpiresAt)
 	if currentRefreshOK && incomingRefreshOK && incomingRefreshExpiry.Before(currentRefreshExpiry) {
 		return true
 	}
 
-	currentAccessExpiry, currentAccessOK := cloud.ParseExpiry(cfg.API.AccessTokenExpiresAt)
-	incomingAccessExpiry, incomingAccessOK := cloud.ParseExpiry(incoming.AccessTokenExpiresAt)
+	currentAccessExpiry, currentAccessOK := cloudapi.ParseExpiry(cfg.API.AccessTokenExpiresAt)
+	incomingAccessExpiry, incomingAccessOK := cloudapi.ParseExpiry(incoming.AccessTokenExpiresAt)
 	if currentAccessOK && incomingAccessOK && incomingAccessExpiry.Before(currentAccessExpiry) {
 		return true
 	}
@@ -206,7 +206,7 @@ func (r *Session) EnsureFreshAccessToken() (accessToken string, accessTokenExpir
 		return "", "", fmt.Errorf("not authenticated")
 	}
 
-	expiry, ok := cloud.ParseExpiry(apiConfig.AccessTokenExpiresAt)
+	expiry, ok := cloudapi.ParseExpiry(apiConfig.AccessTokenExpiresAt)
 	if ok && time.Now().Before(expiry.Add(-accessTokenEarlyRefreshWindow)) {
 		return apiConfig.Token, apiConfig.AccessTokenExpiresAt, nil
 	}
@@ -230,7 +230,7 @@ func (r *Session) EnsureFreshAccessToken() (accessToken string, accessTokenExpir
 }
 
 func (r *Session) handleAccessTokenRefreshFailure(refreshErr error) (string, string, error) {
-	var tokenErr *cloud.TokenRefreshError
+	var tokenErr *cloudapi.TokenRefreshError
 	if errors.As(refreshErr, &tokenErr) && tokenErr.Permanent {
 		return "", "", fmt.Errorf("token refresh failed: %w", refreshErr)
 	}
@@ -254,7 +254,7 @@ func (r *Session) CheckAuthStatus() (authenticated bool, expiresAt string, err e
 	}
 	client := r.APIClient()
 	if _, whoAmIErr := client.WhoAmI(); whoAmIErr != nil {
-		var tokenErr *cloud.TokenRefreshError
+		var tokenErr *cloudapi.TokenRefreshError
 		if errors.As(whoAmIErr, &tokenErr) {
 			return false, "", nil
 		}

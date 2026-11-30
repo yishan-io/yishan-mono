@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/cloudapi/session"
 	"yishan/apps/cli/internal/platform/config"
 
 	"github.com/spf13/viper"

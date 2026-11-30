@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/cloud"
+	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/config"
 )
 
@@ -57,7 +57,7 @@ func TestRuntimeAPIClient_ClearsPersistedCredentialsAfterPermanentRefreshFailure
 		},
 	}
 	session := New(cfg)
-	if err := session.PersistAuthTokens(cloud.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:  cfg.API.Token,
 		RefreshToken: cfg.API.RefreshToken,
 	}); err != nil {
@@ -87,7 +87,7 @@ func TestRuntimeClearAuthState_DoesNotAllowStaleClientToRestoreCredentials(t *te
 			}
 			http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
 		case "/auth/refresh":
-			json.NewEncoder(w).Encode(cloud.TokenUpdate{
+			json.NewEncoder(w).Encode(cloudapi.TokenUpdate{
 				AccessToken:           "fresh-access",
 				RefreshToken:          "fresh-refresh",
 				AccessTokenExpiresAt:  time.Now().Add(10 * time.Minute).Format(time.RFC3339Nano),
@@ -109,7 +109,7 @@ func TestRuntimeClearAuthState_DoesNotAllowStaleClientToRestoreCredentials(t *te
 		},
 	}
 	session := New(cfg)
-	if err := session.PersistAuthTokens(cloud.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:  cfg.API.Token,
 		RefreshToken: cfg.API.RefreshToken,
 	}); err != nil {
@@ -167,7 +167,7 @@ func TestRuntimeAPIClient_AllowsConcurrentRefreshesFromSameAuthGeneration(t *tes
 			if refreshNumber == 1 {
 				close(firstRefreshStarted)
 				<-releaseFirstRefresh
-				json.NewEncoder(w).Encode(cloud.TokenUpdate{
+				json.NewEncoder(w).Encode(cloudapi.TokenUpdate{
 					AccessToken:           "older-access",
 					RefreshToken:          "valid-refresh",
 					AccessTokenExpiresAt:  olderAccessExpiry,
@@ -175,7 +175,7 @@ func TestRuntimeAPIClient_AllowsConcurrentRefreshesFromSameAuthGeneration(t *tes
 				})
 				return
 			}
-			json.NewEncoder(w).Encode(cloud.TokenUpdate{
+			json.NewEncoder(w).Encode(cloudapi.TokenUpdate{
 				AccessToken:           "newer-access",
 				RefreshToken:          "valid-refresh",
 				AccessTokenExpiresAt:  newerAccessExpiry,
@@ -198,20 +198,20 @@ func TestRuntimeAPIClient_AllowsConcurrentRefreshesFromSameAuthGeneration(t *tes
 		},
 	}
 	session := New(cfg)
-	if err := session.PersistAuthTokens(cloud.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:  cfg.API.Token,
 		RefreshToken: cfg.API.RefreshToken,
 	}); err != nil {
 		t.Fatalf("seed credential file: %v", err)
 	}
 
-	clients := []*cloud.Client{session.APIClient(), session.APIClient()}
+	clients := []*cloudapi.Client{session.APIClient(), session.APIClient()}
 	start := make(chan struct{})
 	errs := make(chan error, len(clients))
 	var wg sync.WaitGroup
 	for _, client := range clients {
 		wg.Add(1)
-		go func(client *cloud.Client) {
+		go func(client *cloudapi.Client) {
 			defer wg.Done()
 			<-start
 			_, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"})
