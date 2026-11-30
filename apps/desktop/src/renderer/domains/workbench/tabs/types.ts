@@ -15,29 +15,9 @@ export type TabStoreStateSlice = {
  * tabs do not own another module's mutable state.
  */
 
-export type DiffFileChangeKind = "added" | "modified" | "deleted" | "renamed";
-
-export type DiffTabSource =
-  | { kind: "workspace" }
-  | { kind: "commit"; commitHash: string }
-  | { kind: "branch"; targetBranch: string };
-
-export type FileDiffEntry = {
-  path: string;
-  oldContent: string;
-  newContent: string;
-  changeKind: DiffFileChangeKind;
-  additions: number;
-  deletions: number;
-};
-
 export type WorkbenchTabDataByKind = {
-  diff: {
-    path: string;
-    source?: DiffTabSource;
-    isTemporary: boolean;
-  };
-  /** Workspace files follow Domain sessions; the tab holds only placement and what the tab bar shows. */
+  /** Workspace files and diffs follow Domain sessions; the tab holds only placement and what the tab bar shows. */
+  diff: Record<string, never>;
   file: Record<string, never>;
   media: Record<string, never>;
   terminal: {
@@ -95,23 +75,9 @@ export type WorkbenchTab =
       data: WorkbenchTabDataByKind["agent-subagent"];
     });
 
-export type OpenTabInput =
-  | {
-      workspaceId?: string;
-      kind: "diff";
-      path: string;
-      changeKind: DiffFileChangeKind;
-      additions: number;
-      deletions: number;
-      oldContent?: string;
-      newContent?: string;
-      diffSource?: DiffTabSource;
-      temporary?: boolean;
-      files?: FileDiffEntry[];
-    }
-  | {
-      workspaceId?: string;
-      kind: "browser";
-      url?: string;
-      reuseExisting?: boolean;
-    };
+export type OpenTabInput = {
+  workspaceId?: string;
+  kind: "browser";
+  url?: string;
+  reuseExisting?: boolean;
+};

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { type FileEntryChange, subscribeFileEntryChanges } from "../../../fileEntryEvents";
 import { fileSessionKey, fileSessionStore } from "../../../state/fileSessionStore";
 import { useFileTreeCrud } from "./useFileTreeCrud";
 
@@ -27,17 +27,16 @@ const open = (path: string, view: "file" | "media" = "file", workspaceId = "w1")
   fileSessionStore
     .getState()
     .open({ workspaceId, path, view, preview: false, content: view === "file" ? "x" : undefined });
+const entryChanges: FileEntryChange[] = [];
+const stopListening = subscribeFileEntryChanges((change) => entryChanges.push(change));
 const keys = () => Object.keys(fileSessionStore.getState().sessions).sort();
 
-function setup(overrides: { tabs?: WorkbenchTab[]; repoFiles?: string[] } = {}) {
+function setup(overrides: { repoFiles?: string[] } = {}) {
   const input = {
     selectedWorkspaceWorktreePath: "/work",
     selectedWorkspaceId: "w1",
-    tabs: overrides.tabs ?? [],
     repoFiles: overrides.repoFiles ?? [],
     repoEntries: [{ path: "src/ignored.log", isIgnored: true }] as never,
-    closeTab: vi.fn(),
-    renameTabsForEntryRename: vi.fn(),
     loadAllRepoFiles: vi.fn(async () => []),
     pushUndoAction: vi.fn(),
     requestFileTreeSelection: vi.fn(),
@@ -47,6 +46,7 @@ function setup(overrides: { tabs?: WorkbenchTab[]; repoFiles?: string[] } = {}) 
 }
 
 afterEach(() => {
+  entryChanges.length = 0;
   fileSessionStore.setState(initial, true);
   vi.clearAllMocks();
 });
@@ -86,12 +86,12 @@ describe("useFileTreeCrud file sessions", () => {
     expect(input.pushUndoAction).toHaveBeenCalledWith({ kind: "create-file", path: "new.ts" });
   });
 
-  it("renames the sessions under a renamed entry and the diff tabs with it", async () => {
+  it("renames the sessions under a renamed entry and tells the other Domains", async () => {
     open("src/a.ts");
     open("src/logo.png", "media");
     open("other.ts");
     mocks.renameEntry.mockResolvedValue({ ok: true });
-    const { input, result } = setup();
+    const { result } = setup();
 
     await act(async () => {
       await result.current.onRenameEntry("src", "lib");
@@ -100,7 +100,7 @@ describe("useFileTreeCrud file sessions", () => {
     expect(keys()).toEqual(
       [fileSessionKey("w1", "lib/a.ts"), fileSessionKey("w1", "lib/logo.png"), fileSessionKey("w1", "other.ts")].sort(),
     );
-    expect(input.renameTabsForEntryRename).toHaveBeenCalledWith("w1", "src", "lib");
+    expect(entryChanges).toEqual([{ kind: "renamed", workspaceId: "w1", fromPath: "src", toPath: "lib" }]);
   });
 
   it("keeps the sessions when the rename fails on disk", async () => {
@@ -116,29 +116,21 @@ describe("useFileTreeCrud file sessions", () => {
     expect(keys()).toEqual([fileSessionKey("w1", "src/a.ts")]);
   });
 
-  it("closes file and media sessions of a deleted file or directory, and the diff tabs of it", async () => {
+  it("closes file and media sessions of a deleted file or directory and tells the other Domains", async () => {
     open("src/a.ts");
     open("src/logo.png", "media");
     open("keep.ts");
     open("src/a.ts", "file", "w2");
     mocks.readFile.mockResolvedValue({ content: "x" });
     mocks.deleteEntry.mockResolvedValue(undefined);
-    const diffTab = {
-      id: "diff-1",
-      workspaceId: "w1",
-      title: "diff: a.ts",
-      pinned: false,
-      kind: "diff",
-      data: { path: "src/a.ts", isTemporary: false },
-    } as WorkbenchTab;
-    const { input, result } = setup({ tabs: [diffTab], repoFiles: ["src/", "src/a.ts", "src/logo.png", "keep.ts"] });
+    const { result } = setup({ repoFiles: ["src/", "src/a.ts", "src/logo.png", "keep.ts"] });
 
     await act(async () => {
       await result.current.handleDeleteEntry("src");
     });
 
     expect(keys()).toEqual([fileSessionKey("w1", "keep.ts"), fileSessionKey("w2", "src/a.ts")].sort());
-    expect(input.closeTab).toHaveBeenCalledWith("diff-1");
+    expect(entryChanges).toEqual([{ kind: "deleted", workspaceId: "w1", path: "src", isDirectory: true }]);
   });
 
   it("keeps the sessions when the delete fails", async () => {
@@ -155,3 +147,5 @@ describe("useFileTreeCrud file sessions", () => {
     expect(keys()).toEqual([fileSessionKey("w1", "a.ts")]);
   });
 });
+
+afterAll(stopListening);

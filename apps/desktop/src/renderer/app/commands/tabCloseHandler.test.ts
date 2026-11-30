@@ -2,6 +2,7 @@
 
 import { agentSessionStore } from "@renderer/domains/agent/state/agentSessionStore";
 import { fileSessionStore } from "@renderer/domains/files/state/fileSessionStore";
+import { diffSessionStore } from "@renderer/domains/git/state/diffSessionStore";
 import {
   __resetExplicitlyClosedTerminalTabIdsForTests,
   consumeExplicitlyClosedTerminalTabId,
@@ -64,6 +65,7 @@ const initialSplitPaneStoreState = splitPaneStore.getState();
 const initialTerminalSessionState = terminalSessionStore.getState();
 const initialAgentSessionState = agentSessionStore.getState();
 const initialFileSessionState = fileSessionStore.getState();
+const initialDiffSessionState = diffSessionStore.getState();
 
 /** An agent chat session with its tab, as the tab-session sync keeps them. */
 function seedAgentChat(
@@ -107,6 +109,7 @@ afterEach(() => {
   terminalSessionStore.setState(initialTerminalSessionState, true);
   agentSessionStore.setState(initialAgentSessionState, true);
   fileSessionStore.setState(initialFileSessionState, true);
+  diffSessionStore.setState(initialDiffSessionState, true);
   vi.clearAllMocks();
   __resetExplicitlyClosedTerminalTabIdsForTests();
 });
@@ -300,28 +303,29 @@ describe("tabCloseHandler", () => {
     expect(rpcMocks.closeTab).not.toHaveBeenCalled();
   });
 
-  it("promotes a preview file tab through its Domain, and a temporary diff tab in the tab store", () => {
-    const key = fileSessionStore
+  it("promotes a preview tab through its Domain", () => {
+    const fileKey = fileSessionStore
       .getState()
       .open({ workspaceId: "workspace-1", path: "a.ts", view: "file", preview: true, content: "a" });
+    const diffKey = diffSessionStore.getState().open({
+      workspaceId: "workspace-1",
+      path: "b.ts",
+      source: { kind: "workspace" },
+      oldContent: "",
+      newContent: "",
+      preview: true,
+    });
     tabStore.setState({
       tabs: [
-        { id: key, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file", data: {} },
-        {
-          id: "diff-1",
-          workspaceId: "workspace-1",
-          title: "diff: a.ts",
-          pinned: false,
-          kind: "diff",
-          data: { path: "a.ts", isTemporary: true },
-        },
+        { id: fileKey, workspaceId: "workspace-1", title: "a.ts", pinned: false, kind: "file", data: {} },
+        { id: diffKey, workspaceId: "workspace-1", title: "diff: b.ts", pinned: false, kind: "diff", data: {} },
       ],
     });
 
-    promoteTabWithCleanup(key);
-    promoteTabWithCleanup("diff-1");
+    promoteTabWithCleanup(fileKey);
+    promoteTabWithCleanup(diffKey);
 
-    expect(fileSessionStore.getState().sessions[key]?.preview).toBe(false);
-    expect(tabStore.getState().tabs.find((tab) => tab.id === "diff-1")).toMatchObject({ data: { isTemporary: false } });
+    expect(fileSessionStore.getState().sessions[fileKey]?.preview).toBe(false);
+    expect(diffSessionStore.getState().sessions[diffKey]?.preview).toBe(false);
   });
 });

@@ -13,7 +13,14 @@ export { resolveWorkspaceAbsolutePath } from "./features/file-manager/fileTreeEn
 export { useDetectedExternalAppIds } from "./hooks/useDetectedExternalAppIds";
 export { fileTreeStore } from "./state/fileTreeStore";
 export { type FileSession, fileSessionStore } from "./state/fileSessionStore";
-export { type OpenWorkspaceFileInput, openWorkspaceFile, renameFileSession } from "./fileSessionFlows";
+export {
+  type OpenWorkspaceFileInput,
+  applyEntryDeleted,
+  applyEntryRenamed,
+  openWorkspaceFile,
+  renameFileSession,
+} from "./fileSessionFlows";
+export { type FileEntryChange, subscribeFileEntryChanges } from "./fileEntryEvents";
 export { fileTabKind, mediaTabKind } from "./fileTabKinds";
 export { startFileSessionSync } from "./subscriptions/fileSessionSync";
 export { createNewWhiteboard } from "./commands/whiteboardCommands";
@@ -36,6 +43,7 @@ export { FileTree } from "./features/file-manager/file-tree";
 export { buildHighlightedPathSegments, splitFilePathForDisplay } from "./ui/filePathDisplay";
 export { FileEditor } from "./features/file-editor/FileEditor";
 
+export type { DiffFileChangeKind, FileDiffEntry } from "./features/diff-viewer/diffTypes";
 export { FileDiffViewer } from "./features/diff-viewer/FileDiffViewer";
 export { MultiFileDiffViewer } from "./features/diff-viewer/MultiFileDiffViewer";
 

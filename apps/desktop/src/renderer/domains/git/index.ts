@@ -2,8 +2,10 @@
  * Git feature public API.
  */
 export type { GitPullRequest } from "./pull-request";
-export { diffTabContentStore } from "./state/diffTabContentStore";
-export { createDiffTabPlaceholder } from "./commands/diffTabPlaceholder";
+export { type OpenDiffInput, openDiff } from "./commands/diffSessionFlows";
+export type { DiffSource } from "./state/diffSessionStore";
+export { diffTabKind } from "./diffTabKind";
+export { startDiffSessionSync } from "./subscriptions/diffSessionSync";
 export { type DaemonGitClient, gitRpc } from "./daemon/daemonGitClient";
 export { inspectGitRepository, listGitBranches, listGitChanges } from "./commands/gitCommands";
 export { useGitAuthorName } from "./hooks/useGitAuthorName";

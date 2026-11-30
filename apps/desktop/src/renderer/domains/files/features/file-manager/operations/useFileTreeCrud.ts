@@ -1,16 +1,14 @@
 import { projectStore } from "@renderer/domains/project";
 import { sessionStore } from "@renderer/domains/session";
-import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { writeClipboardText } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { useCallback, useRef } from "react";
 import { fileRpc } from "../../../daemon/daemonFileClient";
 import { type ExternalAppId, SYSTEM_FILE_MANAGER_APP_ID, type WorkspaceFileEntry } from "../../../externalApps";
-import { openWorkspaceFile as openFileSession } from "../../../fileSessionFlows";
-import { fileSessionStore } from "../../../state/fileSessionStore";
+import { applyEntryDeleted, applyEntryRenamed, openWorkspaceFile as openFileSession } from "../../../fileSessionFlows";
 import { resolveWorkspaceAbsolutePath } from "../fileTreeEntries";
 import type { FileTreeUndoAction } from "../operations/useFileTreeUndo";
-import { isDeletedPathDirectory, resolveDiffTabIdsToCloseAfterDelete } from "../rightPaneDelete";
+import { isDeletedPathDirectory } from "../rightPaneDelete";
 
 const alwaysCurrent = () => true;
 
@@ -18,14 +16,9 @@ type UseFileTreeCrudInput = {
   isCurrentListing?: () => boolean;
   selectedWorkspaceWorktreePath: string | undefined;
   selectedWorkspaceId: string | undefined;
-  tabs: WorkbenchTab[];
   repoFiles: string[];
   /** Full entry list from the daemon — used to look up isIgnored at tab-open time. */
   repoEntries: WorkspaceFileEntry[];
-  /** Closes a tab that is not a file session (a diff of a deleted file). */
-  closeTab: (tabId: string) => void;
-  /** Renames the diff tabs of a renamed path (file tabs follow their sessions). */
-  renameTabsForEntryRename: (workspaceId: string, fromPath: string, toPath: string) => void;
   loadAllRepoFiles: () => Promise<string[]>;
   pushUndoAction: (action: FileTreeUndoAction) => void;
   requestFileTreeSelection: (path: string | null, focus?: boolean) => void;
@@ -35,11 +28,8 @@ export function useFileTreeCrud({
   isCurrentListing = alwaysCurrent,
   selectedWorkspaceWorktreePath,
   selectedWorkspaceId,
-  tabs,
   repoFiles,
   repoEntries,
-  closeTab,
-  renameTabsForEntryRename,
   loadAllRepoFiles,
   pushUndoAction,
   requestFileTreeSelection,
@@ -94,10 +84,7 @@ export function useFileTreeCrud({
         });
         if (!isCurrentListing()) return;
 
-        fileSessionStore.getState().removeUnderPath(selectedWorkspaceId ?? "", targetPath, targetIsDirectory);
-        for (const tabId of resolveDiffTabIdsToCloseAfterDelete(tabs, targetPath, targetIsDirectory)) {
-          closeTab(tabId);
-        }
+        applyEntryDeleted(selectedWorkspaceId ?? "", targetPath, targetIsDirectory);
 
         if (deleteUndoAction) {
           pushUndoAction(deleteUndoAction);
@@ -110,16 +97,7 @@ export function useFileTreeCrud({
         isDeletingEntryRef.current = false;
       }
     },
-    [
-      isCurrentListing,
-      closeTab,
-      loadAllRepoFiles,
-      pushUndoAction,
-      repoFiles,
-      selectedWorkspaceId,
-      selectedWorkspaceWorktreePath,
-      tabs,
-    ],
+    [isCurrentListing, loadAllRepoFiles, pushUndoAction, repoFiles, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const onCreateFile = useCallback(
@@ -198,8 +176,7 @@ export function useFileTreeCrud({
         });
         if (!isCurrentListing()) return;
 
-        fileSessionStore.getState().renamePath(selectedWorkspaceId ?? "", path, targetPath);
-        renameTabsForEntryRename(selectedWorkspaceId ?? "", path, targetPath);
+        applyEntryRenamed(selectedWorkspaceId ?? "", path, targetPath);
 
         pushUndoAction({
           kind: "rename",
@@ -211,14 +188,7 @@ export function useFileTreeCrud({
         console.error("Failed to rename workspace entry", error);
       }
     },
-    [
-      isCurrentListing,
-      pushUndoAction,
-      loadAllRepoFiles,
-      renameTabsForEntryRename,
-      selectedWorkspaceId,
-      selectedWorkspaceWorktreePath,
-    ],
+    [isCurrentListing, pushUndoAction, loadAllRepoFiles, selectedWorkspaceId, selectedWorkspaceWorktreePath],
   );
 
   const onCopyPath = useCallback(

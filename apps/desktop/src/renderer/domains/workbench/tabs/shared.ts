@@ -6,12 +6,6 @@ export function findExistingTab(
   input: OpenTabInput,
   targetWorkspaceId: string,
 ): WorkbenchTab | undefined {
-  if (input.kind === "diff") {
-    return tabs.find(
-      (tab) => tab.workspaceId === targetWorkspaceId && tab.kind === "diff" && tab.data.path === input.path,
-    );
-  }
-
   if (input.reuseExisting === false) {
     return undefined;
   }

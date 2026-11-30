@@ -45,7 +45,6 @@ vi.mock("./pane/SplitPaneGroup", () => ({
 }));
 
 vi.mock("./WorkspaceTabSurfaceLayer", () => ({ WorkspaceTabSurfaceLayer: () => null }));
-vi.mock("./useOpenTabAutoRefresh", () => ({ useOpenTabAutoRefresh: () => undefined }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 const initialSplitPaneState = splitPaneStore.getState();
@@ -90,12 +89,6 @@ describe("WorkspaceSplitPane close wiring", () => {
           createNewWhiteboard: vi.fn(),
           renameFile: vi.fn(),
         }}
-        openTabRefreshCommands={{
-          readDiff: vi.fn(),
-          readCommitDiff: vi.fn(),
-          readBranchComparisonDiff: vi.fn(),
-          refreshDiffTabContent: vi.fn(),
-        }}
         agentChatTabIsRunningByTabId={{ "tab-1": true }}
         lastUsedExternalAppId={undefined}
         renderTabContent={() => null}
@@ -139,12 +132,6 @@ describe("WorkspaceSplitPane close wiring", () => {
           renameAgentChat: vi.fn(),
           createNewWhiteboard: vi.fn(),
           renameFile: vi.fn(),
-        }}
-        openTabRefreshCommands={{
-          readDiff: vi.fn(),
-          readCommitDiff: vi.fn(),
-          readBranchComparisonDiff: vi.fn(),
-          refreshDiffTabContent: vi.fn(),
         }}
         agentChatTabIsRunningByTabId={{}}
         lastUsedExternalAppId={undefined}
@@ -202,12 +189,6 @@ describe("WorkspaceSplitPane close wiring", () => {
             renameAgentChat: vi.fn(),
             createNewWhiteboard: vi.fn(),
             renameFile: vi.fn(),
-          }}
-          openTabRefreshCommands={{
-            readDiff: vi.fn(),
-            readCommitDiff: vi.fn(),
-            readBranchComparisonDiff: vi.fn(),
-            refreshDiffTabContent: vi.fn(),
           }}
           agentChatTabIsRunningByTabId={{}}
           lastUsedExternalAppId={undefined}

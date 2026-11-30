@@ -1,4 +1,3 @@
-import { closeTab, renameTabsForEntryRename, tabStore } from "@renderer/domains/workbench";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FileTreeClipboardState } from "../clipboard/clipboardSourceResolvers";
 import { useFileTreeClipboard } from "../clipboard/useFileTreeClipboard";
@@ -78,7 +77,6 @@ function useFileTreeEntryOperations({
   const [undoStack, setUndoStack] = useState<FileTreeUndoAction[]>([]);
   const [fileTreeSelectionRequest, setFileTreeSelectionRequest] = useState<FileTreeSelectionRequest | null>(null);
   const fileTreeSelectionRequestIdRef = useRef(0);
-  const tabs = tabStore((state) => state.tabs);
   const {
     fileOperationState,
     fileOperationError,
@@ -124,9 +122,6 @@ function useFileTreeEntryOperations({
     isCurrentListing,
     selectedWorkspaceWorktreePath,
     selectedWorkspaceId,
-    tabs,
-    closeTab,
-    renameTabsForEntryRename,
     loadAllRepoFiles,
     setFileOperationError,
     getFileOperationErrorMessage,
@@ -148,11 +143,8 @@ function useFileTreeEntryOperations({
     isCurrentListing,
     selectedWorkspaceWorktreePath,
     selectedWorkspaceId,
-    tabs,
     repoFiles,
     repoEntries,
-    closeTab,
-    renameTabsForEntryRename,
     loadAllRepoFiles,
     pushUndoAction,
     requestFileTreeSelection,

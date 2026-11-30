@@ -17,8 +17,8 @@ describe("toTabBarDescriptor", () => {
     expect(toTabBarDescriptor(tab)).toMatchObject({ isDirty: false, isTemporary: true });
   });
 
-  it("keeps a diff tab's own temporary flag", () => {
-    const tab: WorkbenchTab = { ...base, kind: "diff", data: { path: "a.ts", isTemporary: true } };
+  it("shows diff previews as previews too", () => {
+    const tab: WorkbenchTab = { ...base, kind: "diff", data: {}, preview: true };
 
     expect(toTabBarDescriptor(tab)).toMatchObject({ isDirty: false, isTemporary: true });
   });

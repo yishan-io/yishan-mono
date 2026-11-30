@@ -110,18 +110,9 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => {
   );
   return { workspaceSelectionStore: navStore };
 });
-vi.mock("@renderer/domains/workbench", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return {
-    ...actual,
-    get openTab() {
-      return mocks.openTab;
-    },
-    get openTabWithContentSeed() {
-      return mocks.openTab;
-    },
-  };
-});
+vi.mock("../../commands/diffSessionFlows", () => ({
+  openDiff: (...args: unknown[]) => mocks.openTab(...args),
+}));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -510,15 +501,14 @@ describe("ChangesTabView", () => {
       });
       expect(mocks.openTab).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        kind: "diff",
         path: "src/a.ts",
         changeKind: "modified",
         additions: 0,
         deletions: 0,
         oldContent: "old",
         newContent: "new",
-        diffSource: { kind: "commit", commitHash: "abc123456" },
-        temporary: true,
+        source: { kind: "commit", commitHash: "abc123456" },
+        preview: true,
       });
     });
   });
@@ -580,15 +570,14 @@ describe("ChangesTabView", () => {
       });
       expect(mocks.openTab).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        kind: "diff",
         path: "src/a.ts",
         changeKind: "modified",
         additions: 0,
         deletions: 0,
         oldContent: "old",
         newContent: "new",
-        diffSource: { kind: "branch", targetBranch: "origin/main" },
-        temporary: true,
+        source: { kind: "branch", targetBranch: "origin/main" },
+        preview: true,
       });
     });
   });
@@ -752,15 +741,14 @@ describe("ChangesTabView", () => {
     await waitFor(() => {
       expect(mocks.openTab).toHaveBeenCalledWith({
         workspaceId: "workspace-1",
-        kind: "diff",
         path: "src/new-name.ts",
         changeKind: "renamed",
         additions: 0,
         deletions: 0,
         oldContent: "old",
         newContent: "new",
-        diffSource: { kind: "workspace" },
-        temporary: true,
+        source: { kind: "workspace" },
+        preview: true,
       });
     });
   });

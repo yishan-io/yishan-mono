@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openWorkspaceFile, renameFileSession, saveFileSession } from "./fileSessionFlows";
+import { subscribeFileEntryChanges } from "./fileEntryEvents";
+import {
+  applyEntryDeleted,
+  applyEntryRenamed,
+  openWorkspaceFile,
+  renameFileSession,
+  saveFileSession,
+} from "./fileSessionFlows";
 import { fileSessionKey, fileSessionStore } from "./state/fileSessionStore";
 
 const mocks = vi.hoisted(() => ({
@@ -122,5 +129,26 @@ describe("renameFileSession", () => {
     mocks.renameEntry.mockRejectedValueOnce(new Error("exists"));
     await expect(renameFileSession(key, "b.ts")).rejects.toThrow("exists");
     expect(sessions()[key]).toBeDefined();
+  });
+});
+
+describe("applyEntryRenamed and applyEntryDeleted", () => {
+  it("update the file sessions and tell the other Domains", () => {
+    const seen: unknown[] = [];
+    const stop = subscribeFileEntryChanges((change) => seen.push(change));
+    fileSessionStore.getState().open({ workspaceId: "w1", path: "src/a.ts", view: "file", preview: false });
+    fileSessionStore.getState().open({ workspaceId: "w1", path: "keep.ts", view: "file", preview: false });
+
+    applyEntryRenamed("w1", "src", "lib");
+    expect(Object.keys(sessions()).sort()).toEqual([fileSessionKey("w1", "keep.ts"), fileSessionKey("w1", "lib/a.ts")]);
+
+    applyEntryDeleted("w1", "lib", true);
+    expect(Object.keys(sessions())).toEqual([fileSessionKey("w1", "keep.ts")]);
+    stop();
+
+    expect(seen).toEqual([
+      { kind: "renamed", workspaceId: "w1", fromPath: "src", toPath: "lib" },
+      { kind: "deleted", workspaceId: "w1", path: "lib", isDirectory: true },
+    ]);
   });
 });

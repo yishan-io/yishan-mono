@@ -34,7 +34,6 @@ vi.mock("@renderer/domains/files", () => ({
   FileSearchOverlay: () => null,
   createNewWhiteboard: vi.fn(),
   getFileTreeIcon: vi.fn(),
-  fileRpc: () => ({ renameEntry: vi.fn() }),
   renameFileSession: vi.fn(),
   fileTabKind: { kind: "file" },
   mediaTabKind: { kind: "media" },
@@ -43,8 +42,7 @@ vi.mock("@renderer/domains/files", () => ({
 }));
 
 vi.mock("@renderer/domains/git", () => ({
-  diffTabContentStore: { getState: () => ({ update: vi.fn() }) },
-  gitRpc: () => ({ readBranchComparisonDiff: vi.fn(), readCommitDiff: vi.fn() }),
+  diffTabKind: { kind: "diff" },
 }));
 
 vi.mock("@renderer/domains/project", () => ({
@@ -67,7 +65,6 @@ vi.mock("@renderer/domains/workbench", () => ({
     return null;
   },
   TabPanel: () => null,
-  openTabWithContentSeed: vi.fn(),
   retainOpenTabFocus: vi.fn(),
   tabStore: (selector: (state: { tabs: typeof tabs; selectedTabId: string }) => unknown) =>
     selector({ tabs, selectedTabId: AGENT_CHAT_TAB.id }),

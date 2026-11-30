@@ -22,7 +22,7 @@ function toTab(kind: string, session: TabSession): WorkbenchTab {
   if (kind === "terminal") {
     return { ...base, kind, data: { title: session.title, agentKind: session.icon as never } };
   }
-  if (kind === "agent-chat" || kind === "agent-subagent" || kind === "file" || kind === "media") {
+  if (kind === "agent-chat" || kind === "agent-subagent" || kind === "file" || kind === "media" || kind === "diff") {
     return { ...base, kind, data: {} };
   }
   throw new Error(`No tab shape for kind ${kind}`);
@@ -70,22 +70,43 @@ function addInPlaceOf(tab: WorkbenchTab, old: WorkbenchTab, reveal: boolean): vo
   }
 }
 
-function addSessionTab(kind: string, session: TabSession): void {
-  const tab = toTab(kind, session);
-  const old = session.replaces ? tabStore.getState().tabs.find((item) => item.id === session.replaces) : undefined;
-  if (old) addInPlaceOf(tab, old, Boolean(session.reveal));
-  else tabStore.getState().addTab(tab);
+/**
+ * The tab a new session takes over from: the one it names, or, for a new
+ * preview that names none, the workspace's current preview of another kind.
+ * Preview kinds share one slot per workspace without knowing each other: a
+ * kind replaces its own preview itself, and the shell hands the slot over when
+ * the previous preview belongs to another kind.
+ */
+function findTabToReplace(session: TabSession): { old?: WorkbenchTab; isOtherKindsPreview: boolean } {
+  const tabs = tabStore.getState().tabs;
+  if (session.replaces) return { old: tabs.find((item) => item.id === session.replaces), isOtherKindsPreview: false };
+  if (!session.preview) return { isOtherKindsPreview: false };
+  const old = tabs.find((item) => item.workspaceId === session.workspaceId && item.preview && item.id !== session.key);
+  return { old, isOtherKindsPreview: Boolean(old) };
 }
 
-function reconcileKind(def: TabKindDefinition): void {
+/** Adds the tab for a new session; returns the tab it took over from when that tab's session must end. */
+function addSessionTab(kind: string, session: TabSession): WorkbenchTab | undefined {
+  const tab = toTab(kind, session);
+  const { old, isOtherKindsPreview } = findTabToReplace(session);
+  if (old) addInPlaceOf(tab, old, Boolean(session.reveal));
+  else tabStore.getState().addTab(tab);
+  return isOtherKindsPreview ? old : undefined;
+}
+
+/** Brings the tabs of one kind in line with its sessions; returns the previews of other kinds that were replaced. */
+function reconcileKind(def: TabKindDefinition): WorkbenchTab[] {
+  const replacedPreviews: WorkbenchTab[] = [];
   const sessions = new Map(def.getSessions().map((session) => [session.key, session]));
   const tabs = tabStore.getState().tabs.filter((tab) => tab.kind === def.kind);
   const tabIds = new Set(tabs.map((tab) => tab.id));
 
   // New tabs first: a tab that replaces another takes its place before that one closes.
   for (const session of sessions.values()) {
-    if (!tabIds.has(session.key)) addSessionTab(def.kind, session);
-    else {
+    if (!tabIds.has(session.key)) {
+      const replaced = addSessionTab(def.kind, session);
+      if (replaced) replacedPreviews.push(replaced);
+    } else {
       tabStore.getState().setTabProjection(session.key, {
         title: session.title,
         agentKind: session.icon as never,
@@ -102,19 +123,25 @@ function reconcileKind(def: TabKindDefinition): void {
   for (const tab of tabs) {
     if (!sessions.has(tab.id)) closeTab(tab.id);
   }
+  return replacedPreviews;
 }
 
 /** Starts following the given kinds' sessions; returns the teardown. */
 export function startTabSessionSync(kinds: readonly TabKindDefinition[]): () => void {
+  const findKind = (kind: string) => kinds.find((def) => def.kind === kind);
   let reconciling = false;
   const reconcile = () => {
     if (reconciling) return;
     reconciling = true;
+    let replacedPreviews: WorkbenchTab[] = [];
     try {
-      for (const def of kinds) reconcileKind(def);
+      for (const def of kinds) replacedPreviews = replacedPreviews.concat(reconcileKind(def));
+      // A preview that another kind took the slot from ends its session; its tab closes in the next pass.
+      for (const tab of replacedPreviews) findKind(tab.kind)?.onClose(tab.id);
     } finally {
       reconciling = false;
     }
+    if (replacedPreviews.length > 0) reconcile();
   };
   const stops = [...kinds.map((def) => def.subscribe(reconcile)), tabStore.subscribe(reconcile)];
   reconcile();

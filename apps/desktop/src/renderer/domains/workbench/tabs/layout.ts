@@ -1,40 +1,9 @@
-import type { WorkbenchTab } from "./types";
 import type { TabStoreStateSlice } from "./types";
-
-function remapPathByRename(path: string, fromPath: string, toPath: string): string | null {
-  if (path === fromPath) {
-    return toPath;
-  }
-  const prefix = `${fromPath}/`;
-  if (!path.startsWith(prefix)) {
-    return null;
-  }
-  return `${toPath}/${path.slice(prefix.length)}`;
-}
-
-function clearTemporaryOnPin(tab: WorkbenchTab): WorkbenchTab {
-  if (tab.kind === "diff" && tab.data.isTemporary) {
-    return { ...tab, pinned: true, data: { ...tab.data, isTemporary: false } };
-  }
-  return { ...tab, pinned: !tab.pinned };
-}
-
-/** Promotes one temporary diff tab to permanent (non-temporary) state. No-op if not temporary. */
-export function promoteTemporaryTabState(state: TabStoreStateSlice, tabId: string): Partial<TabStoreStateSlice> | null {
-  const tab = state.tabs.find((t) => t.id === tabId);
-  if (!tab || tab.kind !== "diff" || !tab.data.isTemporary) return null;
-  return {
-    tabs: state.tabs.map(
-      (t): WorkbenchTab =>
-        t.id === tabId && t.kind === "diff" ? { ...t, data: { ...t.data, isTemporary: false } } : t,
-    ),
-  };
-}
 
 /** Toggles pinned state for one tab id. */
 export function toggleTabPinnedState(state: TabStoreStateSlice, tabId: string): Partial<TabStoreStateSlice> {
   return {
-    tabs: state.tabs.map((tab) => (tab.id === tabId ? clearTemporaryOnPin(tab) : tab)),
+    tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, pinned: !tab.pinned } : tab)),
   };
 }
 
@@ -50,34 +19,6 @@ export function renameTabState(
   }
 
   return { tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, title } : tab)) };
-}
-
-/** Applies one file-tree rename to the open diff tabs of one workspace (file tabs follow their sessions). */
-export function renameTabsForEntryRenameState(
-  state: TabStoreStateSlice,
-  workspaceId: string,
-  fromPath: string,
-  toPath: string,
-): Partial<TabStoreStateSlice> | null {
-  if (!workspaceId || !fromPath || !toPath || fromPath === toPath) {
-    return null;
-  }
-
-  let didChange = false;
-  const tabs = state.tabs.map((tab) => {
-    if (tab.workspaceId !== workspaceId || tab.kind !== "diff") {
-      return tab;
-    }
-    const remappedPath = remapPathByRename(tab.data.path, fromPath, toPath);
-    if (!remappedPath || remappedPath === tab.data.path) {
-      return tab;
-    }
-    didChange = true;
-    const title = remappedPath.split("/").filter(Boolean).at(-1) ?? remappedPath;
-    return { ...tab, title, data: { ...tab.data, path: remappedPath } };
-  });
-
-  return didChange ? { tabs } : null;
 }
 
 /** Reorders tabs inside one workspace and pin-group while preserving global list shape. */

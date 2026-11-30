@@ -1,6 +1,6 @@
 import { terminalRpc, terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
 import type { TerminalDetectedPort } from "@renderer/domains/terminal";
-import { openTabWithContentSeed, setSelectedTab } from "@renderer/domains/workbench";
+import { setSelectedTab } from "@renderer/domains/workbench";
 import { tabStore } from "@renderer/domains/workbench";
 import { enqueueWorkspaceErrorNotice, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { subscribeDaemonEvent } from "@renderer/events";

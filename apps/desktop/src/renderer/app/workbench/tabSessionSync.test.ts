@@ -266,4 +266,100 @@ describe("startTabSessionSync", () => {
       expect(tabs().map((tab) => tab.id)).toEqual(["new"]);
     });
   });
+
+  describe("the preview slot shared by kinds", () => {
+    /** A kind whose onClose ends the session, as a Domain does. */
+    function createEndingKind(kindName: string) {
+      const kind = createKind(kindName);
+      let sessions: TabSession[] = [];
+      const base = kind.def;
+      const def: TabKindDefinition = {
+        ...base,
+        getSessions: () => sessions,
+        onClose: (key) => {
+          sessions = sessions.filter((item) => item.key !== key);
+          kind.set(sessions);
+        },
+      };
+      return {
+        def,
+        set(next: TabSession[]) {
+          sessions = next;
+          kind.set(next);
+        },
+      };
+    }
+
+    function setup() {
+      const file = createEndingKind("file");
+      const diff = createEndingKind("diff");
+      stop = startTabSessionSync([file.def, diff.def]);
+      return { file, diff };
+    }
+
+    it("a new diff preview takes the place of the workspace's file preview and ends its session", () => {
+      const { file, diff } = setup();
+      file.set([session("file:a", { preview: true, reveal: true })]);
+      splitPaneStore.getState().registerTabInPane("workspace-1", "file:a", "root-pane");
+
+      diff.set([session("diff:b", { preview: true, reveal: true })]);
+
+      expect(tabs().map((tab) => tab.id)).toEqual(["diff:b"]);
+      expect(tabs()[0]).toMatchObject({ kind: "diff", preview: true });
+      expect(tabStore.getState().selectedTabId).toBe("diff:b");
+    });
+
+    it("a new file preview takes the place of the workspace's diff preview and ends its session", () => {
+      const { file, diff } = setup();
+      diff.set([session("diff:b", { preview: true, reveal: true })]);
+
+      file.set([session("file:a", { preview: true, reveal: true })]);
+
+      expect(tabs().map((tab) => tab.id)).toEqual(["file:a"]);
+      expect(tabs()[0]).toMatchObject({ kind: "file" });
+    });
+
+    it("hands over the pane position of the replaced preview", () => {
+      const { file, diff } = setup();
+      file.set([session("one"), session("file:a", { preview: true }), session("two")]);
+      for (const id of ["one", "file:a", "two"])
+        splitPaneStore.getState().registerTabInPane("workspace-1", id, "root-pane");
+
+      diff.set([session("diff:b", { preview: true, reveal: true })]);
+
+      const pane = splitPaneStore.getState().getPaneForTab("workspace-1", "diff:b");
+      // The replaced tab leaves the pane when the pane view sees it closed.
+      expect(pane?.tabIds).toEqual(["one", "diff:b", "file:a", "two"]);
+      expect(tabs().map((tab) => tab.id)).toEqual(["one", "two", "diff:b"]);
+    });
+
+    it("leaves a promoted file and the previews of other workspaces alone", () => {
+      const { file, diff } = setup();
+      file.set([
+        session("file:kept", { preview: false }),
+        session("file:other", { workspaceId: "workspace-2", preview: true }),
+      ]);
+
+      diff.set([session("diff:b", { preview: true })]);
+
+      expect(
+        tabs()
+          .map((tab) => tab.id)
+          .sort(),
+      ).toEqual(["diff:b", "file:kept", "file:other"]);
+    });
+
+    it("does not touch other tabs for a diff that is not a preview", () => {
+      const { file, diff } = setup();
+      file.set([session("file:a", { preview: true })]);
+
+      diff.set([session("diff:b", { preview: false })]);
+
+      expect(
+        tabs()
+          .map((tab) => tab.id)
+          .sort(),
+      ).toEqual(["diff:b", "file:a"]);
+    });
+  });
 });

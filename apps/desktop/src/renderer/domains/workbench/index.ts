@@ -18,12 +18,9 @@ export {
   closeTab,
   openTab,
   openTabInOppositePane,
-  openTabWithContentSeed,
   paneSelectTab,
-  promoteTemporaryTab,
   registerTabInPane,
   renameTab,
-  renameTabsForEntryRename,
   reorderPaneTab,
   resolveTabForWorkspace,
   retainWorkspaceTabs,
@@ -33,7 +30,7 @@ export {
   splitWorkspacePane,
   unregisterTabFromPane,
 } from "./commands/tabCommands";
-export type { DiffFileChangeKind, FileDiffEntry, OpenTabInput, WorkbenchTab } from "./tabs";
+export type { OpenTabInput, WorkbenchTab } from "./tabs";
 export {
   TAB_FOCUS_REQUEST_EVENT,
   clearTabFocus,

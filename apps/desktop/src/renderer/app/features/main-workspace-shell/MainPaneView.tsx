@@ -8,8 +8,7 @@ import {
 import { AgentIcon, SessionHistoryMenu } from "@renderer/domains/agent";
 import { removeWebviewsForClosedTabs } from "@renderer/domains/browser";
 import { FileSearchOverlay, getFileTreeIcon } from "@renderer/domains/files";
-import { createNewWhiteboard, fileRpc, renameFileSession } from "@renderer/domains/files";
-import { diffTabContentStore, gitRpc } from "@renderer/domains/git";
+import { createNewWhiteboard, renameFileSession } from "@renderer/domains/files";
 
 import { supportsGitFeatures, useLastUsedExternalAppId } from "@renderer/domains/project";
 import {
@@ -168,12 +167,6 @@ export function MainPaneView() {
                       renameAgentChat: (sessionId, title) => renameAgentSession(sessionId, title, { byUser: true }),
                       createNewWhiteboard,
                       renameFile: renameFileSession,
-                    }}
-                    openTabRefreshCommands={{
-                      readDiff: (input) => fileRpc().readDiff(input),
-                      readCommitDiff: (input) => gitRpc().readCommitDiff(input),
-                      readBranchComparisonDiff: (input) => gitRpc().readBranchComparisonDiff(input),
-                      refreshDiffTabContent: diffTabContentStore.getState().update,
                     }}
                     fetchAgentSessionFilePath={fetchAgentSessionFilePath}
                     renderAgentIcon={(agentKind, label) => (

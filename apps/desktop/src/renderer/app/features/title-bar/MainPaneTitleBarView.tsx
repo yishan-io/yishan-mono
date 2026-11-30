@@ -7,7 +7,6 @@ import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneV
 import { chatStore } from "@renderer/domains/agent";
 import { renderProjectIcon, updateProjectConfig, useProjects, useVisibleProjectIds } from "@renderer/domains/project";
 import { filterVisibleProjects } from "@renderer/domains/project";
-import { openTabWithContentSeed } from "@renderer/domains/workbench";
 import {
   resolveWorkspaceIdForProject,
   resolveWorkspaceProjectId,
@@ -45,7 +44,6 @@ export function MainPaneTitleBarView() {
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const workspaceAgentStatusByWorkspaceId = chatStore((state) => state.workspaceAgentStatusByWorkspaceId);
   const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
-  const openTab = openTabWithContentSeed;
   const selectedRepo = projects.find((project) => project.id === selectedProjectId);
   const selectedWorkspace = workspaces.find((workspace) => workspace.id === selectedWorkspaceId);
   const isLocalFolderSelected = isFolderWorkspace(selectedWorkspace) || selectedProjectId === LOCAL_FOLDER_PROJECT_ID;

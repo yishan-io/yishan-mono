@@ -1,8 +1,6 @@
-import type { WorkbenchTab } from "@renderer/domains/workbench";
 import { useCallback, useRef } from "react";
 import { fileRpc } from "../../../daemon/daemonFileClient";
-import { fileSessionStore } from "../../../state/fileSessionStore";
-import { resolveDiffTabIdsToCloseAfterDelete } from "../rightPaneDelete";
+import { applyEntryDeleted, applyEntryRenamed } from "../../../fileSessionFlows";
 
 type FileTreeUndoAction =
   | { kind: "create-file"; path: string }
@@ -19,11 +17,6 @@ type UseFileTreeUndoInput = {
   isCurrentListing?: () => boolean;
   selectedWorkspaceWorktreePath: string | undefined;
   selectedWorkspaceId: string | undefined;
-  tabs: WorkbenchTab[];
-  /** Closes a tab that is not a file session (a diff of a deleted file). */
-  closeTab: (tabId: string) => void;
-  /** Renames the diff tabs of a renamed path (file tabs follow their sessions). */
-  renameTabsForEntryRename: (workspaceId: string, fromPath: string, toPath: string) => void;
   loadAllRepoFiles: () => Promise<string[]>;
   setFileOperationError: (error: string | null) => void;
   getFileOperationErrorMessage: (error: unknown) => string;
@@ -35,9 +28,6 @@ export function useFileTreeUndo({
   isCurrentListing = alwaysCurrent,
   selectedWorkspaceWorktreePath,
   selectedWorkspaceId,
-  tabs,
-  closeTab,
-  renameTabsForEntryRename,
   loadAllRepoFiles,
   setFileOperationError,
   getFileOperationErrorMessage,
@@ -79,10 +69,7 @@ export function useFileTreeUndo({
           });
           if (!isCurrentListing()) return;
 
-          fileSessionStore.getState().removeUnderPath(selectedWorkspaceId ?? "", latestUndoAction.path, false);
-          for (const tabId of resolveDiffTabIdsToCloseAfterDelete(tabs, latestUndoAction.path, false)) {
-            closeTab(tabId);
-          }
+          applyEntryDeleted(selectedWorkspaceId ?? "", latestUndoAction.path, false);
           break;
         }
         case "create-folder": {
@@ -92,10 +79,7 @@ export function useFileTreeUndo({
           });
           if (!isCurrentListing()) return;
 
-          fileSessionStore.getState().removeUnderPath(selectedWorkspaceId ?? "", latestUndoAction.path, true);
-          for (const tabId of resolveDiffTabIdsToCloseAfterDelete(tabs, latestUndoAction.path, true)) {
-            closeTab(tabId);
-          }
+          applyEntryDeleted(selectedWorkspaceId ?? "", latestUndoAction.path, true);
           break;
         }
         case "rename": {
@@ -105,10 +89,7 @@ export function useFileTreeUndo({
             toRelativePath: latestUndoAction.fromPath,
           });
           if (!isCurrentListing()) return;
-          fileSessionStore
-            .getState()
-            .renamePath(selectedWorkspaceId ?? "", latestUndoAction.toPath, latestUndoAction.fromPath);
-          renameTabsForEntryRename(selectedWorkspaceId ?? "", latestUndoAction.toPath, latestUndoAction.fromPath);
+          applyEntryRenamed(selectedWorkspaceId ?? "", latestUndoAction.toPath, latestUndoAction.fromPath);
           break;
         }
         case "move": {
@@ -153,14 +134,11 @@ export function useFileTreeUndo({
     }
   }, [
     isCurrentListing,
-    closeTab,
     loadAllRepoFiles,
-    renameTabsForEntryRename,
     selectedWorkspaceId,
     selectedWorkspaceWorktreePath,
     setFileOperationError,
     setUndoStack,
-    tabs,
     undoStack,
     getFileOperationErrorMessage,
   ]);

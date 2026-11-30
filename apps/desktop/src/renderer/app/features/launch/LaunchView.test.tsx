@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@renderer/domains/workbench", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workbench")>();
-  return { ...actual, openTab: mocks.openTab, openTabWithContentSeed: mocks.openTab };
+  return { ...actual, openTab: mocks.openTab };
 });
 
 vi.mock("react-i18next", () => ({

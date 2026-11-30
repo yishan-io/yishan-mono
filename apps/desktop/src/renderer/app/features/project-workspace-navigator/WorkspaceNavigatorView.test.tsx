@@ -195,7 +195,7 @@ vi.mock("../../../domains/workspace/features/rename-workspace/RenameWorkspaceDia
 }));
 
 // ProjectDeleteDialogView deep-imports the workbench index (useDialogRegistration),
-// which now eagerly imports the files index (openTabWithContentSeed → files).
+// which eagerly imports the files index.
 // Loading it inside the async project mock factory would deadlock vitest on the
 // workbench↔files module cycle, so stub it here: render the confirm button and
 // forward onConfirm (the one project-deletion test only asserts deleteProject

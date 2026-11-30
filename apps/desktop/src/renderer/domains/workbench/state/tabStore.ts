@@ -8,9 +8,7 @@ import {
   closeOtherTabsState,
   closeTabState,
   openTabState,
-  promoteTemporaryTabState,
   renameTabState,
-  renameTabsForEntryRenameState,
   reorderTabState,
   toggleTabPinnedState,
 } from "../tabs/index";
@@ -31,7 +29,7 @@ export type TabStoreState = {
   resolveTabForWorkspace: (workspaceId: string) => void;
   selectTab: (tabId: string) => void;
   retainWorkspaceTabs: (workspaceIds: string[], activeWorkspaceId: string) => string[];
-  openTab: (input: OpenTabInput, options: { workspaceId: string; activePaneTabIds?: string[] }) => void;
+  openTab: (input: OpenTabInput, options: { workspaceId: string }) => void;
   /**
    * Adds a tab that follows a Domain session (app/workbench/tabSessionSync); it becomes its
    * workspace's selected tab only when that workspace has none yet.
@@ -49,11 +47,8 @@ export type TabStoreState = {
   /** Persists the current navigated URL on a browser tab so it survives unmount/remount cycles. */
   setBrowserTabUrl: (tabId: string, url: string) => void;
   toggleTabPinned: (tabId: string) => void;
-  promoteTemporaryTab: (tabId: string) => void;
   reorderTab: (draggedTabId: string, targetTabId: string, position: "before" | "after") => void;
   renameTab: (tabId: string, title: string) => void;
-  /** Applies a file-tree rename to the open diff tabs (file tabs follow their sessions). */
-  renameTabsForEntryRename: (workspaceId: string, fromPath: string, toPath: string) => void;
 };
 
 /** Creates a client-only tab id for local UI tab lifecycle. */
@@ -222,17 +217,11 @@ export const tabStore = create<TabStoreState>()(
       toggleTabPinned: (tabId) => {
         set((state) => toggleTabPinnedState(state, tabId));
       },
-      promoteTemporaryTab: (tabId) => {
-        set((state) => promoteTemporaryTabState(state, tabId) ?? state);
-      },
       reorderTab: (draggedTabId, targetTabId, position) => {
         set((state) => reorderTabState(state, draggedTabId, targetTabId, position) ?? state);
       },
       renameTab: (tabId, title) => {
         set((state) => renameTabState(state, tabId, title) ?? state);
-      },
-      renameTabsForEntryRename: (workspaceId, fromPath, toPath) => {
-        set((state) => renameTabsForEntryRenameState(state, workspaceId, fromPath, toPath) ?? state);
       },
     };
   }),

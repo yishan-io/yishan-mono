@@ -1,5 +1,4 @@
 import type { DesktopAgentKind } from "@renderer/domains/agent";
-import { createDiffTabPlaceholder, diffTabContentStore } from "@renderer/domains/git";
 import {
   collectLeaves,
   findOppositePaneId,
@@ -129,15 +128,14 @@ function requestFocusForNewTab(previousTabIds: Set<string>): void {
 }
 
 /** Opens one tab from one normalized tab input payload. */
-export function openTab(input: OpenTabInput, options?: { activePaneTabIds?: string[] }) {
+export function openTab(input: OpenTabInput) {
   const snapshot = readTabStoreState();
   const previousTabIds = new Set(snapshot.tabs.map((tab) => tab.id));
   const workspaceId = resolveActiveWorkspaceId(input);
   if (!workspaceId) {
     return;
   }
-  const activePane = splitPaneStore.getState().getActivePane(workspaceId);
-  snapshot.openTab(input, { workspaceId, activePaneTabIds: options?.activePaneTabIds ?? activePane?.tabIds });
+  snapshot.openTab(input, { workspaceId });
   requestFocusForNewTab(previousTabIds);
 }
 
@@ -190,23 +188,17 @@ export function openTabInOppositePane(input: OpenTabInput): void {
     return;
   }
 
-  const activePane = splitPaneStore.getState().getActivePane(workspaceId);
   const previousTabIds = new Set(readTabStoreState().tabs.map((tab) => tab.id));
 
   // Step 2: Open the tab — WorkspaceSplitPaneView's auto-registration effect will
   // place it in the current active pane (which is now the target opposite pane)
-  readTabStoreState().openTab(input, { workspaceId, activePaneTabIds: activePane?.tabIds });
+  readTabStoreState().openTab(input, { workspaceId });
   requestFocusForNewTab(previousTabIds);
 }
 
 /** Toggles pinned state for one tab id. */
 export function toggleTabPinned(tabId: string) {
   readTabStoreState().toggleTabPinned(tabId);
-}
-
-/** Promotes a temporary tab to permanent (non-temporary) state. */
-export function promoteTemporaryTab(tabId: string) {
-  readTabStoreState().promoteTemporaryTab(tabId);
 }
 
 /** Renames one tab title. */
@@ -217,11 +209,6 @@ export function renameTab(tabId: string, title: string) {
 /** Stores one browser tab favicon URL. */
 export function setBrowserTabFaviconUrl(tabId: string, faviconUrl: string | undefined) {
   readTabStoreState().setBrowserTabFaviconUrl(tabId, faviconUrl);
-}
-
-/** Applies a file-tree rename mapping to the open diff tabs. */
-export function renameTabsForEntryRename(workspaceId: string, fromPath: string, toPath: string) {
-  readTabStoreState().renameTabsForEntryRename(workspaceId, fromPath, toPath);
 }
 
 /** Retains only tabs that belong to the provided workspace ids; returns the removed tab ids. */
@@ -295,29 +282,4 @@ export function createAdjacentPaneWithTab(
   },
 ): void {
   splitPaneStore.getState().createAdjacentPaneWithTab(workspaceId, input);
-}
-
-/**
- * Opens a tab and seeds its content when the tab kind needs immediate
- * placeholder content (diff). Workbench owns tab opening and coordinates the
- * Git public API for content seeding.
- */
-export function openTabWithContentSeed(input: OpenTabInput, options?: { activePaneTabIds?: string[] }): void {
-  openTab(input, options);
-  const openedTabId = tabStore.getState().selectedTabId;
-  if (input.kind === "diff") {
-    const placeholder = createDiffTabPlaceholder({
-      path: input.path,
-      kind: input.changeKind,
-      additions: input.additions,
-      deletions: input.deletions,
-    });
-    diffTabContentStore.getState().seed({
-      tabId: openedTabId,
-      path: input.path,
-      oldContent: input.oldContent ?? placeholder.oldContent,
-      newContent: input.newContent ?? placeholder.newContent,
-      files: input.files,
-    });
-  }
 }

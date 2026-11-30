@@ -24,7 +24,6 @@ export const DOMAIN_CYCLE_DEBT: readonly string[] = [
   "domains/files <-> domains/workspace",
   "domains/files <-> shortcuts",
   "domains/git <-> domains/project",
-  "domains/git <-> domains/workbench",
   "domains/git <-> domains/workspace",
   "domains/project <-> domains/workspace",
   "domains/workbench <-> shortcuts",

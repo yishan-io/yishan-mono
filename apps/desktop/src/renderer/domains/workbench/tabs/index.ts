@@ -1,11 +1,5 @@
 import { closeAllTabsState, closeOtherTabsState, closeTabState } from "./close";
-import {
-  promoteTemporaryTabState,
-  renameTabState,
-  renameTabsForEntryRenameState,
-  reorderTabState,
-  toggleTabPinnedState,
-} from "./layout";
+import { renameTabState, reorderTabState, toggleTabPinnedState } from "./layout";
 import { openTabState } from "./open";
 
 export {
@@ -13,17 +7,12 @@ export {
   closeOtherTabsState,
   closeTabState,
   openTabState,
-  promoteTemporaryTabState,
-  renameTabsForEntryRenameState,
   renameTabState,
   reorderTabState,
   toggleTabPinnedState,
 };
 
 export type {
-  DiffFileChangeKind,
-  DiffTabSource,
-  FileDiffEntry,
   OpenTabInput,
   TabStoreStateSlice,
   WorkbenchTab,

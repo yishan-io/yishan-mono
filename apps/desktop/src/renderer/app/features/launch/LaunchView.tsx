@@ -1,7 +1,7 @@
 import { agentSessionStore } from "@renderer/domains/agent";
 import { createNewWhiteboard, fileTreeStore } from "@renderer/domains/files";
 import { terminalSessionStore } from "@renderer/domains/terminal";
-import { openTabWithContentSeed } from "@renderer/domains/workbench";
+import { openTab } from "@renderer/domains/workbench";
 import { useWorkspace, workspaceCreateProgressStore } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useTranslation } from "react-i18next";
@@ -48,7 +48,7 @@ export function LaunchView({ workspaceId }: LaunchViewProps) {
       label: t("launch.actions.openBrowser"),
       shortcutLabel: getShortcutDisplayLabelById("open-browser", platform),
       icon: <LuGlobe size={16} />,
-      onClick: () => openTabWithContentSeed({ workspaceId, kind: "browser", url: "" }),
+      onClick: () => openTab({ workspaceId, kind: "browser", url: "" }),
     },
     {
       id: "terminal",

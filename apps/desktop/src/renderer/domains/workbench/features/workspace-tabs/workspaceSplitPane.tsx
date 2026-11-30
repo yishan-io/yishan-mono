@@ -49,7 +49,7 @@ export function toTabBarDescriptor(tab: WorkbenchTab): TabBarDescriptor {
     pinned: tab.pinned,
     kind: tab.kind,
     isDirty: Boolean(tab.modified),
-    isTemporary: tab.kind === "diff" ? tab.data.isTemporary : Boolean(tab.preview),
+    isTemporary: Boolean(tab.preview),
     sessionId: tab.kind === "agent-chat" || tab.kind === "agent-subagent" ? tab.id : undefined,
   };
 }

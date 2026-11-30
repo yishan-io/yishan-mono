@@ -13,11 +13,6 @@ import { selectLayoutByWorkspaceId } from "../../state/workbenchSelectors";
 import { WorkspaceTabSurfaceLayer } from "./WorkspaceTabSurfaceLayer";
 import { SplitPaneContainer } from "./pane/SplitPaneContainer";
 import { SplitPaneGroup } from "./pane/SplitPaneGroup";
-import {
-  type OpenTabAutoRefreshCommands,
-  type RefreshableOpenTab,
-  useOpenTabAutoRefresh,
-} from "./useOpenTabAutoRefresh";
 import { usePaneTabHandlers } from "./usePaneTabHandlers";
 import { useWorkspaceTabPlacements } from "./useWorkspaceTabPlacements";
 import { FaviconIcon, toTabBarDescriptor } from "./workspaceSplitPane";
@@ -44,8 +39,6 @@ export type WorkspaceSplitPaneProps = {
     /** Renames the file a file tab shows, on disk first; the tab follows. */
     renameFile: (tabId: string, name: string) => Promise<void>;
   };
-  /** Refreshes open diff tabs after backend changes (App-composed; git-owned). */
-  openTabRefreshCommands: OpenTabAutoRefreshCommands;
   /** Resolves one agent transcript file path for the tab context menu (App-supplied). */
   fetchAgentSessionFilePath?: (sessionId: string) => Promise<string>;
   /** Renders one agent icon (App-supplied; agent-owned). */
@@ -100,7 +93,6 @@ export function WorkspaceSplitPane({
   worktreePath,
   agentChatTabIsRunningByTabId,
   tabFileCommands,
-  openTabRefreshCommands,
   fetchAgentSessionFilePath,
   renderAgentIcon,
   resolveFileTabIcon,
@@ -114,8 +106,7 @@ export function WorkspaceSplitPane({
   closeAllTabsWithCleanup,
   promoteTab,
 }: WorkspaceSplitPaneProps) {
-  // Stable identity: passed to tab handlers + open-tab auto-refresh; a fresh
-  // object every render would re-run their effects on each render.
+  // Stable identity: passed to the tab handlers; a fresh object every render would re-run their effects.
   const cmd = useMemo(
     () => ({
       openTab,
@@ -191,23 +182,6 @@ export function WorkspaceSplitPane({
     }
   }, [selectedTabId, isActive, workspaceId, activePaneId, tabById]);
 
-  // Auto-refresh open diff tabs (file tabs refresh themselves in the files domain)
-  const refreshableTabs = useMemo(
-    (): RefreshableOpenTab[] =>
-      workspaceTabs.flatMap((tab) =>
-        tab.kind === "diff"
-          ? [{ id: tab.id, kind: "diff" as const, path: tab.data.path, source: tab.data.source }]
-          : [],
-      ),
-    [workspaceTabs],
-  );
-
-  useOpenTabAutoRefresh({
-    workspaceId,
-    tabs: refreshableTabs,
-    commands: openTabRefreshCommands,
-  });
-
   // ─── Pane tab handlers ──────────────────────────────────────────────────────
 
   const {
@@ -257,8 +231,8 @@ export function WorkspaceSplitPane({
       }
       if (fullTab?.kind === "browser") return <FaviconIcon url={fullTab.data.faviconUrl} size={14} />;
       if (fullTab?.kind === "file" || fullTab?.kind === "media" || fullTab?.kind === "diff") {
-        // A file tab's title is the file name, which is all the icon needs.
-        const iconPath = fullTab.kind === "diff" ? fullTab.data.path : fullTab.title;
+        // A file tab's title is the file name, which is all the icon needs; a diff's adds a "diff: " prefix.
+        const iconPath = fullTab.kind === "diff" ? fullTab.title.replace(/^diff: /, "") : fullTab.title;
         return (
           <Box
             component="img"
