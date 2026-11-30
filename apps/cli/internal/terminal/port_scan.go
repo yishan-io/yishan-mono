@@ -14,7 +14,17 @@ func (m *Manager) ListDetectedPorts() []DetectedPort {
 	return m.collectDetectedPortsForWindow(0, m.currentPortScopeWorkspaceID())
 }
 
+// collectDetectedPortsForWindow never returns nil: the list reaches the
+// frontend as JSON (the RPC result and the ports-changed event), where an
+// empty list must be [] rather than null.
 func (m *Manager) collectDetectedPortsForWindow(recentWindow time.Duration, workspaceScopeID string) []DetectedPort {
+	if ports := m.scanDetectedPorts(recentWindow, workspaceScopeID); ports != nil {
+		return ports
+	}
+	return []DetectedPort{}
+}
+
+func (m *Manager) scanDetectedPorts(recentWindow time.Duration, workspaceScopeID string) []DetectedPort {
 	sessions := m.listRunningSessions(recentWindow, workspaceScopeID)
 	if len(sessions) == 0 && recentWindow > 0 {
 		sessions = m.listRunningSessions(0, workspaceScopeID)
