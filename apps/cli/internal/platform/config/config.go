@@ -13,8 +13,7 @@ import (
 // Config file keys for API credential storage.
 // All credential reads/writes use these constants to prevent key-string drift.
 const (
-	DirName          = ".yishan"
-	PiAgentDirEnvKey = "PI_CODING_AGENT_DIR"
+	DirName = ".yishan"
 
 	// AccountDirName is the per-account layer under a profile (env sandbox).
 	// profiles/<env>/accounts/<userId>/ holds the account-scoped data files.

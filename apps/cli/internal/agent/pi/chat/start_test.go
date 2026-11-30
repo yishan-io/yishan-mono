@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	agentenv "yishan/apps/cli/internal/agent/env"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
-	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -106,7 +106,7 @@ func TestPiStart_OverridesLegacyAgentDirEnv(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 	legacyAgentDir := filepath.Join(homeDir, ".yishan")
-	t.Setenv(config.PiAgentDirEnvKey, legacyAgentDir)
+	t.Setenv(agentenv.PiAgentDirEnvKey, legacyAgentDir)
 
 	markerPath := filepath.Join(homeDir, "pi-agent-dir.txt")
 	installFakePiBinary(t, markerPath)
@@ -203,7 +203,7 @@ func assertPiIdentityEnv(t *testing.T, markerPath, homeDir string) {
 	assertEnvValue(t, env, "YISHAN_ORG_ID", "org-from-daemon")
 	assertEnvValue(t, env, "YISHAN_TAB_ID", "tab-1")
 	assertEnvValue(t, env, "YISHAN_PANE_ID", "pane-1")
-	assertEnvValue(t, env, config.PiAgentDirEnvKey, filepath.Join(homeDir, ".yishan", "pi", "agent"))
+	assertEnvValue(t, env, agentenv.PiAgentDirEnvKey, filepath.Join(homeDir, ".yishan", "pi", "agent"))
 }
 
 func TestPiStart_RejectsUnknownWorkspace(t *testing.T) {

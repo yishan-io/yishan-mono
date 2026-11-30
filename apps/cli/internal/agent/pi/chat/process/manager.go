@@ -15,7 +15,7 @@ import (
 	"strings"
 	"sync"
 
-	"yishan/apps/cli/internal/platform/config"
+	agentenv "yishan/apps/cli/internal/agent/env"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
@@ -129,7 +129,7 @@ func (m *Manager) Start(ctx context.Context, opts StartOptions) (*Session, error
 		parts := splitEnvPair(kv)
 		env = shellenv.UpsertEnv(env, parts[0], parts[1])
 	}
-	env = config.OverrideDaemonWSEndpointEnv(env, opts.DaemonWSEndpoint)
+	env = agentenv.OverrideDaemonWSEndpointEnv(env, opts.DaemonWSEndpoint)
 
 	binaryPath := shellenv.ResolveExecutablePathFromEnv(opts.Binary, env)
 	if binaryPath == "" {

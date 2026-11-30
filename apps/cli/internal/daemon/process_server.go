@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	agentenv "yishan/apps/cli/internal/agent/env"
 	hook "yishan/apps/cli/internal/agent/hook"
 	agentsetup "yishan/apps/cli/internal/agent/setup"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
@@ -25,7 +26,7 @@ func saveDaemonState(cfg RunConfig, dr *daemonRuntime) error {
 	}); err != nil {
 		return fmt.Errorf("save daemon state: %w", err)
 	}
-	_ = os.Setenv("YISHAN_HOOK_INGRESS_URL", "http://"+dr.actualAddr+hook.AgentHookIngestPath)
+	_ = os.Setenv(agentenv.HookIngressURLEnvKey, "http://"+dr.actualAddr+hook.AgentHookIngestPath)
 	agentsetup.EnsureManagedAgentRuntime()
 	return nil
 }

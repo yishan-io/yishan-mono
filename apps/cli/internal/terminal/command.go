@@ -7,7 +7,7 @@ import (
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
-func resolveCommand(req StartRequest, goos string, shellEnv string) (string, []string) {
+func resolveCommand(req StartRequest, goos, shellEnv, bashRCFile string) (string, []string) {
 	command := strings.TrimSpace(req.Command)
 	if command != "" {
 		return command, req.Args
@@ -18,7 +18,7 @@ func resolveCommand(req StartRequest, goos string, shellEnv string) (string, []s
 		return defaultCommand, req.Args
 	}
 
-	return defaultCommand, resolveDefaultArgs(defaultCommand, goos)
+	return defaultCommand, resolveDefaultArgs(defaultCommand, goos, bashRCFile)
 }
 
 func resolveDefaultCommand(goos string, shellEnv string) string {
@@ -40,7 +40,7 @@ func resolveDefaultCommand(goos string, shellEnv string) string {
 	return "/bin/bash"
 }
 
-func resolveDefaultArgs(command string, goos string) []string {
+func resolveDefaultArgs(command, goos, bashRCFile string) []string {
 	if goos == "windows" {
 		return nil
 	}
@@ -52,8 +52,8 @@ func resolveDefaultArgs(command string, goos string) []string {
 
 	switch shellName {
 	case "bash":
-		if rcfilePath := resolveManagedBashRcfilePath(); rcfilePath != "" {
-			return []string{"--rcfile", rcfilePath, "-i"}
+		if bashRCFile != "" {
+			return []string{"--rcfile", bashRCFile, "-i"}
 		}
 		return []string{"--login"}
 	case "zsh", "fish":

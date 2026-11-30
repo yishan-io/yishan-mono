@@ -9,8 +9,7 @@ import (
 	"runtime"
 	"strings"
 
-	"yishan/apps/cli/internal/agent/pi/home"
-	"yishan/apps/cli/internal/platform/config"
+	agentenv "yishan/apps/cli/internal/agent/env"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
@@ -122,19 +121,5 @@ func managedWindowsBinaryCandidates(binary, pathValue, pathExtensions, pathSepar
 }
 
 func managedPiEnv() ([]string, error) {
-	piAgentDir, err := home.ManagedPiAgentDir()
-	if err != nil {
-		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
-	}
-	base := managedPiEnvBase()
-	// Drop any inherited PI_CODING_AGENT_DIR so the managed value wins
-	// regardless of how the platform resolves duplicate env keys.
-	filtered := base[:0:0]
-	for _, entry := range base {
-		if strings.HasPrefix(entry, config.PiAgentDirEnvKey+"=") {
-			continue
-		}
-		filtered = append(filtered, entry)
-	}
-	return append(filtered, config.PiAgentDirEnvKey+"="+piAgentDir), nil
+	return agentenv.WithManagedPi(managedPiEnvBase())
 }

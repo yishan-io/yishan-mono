@@ -36,7 +36,8 @@ type Manager struct {
 	portScanHintCh       chan struct{}
 	sessionsListenerMu   sync.RWMutex
 	onSessionsChanged    sessionLifecycleListener
-	daemonWSEndpoint     string
+	sessionEnv           func([]string, StartRequest) []string
+	bashRCFile           string
 }
 
 type session struct {
@@ -88,11 +89,11 @@ func NewManager() *Manager {
 	return &Manager{sessions: make(map[string]*session), portScanHintCh: make(chan struct{}, 1)}
 }
 
-// SetDaemonWSEndpoint configures the endpoint injected into every terminal.
-func (m *Manager) SetDaemonWSEndpoint(endpoint string) {
-	m.mu.Lock()
-	m.daemonWSEndpoint = endpoint
-	m.mu.Unlock()
+// ConfigureSession sets the environment callback and optional Bash rcfile for new terminals.
+// Call it before starting sessions.
+func (m *Manager) ConfigureSession(env func([]string, StartRequest) []string, bashRCFile string) {
+	m.sessionEnv = env
+	m.bashRCFile = bashRCFile
 }
 
 func (m *Manager) SetPortsChangedListener(listener portsChangedListener) {
@@ -144,11 +145,4 @@ func (m *Manager) buildSessionLifecycleEvent(s *session, action string, status s
 		Status:      status,
 		StartedAt:   s.startedAt.Format(time.RFC3339Nano),
 	}
-}
-
-// DaemonWSEndpoint returns the endpoint injected into terminal children.
-func (m *Manager) DaemonWSEndpoint() string {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.daemonWSEndpoint
 }

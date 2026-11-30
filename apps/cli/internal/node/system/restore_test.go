@@ -11,8 +11,8 @@ import (
 	"time"
 
 	agentcmd "yishan/apps/cli/internal/agent/command"
+	agentenv "yishan/apps/cli/internal/agent/env"
 	"yishan/apps/cli/internal/agent/pi/home"
-	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
@@ -70,20 +70,20 @@ func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T)
 	base := []string{
 		"AWS_ACCESS_KEY_ID=test-key",
 		"PATH=/usr/bin",
-		config.PiAgentDirEnvKey + "=/stale/one",
-		config.PiAgentDirEnvKey + "=/stale/two",
+		agentenv.PiAgentDirEnvKey + "=/stale/one",
+		agentenv.PiAgentDirEnvKey + "=/stale/two",
 	}
-	got, err := BuildAgentSubprocessEnv(base, "")
+	got, err := agentenv.BuildAgentSubprocessEnv(base, "")
 	if err != nil {
 		t.Fatalf("BuildAgentSubprocessEnv() error = %v", err)
 	}
 
 	piDirCount := 0
 	for _, entry := range got {
-		if strings.HasPrefix(entry, config.PiAgentDirEnvKey+"=") {
+		if strings.HasPrefix(entry, agentenv.PiAgentDirEnvKey+"=") {
 			piDirCount++
-			if entry != config.PiAgentDirEnvKey+"="+wantAgentDir {
-				t.Fatalf("PI_CODING_AGENT_DIR entry = %q, want %q", entry, config.PiAgentDirEnvKey+"="+wantAgentDir)
+			if entry != agentenv.PiAgentDirEnvKey+"="+wantAgentDir {
+				t.Fatalf("PI_CODING_AGENT_DIR entry = %q, want %q", entry, agentenv.PiAgentDirEnvKey+"="+wantAgentDir)
 			}
 		}
 	}
@@ -91,7 +91,7 @@ func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T)
 		t.Fatalf("expected exactly 1 PI_CODING_AGENT_DIR entry, got %d (%v)", piDirCount, got)
 	}
 
-	if v := shellenv.EnvValueOrDefault(got, config.PiAgentDirEnvKey, ""); v != wantAgentDir {
+	if v := shellenv.EnvValueOrDefault(got, agentenv.PiAgentDirEnvKey, ""); v != wantAgentDir {
 		t.Fatalf("PI_CODING_AGENT_DIR = %q, want %q", v, wantAgentDir)
 	}
 	if v := shellenv.EnvValueOrDefault(got, "AWS_ACCESS_KEY_ID", ""); v != "test-key" {
@@ -187,7 +187,7 @@ func installFakePiBinary(t *testing.T, markerPath string) {
 	scriptPath := filepath.Join(binDir, "pi")
 	script := fmt.Sprintf(
 		"#!/bin/sh\nprintf '%%s' \"$%s\" > %q.tmp && mv %q.tmp %q\n",
-		config.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
+		agentenv.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
 	)
 	if err := os.WriteFile(scriptPath, []byte(script), 0o755); err != nil {
 		t.Fatalf("write fake pi binary: %v", err)
@@ -217,13 +217,13 @@ func TestBuildAgentSubprocessEnv_OverridesAndClearsDaemonEndpoint(t *testing.T) 
 	t.Setenv("HOME", homeDir)
 	base := []string{"YISHAN_DAEMON_WS_URL=stale", "YISHAN_DAEMON_WS_URL=request"}
 
-	env, err := BuildAgentSubprocessEnv(base, "ws://127.0.0.1:4312/ws")
+	env, err := agentenv.BuildAgentSubprocessEnv(base, "ws://127.0.0.1:4312/ws")
 	if err != nil {
 		t.Fatalf("BuildAgentSubprocessEnv: %v", err)
 	}
 	assertSingleDaemonEndpoint(t, env, "ws://127.0.0.1:4312/ws")
 
-	env, err = BuildAgentSubprocessEnv(base, "")
+	env, err = agentenv.BuildAgentSubprocessEnv(base, "")
 	if err != nil {
 		t.Fatalf("BuildAgentSubprocessEnv: %v", err)
 	}

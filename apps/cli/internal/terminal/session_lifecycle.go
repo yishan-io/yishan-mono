@@ -11,13 +11,12 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/apperror"
-	"yishan/apps/cli/internal/platform/config"
 
 	"github.com/creack/pty"
 )
 
 func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartResponse, error) {
-	command, args := resolveCommand(req, runtime.GOOS, os.Getenv("SHELL"))
+	command, args := resolveCommand(req, runtime.GOOS, os.Getenv("SHELL"), m.bashRCFile)
 
 	cmd := exec.Command(command, args...)
 	cmd.Dir = cwd
@@ -260,8 +259,8 @@ func (m *Manager) session(id string) (*session, error) {
 }
 
 func (m *Manager) resolveSessionEnv(baseEnv []string, req StartRequest) []string {
-	m.mu.RLock()
-	endpoint := m.daemonWSEndpoint
-	m.mu.RUnlock()
-	return config.OverrideDaemonWSEndpointEnv(resolveSessionMetadataEnv(baseEnv, req), endpoint)
+	if m.sessionEnv == nil {
+		return baseEnv
+	}
+	return m.sessionEnv(baseEnv, req)
 }

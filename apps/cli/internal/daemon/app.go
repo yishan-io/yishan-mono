@@ -11,6 +11,7 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	modellist "yishan/apps/cli/internal/agent/catalog"
+	agentenv "yishan/apps/cli/internal/agent/env"
 	"yishan/apps/cli/internal/agent/hook"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
@@ -144,7 +145,12 @@ func Bootstrap(cfg Config) (*App, error) {
 	store := sqlite.NewStore(sqlite.NewWorkspaceStore(cfg.Database))
 	gitService := git.NewGitService()
 	terminals := terminal.NewManager()
-	terminals.SetDaemonWSEndpoint(cfg.DaemonWSEndpoint)
+	terminals.ConfigureSession(func(base []string, req terminal.StartRequest) []string {
+		return agentenv.TerminalSessionEnv(base, agentenv.SessionContext{
+			WorkspaceID: req.WorkspaceID, ProjectID: req.ProjectID, OrgID: req.OrgID,
+			TabID: req.TabID, PaneID: req.PaneID,
+		}, cfg.DaemonWSEndpoint)
+	}, agentenv.ManagedBashRCFile())
 
 	cleanupStore := sqlite.NewWorkspaceCleanupStore(cfg.Database)
 

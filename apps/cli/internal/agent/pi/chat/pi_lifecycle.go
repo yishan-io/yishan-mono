@@ -5,12 +5,11 @@ import (
 	"errors"
 	"strings"
 
-	"yishan/apps/cli/internal/platform/config"
+	agentenv "yishan/apps/cli/internal/agent/env"
 
 	"yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/agent/pi/chat/session"
 	"yishan/apps/cli/internal/rpc"
-	terminalruntime "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 
 	"github.com/rs/zerolog/log"
@@ -228,14 +227,14 @@ func buildPiStartExtraEnv(
 	resolvedWorkspace workspace.Workspace,
 	daemonWSEndpoint string,
 ) ([]string, error) {
-	env, err := terminalruntime.ResolveSessionMetadataEnv(nil, terminalruntime.StartRequest{
+	env, err := agentenv.ResolveSessionMetadataEnv(nil, agentenv.SessionContext{
 		WorkspaceID: req.WorkspaceID, ProjectID: resolvedWorkspace.ProjectID, OrgID: resolvedWorkspace.OrgID,
 		TabID: req.TabID, PaneID: resolvePiStartPaneID(req.TabID, req.PaneID),
 	})
 	if err != nil {
 		return nil, err
 	}
-	return config.OverrideDaemonWSEndpointEnv(env, daemonWSEndpoint), nil
+	return agentenv.OverrideDaemonWSEndpointEnv(env, daemonWSEndpoint), nil
 }
 
 func resolvePiStartPaneID(tabID string, paneID string) string {

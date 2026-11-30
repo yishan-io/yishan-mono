@@ -8,7 +8,7 @@ import (
 	"time"
 
 	agentcmd "yishan/apps/cli/internal/agent/command"
-	"yishan/apps/cli/internal/platform/config"
+	agentenv "yishan/apps/cli/internal/agent/env"
 )
 
 const agentExecTimeout = 5 * time.Minute
@@ -27,7 +27,7 @@ func RunAgent(
 	if err != nil {
 		return "", err
 	}
-	env, err := BuildAgentSubprocessEnv(cmd.Env, daemonWSEndpoint)
+	env, err := agentenv.BuildAgentSubprocessEnv(cmd.Env, daemonWSEndpoint)
 	if err != nil {
 		return "", err
 	}
@@ -44,7 +44,7 @@ func runResolvedAgent(
 	defer cancel()
 	execCmd := exec.CommandContext(ctx, cmd.ResolvedBinary, cmd.Args...)
 	execCmd.Dir = projectPath
-	execCmd.Env = schedulerAgentEnvironment(env, daemonWSEndpoint)
+	execCmd.Env = agentenv.ScheduledJobEnv(env, daemonWSEndpoint)
 	var stdout, stderr bytes.Buffer
 	execCmd.Stdout, execCmd.Stderr = &stdout, &stderr
 	if err := execCmd.Run(); err != nil {
@@ -57,16 +57,6 @@ func runResolvedAgent(
 		return schedulerAgentOutput(&stdout, &stderr), fmt.Errorf("agent exited with error: %w", err)
 	}
 	return schedulerAgentOutput(&stdout, &stderr), nil
-}
-
-func schedulerAgentEnvironment(env []string, daemonWSEndpoint string) []string {
-	// Scheduled jobs should not emit desktop hook notifications. The managed
-	// notify bridge only forwards events when these YISHAN_* hook context vars
-	// are present, so clear them for scheduler-spawned agent runs.
-	return config.OverrideDaemonWSEndpointEnv(append(env,
-		"YISHAN_WORKSPACE_ID=", "YISHAN_TAB_ID=", "YISHAN_PANE_ID=",
-		"YISHAN_HOOK_INGRESS_URL=", "YISHAN_OBSERVER_TOKEN=",
-	), daemonWSEndpoint)
 }
 
 func schedulerAgentOutput(stdout, stderr *bytes.Buffer) string {

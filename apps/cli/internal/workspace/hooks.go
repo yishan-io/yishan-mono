@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	agentenv "yishan/apps/cli/internal/agent/env"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
@@ -157,10 +158,5 @@ func resolveHookUserShell() string {
 func resolveHookEnv(baseEnv []string, workspaceID, workspacePath, hookName string) []string {
 	env := append([]string{}, baseEnv...)
 	env = shellenv.EnsurePathHasExistingDirectories(env, shellenv.CommonUserBinDirectories())
-	env = append(env,
-		"YISHAN_WORKSPACE_ID="+workspaceID,
-		"YISHAN_WORKSPACE_PATH="+workspacePath,
-		"YISHAN_HOOK_NAME="+hookName,
-	)
-	return env
+	return agentenv.WorkspaceHookEnv(env, workspaceID, workspacePath, hookName)
 }

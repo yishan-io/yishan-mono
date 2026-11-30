@@ -11,11 +11,11 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	modellist "yishan/apps/cli/internal/agent/catalog"
+	agentenv "yishan/apps/cli/internal/agent/env"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
-	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
@@ -96,7 +96,7 @@ func installFakePiBinary(t *testing.T, markerPath string) {
 	scriptPath := filepath.Join(binDir, "pi")
 	script := fmt.Sprintf(
 		"#!/bin/sh\nprintf '%%s' \"$%s\" > %q.tmp && mv %q.tmp %q\n",
-		config.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
+		agentenv.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
 	)
 	if err := os.WriteFile(scriptPath, []byte(script), 0o755); err != nil {
 		t.Fatalf("write fake pi binary: %v", err)

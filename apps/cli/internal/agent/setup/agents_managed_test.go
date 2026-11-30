@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/platform/config"
+	agentenv "yishan/apps/cli/internal/agent/env"
 )
 
 func TestSyncManagedPiAgentFilesCopiesApprovedAgentsAndRemovesStaleOnes(t *testing.T) {
@@ -220,7 +220,7 @@ func TestEnsureDefaultPiExtensionSetupInstallsExtensionsAndSyncsManagedPiAgents(
 		if strings.Join(call.args, "|") != strings.Join(expectedArgs[index], "|") {
 			t.Fatalf("expected args %v, got %v", expectedArgs[index], call.args)
 		}
-		if !strings.Contains(strings.Join(call.cmd.Env, "\n"), config.PiAgentDirEnvKey+"="+expectedAgentDir) {
+		if !strings.Contains(strings.Join(call.cmd.Env, "\n"), agentenv.PiAgentDirEnvKey+"="+expectedAgentDir) {
 			t.Fatalf("expected managed pi env in %v", call.cmd.Env)
 		}
 	}
