@@ -130,7 +130,9 @@ func (s *Service) sendTaskRunPrompt(created workspace.Workspace, taskRun *worksp
 		return "failed", nil
 	}
 	log.Info().Str("workspaceId", created.ID).Str("sessionId", sessionID).Msg("task run: pi session started")
-	return "started", &taskRunSessionInfo{sessionID: sessionID, title: buildTaskRunTerminalTitle(taskRun.Prompt, taskRun.AgentKind)}
+	title := buildTaskRunTerminalTitle(taskRun.Prompt, taskRun.AgentKind)
+	s.piSessions.SetTitle(sessionID, title)
+	return "started", &taskRunSessionInfo{sessionID: sessionID, title: title}
 }
 
 // cleanupTaskRunSession stops a just-started task run pi session and removes it

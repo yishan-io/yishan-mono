@@ -144,4 +144,6 @@ export type PiActiveSessionSummary = {
   tabId: string;
   workspaceId: string;
   cwd: string;
+  /** The session's display name (set by pi.rename or a task run); absent until named. */
+  title?: string;
 };

@@ -100,6 +100,7 @@ func (s *Service) Rename(ctx context.Context, req rpc.PiRenameParams) (any, erro
 		}
 		return nil, rpc.NewRPCError(rpc.CodeServerError, err.Error())
 	}
+	s.piSessions.SetTitle(req.SessionID, req.Title)
 
 	return map[string]bool{"ok": true}, nil
 }
@@ -124,6 +125,7 @@ func (s *Service) ListActiveSessions(ctx context.Context) (any, error) {
 			TabID:       metadata.TabID,
 			WorkspaceID: metadata.WorkspaceID,
 			CWD:         metadata.CWD,
+			Title:       metadata.Title,
 		})
 	}
 

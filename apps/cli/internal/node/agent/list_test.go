@@ -231,4 +231,22 @@ func TestPiListActiveSessions_ReturnsLiveSessions(t *testing.T) {
 	if summaries[0].SessionID != "session-1" || summaries[0].TabID != "tab-1" || summaries[0].CWD != cwd {
 		t.Fatalf("unexpected active session summary: %#v", summaries[0])
 	}
+	if summaries[0].Title != "" {
+		t.Fatalf("expected no title before a rename, got %q", summaries[0].Title)
+	}
+
+	if _, err := s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiRename, mustMarshalJSON(t, map[string]any{
+		"sessionId": "session-1",
+		"title":     "Fix the login flow",
+	})); err != nil {
+		t.Fatalf("dispatchPi rename: %v", err)
+	}
+	result, err = s.callAgentRPCForTest(context.Background(), connState, rpc.MethodPiListActiveSessions, mustMarshalJSON(t, map[string]any{}))
+	if err != nil {
+		t.Fatalf("dispatchPi listActive after rename: %v", err)
+	}
+	renamed, ok := result.([]rpc.PiActiveSessionSummary)
+	if !ok || len(renamed) != 1 || renamed[0].Title != "Fix the login flow" {
+		t.Fatalf("expected the renamed title in the listing, got %#v", result)
+	}
 }

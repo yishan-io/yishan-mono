@@ -31,8 +31,10 @@ type Session struct {
 	TabID       string
 	WorkspaceID string
 	CWD         string
-	TaskRun     bool
-	generation  uint64
+	// Title is the session's display name (set by pi.rename, or a task run's title); empty until named.
+	Title      string
+	TaskRun    bool
+	generation uint64
 }
 
 type admission struct {
@@ -380,6 +382,15 @@ func (r *Registry) attach(sessionID string, conn SessionConnection, tabID, works
 		state.CWD = cwd
 	}
 	return cloneSession(state), nil
+}
+
+// SetTitle records the session's display name, so session listings report it.
+func (r *Registry) SetTitle(sessionID, title string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if state := r.sessions[sessionID]; state != nil {
+		state.Title = title
+	}
 }
 
 func (r *Registry) SetProcess(sessionID string, proc *process.Session) {

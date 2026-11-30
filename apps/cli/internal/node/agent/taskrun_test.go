@@ -134,6 +134,10 @@ func testTaskRunChatSession(t *testing.T, hasDesktop bool) {
 	if _, ok := s.deps.AgentMgr.Session("task-ws-1"); !ok {
 		t.Fatal("expected pi session task-ws-1 to be active")
 	}
+	// The listing names the session like the completion event does.
+	if state, ok := s.piSessions.Get("task-ws-1"); !ok || state.Title != "Task: investigate bug" {
+		t.Fatalf("registry title = %#v, want %q", state, "Task: investigate bug")
+	}
 	assertTaskRunChatEnv(t, homeDir, markerPath)
 }
 
