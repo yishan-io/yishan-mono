@@ -20,7 +20,7 @@ func TestService_CreateDefaultsAndCompletesTask(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	created := createdValue.(domain.Task)
+	created := createdValue
 	if created.ID == "" || created.Status != domain.StatusNew || created.Priority != domain.PriorityMedium ||
 		created.Tags == nil {
 		t.Fatalf("created task = %#v", created)
@@ -34,7 +34,7 @@ func TestService_CreateDefaultsAndCompletesTask(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	updated := updatedValue.(domain.Task)
+	updated := updatedValue
 	if updated.Status != domain.StatusDone || updated.CompletedAt == nil {
 		t.Fatalf("updated task = %#v", updated)
 	}
@@ -51,7 +51,7 @@ func TestService_CreatePersistsProjectOrganizationContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	created := createdValue.(domain.Task)
+	created := createdValue
 	if created.ProjectID == nil || *created.ProjectID != projectID || created.OrganizationID == nil ||
 		*created.OrganizationID != organizationID {
 		t.Fatalf("created task = %#v", created)
@@ -145,7 +145,7 @@ func TestService_LinkWorkspaceRequiresPersistedLocalWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LinkWorkspace: %v", err)
 	}
-	linked := linkedValue.(domain.WorkspaceLink)
+	linked := linkedValue
 	if linked.WorkspaceID != "workspace-1" {
 		t.Fatalf("linked workspace = %#v", linked)
 	}
@@ -193,7 +193,7 @@ func TestService_ListNormalizesWorkspaceFilter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	listed := listedValue.([]domain.Task)
+	listed := listedValue
 	if len(listed) != 1 || listed[0].ID != task.ID {
 		t.Fatalf("listed tasks = %#v", listed)
 	}
@@ -218,18 +218,18 @@ func TestService_MapsTagsAndListsSuggestions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	created := createdValue.(domain.Task)
+	created := createdValue
 	if got, want := created.Tags, []string{"First", "second"}; !slices.Equal(got, want) {
 		t.Fatalf("created tags = %#v, want %#v", got, want)
 	}
 	listedValue, err := service.List(context.Background(), rpc.LocalTaskListParams{Tags: []string{" second "}})
-	if err != nil || len(listedValue.([]domain.Task)) != 1 {
+	if err != nil || len(listedValue) != 1 {
 		t.Fatalf("List tags = %#v, %v", listedValue, err)
 	}
 	searchedValue, err := service.Search(context.Background(), rpc.LocalTaskSearchParams{
 		Query: "Tagged", LocalTaskListParams: rpc.LocalTaskListParams{Tags: []string{"First", "second"}},
 	})
-	if err != nil || len(searchedValue.([]domain.SearchResult)) != 1 {
+	if err != nil || len(searchedValue) != 1 {
 		t.Fatalf("Search tags = %#v, %v", searchedValue, err)
 	}
 
@@ -238,7 +238,7 @@ func TestService_MapsTagsAndListsSuggestions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if updated := updatedValue.(domain.Task); updated.Tags == nil || len(updated.Tags) != 0 {
+	if updated := updatedValue; updated.Tags == nil || len(updated.Tags) != 0 {
 		t.Fatalf("updated tags = %#v, want non-nil empty", updated.Tags)
 	}
 
@@ -246,7 +246,7 @@ func TestService_MapsTagsAndListsSuggestions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListTags: %v", err)
 	}
-	if tags := tagsValue.([]string); !slices.Equal(tags, []string{"First", "second"}) {
+	if tags := tagsValue; !slices.Equal(tags, []string{"First", "second"}) {
 		t.Fatalf("suggestion tags = %#v, want retained catalog names", tags)
 	}
 }
@@ -259,11 +259,11 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	catalogValue, err := service.ListTagCatalog(context.Background())
+	catalogValue, err := service.deps.Repository.ListTags(context.Background())
 	if err != nil {
 		t.Fatalf("ListTagCatalog: %v", err)
 	}
-	catalog := catalogValue.([]domain.Tag)
+	catalog := catalogValue
 	if len(catalog) != 1 || catalog[0].Key != "first" || catalog[0].Name != "First" || catalog[0].Color != nil {
 		t.Fatalf("catalog = %#v", catalog)
 	}
@@ -275,7 +275,7 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateTagColor: %v", err)
 	}
-	updated := updatedValue.(domain.Tag)
+	updated := updatedValue
 	if updated.Color == nil || *updated.Color != blue {
 		t.Fatalf("updated catalog tag = %#v", updated)
 	}
@@ -287,7 +287,7 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateTagColor new display tag: %v", err)
 	}
-	newTag := newTagValue.(domain.Tag)
+	newTag := newTagValue
 	if newTag.Key != "café" || newTag.Name != "Café" || newTag.Color == nil || *newTag.Color != hex2 {
 		t.Fatalf("new display tag catalog entry = %#v", newTag)
 	}
@@ -323,7 +323,7 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	if len(listValue.([]domain.Task)) != 1 {
+	if len(listValue) != 1 {
 		t.Fatalf("List tag IDs = %#v, want one task", listValue)
 	}
 	searchValue, err := service.Search(
@@ -336,7 +336,7 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Search: %v", err)
 	}
-	if len(searchValue.([]domain.SearchResult)) != 1 {
+	if len(searchValue) != 1 {
 		t.Fatalf("Search tag IDs = %#v, want one task", searchValue)
 	}
 	for _, operation := range []struct {
@@ -410,7 +410,7 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create with references: %v", err)
 	}
-	created := createdValue.(domain.Task)
+	created := createdValue
 	if !slices.Equal(created.TagRefs, []domain.TagRef{{ID: first.ID, Name: "First"}}) {
 		t.Fatalf("created refs = %#v", created.TagRefs)
 	}
@@ -422,7 +422,7 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update with references: %v", err)
 	}
-	if updated := updatedValue.(domain.Task); !slices.Equal(
+	if updated := updatedValue; !slices.Equal(
 		updated.TagRefs,
 		[]domain.TagRef{{ID: second.ID, Name: "Second"}},
 	) {
@@ -452,12 +452,12 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateTag first: %v", err)
 	}
-	first := firstValue.(domain.Tag)
+	first := firstValue
 	secondValue, err := service.CreateTag(context.Background(), rpc.LocalTaskCreateTagParams{Name: "Second"})
 	if err != nil {
 		t.Fatalf("CreateTag second: %v", err)
 	}
-	second := secondValue.(domain.Tag)
+	second := secondValue
 
 	renamedValue, err := service.RenameTag(
 		context.Background(),
@@ -466,7 +466,7 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenameTag merge: %v", err)
 	}
-	renamed := renamedValue.(rpc.LocalTaskRenameTagResult)
+	renamed := renamedValue
 	if renamed.Tag.ID != first.ID || renamed.RemovedTagID == nil || *renamed.RemovedTagID != second.ID {
 		t.Fatalf("RenameTag response = %#v", renamed)
 	}
@@ -475,7 +475,7 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DeleteTag: %v", err)
 	}
-	if deleted := deletedValue.(rpc.LocalTaskDeleteTagResult); deleted.DeletedTagID != first.ID {
+	if deleted := deletedValue; deleted.DeletedTagID != first.ID {
 		t.Fatalf("DeleteTag response = %#v", deleted)
 	}
 	if _, err := service.DeleteTag(

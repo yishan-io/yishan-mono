@@ -19,35 +19,6 @@ type MemoryService interface {
 	SetConfig(ctx context.Context, req MemoryUpdateConfigParams) (any, error)
 }
 
-// LocalTaskService backs the localTask.* RPC methods.
-type LocalTaskService interface {
-	Create(ctx context.Context, req LocalTaskCreateParams) (any, error)
-	Get(ctx context.Context, req LocalTaskIDParams) (any, error)
-	GetDetails(ctx context.Context, req LocalTaskIDParams) (any, error)
-	GetContextDetails(ctx context.Context, req LocalTaskIDParams) (any, error)
-	GetTaskTemplates(ctx context.Context, req struct{}) (any, error)
-	SetTaskTemplates(ctx context.Context, req LocalTaskSetTemplatesParams) (any, error)
-	List(ctx context.Context, req LocalTaskListParams) (any, error)
-	ListProjection(ctx context.Context, req LocalTaskListProjectionParams) (any, error)
-	ListTags(ctx context.Context) (any, error)
-	ListTagCatalog(ctx context.Context) (any, error)
-	UpdateTagColor(ctx context.Context, req LocalTaskUpdateTagColorParams) (any, error)
-	CreateTag(ctx context.Context, req LocalTaskCreateTagParams) (any, error)
-	RenameTag(ctx context.Context, req LocalTaskRenameTagParams) (any, error)
-	DeleteTag(ctx context.Context, req LocalTaskDeleteTagParams) (any, error)
-	Update(ctx context.Context, req LocalTaskUpdateParams) (any, error)
-	Search(ctx context.Context, req LocalTaskSearchParams) (any, error)
-	LinkWorkspace(ctx context.Context, req LocalTaskLinkWorkspaceParams) (any, error)
-	UnlinkWorkspace(ctx context.Context, req LocalTaskLinkIDParams) (any, error)
-	UpdateWorkspaceLinkStatus(ctx context.Context, req LocalTaskUpdateLinkStatusParams) (any, error)
-	ListWorkspaceLinks(ctx context.Context, req LocalTaskWorkspaceIDParams) (any, error)
-	ListTaskLinks(ctx context.Context, req LocalTaskIDParams) (any, error)
-	ReadDocument(ctx context.Context, req LocalTaskReadDocumentParams) (any, error)
-	WriteDocument(ctx context.Context, req LocalTaskWriteDocumentParams) (any, error)
-	AppendNote(ctx context.Context, req LocalTaskAppendNoteParams) (any, error)
-	Finish(ctx context.Context, req LocalTaskFinishParams) (any, error)
-}
-
 // SystemService backs the daemon./app./agent./tokenUsage./node. RPC methods.
 // Each method is named after the wire method tail; the service type already
 // carries the namespace.

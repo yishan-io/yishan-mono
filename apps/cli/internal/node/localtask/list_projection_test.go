@@ -51,7 +51,7 @@ func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T)
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
-	projection := value.(domain.ListProjection)
+	projection := value
 	listed, err := repository.List(context.Background(), domain.TaskFilter{})
 	if err != nil {
 		t.Fatalf("List: %v", err)
@@ -149,7 +149,7 @@ func TestService_ListProjectionMarksOnlyTasksWithUnlinkedWorkspaceAssociations(t
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
-	projection := value.(domain.ListProjection)
+	projection := value
 	hasActiveWorkspaceByTaskID := make(map[string]bool, len(projection.Tasks))
 	for _, task := range projection.Tasks {
 		hasActiveWorkspaceByTaskID[task.ID] = task.HasActiveWorkspace
@@ -180,7 +180,7 @@ func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testin
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
-	projection := value.(domain.ListProjection)
+	projection := value
 	if len(projection.Tasks) != 1 || projection.Tasks[0].ProjectID == nil {
 		t.Fatalf("page tasks = %#v", projection.Tasks)
 	}
@@ -219,7 +219,7 @@ func TestService_ListProjectionResolvesProjectScopedTaskWithoutWorkspace(t *test
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
-	projection := value.(domain.ListProjection)
+	projection := value
 	if got, want := resolver.requests, map[string][]string{"org-1": {"project-1"}}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("resolution requests = %#v, want %#v", got, want)
 	}
@@ -257,7 +257,7 @@ func TestService_ListProjectionPreservesSearchAndFilters(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
-	projection := value.(domain.ListProjection)
+	projection := value
 	if got, want := taskIDs(
 		projection.Tasks,
 	), []string{

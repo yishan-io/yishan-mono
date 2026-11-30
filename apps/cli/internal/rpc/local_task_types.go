@@ -52,7 +52,7 @@ type LocalTaskListProjectionParams struct {
 type LocalTaskListParams struct {
 	ProjectID *string `json:"projectId,omitempty"`
 	// Status preserves scalar status filters from existing daemon clients.
-	Status *localtasktemplates.Status `json:"status,omitempty"`
+	Status *localtasktemplates.Status `json:"status,omitempty" ts:"string | string[]"`
 	// Statuses contains the status array accepted from Pi task tools.
 	Statuses    []localtasktemplates.Status  `json:"-"`
 	Priority    *localtasktemplates.Priority `json:"priority,omitempty"`
@@ -64,10 +64,65 @@ type LocalTaskListParams struct {
 // LocalTaskUpdateTagColorParams changes a global Local Task tag catalog color.
 // Color is the canonical uppercase #RRGGBB hex value, or null to clear.
 type LocalTaskUpdateTagColorParams struct {
-	ID    string  `json:"id,omitempty"`
-	Tag   string  `json:"tag,omitempty"`
-	Key   string  `json:"key,omitempty"`
-	Color *string `json:"color"`
+	ID           string  `json:"id,omitempty"`
+	Tag          string  `json:"tag,omitempty"`
+	Key          string  `json:"key,omitempty"`
+	Color        *string `json:"color"`
+	wirePresence *localTaskTagColorPresence
+}
+
+type localTaskTagColorPresence struct {
+	color       bool
+	selectors   int
+	customColor bool
+}
+
+// UnmarshalJSON retains field presence so null color differs from missing color.
+func (params *LocalTaskUpdateTagColorParams) UnmarshalJSON(payload []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(payload, &fields); err != nil {
+		return err
+	}
+	presence := &localTaskTagColorPresence{}
+	_, presence.color = fields["color"]
+	_, presence.customColor = fields["customColor"]
+	for _, selector := range []string{"id", "tag", "key"} {
+		if _, exists := fields[selector]; exists {
+			presence.selectors++
+		}
+	}
+	*params = LocalTaskUpdateTagColorParams{wirePresence: presence}
+	// Preserve the old handler's presence-error precedence over value decoding.
+	// The service returns the specific RPC error instead of DecodeParams masking it.
+	if params.ValidateWire() != nil {
+		return nil
+	}
+	type plain LocalTaskUpdateTagColorParams
+	var decoded plain
+	if err := json.Unmarshal(payload, &decoded); err != nil {
+		return err
+	}
+	*params = LocalTaskUpdateTagColorParams(decoded)
+	params.wirePresence = presence
+	return nil
+}
+
+// ValidateWire checks the JSON-specific field-presence rules after decoding.
+// Programmatic callers still use the service's value validation.
+func (params LocalTaskUpdateTagColorParams) ValidateWire() error {
+	if params.wirePresence == nil {
+		return nil
+	}
+	if !params.wirePresence.color {
+		return NewRPCError(CodeInvalidParams, "missing color")
+	}
+	if params.wirePresence.selectors != 1 {
+		return NewRPCError(CodeInvalidParams, "exactly one tag selector is required")
+	}
+	if params.wirePresence.customColor {
+		return NewRPCError(CodeInvalidParams, "customColor is not a valid parameter; use color")
+	}
+	return nil
 }
 
 // LocalTaskCreateTagParams creates one Local Task tag by display name.

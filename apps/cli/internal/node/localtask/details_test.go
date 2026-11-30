@@ -60,7 +60,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
-	details := value.(domain.Details)
+	details := value
 	if details.Task.ID != task.ID || len(details.Workspaces) != 1 || details.Workspaces[0] != (domain.WorkspaceDisplay{
 		ID:        "workspace-1",
 		ProjectID: "project-1",
@@ -88,7 +88,7 @@ func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
-	details := value.(domain.Details)
+	details := value
 	if details.Project == nil || *details.Project != resolver.project || resolver.calls != 1 {
 		t.Fatalf("details = %#v, resolver calls = %d", details, resolver.calls)
 	}
@@ -136,7 +136,7 @@ func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testi
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
-	details := value.(domain.Details)
+	details := value
 	if details.Project == nil || *details.Project != resolver.project || resolver.calls != 1 {
 		t.Fatalf("details = %#v, resolver calls = %d", details, resolver.calls)
 	}
@@ -234,7 +234,7 @@ func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
-	details := value.(domain.Details)
+	details := value
 	if len(details.Workspaces) != 0 || details.Project != nil || resolver.calls != 0 {
 		t.Fatalf("details = %#v, resolver calls = %d", details, resolver.calls)
 	}

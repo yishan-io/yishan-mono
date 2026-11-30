@@ -120,11 +120,10 @@ func TestLocalTaskCreate_RegistersNewTaskContext(t *testing.T) {
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
-	createdValue, err := app.localTaskSvc.Create(context.Background(), rpc.LocalTaskCreateParams{Title: "Created task"})
+	created, err := app.localTaskSvc.Create(context.Background(), rpc.LocalTaskCreateParams{Title: "Created task"})
 	if err != nil {
 		t.Fatalf("create Local Task: %v", err)
 	}
-	created := createdValue.(localtask.Task)
 	taskRoot, err := localtask.ResolveDefaultGlobalContextPath(created.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -201,11 +200,10 @@ func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) 
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
-	createdValue, err := app.localTaskSvc.Create(context.Background(), rpc.LocalTaskCreateParams{Title: "Old title"})
+	created, err := app.localTaskSvc.Create(context.Background(), rpc.LocalTaskCreateParams{Title: "Old title"})
 	if err != nil {
 		t.Fatalf("create Local Task: %v", err)
 	}
-	created := createdValue.(localtask.Task)
 	taskRoot, err := localtask.ResolveDefaultGlobalContextPath(created.ID)
 	if err != nil {
 		t.Fatal(err)

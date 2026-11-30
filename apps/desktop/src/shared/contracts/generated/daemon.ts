@@ -17,6 +17,16 @@ export type CloseCommand = {
   postHook?: string;
 };
 
+export type ContextDetails = {
+  directory: string;
+  files: ContextFile[];
+};
+
+export type ContextFile = {
+  name: string;
+  path: string;
+};
+
 export type ContextSetActiveFileParams = {
   filePath: string;
 };
@@ -52,6 +62,12 @@ export type CreateCommand = {
   taskRun?: TaskRunConfig;
   kind?: string;
   branch?: string;
+};
+
+export type Details = {
+  task: Task;
+  workspaces: WorkspaceDisplay[];
+  project: ProjectDisplay | null;
 };
 
 export type DetectedPort = {
@@ -382,8 +398,166 @@ export type KillProcessResponse = {
   killed: boolean;
 };
 
+export type ListProjection = {
+  tasks: Task[];
+  projectsById: Record<string, ProjectDisplay>;
+  total: number;
+};
+
 export type ListSessionsRequest = {
   includeExited?: boolean;
+};
+
+export type LocalTaskAppendNoteParams = {
+  id: string;
+  content: string;
+};
+
+export type LocalTaskCreateParams = {
+  id?: string;
+  projectId?: string;
+  projectKind?: string;
+  projectName?: string;
+  organizationId?: string;
+  title: string;
+  description?: string;
+  priority?: string;
+  tags?: string[];
+  tagRefs?: TagRef[];
+};
+
+export type LocalTaskCreateTagParams = {
+  name: string;
+};
+
+export type LocalTaskDeleteTagParams = {
+  id: string;
+};
+
+export type LocalTaskDeleteTagResult = {
+  deletedTagId: string;
+};
+
+export type LocalTaskDocumentResult = {
+  id: string;
+  document: string;
+  content: string;
+};
+
+export type LocalTaskDocumentWriteResult = {
+  id: string;
+  document: string;
+};
+
+export type LocalTaskFinishParams = {
+  id: string;
+  outcome: string;
+};
+
+export type LocalTaskFinishResult = {
+  id: string;
+  status: string;
+};
+
+export type LocalTaskIDParams = {
+  id: string;
+};
+
+export type LocalTaskLinkIDParams = {
+  linkId: string;
+};
+
+export type LocalTaskLinkWorkspaceParams = {
+  taskId: string;
+  workspaceId: string;
+};
+
+export type LocalTaskListParams = {
+  projectId?: string;
+  status?: string | string[];
+  priority?: string;
+  workspaceId?: string;
+  tags?: string[];
+  tagIds?: string[];
+};
+
+export type LocalTaskListProjectionParams = {
+  projectId?: string;
+  status?: string | string[];
+  priority?: string;
+  workspaceId?: string;
+  tags?: string[];
+  tagIds?: string[];
+  query?: string;
+  offset?: number;
+  limit?: number;
+};
+
+export type LocalTaskReadDocumentParams = {
+  id: string;
+  document: string;
+};
+
+export type LocalTaskRenameTagParams = {
+  id: string;
+  name: string;
+};
+
+export type LocalTaskRenameTagResult = {
+  tag: Tag;
+  removedTagId?: string;
+};
+
+export type LocalTaskSearchParams = {
+  query: string;
+  projectId?: string;
+  status?: string | string[];
+  priority?: string;
+  workspaceId?: string;
+  tags?: string[];
+  tagIds?: string[];
+};
+
+export type LocalTaskSetTemplatesParams = {
+  templates: Template[];
+  agentDefaultId: string;
+};
+
+export type LocalTaskTemplatesResult = {
+  templates: Template[];
+  agentDefaultId: string;
+};
+
+export type LocalTaskUpdateLinkStatusParams = {
+  linkId: string;
+  status: string;
+};
+
+export type LocalTaskUpdateParams = {
+  id: string;
+  title?: string;
+  description?: string;
+  status?: string;
+  priority?: string;
+  tags?: string[];
+  tagRefs?: TagRef[];
+};
+
+export type LocalTaskUpdateTagColorParams = {
+  id?: string;
+  tag?: string;
+  key?: string;
+  color: string | null;
+};
+
+export type LocalTaskWorkspaceIDParams = {
+  workspaceId: string;
+};
+
+export type LocalTaskWriteDocumentParams = {
+  id: string;
+  document: string;
+  content: string;
 };
 
 export type OKResult = {
@@ -431,6 +605,13 @@ export type ProjectCreateParams = {
   contextEnabled?: boolean;
   icon?: string;
   color?: string;
+};
+
+export type ProjectDisplay = {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
 };
 
 export type ProjectListParams = {
@@ -522,6 +703,25 @@ export type ResizeResponse = {
   resized: boolean;
 };
 
+export type SearchResult = {
+  id: string;
+  key?: string;
+  projectId: string | null;
+  projectKind?: string;
+  projectName?: string;
+  title: string;
+  description: string;
+  status: string;
+  priority: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+  hasActiveWorkspace: boolean;
+  tags: string[];
+  tagRefs: TagRef[];
+  rank: number;
+};
+
 export type SendRequest = {
   sessionId: string;
   input: string;
@@ -599,10 +799,47 @@ export type SyncContextLinkResult = {
   errors: Record<string, string>;
 };
 
+export type Tag = {
+  id: string;
+  key: string;
+  name: string;
+  aliases: string[];
+  color: string | null;
+};
+
+export type TagRef = {
+  id: string;
+  name?: string;
+};
+
+export type Task = {
+  id: string;
+  key?: string;
+  projectId: string | null;
+  projectKind?: string;
+  projectName?: string;
+  title: string;
+  description: string;
+  status: string;
+  priority: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+  hasActiveWorkspace: boolean;
+  tags: string[];
+  tagRefs: TagRef[];
+};
+
 export type TaskRunConfig = {
   agentKind: string;
   prompt: string;
   model?: string;
+};
+
+export type Template = {
+  id: string;
+  name: string;
+  content: string;
 };
 
 export type UnsubscribeRequest = {
@@ -664,6 +901,14 @@ export type WorkspaceDeleteLocalFolderParams = {
   id: string;
 };
 
+export type WorkspaceDisplay = {
+  id: string;
+  projectId: string;
+  name: string;
+  kind: string;
+  status: string;
+};
+
 export type WorkspaceHealthParams = {
   workspaceId: string;
 };
@@ -695,6 +940,15 @@ export type WorkspaceImportLocalPathResult = {
   folder?: WorkspaceImportLocalPathFolder;
   remoteUrl?: string;
   currentBranch?: string;
+};
+
+export type WorkspaceLink = {
+  id: string;
+  localTaskId: string;
+  workspaceId: string;
+  status: string;
+  linkedAt: string;
+  unlinkedAt: string | null;
 };
 
 export type WorkspaceListLocalFoldersParams = {
@@ -823,6 +1077,31 @@ export type DaemonMethods = {
   "git.worktree.create": { params: GitCreateWorktreeParams; result: GitWorktreeCreateResult };
   "git.worktree.remove": { params: GitRemoveWorktreeParams; result: GitRemovedResult };
   "list": { params: undefined; result: Workspace[] };
+  "localTask.appendNote": { params: LocalTaskAppendNoteParams; result: LocalTaskDocumentWriteResult };
+  "localTask.create": { params: LocalTaskCreateParams; result: Task };
+  "localTask.createTag": { params: LocalTaskCreateTagParams; result: Tag };
+  "localTask.deleteTag": { params: LocalTaskDeleteTagParams; result: LocalTaskDeleteTagResult };
+  "localTask.finish": { params: LocalTaskFinishParams; result: LocalTaskFinishResult };
+  "localTask.get": { params: LocalTaskIDParams; result: Task };
+  "localTask.getContextDetails": { params: LocalTaskIDParams; result: ContextDetails };
+  "localTask.getDetails": { params: LocalTaskIDParams; result: Details };
+  "localTask.getTemplates": { params: Record<string, never>; result: LocalTaskTemplatesResult };
+  "localTask.linkWorkspace": { params: LocalTaskLinkWorkspaceParams; result: WorkspaceLink };
+  "localTask.list": { params: LocalTaskListParams; result: Task[] };
+  "localTask.listProjection": { params: LocalTaskListProjectionParams; result: ListProjection };
+  "localTask.listTagCatalog": { params: Record<string, never>; result: Tag[] };
+  "localTask.listTags": { params: Record<string, never>; result: string[] };
+  "localTask.listTaskLinks": { params: LocalTaskIDParams; result: WorkspaceLink[] };
+  "localTask.listWorkspaceLinks": { params: LocalTaskWorkspaceIDParams; result: WorkspaceLink[] };
+  "localTask.readDocument": { params: LocalTaskReadDocumentParams; result: LocalTaskDocumentResult };
+  "localTask.renameTag": { params: LocalTaskRenameTagParams; result: LocalTaskRenameTagResult };
+  "localTask.search": { params: LocalTaskSearchParams; result: SearchResult[] };
+  "localTask.setTemplates": { params: LocalTaskSetTemplatesParams; result: LocalTaskTemplatesResult };
+  "localTask.unlinkWorkspace": { params: LocalTaskLinkIDParams; result: Record<string, never> | null };
+  "localTask.update": { params: LocalTaskUpdateParams; result: Task };
+  "localTask.updateTagColor": { params: LocalTaskUpdateTagColorParams; result: Tag };
+  "localTask.updateWorkspaceLinkStatus": { params: LocalTaskUpdateLinkStatusParams; result: WorkspaceLink };
+  "localTask.writeDocument": { params: LocalTaskWriteDocumentParams; result: LocalTaskDocumentWriteResult };
   "project.create": { params: ProjectCreateParams; result: ProjectWithWorkspaces };
   "project.delete": { params: ProjectRefParams; result: OKResult };
   "project.ensureTaskPrefix": { params: ProjectRefParams; result: Project };

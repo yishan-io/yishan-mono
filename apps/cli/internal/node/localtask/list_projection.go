@@ -10,19 +10,22 @@ import (
 )
 
 // ListProjection returns Task Hub rows with project display metadata resolved in bulk.
-func (s *Service) ListProjection(ctx context.Context, req rpc.LocalTaskListProjectionParams) (any, error) {
+func (s *Service) ListProjection(
+	ctx context.Context,
+	req rpc.LocalTaskListProjectionParams,
+) (domain.ListProjection, error) {
 	filter := taskFilter(req.LocalTaskListParams)
 	if err := s.validateFilter(ctx, filter); err != nil {
-		return nil, err
+		return domain.ListProjection{}, err
 	}
 	tasks, err := s.listProjectionTasks(ctx, req, filter)
 	if err != nil {
-		return nil, err
+		return domain.ListProjection{}, err
 	}
 	total := len(tasks)
 	projectsByID, err := s.resolveListProjects(ctx, tasks)
 	if err != nil {
-		return nil, err
+		return domain.ListProjection{}, err
 	}
 	tasks = projectPage(tasks, req.Offset, req.Limit)
 	return domain.ListProjection{Tasks: tasks, ProjectsByID: projectsByID, Total: total}, nil

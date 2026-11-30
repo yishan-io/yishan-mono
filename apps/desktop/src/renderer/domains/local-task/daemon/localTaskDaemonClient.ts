@@ -1,4 +1,4 @@
-import { type DaemonRequest, request } from "@renderer/rpc";
+import { type DaemonCall, call } from "@renderer/rpc";
 import type {
   CreateLocalTaskInput,
   LocalTask,
@@ -26,7 +26,7 @@ function mapTagIDsToRefs<Input extends { tagIds?: string[] }>(
 
 /** Typed adapter for the daemon's complete `localTask.*` RPC namespace. Results are trusted as typed. */
 export class DaemonLocalTaskClient {
-  constructor(private readonly invoke: DaemonRequest) {}
+  constructor(private readonly invoke: DaemonCall) {}
 
   /** Loads the user's personal task templates and agent default. */
   getTemplates(): Promise<LocalTaskTemplatesResult> {
@@ -134,4 +134,4 @@ export class DaemonLocalTaskClient {
   }
 }
 
-export const localTaskClient = new DaemonLocalTaskClient(request);
+export const localTaskClient = new DaemonLocalTaskClient(call);

@@ -211,3 +211,40 @@ func TestGenerate_SelfReferenceTerminates(t *testing.T) {
 		t.Errorf("unexpected output:\n%s", out)
 	}
 }
+
+func TestGenerate_TypeTag(t *testing.T) {
+	type taggedBase struct {
+		Filter *string `json:"filter,omitempty" ts:"string | string[]"`
+		Hidden string  `json:"-"                ts:"never"`
+	}
+	type taggedFields struct {
+		taggedBase
+		Payload marshalled `json:"payload" ts:"string"`
+		Count   *int       `json:"renamed" ts:"number | null"`
+		Plain   bool       `json:"plain"`
+	}
+	out := mustGenerate(t, reflect.TypeFor[taggedFields](), nil)
+	for _, want := range []string{
+		"filter?: string | string[];", "payload: string;", "renamed: number | null;", "plain: boolean;",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Hidden:") || strings.Contains(out, "hidden:") {
+		t.Errorf("JSON-excluded field must not be generated:\n%s", out)
+	}
+}
+
+func TestGenerate_LocalTaskStatusFilter(t *testing.T) {
+	for _, typ := range []reflect.Type{
+		reflect.TypeFor[rpc.LocalTaskListParams](),
+		reflect.TypeFor[rpc.LocalTaskSearchParams](),
+		reflect.TypeFor[rpc.LocalTaskListProjectionParams](),
+	} {
+		out := mustGenerate(t, typ, nil)
+		if !strings.Contains(out, "status?: string | string[];") {
+			t.Errorf("%s: missing scalar-or-array status:\n%s", typ, out)
+		}
+	}
+}

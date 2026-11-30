@@ -32,7 +32,7 @@ func TestService_GetContextDetailsReturnsGlobalV1DocumentPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	details := contextValue.(domain.ContextDetails)
+	details := contextValue
 	wantDirectory, err := domain.ResolveDefaultGlobalContextPath(task.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestService_GetContextDetailsResolvesMatchingOpenProjectWorkspace(t *testin
 	}
 	assertContextDetails(
 		t,
-		contextValue.(domain.ContextDetails),
+		contextValue,
 		filepath.Join(canonicalRoot, "task-context", task.ID),
 		nil,
 	)
@@ -120,7 +120,7 @@ func TestService_GetContextDetailsListsOnlyExistingDocuments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertContextDetails(t, contextValue.(domain.ContextDetails), directory, []string{"plan.md"})
+	assertContextDetails(t, contextValue, directory, []string{"plan.md"})
 }
 
 func assertContextDetails(t *testing.T, details domain.ContextDetails, directory string, wantFiles []string) {
@@ -168,7 +168,7 @@ func TestService_GetContextDetailsResolvesFolderTaskByWorkspaceID(t *testing.T) 
 	}
 	assertContextDetails(
 		t,
-		contextValue.(domain.ContextDetails),
+		contextValue,
 		filepath.Join(canonicalRoot, "task-context", task.ID),
 		nil,
 	)

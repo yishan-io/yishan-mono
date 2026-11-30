@@ -12,16 +12,19 @@ import (
 )
 
 // LinkWorkspace reuses an active pair or creates a progressing workspace link.
-func (s *Service) LinkWorkspace(ctx context.Context, req rpc.LocalTaskLinkWorkspaceParams) (any, error) {
+func (s *Service) LinkWorkspace(
+	ctx context.Context,
+	req rpc.LocalTaskLinkWorkspaceParams,
+) (domain.WorkspaceLink, error) {
 	taskID, workspaceID, err := s.validateTaskWorkspace(ctx, req.TaskID, req.WorkspaceID)
 	if err != nil {
-		return nil, err
+		return domain.WorkspaceLink{}, err
 	}
 	link := domain.WorkspaceLink{
 		ID: uuid.NewString(), LocalTaskID: taskID, WorkspaceID: workspaceID, Status: domain.StatusProgressing,
 	}
 	if err := domain.ValidateWorkspaceLink(link); err != nil {
-		return nil, err
+		return domain.WorkspaceLink{}, err
 	}
 	linked, err := s.deps.Repository.LinkWorkspace(ctx, link)
 	if err != nil {
@@ -32,7 +35,7 @@ func (s *Service) LinkWorkspace(ctx context.Context, req rpc.LocalTaskLinkWorksp
 }
 
 // UnlinkWorkspace removes a current association while preserving history.
-func (s *Service) UnlinkWorkspace(ctx context.Context, req rpc.LocalTaskLinkIDParams) (any, error) {
+func (s *Service) UnlinkWorkspace(ctx context.Context, req rpc.LocalTaskLinkIDParams) (*struct{}, error) {
 	linkID, err := requireIdentifier(req.LinkID, "linkId")
 	if err != nil {
 		return nil, err
@@ -45,13 +48,16 @@ func (s *Service) UnlinkWorkspace(ctx context.Context, req rpc.LocalTaskLinkIDPa
 }
 
 // UpdateWorkspaceLinkStatus changes a workspace link lifecycle status.
-func (s *Service) UpdateWorkspaceLinkStatus(ctx context.Context, req rpc.LocalTaskUpdateLinkStatusParams) (any, error) {
+func (s *Service) UpdateWorkspaceLinkStatus(
+	ctx context.Context,
+	req rpc.LocalTaskUpdateLinkStatusParams,
+) (domain.WorkspaceLink, error) {
 	linkID, err := requireIdentifier(req.LinkID, "linkId")
 	if err != nil {
-		return nil, err
+		return domain.WorkspaceLink{}, err
 	}
 	if err := domain.ValidateLinkStatus(req.Status); err != nil {
-		return nil, err
+		return domain.WorkspaceLink{}, err
 	}
 	link, err := s.deps.Repository.UpdateWorkspaceLinkStatus(ctx, linkID, req.Status)
 	if err != nil {
@@ -62,7 +68,10 @@ func (s *Service) UpdateWorkspaceLinkStatus(ctx context.Context, req rpc.LocalTa
 }
 
 // ListWorkspaceLinks loads all historical task links for a local workspace.
-func (s *Service) ListWorkspaceLinks(ctx context.Context, req rpc.LocalTaskWorkspaceIDParams) (any, error) {
+func (s *Service) ListWorkspaceLinks(
+	ctx context.Context,
+	req rpc.LocalTaskWorkspaceIDParams,
+) ([]domain.WorkspaceLink, error) {
 	workspaceID, err := requireIdentifier(req.WorkspaceID, "workspaceId")
 	if err != nil {
 		return nil, err
@@ -75,7 +84,7 @@ func (s *Service) ListWorkspaceLinks(ctx context.Context, req rpc.LocalTaskWorks
 }
 
 // ListTaskLinks loads all historical workspace links for one Local Task.
-func (s *Service) ListTaskLinks(ctx context.Context, req rpc.LocalTaskIDParams) (any, error) {
+func (s *Service) ListTaskLinks(ctx context.Context, req rpc.LocalTaskIDParams) ([]domain.WorkspaceLink, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return nil, err

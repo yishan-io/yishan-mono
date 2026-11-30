@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -225,6 +226,53 @@ func (routerTestKeyAllocator) AllocateTaskKey(
 	request nodelocaltask.KeyAllocationRequest,
 ) (string, error) {
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
+}
+
+func TestMethodTable_RegistersLocalTaskMethods(t *testing.T) {
+	count := 0
+	router := buildNamespaceRouter(routerServices{})
+	for _, method := range router.Methods() {
+		if !strings.HasPrefix(method.Name, "localTask.") {
+			continue
+		}
+		count++
+		if method.Params == nil || method.Result == nil {
+			t.Errorf("missing types for %s: %+v", method.Name, method)
+		}
+		_, err := router.Call(context.Background(), &rpc.Connection{}, method.Name, json.RawMessage(`{`))
+		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+			t.Errorf("%s malformed params: %v", method.Name, err)
+		}
+	}
+	if count != 25 {
+		t.Fatalf("registered %d localTask methods, want 25", count)
+	}
+}
+
+func TestLocalTaskMethods_UpdateTagColorPreservesPresenceValidation(t *testing.T) {
+	service := nodelocaltask.NewService(nodelocaltask.Deps{})
+	router := buildNamespaceRouter(routerServices{LocalTask: service})
+	for _, test := range []struct{ payload, message string }{
+		{`{"id":"tag-1"}`, "missing color"},
+		{`{"id":42}`, "missing color"},
+		{`{"color":17}`, "exactly one tag selector is required"},
+		{`{"id":42,"color":17,"customColor":true}`, "customColor is not a valid parameter; use color"},
+		{`null`, "missing color"},
+		{`{"color":null}`, "exactly one tag selector is required"},
+		{`{"id":"tag-1","tag":"stale","color":null}`, "exactly one tag selector is required"},
+		{`{"id":null,"key":"tag-1","color":null}`, "exactly one tag selector is required"},
+		{`{"id":"tag-1","color":null,"customColor":"#123456"}`, "customColor is not a valid parameter; use color"},
+		{`{"key":"first","color":"#AABBCC","customColor":null}`, "customColor is not a valid parameter; use color"},
+	} {
+		t.Run(test.payload, func(t *testing.T) {
+			_, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskUpdateTagColor,
+				json.RawMessage(test.payload))
+			mapped := rpc.MapRPCError(err)
+			if mapped == nil || mapped.Code != rpc.CodeInvalidParams || mapped.Message != test.message {
+				t.Fatalf("error = %#v, want invalid params %q", mapped, test.message)
+			}
+		})
+	}
 }
 
 func TestMethodTable_RegistersTerminalMethods(t *testing.T) {

@@ -19,22 +19,22 @@ type resolvedWorkspace struct {
 }
 
 // GetDetails loads a Local Task with resolved display metadata for its links.
-func (s *Service) GetDetails(ctx context.Context, req rpc.LocalTaskIDParams) (any, error) {
+func (s *Service) GetDetails(ctx context.Context, req rpc.LocalTaskIDParams) (domain.Details, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
-		return nil, err
+		return domain.Details{}, err
 	}
 	task, err := s.deps.Repository.Get(ctx, taskID)
 	if err != nil {
-		return nil, err
+		return domain.Details{}, err
 	}
 	links, err := s.deps.Repository.ListTaskLinks(ctx, taskID)
 	if err != nil {
-		return nil, err
+		return domain.Details{}, err
 	}
 	workspaces, project, err := s.resolveDetails(ctx, task, links)
 	if err != nil {
-		return nil, err
+		return domain.Details{}, err
 	}
 	return domain.Details{Task: task, Workspaces: workspaces, Project: project}, nil
 }

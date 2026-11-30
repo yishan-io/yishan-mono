@@ -10,6 +10,7 @@ import (
 // field is one JSON property of a struct as encoding/json sees it.
 type field struct {
 	name     string
+	override string
 	typ      reflect.Type
 	optional bool // omitted from the output in some cases (omitempty, omitzero, nil embedded pointer)
 	depth    int
@@ -105,7 +106,7 @@ func collectField(
 		name = sf.Name
 	}
 	*out = append(*out, field{
-		name: name, typ: sf.Type, optional: optional || tag.optional,
+		name: name, typ: sf.Type, override: sf.Tag.Get("ts"), optional: optional || tag.optional,
 		depth: depth, tagged: tag.name != "", index: len(*out),
 	})
 	return nil

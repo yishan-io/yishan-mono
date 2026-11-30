@@ -44,7 +44,7 @@ func TestService_CreateRetriesStableRemoteReservationAfterLocalWriteFailure(t *t
 	if err != nil {
 		t.Fatalf("retry create: %v", err)
 	}
-	created := createdValue.(domain.Task)
+	created := createdValue
 	if created.ID != request.ID {
 		t.Fatalf("created task ID = %q, want %q", created.ID, request.ID)
 	}
@@ -69,7 +69,7 @@ func TestService_CreateReturnsExistingTaskForRetry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("retry create: %v", err)
 	}
-	if firstValue.(domain.Task).ID != secondValue.(domain.Task).ID || len(allocator.requests) != 1 {
+	if firstValue.ID != secondValue.ID || len(allocator.requests) != 1 {
 		t.Fatalf("create retries = %#v, allocations = %#v", secondValue, allocator.requests)
 	}
 }
@@ -110,7 +110,7 @@ func createTaskWithKey(t *testing.T, service *Service, request rpc.LocalTaskCrea
 	if err != nil {
 		t.Fatalf("create task: %v", err)
 	}
-	return created.(domain.Task)
+	return created
 }
 
 func assertTaskKey(t *testing.T, repository domain.Repository, taskID string, wantKey string) {
@@ -140,9 +140,9 @@ func TestService_KeySurvivesGetListSearchAndUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("search tasks: %v", err)
 	}
-	assertTaskKeyValue(t, updatedValue.(domain.Task), *created.TaskKey)
-	assertTaskKeyValue(t, listedValue.([]domain.Task)[0], *created.TaskKey)
-	assertTaskKeyValue(t, searchedValue.([]domain.SearchResult)[0].Task, *created.TaskKey)
+	assertTaskKeyValue(t, updatedValue, *created.TaskKey)
+	assertTaskKeyValue(t, listedValue[0], *created.TaskKey)
+	assertTaskKeyValue(t, searchedValue[0].Task, *created.TaskKey)
 }
 
 func assertTaskKeyValue(t *testing.T, task domain.Task, wantKey string) {
@@ -179,7 +179,7 @@ func TestService_CreateReturnsExistingTaskWhenConcurrentCreatesShareID(t *testin
 				errors <- err
 				return
 			}
-			results <- created.(domain.Task)
+			results <- created
 		}()
 	}
 	<-allocator.ready

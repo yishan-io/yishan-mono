@@ -163,15 +163,20 @@ func (g *generator) structBody(t reflect.Type, sep, open, closing string) (strin
 	return b.String(), nil
 }
 
-// property renders `name?: type`.
+// property renders `name?: type`. A ts tag replaces the complete type expression;
+// JSON tags still control the property name and whether it is optional.
 func (g *generator) property(f field) (string, error) {
-	typ := f.typ
-	if f.optional && typ.Kind() == reflect.Pointer {
-		typ = typ.Elem() // absent instead of null
-	}
-	expr, err := g.typeExpr(typ)
-	if err != nil {
-		return "", err
+	expr := f.override
+	if expr == "" {
+		typ := f.typ
+		if f.optional && typ.Kind() == reflect.Pointer {
+			typ = typ.Elem() // absent instead of null
+		}
+		var err error
+		expr, err = g.typeExpr(typ)
+		if err != nil {
+			return "", err
+		}
 	}
 	mark := ""
 	if f.optional {

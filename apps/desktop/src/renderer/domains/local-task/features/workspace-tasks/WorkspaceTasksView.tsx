@@ -22,7 +22,12 @@ import { useLocalTask, useLocalTaskContext, useLocalTaskDetails } from "../../ho
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useCreateLocalTaskTag, useUpdateLocalTask } from "../../hooks/useLocalTaskMutations";
 import { useWorkspaceLocalTasks } from "../../hooks/useWorkspaceLocalTasks";
-import type { LocalTaskContextFileName, LocalTaskStatus, LocalTaskWorkspaceLink } from "../../localTaskTypes";
+import type {
+  LocalTaskContextFileName,
+  LocalTaskPriority,
+  LocalTaskStatus,
+  LocalTaskWorkspaceLink,
+} from "../../localTaskTypes";
 import { toLoadState } from "../../queries/localTaskQueries";
 import { localTaskStore } from "../../state/localTaskStore";
 import { CreateLocalTaskDialog } from "../task-hub/CreateLocalTaskDialog";
@@ -109,7 +114,7 @@ export function WorkspaceTasksView({ workspaceId }: WorkspaceTasksViewProps) {
     [detailTaskId, updateLocalTask],
   );
   const handleDetailPriority = useCallback(
-    (priority: "low" | "medium" | "high") => {
+    (priority: LocalTaskPriority) => {
       if (detailTaskId) {
         void updateLocalTask({ taskId: detailTaskId, input: { priority } }).catch((priorityError) =>
           console.error("Failed to update Local Task priority", priorityError),

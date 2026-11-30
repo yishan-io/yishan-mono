@@ -42,7 +42,7 @@ func TestService_DocumentsUseResolvedProjectContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadDocument: %v", err)
 	}
-	result := readValue.(rpc.LocalTaskDocumentResult)
+	result := readValue
 	if result.Content != "first note\nsecond note\n" || result.Document != "notes" || result.ID != task.ID {
 		t.Fatalf("ReadDocument result = %#v", result)
 	}
@@ -90,7 +90,7 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Finish: %v", err)
 	}
-	if finishValue.(rpc.LocalTaskFinishResult).Status != domain.StatusDone {
+	if finishValue.Status != domain.StatusDone {
 		t.Fatalf("Finish result = %#v", finishValue)
 	}
 	contextDirectory, err := domain.ResolveDefaultGlobalContextPath(task.ID)
@@ -99,7 +99,7 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 	}
 	assertDocumentContent(t, contextDirectory, "outcome.md", "Done.")
 	repeatValue, err := service.Finish(context.Background(), rpc.LocalTaskFinishParams{ID: task.ID, Outcome: "Done."})
-	if err != nil || repeatValue.(rpc.LocalTaskFinishResult).Status != domain.StatusDone {
+	if err != nil || repeatValue.Status != domain.StatusDone {
 		t.Fatalf("repeat Finish = %#v, %v", repeatValue, err)
 	}
 }
@@ -129,7 +129,7 @@ func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) 
 	retryValue, retryErr := retryService.Finish(context.Background(), rpc.LocalTaskFinishParams{
 		ID: task.ID, Outcome: "Archived.",
 	})
-	if retryErr != nil || retryValue.(rpc.LocalTaskFinishResult).Status != domain.StatusDone {
+	if retryErr != nil || retryValue.Status != domain.StatusDone {
 		t.Fatalf("retry Finish = %#v, %v", retryValue, retryErr)
 	}
 	assertDocumentContent(t, contextDirectory, "outcome.md", "Archived.")

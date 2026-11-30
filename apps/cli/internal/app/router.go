@@ -43,7 +43,7 @@ func buildNamespaceRouter(svcs routerServices) *rpc.Router {
 	router.Register("memory", &rpc.MemoryHandler{Services: systemSvc})
 	router.Register("preferences", &rpc.PreferencesHandler{Services: systemSvc})
 	projectSvc.Register(router)
-	router.Register("localTask", &rpc.LocalTaskHandler{Services: localTaskSvc})
+	localTaskSvc.Register(router)
 	router.Register("overview", &rpc.OverviewHandler{Services: overviewSvc})
 	router.Register("scheduledJob", &rpc.ScheduledJobHandler{Services: scheduledJobSvc})
 	router.Register("system", &rpc.SystemHandler{Services: systemSvc})

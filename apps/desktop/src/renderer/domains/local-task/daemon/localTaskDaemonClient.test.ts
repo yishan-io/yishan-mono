@@ -1,9 +1,9 @@
-import type { DaemonRequest } from "@renderer/rpc";
+import type { DaemonCall } from "@renderer/rpc";
 import { describe, expect, it, vi } from "vitest";
 import { DaemonLocalTaskClient } from "./localTaskDaemonClient";
 
 /** Test doubles answer whatever the daemon would; the client trusts the shape. */
-const asRequest = (invoke: unknown) => invoke as DaemonRequest;
+const asRequest = (invoke: unknown) => invoke as DaemonCall;
 
 const taskPayload = {
   id: "task-1",

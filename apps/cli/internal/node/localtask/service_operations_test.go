@@ -15,7 +15,7 @@ func TestService_GetReturnsTaskAndNotFound(t *testing.T) {
 	service, _, repository := newTestService(t)
 	task := createServiceTask(t, repository, "Get task")
 	gotValue, err := service.Get(context.Background(), rpc.LocalTaskIDParams{ID: "  " + task.ID + "  "})
-	if err != nil || gotValue.(domain.Task).ID != task.ID {
+	if err != nil || gotValue.ID != task.ID {
 		t.Fatalf("Get = %#v, %v", gotValue, err)
 	}
 	_, err = service.Get(context.Background(), rpc.LocalTaskIDParams{ID: "missing"})
@@ -29,7 +29,7 @@ func TestService_ListFiltersAndRejectsInvalidStatus(t *testing.T) {
 	createServiceTask(t, repository, "List task")
 	status := domain.StatusProgressing
 	listedValue, err := service.List(context.Background(), rpc.LocalTaskListParams{Status: &status})
-	if err != nil || len(listedValue.([]domain.Task)) != 1 {
+	if err != nil || len(listedValue) != 1 {
 		t.Fatalf("List = %#v, %v", listedValue, err)
 	}
 	invalid := domain.Status("unknown")
@@ -57,10 +57,10 @@ func TestService_SearchReturnsMatchesAndRejectsBlankQuery(t *testing.T) {
 	service, _, repository := newTestService(t)
 	task := createServiceTask(t, repository, "Searchable task")
 	resultsValue, err := service.Search(context.Background(), rpc.LocalTaskSearchParams{Query: "Searchable"})
-	if err != nil || len(resultsValue.([]domain.SearchResult)) != 1 {
+	if err != nil || len(resultsValue) != 1 {
 		t.Fatalf("Search = %#v, %v", resultsValue, err)
 	}
-	if resultsValue.([]domain.SearchResult)[0].ID != task.ID {
+	if resultsValue[0].ID != task.ID {
 		t.Fatalf("Search result = %#v", resultsValue)
 	}
 	_, err = service.Search(context.Background(), rpc.LocalTaskSearchParams{Query: "  "})
@@ -96,7 +96,7 @@ func TestService_WorkspaceLinkMutationsPublishTaskChanged(t *testing.T) {
 	}
 	assertLocalTaskChangedEvent(t, events)
 
-	linkID := linkedValue.(domain.WorkspaceLink).ID
+	linkID := linkedValue.ID
 	if _, err := service.UpdateWorkspaceLinkStatus(context.Background(), rpc.LocalTaskUpdateLinkStatusParams{
 		LinkID: linkID, Status: domain.StatusCancelled,
 	}); err != nil {
@@ -132,7 +132,7 @@ func TestService_UnlinkWorkspacePreservesHistoryAndReturnsNotFound(t *testing.T)
 	if err != nil {
 		t.Fatalf("LinkWorkspace: %v", err)
 	}
-	linkID := linkedValue.(domain.WorkspaceLink).ID
+	linkID := linkedValue.ID
 	if _, err := service.UnlinkWorkspace(context.Background(), rpc.LocalTaskLinkIDParams{LinkID: linkID}); err != nil {
 		t.Fatalf("UnlinkWorkspace: %v", err)
 	}
@@ -156,11 +156,11 @@ func TestService_UpdateWorkspaceLinkStatusValidatesAndPreservesHistory(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	linkID := linkedValue.(domain.WorkspaceLink).ID
+	linkID := linkedValue.ID
 	pausedValue, err := service.UpdateWorkspaceLinkStatus(context.Background(), rpc.LocalTaskUpdateLinkStatusParams{
 		LinkID: linkID, Status: domain.StatusCancelled,
 	})
-	if err != nil || pausedValue.(domain.WorkspaceLink).Status != domain.StatusCancelled {
+	if err != nil || pausedValue.Status != domain.StatusCancelled {
 		t.Fatalf("UpdateWorkspaceLinkStatus = %#v, %v", pausedValue, err)
 	}
 	_, err = service.UpdateWorkspaceLinkStatus(context.Background(), rpc.LocalTaskUpdateLinkStatusParams{
@@ -186,7 +186,7 @@ func TestService_ListWorkspaceLinksReturnsHistoryAndNotFound(t *testing.T) {
 		context.Background(),
 		rpc.LocalTaskWorkspaceIDParams{WorkspaceID: "workspace-1"},
 	)
-	if err != nil || len(linksValue.([]domain.WorkspaceLink)) != 1 {
+	if err != nil || len(linksValue) != 1 {
 		t.Fatalf("ListWorkspaceLinks = %#v, %v", linksValue, err)
 	}
 	_, err = service.ListWorkspaceLinks(context.Background(), rpc.LocalTaskWorkspaceIDParams{WorkspaceID: "missing"})
@@ -199,7 +199,7 @@ func TestService_ListTaskLinksReturnsHistoryAndTaskNotFound(t *testing.T) {
 	task := createServiceTask(t, repository, "Task history")
 	linkServiceTask(t, service, task.ID, "workspace-1")
 	linksValue, err := service.ListTaskLinks(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
-	if err != nil || len(linksValue.([]domain.WorkspaceLink)) != 1 {
+	if err != nil || len(linksValue) != 1 {
 		t.Fatalf("ListTaskLinks = %#v, %v", linksValue, err)
 	}
 	_, err = service.ListTaskLinks(context.Background(), rpc.LocalTaskIDParams{ID: "missing"})
