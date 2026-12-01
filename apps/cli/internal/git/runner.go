@@ -11,20 +11,20 @@ import (
 )
 
 // CommandRunner creates context-bound Git commands; false means Git is unavailable.
-// GitService owns arguments, stdin, execution, and output interpretation.
+// Client owns arguments, stdin, execution, and output interpretation.
 type CommandRunner interface {
 	CommandContext(context.Context, ...string) (*exec.Cmd, bool)
 }
 
-func (s *Service) commandRunner() CommandRunner {
-	if s != nil && s.runner != nil {
-		return s.runner
+func (c *Client) commandRunner() CommandRunner {
+	if c != nil && c.runner != nil {
+		return c.runner
 	}
 	return gitexec.DefaultRunner()
 }
 
 // runReadCommand accepts exit 1 only for the native check-ignore protocol.
-func (s *Service) runReadCommand(
+func (c *Client) runReadCommand(
 	ctx context.Context,
 	root, stdin string,
 	allowNoMatch bool,
@@ -33,7 +33,7 @@ func (s *Service) runReadCommand(
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	cmd, isAvailable := s.commandRunner().CommandContext(ctx, append([]string{"-C", root}, args...)...)
+	cmd, isAvailable := c.commandRunner().CommandContext(ctx, append([]string{"-C", root}, args...)...)
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}

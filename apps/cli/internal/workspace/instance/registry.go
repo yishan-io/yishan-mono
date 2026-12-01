@@ -5,7 +5,6 @@ import (
 	"sync"
 
 	"yishan/apps/cli/internal/apperror"
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -16,17 +15,12 @@ import (
 type Registry struct {
 	mu        sync.RWMutex
 	instances map[string]workspace.Workspace
-	files     *files.Service
 	onRemoved func(workspaceID string, path string)
 }
 
-// NewRegistry creates an instance registry backed by the given file service
-// (shared path-keyed file cache).
-func NewRegistry(files *files.Service) *Registry {
-	return &Registry{
-		instances: make(map[string]workspace.Workspace),
-		files:     files,
-	}
+// NewRegistry creates an empty instance registry.
+func NewRegistry() *Registry {
+	return &Registry{instances: make(map[string]workspace.Workspace)}
 }
 
 // SetOnRemoved registers the cleanup hook fired whenever an instance is
@@ -183,14 +177,6 @@ func (r *Registry) Remove(workspaceID string) {
 	if ok && onRemoved != nil {
 		onRemoved(inst.ID, inst.Path)
 	}
-}
-
-func (r *Registry) InvalidateFileCache(worktreePath string, changedPaths []string) {
-	r.files.InvalidateWorkspacePaths(worktreePath, changedPaths)
-}
-
-func (r *Registry) Files() *files.Service {
-	return r.files
 }
 
 // canonicalPath resolves a path to the canonical form used as the instance

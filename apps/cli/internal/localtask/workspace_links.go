@@ -25,7 +25,7 @@ func (s *Service) LinkWorkspace(
 	if err := ValidateWorkspaceLink(link); err != nil {
 		return WorkspaceLink{}, err
 	}
-	linked, err := s.deps.Repository.LinkWorkspace(ctx, link)
+	linked, err := s.deps.TaskStore.LinkWorkspace(ctx, link)
 	if err != nil {
 		return linked, err
 	}
@@ -39,7 +39,7 @@ func (s *Service) UnlinkWorkspace(ctx context.Context, req LinkIDParams) (*struc
 	if err != nil {
 		return nil, err
 	}
-	if err := s.deps.Repository.UnlinkWorkspace(ctx, linkID); err != nil {
+	if err := s.deps.TaskStore.UnlinkWorkspace(ctx, linkID); err != nil {
 		return nil, err
 	}
 	s.publishTaskChanged()
@@ -58,7 +58,7 @@ func (s *Service) UpdateWorkspaceLinkStatus(
 	if err := ValidateLinkStatus(req.Status); err != nil {
 		return WorkspaceLink{}, err
 	}
-	link, err := s.deps.Repository.UpdateWorkspaceLinkStatus(ctx, linkID, req.Status)
+	link, err := s.deps.TaskStore.UpdateWorkspaceLinkStatus(ctx, linkID, req.Status)
 	if err != nil {
 		return link, err
 	}
@@ -78,7 +78,7 @@ func (s *Service) ListWorkspaceLinks(
 	if err := s.requireLocalWorkspace(ctx, workspaceID); err != nil {
 		return nil, err
 	}
-	links, err := s.deps.Repository.ListWorkspaceLinks(ctx, workspaceID)
+	links, err := s.deps.TaskStore.ListWorkspaceLinks(ctx, workspaceID)
 	return links, err
 }
 
@@ -88,10 +88,10 @@ func (s *Service) ListTaskLinks(ctx context.Context, req IDParams) ([]WorkspaceL
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.deps.Repository.Get(ctx, taskID); err != nil {
+	if _, err := s.deps.TaskStore.Get(ctx, taskID); err != nil {
 		return nil, err
 	}
-	links, err := s.deps.Repository.ListTaskLinks(ctx, taskID)
+	links, err := s.deps.TaskStore.ListTaskLinks(ctx, taskID)
 	return links, err
 }
 
@@ -112,7 +112,7 @@ func (s *Service) validateTaskWorkspace(
 	if err != nil {
 		return "", "", err
 	}
-	task, err := s.deps.Repository.Get(ctx, resolvedTaskID)
+	task, err := s.deps.TaskStore.Get(ctx, resolvedTaskID)
 	if err != nil {
 		return "", "", err
 	}
@@ -162,7 +162,7 @@ func (s *Service) UnlinkWorkspaceAssociations(ctx context.Context, workspaceID s
 	if err != nil {
 		return err
 	}
-	links, err := s.deps.Repository.ListWorkspaceLinks(ctx, resolvedWorkspaceID)
+	links, err := s.deps.TaskStore.ListWorkspaceLinks(ctx, resolvedWorkspaceID)
 	if err != nil {
 		return err
 	}
@@ -170,7 +170,7 @@ func (s *Service) UnlinkWorkspaceAssociations(ctx context.Context, workspaceID s
 		if link.UnlinkedAt != nil {
 			continue
 		}
-		if err := s.deps.Repository.UnlinkWorkspace(ctx, link.ID); err != nil {
+		if err := s.deps.TaskStore.UnlinkWorkspace(ctx, link.ID); err != nil {
 			return err
 		}
 	}

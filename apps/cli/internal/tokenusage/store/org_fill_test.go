@@ -22,7 +22,7 @@ func openHourlyUsageOrgFillDB(t *testing.T) *sql.DB {
 	return database
 }
 
-func listUsageOrgsByWorkspace(t *testing.T, store *HourlyUsage) map[string]string {
+func listUsageOrgsByWorkspace(t *testing.T, store *Usage) map[string]string {
 	t.Helper()
 	rows := listAllHourlyRows(t, store)
 	orgs := make(map[string]string, len(rows))
@@ -59,7 +59,7 @@ func TestReplaceAgentRows_FillsOrganizationFromLocalRecords(t *testing.T) {
 	explicit.WorkspaceID = "ws-known-explicit"
 	explicit.OrganizationID = "org-explicit"
 
-	store := NewHourlyUsage(database)
+	store := NewUsage(database)
 	rows := []tokenusage.HourlyUsageRow{byWorkspace, byProject, unknown, explicit}
 	if err := store.ReplaceAgentRows(context.Background(), "claude", rows); err != nil {
 		t.Fatalf("replace rows: %v", err)
@@ -87,7 +87,7 @@ func TestReplaceAgentRows_FillsOrganizationFromLocalRecords(t *testing.T) {
 
 func TestReplaceAgentRows_KeepsOrganizationWhenRescanHasNone(t *testing.T) {
 	database := openHourlyUsageOrgFillDB(t)
-	store := NewHourlyUsage(database)
+	store := NewUsage(database)
 	bucketStart := time.Now().UTC().Add(-time.Hour).UnixMilli()
 
 	attributed := newTestHourlyUsageRow(bucketStart, 10)

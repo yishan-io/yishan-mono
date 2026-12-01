@@ -30,6 +30,6 @@ func contextPathFileInfo(fullPath string) (os.FileInfo, bool, error) {
 
 // ContextLinkName is the symlink directory created inside each worktree that
 // points to the shared .my-context directory. It mirrors the workspace package
-// constant so the file service does not import the workspace domain (which
+// constant so files.FS does not import the workspace domain (which
 // would create an import cycle through the instance registry).
 const ContextLinkName = ".my-context"

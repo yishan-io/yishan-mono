@@ -43,6 +43,15 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Pass feature behavior into the relay client from daemon.
+        github-client:
+          list-mode: lax
+          files: ['**/internal/github/*.go', '!$test']
+          allow:
+            - yishan/apps/cli/internal/apperror$
+            - yishan/apps/cli/internal/platform/shellenv$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Keep the GitHub client independent of CLI features and of git.
         cloud-client:
           list-mode: lax
           files: ['**/internal/cloudapi/**/*.go', '!$test']
@@ -77,6 +86,8 @@ linters:
           allow:
             - yishan/apps/cli/internal/apperror$
             - yishan/apps/cli/internal/events$
+            - yishan/apps/cli/internal/files/watch$
+            - yishan/apps/cli/internal/files/watch/fswatch$
             - yishan/apps/cli/internal/git$
             - yishan/apps/cli/internal/git/exec$
             - yishan/apps/cli/internal/platform/shellenv$
@@ -99,6 +110,7 @@ linters:
             - yishan/apps/cli/internal/agent/transcript$
             - yishan/apps/cli/internal/cloudapi$
             - yishan/apps/cli/internal/daemon$
+            - yishan/apps/cli/internal/daemon/app$
             - yishan/apps/cli/internal/daemon/runtime$
             - yishan/apps/cli/internal/events$
             - yishan/apps/cli/internal/localtask$
@@ -125,11 +137,21 @@ linters:
             - '!**/internal/**/store/*.go'
             - '!**/internal/**/store/**/*.go'
             # The composition root and the offline task command open databases.
-            - '!**/internal/daemon/process_bootstrap.go'
+            - '!**/internal/daemon/bootstrap.go'
             - '!**/cmd/task.go'
           deny:
             - pkg: yishan/apps/cli/internal/platform/sqlite$
               desc: Open databases at the composition boundary and inject the SQL handle.
+        workspace-state:
+          files:
+            - '**/internal/workspace/instance/*.go'
+            - '**/internal/workspace/pr/*.go'
+            - '!$test'
+          deny:
+            - pkg: yishan/apps/cli/internal/workspace/service
+              desc: State components must not depend on the workspace service.
+            - pkg: yishan/apps/cli/internal/rpc
+              desc: State components do not register RPC methods.
         # The daemon wires all features. The cli rule lists its existing exceptions.
         workspace-ownership:
           files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/workspace/**']

@@ -287,9 +287,11 @@ The `depguard` linter enforces these rules. See `apps/cli/.golangci.yml` for
 allowed imports and existing exceptions.
 
 ### Workspace lifecycle layering (cli daemon)
-- `internal/daemon` starts the daemon and builds its services. `daemon.Bootstrap`
-  builds services, registers RPC methods, and connects the relay and agent
-  hook. `App.Start` and `App.Close` run their configured steps in order.
+- `internal/daemon` hosts the daemon process: it binds the listener, opens
+  the account database, serves HTTP, and shuts down on signals.
+  `internal/daemon/app` builds one account's component graph: `app.Bootstrap`
+  builds stores, infra, state, services and transport, restores workspaces,
+  and starts the registered lifecycle; `App.Close` stops it in reverse.
 - `daemonctl` starts, stops, and finds the daemon from the CLI. It shares
   the state file format, profile lock, and log paths in `daemon/runtime`.
 - `daemonclient` sends RPC calls and receives notifications over WebSocket.
@@ -302,9 +304,10 @@ allowed imports and existing exceptions.
   packages. Feature packages own their handlers and their application logic.
 - Use `apperror.Error` for application errors. `rpc.MapError` maps its
   categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
-- Capability packages (`files`, `git`, `terminal`) stay
-  independent — they are not workspace internals. `workspace/worktree` and
-  `workspace/watchers/fswatch` are single-owner packages under their owner.
+- Capability packages (`files`, `files/watch`, `git`, `terminal`) stay
+  independent — they are not workspace internals. Workspace concepts such as
+  the `.my-context` link name reach them as configuration. `workspace/worktree`
+  and `files/watch/fswatch` are single-owner packages under their owner.
 - `rpc/relay` handles relay connections. The `platform/` directory groups
   platform packages and contains no Go files of its own.
 
@@ -363,6 +366,23 @@ allowed imports and existing exceptions.
   from the desktop, the database, the instance registry or another service; check
   only that a required value is not empty. Trimming process output or file content
   is parsing, not defence — do it only where the format needs it.
+- **Name types by layer.** A type named `Service` registers RPC methods (the
+  services layer). An infra type that wraps an external tool or system is a
+  `Client` (`git.Client`, `github.Client`, `cloudapi.Client`); one that owns a
+  set of running resources is a `Manager` (`terminal.Manager`, `watch.Manager`).
+  Stores are named by resource. Do not add `util` or `helpers` packages.
+- **One RPC entry point per package.** A package that serves RPC methods
+  exposes exactly one `Register(router *rpc.Router)`, on its service type (or
+  as a package function when it has no state). Its dependencies come through
+  the constructor, not Register parameters. Register must work on a nil
+  receiver, because `daemon/app.MethodTable` lists methods from nil services.
+  `daemon/app.registerMethods` is the only list of registrations.
+- **Import aliases name the domain and role** (`agentchat`, `agentprocess`,
+  `workspacesvc`, `workspacepr`, `tokenusagestore`). Do not use legacy
+  prefixes such as `node`.
+- **Infra holds no feature policy.** Caches with a TTL that serve one screen
+  belong to the service that serves it (for example the branch list cache in
+  `workspace/service`), not to the infra client.
 - **RPC type names are the TS contract.** `tools/tsgen` uses the Go type name as the
   TS name. When renaming a type that is on the wire, add its old TS name to
   `tsNames` in `tools/tsgen/naming.go` so the generated contract stays the same;
@@ -384,6 +404,26 @@ allowed imports and existing exceptions.
     rpc.go       method registration plus RPC params and results
     store/       SQLite persistence, one file per table or entity
   ```
+
+- **Store naming.** One word, "store", for persistence everywhere; do not use
+  "repository".
+  - Concrete type: `store.<Resource>` in plural, built by `store.New<Resource>(…)`
+    (`store.Workspaces`, `store.Tasks`, `store.Jobs`). One aggregate has one store:
+    counters and side tables of that aggregate are methods on it
+    (`Tasks.NextTaskKey`), not a second store.
+  - Interface: defined by the consuming service, not the store package. Name it
+    `Store` when the service has one, `<Resource>Store` when it has several
+    (`localtask.TaskStore`, `localtask.TemplateStore`).
+  - `Deps` field: same name as the interface (`Store`, `TaskStore`,
+    `WorkspaceStore`, `PullRequestStore`).
+  - Import alias from another package: `<feature>store` (`workspacestore`,
+    `scheduledjobstore`, `tokenusagestore`).
+  - The daemon builds every store once in `newStores` (`internal/daemon/app/stores.go`)
+    and passes them to services; a service never builds its own store.
+  - `store/` is for SQLite. A small JSON file owned by one service (for example
+    `localtask/templates.go` and `task-templates.json`) stays in that service and
+    takes its directory from `Deps`. Built-in content ships as files embedded with
+    `go:embed`, not as Go string literals.
 
 ### Terminology consistency
 These concepts have one canonical name in this codebase. Use only the listed name:

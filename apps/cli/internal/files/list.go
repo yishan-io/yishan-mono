@@ -13,9 +13,9 @@ const recursiveListTimeout = 30 * time.Second
 
 // List checks cancellation between filesystem operations. Recursive callers
 // share executor ownership, which survives canceled waiters until actual return.
-func (s *Service) List(ctx context.Context, root string, path string, recursive bool) ([]Entry, error) {
+func (f *FS) List(ctx context.Context, root string, path string, recursive bool) ([]Entry, error) {
 	if recursive {
-		return s.ListWithProgress(ctx, root, path, nil)
+		return f.ListWithProgress(ctx, root, path, nil)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -26,27 +26,27 @@ func (s *Service) List(ctx context.Context, root string, path string, recursive 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return s.listDirectory(ctx, root, path)
+	return f.listDirectory(ctx, root, path)
 }
 
-func (s *Service) listRecursiveFiles(ctx context.Context, root, path, dir string) ([]Entry, error) {
-	entries, isGit, err := s.listGitFiles(ctx, root, path)
+func (f *FS) listRecursiveFiles(ctx context.Context, root, path, dir string) ([]Entry, error) {
+	entries, isGit, err := f.listGitFiles(ctx, root, path)
 	if err != nil {
 		return nil, err
 	}
 	if !isGit {
-		entries, err = s.walkFiles(ctx, root, dir)
+		entries, err = f.walkFiles(ctx, root, dir)
 	}
 	if err != nil {
 		return nil, err
 	}
-	if s.mergeListing != nil {
-		entries, err = s.mergeListing(ctx, root, path, entries)
+	if f.mergeListing != nil {
+		entries, err = f.mergeListing(ctx, root, path, entries)
 		if err != nil {
 			return nil, err
 		}
 	}
-	entries, err = s.markIgnoredEntries(ctx, root, path, entries, isGit)
+	entries, err = f.markIgnoredEntries(ctx, root, path, entries, isGit)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (s *Service) listRecursiveFiles(ctx context.Context, root, path, dir string
 	return entries, nil
 }
 
-func (s *Service) listDirectory(ctx context.Context, root, path string) ([]Entry, error) {
+func (f *FS) listDirectory(ctx context.Context, root, path string) ([]Entry, error) {
 	key, identity, err := identifyRecursiveScan(root, path)
 	if err != nil {
 		return nil, err
@@ -75,10 +75,10 @@ func (s *Service) listDirectory(ctx context.Context, root, path string) ([]Entry
 		}
 		return nil
 	}
-	return s.listDirectorySnapshot(ctx, key.root, path, dir, validate)
+	return f.listDirectorySnapshot(ctx, key.root, path, dir, validate)
 }
 
-func (s *Service) listDirectorySnapshot(
+func (f *FS) listDirectorySnapshot(
 	ctx context.Context,
 	root, path, dir string,
 	validate func() error,
@@ -89,7 +89,7 @@ func (s *Service) listDirectorySnapshot(
 	cacheable := !usesContextLinkPath(path)
 	cacheGeneration := uint64(0)
 	if cacheable {
-		cachedEntries, isCached, generation := s.cachedCanonicalDirectoryEntries(root, path)
+		cachedEntries, isCached, generation := f.cachedCanonicalDirectoryEntries(root, path)
 		if isCached {
 			if err := ctx.Err(); err != nil {
 				return nil, err
@@ -104,7 +104,7 @@ func (s *Service) listDirectorySnapshot(
 		return nil, err
 	}
 
-	out, err = s.markIgnoredEntries(ctx, root, path, out, false)
+	out, err = f.markIgnoredEntries(ctx, root, path, out, false)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +115,7 @@ func (s *Service) listDirectorySnapshot(
 		return nil, err
 	}
 	if cacheable {
-		s.storeCanonicalDirectoryEntries(root, path, out, cacheGeneration)
+		f.storeCanonicalDirectoryEntries(root, path, out, cacheGeneration)
 	}
 	return out, nil
 }
@@ -157,9 +157,9 @@ func directoryEntry(root, fullPath string, entry os.DirEntry) (Entry, error) {
 		Size: info.Size(), Mode: uint32(info.Mode()), ModifiedAt: formatModifiedAt(info)}, nil
 }
 
-func (s *Service) walkFiles(ctx context.Context, root string, dir string) ([]Entry, error) {
+func (f *FS) walkFiles(ctx context.Context, root string, dir string) ([]Entry, error) {
 	out := []Entry{}
-	walk := s.walkDir
+	walk := f.walkDir
 	if walk == nil {
 		walk = filepath.WalkDir
 	}
@@ -214,7 +214,7 @@ func appendWalkEntry(
 	return ctx.Err()
 }
 
-func (s *Service) markIgnoredEntries(
+func (f *FS) markIgnoredEntries(
 	ctx context.Context,
 	root string,
 	listedPath string,
@@ -229,13 +229,13 @@ func (s *Service) markIgnoredEntries(
 	if fileIgnoreResolved {
 		classify = classifyDirectories(entries)
 	}
-	ignoredPathSet, err := s.gitIgnoredPathSet(ctx, root, classify)
+	ignoredPathSet, err := f.gitIgnoredPathSet(ctx, root, classify)
 	if err != nil {
 		return nil, err
 	}
 	ignoredDirectoryPaths := make([]string, 0, len(entries)+1)
 	ignoredListedPath := filepath.ToSlash(strings.TrimSuffix(listedPath, "/"))
-	listedPathIsIgnored, err := s.isGitIgnoredPath(ctx, root, listedPath)
+	listedPathIsIgnored, err := f.isGitIgnoredPath(ctx, root, listedPath)
 	if err != nil {
 		return nil, err
 	}
@@ -335,7 +335,7 @@ func hasIgnoredAncestor(path string, ignoredDirectoryPaths []string) bool {
 	return false
 }
 
-func (s *Service) isGitIgnoredPath(ctx context.Context, root string, path string) (bool, error) {
+func (f *FS) isGitIgnoredPath(ctx context.Context, root string, path string) (bool, error) {
 	normalizedPath := filepath.ToSlash(strings.TrimSuffix(path, "/"))
 	if usesContextLinkPath(normalizedPath) {
 		return true, ctx.Err()
@@ -343,7 +343,7 @@ func (s *Service) isGitIgnoredPath(ctx context.Context, root string, path string
 	if normalizedPath == "" {
 		return false, ctx.Err()
 	}
-	repository, err := s.findListingRepository(
+	repository, err := f.findListingRepository(
 		ctx,
 		root,
 		filepath.Dir(filepath.Join(root, filepath.FromSlash(normalizedPath))),
@@ -355,7 +355,7 @@ func (s *Service) isGitIgnoredPath(ctx context.Context, root string, path string
 	if err != nil {
 		return false, err
 	}
-	_, isIgnored, err := s.runCheckIgnore(
+	_, isIgnored, err := f.runCheckIgnore(
 		ctx,
 		nil,
 		"-C",
@@ -368,18 +368,18 @@ func (s *Service) isGitIgnoredPath(ctx context.Context, root string, path string
 	return isIgnored, err
 }
 
-func (s *Service) gitIgnoredPathSet(
+func (f *FS) gitIgnoredPathSet(
 	ctx context.Context,
 	root string,
 	entries []Entry,
 ) (map[string]bool, error) {
-	groups, err := s.groupListingIgnorePaths(ctx, root, entries)
+	groups, err := f.groupListingIgnorePaths(ctx, root, entries)
 	if err != nil {
 		return nil, err
 	}
 	ignored := map[string]bool{}
 	for repository, input := range groups {
-		output, _, err := s.runCheckIgnore(ctx, input, "-C", repository, "check-ignore", "-z", "--stdin")
+		output, _, err := f.runCheckIgnore(ctx, input, "-C", repository, "check-ignore", "-z", "--stdin")
 		if err != nil {
 			return nil, err
 		}

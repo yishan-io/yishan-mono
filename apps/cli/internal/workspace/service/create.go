@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
-	"yishan/apps/cli/internal/events"
+	eventbus "yishan/apps/cli/internal/events"
 
 	"yishan/apps/cli/internal/workspace"
 

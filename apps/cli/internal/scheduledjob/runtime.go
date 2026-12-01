@@ -4,8 +4,9 @@ import (
 	"context"
 	"sync"
 
-	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/rpc"
+
+	"github.com/rs/zerolog/log"
 )
 
 // Runtime owns the scheduler and background runs for one daemon lifetime.
@@ -36,7 +37,15 @@ func NewRuntime(deps Deps) (*Runtime, error) {
 	return r, nil
 }
 
-func (r *Runtime) Register(router *rpc.Router) { r.service.Register(router) }
+// Register binds the scheduled job methods. A nil runtime registers them for
+// contract generation.
+func (r *Runtime) Register(router *rpc.Router) {
+	var service *Service
+	if r != nil {
+		service = r.service
+	}
+	service.Register(router)
+}
 
 // Start fails unfinished runs from a previous process and arms the scheduler.
 func (r *Runtime) Start() error {

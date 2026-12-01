@@ -187,7 +187,6 @@ func TestMapError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
 		{"document not found", localtask.ErrDocumentNotFound, rpc.CodeNotFound},
 		{"unsafe context path", localtask.ErrUnsafeContextPath, rpc.CodePathRestricted},
 		{"task already exists", localtask.ErrTaskAlreadyExists, rpc.CodeServerError},
-		{"key allocation unavailable", localtask.ErrKeyAllocationUnavailable, rpc.CodeServerError},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

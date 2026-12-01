@@ -9,8 +9,8 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// RegisterCustomizeRPC binds Pi home customization methods.
-func RegisterCustomizeRPC(router *rpc.Router) {
+// registerCustomizeRPC binds Pi home customization methods.
+func registerCustomizeRPC(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodCustomizeToolsList, toolsList)
 	rpc.RegisterNoParams(router, rpc.MethodCustomizeExtensionsList, extensionsList)
 	rpc.Register(router, rpc.MethodCustomizeExtensionsInstall, extensionsInstall)

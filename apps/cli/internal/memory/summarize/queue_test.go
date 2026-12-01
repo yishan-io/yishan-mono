@@ -78,7 +78,7 @@ func TestSummarizeQueueCoalescesPending(t *testing.T) {
 		}
 	}
 
-	go q.Submit(Request{WorktreePath: "first"}, run)
+	q.Submit(Request{WorktreePath: "first"}, run)
 
 	// Wait for the first run to start, then Submit two successors while it is
 	// blocked: only the newest should run afterward.
@@ -87,7 +87,20 @@ func TestSummarizeQueueCoalescesPending(t *testing.T) {
 	q.Submit(Request{WorktreePath: "third"}, run)
 
 	close(block)
-	time.Sleep(50 * time.Millisecond)
+	// Wait until the drain loop has finished: the queue is idle again.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		q.mu.Lock()
+		idle := !q.inFlight
+		q.mu.Unlock()
+		if idle {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("timed out waiting for the queue to drain")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 
 	mu.Lock()
 	defer mu.Unlock()

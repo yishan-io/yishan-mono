@@ -120,7 +120,7 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) {
 	_, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Partial finish")
-	service := domain.NewService(domain.Deps{Repository: failingUpdateRepository{Repository: repository}})
+	service := domain.NewService(domain.Deps{TaskStore: failingUpdateTaskStore{TaskStore: repository}})
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	_, err := service.Finish(context.Background(), domain.FinishParams{ID: task.ID, Outcome: "Archived."})
@@ -138,7 +138,7 @@ func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) 
 		t.Fatalf("task status after partial finish = %v, %v", reloaded.Status, getErr)
 	}
 
-	retryService := domain.NewService(domain.Deps{Repository: repository})
+	retryService := domain.NewService(domain.Deps{TaskStore: repository})
 	retryValue, retryErr := retryService.Finish(context.Background(), domain.FinishParams{
 		ID: task.ID, Outcome: "Archived.",
 	})
@@ -172,13 +172,13 @@ func isolateDocumentTestHome(t *testing.T) string {
 	return homeDirectory
 }
 
-// failingUpdateRepository fails task metadata updates to exercise finish's
+// failingUpdateTaskStore fails task metadata updates to exercise finish's
 // partial-success path while keeping real reads and document writes.
-type failingUpdateRepository struct {
-	domain.Repository
+type failingUpdateTaskStore struct {
+	domain.TaskStore
 }
 
-func (repository failingUpdateRepository) Update(context.Context, string, domain.TaskUpdate) (domain.Task, error) {
+func (repository failingUpdateTaskStore) Update(context.Context, string, domain.TaskUpdate) (domain.Task, error) {
 	return domain.Task{}, errors.New("database unavailable")
 }
 

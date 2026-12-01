@@ -19,7 +19,7 @@ const (
 	hourlyUsageCostBackfillCompletedMetadataKey = "token_usage_cost_backfill_completed"
 )
 
-func (s *HourlyUsage) EnsureCostBackfillStartedAt(ctx context.Context, startedAt int64) (int64, error) {
+func (s *Usage) EnsureCostBackfillStartedAt(ctx context.Context, startedAt int64) (int64, error) {
 	var existing string
 	err := s.database.QueryRowContext(ctx, `SELECT value FROM _metadata WHERE key = `+
 		`?`, hourlyUsageCostBackfillStartedAtMetadataKey).
@@ -48,7 +48,7 @@ func (s *HourlyUsage) EnsureCostBackfillStartedAt(ctx context.Context, startedAt
 	return startedAt, nil
 }
 
-func (s *HourlyUsage) CostBackfillCompleted(ctx context.Context) (bool, error) {
+func (s *Usage) CostBackfillCompleted(ctx context.Context) (bool, error) {
 	var value string
 	err := s.database.QueryRowContext(
 		ctx, `SELECT value FROM _metadata WHERE key = ?`, hourlyUsageCostBackfillCompletedMetadataKey,
@@ -63,7 +63,7 @@ func (s *HourlyUsage) CostBackfillCompleted(ctx context.Context) (bool, error) {
 }
 
 // MarkCostBackfillCompleted records the current backfill version as complete.
-func (s *HourlyUsage) MarkCostBackfillCompleted(ctx context.Context) error {
+func (s *Usage) MarkCostBackfillCompleted(ctx context.Context) error {
 	_, err := s.database.ExecContext(ctx, `INSERT INTO _metadata (key, value) VALUES (?, ?)
 		ON CONFLICT(key) DO UPDATE SET value = `+
 		`excluded.value`, hourlyUsageCostBackfillCompletedMetadataKey, UsageCostBackfillVersion)
@@ -73,7 +73,7 @@ func (s *HourlyUsage) MarkCostBackfillCompleted(ctx context.Context) error {
 	return nil
 }
 
-func (s *HourlyUsage) BackfillEstimatedCost(
+func (s *Usage) BackfillEstimatedCost(
 	ctx context.Context,
 	updatedBefore int64,
 	estimate tokenusage.CostEstimator,

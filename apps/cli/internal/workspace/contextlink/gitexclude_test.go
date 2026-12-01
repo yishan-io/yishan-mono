@@ -123,6 +123,9 @@ func TestEnsureGitExclude_Worktree(t *testing.T) {
 	if err := os.WriteFile(gitFile, []byte("gitdir: "+worktreeGitDir), 0o644); err != nil {
 		t.Fatalf("write .git file: %v", err)
 	}
+	if err := os.WriteFile(filepath.Join(worktreeGitDir, "commondir"), []byte("../..\n"), 0o644); err != nil {
+		t.Fatalf("write commondir: %v", err)
+	}
 
 	EnsureGitExclude(worktreePath, ".my-context")
 

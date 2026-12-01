@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 )
 
-func (s *Service) Write(root string, path string, content string, mode uint32) (int, error) {
+func (f *FS) Write(root string, path string, content string, mode uint32) (int, error) {
 	fullPath, err := safeJoin(root, path, true)
 	if err != nil {
 		return 0, err
@@ -23,12 +23,12 @@ func (s *Service) Write(root string, path string, content string, mode uint32) (
 	if err := os.WriteFile(fullPath, []byte(content), permission); err != nil {
 		return 0, err
 	}
-	s.InvalidateWorkspacePaths(root, []string{path})
+	f.InvalidateWorkspacePaths(root, []string{path})
 
 	return len(content), nil
 }
 
-func (s *Service) Delete(root string, path string, recursive bool) error {
+func (f *FS) Delete(root string, path string, recursive bool) error {
 	fullPath, err := safeJoin(root, path, true)
 	if err != nil {
 		return err
@@ -38,19 +38,19 @@ func (s *Service) Delete(root string, path string, recursive bool) error {
 		if err := os.RemoveAll(fullPath); err != nil {
 			return err
 		}
-		s.InvalidateWorkspacePaths(root, []string{path})
+		f.InvalidateWorkspacePaths(root, []string{path})
 		return nil
 	}
 
 	if err := os.Remove(fullPath); err != nil {
 		return err
 	}
-	s.InvalidateWorkspacePaths(root, []string{path})
+	f.InvalidateWorkspacePaths(root, []string{path})
 
 	return nil
 }
 
-func (s *Service) Move(root string, fromPath string, toPath string) error {
+func (f *FS) Move(root string, fromPath string, toPath string) error {
 	fromFullPath, err := safeJoin(root, fromPath, false)
 	if err != nil {
 		return err
@@ -66,12 +66,12 @@ func (s *Service) Move(root string, fromPath string, toPath string) error {
 	if err := os.Rename(fromFullPath, toFullPath); err != nil {
 		return err
 	}
-	s.InvalidateWorkspacePaths(root, []string{fromPath, toPath})
+	f.InvalidateWorkspacePaths(root, []string{fromPath, toPath})
 
 	return nil
 }
 
-func (s *Service) Mkdir(root string, path string, parents bool, mode uint32) error {
+func (f *FS) Mkdir(root string, path string, parents bool, mode uint32) error {
 	fullPath, err := safeJoin(root, path, true)
 	if err != nil {
 		return err
@@ -91,7 +91,7 @@ func (s *Service) Mkdir(root string, path string, parents bool, mode uint32) err
 			return err
 		}
 	}
-	s.InvalidateWorkspacePaths(root, []string{path})
+	f.InvalidateWorkspacePaths(root, []string{path})
 
 	return nil
 }

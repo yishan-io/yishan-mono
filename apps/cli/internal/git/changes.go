@@ -8,18 +8,18 @@ import (
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-func (s *Service) ListChanges(ctx context.Context, root string) (ChangesBySection, error) {
+func (c *Client) ListChanges(ctx context.Context, root string) (ChangesBySection, error) {
 	ctx, cancel := context.WithTimeout(ctx, listChangesTimeout)
 	defer cancel()
-	porcelain, err := s.runReadCommand(ctx, root, "", false, "status", "--porcelain", "--untracked-files=all")
+	porcelain, err := c.runReadCommand(ctx, root, "", false, "status", "--porcelain", "--untracked-files=all")
 	if err != nil {
 		return ChangesBySection{}, err
 	}
-	unstagedNumstat, err := s.runReadCommand(ctx, root, "", false, "diff", "--numstat")
+	unstagedNumstat, err := c.runReadCommand(ctx, root, "", false, "diff", "--numstat")
 	if err != nil {
 		return ChangesBySection{}, err
 	}
-	stagedNumstat, err := s.runReadCommand(ctx, root, "", false, "diff", "--cached", "--numstat")
+	stagedNumstat, err := c.runReadCommand(ctx, root, "", false, "diff", "--cached", "--numstat")
 	if err != nil {
 		return ChangesBySection{}, err
 	}
@@ -179,7 +179,7 @@ func reconcileUnstagedDeleteUntrackedAddPairs(input ChangesBySection) ChangesByS
 	return input
 }
 
-func (s *Service) TrackChanges(ctx context.Context, root string, paths []string) error {
+func (c *Client) TrackChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
 		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
@@ -187,7 +187,7 @@ func (s *Service) TrackChanges(ctx context.Context, root string, paths []string)
 	return err
 }
 
-func (s *Service) UnstageChanges(ctx context.Context, root string, paths []string) error {
+func (c *Client) UnstageChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
 		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
@@ -195,12 +195,12 @@ func (s *Service) UnstageChanges(ctx context.Context, root string, paths []strin
 	return err
 }
 
-func (s *Service) RevertChanges(ctx context.Context, root string, paths []string) error {
+func (c *Client) RevertChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
 		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
 
-	untrackedPaths, err := s.listUntrackedPaths(ctx, root, paths)
+	untrackedPaths, err := c.listUntrackedPaths(ctx, root, paths)
 	if err != nil {
 		return err
 	}
@@ -235,7 +235,7 @@ func (s *Service) RevertChanges(ctx context.Context, root string, paths []string
 	return nil
 }
 
-func (s *Service) CommitChanges(
+func (c *Client) CommitChanges(
 	ctx context.Context,
 	root string,
 	message string,
@@ -264,7 +264,7 @@ func (s *Service) CommitChanges(
 	return strings.TrimSpace(hash), nil
 }
 
-func (s *Service) listUntrackedPaths(ctx context.Context, root string, paths []string) (map[string]bool, error) {
+func (c *Client) listUntrackedPaths(ctx context.Context, root string, paths []string) (map[string]bool, error) {
 	if len(paths) == 0 {
 		return map[string]bool{}, nil
 	}

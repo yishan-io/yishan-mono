@@ -13,7 +13,7 @@ import (
 func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.T) {
 	s, store := newFolderHandler(t)
 	pullRequests := workspacestore.NewPullRequests(s.testDatabase())
-	s.deps.PullRequests = pullRequests
+	s.deps.PullRequestStore = pullRequests
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "closed", LocalPath: t.TempDir(),
@@ -60,7 +60,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 
 func TestWorkspaceListPullRequests_EmptyHistoryIsAnEmptyList(t *testing.T) {
 	s, _ := newFolderHandler(t)
-	s.deps.PullRequests = workspacestore.NewPullRequests(s.testDatabase())
+	s.deps.PullRequestStore = workspacestore.NewPullRequests(s.testDatabase())
 	params, err := json.Marshal(rpc.WorkspaceListPullRequestsParams{WorkspaceID: "workspace-unknown"})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)

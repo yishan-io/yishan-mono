@@ -1,60 +1,9 @@
 package git
 
 import (
-	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"os"
-	"os/exec"
 	"strings"
-
-	"yishan/apps/cli/internal/apperror"
-	"yishan/apps/cli/internal/platform/shellenv"
 )
-
-// resolveGH resolves the gh CLI binary path and environment once per GitService
-// lifetime using sync.Once. Every call after the first returns the cached result
-// without spawning a login shell subprocess.
-func (s *Service) resolveGH() (path string, env []string) {
-	s.ghOnce.Do(func() {
-		s.ghEnv = shellenv.ResolveEnvWithUserPath(os.Environ(), os.Getenv("SHELL"))
-		s.ghPath = shellenv.ResolveExecutablePathFromEnv("gh", s.ghEnv)
-	})
-	return s.ghPath, s.ghEnv
-}
-
-// ghCommand runs the gh CLI in the given directory using the cached environment.
-func (s *Service) ghCommand(ctx context.Context, cwd string, args ...string) (string, error) {
-	ghPath, env := s.resolveGH()
-	if ghPath == "" {
-		return "", apperror.New(apperror.ToolUnavailable, "GitHub CLI (gh) is not installed")
-	}
-
-	cmd := exec.CommandContext(ctx, ghPath, args...)
-	cmd.Dir = cwd
-	cmd.Env = env
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return "", apperror.New(apperror.ToolUnavailable, "GitHub CLI (gh) is not installed")
-		}
-		return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(out)))
-	}
-	return string(out), nil
-}
-
-// ghJSON runs gh and JSON-decodes the output into target.
-func (s *Service) ghJSON(ctx context.Context, cwd string, target any, args ...string) error {
-	out, err := s.ghCommand(ctx, cwd, args...)
-	if err != nil {
-		return err
-	}
-	if err := json.Unmarshal([]byte(out), target); err != nil {
-		return apperror.New(apperror.ToolUnavailable, "failed to parse gh output")
-	}
-	return nil
-}
 
 func parseNumstat(raw string) map[string][2]int {
 	out := map[string][2]int{}

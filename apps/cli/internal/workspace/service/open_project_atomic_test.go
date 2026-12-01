@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -94,15 +95,30 @@ func TestWorkspaceOpenProject_ConcurrentRelinksRejectSharedTarget(t *testing.T) 
 	case <-time.After(5 * time.Second):
 		t.Fatal("first relink did not reach persistence")
 	}
-	second := openRelinkAsync(s, entries[1])
-	var secondErr error
-	select {
-	case secondErr = <-second:
+	// While the first relink is parked inside persistence it must still hold
+	// the openProject claim.
+	if s.openProjectMu.TryLock() {
+		s.openProjectMu.Unlock()
 		release()
-	case <-time.After(250 * time.Millisecond):
-		release()
-		secondErr = <-second
+		t.Fatal("openProject claim was free while the first relink was persisting")
 	}
+	secondStarted := make(chan struct{})
+	second := make(chan error, 1)
+	go func() {
+		close(secondStarted)
+		_, _, err := s.openProjectWorkspace(context.Background(), entries[1])
+		second <- err
+	}()
+	<-secondStarted
+	runtime.Gosched()
+	select {
+	case err := <-second:
+		release()
+		t.Fatalf("second relink finished while the first held the claim: %v", err)
+	default:
+	}
+	release()
+	secondErr := <-second
 	firstErr := <-first
 	var rejection *apperror.Error
 	if firstErr != nil || !errors.As(secondErr, &rejection) || rejection.Code != apperror.InvalidParams {

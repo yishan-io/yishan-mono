@@ -27,24 +27,30 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
-	modellist "yishan/apps/cli/internal/agent/catalog"
-	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
-	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	agentcatalog "yishan/apps/cli/internal/agent/catalog"
+	agentchat "yishan/apps/cli/internal/agent/pi/chat"
+	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
-	term "yishan/apps/cli/internal/terminal"
-	usageservice "yishan/apps/cli/internal/tokenusage/service"
+	"yishan/apps/cli/internal/terminal"
+	"yishan/apps/cli/internal/tokenusage/collect"
+	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
-	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
+	workspacepr "yishan/apps/cli/internal/workspace/pr"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
@@ -105,7 +111,7 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 	return newTestServiceWithInspectResolver(t, runtime, nodeID, nil)
 }
 
-func newTestServiceWithAgent(t *testing.T, runtime *account.Session, nodeID string) (*Service, *nodeagent.Service) {
+func newTestServiceWithAgent(t *testing.T, runtime *account.Session, nodeID string) (*Service, *agentchat.Service) {
 	return newTestServiceWithAgentAndInspectResolver(t, runtime, nodeID, nil)
 }
 
@@ -124,33 +130,37 @@ func newTestServiceWithAgentAndInspectResolver(
 	runtime *account.Session,
 	nodeID string,
 	inspectResolver func(context.Context, string) (git.InspectResult, error),
-) (*Service, *nodeagent.Service) {
+) (*Service, *agentchat.Service) {
 	t.Helper()
 	root := t.TempDir()
 	events := eventbus.NewHub()
-	filesService := files.New(nil)
-	registry := instance.NewRegistry(filesService)
-	gitService := git.New()
-	terminals := term.NewManager()
-	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
+	fileSystem := files.NewFS(nil)
+	registry := instance.NewRegistry()
+	gitClient := git.NewClient()
+	terminals := terminal.NewManager()
+	prTracker := workspacepr.New(workspacepr.TrackerDeps{
 		Instances: registry,
-		Gits:      gitService,
-		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
-			PublishPullRequestUpdated(events, event)
+		Git:       gitClient,
+		OnPullRequestUpdated: func(event workspacepr.UpdatedEvent) {
+			workspacepr.PublishUpdated(events, event)
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := NewWatchers(events, prTracker.RefreshByPath)
+	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName})
+	sink := NewWatchEventSink(events)
+	watchers.OnFilesChanged(sink.FilesChanged)
+	watchers.OnGitChanged(sink.GitChanged)
+	watchers.OnGitChanged(func(event watch.GitChanged) { prTracker.RefreshByPath(event.Root) })
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)
 	})
 
-	var agentSvc *nodeagent.Service
+	var agentSvc *agentchat.Service
 	svc := New(Deps{
 		Registry:       registry,
-		Files:          filesService,
-		Git:            gitService,
+		Files:          fileSystem,
+		Git:            gitClient,
 		Terminals:      terminals,
 		Events:         events,
 		Watchers:       watchers,
@@ -159,12 +169,12 @@ func newTestServiceWithAgentAndInspectResolver(
 		LogFilePath:    filepath.Join(root, "daemon.log"),
 		ServerCtx:      context.Background(),
 		CreateFollowUp: agentSvc,
-		Usage:          usageservice.NewUsageTracker(),
+		Usage:          collect.NewUsageTracker(),
 	})
-	agentSvc = nodeagent.NewService(nodeagent.Deps{
+	agentSvc = agentchat.NewService(agentchat.Deps{
 		Workspace:         svc,
-		AgentMgr:          agentmanager.NewManager(),
-		ModelList:         modellist.NewService(),
+		AgentMgr:          agentprocess.NewManager(),
+		ModelList:         agentcatalog.NewService(),
 		Events:            events,
 		Terminals:         terminals,
 		AgentLifecycleCtx: context.Background(),
@@ -197,7 +207,7 @@ var testDatabases sync.Map
 // setTestDatabase attaches the local SQLite handle to the service by building
 // its workspace store on it.
 func (s *Service) setTestDatabase(database *sql.DB) {
-	s.deps.Store = workspacestore.NewWorkspaces(database)
+	s.deps.WorkspaceStore = workspacestore.NewWorkspaces(database)
 	testDatabases.Store(s, database)
 }
 
@@ -213,21 +223,191 @@ func (s *Service) callRPCForTest(ctx context.Context, method string, params json
 	return s.router.Call(ctx, &rpc.Connection{}, method, params)
 }
 
-// expectNoEvent fails when an event arrives within the wait window.
-func expectNoEvent(t *testing.T, events <-chan eventbus.Event, wait time.Duration) {
+func newWorkspaceAPIStub(t *testing.T, recorder *apiCallRecorder) *httptest.Server {
 	t.Helper()
-	select {
-	case event := <-events:
-		t.Fatalf("expected no event, got topic %q", event.Topic)
-	case <-time.After(wait):
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		recorder.add(r.Method, r.URL.Path, string(body))
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/orgs/org-1/projects/project-1/workspaces":
+			_, _ = w.Write([]byte(apiWorkspaceRecord))
+		case r.Method == http.MethodPatch && strings.HasPrefix(r.URL.Path, "/orgs/org-1/projects/project-1/workspaces"):
+			_, _ = w.Write([]byte(apiWorkspaceRecord))
+		case r.Method == http.MethodGet && r.URL.Path == "/orgs/org-1/nodes":
+			_, _ = w.Write([]byte(`{"nodes":[{"id":"node-2","organizationId":"org-1","name":"node-2"}]}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/orgs/org-1/projects/project-1/workspaces":
+			_, _ = w.Write([]byte(`{"workspaces":[]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func apiConfiguredRuntime(server *httptest.Server) *account.Session {
+	return account.New(&config.Config{API: config.APIConfig{BaseURL: server.URL, Token: "test-token"}})
+}
+
+func openMigratedTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+	database, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	return database
+}
+
+// collectUntil drains the event channel until terminalTopic arrives and
+// returns every event collected (including the terminal one). Fails the test
+// on timeout so async create goroutines cannot hang the suite.
+
+func newBehaviorHandler(t *testing.T, runtime *account.Session, nodeID string, database *sql.DB) *Service {
+	t.Helper()
+	s := newTestService(t, runtime, nodeID)
+	s.setTestDatabase(database)
+	return s
+}
+
+func openLocalWorkspace(t *testing.T, services *Service, id string, path string) {
+	t.Helper()
+	if _, err := services.Open(
+		workspace.OpenRequest{ID: id, Path: path, OrgID: "org-1", ProjectID: "project-1"},
+	); err != nil {
+		t.Fatalf("open workspace %s: %v", id, err)
 	}
 }
 
-var lifecycleEventTopics = map[string]bool{
-	"workspace.snapshot.changed": true,
-	"workspace.create.started":   true,
-	"workspace.create.progress":  true,
-	"workspace.create.completed": true,
-	"workspace.create.failed":    true,
-	"workspace.state.changed":    true,
+// openTestWorkspace registers a workspace instance at the given path via the
+// production open path.
+
+func openFolderWorkspace(t *testing.T, services *Service, id string, path string) {
+	t.Helper()
+	if _, err := services.Open(workspace.OpenRequest{ID: id, Path: path, Kind: workspace.KindFolder}); err != nil {
+		t.Fatalf("open folder workspace %s: %v", id, err)
+	}
+}
+
+func containsString(list []string, target string) bool {
+	for _, item := range list {
+		if item == target {
+			return true
+		}
+	}
+	return false
+}
+
+// newTestService builds a workspace application service for tests with a
+// router wired for the workspace/file/git namespaces.
+
+type apiCall struct {
+	method string
+	path   string
+	body   string
+}
+
+type apiCallRecorder struct {
+	mu    sync.Mutex
+	calls []apiCall
+}
+
+func (p *tokenUsageRecoveryProbe) StartStartupScan()   {}
+func (p *tokenUsageRecoveryProbe) ScanNow(_ string)    {}
+func (p *tokenUsageRecoveryProbe) Trigger(_, _ string) {}
+func (p *tokenUsageRecoveryProbe) Close()              {}
+func (p *tokenUsageRecoveryProbe) RequestRecentRecoveryScan(_ string) {
+	now := time.Now().UTC().UnixMilli()
+	for agentKind := range p.inFlight {
+		p.recoverySinceByAgent[agentKind] = now
+		if p.inFlight[agentKind] {
+			p.needsRerun[agentKind] = true
+		}
+	}
+}
+
+func installTokenUsageRecoveryProbe(t *testing.T, services *Service) (string, *tokenUsageRecoveryProbe) {
+	t.Helper()
+	collector := &tokenUsageRecoveryProbe{
+		recoverySinceByAgent: make(map[string]int64),
+		needsRerun:           make(map[string]bool),
+		inFlight:             map[string]bool{"recovery-probe": true},
+	}
+	services.deps.TokenUsage = collector
+	return "recovery-probe", collector
+}
+
+// newCloseRoutingTestHandler builds a Service whose local node is workspaceNodeID,
+// for tests that exercise how close requests are routed.
+func newCloseRoutingTestHandler(t *testing.T, workspaceNodeID string) *Service {
+	t.Helper()
+	s := newTestHandler(t)
+	database, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
+		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: workspaceNodeID,
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: "/tmp/ws",
+	}); err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+	s.setTestDatabase(database)
+	// Keep the close-routing test fast: the token-usage scan on close is
+	// incidental to the routing decision under test.
+	s.deps.TokenUsage = nil
+	return s
+}
+
+type testAgentCleanup struct{ abort, commit func() }
+
+func (c testAgentCleanup) Abort()  { c.abort() }
+func (c testAgentCleanup) Commit() { c.commit() }
+
+func openTestManagerStore(t *testing.T) (*Service, *workspacestore.Workspaces) {
+	t.Helper()
+	database, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+	store := workspacestore.NewWorkspaces(database)
+	return New(
+		Deps{
+			WorkspaceStore: store,
+			Registry:       instance.NewRegistry(),
+			Terminals:      terminal.NewManager(),
+		},
+	), store
+}
+
+func openRenameTestService(t *testing.T) (*Service, *workspacestore.Workspaces) {
+	t.Helper()
+	database, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+	store := workspacestore.NewWorkspaces(database)
+	fileSystem := files.NewFS(nil)
+	return New(Deps{
+		WorkspaceStore: store,
+		Registry:       instance.NewRegistry(),
+		Files:          fileSystem,
+		Git:            git.NewClient(),
+		Terminals:      terminal.NewManager(),
+	}), store
 }

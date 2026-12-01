@@ -27,9 +27,9 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 	}
 
 	workspaceSvc := New(Deps{
-		CleanupStore: cleanupStore,
-		Store:        workspacestore.NewWorkspaces(database),
-		ServerCtx:    context.Background(),
+		CleanupStore:   cleanupStore,
+		WorkspaceStore: workspacestore.NewWorkspaces(database),
+		ServerCtx:      context.Background(),
 	})
 	workspaceSvc.retryPendingCleanups(context.Background())
 
@@ -67,9 +67,9 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 	}
 	workspaceSvc := New(
 		Deps{
-			CleanupStore: cleanupStore,
-			Store:        workspacestore.NewWorkspaces(database),
-			ServerCtx:    context.Background(),
+			CleanupStore:   cleanupStore,
+			WorkspaceStore: workspacestore.NewWorkspaces(database),
+			ServerCtx:      context.Background(),
 		},
 	)
 	workspaceSvc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
@@ -107,9 +107,9 @@ func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.
 	}
 	workspaceSvc := New(
 		Deps{
-			CleanupStore: cleanupStore,
-			Store:        workspacestore.NewWorkspaces(database),
-			ServerCtx:    context.Background(),
+			CleanupStore:   cleanupStore,
+			WorkspaceStore: workspacestore.NewWorkspaces(database),
+			ServerCtx:      context.Background(),
 		},
 	)
 	wasPresentWhenStopped := false
@@ -142,9 +142,9 @@ func TestRetryPendingWorkspaceCleanups_FailureRetainsPathAndPendingEntry(t *test
 	}
 	workspaceSvc := New(
 		Deps{
-			CleanupStore: cleanupStore,
-			Store:        workspacestore.NewWorkspaces(database),
-			ServerCtx:    context.Background(),
+			CleanupStore:   cleanupStore,
+			WorkspaceStore: workspacestore.NewWorkspaces(database),
+			ServerCtx:      context.Background(),
 		},
 	)
 	workspaceSvc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {

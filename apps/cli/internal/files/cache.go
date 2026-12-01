@@ -3,44 +3,17 @@ package files
 import (
 	"strings"
 
-	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/files/watch"
 )
 
-// SubscribeToWorkspaceChanges invalidates cached listings before calling onChanged.
-// The caller owns the subscription and must unsubscribe when it stops.
-func (s *Service) SubscribeToWorkspaceChanges(
-	hub *eventbus.Hub, onChanged func(worktreePath string, changedPaths []string),
-) uint64 {
-	id, events := hub.Subscribe()
-	go s.consumeWorkspaceChanges(events, onChanged)
-	return id
-}
-
-func (s *Service) consumeWorkspaceChanges(
-	events <-chan eventbus.Event, onChanged func(worktreePath string, changedPaths []string),
-) {
-	for event := range events {
-		if event.Topic != eventbus.TopicWorkspaceFilesChanged {
-			continue
-		}
-		payload, ok := event.Payload.(map[string]any)
-		if !ok {
-			continue
-		}
-		worktreePath, _ := payload["workspaceWorktreePath"].(string)
-		changedPaths, _ := payload["changedRelativePaths"].([]string)
-		if worktreePath == "" {
-			continue
-		}
-		if len(changedPaths) == 0 {
-			s.InvalidateWorkspacePaths(worktreePath, []string{""})
-			continue
-		}
-		s.InvalidateWorkspacePaths(worktreePath, changedPaths)
-		if onChanged != nil {
-			onChanged(worktreePath, changedPaths)
-		}
+// InvalidateWatched drops cached listings under the changed paths of a watch
+// event. An empty path list drops the whole root.
+func (f *FS) InvalidateWatched(event watch.FilesChanged) {
+	paths := event.Paths
+	if len(paths) == 0 {
+		paths = []string{""}
 	}
+	f.InvalidateWorkspacePaths(event.Root, paths)
 }
 
 type workspaceFileCache struct {

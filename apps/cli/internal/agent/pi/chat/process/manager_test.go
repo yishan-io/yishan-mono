@@ -134,7 +134,7 @@ func TestStartStopLifecycle(t *testing.T) {
 	}
 
 	// Wait for the process to exit naturally so Close is fast.
-	time.Sleep(1500 * time.Millisecond)
+	waitSessionExit(t, session)
 
 	// Stop should clean up the already-exited session.
 	if err := m.Stop(opts.SessionID); err != nil {
@@ -264,13 +264,13 @@ func TestStdoutEventDelivery(t *testing.T) {
 		},
 	}
 
-	_, err := m.Start(ctx, opts)
+	session, err := m.Start(ctx, opts)
 	if err != nil {
 		t.Fatalf("Start failed: %v", err)
 	}
 
-	// Wait for process to exit naturally (echo is fast).
-	time.Sleep(500 * time.Millisecond)
+	// Wait for the stdout reader to finish delivering events and exit.
+	waitSessionExit(t, session)
 
 	mu.Lock()
 	defer mu.Unlock()
@@ -479,18 +479,4 @@ func TestStart_OverridesAndClearsDaemonWSEndpoint(t *testing.T) {
 			}
 		})
 	}
-}
-
-func waitForManagerFileContent(t *testing.T, path string) string {
-	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		content, err := os.ReadFile(path)
-		if err == nil && len(content) > 0 {
-			return string(content)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatalf("timed out waiting for %s", path)
-	return ""
 }

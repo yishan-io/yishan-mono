@@ -2,13 +2,19 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 	"yishan/apps/cli/internal/account"
+	domainlocaltask "yishan/apps/cli/internal/localtask"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
@@ -20,10 +26,13 @@ import (
 // a close, even a failing one, never writes a workspace record to api-service:
 // workspace records are local only.
 func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T) {
+	var callsMu sync.Mutex
 	var calls []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
+		callsMu.Lock()
 		calls = append(calls, r.Method+" "+r.URL.Path+" "+string(body))
+		callsMu.Unlock()
 		_, _ = w.Write(
 			[]byte(
 				`{"workspace":{"id":"ws-1","organizationId":"org-1","projectId":"project-1","userId":"user-1","nodeId":"node-1","kind":"worktree","status":"closing","branch":"feature-a","sourceBranch":"main","localPath":"/tmp/ws","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z"}}`,
@@ -61,6 +70,9 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 		t.Fatalf("expected teardown failure (workspace not registered in manager)")
 	}
 
+	server.Close() // waits for in-flight handlers before calls is read
+	callsMu.Lock()
+	defer callsMu.Unlock()
 	if len(calls) != 0 {
 		t.Fatalf("workspace records are local; expected no api-service calls, got %v", calls)
 	}
@@ -75,7 +87,185 @@ func TestWorkspaceClose_LocalNode_TakesLocalClosePath(t *testing.T) {
 		t.Fatalf("marshal: %v", err)
 	}
 	_, err = s.callRPCForTest(context.Background(), rpc.MethodWorkspaceClose, params)
-	if err == nil || strings.Contains(err.Error(), "relay not connected") {
-		t.Fatalf("expected local close path (not relay), got err=%v", err)
+	// The workspace row is persisted but not registered in the local manager,
+	// so the local close path fails with the manager's not-found error rather
+	// than a relay-routing error, and the persisted row stays untouched.
+	if err == nil || !strings.Contains(err.Error(), "workspace not found") ||
+		strings.Contains(err.Error(), "relay not connected") {
+		t.Fatalf("expected local close failure (workspace not found), got err=%v", err)
+	}
+	row, getErr := workspacestore.NewWorkspaces(s.testDatabase()).Get(context.Background(), "ws-1")
+	if getErr != nil {
+		t.Fatalf("get persisted workspace: %v", getErr)
+	}
+	if row.Status != "active" {
+		t.Fatalf("persisted status = %q, want active after failed local close", row.Status)
+	}
+}
+
+func TestCloseLocalNode_RecordSequence(t *testing.T) {
+	var recorder apiCallRecorder
+	apiServer := newWorkspaceAPIStub(t, &recorder)
+	database := openMigratedTestDB(t)
+	s := newBehaviorHandler(t, apiConfiguredRuntime(apiServer), "node-1", database)
+	subscriptionID, eventCh := s.deps.Events.Subscribe()
+	defer s.deps.Events.Unsubscribe(subscriptionID)
+
+	path := t.TempDir() // plain dir: no git teardown needed, close succeeds fast
+	openLocalWorkspace(t, s, "ws-close-1", path)
+	store := workspacestore.NewWorkspaces(database)
+	if err := store.Create(context.Background(), &workspace.Record{
+		ID: "ws-close-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
+		State: workspace.StateActive,
+	}); err != nil {
+		t.Fatalf("create persisted workspace: %v", err)
+	}
+
+	raw, err := json.Marshal(map[string]any{
+		"workspaceId": "ws-close-1", "organizationId": "org-1", "projectId": "project-1", "removeBranch": true,
+	})
+	if err != nil {
+		t.Fatalf("marshal close params: %v", err)
+	}
+
+	result, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceClose, raw)
+	if err != nil {
+		t.Fatalf("handleWorkspaceClose: %v", err)
+	}
+	closeResult, ok := result.(rpc.WorkspaceCloseResult)
+	if !ok || closeResult.WorkspaceID != "ws-close-1" {
+		t.Fatalf("close result = %#v, want workspaceId ws-close-1", result)
+	}
+	if closeResult.Workspace.Status != "closed" {
+		t.Fatalf("close result workspace entry = %#v, want status closed", closeResult.Workspace)
+	}
+
+	// Workspace records are local only: api-service is never told.
+	if statuses := recorder.closeStatuses(); len(statuses) != 0 {
+		t.Fatalf("expected no api-service close, got %v", statuses)
+	}
+
+	// Local record: SQLite row flipped to closed; runtime record removed.
+	row, err := store.Get(context.Background(), "ws-close-1")
+	if err != nil {
+		t.Fatalf("get persisted workspace: %v", err)
+	}
+	if row.Status != "closed" {
+		t.Fatalf("persisted status = %q, want closed", row.Status)
+	}
+	if _, ok := s.deps.Registry.Get("ws-close-1"); ok {
+		t.Fatal("expected workspace removed from manager after close")
+	}
+
+	// Close publishes no frontend lifecycle events.
+	if extra := lifecycleTopicNames(collectFor(t, eventCh, 500*time.Millisecond)); len(extra) != 0 {
+		t.Fatalf("expected no lifecycle events on close, got %v", extra)
+	}
+}
+
+func TestSuccessfulClose_UnlinksLocalTaskWorkspace(t *testing.T) {
+	testCases := []struct {
+		name  string
+		close func(*Service, string) error
+	}{
+		{name: "local", close: closeLocalTaskWorkspace},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			assertSuccessfulCloseUnlinksLocalTaskWorkspace(t, testCase.close)
+		})
+	}
+}
+
+func closeLocalTaskWorkspace(s *Service, workspaceID string) error {
+	_, err := s.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: workspaceID})
+	return err
+}
+
+func assertSuccessfulCloseUnlinksLocalTaskWorkspace(t *testing.T, closeWorkspace func(*Service, string) error) {
+	t.Helper()
+	database := openMigratedTestDB(t)
+	workspaceID := "ws-task-close"
+	taskRepository := localtaskstore.NewTasks(database)
+	createLinkedCloseTask(t, taskRepository, database, workspaceID)
+	s := newBehaviorHandler(t, nil, "node-1", database)
+	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{TaskStore: taskRepository})
+	s.deps.UnlinkLocalTaskWorkspace = localTaskSvc.UnlinkWorkspaceAssociations
+	openLocalWorkspace(t, s, workspaceID, t.TempDir())
+
+	if err := closeWorkspace(s, workspaceID); err != nil {
+		t.Fatalf("close workspace: %v", err)
+	}
+	task, err := taskRepository.Get(context.Background(), "task-1")
+	if err != nil {
+		t.Fatalf("get Local Task: %v", err)
+	}
+	if task.HasActiveWorkspace {
+		t.Fatal("successful close retained an active Local Task workspace association")
+	}
+}
+
+func createLinkedCloseTask(
+	t *testing.T,
+	taskRepository *localtaskstore.Tasks,
+	database *sql.DB,
+	workspaceID string,
+) {
+	t.Helper()
+	if _, err := taskRepository.Create(
+		context.Background(),
+		domainlocaltask.Task{
+			ID:       "task-1",
+			Title:    "Task",
+			Status:   domainlocaltask.StatusNew,
+			Priority: domainlocaltask.PriorityMedium,
+		},
+	); err != nil {
+		t.Fatalf("create Local Task: %v", err)
+	}
+	workspaceStore := workspacestore.NewWorkspaces(database)
+	workspaceRow := &workspace.Record{
+		ID:     workspaceID,
+		NodeID: "node-1",
+		Kind:   workspace.KindWorktree,
+		Status: "active",
+		State:  workspace.StateActive,
+	}
+	if err := workspaceStore.Create(context.Background(), workspaceRow); err != nil {
+		t.Fatalf("create local workspace: %v", err)
+	}
+	link := domainlocaltask.WorkspaceLink{
+		LocalTaskID: "task-1",
+		WorkspaceID: workspaceID,
+		Status:      domainlocaltask.StatusProgressing,
+	}
+	if _, err := taskRepository.LinkWorkspace(context.Background(), link); err != nil {
+		t.Fatalf("link Local Task workspace: %v", err)
+	}
+}
+
+func TestCloseLocalNode_UsesAgentCleanupLifecycle(t *testing.T) {
+	database := openMigratedTestDB(t)
+	s := newBehaviorHandler(t, nil, "node-1", database)
+	path := t.TempDir()
+	openLocalWorkspace(t, s, "ws-agent-close", path)
+
+	var calls []string
+	s.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
+		calls = append(calls, "begin")
+		return testAgentCleanup{
+			abort:  func() { calls = append(calls, "abort") },
+			commit: func() { calls = append(calls, "commit") },
+		}, nil
+	})
+	if _, err := s.CloseLocal(
+		context.Background(),
+		workspace.CloseCommand{WorkspaceID: "ws-agent-close"},
+	); err != nil {
+		t.Fatalf("close local: %v", err)
+	}
+	if want := []string{"begin", "commit"}; !reflect.DeepEqual(calls, want) {
+		t.Fatalf("agent cleanup lifecycle = %v, want %v", calls, want)
 	}
 }

@@ -13,15 +13,15 @@ import (
 
 const microsPerUSD = 1_000_000
 
-// Overview serves the desktop Overview aggregates from this device's
+// Analytics serves the desktop Analytics aggregates from this device's
 // token_usage_hourly and workspaces tables. It is read-only.
-type Overview struct {
+type Analytics struct {
 	database *sql.DB
 }
 
-// NewOverview creates a local Overview store backed by database.
-func NewOverview(database *sql.DB) *Overview {
-	return &Overview{database: database}
+// NewAnalytics creates the local analytics store backed by database.
+func NewAnalytics(database *sql.DB) *Analytics {
+	return &Analytics{database: database}
 }
 
 // usageWhere builds the token_usage_hourly predicate (no leading WHERE) for
@@ -42,7 +42,7 @@ func usageWhere(filter analytics.OverviewFilter, alias string) (string, []any) {
 
 // GetTokenUsageSeries returns usage buckets plus range totals. Day buckets
 // are UTC-aligned.
-func (s *Overview) GetTokenUsageSeries(
+func (s *Analytics) GetTokenUsageSeries(
 	ctx context.Context,
 	filter analytics.OverviewFilter,
 	granularity analytics.OverviewGranularity,
@@ -111,7 +111,7 @@ func addBucket(result *analytics.OverviewTokenUsageResult, item analytics.Overvi
 
 // GetModelBreakdown returns per (model, agent kind) totals ordered by tokens
 // descending, with each row's share of the range total in percent.
-func (s *Overview) GetModelBreakdown(
+func (s *Analytics) GetModelBreakdown(
 	ctx context.Context,
 	filter analytics.OverviewFilter,
 ) (analytics.OverviewModelBreakdownResult, error) {

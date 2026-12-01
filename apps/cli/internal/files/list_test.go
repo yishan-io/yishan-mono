@@ -3,15 +3,16 @@ package files
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func TestFileServiceRecursiveListUsesGitIgnore(t *testing.T) {
+func TestFS_RecursiveListUsesGitIgnore(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "cmd/app"), 0o755); err != nil {
 		t.Fatalf("mkdir cmd: %v", err)
@@ -54,10 +55,10 @@ func TestFileServiceRecursiveListUsesGitIgnore(t *testing.T) {
 	}
 }
 
-func TestFileServiceRecursiveListInsideIgnoredPathIncludesDescendants(t *testing.T) {
+func TestFS_RecursiveListInsideIgnoredPathIncludesDescendants(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, ".opencode", "agents"), 0o755); err != nil {
 		t.Fatalf("mkdir .opencode: %v", err)
@@ -99,10 +100,10 @@ func TestFileServiceRecursiveListInsideIgnoredPathIncludesDescendants(t *testing
 	}
 }
 
-func TestFileServiceDirectListMarksGitIgnoredEntries(t *testing.T) {
+func TestFS_DirectListMarksGitIgnoredEntries(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "node_modules/pkg"), 0o755); err != nil {
 		t.Fatalf("mkdir ignored: %v", err)
@@ -137,9 +138,9 @@ func TestFileServiceDirectListMarksGitIgnoredEntries(t *testing.T) {
 	}
 }
 
-func TestFileServiceListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
+func TestFS_ListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(contextDir, 0o755); err != nil {
@@ -177,9 +178,9 @@ func TestFileServiceListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
 	}
 }
 
-func TestFileServiceWalkTreatsDirectorySymlinkAsDirectoryEntry(t *testing.T) {
+func TestFS_WalkTreatsDirectorySymlinkAsDirectoryEntry(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(contextDir, 0o755); err != nil {
@@ -198,10 +199,10 @@ func TestFileServiceWalkTreatsDirectorySymlinkAsDirectoryEntry(t *testing.T) {
 	}
 }
 
-func TestFileServiceListRefreshesContextLinkAfterExternalChange(t *testing.T) {
+func TestFS_ListRefreshesContextLinkAfterExternalChange(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	contextDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(contextDir, "first.md"), []byte("first"), 0o644); err != nil {
@@ -232,10 +233,10 @@ func TestFileServiceListRefreshesContextLinkAfterExternalChange(t *testing.T) {
 	}
 }
 
-func TestFileServiceRecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T) {
+func TestFS_RecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "src", "app"), 0o755); err != nil {
 		t.Fatalf("mkdir src/app: %v", err)
@@ -284,10 +285,10 @@ func TestFileServiceRecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T
 	}
 }
 
-func TestFileServiceListLeavesUnrelatedDirectorySymlinkFileLike(t *testing.T) {
+func TestFS_ListLeavesUnrelatedDirectorySymlinkFileLike(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	targetDir := t.TempDir()
 	if err := os.Symlink(targetDir, filepath.Join(root, "linked-dir")); err != nil {
@@ -313,5 +314,88 @@ func TestFileServiceListLeavesUnrelatedDirectorySymlinkFileLike(t *testing.T) {
 	linkedDir, ok := entryByPath["linked-dir"]
 	if !ok || linkedDir.IsDir {
 		t.Fatalf("expected unrelated directory symlink to stay file-like recursively, got %+v", recursiveEntries)
+	}
+}
+
+func TestFS_ListBrokenContextSymlinkFallsBackToLinkMetadata(t *testing.T) {
+	root := t.TempDir()
+	initGitRepo(t, root)
+	svc := NewFS(nil)
+
+	missingTarget := filepath.Join(t.TempDir(), "missing")
+	if err := os.Symlink(missingTarget, filepath.Join(root, ".my-context")); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+
+	entries, err := svc.List(context.Background(), root, "", false)
+	if err != nil {
+		t.Fatalf("list root: %v", err)
+	}
+	if len(entries) != 1 || entries[0].Path != ".my-context" || entries[0].IsDir {
+		t.Fatalf("expected broken context symlink to fall back to file-like metadata, got %+v", entries)
+	}
+
+	recursiveEntries, err := svc.List(context.Background(), root, "", true)
+	if err != nil {
+		t.Fatalf("recursive list root: %v", err)
+	}
+	if len(recursiveEntries) != 1 || recursiveEntries[0].Path != ".my-context" || recursiveEntries[0].IsDir {
+		t.Fatalf("expected recursive list to preserve broken context symlink, got %+v", recursiveEntries)
+	}
+}
+
+func prepareRetargetedDirectoryRoots(t *testing.T) (string, string) {
+	t.Helper()
+	base := t.TempDir()
+	first, second := filepath.Join(base, "a"), filepath.Join(base, "b")
+	for _, root := range []string{first, second} {
+		if err := os.Mkdir(root, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if output, err := exec.Command("git", "init", root).CombinedOutput(); err != nil {
+			t.Fatalf("git init: %v: %s", err, output)
+		}
+	}
+	for root, name := range map[string]string{first: "a.txt", second: "b.txt"} {
+		if err := os.WriteFile(filepath.Join(root, name), nil, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	alias := filepath.Join(base, "alias")
+	if err := os.Symlink(first, alias); err != nil {
+		t.Fatal(err)
+	}
+	return alias, second
+}
+
+func TestListDirectory_RetargetedRootDoesNotPolluteCache(t *testing.T) {
+	alias, second := prepareRetargetedDirectoryRoots(t)
+	service := NewFS(nil)
+	didRetarget := false
+	service.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
+		if !didRetarget {
+			didRetarget = true
+			if err := os.Remove(alias); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(second, alias); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return exec.CommandContext(ctx, "git", args...), true
+	}
+	_, listErr := service.List(context.Background(), alias, "", false)
+	entries, err := service.List(context.Background(), second, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name != "b.txt" {
+		t.Fatalf("B listing contains A entries: %+v", entries)
+	}
+	if !didRetarget {
+		t.Fatal("listing did not reach retarget hook")
+	}
+	if listErr == nil {
+		t.Fatal("lifecycle-changed listing was published")
 	}
 }

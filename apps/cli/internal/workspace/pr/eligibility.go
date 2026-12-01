@@ -2,12 +2,13 @@ package pr
 
 import (
 	"context"
-	"net/url"
-	"strings"
 	"time"
 
-	"github.com/rs/zerolog/log"
+	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/workspace"
+
+	"github.com/rs/zerolog/log"
 )
 
 func (t *Tracker) shouldTrackWorkspacePullRequest(ws workspace.Workspace) bool {
@@ -51,7 +52,7 @@ func (t *Tracker) shouldTrackWorkspacePullRequest(ws workspace.Workspace) bool {
 			Msg("workspace PR tracking disabled because no git remote is configured")
 		return false
 	}
-	if !isSupportedPullRequestProviderRemote(remoteURL) {
+	if !github.IsHost(git.RemoteHost(remoteURL)) {
 		log.Debug().
 			Str("workspaceId", ws.ID).
 			Str("path", ws.Path).
@@ -60,32 +61,4 @@ func (t *Tracker) shouldTrackWorkspacePullRequest(ws workspace.Workspace) bool {
 		return false
 	}
 	return true
-}
-
-func isSupportedPullRequestProviderRemote(remoteURL string) bool {
-	host := gitRemoteHost(remoteURL)
-	host = strings.ToLower(host)
-	if host == "" {
-		return false
-	}
-	return host == "github.com" || strings.Contains(host, "github")
-}
-
-func gitRemoteHost(remoteURL string) string {
-	if remoteURL == "" {
-		return ""
-	}
-	if strings.Contains(remoteURL, "://") {
-		parsed, err := url.Parse(remoteURL)
-		if err == nil {
-			return parsed.Hostname()
-		}
-	}
-	if withoutUser, ok := strings.CutPrefix(remoteURL, "git@"); ok {
-		host, _, ok := strings.Cut(withoutUser, ":")
-		if ok {
-			return host
-		}
-	}
-	return ""
 }

@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,7 +10,7 @@ import (
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
-func TestGitServiceFetchRef(t *testing.T) {
+func TestClient_FetchRef(t *testing.T) {
 	remote := filepath.Join(t.TempDir(), "remote.git")
 	runGit(t, t.TempDir(), "init", "--bare", remote)
 
@@ -43,8 +44,8 @@ func TestGitServiceFetchRef(t *testing.T) {
 		t.Fatal("expected local remote-tracking branch to be stale before fetch")
 	}
 
-	svc := New()
-	if err := svc.FetchRef(context.Background(), root, "main"); err != nil {
+	client := NewClient()
+	if err := client.FetchRef(context.Background(), root, "main"); err != nil {
 		t.Fatalf("FetchRef: %v", err)
 	}
 
@@ -54,17 +55,17 @@ func TestGitServiceFetchRef(t *testing.T) {
 	}
 }
 
-func TestGitServiceFetchRefNoRemote(t *testing.T) {
+func TestClient_FetchRefNoRemote(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	client := NewClient()
 
-	if err := svc.FetchRef(context.Background(), root, "main"); err != nil {
+	if err := client.FetchRef(context.Background(), root, "main"); err != nil {
 		t.Fatalf("expected no error for repo without remotes, got: %v", err)
 	}
 }
 
-func TestGitServiceBranchDiffSummaryDivergedBranch(t *testing.T) {
+func TestClient_BranchDiffSummaryDivergedBranch(t *testing.T) {
 	remote := filepath.Join(t.TempDir(), "remote.git")
 	runGit(t, t.TempDir(), "init", "--bare", remote)
 
@@ -79,7 +80,7 @@ func TestGitServiceBranchDiffSummaryDivergedBranch(t *testing.T) {
 	runGit(t, repo, "push", "origin", "HEAD:main")
 
 	worktreePath := filepath.Join(t.TempDir(), "wt-feature")
-	svc := New()
+	client := NewClient()
 	if err := worktree.Add(context.Background(), repo, "feature", worktreePath, true, "HEAD"); err != nil {
 		t.Fatalf("create worktree: %v", err)
 	}
@@ -96,7 +97,7 @@ func TestGitServiceBranchDiffSummaryDivergedBranch(t *testing.T) {
 
 	runGit(t, worktreePath, "fetch", "origin")
 
-	summary, err := svc.BranchDiffSummary(context.Background(), worktreePath, "origin/main")
+	summary, err := client.BranchDiffSummary(context.Background(), worktreePath, "origin/main")
 	if err != nil {
 		t.Fatalf("BranchDiffSummary: %v", err)
 	}
@@ -104,7 +105,7 @@ func TestGitServiceBranchDiffSummaryDivergedBranch(t *testing.T) {
 		t.Fatalf("expected 1 file in branch diff summary (feature.txt only), got %d", summary.FileCount)
 	}
 
-	comparison, err := svc.ListCommitsToTarget(context.Background(), worktreePath, "origin/main")
+	comparison, err := client.ListCommitsToTarget(context.Background(), worktreePath, "origin/main")
 	if err != nil {
 		t.Fatalf("ListCommitsToTarget: %v", err)
 	}
@@ -123,7 +124,7 @@ func TestGitServiceBranchDiffSummaryDivergedBranch(t *testing.T) {
 	}
 }
 
-func TestGitServiceListCommitsToTargetFallsBackWhenOriginRefMissing(t *testing.T) {
+func TestClient_ListCommitsToTargetFallsBackWhenOriginRefMissing(t *testing.T) {
 	remote := filepath.Join(t.TempDir(), "remote.git")
 	runGit(t, t.TempDir(), "init", "--bare", remote)
 
@@ -140,7 +141,7 @@ func TestGitServiceListCommitsToTargetFallsBackWhenOriginRefMissing(t *testing.T
 	runGit(t, repo, "remote", "rename", "origin", "upstream")
 
 	worktreePath := filepath.Join(t.TempDir(), "wt-feature")
-	svc := New()
+	client := NewClient()
 	if err := worktree.Add(context.Background(), repo, "feature", worktreePath, true, "HEAD"); err != nil {
 		t.Fatalf("create worktree: %v", err)
 	}
@@ -149,7 +150,7 @@ func TestGitServiceListCommitsToTargetFallsBackWhenOriginRefMissing(t *testing.T
 	runGit(t, worktreePath, "add", "feature.txt")
 	runGit(t, worktreePath, "commit", "-m", "feature commit")
 
-	comparison, err := svc.ListCommitsToTarget(context.Background(), worktreePath, "origin/main")
+	comparison, err := client.ListCommitsToTarget(context.Background(), worktreePath, "origin/main")
 	if err != nil {
 		t.Fatalf("ListCommitsToTarget: %v", err)
 	}
@@ -161,7 +162,7 @@ func TestGitServiceListCommitsToTargetFallsBackWhenOriginRefMissing(t *testing.T
 	}
 }
 
-func TestGitServiceListCommitsToTargetReturnsEmptyWhenTargetMissing(t *testing.T) {
+func TestClient_ListCommitsToTargetReturnsEmptyWhenTargetMissing(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
 	runGit(t, root, "config", "user.name", "Test User")
@@ -171,8 +172,8 @@ func TestGitServiceListCommitsToTargetReturnsEmptyWhenTargetMissing(t *testing.T
 	runGit(t, root, "add", "file.txt")
 	runGit(t, root, "commit", "-m", "initial")
 
-	svc := New()
-	comparison, err := svc.ListCommitsToTarget(context.Background(), root, "origin/main")
+	client := NewClient()
+	comparison, err := client.ListCommitsToTarget(context.Background(), root, "origin/main")
 	if err != nil {
 		t.Fatalf("expected no error when target branch is missing, got: %v", err)
 	}
@@ -215,8 +216,8 @@ func TestListCommitsToTargetFileStatus(t *testing.T) {
 	runGit(t, root, "add", "existing.txt")
 	runGit(t, root, "commit", "-m", "delete existing")
 
-	svc := New()
-	comparison, err := svc.ListCommitsToTarget(context.Background(), root, "base")
+	client := NewClient()
+	comparison, err := client.ListCommitsToTarget(context.Background(), root, "base")
 	if err != nil {
 		t.Fatalf("ListCommitsToTarget: %v", err)
 	}
@@ -246,7 +247,7 @@ func TestListCommitsToTargetFileStatus(t *testing.T) {
 	}
 }
 
-func TestGitServiceBranchDiffSummaryMissingTarget(t *testing.T) {
+func TestClient_BranchDiffSummaryMissingTarget(t *testing.T) {
 	repo := filepath.Join(t.TempDir(), "repo")
 	runGit(t, t.TempDir(), "init", "-b", "work", repo)
 	runGit(t, repo, "config", "user.name", "Test User")
@@ -255,7 +256,7 @@ func TestGitServiceBranchDiffSummaryMissingTarget(t *testing.T) {
 	runGit(t, repo, "add", "a.txt")
 	runGit(t, repo, "commit", "-m", "init")
 
-	summary, err := New().BranchDiffSummary(context.Background(), repo, "origin/main")
+	summary, err := NewClient().BranchDiffSummary(context.Background(), repo, "origin/main")
 	if err != nil {
 		t.Fatalf("BranchDiffSummary with missing target: %v", err)
 	}
@@ -264,7 +265,7 @@ func TestGitServiceBranchDiffSummaryMissingTarget(t *testing.T) {
 	}
 }
 
-func TestGitServiceBranchDiffSummaryFallsBackToLocalBranch(t *testing.T) {
+func TestClient_BranchDiffSummaryFallsBackToLocalBranch(t *testing.T) {
 	repo := filepath.Join(t.TempDir(), "repo")
 	runGit(t, t.TempDir(), "init", "-b", "main", repo)
 	runGit(t, repo, "config", "user.name", "Test User")
@@ -277,11 +278,36 @@ func TestGitServiceBranchDiffSummaryFallsBackToLocalBranch(t *testing.T) {
 	runGit(t, repo, "add", "b.txt")
 	runGit(t, repo, "commit", "-m", "feature")
 
-	summary, err := New().BranchDiffSummary(context.Background(), repo, "origin/main")
+	summary, err := NewClient().BranchDiffSummary(context.Background(), repo, "origin/main")
 	if err != nil {
 		t.Fatalf("BranchDiffSummary: %v", err)
 	}
 	if summary.FileCount != 1 || summary.Files[0] != "b.txt" {
 		t.Fatalf("expected diff against local main, got %+v", summary)
+	}
+}
+
+func TestClient_CurrentBranchReportsBranchOrErrNotOnBranch(t *testing.T) {
+	client := NewClient()
+	onBranch := t.TempDir()
+	initGitRepo(t, onBranch)
+	runGit(t, onBranch, "commit", "--allow-empty", "-m", "first")
+	runGit(t, onBranch, "checkout", "-b", "feature")
+	if branch, err := client.CurrentBranch(context.Background(), onBranch); err != nil || branch != "feature" {
+		t.Fatalf("on branch = %q, %v; want feature", branch, err)
+	}
+
+	detached := t.TempDir()
+	initGitRepo(t, detached)
+	runGit(t, detached, "commit", "--allow-empty", "-m", "first")
+	runGit(t, detached, "checkout", "--detach", "HEAD")
+	if _, err := client.CurrentBranch(context.Background(), detached); !errors.Is(err, ErrNotOnBranch) {
+		t.Fatalf("detached HEAD error = %v, want ErrNotOnBranch", err)
+	}
+
+	unborn := t.TempDir()
+	initGitRepo(t, unborn)
+	if _, err := client.CurrentBranch(context.Background(), unborn); !errors.Is(err, ErrNotOnBranch) {
+		t.Fatalf("repository without commits error = %v, want ErrNotOnBranch", err)
 	}
 }

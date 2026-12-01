@@ -26,7 +26,7 @@ type subsequenceMatch struct {
 	score   int
 }
 
-func (s *Service) Search(
+func (f *FS) Search(
 	root string,
 	rawQuery string,
 	limit int,
@@ -36,7 +36,7 @@ func (s *Service) Search(
 		limit = defaultFileSearchLimit
 	}
 
-	entries, err := s.List(context.Background(), root, "", true)
+	entries, err := f.List(context.Background(), root, "", true)
 	if err != nil {
 		return nil, err
 	}

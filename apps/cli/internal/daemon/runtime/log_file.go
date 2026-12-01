@@ -7,25 +7,28 @@ import (
 )
 
 const (
-	LogDirName         = "logs"
-	SystemLogFileName  = "system.log"
-	AccountLogFileName = "runtime.log"
+	logDirName         = "logs"
+	profileLogFileName = "system.log"
+	accountLogFileName = "runtime.log"
 )
 
-// ResolveLogFilePath returns the default daemon log file path based on the
-// config path. The log file is stored in a "logs" subdirectory next to the
-// config file (e.g. ~/.yishan/profiles/<profile>/logs/system.log).
-//
-// If configPath is empty, falls back to $HOME/logs/system.log.
-func ResolveLogFilePath(configPath string) (string, error) {
+// ProfileLogFilePath returns the daemon log used before the account is known:
+// logs/system.log next to the config file (for example
+// ~/.yishan/profiles/<profile>/logs/system.log). An empty configPath uses
+// the yishan home directory.
+func ProfileLogFilePath(configPath string) (string, error) {
 	if configPath != "" {
-		return filepath.Join(filepath.Dir(configPath), LogDirName, SystemLogFileName), nil
+		return filepath.Join(filepath.Dir(configPath), logDirName, profileLogFileName), nil
 	}
-
 	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return "", err
 	}
+	return filepath.Join(yishanHome, logDirName, profileLogFileName), nil
+}
 
-	return filepath.Join(yishanHome, LogDirName, SystemLogFileName), nil
+// AccountLogFilePath returns the daemon log used once the account is known:
+// logs/runtime.log inside the account data dir.
+func AccountLogFilePath(accountDir string) string {
+	return filepath.Join(accountDir, logDirName, accountLogFileName)
 }

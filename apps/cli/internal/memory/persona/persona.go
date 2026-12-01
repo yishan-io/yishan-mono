@@ -35,36 +35,36 @@ type sessionDateReader interface {
 	ReadSessionsForDate(agent string, date time.Time) ([]*transcript.Session, error)
 }
 
-// Service manages the daily persona batch extraction state. The
+// Extractor manages the daily persona batch extraction state. The
 // LLM-backed extraction itself lives in summarizer (summarizer.go).
-type Service struct {
+type Extractor struct {
 	summarizer         *summarizer
 	dbReader           sessionDateReader
 	mu                 sync.Mutex
 	lastExtractionDate string // "YYYY-MM-DD" UTC, empty = never run
 }
 
-// NewService creates the daily persona batch service.
-func NewService(cfg summarize.Config, runAgent summarize.RunAgentFunc) *Service {
-	return &Service{
+// NewExtractor creates the daily persona batch extractor.
+func NewExtractor(cfg summarize.Config, runAgent summarize.RunAgentFunc) *Extractor {
+	return &Extractor{
 		summarizer: newSummarizer(cfg, runAgent),
 		dbReader:   transcript.NewReader(),
 	}
 }
 
 // Enabled reports whether the persona summarizer can run.
-func (p *Service) Enabled() bool {
+func (p *Extractor) Enabled() bool {
 	return p.summarizer.Enabled()
 }
 
 // UpdateConfig applies the current summarizer configuration.
-func (p *Service) UpdateConfig(cfg summarize.Config) {
+func (p *Extractor) UpdateConfig(cfg summarize.Config) {
 	p.summarizer.UpdateConfig(cfg)
 }
 
 // MaybeRunBatch starts the daily batch goroutine when the calendar day has
 // advanced past lastExtractionDate. Guards against concurrent runs with a mutex.
-func (p *Service) MaybeRunBatch(agent string) {
+func (p *Extractor) MaybeRunBatch(agent string) {
 	today := time.Now().UTC().Format("2006-01-02")
 
 	p.mu.Lock()
@@ -87,7 +87,7 @@ func (p *Service) MaybeRunBatch(agent string) {
 }
 
 // runBatch performs the actual extraction for the given date. Runs in a goroutine.
-func (p *Service) runBatch(agent string, date time.Time) {
+func (p *Extractor) runBatch(agent string, date time.Time) {
 	sessions, err := p.dbReader.ReadSessionsForDate(agent, date)
 	if err != nil {
 		log.Debug().Err(err).Str("agent", agent).Msg("persona batch: read sessions failed")

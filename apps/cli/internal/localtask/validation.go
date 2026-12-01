@@ -62,7 +62,7 @@ func (s *Service) requireKnownTagIDs(ctx context.Context, tagIDs []string) error
 	if len(tagIDs) == 0 {
 		return nil
 	}
-	tags, err := s.deps.Repository.ListTags(ctx)
+	tags, err := s.deps.TaskStore.ListTags(ctx)
 	if err != nil {
 		return err
 	}

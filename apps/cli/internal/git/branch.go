@@ -5,13 +5,12 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"time"
 
 	"yishan/apps/cli/internal/apperror"
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-func (s *Service) BranchStatus(ctx context.Context, root string) (BranchStatus, error) {
+func (c *Client) BranchStatus(ctx context.Context, root string) (BranchStatus, error) {
 	// `git status --branch --porcelain=v2` returns both the upstream tracking
 	// branch and the ahead/behind counts in a single subprocess call, replacing
 	// two sequential rev-parse + rev-list calls.
@@ -41,27 +40,43 @@ func (s *Service) BranchStatus(ctx context.Context, root string) (BranchStatus, 
 	return BranchStatus{HasUpstream: hasUpstream, AheadCount: ahead}, nil
 }
 
-func (s *Service) CurrentBranch(ctx context.Context, root string) (string, error) {
-	branch, err := s.HeadName(ctx, root)
+// ErrNotOnBranch reports a working tree whose HEAD names no branch: a
+// detached HEAD, or a repository without commits.
+var ErrNotOnBranch = apperror.NewSentinel(apperror.ToolUnavailable, "workspace is not on a branch")
+
+// CurrentBranch returns the checked-out branch, or ErrNotOnBranch.
+func (c *Client) CurrentBranch(ctx context.Context, root string) (string, error) {
+	branch, err := c.HeadName(ctx, root)
 	if err != nil {
+		if isUnbornHeadError(err) {
+			return "", fmt.Errorf("%w: %s", ErrNotOnBranch, err.Error())
+		}
 		return "", err
 	}
 	if branch == "" || branch == "HEAD" {
-		return "", apperror.New(apperror.ToolUnavailable, "workspace is not on a branch")
+		return "", ErrNotOnBranch
 	}
 	return branch, nil
 }
 
+// isUnbornHeadError reports the rev-parse failure for HEAD in a repository
+// that has no commits yet.
+func isUnbornHeadError(err error) bool {
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "ambiguous argument 'head'") ||
+		strings.Contains(message, "unknown revision or path not in the working tree")
+}
+
 // HeadName returns the branch name or literal HEAD for a detached checkout.
-func (s *Service) HeadName(ctx context.Context, root string) (string, error) {
-	out, err := s.runReadCommand(ctx, root, "", false, "rev-parse", "--abbrev-ref", "HEAD")
+func (c *Client) HeadName(ctx context.Context, root string) (string, error) {
+	out, err := c.runReadCommand(ctx, root, "", false, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(out), nil
 }
 
-func (s *Service) AuthorName(ctx context.Context, root string) (string, error) {
+func (c *Client) AuthorName(ctx context.Context, root string) (string, error) {
 	out, err := gitexec.Output(ctx, root, "config", "user.name")
 	if err != nil {
 		return "", err
@@ -69,35 +84,8 @@ func (s *Service) AuthorName(ctx context.Context, root string) (string, error) {
 	return strings.TrimSpace(out), nil
 }
 
-func (s *Service) ListBranches(ctx context.Context, root string) (BranchList, error) {
-	s.mu.RLock()
-	entry, ok := s.branchCache[root]
-	s.mu.RUnlock()
-	if ok && time.Since(entry.at) < branchCacheTTL {
-		return entry.data, nil
-	}
-
-	list, err := s.listBranchesFromGit(ctx, root)
-	if err != nil {
-		return BranchList{}, err
-	}
-
-	s.mu.Lock()
-	s.branchCache[root] = branchCacheEntry{data: list, at: time.Now()}
-	s.mu.Unlock()
-
-	go s.backgroundFetchBranches(root)
-
-	return list, nil
-}
-
-func (s *Service) backgroundFetchBranches(root string) {
-	ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
-	defer cancel()
-	_ = s.FetchRef(ctx, root, "")
-}
-
-func (s *Service) listBranchesFromGit(ctx context.Context, root string) (BranchList, error) {
+// ListBranches lists local and remote-tracking branches of root.
+func (c *Client) ListBranches(ctx context.Context, root string) (BranchList, error) {
 	out, err := gitexec.Output(ctx, root, "branch", "--all", "--no-color")
 	if err != nil {
 		return BranchList{}, err
@@ -168,7 +156,7 @@ func (s *Service) listBranchesFromGit(ctx context.Context, root string) (BranchL
 	}, nil
 }
 
-func (s *Service) ListCommitsToTarget(
+func (c *Client) ListCommitsToTarget(
 	ctx context.Context,
 	root string,
 	targetBranch string,
@@ -315,7 +303,7 @@ func refExists(ctx context.Context, root string, ref string) bool {
 	return err == nil
 }
 
-func (s *Service) BranchDiffSummary(
+func (c *Client) BranchDiffSummary(
 	ctx context.Context,
 	root string,
 	targetBranch string,
@@ -326,7 +314,7 @@ func (s *Service) BranchDiffSummary(
 
 	ctx, cancel := context.WithTimeout(ctx, branchDiffSummaryTimeout)
 	defer cancel()
-	numstat, err := s.readBranchNumstat(ctx, root, targetBranch)
+	numstat, err := c.readBranchNumstat(ctx, root, targetBranch)
 	if err != nil {
 		return BranchDiffSummary{}, err
 	}
@@ -345,7 +333,7 @@ func (s *Service) BranchDiffSummary(
 	return BranchDiffSummary{FileCount: len(files), Additions: additions, Deletions: deletions, Files: files}, nil
 }
 
-func (s *Service) ReadCommitDiff(
+func (c *Client) ReadCommitDiff(
 	ctx context.Context,
 	root string,
 	commitHash string,
@@ -359,7 +347,7 @@ func (s *Service) ReadCommitDiff(
 	return DiffContent{OldContent: oldContent, NewContent: newContent}, nil
 }
 
-func (s *Service) ReadBranchComparisonDiff(
+func (c *Client) ReadBranchComparisonDiff(
 	ctx context.Context,
 	root string,
 	targetBranch string,
@@ -377,8 +365,8 @@ func (s *Service) ReadBranchComparisonDiff(
 // the target (no such remote, branch never fetched, different default branch),
 // it retries with the same fallbacks as ListCommitsToTarget and returns empty
 // output when no candidate exists, so callers see "no branch changes".
-func (s *Service) readBranchNumstat(ctx context.Context, root string, targetBranch string) (string, error) {
-	numstat, err := s.runReadCommand(ctx, root, "", false, "diff", "--numstat", fmt.Sprintf("%s...HEAD", targetBranch))
+func (c *Client) readBranchNumstat(ctx context.Context, root string, targetBranch string) (string, error) {
+	numstat, err := c.runReadCommand(ctx, root, "", false, "diff", "--numstat", fmt.Sprintf("%s...HEAD", targetBranch))
 	if err == nil || !isUnknownRevisionError(err) {
 		return numstat, err
 	}
@@ -386,7 +374,7 @@ func (s *Service) readBranchNumstat(ctx context.Context, root string, targetBran
 	if resolveErr != nil || resolved == targetBranch || !refExists(ctx, root, resolved) {
 		return "", nil
 	}
-	return s.runReadCommand(ctx, root, "", false, "diff", "--numstat", fmt.Sprintf("%s...HEAD", resolved))
+	return c.runReadCommand(ctx, root, "", false, "diff", "--numstat", fmt.Sprintf("%s...HEAD", resolved))
 }
 
 func isUnknownRevisionError(err error) bool {

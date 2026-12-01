@@ -17,19 +17,19 @@ const hourlyUsageColumns = `project_id, workspace_id, workspace_path, organizati
 	cost_source, event_count, session_count, turn_count, tool_call_count, attribution_confidence,
 	scanner_source_kind, scanner_source_id, ingested_at, run_id, updated_at`
 
-// HourlyUsage persists hourly usage in the daemon's local SQLite database.
-type HourlyUsage struct {
+// Usage persists hourly usage in the daemon's local SQLite database.
+type Usage struct {
 	database *sql.DB
 }
 
-// NewHourlyUsage creates the SQLite-backed hourly usage store.
-func NewHourlyUsage(database *sql.DB) *HourlyUsage {
-	return &HourlyUsage{database: database}
+// NewUsage creates the SQLite-backed hourly usage store.
+func NewUsage(database *sql.DB) *Usage {
+	return &Usage{database: database}
 }
 
 // ReplaceAgentRows merges scanned rows into the stored rows (keeping the
 // better row per key), fills missing organizations, and prunes expired rows.
-func (s *HourlyUsage) ReplaceAgentRows(
+func (s *Usage) ReplaceAgentRows(
 	ctx context.Context,
 	agentKind string,
 	rows []tokenusage.HourlyUsageRow,

@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/rpc"
+
+	"github.com/rs/zerolog/log"
 )
 
 // The summarizer settings live in the account's preferences table.
@@ -60,13 +61,11 @@ type ConfigResult struct {
 	Model     string `json:"model"`
 }
 
-// RegisterConfigRPC binds the memory configuration methods.
-func (s *Service) RegisterConfigRPC(router *rpc.Router, store preferences.Store) {
+// Register binds the memory configuration methods. A nil service registers
+// them for contract generation and answers "not available".
+func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.configRPC)
-	rpc.Register(router, rpc.MethodMemoryUpdateConfig,
-		func(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
-			return s.setConfigRPC(ctx, req, store)
-		})
+	rpc.Register(router, rpc.MethodMemoryUpdateConfig, s.setConfigRPC)
 }
 
 func (s *Service) configRPC(context.Context) (ConfigResult, error) {
@@ -86,17 +85,15 @@ func (s *Service) configRPC(context.Context) (ConfigResult, error) {
 	}, nil
 }
 
-func (s *Service) setConfigRPC(
-	ctx context.Context, req rpc.MemoryUpdateConfigParams, store preferences.Store,
-) (rpc.OKResult, error) {
+func (s *Service) setConfigRPC(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
 	if s == nil {
 		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, "memory service not available")
 	}
 	cfg := s.Config()
 	cfg.Enabled = req.Enabled
 	cfg.Model = req.Model
-	if store != nil {
-		if err := saveConfig(ctx, store, cfg); err != nil {
+	if s.preferences != nil {
+		if err := saveConfig(ctx, s.preferences, cfg); err != nil {
 			return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, "persist memory config: "+err.Error())
 		}
 	}

@@ -63,18 +63,18 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/localtask.DocumentWriteResult":    "LocalTaskDocumentWriteResult",
 	"yishan/apps/cli/internal/localtask.FinishResult":           "LocalTaskFinishResult",
 	// git: types renamed to drop the package prefix keep their TS names.
-	"yishan/apps/cli/internal/git.fileChange":            "GitChange",
-	"yishan/apps/cli/internal/git.ChangesBySection":      "GitChangesBySection",
-	"yishan/apps/cli/internal/git.BranchStatus":          "GitBranchStatus",
-	"yishan/apps/cli/internal/git.PullRequestCheck":      "GitPullRequestCheck",
-	"yishan/apps/cli/internal/git.PullRequestDeployment": "GitPullRequestDeployment",
-	"yishan/apps/cli/internal/git.commitFile":            "GitCommitFile",
-	"yishan/apps/cli/internal/git.commit":                "GitCommit",
-	"yishan/apps/cli/internal/git.CommitComparison":      "GitCommitComparison",
-	"yishan/apps/cli/internal/git.BranchDiffSummary":     "GitBranchDiffSummary",
-	"yishan/apps/cli/internal/git.DiffContent":           "GitDiffContent",
-	"yishan/apps/cli/internal/git.BranchList":            "GitBranchList",
-	"yishan/apps/cli/internal/git.InspectResult":         "GitInspectResult",
+	"yishan/apps/cli/internal/git.fileChange":               "GitChange",
+	"yishan/apps/cli/internal/git.ChangesBySection":         "GitChangesBySection",
+	"yishan/apps/cli/internal/git.BranchStatus":             "GitBranchStatus",
+	"yishan/apps/cli/internal/github.PullRequestCheck":      "GitPullRequestCheck",
+	"yishan/apps/cli/internal/github.PullRequestDeployment": "GitPullRequestDeployment",
+	"yishan/apps/cli/internal/git.commitFile":               "GitCommitFile",
+	"yishan/apps/cli/internal/git.commit":                   "GitCommit",
+	"yishan/apps/cli/internal/git.CommitComparison":         "GitCommitComparison",
+	"yishan/apps/cli/internal/git.BranchDiffSummary":        "GitBranchDiffSummary",
+	"yishan/apps/cli/internal/git.DiffContent":              "GitDiffContent",
+	"yishan/apps/cli/internal/git.BranchList":               "GitBranchList",
+	"yishan/apps/cli/internal/git.InspectResult":            "GitInspectResult",
 	// files: types renamed to drop the File prefix keep their TS names.
 	"yishan/apps/cli/internal/files.Entry":        "FileEntry",
 	"yishan/apps/cli/internal/files.SearchResult": "FileSearchResult",
@@ -89,7 +89,7 @@ var tsNames = map[string]string{
 	// clitools: the mutation result renamed to drop the CLITool prefix keeps its TS name.
 	"yishan/apps/cli/internal/clitools.MutationResult": "CLIToolMutationResult",
 	// daemon: the ping result renamed to drop the Daemon prefix keeps its TS name.
-	"yishan/apps/cli/internal/daemon.PingResult": "DaemonPingResult",
+	"yishan/apps/cli/internal/daemon/app.PingResult": "DaemonPingResult",
 }
 
 // goKey is the key of t in tsNames.

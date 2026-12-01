@@ -14,7 +14,7 @@ type ListSnapshot struct {
 
 // ListSnapshot joins one executor without waiting for a quiet generation.
 // Shallow listings retain their cache semantics and track concurrent invalidation.
-func (s *Service) ListSnapshot(ctx context.Context, root, path string, recursive bool) (ListSnapshot, error) {
+func (f *FS) ListSnapshot(ctx context.Context, root, path string, recursive bool) (ListSnapshot, error) {
 	ctx, cancel := context.WithTimeout(ctx, recursiveListTimeout)
 	defer cancel()
 	if err := ctx.Err(); err != nil {
@@ -27,9 +27,9 @@ func (s *Service) ListSnapshot(ctx context.Context, root, path string, recursive
 	var entries []Entry
 	isDirty := false
 	if recursive {
-		entries, isDirty, err = s.recursiveSnapshot(ctx, key, identity)
+		entries, isDirty, err = f.recursiveSnapshot(ctx, key, identity)
 	} else {
-		entries, isDirty, err = s.shallowSnapshot(ctx, root, path, key)
+		entries, isDirty, err = f.shallowSnapshot(ctx, root, path, key)
 	}
 	if err != nil {
 		return ListSnapshot{}, err
@@ -61,7 +61,7 @@ func validateSnapshotLifecycle(
 
 // Retry only failed workers, after actual termination, under the original deadline.
 // A successful dirty snapshot is returned immediately rather than retried.
-func (s *Service) recursiveSnapshot(
+func (f *FS) recursiveSnapshot(
 	ctx context.Context,
 	key recursiveScanKey,
 	identity recursiveIdentity,
@@ -71,8 +71,8 @@ func (s *Service) recursiveSnapshot(
 		if err := ctx.Err(); err != nil {
 			return nil, false, err
 		}
-		scan := s.joinRecursiveScan(key, identity, previous)
-		entries, dirty, err := s.waitRecursiveSnapshot(ctx, key, scan)
+		scan := f.joinRecursiveScan(key, identity, previous)
+		entries, dirty, err := f.waitRecursiveSnapshot(ctx, key, scan)
 		if ctx.Err() != nil {
 			return nil, false, ctx.Err()
 		}
@@ -83,17 +83,17 @@ func (s *Service) recursiveSnapshot(
 	}
 }
 
-func (s *Service) shallowSnapshot(
+func (f *FS) shallowSnapshot(
 	ctx context.Context,
 	root, path string,
 	key recursiveScanKey,
 ) ([]Entry, bool, error) {
-	s.mu.Lock()
-	generation := s.cacheGenerationByRoot[key.root]
-	s.mu.Unlock()
-	entries, err := s.List(ctx, root, path, false)
-	s.mu.Lock()
-	dirty := generation != s.cacheGenerationByRoot[key.root]
-	s.mu.Unlock()
+	f.mu.Lock()
+	generation := f.cacheGenerationByRoot[key.root]
+	f.mu.Unlock()
+	entries, err := f.List(ctx, root, path, false)
+	f.mu.Lock()
+	dirty := generation != f.cacheGenerationByRoot[key.root]
+	f.mu.Unlock()
 	return entries, dirty, err
 }

@@ -1,0 +1,37 @@
+package app
+
+import (
+	"yishan/apps/cli/internal/account"
+	"yishan/apps/cli/internal/clitools"
+	eventbus "yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/rpc"
+)
+
+// MethodTable lists the typed RPC methods for the TypeScript contract generator.
+// Registration only captures method values, so a zero services value is
+// enough. The Bootstrap startup test checks this metadata against the live
+// router.
+func MethodTable() []rpc.MethodInfo {
+	router := rpc.NewRouter()
+	registerMethods(router, &services{}, nil, nil)
+	return router.Methods()
+}
+
+// registerMethods binds every RPC namespace. It is the only list of them: the
+// live router and MethodTable both use it.
+func registerMethods(router *rpc.Router, svc *services, session *account.Session, events *eventbus.Hub) {
+	svc.Workspaces.Register(router)
+	registerHostRPC(router, events)
+	svc.Models.Register(router)
+	clitools.Register(router)
+	svc.Memory.Register(router)
+	svc.Preferences.Register(router)
+	session.Register(router)
+	svc.Terminals.Register(router)
+	svc.Projects.Register(router)
+	svc.LocalTasks.Register(router)
+	svc.Analytics.Register(router)
+	svc.Jobs.Register(router)
+	svc.Agents.Register(router)
+	svc.PiAuth.Register(router)
+}

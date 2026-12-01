@@ -8,7 +8,7 @@ import (
 
 // ListContextRoots derives Memory indexing roots from authoritative Local Task records.
 func (s *Service) ListContextRoots(ctx context.Context) ([]ContextRoot, error) {
-	tasks, err := s.deps.Repository.List(ctx, TaskFilter{})
+	tasks, err := s.deps.TaskStore.List(ctx, TaskFilter{})
 	if err != nil {
 		return nil, fmt.Errorf("list local tasks for context indexing: %w", err)
 	}

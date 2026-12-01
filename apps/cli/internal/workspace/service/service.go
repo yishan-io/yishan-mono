@@ -9,9 +9,11 @@ import (
 	"context"
 	"sync"
 
-	"yishan/apps/cli/internal/events"
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
@@ -19,8 +21,7 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
-	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
-	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
+	workspacepr "yishan/apps/cli/internal/workspace/pr"
 
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
@@ -39,21 +40,22 @@ type CreateFollowUp interface {
 // Deps are the explicit dependencies of the workspace application service.
 type Deps struct {
 	Registry *instance.Registry
-	// Store is the workspace record store; nil disables local persistence.
-	Store        *workspacestore.Workspaces
-	PullRequests interface {
+	// WorkspaceStore is the workspace record store; nil disables local persistence.
+	WorkspaceStore   *workspacestore.Workspaces
+	PullRequestStore interface {
 		ListPRsByWorkspace(context.Context, string) ([]workspace.PullRequestHistory, error)
 	}
-	Files            *files.Service
-	Git              *git.Service
+	Files            *files.FS
+	Git              *git.Client
+	GitHub           *github.Client
 	InspectLocalPath func(context.Context, string) (git.InspectResult, error)
 	Terminals        *term.Manager
 
 	Memory       *memory.Service
-	TokenUsage   tokenusage.Service
+	TokenUsage   tokenusage.Collector
 	Events       *eventbus.Hub
-	Watchers     *workspacewatchers.Manager
-	PRTracker    *workspaceprtracker.Tracker
+	Watchers     *watch.Manager
+	PRTracker    *workspacepr.Tracker
 	CleanupStore *workspacestore.Cleanups
 	ListProjects func(context.Context, string) ([]project.Project, error)
 	NodeID       string
@@ -93,6 +95,9 @@ type Service struct {
 	createMu               sync.Mutex
 	reservedCreateNames    map[string]struct{}
 	reservedCreateBranches map[string]struct{}
+
+	// branches caches git.branches results.
+	branches branchLists
 
 	// router is the namespace routing table for tests (callRPCForTest routes
 	// through the same path rpc.Server uses for live connections). Production

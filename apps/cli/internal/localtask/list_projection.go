@@ -72,9 +72,9 @@ func (s *Service) listProjectionTasks(
 ) ([]Task, error) {
 	query := strings.TrimSpace(req.Query)
 	if query == "" {
-		return s.deps.Repository.List(ctx, filter)
+		return s.deps.TaskStore.List(ctx, filter)
 	}
-	results, err := s.deps.Repository.Search(ctx, query, filter)
+	results, err := s.deps.TaskStore.Search(ctx, query, filter)
 	if err != nil {
 		return nil, err
 	}

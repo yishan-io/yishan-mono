@@ -7,10 +7,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/contextlink"
+
+	"github.com/rs/zerolog/log"
 )
 
 // HydrateFromDB restores locally active workspaces from durable storage.
@@ -18,10 +19,10 @@ import (
 // registered as error instead of aborting the whole hydration, so daemon
 // bootstrap never fails because of one broken workspace.
 func (s *Service) Hydrate(ctx context.Context) error {
-	if s.deps.Store == nil {
+	if s.deps.WorkspaceStore == nil {
 		return nil
 	}
-	workspaces, err := s.deps.Store.List(ctx)
+	workspaces, err := s.deps.WorkspaceStore.List(ctx)
 	if err != nil {
 		return fmt.Errorf("list persisted workspaces: %w", err)
 	}
@@ -99,10 +100,10 @@ func (s *Service) hydrate(storedWorkspace workspace.Record) error {
 }
 
 func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) error {
-	if s.deps.PullRequests == nil {
+	if s.deps.PullRequestStore == nil {
 		return nil
 	}
-	pullRequests, err := s.deps.PullRequests.ListPRsByWorkspace(ctx, workspaceID)
+	pullRequests, err := s.deps.PullRequestStore.ListPRsByWorkspace(ctx, workspaceID)
 	if err != nil {
 		return fmt.Errorf("list persisted pull requests: %w", err)
 	}

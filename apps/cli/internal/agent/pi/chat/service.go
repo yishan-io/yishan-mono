@@ -9,8 +9,8 @@ import (
 	"context"
 	"sync"
 
-	modellist "yishan/apps/cli/internal/agent/catalog"
-	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	agentcatalog "yishan/apps/cli/internal/agent/catalog"
+	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/agent/pi/chat/session"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
@@ -28,8 +28,8 @@ type WorkspaceResolver interface {
 type Deps struct {
 	// Workspace resolves workspace-scoped handles (skill active workspace).
 	Workspace WorkspaceResolver
-	AgentMgr  *agentmanager.Manager
-	ModelList *modellist.Service
+	AgentMgr  *agentprocess.Manager
+	ModelList *agentcatalog.Service
 	Events    *eventbus.Hub
 	Terminals *term.Manager
 
@@ -55,7 +55,7 @@ type Service struct {
 	// internal/agent/pi/chat/session); the service only coordinates through it.
 	piSessions *session.Registry
 	// stopProcess is overridden by focused tests to exercise cleanup failures.
-	stopProcess func(*agentmanager.Session) error
+	stopProcess func(*agentprocess.Session) error
 	// afterProcessStart is a focused-test barrier for the manager/register gap.
 	afterProcessStart func()
 	// afterWorkspaceClaims is a focused-test barrier after workspace stop coalescing.
@@ -95,7 +95,7 @@ func NewService(deps Deps) *Service {
 	return &Service{
 		deps:           deps,
 		piSessions:     session.NewRegistry(),
-		stopProcess:    func(proc *agentmanager.Session) error { return proc.Close() },
+		stopProcess:    func(proc *agentprocess.Session) error { return proc.Close() },
 		desktopConns:   make(map[*rpc.Connection]struct{}),
 		workspaceStops: make(map[string]*workspaceStop),
 	}

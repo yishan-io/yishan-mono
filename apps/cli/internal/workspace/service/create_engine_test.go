@@ -3,12 +3,10 @@ package service
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	"yishan/apps/cli/internal/workspace/worktree"
@@ -152,10 +150,10 @@ func TestResolveCreatePaths_MultipleSlashes(t *testing.T) {
 	}
 }
 
-// TestCreateWorkspaceWithProgress_SetsStateActive verifies that a successfully
+// TestCreateWorkspace_SetsStateActive verifies that a successfully
 // created workspace carries State == StateActive so that the daemon
 // index and in-memory map reflect the correct lifecycle state.
-func TestCreateWorkspaceWithProgress_SetsStateActive(t *testing.T) {
+func TestCreateWorkspace_SetsStateActive(t *testing.T) {
 	// Set up a bare-style source repo with one commit so CreateWorktree has a
 	// ref to check out.
 	srcDir := t.TempDir()
@@ -176,7 +174,7 @@ func TestCreateWorkspaceWithProgress_SetsStateActive(t *testing.T) {
 		_ = os.RemoveAll(worktreePath)
 	})
 
-	registry := instance.NewRegistry(files.New(nil))
+	registry := instance.NewRegistry()
 	req := workspace.CreateRequest{
 		ID:             "ws-state-test",
 		RepoKey:        repoKey,
@@ -203,30 +201,5 @@ func TestCreateWorkspaceWithProgress_SetsStateActive(t *testing.T) {
 	}
 	if stored.State != workspace.StateActive {
 		t.Errorf("stored Workspace.State = %q, want %q", stored.State, workspace.StateActive)
-	}
-}
-
-// initTestGitRepoWithCommit initialises a git repository at root with a single
-// commit on main, making it usable as a source for git worktree add.
-func initTestGitRepoWithCommit(t *testing.T, root string) {
-	t.Helper()
-	runGitCmd(t, root, "init", "-b", "main")
-	runGitCmd(t, root, "config", "user.name", "Test")
-	runGitCmd(t, root, "config", "user.email", "test@example.com")
-	seedFile := filepath.Join(root, "seed.txt")
-	if err := os.WriteFile(seedFile, []byte("seed\n"), 0o644); err != nil {
-		t.Fatalf("write seed file: %v", err)
-	}
-	runGitCmd(t, root, "add", "seed.txt")
-	runGitCmd(t, root, "commit", "-m", "initial commit")
-}
-
-// runGitCmd runs a git command rooted at dir and fails the test on error.
-func runGitCmd(t *testing.T, dir string, args ...string) {
-	t.Helper()
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("git %v: %v\n%s", args, err, string(out))
 	}
 }

@@ -79,7 +79,7 @@ func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T)
 
 func createOrganizationProjectServiceTask(
 	t *testing.T,
-	repository domain.Repository,
+	repository domain.TaskStore,
 	organizationID, projectID string,
 ) domain.Task {
 	t.Helper()

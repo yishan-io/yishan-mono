@@ -17,7 +17,7 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	domain "yishan/apps/cli/internal/scheduledjob"
-	jobstore "yishan/apps/cli/internal/scheduledjob/store"
+	scheduledjobstore "yishan/apps/cli/internal/scheduledjob/store"
 )
 
 type testClock struct{ now time.Time }
@@ -60,7 +60,7 @@ func newHarness(t *testing.T) *testHarness {
 	projects := projectstore.NewProjects(database)
 	workspaces := workspacestore.NewWorkspaces(database)
 	harness.svc = domain.NewService(domain.Deps{
-		Store: jobstore.NewJobs(database), NodeID: "node-1", Now: harness.clock.Now,
+		Store: scheduledjobstore.NewJobs(database), NodeID: "node-1", Now: harness.clock.Now,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
 			record, err := projects.Get(ctx, projectID)
 			if errors.Is(err, project.ErrNotFound) {
@@ -351,7 +351,7 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 		run.Trigger != domain.TriggerManual {
 		t.Fatalf("unexpected run: %#v", run)
 	}
-	stored, _ := jobstore.NewJobs(h.database).GetJob(context.Background(), job.ID)
+	stored, _ := scheduledjobstore.NewJobs(h.database).GetJob(context.Background(), job.ID)
 	if stored.LastRunStatus == nil || *stored.LastRunStatus != domain.RunFailed {
 		t.Fatalf("job last-run summary not recorded: %#v", stored)
 	}
@@ -361,11 +361,11 @@ func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
 	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
 	run := domain.NewPendingRun(job, "run-1", job.NextRunAt, domain.TriggerManual, h.clock.now)
-	if err := jobstore.NewJobs(h.database).CreateRun(context.Background(), run); err != nil {
+	if err := scheduledjobstore.NewJobs(h.database).CreateRun(context.Background(), run); err != nil {
 		t.Fatalf("seed run: %v", err)
 	}
 	h.svc.Execute(context.Background(), domain.Claim{JobID: job.ID, RunID: "run-1", Prompt: "p", AgentKind: "pi"})
-	runs, _ := jobstore.NewJobs(h.database).ListRuns(context.Background(), job.ID, 5)
+	runs, _ := scheduledjobstore.NewJobs(h.database).ListRuns(context.Background(), job.ID, 5)
 	if runs[0].Status != domain.RunFailed || *runs[0].ErrorCode != "PROJECT_PATH_MISSING" || len(h.agentRuns) != 0 {
 		t.Fatalf("expected a path failure without running the agent: %#v", runs[0])
 	}
@@ -374,7 +374,7 @@ func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
 func TestRecover_FailsUnfinishedRuns(t *testing.T) {
 	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
-	store := jobstore.NewJobs(h.database)
+	store := scheduledjobstore.NewJobs(h.database)
 	for _, runID := range []string{"pending", "running"} {
 		if err := store.CreateRun(
 			context.Background(),

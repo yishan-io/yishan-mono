@@ -12,7 +12,7 @@ import (
 )
 
 type blockedListing struct {
-	service *Service
+	service *FS
 	root    string
 	entered chan int
 	release chan error
@@ -24,7 +24,7 @@ type blockedListing struct {
 func newBlockedListing(t *testing.T) *blockedListing {
 	t.Helper()
 	b := &blockedListing{
-		service: New(nil),
+		service: NewFS(nil),
 		root:    t.TempDir(),
 		entered: make(chan int, 32),
 		release: make(chan error, 32),

@@ -100,7 +100,7 @@ func TestSkillRemove_MissingName(t *testing.T) {
 
 func TestSkillRPCRegistration(t *testing.T) {
 	router := rpc.NewRouter()
-	RegisterSkillRPC(router, nil)
+	registerSkillRPC(router)
 	got := make(map[string]bool)
 	for _, method := range router.Methods() {
 		got[method.Name] = true

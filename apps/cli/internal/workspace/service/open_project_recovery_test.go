@@ -6,11 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/tokenusage"
+	"yishan/apps/cli/internal/tokenusage/collect"
 	"yishan/apps/cli/internal/tokenusage/scanner"
-	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 )
@@ -51,7 +50,7 @@ func TestWorkspaceOpenProject_ReturnsBeforeScheduledRecoveryScanCompletes(t *tes
 	waitForSignal(t, scanFinished, "scheduled recovery scan did not finish after release")
 }
 
-func newBlockingRecoveryCollector() (*usageservice.Collector, <-chan struct{}, func(), <-chan struct{}) {
+func newBlockingRecoveryCollector() (*collect.Collector, <-chan struct{}, func(), <-chan struct{}) {
 	scanStarted := make(chan struct{})
 	releaseScan := make(chan struct{})
 	scanFinished := make(chan struct{})
@@ -63,8 +62,8 @@ func newBlockingRecoveryCollector() (*usageservice.Collector, <-chan struct{}, f
 			return nil, nil
 		},
 	}
-	collector := usageservice.NewCollector(
-		instance.NewRegistry(files.New(nil)), recoveryScanRepository{}, nil, blockingScanner,
+	collector := collect.NewCollector(
+		instance.NewRegistry(), recoveryScanRepository{}, nil, blockingScanner,
 	)
 	var releaseOnce sync.Once
 	release := func() { releaseOnce.Do(func() { close(releaseScan) }) }

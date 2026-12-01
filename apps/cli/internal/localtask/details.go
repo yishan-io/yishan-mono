@@ -21,11 +21,11 @@ func (s *Service) GetDetails(ctx context.Context, req IDParams) (Details, error)
 	if err != nil {
 		return Details{}, err
 	}
-	task, err := s.deps.Repository.Get(ctx, taskID)
+	task, err := s.deps.TaskStore.Get(ctx, taskID)
 	if err != nil {
 		return Details{}, err
 	}
-	links, err := s.deps.Repository.ListTaskLinks(ctx, taskID)
+	links, err := s.deps.TaskStore.ListTaskLinks(ctx, taskID)
 	if err != nil {
 		return Details{}, err
 	}

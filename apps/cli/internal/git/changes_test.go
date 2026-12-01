@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-func TestGitServiceListChangesRenameScenarios(t *testing.T) {
+func TestClient_ListChangesRenameScenarios(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	client := NewClient()
 
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed file: %v", err)
@@ -20,7 +20,7 @@ func TestGitServiceListChangesRenameScenarios(t *testing.T) {
 
 	runGit(t, root, "mv", "a.txt", "b.txt")
 	runGit(t, root, "add", "-A")
-	changes, err := svc.ListChanges(context.Background(), root)
+	changes, err := client.ListChanges(context.Background(), root)
 	if err != nil {
 		t.Fatalf("list changes for staged rename: %v", err)
 	}
@@ -34,7 +34,7 @@ func TestGitServiceListChangesRenameScenarios(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "b.txt"), []byte("seed\nextra\n"), 0o644); err != nil {
 		t.Fatalf("update renamed file: %v", err)
 	}
-	changes, err = svc.ListChanges(context.Background(), root)
+	changes, err = client.ListChanges(context.Background(), root)
 	if err != nil {
 		t.Fatalf("list changes for renamed+modified: %v", err)
 	}
@@ -49,10 +49,10 @@ func TestGitServiceListChangesRenameScenarios(t *testing.T) {
 	}
 }
 
-func TestGitServiceListChangesReconcilesDeleteAndUntrackedAsRename(t *testing.T) {
+func TestClient_ListChangesReconcilesDeleteAndUntrackedAsRename(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	client := NewClient()
 
 	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("v1\n"), 0o644); err != nil {
 		t.Fatalf("write AGENTS.md: %v", err)
@@ -67,7 +67,7 @@ func TestGitServiceListChangesReconcilesDeleteAndUntrackedAsRename(t *testing.T)
 		t.Fatalf("write AGENTS1.md: %v", err)
 	}
 
-	changes, err := svc.ListChanges(context.Background(), root)
+	changes, err := client.ListChanges(context.Background(), root)
 	if err != nil {
 		t.Fatalf("list changes: %v", err)
 	}

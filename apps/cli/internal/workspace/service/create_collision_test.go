@@ -15,7 +15,7 @@ import (
 func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 	root := t.TempDir()
 	sourceRepo := filepath.Join(root, "source")
-	initDispatchWorkspaceTestGitRepoWithCommit(t, sourceRepo)
+	initTestGitRepoWithCommit(t, sourceRepo)
 
 	const repoKey = "owner/local-task-title-collision"
 	for _, name := range []string{"ship-release", "ship-release-2"} {

@@ -29,7 +29,7 @@ func (s *Service) ImportLocalPath(
 	ctx context.Context,
 	req rpc.WorkspaceImportLocalPathParams,
 ) (rpc.WorkspaceImportLocalPathResult, error) {
-	if s.deps.Store == nil {
+	if s.deps.WorkspaceStore == nil {
 		return rpc.WorkspaceImportLocalPathResult{}, errLocalDatabase()
 	}
 	resolvedPath, err := s.validateLocalPath(req.Path)
@@ -45,7 +45,7 @@ func (s *Service) ImportLocalPath(
 			Kind: "git", RemoteURL: inspect.RemoteURL, CurrentBranch: inspect.CurrentBranch,
 		}, nil
 	}
-	store := s.deps.Store
+	store := s.deps.WorkspaceStore
 	if _, err := store.GetByPath(ctx, resolvedPath); err == nil {
 		return rpc.WorkspaceImportLocalPathResult{}, pathExistsError(resolvedPath)
 	} else if !errors.Is(err, workspace.ErrNotFound) {
@@ -119,10 +119,10 @@ func (s *Service) ListLocalFolders(
 	ctx context.Context,
 	req rpc.WorkspaceListLocalFoldersParams,
 ) ([]workspace.Record, error) {
-	if s.deps.Store == nil {
+	if s.deps.WorkspaceStore == nil {
 		return nil, errLocalDatabase()
 	}
-	store := s.deps.Store
+	store := s.deps.WorkspaceStore
 	if organizationID := req.OrganizationID; organizationID != "" {
 		folders, err := store.ListFoldersByOrganization(ctx, organizationID)
 		return s.deps.Registry.ApplyRuntime(folders), err
@@ -138,7 +138,7 @@ func (s *Service) AdoptLocalFolders(
 	ctx context.Context,
 	req rpc.WorkspaceAdoptLocalFoldersParams,
 ) (rpc.WorkspaceAdoptLocalFoldersResult, error) {
-	if s.deps.Store == nil {
+	if s.deps.WorkspaceStore == nil {
 		return rpc.WorkspaceAdoptLocalFoldersResult{}, errLocalDatabase()
 	}
 	organizationID := req.OrganizationID
@@ -146,7 +146,7 @@ func (s *Service) AdoptLocalFolders(
 		err := rpc.NewError(rpc.CodeInvalidParams, "organizationId is required")
 		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
 	}
-	adoptedIDs, err := s.deps.Store.AdoptUnownedFolders(ctx, organizationID)
+	adoptedIDs, err := s.deps.WorkspaceStore.AdoptUnownedFolders(ctx, organizationID)
 	if err != nil {
 		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
 	}
@@ -167,7 +167,7 @@ func (s *Service) DeleteLocalFolder(
 	ctx context.Context,
 	req rpc.WorkspaceDeleteLocalFolderParams,
 ) (rpc.OKResult, error) {
-	if s.deps.Store == nil {
+	if s.deps.WorkspaceStore == nil {
 		return rpc.OKResult{}, errLocalDatabase()
 	}
 	if req.ID == "" {
@@ -188,7 +188,7 @@ func (s *Service) DeleteLocalFolder(
 	// usage is lost and no stale usage survives the delete.
 	s.summarizeUsedAgents(req.ID, workspace.CloseCommand{WorkspaceID: req.ID})
 	s.clearAgentUsage(req.ID)
-	if err := s.deps.Store.Delete(ctx, req.ID); err != nil {
+	if err := s.deps.WorkspaceStore.Delete(ctx, req.ID); err != nil {
 		return rpc.OKResult{}, err
 	}
 	return rpc.OKResult{OK: true}, nil

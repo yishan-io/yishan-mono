@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/tokenusage"
-	usagestore "yishan/apps/cli/internal/tokenusage/store"
+	tokenusagestore "yishan/apps/cli/internal/tokenusage/store"
 )
 
 func TestWorkspaces_CreateFolderPersistsOrganizationAndListsByOrganization(t *testing.T) {
@@ -65,7 +65,7 @@ func TestWorkspaces_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testing.T)
 	if err != nil {
 		t.Fatalf("create owned folder: %v", err)
 	}
-	usageStore := usagestore.NewHourlyUsage(workspaceStore.database)
+	usageStore := tokenusagestore.NewUsage(workspaceStore.database)
 	bucket := time.Now().UTC().Truncate(time.Hour).UnixMilli()
 	unownedUsage := tokenusage.HourlyUsageRow{
 		WorkspaceID: unowned.ID, ProjectID: "project-1", AgentKind: "claude", Model: "test-model",

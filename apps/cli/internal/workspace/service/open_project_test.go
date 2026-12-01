@@ -399,7 +399,7 @@ func evalSymlinks(t *testing.T, path string) string {
 	return resolved
 }
 
-func TestServices_OpenProjectWorkspaceRegistersWatcherOnSkipPath(t *testing.T) {
+func TestOpenProjectWorkspace_RegistersWatcherOnSkipPath(t *testing.T) {
 	root := evalSymlinks(t, t.TempDir())
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatal(err)

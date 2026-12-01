@@ -280,7 +280,6 @@ func TestAgents_CachesWithinTTL(t *testing.T) {
 
 func TestAgents_RefreshesAfterTTLExpiry(t *testing.T) {
 	t.Setenv("PATH", "")
-	setAgentDetectionCacheTTL(t, 50*time.Millisecond)
 	resetAgentDetectionCacheForTest()
 	t.Cleanup(resetAgentDetectionCacheForTest)
 
@@ -294,7 +293,7 @@ func TestAgents_RefreshesAfterTTLExpiry(t *testing.T) {
 
 	_ = Agents(false)
 	writeExecutableScript(t, binDir, "opencode", "9.9.9")
-	time.Sleep(80 * time.Millisecond)
+	expireAgentDetectionCacheForTest()
 
 	statuses := Agents(false)
 	statusByAgent := map[string]AgentStatus{}
@@ -368,6 +367,14 @@ func TestAgents_ForceRefreshBypassesTTLCache(t *testing.T) {
 	if statusByAgent["opencode"].Version != "8.8.8" {
 		t.Fatalf("expected force refresh to bypass cache and return 8.8.8, got %q", statusByAgent["opencode"].Version)
 	}
+}
+
+// expireAgentDetectionCacheForTest marks the cached detection result as past
+// its TTL without waiting on the wall clock.
+func expireAgentDetectionCacheForTest() {
+	agentDetectionCache.mu.Lock()
+	defer agentDetectionCache.mu.Unlock()
+	agentDetectionCache.expiresAt = time.Now().Add(-time.Second)
 }
 
 func setAgentDetectionCacheTTL(t *testing.T, ttl time.Duration) {

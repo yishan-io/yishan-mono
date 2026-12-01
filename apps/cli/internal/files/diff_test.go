@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-func TestFileServiceReadDiff(t *testing.T) {
+func TestFS_ReadDiff(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.WriteFile(filepath.Join(root, "note.txt"), []byte("v1\n"), 0o644); err != nil {
 		t.Fatalf("seed file: %v", err)
@@ -38,10 +38,10 @@ func TestFileServiceReadDiff(t *testing.T) {
 	}
 }
 
-func TestFileServiceReadDiffSkipsLargeFiles(t *testing.T) {
+func TestFS_ReadDiffSkipsLargeFiles(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	largeContent := bytes.Repeat([]byte("a"), maxDiffFileBytes+1)
 	if err := os.WriteFile(filepath.Join(root, "large.txt"), largeContent, 0o644); err != nil {
@@ -60,10 +60,10 @@ func TestFileServiceReadDiffSkipsLargeFiles(t *testing.T) {
 	}
 }
 
-func TestFileServiceReadDiffSkipsBinaryExtensions(t *testing.T) {
+func TestFS_ReadDiffSkipsBinaryExtensions(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.WriteFile(filepath.Join(root, "image.png"), []byte("not really png"), 0o644); err != nil {
 		t.Fatalf("write image file: %v", err)
@@ -78,10 +78,10 @@ func TestFileServiceReadDiffSkipsBinaryExtensions(t *testing.T) {
 	}
 }
 
-func TestFileServiceReadDiffSkipsBinaryContent(t *testing.T) {
+func TestFS_ReadDiffSkipsBinaryContent(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.WriteFile(filepath.Join(root, "blob.txt"), []byte{'a', 0, 'b'}, 0o644); err != nil {
 		t.Fatalf("write binary-like file: %v", err)
@@ -96,10 +96,10 @@ func TestFileServiceReadDiffSkipsBinaryContent(t *testing.T) {
 	}
 }
 
-func TestFileServiceReadDiffNewFile(t *testing.T) {
+func TestFS_ReadDiffNewFile(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.WriteFile(filepath.Join(root, "new.txt"), []byte("brand new\n"), 0o644); err != nil {
 		t.Fatalf("write new file: %v", err)
@@ -117,10 +117,10 @@ func TestFileServiceReadDiffNewFile(t *testing.T) {
 	}
 }
 
-func TestFileServiceReadDiffDeletedFile(t *testing.T) {
+func TestFS_ReadDiffDeletedFile(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.WriteFile(filepath.Join(root, "gone.txt"), []byte("was here\n"), 0o644); err != nil {
 		t.Fatalf("seed file: %v", err)

@@ -12,7 +12,7 @@ const hourlyUsageLastScanMetadataPrefix = "token_usage_last_scan_at:"
 
 // LastScanAt returns the start time (unix ms) of the agent's last
 // successful scan, or 0 when none is recorded.
-func (s *HourlyUsage) LastScanAt(ctx context.Context, agentKind string) (int64, error) {
+func (s *Usage) LastScanAt(ctx context.Context, agentKind string) (int64, error) {
 	var raw string
 	err := s.database.QueryRowContext(ctx, `SELECT value FROM _metadata WHERE key = ?`,
 		hourlyUsageLastScanMetadataPrefix+agentKind).Scan(&raw)
@@ -30,7 +30,7 @@ func (s *HourlyUsage) LastScanAt(ctx context.Context, agentKind string) (int64, 
 }
 
 // SetLastScanAt records the start time of the agent's last successful scan.
-func (s *HourlyUsage) SetLastScanAt(ctx context.Context, agentKind string, startedAt int64) error {
+func (s *Usage) SetLastScanAt(ctx context.Context, agentKind string, startedAt int64) error {
 	if _, err := s.database.ExecContext(ctx, `INSERT INTO _metadata (key, value) VALUES (?, ?)
 		ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
 		hourlyUsageLastScanMetadataPrefix+agentKind, strconv.FormatInt(startedAt, 10)); err != nil {

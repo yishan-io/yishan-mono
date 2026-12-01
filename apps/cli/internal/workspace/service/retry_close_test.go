@@ -8,13 +8,12 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
-
-	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/files/watch"
+	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func newRetryFixture(
@@ -35,14 +34,14 @@ func newRetryFixture(
 	}); err != nil {
 		t.Fatal(err)
 	}
-	registry := instance.NewRegistry(files.New(nil))
+	registry := instance.NewRegistry()
 	registry.Open(workspace.Workspace{
 		ID: request.WorkspaceID, Path: path, State: workspace.StateActive, Kind: workspace.KindWorktree,
 	})
-	watchers := NewWatchers(eventbus.NewHub(), nil)
+	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName})
 	t.Cleanup(watchers.Close)
 	svc := New(
-		Deps{Store: workspacestore.NewWorkspaces(db), CleanupStore: workspacestore.NewCleanups(db),
+		Deps{WorkspaceStore: workspacestore.NewWorkspaces(db), CleanupStore: workspacestore.NewCleanups(db),
 			Registry: registry, Watchers: watchers, Memory: &memory.Service{}, Usage: &retryAgentUsage{},
 		},
 	)
@@ -195,5 +194,36 @@ func TestRetryClose_StopFailureRetainsWorktreeAndReopensAdmissionAfterRestore(t 
 	}
 	if _, err := os.Stat(path); err != nil || aborts != 1 {
 		t.Fatalf("stop failure did not retain worktree or reopen admission: stat %v, aborts %d", err, aborts)
+	}
+}
+
+func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
+	database := openMigratedTestDB(t)
+	svc := newBehaviorHandler(t, nil, "node-1", database)
+	store := workspacestore.NewWorkspaces(database)
+	workspaceID := "persisted-only"
+	path := t.TempDir()
+	if err := store.Create(context.Background(), &workspace.Record{
+		ID: workspaceID, Kind: workspace.KindWorktree, Status: "active",
+		LocalPath: path, State: workspace.StateActive,
+	}); err != nil {
+		t.Fatalf("create persisted workspace: %v", err)
+	}
+
+	// Startup retries can run before this persisted workspace is hydrated.
+	svc.deps.Registry = nil
+	if err := svc.RetryClose(context.Background(), workspacestore.PendingCleanup{
+		WorkspaceID: workspaceID,
+		Path:        path,
+	}); err != nil {
+		t.Fatalf("retry persisted cleanup without runtime: %v", err)
+	}
+
+	persisted, err := store.Get(context.Background(), workspaceID)
+	if err != nil {
+		t.Fatalf("get closed workspace: %v", err)
+	}
+	if persisted.Status != workspace.StatusClosed {
+		t.Fatalf("persisted status = %q, want %q", persisted.Status, workspace.StatusClosed)
 	}
 }

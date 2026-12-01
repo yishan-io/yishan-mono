@@ -210,7 +210,7 @@ func resolveLogFilePath() (string, bool, error) {
 	if logFile := viper.GetString("daemon_log_file"); logFile != "" {
 		return logFile, true, nil
 	}
-	logFile, err := daemonruntime.ResolveLogFilePath(appConfig.ConfigPath)
+	logFile, err := daemonruntime.ProfileLogFilePath(appConfig.ConfigPath)
 	return logFile, false, err
 }
 

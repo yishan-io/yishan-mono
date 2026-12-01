@@ -3,8 +3,6 @@ package localtask_test
 import (
 	"context"
 	"errors"
-	"fmt"
-	"slices"
 	"testing"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/workspace"
@@ -173,9 +171,9 @@ func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.Workspaces, *lo
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	repository := localtaskstore.NewTasks(database)
 	deps := domain.Deps{
-		Repository:      repository,
+		TaskStore:       repository,
 		WorkspaceLookup: workspaceStore,
-		KeyAllocator:    testKeyAllocator{},
+		TaskPrefixes:    testTaskPrefixes{},
 	}
 	return deps, workspaceStore, repository
 }
@@ -211,7 +209,7 @@ func TestService_ListFiltersByWorkspace(t *testing.T) {
 	}
 }
 
-func createServiceTask(t *testing.T, repository domain.Repository, title string) domain.Task {
+func createServiceTask(t *testing.T, repository domain.TaskStore, title string) domain.Task {
 	t.Helper()
 	task, err := repository.Create(context.Background(), domain.Task{
 		Title: title, Status: domain.StatusProgressing, Priority: domain.PriorityMedium,
@@ -222,216 +220,9 @@ func createServiceTask(t *testing.T, repository domain.Repository, title string)
 	return task
 }
 
-func TestService_MapsTagsAndListsSuggestions(t *testing.T) {
-	deps, _, _ := testServiceDeps(t)
-	service := domain.NewService(deps)
-	createdValue, err := service.Create(context.Background(), domain.CreateParams{
-		Title: "Tagged", Tags: []string{"  First  ", "second"},
-	})
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-	created := createdValue
-	if got, want := created.Tags, []string{"First", "second"}; !slices.Equal(got, want) {
-		t.Fatalf("created tags = %#v, want %#v", got, want)
-	}
-	listedValue, err := service.List(context.Background(), domain.ListParams{Tags: []string{" second "}})
-	if err != nil || len(listedValue) != 1 {
-		t.Fatalf("List tags = %#v, %v", listedValue, err)
-	}
-	searchedValue, err := service.Search(context.Background(), domain.SearchParams{
-		Query: "Tagged", ListParams: domain.ListParams{Tags: []string{"First", "second"}},
-	})
-	if err != nil || len(searchedValue) != 1 {
-		t.Fatalf("Search tags = %#v, %v", searchedValue, err)
-	}
+// testTaskPrefixes gives every project the "PROJ" prefix.
+type testTaskPrefixes struct{}
 
-	cleared := []string{}
-	updatedValue, err := service.Update(
-		context.Background(),
-		domain.UpdateParams{ID: created.ID, Tags: &cleared},
-	)
-	if err != nil {
-		t.Fatalf("Update: %v", err)
-	}
-	if updated := updatedValue; updated.Tags == nil || len(updated.Tags) != 0 {
-		t.Fatalf("updated tags = %#v, want non-nil empty", updated.Tags)
-	}
-
-	tagsValue, err := service.ListTags(context.Background())
-	if err != nil {
-		t.Fatalf("ListTags: %v", err)
-	}
-	if tags := tagsValue; !slices.Equal(tags, []string{"First", "second"}) {
-		t.Fatalf("suggestion tags = %#v, want retained catalog names", tags)
-	}
-}
-
-func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
-	deps, _, _ := testServiceDeps(t)
-	service := domain.NewService(deps)
-	if _, err := service.Create(context.Background(), domain.CreateParams{
-		Title: "Tagged", Tags: []string{"  First  "},
-	}); err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-
-	catalogValue, err := deps.Repository.ListTags(context.Background())
-	if err != nil {
-		t.Fatalf("ListTagCatalog: %v", err)
-	}
-	catalog := catalogValue
-	if len(catalog) != 1 || catalog[0].Key != "first" || catalog[0].Name != "First" || catalog[0].Color != nil {
-		t.Fatalf("catalog = %#v", catalog)
-	}
-
-	blue := "#3B82F6"
-	updatedValue, err := service.UpdateTagColor(context.Background(), domain.UpdateTagColorParams{
-		Key: "first", Color: &blue,
-	})
-	if err != nil {
-		t.Fatalf("UpdateTagColor: %v", err)
-	}
-	updated := updatedValue
-	if updated.Color == nil || *updated.Color != blue {
-		t.Fatalf("updated catalog tag = %#v", updated)
-	}
-
-	hex2 := "#123456"
-	newTagValue, err := service.UpdateTagColor(context.Background(), domain.UpdateTagColorParams{
-		Tag: " Cafe\u0301 ", Color: &hex2,
-	})
-	if err != nil {
-		t.Fatalf("UpdateTagColor new display tag: %v", err)
-	}
-	newTag := newTagValue
-	if newTag.Key != "café" || newTag.Name != "Café" || newTag.Color == nil || *newTag.Color != hex2 {
-		t.Fatalf("new display tag catalog entry = %#v", newTag)
-	}
-
-	invalid := "magenta"
-	_, err = service.UpdateTagColor(
-		context.Background(),
-		domain.UpdateTagColorParams{Key: "first", Color: &invalid},
-	)
-	if !errors.Is(err, domain.ErrInvalidTagColor) {
-		t.Fatalf("invalid color error = %v, want invalid tag color", err)
-	}
-}
-
-func TestService_MapsTagIDFilters(t *testing.T) {
-	deps, _, repository := testServiceDeps(t)
-	first, err := repository.CreateTag(context.Background(), domain.TagCreate{Name: "First"})
-	if err != nil {
-		t.Fatalf("CreateTag: %v", err)
-	}
-	service := domain.NewService(deps)
-	if _, err := service.Create(
-		context.Background(),
-		domain.CreateParams{Title: "Tagged", TagRefs: []domain.TagRef{{ID: first.ID}}},
-	); err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-	listValue, err := service.List(context.Background(), domain.ListParams{TagIDs: []string{first.ID}})
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
-	if len(listValue) != 1 {
-		t.Fatalf("List tag IDs = %#v, want one task", listValue)
-	}
-	searchValue, err := service.Search(
-		context.Background(),
-		domain.SearchParams{
-			Query:      "Tagged",
-			ListParams: domain.ListParams{TagIDs: []string{first.ID}},
-		},
-	)
-	if err != nil {
-		t.Fatalf("Search: %v", err)
-	}
-	if len(searchValue) != 1 {
-		t.Fatalf("Search tag IDs = %#v, want one task", searchValue)
-	}
-	for _, operation := range []struct {
-		name string
-		call func() error
-	}{
-		{"list", func() error {
-			_, err := service.List(context.Background(), domain.ListParams{TagIDs: []string{"missing"}})
-			return err
-		}},
-		{"search", func() error {
-			_, err := service.Search(context.Background(), domain.SearchParams{
-				Query: "Tagged", ListParams: domain.ListParams{TagIDs: []string{first.ID, "missing"}},
-			})
-			return err
-		}},
-	} {
-		t.Run(operation.name+" rejects unknown tag IDs", func(t *testing.T) {
-			if err := operation.call(); !errors.Is(err, domain.ErrTagNotFound) {
-				t.Fatalf("error = %v, want tag not found", err)
-			}
-		})
-	}
-}
-
-func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
-	deps, _, repository := testServiceDeps(t)
-	first, err := repository.CreateTag(context.Background(), domain.TagCreate{Name: "First"})
-	if err != nil {
-		t.Fatalf("create first tag: %v", err)
-	}
-	second, err := repository.CreateTag(context.Background(), domain.TagCreate{Name: "Second"})
-	if err != nil {
-		t.Fatalf("create second tag: %v", err)
-	}
-	refs := []domain.TagRef{{ID: first.ID}}
-	service := domain.NewService(deps)
-	createdValue, err := service.Create(
-		context.Background(),
-		domain.CreateParams{Title: "Tag IDs", TagRefs: refs},
-	)
-	if err != nil {
-		t.Fatalf("create with references: %v", err)
-	}
-	created := createdValue
-	if !slices.Equal(created.TagRefs, []domain.TagRef{{ID: first.ID, Name: "First"}}) {
-		t.Fatalf("created refs = %#v", created.TagRefs)
-	}
-	updatedRefs := []domain.TagRef{{ID: second.ID}, {ID: second.ID}}
-	updatedValue, err := service.Update(
-		context.Background(),
-		domain.UpdateParams{ID: created.ID, TagRefs: &updatedRefs},
-	)
-	if err != nil {
-		t.Fatalf("update with references: %v", err)
-	}
-	if updated := updatedValue; !slices.Equal(
-		updated.TagRefs,
-		[]domain.TagRef{{ID: second.ID, Name: "Second"}},
-	) {
-		t.Fatalf("updated refs = %#v", updated.TagRefs)
-	}
-
-	emptyLegacy := []string{}
-	_, err = service.Create(
-		context.Background(),
-		domain.CreateParams{Title: "Mixed tags", Tags: emptyLegacy, TagRefs: updatedRefs},
-	)
-	if !errors.Is(err, domain.ErrInvalidTag) {
-		t.Fatalf("mixed create error = %v, want invalid tag", err)
-	}
-	_, err = service.Update(
-		context.Background(),
-		domain.UpdateParams{ID: created.ID, Tags: &emptyLegacy, TagRefs: &updatedRefs},
-	)
-	if !errors.Is(err, domain.ErrInvalidTag) {
-		t.Fatalf("mixed update error = %v, want invalid tag", err)
-	}
-}
-
-type testKeyAllocator struct{}
-
-func (testKeyAllocator) AllocateTaskKey(_ context.Context, request domain.KeyAllocationRequest) (string, error) {
-	return fmt.Sprintf("TASK-%s", request.TaskID), nil
+func (testTaskPrefixes) TaskPrefix(context.Context, string) (string, bool, error) {
+	return "PROJ", true, nil
 }

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/agent/pi/chat/session"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -58,7 +58,7 @@ func (s *Service) startAdmittedTaskRun(
 func (s *Service) startTaskRunPiProcess(
 	created workspace.Workspace,
 	taskRun *workspace.TaskRunConfig,
-) (*agentmanager.Session, string, string, bool) {
+) (*agentprocess.Session, string, string, bool) {
 	sessionID := "task-" + created.ID
 	tabID := sessionID
 	extraEnv, ok := s.buildTaskRunExtraEnv(created, tabID)
@@ -94,12 +94,12 @@ func (s *Service) taskRunStartOptions(
 	taskRun *workspace.TaskRunConfig,
 	sessionID, tabID string,
 	extraEnv []string,
-) agentmanager.StartOptions {
+) agentprocess.StartOptions {
 	args := []string{"--mode", "rpc", "--name", tabID, "--approve", "--session-id", sessionID}
 	if model := strings.TrimSpace(taskRun.Model); model != "" {
 		args = append(args, "--model", model)
 	}
-	return agentmanager.StartOptions{
+	return agentprocess.StartOptions{
 		SessionID:        sessionID,
 		TabID:            tabID,
 		WorkspaceID:      created.ID,
@@ -117,7 +117,7 @@ func (s *Service) registerTaskRunAdmission(
 	admission *session.Admission,
 	created workspace.Workspace,
 	sessionID, tabID string,
-	proc *agentmanager.Session,
+	proc *agentprocess.Session,
 ) bool {
 	if s.afterProcessStart != nil {
 		s.afterProcessStart()
@@ -140,7 +140,7 @@ func (s *Service) sendTaskRunPrompt(
 	created workspace.Workspace,
 	taskRun *workspace.TaskRunConfig,
 	sessionID string,
-	proc *agentmanager.Session,
+	proc *agentprocess.Session,
 ) workspace.TaskRunResult {
 	promptCmd, err := json.Marshal(map[string]any{"type": "prompt", "message": taskRun.Prompt})
 	if err == nil {
