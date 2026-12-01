@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("node:fs", () => ({ existsSync: mocks.existsSync }));
-vi.mock("../process", () => ({ runCommand: mocks.runCommand }));
+vi.mock("../os/process", () => ({ runCommand: mocks.runCommand }));
 vi.mock("electron", () => ({
   Notification: vi.fn(function NotificationMock(this: (typeof mocks.notifications)[number], options: unknown) {
     this.options = options;

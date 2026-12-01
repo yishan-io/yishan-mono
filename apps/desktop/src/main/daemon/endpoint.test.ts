@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("node:fs/promises", () => ({ readFile: mocks.readFile }));
 vi.mock("node:os", () => ({ homedir: mocks.homedir }));
-vi.mock("../env", () => ({ isDevMode: mocks.isDevMode }));
+vi.mock("../os/env", () => ({ isDevMode: mocks.isDevMode }));
 
 import {
   readActiveAccountUserId,

@@ -1,6 +1,6 @@
 import type { MenuItemConstructorOptions } from "electron";
 import { describe, expect, it, vi } from "vitest";
-import { ACTIONS } from "../shared/contracts/actions";
+import { ACTIONS } from "../../shared/contracts/actions";
 import { buildApplicationMenuTemplate, configureApplicationMenu, toElectronAccelerator } from "./menu";
 
 const mocks = vi.hoisted(() => ({

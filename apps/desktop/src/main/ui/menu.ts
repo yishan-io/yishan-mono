@@ -1,12 +1,12 @@
 import { type Menu as ElectronMenu, Menu, type MenuItemConstructorOptions, app } from "electron";
-import enKeybindings from "../renderer/locales/en/keybindings.json";
-import enLayout from "../renderer/locales/en/layout.json";
-import enNativeMenu from "../renderer/locales/en/nativeMenu.json";
-import zhKeybindings from "../renderer/locales/zh/keybindings.json";
-import zhLayout from "../renderer/locales/zh/layout.json";
-import zhNativeMenu from "../renderer/locales/zh/nativeMenu.json";
-import { ACTIONS, type AppActionPayload } from "../shared/contracts/actions";
-import { getShortcutKeysById } from "../shared/shortcuts/shortcutKeyCatalog";
+import enKeybindings from "../../renderer/locales/en/keybindings.json";
+import enLayout from "../../renderer/locales/en/layout.json";
+import enNativeMenu from "../../renderer/locales/en/nativeMenu.json";
+import zhKeybindings from "../../renderer/locales/zh/keybindings.json";
+import zhLayout from "../../renderer/locales/zh/layout.json";
+import zhNativeMenu from "../../renderer/locales/zh/nativeMenu.json";
+import { ACTIONS, type AppActionPayload } from "../../shared/contracts/actions";
+import { getShortcutKeysById } from "../../shared/shortcuts/shortcutKeyCatalog";
 
 type DispatchAppActionOptions = {
   focusApp?: boolean;

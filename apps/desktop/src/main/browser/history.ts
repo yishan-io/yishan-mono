@@ -2,10 +2,10 @@ import { existsSync } from "node:fs";
 import { appendFile, copyFile, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { app } from "electron";
-import type { BrowserHistoryEntry, BrowserHistoryGroup } from "../shared/contracts/desktopBridge/browser";
-import { getErrorMessage } from "../shared/errors/getErrorMessage";
-import { readActiveAccountUserId, resolveDaemonProfilePath } from "./daemon/endpoint";
-import { isDevMode } from "./env";
+import type { BrowserHistoryEntry, BrowserHistoryGroup } from "../../shared/contracts/desktopBridge/browser";
+import { getErrorMessage } from "../../shared/errors/getErrorMessage";
+import { readActiveAccountUserId, resolveDaemonProfilePath } from "../daemon/endpoint";
+import { isDevMode } from "../os/env";
 
 const MAX_ENTRIES = 500;
 const PRUNE_THRESHOLD = 1000;

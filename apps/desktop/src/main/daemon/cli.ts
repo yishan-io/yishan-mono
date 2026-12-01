@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { delimiter, resolve } from "node:path";
-import { isDevMode } from "../env";
-import { type CommandResult, runCommand } from "../process";
+import { isDevMode } from "../os/env";
+import { type CommandResult, runCommand } from "../os/process";
 import { resolveCliProfileName } from "./endpoint";
 
 export type CliCommandResult = CommandResult;

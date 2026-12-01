@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { terminateChildProcess } from "../process";
+import { terminateChildProcess } from "../os/process";
 import { buildProfileArgs, resolveCliInvocation } from "./cli";
 
 const relayUrl = "http://127.0.0.1:8788";

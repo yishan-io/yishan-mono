@@ -1,16 +1,16 @@
 import { app, dialog, session } from "electron";
 import { getErrorMessage } from "../shared/errors/getErrorMessage";
-import { pruneBrowserHistory } from "./browserHistory";
+import { pruneBrowserHistory } from "./browser/history";
+import { registerPermissionPolicy } from "./browser/permissions";
+import { registerWorkspaceFileProtocol } from "./browser/workspaceFileProtocol";
 import { Daemon } from "./daemon/daemon";
 import { readStopDaemonOnQuit, writeStopDaemonOnQuit } from "./daemon/settings";
-import { isDevMode } from "./env";
 import { createHostApi, registerHostApi } from "./hostApi";
-import { configureApplicationMenu } from "./menu";
 import { createNotifications } from "./notifications/notifications";
-import { registerPermissionPolicy } from "./permissions";
+import { isDevMode } from "./os/env";
+import { configureApplicationMenu } from "./ui/menu";
+import { MainWindow } from "./ui/window";
 import { Updater } from "./updates/updater";
-import { MainWindow } from "./window";
-import { registerWorkspaceFileProtocol } from "./workspaceFileProtocol";
 
 /**
  * The desktop app. Startup order:

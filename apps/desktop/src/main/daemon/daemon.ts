@@ -1,7 +1,7 @@
 import type { DaemonRestartResult } from "../../shared/contracts/desktopBridge/daemon";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
-import { isDevMode } from "../env";
-import { delay } from "../process";
+import { isDevMode } from "../os/env";
+import { delay } from "../os/process";
 import { type CliCommandResult, type CliCommandRunner, buildProfileArgs, runCliCommand } from "./cli";
 import { DaemonDevProcess } from "./devProcess";
 import {

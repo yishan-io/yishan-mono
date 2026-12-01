@@ -1,15 +1,15 @@
 import { app, clipboard, ipcMain } from "electron";
 import { desktopHostChannels } from "../shared/contracts/desktopBridge/channels";
 import type { DesktopHostBridge } from "../shared/contracts/desktopBridge/desktopBridge";
-import { appendBrowserHistoryEntry, loadBrowserHistoryGroups } from "./browserHistory";
+import { appendBrowserHistoryEntry, loadBrowserHistoryGroups } from "./browser/history";
 import type { Daemon } from "./daemon/daemon";
 import { readDaemonLog } from "./daemon/logs";
 import type { createNotifications } from "./notifications/notifications";
 import { readClipboardFilePaths } from "./os/clipboard";
 import { listDetectedExternalAppIds, openExternalUrl, openWorkspaceEntry } from "./os/externalApps";
 import { copyFiles, resolveRealPath, writeFileBase64 } from "./os/fileSystem";
+import type { MainWindow } from "./ui/window";
 import type { Updater } from "./updates/updater";
-import type { MainWindow } from "./window";
 
 /** Main-process implementation of every renderer-facing host method; sync or async results are both accepted. */
 export type HostApi = {

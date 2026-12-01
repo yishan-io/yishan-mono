@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { NotificationSoundId } from "../../shared/notifications/notificationPreferences";
-import { runCommand } from "../process";
+import { runCommand } from "../os/process";
 
 const SOUNDS_DIRECTORY = "notification-sounds";
 

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   clipboardReadText: vi.fn(),
 }));
 
-vi.mock("../process", () => ({
+vi.mock("./process", () => ({
   runCommandForStdout: mocks.runCommandForStdout,
 }));
 

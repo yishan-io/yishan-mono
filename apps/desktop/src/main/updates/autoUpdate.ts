@@ -3,7 +3,7 @@ import type { App } from "electron";
 import { autoUpdater } from "electron-updater";
 import type { DesktopUpdateEventPayload } from "../../shared/contracts/desktopBridge/updates";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
-import { isDevMode } from "../env";
+import { isDevMode } from "../os/env";
 
 type AutoUpdaterLike = {
   autoDownload: boolean;

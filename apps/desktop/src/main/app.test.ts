@@ -29,7 +29,7 @@ vi.mock("./daemon/daemon", () => ({
     return mocks.daemon;
   }),
 }));
-vi.mock("./window", () => ({
+vi.mock("./ui/window", () => ({
   MainWindow: vi.fn(function MainWindow() {
     return mocks.window;
   }),
@@ -44,15 +44,15 @@ vi.mock("./hostApi", () => ({
   createHostApi: vi.fn(() => ({})),
   registerHostApi: vi.fn(() => mocks.calls.push("hostApi")),
 }));
-vi.mock("./menu", () => ({ configureApplicationMenu: vi.fn() }));
-vi.mock("./permissions", () => ({ registerPermissionPolicy: vi.fn() }));
-vi.mock("./workspaceFileProtocol", () => ({ registerWorkspaceFileProtocol: vi.fn() }));
+vi.mock("./ui/menu", () => ({ configureApplicationMenu: vi.fn() }));
+vi.mock("./browser/permissions", () => ({ registerPermissionPolicy: vi.fn() }));
+vi.mock("./browser/workspaceFileProtocol", () => ({ registerWorkspaceFileProtocol: vi.fn() }));
 vi.mock("./daemon/settings", () => ({
   readStopDaemonOnQuit: mocks.readStopDaemonOnQuit,
   writeStopDaemonOnQuit: vi.fn(),
 }));
-vi.mock("./browserHistory", () => ({ pruneBrowserHistory: mocks.pruneBrowserHistory }));
-vi.mock("./env", () => ({ isDevMode: mocks.isDevMode }));
+vi.mock("./browser/history", () => ({ pruneBrowserHistory: mocks.pruneBrowserHistory }));
+vi.mock("./os/env", () => ({ isDevMode: mocks.isDevMode }));
 
 import { DesktopApp } from "./app";
 

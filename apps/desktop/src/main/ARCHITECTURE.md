@@ -3,23 +3,19 @@
 ## Layout
 
 ```
-main.ts                   entry: Chromium switches, privileged schemes, startApp()
-app.ts                    DesktopApp: startup order, quit flow, shutdown()
-hostApi.ts                every renderer-facing host method + ipcMain registration
-preload.ts                window.__YISHAN__, derived from the channel table
-window.ts                 MainWindow: BrowserWindow, input routing, dialogs, host events
-menu.ts                   native macOS menu
-permissions.ts            Chromium permission policy
-workspaceFileProtocol.ts  yishan-file:// workspace file serving
-browserHistory.ts         account-scoped in-app browser history
-env.ts / process.ts       dev-mode flag / the only spawn wrapper
-daemon/                   Daemon lifecycle, CLI invocation, endpoint, health, dev child, logs, settings
-updates/                  Updater, electron-updater polling, same-day dismissal
-notifications/            native notifications, sound playback
-os/                       clipboard file paths, external apps and URLs, file operations
+main.ts         entry: Chromium switches, privileged schemes, startApp()
+app.ts          DesktopApp: startup order, quit flow, shutdown()
+hostApi.ts      every renderer-facing host method + ipcMain registration
+preload.ts      window.__YISHAN__, derived from the channel table
+ui/             MainWindow (BrowserWindow, input routing, dialogs, host events), native menu
+browser/        Chromium permission policy, yishan-file:// protocol, in-app browser history
+daemon/         Daemon lifecycle, CLI invocation, endpoint, health, dev child, logs, settings
+updates/        Updater, electron-updater polling, same-day dismissal
+notifications/  native notifications, sound playback
+os/             clipboard file paths, external apps and URLs, file operations, spawn, dev-mode flag
 ```
 
-Naming rules: a file name does not repeat its folder; name things by what they do, not Manager/Host/Runtime/Service; one-file folders are flattened.
+Naming rules: only entry and wiring files live at the top level; everything else sits in a folder for its area. A file name does not repeat its folder. Name things by what they do, not Manager/Host/Runtime/Service. Do not create a folder for a single file that has no related files.
 
 ## Startup and quit
 

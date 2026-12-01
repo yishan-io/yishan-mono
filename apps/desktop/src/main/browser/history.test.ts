@@ -3,8 +3,8 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BrowserHistoryEntry } from "../shared/contracts/desktopBridge/browser";
-import { appendBrowserHistoryEntry, loadBrowserHistoryGroups, pruneBrowserHistory } from "./browserHistory";
+import type { BrowserHistoryEntry } from "../../shared/contracts/desktopBridge/browser";
+import { appendBrowserHistoryEntry, loadBrowserHistoryGroups, pruneBrowserHistory } from "./history";
 
 vi.mock("electron", () => ({
   app: { getPath: vi.fn() },
@@ -18,7 +18,7 @@ vi.mock("node:os", async (importOriginal) => {
   };
 });
 
-vi.mock("./env", () => ({
+vi.mock("../os/env", () => ({
   isDevMode: () => false,
 }));
 

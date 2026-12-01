@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
   shellOpenExternal: vi.fn(),
 }));
 
-vi.mock("../process", () => ({
+vi.mock("./process", () => ({
   runCommandForExitCode: mocks.runCommandForExitCode,
 }));
 

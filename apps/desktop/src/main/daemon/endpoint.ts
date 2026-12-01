@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { isDevMode } from "../env";
+import { isDevMode } from "../os/env";
 const stateFileName = "daemon.state.json";
 const idFileName = "daemon.id";
 const systemLogFileName = "system.log";

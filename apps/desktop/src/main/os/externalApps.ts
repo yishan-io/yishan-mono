@@ -11,7 +11,7 @@ import {
   isExternalAppPresetSupportedOnPlatform,
   normalizeExternalAppPlatform,
 } from "../../shared/contracts/externalApps";
-import { runCommandForExitCode } from "../process";
+import { runCommandForExitCode } from "./process";
 
 /** Builds platform-specific command candidates used to detect one installed external app preset. */
 function buildExternalAppDetectionCommandCandidates(appId: ExternalAppId): string[][] {

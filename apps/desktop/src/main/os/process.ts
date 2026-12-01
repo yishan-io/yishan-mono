@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { getErrorMessage } from "../shared/errors/getErrorMessage";
+import { getErrorMessage } from "../../shared/errors/getErrorMessage";
 
 export type CommandResult = { exitCode: number | null; stdout: string; stderr: string; error?: string };
 

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ existsSync: vi.fn<(path: string) => boolean>() }));
 
 vi.mock("node:fs", () => ({ existsSync: mocks.existsSync }));
-vi.mock("../env", () => ({ isDevMode: () => false }));
+vi.mock("../os/env", () => ({ isDevMode: () => false }));
 
 import { resolveCliInvocation } from "./cli";
 
