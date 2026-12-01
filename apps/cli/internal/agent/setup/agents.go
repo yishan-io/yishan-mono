@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // Agent management: pi agent definition files live in the managed pi agents
@@ -162,9 +163,11 @@ func CreatePiAgent(
 	if err := ValidateAgentThinking(thinking); err != nil {
 		return err
 	}
-	frontmatter := "---\nname: " + trimmedName + "\ndescription: " + yamlQuotedScalar(strings.TrimSpace(description))
+	frontmatter := "---\nname: " + trimmedName + "\ndescription: " + home.YAMLQuotedScalar(
+		strings.TrimSpace(description),
+	)
 	if model = strings.TrimSpace(model); model != "" {
-		frontmatter += "\nmodel: " + yamlQuotedScalar(model)
+		frontmatter += "\nmodel: " + home.YAMLQuotedScalar(model)
 	}
 	if thinking = strings.TrimSpace(thinking); thinking != "" {
 		frontmatter += "\nthinking: " + thinking

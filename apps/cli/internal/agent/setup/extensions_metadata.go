@@ -33,7 +33,7 @@ func installedExtensionVersion(name string, source string) string {
 	if err != nil {
 		return ""
 	}
-	return packageVersion(pkgDir)
+	return home.PackageVersion(pkgDir)
 }
 
 // installedExtensionDescription reads the installed package's description

@@ -1,4 +1,4 @@
-package setup
+package home
 
 import "strings"
 
@@ -7,25 +7,25 @@ import "strings"
 // and encode the YAML scalar shapes both frontmatter formats use (block
 // scalars, quoted values, and their escapes).
 
-// yamlQuotedScalar renders a value as a double-quoted YAML scalar, escaping
+// YAMLQuotedScalar renders a value as a double-quoted YAML scalar, escaping
 // quotes, backslashes, tabs, and newlines so arbitrary descriptions survive
 // round-trips through the frontmatter parser.
-func yamlQuotedScalar(value string) string {
+func YAMLQuotedScalar(value string) string {
 	escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\t", `\t`, "\r", "").Replace(value)
 	return `"` + escaped + `"`
 }
 
-// unescapeYAMLDoubleQuoted converts the escapes YAML double-quoted scalars
+// UnescapeYAMLDoubleQuoted converts the escapes YAML double-quoted scalars
 // use (\n, \", \\, …) back into their literal characters. It mirrors what
-// yamlQuotedScalar emits, keeping descriptions round-trip safe.
-func unescapeYAMLDoubleQuoted(value string) string {
+// YAMLQuotedScalar emits, keeping descriptions round-trip safe.
+func UnescapeYAMLDoubleQuoted(value string) string {
 	return strings.NewReplacer(`\\`, `\`, `\"`, `"`, `\n`, "\n", `\t`, "\t", `\r`, "").Replace(value)
 }
 
-// collectBlockScalar joins the indented continuation lines of a YAML
+// CollectBlockScalar joins the indented continuation lines of a YAML
 // block-scalar value starting after lines[startIdx]. Returns the joined value
 // and the index of the last consumed line.
-func collectBlockScalar(lines []string, startIdx int) (string, int) {
+func CollectBlockScalar(lines []string, startIdx int) (string, int) {
 	var parts []string
 	idx := startIdx
 	for idx+1 < len(lines) {
@@ -42,9 +42,9 @@ func collectBlockScalar(lines []string, startIdx int) (string, int) {
 	return strings.Join(parts, " "), idx
 }
 
-// trimQuotedValue strips surrounding single or double quotes from a YAML
+// TrimQuotedValue strips surrounding single or double quotes from a YAML
 // single-line scalar value.
-func trimQuotedValue(value string) string {
+func TrimQuotedValue(value string) string {
 	if len(value) < 2 {
 		return value
 	}
@@ -54,10 +54,10 @@ func trimQuotedValue(value string) string {
 	return value
 }
 
-// isYAMLBlockScalarIndicator reports whether value is a YAML block-scalar
+// IsYAMLBlockScalarIndicator reports whether value is a YAML block-scalar
 // indicator whose content follows on indented lines (|, >, and the chomping
 // variants |- |+ >- >+).
-func isYAMLBlockScalarIndicator(value string) bool {
+func IsYAMLBlockScalarIndicator(value string) bool {
 	if value == "" {
 		return false
 	}

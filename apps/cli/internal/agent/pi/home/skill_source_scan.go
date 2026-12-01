@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"encoding/json"
@@ -6,8 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // enumeratePackageSkills scans the skills/ dirs of every package listed in
@@ -92,7 +90,7 @@ func scanPackageSkillPath(path, pkgName, pkgDir string) ([]DiscoveredSkill, erro
 		}
 		return nil, nil
 	}
-	version := packageVersion(pkgDir)
+	version := PackageVersion(pkgDir)
 	skills, err := scanSkillDir(path, SkillSourcePackage, true)
 	if err != nil {
 		return nil, err
@@ -123,20 +121,6 @@ func readPiManifestSkills(pkgDir string) ([]string, error) {
 	return manifest.Pi.Skills, nil
 }
 
-func packageVersion(pkgDir string) string {
-	content, err := os.ReadFile(filepath.Join(pkgDir, "package.json"))
-	if err != nil {
-		return ""
-	}
-	var metadata struct {
-		Version string `json:"version"`
-	}
-	if err := json.Unmarshal(content, &metadata); err != nil {
-		return ""
-	}
-	return metadata.Version
-}
-
 func isOverridePattern(entry string) bool {
 	return strings.HasPrefix(entry, "!") || strings.HasPrefix(entry, "+") || strings.HasPrefix(entry, "-")
 }
@@ -153,7 +137,7 @@ func scanSettingsSkills() ([]DiscoveredSkill, error) {
 	if err != nil {
 		return nil, err
 	}
-	agentDir, err := home.ManagedPiAgentDir()
+	agentDir, err := ManagedPiAgentDir()
 	if err != nil {
 		return nil, err
 	}

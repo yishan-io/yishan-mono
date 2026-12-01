@@ -1,6 +1,9 @@
 package setup
 
-import "strings"
+import (
+	"strings"
+	"yishan/apps/cli/internal/agent/pi/home"
+)
 
 // Agent frontmatter parsing: extract the subset of an agent definition's
 // YAML frontmatter the management surface needs, and render frontmatter
@@ -62,13 +65,13 @@ func parseAgentFrontMatter(content []byte) agentFrontMatter {
 // and the index of the last consumed line.
 func decodeScalarValue(lines []string, value string, startIdx int) (string, int) {
 	wasDoubleQuoted := strings.HasPrefix(value, `"`) && strings.HasSuffix(value, `"`) && len(value) >= 2
-	if value == "" || isYAMLBlockScalarIndicator(value) {
-		value, startIdx = collectBlockScalar(lines, startIdx)
+	if value == "" || home.IsYAMLBlockScalarIndicator(value) {
+		value, startIdx = home.CollectBlockScalar(lines, startIdx)
 		wasDoubleQuoted = false
 	}
-	value = trimQuotedValue(value)
+	value = home.TrimQuotedValue(value)
 	if wasDoubleQuoted {
-		value = unescapeYAMLDoubleQuoted(value)
+		value = home.UnescapeYAMLDoubleQuoted(value)
 	}
 	return value, startIdx
 }

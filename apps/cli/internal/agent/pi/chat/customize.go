@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
+	"yishan/apps/cli/internal/agent/pi/home"
 	setup "yishan/apps/cli/internal/agent/setup"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -25,10 +25,6 @@ type PiExtensionsListResult struct {
 type PiAgentsListResult struct {
 	Agents []setup.PiAgentInfo `json:"agents"`
 }
-
-// managedCommandTimeout bounds pi/npx installs and removals so a stalled
-// network fetch cannot occupy an RPC handler slot indefinitely.
-const managedCommandTimeout = 10 * time.Minute
 
 func (s *Service) ToolsList(ctx context.Context) (PiToolsListResult, error) {
 	tools, err := setup.ListPiTools(ctx)
@@ -55,7 +51,7 @@ func (s *Service) ExtensionsInstall(
 	if err != nil {
 		return rpc.InstalledResult{}, err
 	}
-	commandCtx, cancel := context.WithTimeout(ctx, managedCommandTimeout)
+	commandCtx, cancel := context.WithTimeout(ctx, home.ManagedCommandTimeout)
 	defer cancel()
 	if err := setup.InstallPiExtension(commandCtx, source); err != nil {
 		return rpc.InstalledResult{}, rpc.NewRPCError(rpc.CodeServerError, "install pi extension: "+err.Error())
@@ -78,7 +74,7 @@ func (s *Service) ExtensionsRemove(
 	if rejectErr := extensionRemoveTargetError(source); rejectErr != nil {
 		return rpc.RemovedResult{}, rejectErr
 	}
-	commandCtx, cancel := context.WithTimeout(ctx, managedCommandTimeout)
+	commandCtx, cancel := context.WithTimeout(ctx, home.ManagedCommandTimeout)
 	defer cancel()
 	if err := setup.RemovePiExtension(commandCtx, source); err != nil {
 		return rpc.RemovedResult{}, rpc.NewRPCError(rpc.CodeServerError, "remove pi extension: "+err.Error())
@@ -94,7 +90,7 @@ func (s *Service) ExtensionsUpdate(
 	if err != nil {
 		return rpc.UpdatedResult{}, err
 	}
-	commandCtx, cancel := context.WithTimeout(ctx, managedCommandTimeout)
+	commandCtx, cancel := context.WithTimeout(ctx, home.ManagedCommandTimeout)
 	defer cancel()
 	if err := setup.UpdatePiExtension(commandCtx, source); err != nil {
 		return rpc.UpdatedResult{}, rpc.NewRPCError(rpc.CodeServerError, "update pi extension: "+err.Error())

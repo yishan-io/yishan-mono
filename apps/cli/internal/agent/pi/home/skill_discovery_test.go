@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"os"
@@ -6,17 +6,10 @@ import (
 	"sort"
 	"strings"
 	"testing"
-
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // agentHomeDirForRealInstall resolves the real pi agent dir, used by the
 // real-layout smoke test which deliberately avoids any $HOME override.
-func agentHomeDirForRealInstall() (string, error) {
-	return home.ManagedPiAgentDir()
-}
-
-// writeSkill creates a skill dir with a SKILL.md frontmatter pair.
 func writeSkill(t *testing.T, dir, name, description string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Join(dir, name), 0o755); err != nil {
@@ -357,36 +350,6 @@ func TestEnumeratePiSkills_PackageWithoutManifestUsesConventionDir(t *testing.T)
 	}
 }
 
-func TestEnumeratePiSkills_RealInstallUniqueNamesAndSorted(t *testing.T) {
-	agentDir, err := agentHomeDirForRealInstall()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(agentDir, "settings.json")); err != nil {
-		t.Skip("pi agent settings not installed; skipping real-layout check")
-	}
-
-	skills, err := EnumeratePiSkills("")
-	if err != nil {
-		t.Fatalf("EnumeratePiSkills: %v", err)
-	}
-	seen := make(map[string]bool, len(skills))
-	for _, skill := range skills {
-		if seen[skill.Name] {
-			t.Fatalf("duplicate skill name %q in real layout", skill.Name)
-		}
-		seen[skill.Name] = true
-	}
-	if len(skills) == 0 {
-		t.Fatal("expected at least one skill on the real install")
-	}
-	for idx := 1; idx < len(skills); idx++ {
-		if skills[idx-1].Name >= skills[idx].Name {
-			t.Fatalf("skills not sorted by name at %d: %v", idx, namesOf(skills))
-		}
-	}
-}
-
 func TestScanSettingsSkills_ResolvesRelativeToAgentDir(t *testing.T) {
 	withPiHome(t)
 	homeDir, _ := os.UserHomeDir()
@@ -408,5 +371,22 @@ func TestScanSettingsSkills_ResolvesRelativeToAgentDir(t *testing.T) {
 	got := namesOf(skills)
 	if strings.Join(got, ",") != "abs-skill,rel-skill" {
 		t.Fatalf("expected abs-skill,rel-skill, got %v", got)
+	}
+}
+
+func TestEnumeratePiSkills_UniqueNamesAndSorted(t *testing.T) {
+	withPiHome(t)
+	dir, err := ManagedPiSkillsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeSkill(t, dir, "zeta", "Zeta")
+	writeSkill(t, dir, "alpha", "Alpha")
+	skills, err := EnumeratePiSkills("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(namesOf(skills), ","); got != "alpha,zeta" {
+		t.Fatalf("unexpected skills: %s", got)
 	}
 }

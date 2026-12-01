@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"context"
@@ -137,29 +137,6 @@ func TestAddSkill_FailureIncludesOutput(t *testing.T) {
 		t.Fatal("expected error for failing skills command")
 	}
 	if !strings.Contains(err.Error(), "skills add owner/repo --global --yes failed") {
-		t.Fatalf("expected command context in error, got %q", err.Error())
-	}
-	if !strings.Contains(err.Error(), "exit status 1") {
-		t.Fatalf("expected wrapped exit error, got %q", err.Error())
-	}
-}
-
-func TestPiInstall_FailureIncludesOutput(t *testing.T) {
-	withPiHome(t)
-	stubManagedPiEnvWithFakeBinary(t, "pi")
-	originalExecCommand := execCommandContext
-	defer func() {
-		execCommandContext = originalExecCommand
-	}()
-	execCommandContext = func(_ context.Context, name string, args ...string) *exec.Cmd {
-		return exec.Command("false")
-	}
-
-	err := InstallPiExtension(context.Background(), "npm:broken-pkg")
-	if err == nil {
-		t.Fatal("expected error for failing pi command")
-	}
-	if !strings.Contains(err.Error(), "pi install npm:broken-pkg failed") {
 		t.Fatalf("expected command context in error, got %q", err.Error())
 	}
 	if !strings.Contains(err.Error(), "exit status 1") {

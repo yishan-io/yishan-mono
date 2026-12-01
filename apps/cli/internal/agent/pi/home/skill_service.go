@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"fmt"
@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 type SkillInfo struct {
@@ -156,7 +154,7 @@ func isOfficialPackageSkill(skill DiscoveredSkill) bool {
 }
 
 func readInstalledSkillFiles(name string) (map[string][]byte, error) {
-	piSkillsDir, err := home.ManagedPiSkillsDir()
+	piSkillsDir, err := ManagedPiSkillsDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi skills dir: %w", err)
 	}
@@ -218,10 +216,10 @@ func parseSkillFrontMatter(content []byte) skillFrontMatter {
 		value = strings.TrimSpace(value)
 		// A YAML block-scalar indicator (|, >, plus chomping variants) means
 		// the value continues on the following indented lines.
-		if value == "" || isYAMLBlockScalarIndicator(value) {
-			value, i = collectBlockScalar(lines, i)
+		if value == "" || IsYAMLBlockScalarIndicator(value) {
+			value, i = CollectBlockScalar(lines, i)
 		}
-		value = trimQuotedValue(value)
+		value = TrimQuotedValue(value)
 		switch key {
 		case "name":
 			meta.Name = value

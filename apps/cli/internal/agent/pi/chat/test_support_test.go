@@ -14,7 +14,6 @@ import (
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	agentenv "yishan/apps/cli/internal/agent/env"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
@@ -51,7 +50,6 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 		ModelList:            modellist.NewService(),
 		Events:               events,
 		Terminals:            terminals,
-		ContextStore:         contextstore.NewStore(""),
 		AgentLifecycleCtx:    agentLifecycleCtx,
 		AgentLifecycleCancel: cancel,
 		ServerCtx:            context.Background(),

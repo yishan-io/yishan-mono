@@ -38,5 +38,6 @@ func MethodTable() []rpc.MethodInfo {
 	(*scheduledjob.Service)(nil).Register(router)
 	(*nodeagent.Service)(nil).Register(router)
 	(*piauth.Store)(nil).RegisterProviderRPC(router)
+	piauth.RegisterSkillRPC(router, nil)
 	return router.Methods()
 }

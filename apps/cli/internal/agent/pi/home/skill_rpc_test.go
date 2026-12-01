@@ -1,8 +1,7 @@
-package chat
+package home
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,17 +9,12 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func newSkillTestHandler(t *testing.T) *Service {
-	t.Helper()
-	return newTestService(t, nil, "node-1")
-}
-
 // TestDispatchSkillListEmptyOnCleanHome verifies skill.list returns no skills
 // when no pi source dirs and no registry exist yet.
 func TestSkillListEmptyOnCleanHome(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 
-	handler := newSkillTestHandler(t)
+	handler := skillRPC(nil)
 	result, err := handler.List(context.Background())
 	if err != nil {
 		t.Fatalf("SkillList: %v", err)
@@ -31,43 +25,34 @@ func TestSkillListEmptyOnCleanHome(t *testing.T) {
 	}
 }
 
-func mustMarshalSkillParams(t *testing.T, payload map[string]any) json.RawMessage {
-	t.Helper()
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		t.Fatalf("marshal params: %v", err)
-	}
-	return raw
-}
-
 func TestSkillAdd_MissingSource(t *testing.T) {
-	handler := newSkillTestHandler(t)
+	handler := skillRPC(nil)
 	_, err := handler.Add(context.Background(), rpc.SkillSourceParams{})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestSkillUpdate_MissingName(t *testing.T) {
-	handler := newSkillTestHandler(t)
+	handler := skillRPC(nil)
 	_, err := handler.Update(context.Background(), rpc.SkillNameParams{})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestSkillRemove_InvalidName(t *testing.T) {
-	handler := newSkillTestHandler(t)
+	handler := skillRPC(nil)
 	_, err := handler.Remove(context.Background(), rpc.SkillNameParams{Name: "../evil"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestSkillRemove_OfficialSkillRejected(t *testing.T) {
 	withOfficialPackageSkillHome(t)
-	handler := newSkillTestHandler(t)
+	handler := skillRPC(nil)
 	_, err := handler.Remove(context.Background(), rpc.SkillNameParams{Name: "starting-task"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestSkillUpdate_OfficialSkillRejected(t *testing.T) {
 	withOfficialPackageSkillHome(t)
-	handler := newSkillTestHandler(t)
+	handler := skillRPC(nil)
 	_, err := handler.Update(context.Background(), rpc.SkillNameParams{Name: "starting-task"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
@@ -108,20 +93,22 @@ func withOfficialPackageSkillHome(t *testing.T) {
 }
 
 func TestSkillRemove_MissingName(t *testing.T) {
-	handler := newSkillTestHandler(t)
+	handler := skillRPC(nil)
 	_, err := handler.Remove(context.Background(), rpc.SkillNameParams{})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
-func TestSkill_RoutesMutationMethods(t *testing.T) {
-	handler := newSkillTestHandler(t)
-	for _, method := range []string{
-		rpc.MethodSkillAdd,
-		rpc.MethodSkillRemove,
-		rpc.MethodSkillUpdate,
-		rpc.MethodSkillUpdateAll,
-	} {
-		_, err := handler.callRPCForTest(context.Background(), method, mustMarshalSkillParams(t, map[string]any{}))
-		assertNotRPCErrorCode(t, err, rpc.CodeMethodNotFound, method)
+func TestSkillRPCRegistration(t *testing.T) {
+	router := rpc.NewRouter()
+	RegisterSkillRPC(router, nil)
+	got := make(map[string]bool)
+	for _, method := range router.Methods() {
+		got[method.Name] = true
+	}
+	for _, name := range []string{rpc.MethodSkillList, rpc.MethodSkillDetail, rpc.MethodSkillAdd,
+		rpc.MethodSkillRemove, rpc.MethodSkillUpdate, rpc.MethodSkillUpdateAll} {
+		if !got[name] {
+			t.Errorf("missing RPC method %s", name)
+		}
 	}
 }

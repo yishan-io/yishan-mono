@@ -36,7 +36,6 @@ import (
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -166,7 +165,6 @@ func newTestServiceWithAgentAndInspectResolver(
 		ModelList:         modellist.NewService(),
 		Events:            events,
 		Terminals:         terminals,
-		ContextStore:      contextstore.NewStore(""),
 		AgentLifecycleCtx: context.Background(),
 		ServerCtx:         context.Background(),
 	})

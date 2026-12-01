@@ -1,13 +1,10 @@
 package env
 
 import (
-	"fmt"
-	"strings"
-
 	"yishan/apps/cli/internal/agent/pi/home"
 )
 
-const PiAgentDirEnvKey = "PI_CODING_AGENT_DIR"
+const PiAgentDirEnvKey = home.PiAgentDirEnvKey
 
 // BuildAgentSubprocessEnv augments baseEnv — the login-shell merged + PATH
 // enriched environment produced by agentcmd.ResolveCommand — with
@@ -23,19 +20,4 @@ func BuildAgentSubprocessEnv(baseEnv []string, daemonWSEndpoint string) ([]strin
 }
 
 // WithManagedPi replaces inherited Pi home entries with the managed path.
-func WithManagedPi(baseEnv []string) ([]string, error) {
-	piAgentDir, err := home.ManagedPiAgentDir()
-	if err != nil {
-		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
-	}
-	// Drop any inherited PI_CODING_AGENT_DIR so the managed value wins
-	// regardless of how the platform resolves duplicate env keys.
-	filtered := baseEnv[:0:0]
-	for _, entry := range baseEnv {
-		if strings.HasPrefix(entry, PiAgentDirEnvKey+"=") {
-			continue
-		}
-		filtered = append(filtered, entry)
-	}
-	return append(filtered, PiAgentDirEnvKey+"="+piAgentDir), nil
-}
+func WithManagedPi(baseEnv []string) ([]string, error) { return home.WithManagedPi(baseEnv) }

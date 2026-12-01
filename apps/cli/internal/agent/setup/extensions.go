@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"sort"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // PiExtensionSourceLocalFile labels settings.json extensions array entries
@@ -39,7 +40,7 @@ type PiExtensionInfo struct {
 // are deterministic: official extensions first, then name order, deduplicated
 // by source spec (pi itself matches removals by source identity).
 func ListPiExtensions() ([]PiExtensionInfo, error) {
-	settings, err := agentSettingsLoader()
+	settings, err := home.LoadAgentSettings()
 	if err != nil {
 		return nil, err
 	}

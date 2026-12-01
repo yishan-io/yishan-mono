@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"encoding/json"
@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // SkillSourceKind classifies where a skill lives. Skills are read-only from
@@ -40,12 +38,12 @@ var (
 	agentHomeSkillsRootResolver = defaultAgentHomeSkillsRootResolver
 	userSkillsRootResolver      = defaultUserSkillsRootResolver
 	npmPackagesRootResolver     = defaultNPMPackagesRootResolver
-	agentSettingsLoader         = defaultAgentSettingsLoader
+	agentSettingsLoader         = LoadAgentSettings
 	trustStoreLoader            = defaultTrustStoreLoader
 )
 
 func defaultAgentHomeSkillsRootResolver() (string, error) {
-	return home.ManagedPiSkillsDir()
+	return ManagedPiSkillsDir()
 }
 
 func defaultUserSkillsRootResolver() (string, error) {
@@ -57,47 +55,18 @@ func defaultUserSkillsRootResolver() (string, error) {
 }
 
 func defaultNPMPackagesRootResolver() (string, error) {
-	agentDir, err := home.ManagedPiAgentDir()
+	agentDir, err := ManagedPiAgentDir()
 	if err != nil {
 		return "", err
 	}
 	return filepath.Join(agentDir, "npm", "node_modules"), nil
 }
 
-// agentSettings mirrors the subset of pi's agent settings.json the daemon
-// needs for skill discovery and extension management. Package entries can be
-// plain strings or objects ({source, filter}); only string sources are
-// enumerated. Extensions are local .ts/dir paths listed read-only.
-type agentSettings struct {
-	Packages   []json.RawMessage `json:"packages"`
-	Skills     []string          `json:"skills"`
-	Extensions []string          `json:"extensions"`
-}
-
-func defaultAgentSettingsLoader() (*agentSettings, error) {
-	agentDir, err := home.ManagedPiAgentDir()
-	if err != nil {
-		return nil, err
-	}
-	content, err := os.ReadFile(filepath.Join(agentDir, "settings.json"))
-	if os.IsNotExist(err) {
-		return &agentSettings{}, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read agent settings: %w", err)
-	}
-	var settings agentSettings
-	if err := json.Unmarshal(content, &settings); err != nil {
-		return nil, fmt.Errorf("decode agent settings: %w", err)
-	}
-	return &settings, nil
-}
-
 // defaultTrustStoreLoader reads pi's trust store
 // (~/.yishan/pi/agent/trust.json), which maps absolute project paths to a
 // trust decision. Null entries mean "no decision recorded here".
 func defaultTrustStoreLoader() (map[string]any, error) {
-	agentDir, err := home.ManagedPiAgentDir()
+	agentDir, err := ManagedPiAgentDir()
 	if err != nil {
 		return nil, err
 	}

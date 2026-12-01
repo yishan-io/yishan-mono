@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"context"
@@ -116,7 +116,7 @@ func newSkillsCommand(ctx context.Context, args ...string) (*exec.Cmd, error) {
 	// Homebrew, ...) is not findable, and exec.Command resolves bare names
 	// against the current process's own PATH (Go 1.19+ caches the LookPath
 	// result in Cmd.Err at construction time).
-	npxPath := resolveManagedBinary("npx", env)
+	npxPath := ResolveManagedBinary("npx", env)
 	if npxPath == "" {
 		return nil, fmt.Errorf("npx executable not found in resolved PATH")
 	}

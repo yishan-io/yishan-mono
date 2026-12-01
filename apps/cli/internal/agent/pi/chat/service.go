@@ -12,7 +12,6 @@ import (
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/agent/pi/chat/session"
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
@@ -28,12 +27,11 @@ type WorkspaceResolver interface {
 // Deps are the explicit dependencies of the agent application service.
 type Deps struct {
 	// Workspace resolves workspace-scoped handles (skill active workspace).
-	Workspace    WorkspaceResolver
-	AgentMgr     *agentmanager.Manager
-	ModelList    *modellist.Service
-	Events       *eventbus.Hub
-	Terminals    *term.Manager
-	ContextStore *contextstore.Store
+	Workspace WorkspaceResolver
+	AgentMgr  *agentmanager.Manager
+	ModelList *modellist.Service
+	Events    *eventbus.Hub
+	Terminals *term.Manager
 
 	// AgentLifecycleCtx bounds pi agent process lifetimes.
 	AgentLifecycleCtx context.Context
@@ -46,7 +44,7 @@ type Deps struct {
 	DaemonWSEndpoint string
 }
 
-// Service implements the pi.*, skill.*, and customize.* RPC namespaces and
+// Service implements Pi chat and customize.* RPC methods and
 // owns the pi session registry and the desktop-connection tracking used to
 // decide how task runs execute. Each method is named after the wire method
 // tail; the service type already carries the namespace.
@@ -103,7 +101,7 @@ func NewService(deps Deps) *Service {
 	}
 }
 
-// Register binds pi, skill and customization methods without changing their behavior.
+// Register binds Pi chat and customization methods.
 func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterConn(router, rpc.MethodPiStart, s.Start)
 	rpc.RegisterConn(router, rpc.MethodPiAttach, s.Attach)
@@ -113,12 +111,6 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodPiListActiveSessions, s.ListActiveSessions)
 	rpc.Register(router, rpc.MethodPiGetSessionFile, s.GetSessionFile)
 	rpc.Register(router, rpc.MethodPiRename, s.Rename)
-	rpc.RegisterNoParams(router, rpc.MethodSkillList, s.List)
-	rpc.Register(router, rpc.MethodSkillDetail, s.Detail)
-	rpc.Register(router, rpc.MethodSkillAdd, s.Add)
-	rpc.Register(router, rpc.MethodSkillRemove, s.Remove)
-	rpc.Register(router, rpc.MethodSkillUpdate, s.Update)
-	rpc.RegisterNoParams(router, rpc.MethodSkillUpdateAll, s.UpdateAll)
 	rpc.RegisterNoParams(router, rpc.MethodCustomizeToolsList, s.ToolsList)
 	rpc.RegisterNoParams(router, rpc.MethodCustomizeExtensionsList, s.ExtensionsList)
 	rpc.Register(router, rpc.MethodCustomizeExtensionsInstall, s.ExtensionsInstall)

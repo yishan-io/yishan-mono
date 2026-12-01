@@ -280,7 +280,6 @@ func Bootstrap(cfg Config) (*App, error) {
 		ModelList:            modelList,
 		Events:               events,
 		Terminals:            terminals,
-		ContextStore:         contextStore,
 		AgentLifecycleCtx:    agentLifecycleCtx,
 		AgentLifecycleCancel: cancelAgentLifecycle,
 		DaemonWSEndpoint:     cfg.DaemonWSEndpoint,
@@ -368,6 +367,17 @@ func Bootstrap(cfg Config) (*App, error) {
 	analyticsSvc.Register(app.router)
 	agentSvc.Register(app.router)
 	piAuth.RegisterProviderRPC(app.router)
+	piauth.RegisterSkillRPC(app.router, func() string {
+		id := contextStore.GetState().ActiveWorkspaceID
+		if id == "" {
+			return ""
+		}
+		ws, err := workspaceSvc.GetWorkspace(id)
+		if err != nil {
+			return ""
+		}
+		return ws.Path
+	})
 	app.rpcServer = rpc.NewServer(appHandler{router: app.router, agent: agentSvc})
 	app.rpcServer.BinaryFrameHandler = terminalSvc
 	app.relay = relay.NewClient(relay.ClientConfig{
