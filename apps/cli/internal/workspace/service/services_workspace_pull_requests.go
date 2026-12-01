@@ -5,7 +5,13 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/workspace"
 )
+
+// ListPullRequestsResult lists recorded pull requests, newest detection first.
+type ListPullRequestsResult struct {
+	PullRequests []workspace.PullRequestHistory `json:"pullRequests"`
+}
 
 // ListPullRequests returns the pull requests the PR tracker has recorded for a
 // workspace, newest detection first. History is read from the local store, so
@@ -13,26 +19,17 @@ import (
 func (s *Service) ListPullRequests(
 	ctx context.Context,
 	req rpc.WorkspaceListPullRequestsParams,
-) (rpc.WorkspaceListPullRequestsResult, error) {
+) (ListPullRequestsResult, error) {
 	workspaceID := strings.TrimSpace(req.WorkspaceID)
 	if workspaceID == "" {
-		return rpc.WorkspaceListPullRequestsResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId is required")
+		return ListPullRequestsResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId is required")
 	}
 	if s.deps.PullRequests == nil {
-		return rpc.WorkspaceListPullRequestsResult{}, errLocalDatabase()
+		return ListPullRequestsResult{}, errLocalDatabase()
 	}
 	stored, err := s.deps.PullRequests.ListPRsByWorkspace(ctx, workspaceID)
 	if err != nil {
-		return rpc.WorkspaceListPullRequestsResult{}, err
+		return ListPullRequestsResult{}, err
 	}
-	records := make([]rpc.WorkspacePullRequestRecord, 0, len(stored))
-	for _, pullRequest := range stored {
-		records = append(records, rpc.WorkspacePullRequestRecord{
-			ID: pullRequest.ID, WorkspaceID: pullRequest.WorkspaceID, OrganizationID: pullRequest.OrganizationID,
-			PRID: pullRequest.PRID, Title: pullRequest.Title, URL: pullRequest.URL, Branch: pullRequest.Branch,
-			BaseBranch: pullRequest.BaseBranch, State: pullRequest.State, Metadata: pullRequest.Metadata,
-			DetectedAt: pullRequest.DetectedAt, ResolvedAt: pullRequest.ResolvedAt,
-		})
-	}
-	return rpc.WorkspaceListPullRequestsResult{PullRequests: records}, nil
+	return ListPullRequestsResult{PullRequests: stored}, nil
 }

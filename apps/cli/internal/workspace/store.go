@@ -21,19 +21,20 @@ type RecordUpdate struct {
 }
 
 // PullRequestHistory is a read projection of a persisted PR observation.
+// Metadata is the raw JSON snapshot recorded by the PR tracker.
 type PullRequestHistory struct {
-	ID             string
-	WorkspaceID    string
-	OrganizationID string
-	PRID           string
-	Title          *string
-	URL            *string
-	Branch         *string
-	BaseBranch     *string
-	State          string
-	Metadata       *string
-	DetectedAt     string
-	ResolvedAt     *string
+	ID             string  `json:"id"`
+	WorkspaceID    string  `json:"workspaceId"`
+	OrganizationID string  `json:"organizationId"`
+	PRID           string  `json:"prId"`
+	Title          *string `json:"title"`
+	URL            *string `json:"url"`
+	Branch         *string `json:"branch"`
+	BaseBranch     *string `json:"baseBranch"`
+	State          string  `json:"state"`
+	Metadata       *string `json:"metadata"`
+	DetectedAt     string  `json:"detectedAt"`
+	ResolvedAt     *string `json:"resolvedAt"`
 }
 
 // WorkspaceStore is the record store used by workspace lifecycle operations.

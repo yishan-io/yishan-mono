@@ -44,7 +44,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	if err != nil {
 		t.Fatalf("list pull requests: %v", err)
 	}
-	records := result.(rpc.WorkspaceListPullRequestsResult).PullRequests
+	records := result.(ListPullRequestsResult).PullRequests
 	if len(records) != 2 || records[0].PRID != "9" || records[1].PRID != "7" {
 		t.Fatalf("expected PRs 9 then 7, got %#v", records)
 	}

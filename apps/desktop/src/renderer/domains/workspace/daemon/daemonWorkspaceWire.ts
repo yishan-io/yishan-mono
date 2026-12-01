@@ -1,4 +1,4 @@
-import type { WorkspacePullRequestRecord } from "@shared/contracts/generated/daemon";
+import type { PullRequestHistory } from "@shared/contracts/generated/daemon";
 
 /** Workspace Domain helpers over the daemon's generated types (`@shared/contracts/generated/daemon`). */
 
@@ -18,14 +18,14 @@ export function normalizeWorktreePath(worktreePath: string): string {
 }
 
 /** One pull request the daemon recorded for a workspace (PR history), with its metadata parsed. */
-export type DaemonWorkspacePullRequestRecord = Omit<WorkspacePullRequestRecord, "metadata" | "state"> & {
+export type DaemonWorkspacePullRequestRecord = Omit<PullRequestHistory, "metadata" | "state"> & {
   /** The daemon stores the state as a string; the PR tracker only writes these three. */
   state: "open" | "closed" | "merged";
   metadata: Record<string, unknown> | null;
 };
 
 /** Parses a recorded pull request's JSON metadata snapshot and narrows its state. */
-export function toPullRequestRecord(row: WorkspacePullRequestRecord): DaemonWorkspacePullRequestRecord {
+export function toPullRequestRecord(row: PullRequestHistory): DaemonWorkspacePullRequestRecord {
   return {
     ...row,
     state: row.state as DaemonWorkspacePullRequestRecord["state"],

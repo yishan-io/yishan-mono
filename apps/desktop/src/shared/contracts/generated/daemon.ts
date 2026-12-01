@@ -427,6 +427,10 @@ export type ListProjection = {
   total: number;
 };
 
+export type ListPullRequestsResult = {
+  pullRequests: PullRequestHistory[];
+};
+
 export type ListSessionsRequest = {
   includeExited?: boolean;
 };
@@ -942,6 +946,21 @@ export type ProjectWithWorkspaces = {
   workspaces: WorkspaceRecord[];
 };
 
+export type PullRequestHistory = {
+  id: string;
+  workspaceId: string;
+  organizationId: string;
+  prId: string;
+  title: string | null;
+  url: string | null;
+  branch: string | null;
+  baseBranch: string | null;
+  state: string;
+  metadata: string | null;
+  detectedAt: string;
+  resolvedAt: string | null;
+};
+
 export type ReadRequest = {
   sessionId: string;
 };
@@ -1378,10 +1397,6 @@ export type WorkspaceListPullRequestsParams = {
   workspaceId: string;
 };
 
-export type WorkspaceListPullRequestsResult = {
-  pullRequests: WorkspacePullRequestRecord[];
-};
-
 export type WorkspaceOpenProjectEntry = {
   workspaceId: string;
   worktreePath: string;
@@ -1414,21 +1429,6 @@ export type WorkspacePullRequest = {
   updatedAt?: string;
   checks?: GitPullRequestCheck[];
   deployments?: GitPullRequestDeployment[];
-};
-
-export type WorkspacePullRequestRecord = {
-  id: string;
-  workspaceId: string;
-  organizationId: string;
-  prId: string;
-  title: string | null;
-  url: string | null;
-  branch: string | null;
-  baseBranch: string | null;
-  state: string;
-  metadata: string | null;
-  detectedAt: string;
-  resolvedAt: string | null;
 };
 
 export type WorkspaceRecord = {
@@ -1592,7 +1592,7 @@ export type DaemonMethods = {
   "workspace.health": { params: WorkspaceHealthParams; result: WorkspaceHealthResult };
   "workspace.importLocalPath": { params: WorkspaceImportLocalPathParams; result: WorkspaceImportLocalPathResult };
   "workspace.listLocalFolders": { params: WorkspaceListLocalFoldersParams; result: WorkspaceRecord[] };
-  "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: WorkspaceListPullRequestsResult };
+  "workspace.listPullRequests": { params: WorkspaceListPullRequestsParams; result: ListPullRequestsResult };
   "workspace.openProject": { params: WorkspaceOpenProjectParams; result: WorkspaceOpenProjectResult };
   "workspace.refreshPullRequest": { params: RefreshPullRequestRequest; result: Workspace };
   "workspace.rename": { params: WorkspaceRenameParams; result: WorkspaceRenameResult };
