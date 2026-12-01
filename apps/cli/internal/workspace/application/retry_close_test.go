@@ -11,6 +11,19 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
+type retryAgentCleanup struct{ abort, commit func() }
+
+func (c retryAgentCleanup) Abort() {
+	if c.abort != nil {
+		c.abort()
+	}
+}
+func (c retryAgentCleanup) Commit() {
+	if c.commit != nil {
+		c.commit()
+	}
+}
+
 type retryInstances struct {
 	workspace     workspace.Workspace
 	isRuntimeOpen bool
@@ -92,9 +105,12 @@ func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
 	var summaryCalls, usageClears, commits, aborts, marks, availabilityChanges int
 	service := New(Dependencies{
 		Instances: instances, Records: records,
-		BeginAgentCleanup:            func(context.Context, string) (any, error) { return "handle", nil },
-		AbortAgentCleanup:            func(any) { aborts++; instances.calls = append(instances.calls, "abort") },
-		CommitAgentCleanup:           func(any) { commits++; instances.calls = append(instances.calls, "commit") },
+		BeginAgentCleanup: func(context.Context, string) (AgentCleanup, error) {
+			return retryAgentCleanup{
+				abort:  func() { aborts++; instances.calls = append(instances.calls, "abort") },
+				commit: func() { commits++; instances.calls = append(instances.calls, "commit") },
+			}, nil
+		},
 		ClaimAgentSummary:            func(string) (bool, error) { marks++; return true, nil },
 		SummarizeAgents:              func(string, workspace.CloseRequest) { summaryCalls++ },
 		ClearAgentUsage:              func(string) { usageClears++ },
@@ -180,8 +196,9 @@ func TestRetryClose_RestoreFailureKeepsAgentCleanupBlocked(t *testing.T) {
 	var aborts int
 	service := New(Dependencies{
 		Instances: instances, Records: &retryRecords{},
-		BeginAgentCleanup: func(context.Context, string) (any, error) { return "handle", nil },
-		AbortAgentCleanup: func(any) { aborts++ },
+		BeginAgentCleanup: func(context.Context, string) (AgentCleanup, error) {
+			return retryAgentCleanup{abort: func() { aborts++ }}, nil
+		},
 	})
 	err := service.RetryClose(context.Background(), CleanupRequest{WorkspaceID: "ws", Path: "/workspace"})
 	if !errors.Is(err, instances.watchErr) {
@@ -264,8 +281,9 @@ func TestRetryClose_StopFailureRetainsWorktreeAndReopensAdmissionAfterRestore(t 
 	isAdmissionOpen := false
 	service := New(Dependencies{
 		Instances: instances, Records: &retryRecords{},
-		BeginAgentCleanup: func(context.Context, string) (any, error) { return "handle", stopErr },
-		AbortAgentCleanup: func(any) { isAdmissionOpen = true },
+		BeginAgentCleanup: func(context.Context, string) (AgentCleanup, error) {
+			return retryAgentCleanup{abort: func() { isAdmissionOpen = true }}, stopErr
+		},
 	})
 	err := service.RetryClose(context.Background(), CleanupRequest{WorkspaceID: "ws", Path: "/workspace"})
 	if !errors.Is(err, stopErr) {

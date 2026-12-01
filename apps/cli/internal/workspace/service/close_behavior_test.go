@@ -12,6 +12,7 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/application"
 )
 
 // ============================= close =============================
@@ -165,11 +166,13 @@ func TestCloseLocalNode_UsesAgentCleanupLifecycle(t *testing.T) {
 	openLocalWorkspace(t, s, "ws-agent-close", path)
 
 	var calls []string
-	s.SetAgentCleanupLifecycle(
-		func(context.Context, string) (any, error) { calls = append(calls, "begin"); return "cleanup", nil },
-		func(any) { calls = append(calls, "abort") },
-		func(any) { calls = append(calls, "commit") },
-	)
+	s.SetAgentCleanupLifecycle(func(context.Context, string) (application.AgentCleanup, error) {
+		calls = append(calls, "begin")
+		return testAgentCleanup{
+			abort:  func() { calls = append(calls, "abort") },
+			commit: func() { calls = append(calls, "commit") },
+		}, nil
+	})
 	if _, err := s.app.CloseLocal(
 		context.Background(),
 		workspaceCloseParams{WorkspaceID: "ws-agent-close"},
@@ -180,3 +183,8 @@ func TestCloseLocalNode_UsesAgentCleanupLifecycle(t *testing.T) {
 		t.Fatalf("agent cleanup lifecycle = %v, want %v", calls, want)
 	}
 }
+
+type testAgentCleanup struct{ abort, commit func() }
+
+func (c testAgentCleanup) Abort()  { c.abort() }
+func (c testAgentCleanup) Commit() { c.commit() }

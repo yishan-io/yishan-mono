@@ -60,7 +60,7 @@ func (s *Service) abortAfterRestore(
 	command workspace.CloseCommand,
 	ws workspace.Workspace,
 	wsErr error,
-	handle any,
+	handle AgentCleanup,
 	terminalErrors []string,
 	closeErr error,
 ) (CloseResult, error) {
@@ -109,7 +109,7 @@ func (s *Service) finishClose(
 	ctx context.Context,
 	command workspace.CloseCommand,
 	closeReq workspace.CloseRequest,
-	handle any,
+	handle AgentCleanup,
 	teardown workspace.CloseResult,
 	teardownErr error,
 ) (CloseResult, error) {
@@ -148,7 +148,7 @@ func (s *Service) notifyWorkspaceAvailabilityChanged() {
 	}
 }
 
-func (s *Service) beginAgentCleanup(ctx context.Context, workspaceID string) (any, error) {
+func (s *Service) beginAgentCleanup(ctx context.Context, workspaceID string) (AgentCleanup, error) {
 	if s.deps.BeginAgentCleanup == nil {
 		return nil, nil
 	}
@@ -179,15 +179,15 @@ func (s *Service) markCleanupFailure(workspaceID string, cleanupErr error) error
 	return s.deps.MarkCleanupFailure(workspaceID, cleanupErr)
 }
 
-func (s *Service) abortAgentCleanup(handle any) {
-	if s.deps.AbortAgentCleanup != nil {
-		s.deps.AbortAgentCleanup(handle)
+func (s *Service) abortAgentCleanup(handle AgentCleanup) {
+	if handle != nil {
+		handle.Abort()
 	}
 }
 
-func (s *Service) commitAgentCleanup(handle any) {
-	if s.deps.CommitAgentCleanup != nil {
-		s.deps.CommitAgentCleanup(handle)
+func (s *Service) commitAgentCleanup(handle AgentCleanup) {
+	if handle != nil {
+		handle.Commit()
 	}
 }
 

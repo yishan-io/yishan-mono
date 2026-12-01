@@ -47,7 +47,7 @@ func (s *Service) abortRetry(
 	cleanup CleanupRequest,
 	ws workspace.Workspace,
 	isRuntimeOpen bool,
-	handle any,
+	handle AgentCleanup,
 	closeErr error,
 ) error {
 	restoreErr := s.restoreRetryRuntime(ws, isRuntimeOpen)

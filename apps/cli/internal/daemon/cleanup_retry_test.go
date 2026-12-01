@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/workspace/application"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 )
 
@@ -91,11 +92,12 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 	workspaceSvc := nodeworkspace.NewService(
 		nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()},
 	)
-	workspaceSvc.SetAgentCleanupLifecycle(
-		func(context.Context, string) (any, error) { return "cleanup", context.DeadlineExceeded },
-		func(any) {},
-		func(any) { t.Fatal("must not commit failed retry") },
-	)
+	workspaceSvc.SetAgentCleanupLifecycle(func(context.Context, string) (application.AgentCleanup, error) {
+		return retryTestAgentCleanup{
+			abort:  func() {},
+			commit: func() { t.Fatal("must not commit failed retry") },
+		}, context.DeadlineExceeded
+	})
 	app := &App{
 		store:        sqlite.NewStore(workspaceStore),
 		cleanupStore: cleanupStore,
@@ -134,15 +136,14 @@ func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.
 		nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()},
 	)
 	wasPresentWhenStopped := false
-	workspaceSvc.SetAgentCleanupLifecycle(
-		func(context.Context, string) (any, error) {
-			_, statErr := os.Stat(workspacePath)
-			wasPresentWhenStopped = statErr == nil
-			return "cleanup", nil
-		},
-		func(any) { t.Fatal("successful retry must not abort agent cleanup") },
-		func(any) {},
-	)
+	workspaceSvc.SetAgentCleanupLifecycle(func(context.Context, string) (application.AgentCleanup, error) {
+		_, statErr := os.Stat(workspacePath)
+		wasPresentWhenStopped = statErr == nil
+		return retryTestAgentCleanup{
+			abort:  func() { t.Fatal("successful retry must not abort agent cleanup") },
+			commit: func() {},
+		}, nil
+	})
 	app := &App{cleanupStore: cleanupStore, database: database, workspaceSvc: workspaceSvc}
 
 	app.retryPendingCleanups(context.Background())
@@ -167,11 +168,12 @@ func TestRetryPendingWorkspaceCleanups_FailureRetainsPathAndPendingEntry(t *test
 	workspaceSvc := nodeworkspace.NewService(
 		nodeworkspace.Deps{CleanupStore: cleanupStore, Database: database, ServerCtx: context.Background()},
 	)
-	workspaceSvc.SetAgentCleanupLifecycle(
-		func(context.Context, string) (any, error) { return "cleanup", context.DeadlineExceeded },
-		func(any) {},
-		func(any) { t.Fatal("failed retry must not commit agent cleanup") },
-	)
+	workspaceSvc.SetAgentCleanupLifecycle(func(context.Context, string) (application.AgentCleanup, error) {
+		return retryTestAgentCleanup{
+			abort:  func() {},
+			commit: func() { t.Fatal("failed retry must not commit agent cleanup") },
+		}, context.DeadlineExceeded
+	})
 	app := &App{cleanupStore: cleanupStore, database: database, workspaceSvc: workspaceSvc}
 
 	app.retryPendingCleanups(context.Background())
@@ -214,3 +216,8 @@ func runRetryGit(t *testing.T, args ...string) {
 		t.Fatalf("git %v: %v\n%s", args, err, output)
 	}
 }
+
+type retryTestAgentCleanup struct{ abort, commit func() }
+
+func (c retryTestAgentCleanup) Abort()  { c.abort() }
+func (c retryTestAgentCleanup) Commit() { c.commit() }

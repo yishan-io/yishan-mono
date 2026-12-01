@@ -69,11 +69,8 @@ type Deps struct {
 	LinkLocalTaskWorkspace   func(context.Context, string, string) error
 	UnlinkLocalTaskWorkspace func(context.Context, string) error
 
-	// Agent cleanup callbacks are attached by app after the agent service is
-	// composed. Their handles stay opaque outside agent/pi/chat.
-	BeginAgentCleanup  func(context.Context, string) (any, error)
-	AbortAgentCleanup  func(any)
-	CommitAgentCleanup func(any)
+	// BeginAgentCleanup is attached after the agent service is composed.
+	BeginAgentCleanup func(context.Context, string) (application.AgentCleanup, error)
 
 	// ServerCtx is the long-lived context RPC handlers use for server-side
 	// work.
@@ -110,16 +107,9 @@ func NewService(deps Deps) *Service {
 	return service
 }
 
-// SetAgentCleanupLifecycle attaches the agent cleanup callbacks after both
-// node services have been composed by app.
-func (s *Service) SetAgentCleanupLifecycle(
-	begin func(context.Context, string) (any, error),
-	abort func(any),
-	commit func(any),
-) {
+// SetAgentCleanupLifecycle attaches agent cleanup after the agent service is composed.
+func (s *Service) SetAgentCleanupLifecycle(begin func(context.Context, string) (application.AgentCleanup, error)) {
 	s.deps.BeginAgentCleanup = begin
-	s.deps.AbortAgentCleanup = abort
-	s.deps.CommitAgentCleanup = commit
 }
 
 // clearAgentUsage drops the recorded agents for a workspace (close-time

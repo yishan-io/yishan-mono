@@ -58,11 +58,12 @@ func (s *Service) newAppService() *application.Service {
 		HookWarnings: func(setupHook string, result *workspace.HookResult) []any {
 			return buildHookWarnings(setupHook, result, s.deps.LogFilePath)
 		},
-		BeginAgentCleanup: func(ctx context.Context, workspaceID string) (any, error) {
-			return s.beginAgentCleanup(ctx, workspaceID)
+		BeginAgentCleanup: func(ctx context.Context, workspaceID string) (application.AgentCleanup, error) {
+			if s.deps.BeginAgentCleanup == nil {
+				return nil, nil
+			}
+			return s.deps.BeginAgentCleanup(ctx, workspaceID)
 		},
-		AbortAgentCleanup:  s.abortAgentCleanup,
-		CommitAgentCleanup: s.commitAgentCleanup,
 		SyncUsage: func(source string) {
 			if s.deps.TokenUsage != nil {
 				s.deps.TokenUsage.SyncNow(source)

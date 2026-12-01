@@ -70,13 +70,13 @@ func closeRetryLifecycleWorkspace(svc *Service, path string) error {
 }
 
 func wireRealAgentCleanup(svc *Service, agents *nodeagent.Service) {
-	svc.SetAgentCleanupLifecycle(
-		func(ctx context.Context, workspaceID string) (any, error) {
-			return agents.BeginWorkspaceAgentCleanup(ctx, workspaceID)
-		},
-		func(handle any) { agents.AbortWorkspaceAgentCleanup(handle.(*nodeagent.WorkspaceAgentCleanup)) },
-		func(handle any) { agents.CommitWorkspaceAgentCleanup(handle.(*nodeagent.WorkspaceAgentCleanup)) },
-	)
+	svc.SetAgentCleanupLifecycle(func(ctx context.Context, workspaceID string) (application.AgentCleanup, error) {
+		handle, err := agents.BeginWorkspaceAgentCleanup(ctx, workspaceID)
+		return testAgentCleanup{
+			abort:  func() { agents.AbortWorkspaceAgentCleanup(handle) },
+			commit: func() { agents.CommitWorkspaceAgentCleanup(handle) },
+		}, err
+	})
 }
 
 func startLifecycleAgent(t *testing.T, agents *nodeagent.Service, sessionID string, workspaceID string, path string) {

@@ -79,6 +79,12 @@ type Events interface {
 	CreateCompleted(plan CreatePlan, created workspace.Workspace, warnings []any)
 }
 
+// AgentCleanup finishes the admission barrier for a workspace close.
+type AgentCleanup interface {
+	Abort()
+	Commit()
+}
+
 // Dependencies wires the Service. The function hooks are the daemon-side side
 // effects of close/rollback (pending cleanup store, token-usage sync, agent
 // summarization, hook warnings) that have no domain shape yet.
@@ -104,12 +110,8 @@ type Dependencies struct {
 	// event (daemon-side: needs the daemon log path).
 	HookWarnings func(setupHook string, result *workspace.HookResult) []any
 
-	// Agent cleanup is an opaque three-phase lifecycle supplied by the node agent
-	// service. Keeping the handle untyped avoids an application → node package
-	// dependency cycle.
-	BeginAgentCleanup  func(ctx context.Context, workspaceID string) (any, error)
-	AbortAgentCleanup  func(handle any)
-	CommitAgentCleanup func(handle any)
+	// BeginAgentCleanup can return a handle even when stopping agents fails.
+	BeginAgentCleanup func(ctx context.Context, workspaceID string) (AgentCleanup, error)
 
 	// Close / rollback side effects (daemon infrastructure).
 	SyncUsage          func(source string)

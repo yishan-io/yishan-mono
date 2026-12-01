@@ -309,20 +309,9 @@ func Bootstrap(cfg Config) (*App, error) {
 		ServerCtx:            context.Background(),
 	})
 	workspaceSvc.SetAgentCleanupLifecycle(
-		func(ctx context.Context, workspaceID string) (any, error) {
-			return agentSvc.BeginWorkspaceAgentCleanup(ctx, workspaceID)
-		},
-		func(handle any) {
-			cleanup, ok := handle.(*nodeagent.WorkspaceAgentCleanup)
-			if ok {
-				agentSvc.AbortWorkspaceAgentCleanup(cleanup)
-			}
-		},
-		func(handle any) {
-			cleanup, ok := handle.(*nodeagent.WorkspaceAgentCleanup)
-			if ok {
-				agentSvc.CommitWorkspaceAgentCleanup(cleanup)
-			}
+		func(ctx context.Context, workspaceID string) (application.AgentCleanup, error) {
+			handle, err := agentSvc.BeginWorkspaceAgentCleanup(ctx, workspaceID)
+			return workspaceAgentCleanup{service: agentSvc, handle: handle}, err
 		},
 	)
 	terminalSvc := terminal.NewService(terminal.Deps{
@@ -441,6 +430,15 @@ func (a *App) Relay() *relay.Client {
 func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 	a.hookIngress.ServeHTTP(w, r)
 }
+
+// workspaceAgentCleanup binds one Pi cleanup handle to its owning service.
+type workspaceAgentCleanup struct {
+	service *nodeagent.Service
+	handle  *nodeagent.WorkspaceAgentCleanup
+}
+
+func (c workspaceAgentCleanup) Abort()  { c.service.AbortWorkspaceAgentCleanup(c.handle) }
+func (c workspaceAgentCleanup) Commit() { c.service.CommitWorkspaceAgentCleanup(c.handle) }
 
 // taskContextSource maps Local Task directories to memory index references.
 type taskContextSource struct{ tasks *localtask.Service }

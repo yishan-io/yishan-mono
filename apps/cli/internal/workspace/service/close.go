@@ -58,25 +58,6 @@ func (s *Service) stopWorkspaceTerminals(workspaceID string) []string {
 	return messages
 }
 
-func (s *Service) beginAgentCleanup(ctx context.Context, workspaceID string) (any, error) {
-	if s.deps.BeginAgentCleanup == nil {
-		return nil, nil
-	}
-	return s.deps.BeginAgentCleanup(ctx, workspaceID)
-}
-
-func (s *Service) abortAgentCleanup(handle any) {
-	if s.deps.AbortAgentCleanup != nil {
-		s.deps.AbortAgentCleanup(handle)
-	}
-}
-
-func (s *Service) commitAgentCleanup(handle any) {
-	if s.deps.CommitAgentCleanup != nil {
-		s.deps.CommitAgentCleanup(handle)
-	}
-}
-
 func (s *Service) registryWorkspace(id string) (workspace.Workspace, error) {
 	ws, ok := s.deps.Registry.Get(id)
 	if !ok {
