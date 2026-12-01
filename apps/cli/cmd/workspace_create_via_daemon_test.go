@@ -108,7 +108,6 @@ func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
 
 	cmd := newWorkspaceCreateTestCommand()
 	cmd.Flags().Set("project-id", "proj-1")
-	cmd.Flags().Set("kind", string(workspace.KindWorktree))
 	cmd.Flags().Set("branch", "feature/test")
 	cmd.Flags().Set("source-branch", "main")
 	cmd.Flags().Set("name", "feature-test")
@@ -143,44 +142,6 @@ func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
 	}
 	if request.TaskRun.AgentKind != "" || request.TaskRun.Prompt != "fix bug" || request.TaskRun.Model != "sonnet" {
 		t.Fatalf("TaskRun = %#v, want empty/fix bug/sonnet so the daemon defaults to pi", request.TaskRun)
-	}
-}
-
-func TestBuildWorkspaceCreateRPCRequest_RejectsPrimaryWorkspaceCreate(t *testing.T) {
-	originalConfig := appConfig
-	appConfig.DefaultOrgID = "org-default"
-	defer func() {
-		appConfig = originalConfig
-	}()
-
-	cmd := newWorkspaceCreateTestCommand()
-	cmd.Flags().Set("project-id", "proj-1")
-	cmd.Flags().Set("kind", string(workspace.KindPrimary))
-
-	_, err := buildWorkspaceCreateRPCRequest(cmd)
-	want := "workspace create only supports worktree workspaces; create a new project to create a primary workspace"
-	if err == nil || err.Error() != want {
-		t.Fatalf("err = %v, want %q", err, want)
-	}
-}
-
-func TestBuildWorkspaceCreateRPCRequest_RejectsLocalPathWorkspaceCreate(t *testing.T) {
-	originalConfig := appConfig
-	appConfig.DefaultOrgID = "org-default"
-	defer func() {
-		appConfig = originalConfig
-	}()
-
-	cmd := newWorkspaceCreateTestCommand()
-	cmd.Flags().Set("project-id", "proj-1")
-	cmd.Flags().Set("local-path", "/tmp/repo")
-	cmd.Flags().Set("branch", "feature/test")
-	cmd.Flags().Set("source-branch", "main")
-
-	_, err := buildWorkspaceCreateRPCRequest(cmd)
-	want := "workspace create only supports worktree workspaces; create a new project to create a primary workspace"
-	if err == nil || err.Error() != want {
-		t.Fatalf("err = %v, want %q", err, want)
 	}
 }
 
@@ -265,8 +226,6 @@ func newWorkspaceCreateTestCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "create"}
 	addOrgIDFlag(cmd)
 	cmd.Flags().String("project-id", "", "")
-	cmd.Flags().String("local-path", "", "")
-	cmd.Flags().String("kind", string(workspace.KindWorktree), "")
 	cmd.Flags().String("branch", "", "")
 	cmd.Flags().String("source-branch", "", "")
 	cmd.Flags().String("name", "", "")

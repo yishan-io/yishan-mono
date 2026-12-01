@@ -141,14 +141,6 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
-	localPath, err := cmd.Flags().GetString("local-path")
-	if err != nil {
-		return workspaceCreateRPCRequest{}, err
-	}
-	kind, err := cmd.Flags().GetString("kind")
-	if err != nil {
-		return workspaceCreateRPCRequest{}, err
-	}
 	branch, err := cmd.Flags().GetString("branch")
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
@@ -170,14 +162,6 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 		return workspaceCreateRPCRequest{}, err
 	}
 
-	if strings.TrimSpace(localPath) != "" {
-		return workspaceCreateRPCRequest{}, fmt.Errorf(
-			"workspace create only supports worktree workspaces; create a new project to create a primary workspace",
-		)
-	}
-	if err := validateWorkspaceKind(kind); err != nil {
-		return workspaceCreateRPCRequest{}, err
-	}
 	if strings.TrimSpace(branch) == "" {
 		return workspaceCreateRPCRequest{}, fmt.Errorf("branch is required for worktree workspaces")
 	}
@@ -188,7 +172,7 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 	return workspaceCreateRPCRequest{
 		OrganizationID: orgID,
 		ProjectID:      projectID,
-		Kind:           strings.TrimSpace(kind),
+		Kind:           string(workspace.KindWorktree),
 		Branch:         strings.TrimSpace(branch),
 		SourceBranch:   strings.TrimSpace(sourceBranch),
 		WorkspaceName:  strings.TrimSpace(name),
