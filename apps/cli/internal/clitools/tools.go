@@ -120,7 +120,7 @@ func detectYishan(_ bool) []clidetector.Status {
 func install(ctx context.Context, toolID string) (clidetector.Status, error) {
 	installer, ok := toolInstallers[toolID]
 	if !ok {
-		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
+		return clidetector.Status{}, rpc.NewError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
 	}
 	if err := installer.Install(ctx); err != nil {
 		return clidetector.Status{}, err
@@ -137,10 +137,10 @@ func install(ctx context.Context, toolID string) (clidetector.Status, error) {
 func uninstall(ctx context.Context, toolID string) (clidetector.Status, error) {
 	installer, ok := toolInstallers[toolID]
 	if !ok {
-		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
+		return clidetector.Status{}, rpc.NewError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
 	}
 	if !installer.SupportsUninstall() {
-		return clidetector.Status{}, rpc.NewRPCError(
+		return clidetector.Status{}, rpc.NewError(
 			rpc.CodeInvalidParams,
 			fmt.Sprintf("uninstall is not supported for %s", toolID),
 		)
@@ -158,5 +158,5 @@ func findStatus(toolID string) (clidetector.Status, error) {
 			return status, nil
 		}
 	}
-	return clidetector.Status{}, rpc.NewRPCError(rpc.CodeNotFound, fmt.Sprintf("CLI tool %s not found", toolID))
+	return clidetector.Status{}, rpc.NewError(rpc.CodeNotFound, fmt.Sprintf("CLI tool %s not found", toolID))
 }

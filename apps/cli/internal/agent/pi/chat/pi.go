@@ -27,15 +27,15 @@ type PiGetSessionFileResult struct {
 
 func (s *Service) Send(ctx context.Context, req rpc.PiSendParams) (rpc.OKResult, error) {
 	if req.SessionID == "" {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "sessionId is required")
 	}
 	if len(req.Command) == 0 {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "command is required")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "command is required")
 	}
 
 	state, exists := s.piSessions.Get(req.SessionID)
 	if !exists {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
 	}
 
 	if err := state.Process.Send(req.Command); err != nil {
@@ -43,9 +43,9 @@ func (s *Service) Send(ctx context.Context, req rpc.PiSendParams) (rpc.OKResult,
 		// stop/attach; report it as not-found so clients recover by re-starting
 		// instead of surfacing a raw pipe error.
 		if errors.Is(err, process.ErrStdinClosed) {
-			return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
+			return rpc.OKResult{}, rpc.NewError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
 		}
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, err.Error())
 	}
 
 	return rpc.OKResult{OK: true}, nil
@@ -53,12 +53,12 @@ func (s *Service) Send(ctx context.Context, req rpc.PiSendParams) (rpc.OKResult,
 
 func (s *Service) ListSessions(ctx context.Context, req rpc.PiListSessionsParams) ([]process.SessionSummary, error) {
 	if strings.TrimSpace(req.CWD) == "" {
-		return nil, rpc.NewRPCError(rpc.CodeInvalidParams, "cwd is required")
+		return nil, rpc.NewError(rpc.CodeInvalidParams, "cwd is required")
 	}
 
 	summaries, err := process.ListSessionSummaries(ctx, req.CWD)
 	if err != nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return nil, rpc.NewError(rpc.CodeServerError, err.Error())
 	}
 
 	return summaries, nil
@@ -66,15 +66,15 @@ func (s *Service) ListSessions(ctx context.Context, req rpc.PiListSessionsParams
 
 func (s *Service) GetSessionFile(ctx context.Context, req rpc.PiGetSessionFileParams) (PiGetSessionFileResult, error) {
 	if strings.TrimSpace(req.CWD) == "" {
-		return PiGetSessionFileResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "cwd is required")
+		return PiGetSessionFileResult{}, rpc.NewError(rpc.CodeInvalidParams, "cwd is required")
 	}
 	if strings.TrimSpace(req.SessionID) == "" {
-		return PiGetSessionFileResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
+		return PiGetSessionFileResult{}, rpc.NewError(rpc.CodeInvalidParams, "sessionId is required")
 	}
 
 	filePath, err := process.FindSessionFile(ctx, req.CWD, req.SessionID)
 	if err != nil {
-		return PiGetSessionFileResult{}, rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return PiGetSessionFileResult{}, rpc.NewError(rpc.CodeServerError, err.Error())
 	}
 
 	return PiGetSessionFileResult{FilePath: filePath}, nil
@@ -82,15 +82,15 @@ func (s *Service) GetSessionFile(ctx context.Context, req rpc.PiGetSessionFilePa
 
 func (s *Service) Rename(ctx context.Context, req rpc.PiRenameParams) (rpc.OKResult, error) {
 	if req.SessionID == "" {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "sessionId is required")
 	}
 	if req.Title == "" {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "title is required")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "title is required")
 	}
 
 	state, exists := s.piSessions.Get(req.SessionID)
 	if !exists {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
 	}
 
 	renameCmd, err := json.Marshal(map[string]string{
@@ -98,7 +98,7 @@ func (s *Service) Rename(ctx context.Context, req rpc.PiRenameParams) (rpc.OKRes
 		"name": req.Title,
 	})
 	if err != nil {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, err.Error())
 	}
 
 	if err := state.Process.Send(renameCmd); err != nil {
@@ -106,9 +106,9 @@ func (s *Service) Rename(ctx context.Context, req rpc.PiRenameParams) (rpc.OKRes
 		// stop/attach; report it as not-found so clients recover by re-starting
 		// instead of surfacing a raw pipe error.
 		if errors.Is(err, process.ErrStdinClosed) {
-			return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
+			return rpc.OKResult{}, rpc.NewError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
 		}
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, err.Error())
 	}
 	s.piSessions.SetTitle(req.SessionID, req.Title)
 

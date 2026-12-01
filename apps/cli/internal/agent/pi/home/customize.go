@@ -67,7 +67,7 @@ func extensionsInstall(
 	commandCtx, cancel := context.WithTimeout(ctx, ManagedCommandTimeout)
 	defer cancel()
 	if err := InstallPiExtension(commandCtx, source); err != nil {
-		return rpc.InstalledResult{}, rpc.NewRPCError(rpc.CodeServerError, "install pi extension: "+err.Error())
+		return rpc.InstalledResult{}, rpc.NewError(rpc.CodeServerError, "install pi extension: "+err.Error())
 	}
 	return rpc.InstalledResult{Installed: true}, nil
 }
@@ -90,7 +90,7 @@ func extensionsRemove(
 	commandCtx, cancel := context.WithTimeout(ctx, ManagedCommandTimeout)
 	defer cancel()
 	if err := RemovePiExtension(commandCtx, source); err != nil {
-		return rpc.RemovedResult{}, rpc.NewRPCError(rpc.CodeServerError, "remove pi extension: "+err.Error())
+		return rpc.RemovedResult{}, rpc.NewError(rpc.CodeServerError, "remove pi extension: "+err.Error())
 	}
 	return rpc.RemovedResult{Removed: true}, nil
 }
@@ -106,7 +106,7 @@ func extensionsUpdate(
 	commandCtx, cancel := context.WithTimeout(ctx, ManagedCommandTimeout)
 	defer cancel()
 	if err := UpdatePiExtension(commandCtx, source); err != nil {
-		return rpc.UpdatedResult{}, rpc.NewRPCError(rpc.CodeServerError, "update pi extension: "+err.Error())
+		return rpc.UpdatedResult{}, rpc.NewError(rpc.CodeServerError, "update pi extension: "+err.Error())
 	}
 	return rpc.UpdatedResult{Updated: true}, nil
 }
@@ -114,7 +114,7 @@ func extensionsUpdate(
 func requireExtensionSource(source string) (string, error) {
 	value := strings.TrimSpace(source)
 	if value == "" {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "source is required")
+		return "", rpc.NewError(rpc.CodeInvalidParams, "source is required")
 	}
 	return value, nil
 }
@@ -129,7 +129,7 @@ func extensionRemoveTargetError(source string) error {
 	}
 	for _, ext := range extensions {
 		if ext.Source == source && ext.Official {
-			return rpc.NewRPCError(
+			return rpc.NewError(
 				rpc.CodeInvalidParams,
 				"official extensions are managed by yishan setup and cannot be removed",
 			)
@@ -160,7 +160,7 @@ func agentsDetail(_ context.Context, req rpc.CustomizeAgentNameParams) (PiAgentD
 
 func agentsCreate(_ context.Context, req rpc.CustomizeAgentCreateParams) (rpc.CreatedResult, error) {
 	if strings.TrimSpace(req.Content) == "" {
-		return rpc.CreatedResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "content is required")
+		return rpc.CreatedResult{}, rpc.NewError(rpc.CodeInvalidParams, "content is required")
 	}
 	if err := CreatePiAgent(
 		req.Name,
@@ -177,7 +177,7 @@ func agentsCreate(_ context.Context, req rpc.CustomizeAgentCreateParams) (rpc.Cr
 
 func agentsUpdate(_ context.Context, req rpc.CustomizeAgentUpdateParams) (rpc.UpdatedResult, error) {
 	if strings.TrimSpace(req.Content) == "" {
-		return rpc.UpdatedResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "content is required")
+		return rpc.UpdatedResult{}, rpc.NewError(rpc.CodeInvalidParams, "content is required")
 	}
 	if err := UpdatePiAgent(req.Name, req.Content, req.ExpectedOriginalContent); err != nil {
 		return rpc.UpdatedResult{}, agentOperationError(err)
@@ -210,7 +210,7 @@ func agentsRestore(_ context.Context, req rpc.CustomizeAgentNameParams) (rpc.Res
 func requireAgentName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "name is required")
+		return "", rpc.NewError(rpc.CodeInvalidParams, "name is required")
 	}
 	return name, nil
 }
@@ -226,7 +226,7 @@ func agentOperationError(err error) error {
 		errors.Is(err, ErrInvalidAgentThinking) ||
 		errors.Is(err, ErrInvalidAgentDefinition) ||
 		errors.Is(err, ErrStaleAgentDefinition) {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
+		return rpc.NewError(rpc.CodeInvalidParams, err.Error())
 	}
-	return rpc.NewRPCError(rpc.CodeServerError, err.Error())
+	return rpc.NewError(rpc.CodeServerError, err.Error())
 }

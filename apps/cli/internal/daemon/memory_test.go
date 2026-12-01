@@ -91,7 +91,7 @@ func TestMemoryConfigRPC_PersistenceFailureDoesNotChangeRuntime(t *testing.T) {
 	before := mem.Config()
 	_, err := router.Call(context.Background(), nil, rpc.MethodMemoryUpdateConfig,
 		json.RawMessage(`{"enabled":true,"model":"after"}`))
-	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeServerError {
+	if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeServerError {
 		t.Fatalf("persistence failure = %v", err)
 	}
 	if mem.Config() != before {

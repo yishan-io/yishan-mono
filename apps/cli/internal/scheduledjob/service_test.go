@@ -115,7 +115,7 @@ func TestRegister_RegistersTypedScheduledJobMethods(t *testing.T) {
 			t.Fatalf("missing types for %s: %+v", method.Name, method)
 		}
 		_, err := router.Call(context.Background(), nil, method.Name, json.RawMessage(`{`))
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 			t.Fatalf("%s malformed params: %v", method.Name, err)
 		}
 	}
@@ -163,7 +163,7 @@ func TestRegisteredUpdate_RejectsInvalidNullableValues(t *testing.T) {
 	for _, field := range []string{`"model":true`, `"command":[]`} {
 		payload := `{"organizationId":"org-1","jobId":"job-1",` + field + `}`
 		_, err := router.Call(context.Background(), nil, rpc.MethodScheduledJobUpdate, json.RawMessage(payload))
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 			t.Fatalf("%s invalid nullable value: %v", field, err)
 		}
 	}

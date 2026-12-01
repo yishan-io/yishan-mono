@@ -125,11 +125,11 @@ func TestHandleMessage_Success(t *testing.T) {
 	}
 }
 
-func TestHandleMessage_StructuredRPCErrorPassthrough(t *testing.T) {
+func TestHandleMessage_StructuredErrorPassthrough(t *testing.T) {
 	server := NewServer(
 		HandlerFunc(
 			func(ctx context.Context, connection *Connection, method string, params json.RawMessage) (any, error) {
-				return nil, NewRPCError(CodeNotFound, "workspace not found")
+				return nil, NewError(CodeNotFound, "workspace not found")
 			},
 		),
 	)
@@ -145,7 +145,7 @@ func TestHandleMessage_StructuredRPCErrorPassthrough(t *testing.T) {
 	}
 }
 
-func TestMapRPCError_ApplicationCodesMapToWireCodes(t *testing.T) {
+func TestMapError_ApplicationCodesMapToWireCodes(t *testing.T) {
 	cases := []struct {
 		name string
 		code apperror.Code
@@ -160,7 +160,7 @@ func TestMapRPCError_ApplicationCodesMapToWireCodes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := MapRPCError(apperror.New(tc.code, "boom"))
+			got := MapError(apperror.New(tc.code, "boom"))
 			if got == nil || got.Code != tc.want {
 				t.Fatalf("MapRPCError(%q) = %#v, want code %d", tc.code, got, tc.want)
 			}
@@ -168,9 +168,9 @@ func TestMapRPCError_ApplicationCodesMapToWireCodes(t *testing.T) {
 	}
 }
 
-func TestMapRPCError_ApplicationErrorKeepsOriginalMessage(t *testing.T) {
+func TestMapError_ApplicationErrorKeepsOriginalMessage(t *testing.T) {
 	err := fmt.Errorf("wrapped: %w", apperror.New(apperror.NotFound, "workspace not found"))
-	got := MapRPCError(err)
+	got := MapError(err)
 	if got == nil || got.Code != CodeNotFound || got.Message != "workspace not found" {
 		t.Fatalf("MapRPCError(wrapped) = %#v, want code %d", got, CodeNotFound)
 	}

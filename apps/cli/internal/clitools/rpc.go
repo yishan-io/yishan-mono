@@ -27,7 +27,7 @@ func Register(router *rpc.Router) {
 func installRPC(ctx context.Context, req rpc.SystemCLIToolInstallParams) (MutationResult, error) {
 	toolID := strings.TrimSpace(req.ToolID)
 	if toolID == "" {
-		return MutationResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "toolId is required")
+		return MutationResult{}, rpc.NewError(rpc.CodeInvalidParams, "toolId is required")
 	}
 	status, err := install(ctx, toolID)
 	if err != nil {
@@ -39,7 +39,7 @@ func installRPC(ctx context.Context, req rpc.SystemCLIToolInstallParams) (Mutati
 func uninstallRPC(ctx context.Context, req rpc.SystemCLIToolUninstallParams) (MutationResult, error) {
 	toolID := strings.TrimSpace(req.ToolID)
 	if toolID == "" {
-		return MutationResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "toolId is required")
+		return MutationResult{}, rpc.NewError(rpc.CodeInvalidParams, "toolId is required")
 	}
 	status, err := uninstall(ctx, toolID)
 	if err != nil {

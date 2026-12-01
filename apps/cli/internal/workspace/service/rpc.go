@@ -91,7 +91,7 @@ func (s *Service) RefreshPullRequest(
 	workspaceID := strings.TrimSpace(req.WorkspaceID)
 	workspacePath := strings.TrimSpace(req.Path)
 	if workspaceID == "" && workspacePath == "" {
-		return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId or path is required")
+		return workspace.Workspace{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId or path is required")
 	}
 
 	ws, err := func() (workspace.Workspace, error) {
@@ -100,7 +100,7 @@ func (s *Service) RefreshPullRequest(
 		}
 		resolvedWorkspace, ok := s.deps.Registry.GetByPath(workspacePath)
 		if !ok {
-			return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+			return workspace.Workspace{}, rpc.NewError(rpc.CodeNotFound, "workspace not found")
 		}
 		return resolvedWorkspace, nil
 	}()
@@ -120,7 +120,7 @@ func (s *Service) RefreshPullRequest(
 func (s *Service) Rename(ctx context.Context, req rpc.WorkspaceRenameParams) (rpc.WorkspaceRenameResult, error) {
 	name := strings.TrimSpace(req.Name)
 	if strings.TrimSpace(req.WorkspaceID) == "" || name == "" {
-		return rpc.WorkspaceRenameResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId and name are required")
+		return rpc.WorkspaceRenameResult{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId and name are required")
 	}
 	if s.deps.Store == nil {
 		return rpc.WorkspaceRenameResult{}, notFound()

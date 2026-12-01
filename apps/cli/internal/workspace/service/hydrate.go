@@ -154,7 +154,7 @@ func (s *Service) Open(req workspace.OpenRequest) (workspace.Workspace, error) {
 
 func validateWorkspaceOpen(req workspace.OpenRequest) (string, error) {
 	if req.ID == "" || req.Path == "" {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "id and path are required")
+		return "", rpc.NewError(rpc.CodeInvalidParams, "id and path are required")
 	}
 
 	absPath := canonicalizeWorkspacePath(req.Path)
@@ -164,7 +164,7 @@ func validateWorkspaceOpen(req workspace.OpenRequest) (string, error) {
 		return "", err
 	}
 	if !info.IsDir() {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "workspace path must be a directory")
+		return "", rpc.NewError(rpc.CodeInvalidParams, "workspace path must be a directory")
 	}
 
 	return absPath, nil

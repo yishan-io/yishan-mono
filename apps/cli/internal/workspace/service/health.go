@@ -37,7 +37,7 @@ func (s *Service) CheckHealth(ctx context.Context) {
 func (s *Service) RefreshHealth(ctx context.Context, workspaceID string) (string, string, string, error) {
 	ws, ok := s.deps.Registry.Get(workspaceID)
 	if !ok {
-		return "", "", "", rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+		return "", "", "", rpc.NewError(rpc.CodeNotFound, "workspace not found")
 	}
 
 	state := workspace.StateActive

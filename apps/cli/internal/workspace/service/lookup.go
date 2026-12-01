@@ -15,5 +15,5 @@ func (s *Service) GetWorkspace(workspaceID string) (workspace.Workspace, error) 
 }
 
 func notFound() error {
-	return rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+	return rpc.NewError(rpc.CodeNotFound, "workspace not found")
 }

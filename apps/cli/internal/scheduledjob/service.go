@@ -257,7 +257,7 @@ func (s *Service) requireProject(ctx context.Context, organizationID string, pro
 	}
 	owner, found, err := s.deps.ProjectOrganization(ctx, projectID)
 	if err == nil && (!found || owner != organizationID) {
-		return rpc.NewRPCError(rpc.CodeNotFound, "project not found: "+projectID)
+		return rpc.NewError(rpc.CodeNotFound, "project not found: "+projectID)
 	}
 	return err
 }
@@ -275,12 +275,12 @@ func (s *Service) ownedJob(ctx context.Context, organizationID string, jobID str
 }
 
 func invalidParams(message string) error {
-	return rpc.NewRPCError(rpc.CodeInvalidParams, message)
+	return rpc.NewError(rpc.CodeInvalidParams, message)
 }
 
 func toRPCError(err error, jobID string) error {
 	if errors.Is(err, ErrJobNotFound) {
-		return rpc.NewRPCError(rpc.CodeNotFound, "scheduled job not found: "+jobID)
+		return rpc.NewError(rpc.CodeNotFound, "scheduled job not found: "+jobID)
 	}
 	if err != nil {
 		return fmt.Errorf("scheduled job %q: %w", jobID, err)

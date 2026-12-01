@@ -63,7 +63,7 @@ func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (Ru
 		return RunNowResult{}, err
 	}
 	if s.deps.LaunchRun == nil {
-		return RunNowResult{}, rpc.NewRPCError(rpc.CodeServerError, "the scheduled job runner is not available")
+		return RunNowResult{}, rpc.NewError(rpc.CodeServerError, "the scheduled job runner is not available")
 	}
 	now := s.now()
 	run := NewPendingRun(

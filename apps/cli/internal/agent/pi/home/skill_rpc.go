@@ -46,7 +46,7 @@ func (s skillRPC) Detail(_ context.Context, req rpc.SkillNameParams) (SkillDetai
 	}
 	detail, err := GetSkillDetail(name, s.activeWorkspaceRoot())
 	if err != nil {
-		return SkillDetail{}, rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
+		return SkillDetail{}, rpc.NewError(rpc.CodeInvalidParams, err.Error())
 	}
 	return *detail, nil
 }
@@ -59,7 +59,7 @@ func (s skillRPC) Add(ctx context.Context, req rpc.SkillSourceParams) (rpc.Added
 	commandCtx, cancel := context.WithTimeout(ctx, ManagedCommandTimeout)
 	defer cancel()
 	if err := AddSkill(commandCtx, source); err != nil {
-		return rpc.AddedResult{}, rpc.NewRPCError(rpc.CodeServerError, "add skill: "+err.Error())
+		return rpc.AddedResult{}, rpc.NewError(rpc.CodeServerError, "add skill: "+err.Error())
 	}
 	return rpc.AddedResult{Added: true}, nil
 }
@@ -78,9 +78,9 @@ func (s skillRPC) Remove(ctx context.Context, req rpc.SkillNameParams) (rpc.Remo
 	defer cancel()
 	if err := RemoveSkill(commandCtx, name); err != nil {
 		if errors.Is(err, ErrInvalidSkillName) {
-			return rpc.RemovedResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
+			return rpc.RemovedResult{}, rpc.NewError(rpc.CodeInvalidParams, err.Error())
 		}
-		return rpc.RemovedResult{}, rpc.NewRPCError(rpc.CodeServerError, "remove skill: "+err.Error())
+		return rpc.RemovedResult{}, rpc.NewError(rpc.CodeServerError, "remove skill: "+err.Error())
 	}
 	return rpc.RemovedResult{Removed: true}, nil
 }
@@ -96,7 +96,7 @@ func (s skillRPC) Update(ctx context.Context, req rpc.SkillNameParams) (rpc.Upda
 	commandCtx, cancel := context.WithTimeout(ctx, ManagedCommandTimeout)
 	defer cancel()
 	if err := UpdateSkill(commandCtx, name); err != nil {
-		return rpc.UpdatedResult{}, rpc.NewRPCError(rpc.CodeServerError, "update skill: "+err.Error())
+		return rpc.UpdatedResult{}, rpc.NewError(rpc.CodeServerError, "update skill: "+err.Error())
 	}
 	return rpc.UpdatedResult{Updated: true}, nil
 }
@@ -105,7 +105,7 @@ func (s skillRPC) UpdateAll(ctx context.Context) (rpc.UpdatedResult, error) {
 	commandCtx, cancel := context.WithTimeout(ctx, ManagedCommandTimeout)
 	defer cancel()
 	if err := UpdateAllSkills(commandCtx); err != nil {
-		return rpc.UpdatedResult{}, rpc.NewRPCError(rpc.CodeServerError, "update all skills: "+err.Error())
+		return rpc.UpdatedResult{}, rpc.NewError(rpc.CodeServerError, "update all skills: "+err.Error())
 	}
 	return rpc.UpdatedResult{Updated: true}, nil
 }
@@ -113,7 +113,7 @@ func (s skillRPC) UpdateAll(ctx context.Context) (rpc.UpdatedResult, error) {
 func requireSkillName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "name is required")
+		return "", rpc.NewError(rpc.CodeInvalidParams, "name is required")
 	}
 	return name, nil
 }
@@ -121,7 +121,7 @@ func requireSkillName(name string) (string, error) {
 func requireSkillSource(source string) (string, error) {
 	source = strings.TrimSpace(source)
 	if source == "" {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "source is required")
+		return "", rpc.NewError(rpc.CodeInvalidParams, "source is required")
 	}
 	return source, nil
 }
@@ -137,13 +137,13 @@ func (s skillRPC) skillLifecycleTargetError(name string) error {
 		return nil
 	}
 	if info.Official {
-		return rpc.NewRPCError(
+		return rpc.NewError(
 			rpc.CodeInvalidParams,
 			"official skills ship inside Yishan packages and are updated via the extensions panel",
 		)
 	}
 	if info.SourceKind != SkillSourceGlobal {
-		return rpc.NewRPCError(
+		return rpc.NewError(
 			rpc.CodeInvalidParams,
 			fmt.Sprintf("%s skills are managed by their source and cannot be updated or removed here", info.SourceKind),
 		)

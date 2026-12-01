@@ -72,7 +72,7 @@ func TestGitMethods_UnknownWorkspaceIsNotFound(t *testing.T) {
 		rpc.MethodGitRenameBranch,
 	} {
 		_, err := svc.callRPCForTest(context.Background(), method, json.RawMessage(`{"workspaceId":"missing"}`))
-		if got := rpc.MapRPCError(err); got == nil || got.Code != rpc.CodeNotFound {
+		if got := rpc.MapError(err); got == nil || got.Code != rpc.CodeNotFound {
 			t.Errorf("%s: error = %#v, want not found", method, got)
 		}
 	}

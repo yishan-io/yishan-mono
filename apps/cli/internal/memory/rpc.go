@@ -71,7 +71,7 @@ func (s *Service) RegisterConfigRPC(router *rpc.Router, store preferences.Store)
 
 func (s *Service) configRPC(context.Context) (ConfigResult, error) {
 	if s == nil {
-		return ConfigResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
+		return ConfigResult{}, rpc.NewError(rpc.CodeServerError, "memory service not available")
 	}
 	cfg := s.Config()
 	log.Debug().
@@ -90,14 +90,14 @@ func (s *Service) setConfigRPC(
 	ctx context.Context, req rpc.MemoryUpdateConfigParams, store preferences.Store,
 ) (rpc.OKResult, error) {
 	if s == nil {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, "memory service not available")
 	}
 	cfg := s.Config()
 	cfg.Enabled = req.Enabled
 	cfg.Model = req.Model
 	if store != nil {
 		if err := saveConfig(ctx, store, cfg); err != nil {
-			return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "persist memory config: "+err.Error())
+			return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, "persist memory config: "+err.Error())
 		}
 	}
 	s.UpdateConfig(cfg)

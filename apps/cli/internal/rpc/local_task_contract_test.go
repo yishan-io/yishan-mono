@@ -169,7 +169,7 @@ func readLocalTaskContractFixture(t *testing.T) localTaskContractFixture {
 	return fixture
 }
 
-func TestMapRPCError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
+func TestMapError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
@@ -193,9 +193,9 @@ func TestMapRPCError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			err := fmt.Errorf("wrapped: %w", test.err)
-			got := rpc.MapRPCError(err)
+			got := rpc.MapError(err)
 			if !errors.Is(err, test.err) || got == nil || got.Code != test.code || got.Message != err.Error() {
-				t.Fatalf("rpc.MapRPCError(wrapped) = %#v, want code %d and message %q", got, test.code, err.Error())
+				t.Fatalf("rpc.MapError(wrapped) = %#v, want code %d and message %q", got, test.code, err.Error())
 			}
 		})
 	}

@@ -131,7 +131,7 @@ func assertStoredPreferenceResponse(t *testing.T, raw string, result any, err er
 		if !errors.Is(err, store.ErrInvalidStored) {
 			t.Fatalf("expected corrupt preference error, got %v", err)
 		}
-		response.Error = rpc.MapRPCError(err)
+		response.Error = rpc.MapError(err)
 	}
 	encoded, err := json.Marshal(response)
 	if err != nil {

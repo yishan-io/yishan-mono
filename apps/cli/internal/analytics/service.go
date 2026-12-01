@@ -84,7 +84,7 @@ func (s *Service) WorkspaceInsights(
 func (s *Service) filter(request rpc.OverviewQueryParams) (OverviewFilter, error) {
 	days, ok := rangeDays[request.Range]
 	if !ok {
-		return OverviewFilter{}, rpc.NewRPCError(rpc.CodeInvalidParams, "invalid range: "+request.Range)
+		return OverviewFilter{}, rpc.NewError(rpc.CodeInvalidParams, "invalid range: "+request.Range)
 	}
 	now := s.deps.Now().UTC()
 	return OverviewFilter{
@@ -102,6 +102,6 @@ func parseGranularity(value string) (OverviewGranularity, error) {
 	case OverviewGranularityHour:
 		return OverviewGranularityHour, nil
 	default:
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "invalid granularity: "+value)
+		return "", rpc.NewError(rpc.CodeInvalidParams, "invalid granularity: "+value)
 	}
 }

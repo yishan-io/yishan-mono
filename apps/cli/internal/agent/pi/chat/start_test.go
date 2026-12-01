@@ -166,7 +166,7 @@ func TestPiStart_InjectsAuthoritativeWorkspaceIdentityEnv(t *testing.T) {
 	s := newTestHandler(t)
 	s.deps.Workspace = testWorkspaceResolver(func(workspaceID string) (workspace.Workspace, error) {
 		if workspaceID != "workspace-1" {
-			return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+			return workspace.Workspace{}, rpc.NewError(rpc.CodeNotFound, "workspace not found")
 		}
 		return workspace.Workspace{ID: workspaceID, ProjectID: "project-from-daemon", OrgID: "org-from-daemon"}, nil
 	})
@@ -213,7 +213,7 @@ func TestPiStart_RejectsUnknownWorkspace(t *testing.T) {
 
 	s := newTestHandler(t)
 	s.deps.Workspace = testWorkspaceResolver(func(string) (workspace.Workspace, error) {
-		return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+		return workspace.Workspace{}, rpc.NewError(rpc.CodeNotFound, "workspace not found")
 	})
 	cwd := filepath.Join(homeDir, "worktrees", "unknown")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {

@@ -26,7 +26,7 @@ func TestCLIToolListStatuses_OptionalRefreshParams(t *testing.T) {
 	}
 	_, err := router.Call(context.Background(), nil, rpc.MethodCLIToolListStatuses,
 		json.RawMessage(`{"refresh":"yes"}`))
-	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+	if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 		t.Fatalf("invalid refresh: %v", err)
 	}
 }

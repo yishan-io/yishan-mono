@@ -4,13 +4,9 @@ import (
 	"yishan/apps/cli/internal/events"
 )
 
-// Event is a frontend event streamed to clients (topic + payload). It aliases
-// the internal event hub's event type so subscriptions flow without copies.
-type Event = eventbus.Event
-
 // AttachEventStream forwards frontend events to the client as notifications on
 // the given method until the stream is detached (or the connection closes).
-func (c *Connection) AttachEventStream(events <-chan Event, method string, cancel func()) {
+func (c *Connection) AttachEventStream(events <-chan eventbus.Event, method string, cancel func()) {
 	previousCancel, isAttached := c.registerEventStream(cancel)
 	if !isAttached {
 		cancel()

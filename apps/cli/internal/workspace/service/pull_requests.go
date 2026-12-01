@@ -22,7 +22,7 @@ func (s *Service) ListPullRequests(
 ) (ListPullRequestsResult, error) {
 	workspaceID := strings.TrimSpace(req.WorkspaceID)
 	if workspaceID == "" {
-		return ListPullRequestsResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId is required")
+		return ListPullRequestsResult{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId is required")
 	}
 	if s.deps.PullRequests == nil {
 		return ListPullRequestsResult{}, errLocalDatabase()

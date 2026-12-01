@@ -46,7 +46,7 @@ func (s *Service) stopWorkspaceTerminals(workspaceID string) []string {
 func (s *Service) registryWorkspace(id string) (workspace.Workspace, error) {
 	ws, ok := s.deps.Registry.Get(id)
 	if !ok {
-		return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+		return workspace.Workspace{}, rpc.NewError(rpc.CodeNotFound, "workspace not found")
 	}
 	return ws, nil
 }

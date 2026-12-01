@@ -13,13 +13,13 @@ import (
 )
 
 func pathExistsError(path string) error {
-	return rpc.NewRPCError(rpc.CodeInvalidParams, "a workspace already exists for path: "+path)
+	return rpc.NewError(rpc.CodeInvalidParams, "a workspace already exists for path: "+path)
 }
 
 // errLocalDatabase is the error of a method that needs the local database when
 // the daemon runs without one.
 func errLocalDatabase() error {
-	return rpc.NewRPCError(rpc.CodeServerError, "local database is not configured")
+	return rpc.NewError(rpc.CodeServerError, "local database is not configured")
 }
 
 // ImportLocalPath classifies and imports one local directory. Git directories
@@ -85,14 +85,14 @@ func (s *Service) inspectLocalPath(ctx context.Context, path string) (git.Inspec
 func (s *Service) validateLocalPath(rawPath string) (string, error) {
 	resolvedPath := normalizeWorkspaceOpenProjectPath(rawPath)
 	if resolvedPath == "" {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "path is required")
+		return "", rpc.NewError(rpc.CodeInvalidParams, "path is required")
 	}
 	info, err := os.Stat(resolvedPath)
 	if err != nil {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "path does not exist: "+resolvedPath)
+		return "", rpc.NewError(rpc.CodeInvalidParams, "path does not exist: "+resolvedPath)
 	}
 	if !info.IsDir() {
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "path is not a directory: "+resolvedPath)
+		return "", rpc.NewError(rpc.CodeInvalidParams, "path is not a directory: "+resolvedPath)
 	}
 	return resolvedPath, nil
 }
@@ -142,7 +142,7 @@ func (s *Service) AdoptLocalFolders(
 	}
 	organizationID := strings.TrimSpace(req.OrganizationID)
 	if organizationID == "" {
-		err := rpc.NewRPCError(rpc.CodeInvalidParams, "organizationId is required")
+		err := rpc.NewError(rpc.CodeInvalidParams, "organizationId is required")
 		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
 	}
 	adoptedIDs, err := s.deps.Store.AdoptUnownedFolders(ctx, organizationID)
@@ -170,7 +170,7 @@ func (s *Service) DeleteLocalFolder(
 		return rpc.OKResult{}, errLocalDatabase()
 	}
 	if strings.TrimSpace(req.ID) == "" {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "id is required")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "id is required")
 	}
 	// If the folder is currently open, stop its terminals and drop it from the
 	// manager so no live handle survives deletion. Mirror the workspace-close

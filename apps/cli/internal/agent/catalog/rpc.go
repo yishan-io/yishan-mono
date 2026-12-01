@@ -15,7 +15,7 @@ func (s *Service) Register(router *rpc.Router) {
 func (s *Service) listModelsRPC(_ context.Context, req rpc.SystemAgentListModelsParams) (AgentModelList, error) {
 	agentKind := strings.TrimSpace(req.AgentKind)
 	if agentKind == "" {
-		return AgentModelList{}, rpc.NewRPCError(rpc.CodeInvalidParams, "agentKind is required")
+		return AgentModelList{}, rpc.NewError(rpc.CodeInvalidParams, "agentKind is required")
 	}
 	models, err := s.ListModels(agentKind, req.ForceRefresh)
 	if err != nil {

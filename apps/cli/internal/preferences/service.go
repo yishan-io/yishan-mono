@@ -31,10 +31,10 @@ const (
 
 func validateAddress(scope, key string) error {
 	if len(scope) == 0 || len(scope) > maxScopeBytes {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, "scope must contain 1..1024 bytes")
+		return rpc.NewError(rpc.CodeInvalidParams, "scope must contain 1..1024 bytes")
 	}
 	if len(key) == 0 || len(key) > maxKeyBytes {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, "key must contain 1..256 bytes")
+		return rpc.NewError(rpc.CodeInvalidParams, "key must contain 1..256 bytes")
 	}
 	return nil
 }
@@ -45,7 +45,7 @@ func (s *Service) Get(ctx context.Context, request GetParams) (Preference, error
 		return Preference{}, err
 	}
 	if s.deps.Store == nil {
-		return Preference{}, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
+		return Preference{}, rpc.NewError(rpc.CodeServerError, "preference store is unavailable")
 	}
 	return s.deps.Store.Get(ctx, request.Scope, request.Key)
 }
@@ -56,13 +56,13 @@ func (s *Service) Set(ctx context.Context, request SetParams) (Preference, error
 		return Preference{}, err
 	}
 	if len(request.Value) == 0 || len(request.Value) > maxValueBytes || !json.Valid(request.Value) {
-		return Preference{}, rpc.NewRPCError(
+		return Preference{}, rpc.NewError(
 			rpc.CodeInvalidParams,
 			"value must be valid JSON of at most 1048576 bytes",
 		)
 	}
 	if s.deps.Store == nil {
-		return Preference{}, rpc.NewRPCError(rpc.CodeServerError, "preference store is unavailable")
+		return Preference{}, rpc.NewError(rpc.CodeServerError, "preference store is unavailable")
 	}
 	return s.deps.Store.Set(ctx, request.Scope, request.Key, request.Value, request.InitializeOnly)
 }

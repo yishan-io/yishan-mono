@@ -13,18 +13,9 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog/log"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
-
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/version"
 	"yishan/apps/cli/internal/rpc"
-)
-
-// Relay protocol method names are defined by the shared relay protocol module
-// and re-exported here so CLI consumers keep the relay.Method* names.
-const (
-	MethodPing = relayprotocol.MethodPing
-	MethodPong = relayprotocol.MethodPong
 )
 
 const (
