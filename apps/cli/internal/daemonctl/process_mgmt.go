@@ -332,28 +332,47 @@ func StartDetached(cfg StartConfig) (int, error) {
 	return pid, nil
 }
 
-// FindDaemon returns the RPC address of the running daemon for a profile.
-// Missing, stale, or unresponsive daemons return an error matching ErrNotRunning.
+// LocateDaemon returns the RPC address recorded for a running daemon process.
+// It does not probe health, so a busy daemon still answers one-shot calls.
+// A missing or unreadable state file, or a dead process, matches ErrNotRunning.
+func LocateDaemon(configPath string) (string, error) {
+	state, err := loadRunningState(configPath)
+	if err != nil {
+		return "", err
+	}
+	return "ws://" + net.JoinHostPort(state.Host, strconv.Itoa(state.Port)) + "/ws", nil
+}
+
+// FindDaemon returns the RPC address of a running daemon that answers its
+// health check. Missing, stale, or unresponsive daemons match ErrNotRunning.
 func FindDaemon(configPath string) (string, error) {
-	statePath, err := daemonruntime.ResolveStateFilePath(configPath)
+	state, err := loadRunningState(configPath)
 	if err != nil {
-		return "", fmt.Errorf("resolve daemon state path: %w", err)
-	}
-	state, err := daemonruntime.LoadState(statePath)
-	if os.IsNotExist(err) {
-		return "", ErrNotRunning
-	}
-	if err != nil {
-		return "", fmt.Errorf("load daemon state: %w", err)
-	}
-	if !daemonruntime.IsProcessRunning(state.PID) {
-		return "", ErrNotRunning
+		return "", err
 	}
 	address := net.JoinHostPort(state.Host, strconv.Itoa(state.Port))
 	if !ProbeHealth(state, daemonStartProbeTimeout) {
 		return "", fmt.Errorf("%w: no response from %s", ErrNotRunning, address)
 	}
 	return "ws://" + address + "/ws", nil
+}
+
+func loadRunningState(configPath string) (daemonruntime.RuntimeState, error) {
+	statePath, err := daemonruntime.ResolveStateFilePath(configPath)
+	if err != nil {
+		return daemonruntime.RuntimeState{}, fmt.Errorf("resolve daemon state path: %w", err)
+	}
+	state, err := daemonruntime.LoadState(statePath)
+	if os.IsNotExist(err) {
+		return daemonruntime.RuntimeState{}, ErrNotRunning
+	}
+	if err != nil {
+		return daemonruntime.RuntimeState{}, fmt.Errorf("%w: load daemon state: %w", ErrNotRunning, err)
+	}
+	if !daemonruntime.IsProcessRunning(state.PID) {
+		return daemonruntime.RuntimeState{}, ErrNotRunning
+	}
+	return state, nil
 }
 
 // ProbeHealth performs a live HTTP GET to the daemon's /healthz endpoint.

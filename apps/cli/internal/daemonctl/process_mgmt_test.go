@@ -54,6 +54,31 @@ func TestFindDaemon(t *testing.T) {
 	}
 }
 
+func TestLocateDaemon(t *testing.T) {
+	configPath := filepath.Join(t.TempDir(), "credential.yaml")
+	statePath := filepath.Join(filepath.Dir(configPath), daemonruntime.StateFileName)
+	if _, err := LocateDaemon(configPath); !errors.Is(err, ErrNotRunning) {
+		t.Fatalf("without state: %v", err)
+	}
+
+	// A live process that does not answer /healthz is still located: one-shot
+	// calls must not fail just because the daemon is busy.
+	state := daemonruntime.RuntimeState{PID: os.Getpid(), Host: "127.0.0.1", Port: 1}
+	if err := daemonruntime.SaveState(statePath, state); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := LocateDaemon(configPath); err != nil || got != "ws://127.0.0.1:1/ws" {
+		t.Fatalf("LocateDaemon = %q, %v", got, err)
+	}
+
+	if err := os.WriteFile(statePath, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LocateDaemon(configPath); !errors.Is(err, ErrNotRunning) {
+		t.Fatalf("corrupt state: %v", err)
+	}
+}
+
 func TestPlanStartDecisions(t *testing.T) {
 	liveState := &daemonruntime.RuntimeState{PID: 200, Host: "127.0.0.1", Port: 43123}
 	otherState := &daemonruntime.RuntimeState{PID: 300, Host: "127.0.0.1", Port: 43124}

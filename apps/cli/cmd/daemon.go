@@ -312,9 +312,10 @@ func init() {
 	cobra.CheckErr(viper.BindPFlag("daemon_log_file", daemonCmd.PersistentFlags().Lookup("log-file")))
 }
 
-// resolveDaemonClient finds a healthy local daemon for a single RPC call.
+// resolveDaemonClient finds the running local daemon for a single RPC call.
+// It skips the health probe so a busy daemon still serves the call.
 func resolveDaemonClient() (*daemonclient.Client, error) {
-	wsURL, err := daemonctl.FindDaemon(appConfig.ConfigPath)
+	wsURL, err := daemonctl.LocateDaemon(appConfig.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
