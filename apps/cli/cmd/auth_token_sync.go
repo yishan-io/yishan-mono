@@ -4,31 +4,24 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
-	"os"
-	"strconv"
 	"time"
 
 	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/cloudapi"
-	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/rpc"
 )
 
-const daemonAuthSyncHealthTimeout = 250 * time.Millisecond
 const daemonAuthSyncRequestTimeout = 5 * time.Second
 
 type daemonAuthSyncRPCClient interface {
 	Call(ctx context.Context, method string, params any, out any) error
 }
 
-var resolveDaemonStatePathForAuthSync = daemonruntime.ResolveStateFilePath
-var loadDaemonStateForAuthSync = daemonruntime.LoadState
-var isDaemonProcessRunningForAuthSync = daemonruntime.IsProcessRunning
-var probeDaemonHealthForAuthSync = daemonctl.ProbeHealth
+var findDaemonForAuthSync = daemonctl.FindDaemon
 var newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
-	return daemonctl.New(wsURL, "")
+	return daemonclient.New(wsURL)
 }
 var persistAuthTokensLocallyForAuthSync = func(update cloudapi.TokenUpdate) error {
 	return account.New(&appConfig).PersistAuthTokens(update)
@@ -64,26 +57,14 @@ func applyAuthTokenUpdate(update cloudapi.TokenUpdate) {
 }
 
 func syncDaemonAuthTokens(ctx context.Context, update cloudapi.TokenUpdate) (bool, error) {
-	statePath, err := resolveDaemonStatePathForAuthSync(appConfig.ConfigPath)
-	if err != nil {
-		return false, fmt.Errorf("resolve daemon state path: %w", err)
-	}
-
-	state, err := loadDaemonStateForAuthSync(statePath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return false, nil
-		}
-		return false, fmt.Errorf("load daemon state: %w", err)
-	}
-	if !isDaemonProcessRunningForAuthSync(state.PID) {
+	wsURL, err := findDaemonForAuthSync(appConfig.ConfigPath)
+	if errors.Is(err, daemonctl.ErrNotRunning) {
 		return false, nil
 	}
-	if !probeDaemonHealthForAuthSync(state, daemonAuthSyncHealthTimeout) {
-		return false, nil
+	if err != nil {
+		return false, err
 	}
 
-	wsURL := "ws://" + net.JoinHostPort(state.Host, strconv.Itoa(state.Port)) + "/ws"
 	requestContext, cancel := context.WithTimeout(ctx, daemonAuthSyncRequestTimeout)
 	defer cancel()
 

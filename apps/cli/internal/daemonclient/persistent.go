@@ -1,15 +1,15 @@
-package daemonctl
+package daemonclient
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
+	relayprotocol "yishan/packages/relay-protocol-go"
 )
 
 // PersistentClient holds a long-lived WebSocket connection to the daemon and
@@ -18,9 +18,6 @@ import (
 // open and matches responses by ID — matching the pattern used by the
 // desktop renderer (DaemonClient.ts).
 type PersistentClient struct {
-	url   string
-	token string
-
 	conn   *websocket.Conn
 	connMu sync.Mutex
 
@@ -37,38 +34,22 @@ type PersistentClient struct {
 	onNotifyMu sync.RWMutex
 }
 
-type daemonRequest struct {
-	JSONRPC string `json:"jsonrpc"`
-	ID      int64  `json:"id"`
-	Method  string `json:"method"`
-	Params  any    `json:"params,omitempty"`
-}
-
 type daemonResponse struct {
-	JSONRPC string          `json:"jsonrpc"`
-	ID      int64           `json:"id"`
-	Result  json.RawMessage `json:"result,omitempty"`
-	Error   *RPCError       `json:"error,omitempty"`
+	ID     int64                   `json:"id"`
+	Result json.RawMessage         `json:"result,omitempty"`
+	Error  *relayprotocol.RPCError `json:"error,omitempty"`
 }
 
 const daemonWriteTimeout = 5 * time.Second
 
 // NewPersistent creates a PersistentClient, connects to the daemon, and
 // starts the read loop.
-func NewPersistent(ctx context.Context, url string, token string) (*PersistentClient, error) {
-	headers := http.Header{}
-	if token != "" {
-		headers.Set("Authorization", "Bearer "+token)
-	}
-
-	conn, _, err := websocket.DefaultDialer.DialContext(ctx, url, headers)
+func NewPersistent(ctx context.Context, url string) (*PersistentClient, error) {
+	conn, _, err := websocket.DefaultDialer.DialContext(ctx, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("connect daemon websocket: %w", err)
 	}
-
 	c := &PersistentClient{
-		url:     url,
-		token:   token,
 		conn:    conn,
 		pending: make(map[int64]chan daemonResponse),
 		closed:  make(chan struct{}),
@@ -87,16 +68,20 @@ func (c *PersistentClient) Call(method string, params any, out any) error {
 }
 
 func (c *PersistentClient) CallContext(ctx context.Context, method string, params any, out any) error {
-	if err := c.checkClosed(); err != nil {
-		return err
+	c.closeMu.RLock()
+	select {
+	case <-c.closed:
+		c.closeMu.RUnlock()
+		return c.checkClosed()
+	default:
 	}
-
 	id := c.nextID.Add(1)
 	responseCh := make(chan daemonResponse, 1)
 
 	c.pendingMu.Lock()
 	c.pending[id] = responseCh
 	c.pendingMu.Unlock()
+	c.closeMu.RUnlock()
 
 	defer func() {
 		c.pendingMu.Lock()
@@ -123,7 +108,7 @@ func (c *PersistentClient) CallContext(ctx context.Context, method string, param
 	}
 
 	if resp.Error != nil {
-		return resp.Error
+		return &RPCError{Code: resp.Error.Code, Message: resp.Error.Message}
 	}
 
 	if out != nil && len(resp.Result) > 0 {
@@ -179,11 +164,19 @@ func (c *PersistentClient) writeRequest(id int64, method string, params any) err
 	}
 	defer func() { _ = c.conn.SetWriteDeadline(time.Time{}) }()
 
-	return c.conn.WriteJSON(daemonRequest{
-		JSONRPC: "2.0",
-		ID:      id,
-		Method:  method,
-		Params:  params,
+	idJSON, err := json.Marshal(id)
+	if err != nil {
+		return fmt.Errorf("encode request id: %w", err)
+	}
+	var paramsJSON json.RawMessage
+	if params != nil {
+		paramsJSON, err = json.Marshal(params)
+		if err != nil {
+			return fmt.Errorf("encode request params: %w", err)
+		}
+	}
+	return c.conn.WriteJSON(relayprotocol.Request{
+		JSONRPC: "2.0", ID: idJSON, Method: method, Params: paramsJSON,
 	})
 }
 
@@ -203,36 +196,33 @@ func (c *PersistentClient) readLoop() {
 }
 
 func (c *PersistentClient) dispatchResponse(payload []byte) {
-	var raw struct {
-		ID     json.RawMessage `json:"id"`
-		Method string          `json:"method"`
-		Params json.RawMessage `json:"params"`
+	var msg struct {
+		ID     *int64                  `json:"id"`
+		Result json.RawMessage         `json:"result"`
+		Error  *relayprotocol.RPCError `json:"error"`
+		Method string                  `json:"method"`
+		Params json.RawMessage         `json:"params"`
 	}
-	if err := json.Unmarshal(payload, &raw); err != nil {
+	if err := json.Unmarshal(payload, &msg); err != nil {
 		return
 	}
-
-	if len(raw.ID) == 0 || string(raw.ID) == "null" {
+	if msg.ID == nil {
 		c.onNotifyMu.RLock()
 		handler := c.onNotify
 		c.onNotifyMu.RUnlock()
 		if handler != nil {
-			handler(raw.Method, raw.Params)
+			handler(msg.Method, msg.Params)
 		}
 		return
 	}
-
-	var resp daemonResponse
-	if err := json.Unmarshal(payload, &resp); err != nil {
-		return
-	}
-
+	id := *msg.ID
 	c.pendingMu.Lock()
-	ch, ok := c.pending[resp.ID]
-	c.pendingMu.Unlock()
-
-	if ok {
-		ch <- resp
+	defer c.pendingMu.Unlock()
+	if ch, ok := c.pending[id]; ok {
+		select {
+		case ch <- daemonResponse{ID: id, Result: msg.Result, Error: msg.Error}:
+		default: // Ignore duplicate responses without blocking shutdown.
+		}
 	}
 }
 

@@ -291,8 +291,10 @@ imports against the new rules.
 - `internal/daemon` starts the daemon and builds its services. `daemon.Bootstrap`
   builds node services, registers RPC methods, and connects the relay and agent
   hook. `App.Close` owns the shutdown order.
-- `daemonctl` starts, stops, and probes the daemon from the CLI. The two packages
-  share the state file format, profile lock, and log paths in `daemon/runtime`.
+- `daemonctl` starts, stops, and finds the daemon from the CLI. It shares
+  the state file format, profile lock, and log paths in `daemon/runtime`.
+- `daemonclient` sends RPC calls and receives notifications over WebSocket.
+  The CLI supplies the address from `daemonctl`.
 - Each node service implements only its namespace's RPC service interfaces
   (`rpc.WorkspaceService`, `PiService`, `TerminalService`, ...) and receives a
   small explicit dependency struct. Cross-service dependencies are injected as

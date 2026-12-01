@@ -4,11 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net"
-	"strconv"
-	"time"
-	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	"yishan/apps/cli/internal/daemonctl"
+	"yishan/apps/cli/internal/daemonclient"
 	eventbus "yishan/apps/cli/internal/events"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -79,31 +75,12 @@ type daemonProgressEvent struct {
 func runMCPServer(_ *cobra.Command, _ []string) error {
 	log.Logger = zerolog.Nop()
 
-	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
+	wsURL, err := findDaemonForStreaming()
 	if err != nil {
-		return fmt.Errorf("resolve daemon state: %w", err)
+		return err
 	}
 
-	state, err := daemonruntime.LoadState(statePath)
-	if err != nil {
-		return fmt.Errorf("daemon not running: %w\n\nStart the daemon with: yishan daemon start", err)
-	}
-
-	if !daemonruntime.IsProcessRunning(state.PID) {
-		return fmt.Errorf(
-			"daemon process not running (pid %d)\n\nRestart the daemon with: yishan daemon restart",
-			state.PID,
-		)
-	}
-
-	if !daemonctl.ProbeHealth(state, 250*time.Millisecond) {
-		return fmt.Errorf("daemon is not responding on %s:%d\n\nRestart the daemon with: yishan daemon restart",
-			state.Host, state.Port)
-	}
-
-	wsURL := "ws://" + net.JoinHostPort(state.Host, strconv.Itoa(state.Port)) + "/ws"
-
-	daemonClient, err := daemonctl.NewPersistent(context.Background(), wsURL, "")
+	daemonClient, err := daemonclient.NewPersistent(context.Background(), wsURL)
 	if err != nil {
 		return fmt.Errorf("connect to daemon at %s: %w", wsURL, err)
 	}
@@ -454,7 +431,7 @@ existing config file to opt in.`,
 	},
 }
 
-func readDaemonContext(client *daemonctl.PersistentClient) map[string]any {
+func readDaemonContext(client *daemonclient.PersistentClient) map[string]any {
 	var state map[string]any
 	if err := client.Call("context.getState", nil, &state); err != nil {
 		return nil

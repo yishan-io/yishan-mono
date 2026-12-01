@@ -9,7 +9,8 @@ Higher layers may import lower ones, never the reverse:
 
 ```text
 cmd            CLI commands; use daemonctl for control and daemon.Run for the foreground process
-daemonctl      daemon process control and RPC client
+daemonctl      daemon process control and discovery
+daemonclient   CLI JSON-RPC client
 daemon/runtime shared state, lock, and log paths
 daemon         process host and composition root
 services       RPC registration and application logic in feature packages
@@ -41,7 +42,8 @@ layout, `depguard` will check imports against the new rules.
 | `cmd`, `cmd/output` | CLI | Cobra commands; output formatting and exit codes |
 | `daemon` | Host and composition | Service setup, process lifecycle, and HTTP serving |
 | `daemon/runtime` | Shared | State file format, profile lock, and default log paths |
-| `daemonctl` | CLI | Background process control, health checks, and JSON-RPC client |
+| `daemonctl` | CLI | Background process control and discovery through state and health checks |
+| `daemonclient` | CLI | JSON-RPC calls and notifications over WebSocket |
 | `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes and `MapRPCError` |
 | `workspace/service` | Application | `workspace.*`, `file.*`, `git.*`: workspace lifecycle, health, hydrate, watchers |
 | `agent/pi/chat` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |

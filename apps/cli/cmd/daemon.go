@@ -14,6 +14,7 @@ import (
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/daemon"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/daemonctl"
 )
 
@@ -311,24 +312,20 @@ func init() {
 	cobra.CheckErr(viper.BindPFlag("daemon_log_file", daemonCmd.PersistentFlags().Lookup("log-file")))
 }
 
-// resolveDaemonClient loads the daemon state file and returns a JSON-RPC
-// client pointed at the running daemon. Returns daemonctl.ErrNotRunning if no
-// healthy daemon process is found, which maps to exit code 6.
-func resolveDaemonClient() (*daemonctl.Client, error) {
-	statePath, err := daemonruntime.ResolveStateFilePath(appConfig.ConfigPath)
+// resolveDaemonClient finds a healthy local daemon for a single RPC call.
+func resolveDaemonClient() (*daemonclient.Client, error) {
+	wsURL, err := daemonctl.FindDaemon(appConfig.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
+	return daemonclient.New(wsURL), nil
+}
 
-	state, err := daemonruntime.LoadState(statePath)
-	if err != nil {
-		return nil, daemonctl.ErrNotRunning
+// findDaemonForStreaming adds recovery hints for MCP and workspace creation.
+func findDaemonForStreaming() (string, error) {
+	wsURL, err := daemonctl.FindDaemon(appConfig.ConfigPath)
+	if errors.Is(err, daemonctl.ErrNotRunning) {
+		return "", fmt.Errorf("%w\n\nStart the daemon with: yishan daemon start", err)
 	}
-
-	if !daemonruntime.IsProcessRunning(state.PID) {
-		return nil, daemonctl.ErrNotRunning
-	}
-
-	wsURL := "ws://" + net.JoinHostPort(state.Host, strconv.Itoa(state.Port)) + "/ws"
-	return daemonctl.New(wsURL, ""), nil
+	return wsURL, err
 }

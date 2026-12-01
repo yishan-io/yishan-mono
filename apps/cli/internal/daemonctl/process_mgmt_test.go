@@ -2,12 +2,57 @@ package daemonctl
 
 import (
 	"errors"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 )
+
+func TestFindDaemon(t *testing.T) {
+	configPath := filepath.Join(t.TempDir(), "credential.yaml")
+	if _, err := FindDaemon(configPath); !errors.Is(err, ErrNotRunning) {
+		t.Fatalf("without state: %v", err)
+	}
+	for _, status := range []int{http.StatusOK, http.StatusServiceUnavailable} {
+		t.Run(strconv.Itoa(status), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/healthz" {
+					t.Errorf("probe path = %s", r.URL.Path)
+				}
+				w.WriteHeader(status)
+			}))
+			defer server.Close()
+			addr := strings.TrimPrefix(server.URL, "http://")
+			host, portString, err := net.SplitHostPort(addr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			port, err := strconv.Atoi(portString)
+			if err != nil {
+				t.Fatal(err)
+			}
+			state := daemonruntime.RuntimeState{PID: os.Getpid(), Host: host, Port: port}
+			path := filepath.Join(filepath.Dir(configPath), daemonruntime.StateFileName)
+			if err := daemonruntime.SaveState(path, state); err != nil {
+				t.Fatal(err)
+			}
+			got, err := FindDaemon(configPath)
+			if status == http.StatusOK && (err != nil || got != "ws://"+addr+"/ws") {
+				t.Fatalf("FindDaemon = %q, %v", got, err)
+			}
+			if status != http.StatusOK && (got != "" || !errors.Is(err, ErrNotRunning)) {
+				t.Fatalf("unhealthy daemon: %q, %v", got, err)
+			}
+		})
+	}
+}
 
 func TestPlanStartDecisions(t *testing.T) {
 	liveState := &daemonruntime.RuntimeState{PID: 200, Host: "127.0.0.1", Port: 43123}

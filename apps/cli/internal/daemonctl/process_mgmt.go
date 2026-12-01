@@ -332,6 +332,30 @@ func StartDetached(cfg StartConfig) (int, error) {
 	return pid, nil
 }
 
+// FindDaemon returns the RPC address of the running daemon for a profile.
+// Missing, stale, or unresponsive daemons return an error matching ErrNotRunning.
+func FindDaemon(configPath string) (string, error) {
+	statePath, err := daemonruntime.ResolveStateFilePath(configPath)
+	if err != nil {
+		return "", fmt.Errorf("resolve daemon state path: %w", err)
+	}
+	state, err := daemonruntime.LoadState(statePath)
+	if os.IsNotExist(err) {
+		return "", ErrNotRunning
+	}
+	if err != nil {
+		return "", fmt.Errorf("load daemon state: %w", err)
+	}
+	if !daemonruntime.IsProcessRunning(state.PID) {
+		return "", ErrNotRunning
+	}
+	address := net.JoinHostPort(state.Host, strconv.Itoa(state.Port))
+	if !ProbeHealth(state, daemonStartProbeTimeout) {
+		return "", fmt.Errorf("%w: no response from %s", ErrNotRunning, address)
+	}
+	return "ws://" + address + "/ws", nil
+}
+
 // ProbeHealth performs a live HTTP GET to the daemon's /healthz endpoint.
 // It returns true only if the daemon responds with HTTP 200 within the given timeout.
 // Unlike a simple state predicate, this function performs network I/O.

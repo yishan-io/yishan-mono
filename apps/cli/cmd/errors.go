@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"yishan/apps/cli/internal/cloudapi"
+	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/rpc"
@@ -55,7 +56,7 @@ func classifyUsageError(err error) string {
 
 // classifyRPCError maps the daemon JSON-RPC wire codes used by task calls.
 func classifyRPCError(err error) string {
-	var rpcErr *daemonctl.RPCError
+	var rpcErr *daemonclient.RPCError
 	if !errors.As(err, &rpcErr) {
 		return ""
 	}
