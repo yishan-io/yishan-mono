@@ -13,9 +13,9 @@ import (
 )
 
 func TestCLIToolListStatuses_OptionalRefreshParams(t *testing.T) {
-	previous := cliToolRegistry
-	cliToolRegistry = clidetector.NewRegistry()
-	t.Cleanup(func() { cliToolRegistry = previous })
+	previous := cliToolDetectors
+	cliToolDetectors = nil
+	t.Cleanup(func() { cliToolDetectors = previous })
 	router := rpc.NewRouter()
 	Register(router)
 	for _, params := range []json.RawMessage{nil, json.RawMessage(`{}`), json.RawMessage(`{"refresh":true}`)} {
@@ -78,7 +78,7 @@ func TestInstallCLITool_PiSuccessRunsManagedSetupWithExactContext(t *testing.T) 
 	statusCalls := 0
 	withCLIToolInstallSeams(
 		t,
-		clitoolinstall.NewRegistry(
+		newInstallers(
 			stubCLIToolInstaller{toolID: clitoolinstall.PiToolID, installFunc: func(got context.Context) error {
 				installCalls++
 				if got != ctx {
@@ -112,7 +112,7 @@ func TestInstallCLITool_NonPiSkipsManagedSetup(t *testing.T) {
 	setupCalls := 0
 	withCLIToolInstallSeams(
 		t,
-		clitoolinstall.NewRegistry(
+		newInstallers(
 			stubCLIToolInstaller{toolID: "other", installFunc: func(context.Context) error { return nil }},
 		),
 		func(context.Context) error { setupCalls++; return nil },
@@ -133,7 +133,7 @@ func TestInstallCLITool_InstallerFailureSkipsSetupAndReturnsOriginalError(t *tes
 	statusCalls := 0
 	withCLIToolInstallSeams(
 		t,
-		clitoolinstall.NewRegistry(
+		newInstallers(
 			stubCLIToolInstaller{
 				toolID:      clitoolinstall.PiToolID,
 				installFunc: func(context.Context) error { return installErr },
@@ -157,7 +157,7 @@ func TestInstallCLITool_CanceledContextReachesManagedSetup(t *testing.T) {
 	cancel()
 	withCLIToolInstallSeams(
 		t,
-		clitoolinstall.NewRegistry(
+		newInstallers(
 			stubCLIToolInstaller{
 				toolID:      clitoolinstall.PiToolID,
 				installFunc: func(context.Context) error { return nil },
@@ -182,7 +182,7 @@ func TestInstallCLITool_ManagedSetupFailurePropagatesAndSkipsStatus(t *testing.T
 	statusCalls := 0
 	withCLIToolInstallSeams(
 		t,
-		clitoolinstall.NewRegistry(
+		newInstallers(
 			stubCLIToolInstaller{
 				toolID:      clitoolinstall.PiToolID,
 				installFunc: func(context.Context) error { return nil },
@@ -203,20 +203,28 @@ func TestInstallCLITool_ManagedSetupFailurePropagatesAndSkipsStatus(t *testing.T
 
 func withCLIToolInstallSeams(
 	t *testing.T,
-	registry *clitoolinstall.Registry,
+	installers map[string]clitoolinstall.Installer,
 	managedSetup func(context.Context) error,
 	statusLookup func(string) (clidetector.Status, error),
 ) {
 	t.Helper()
-	originalRegistry := cliToolInstallerRegistry
+	originalInstallers := cliToolInstallers
 	originalManagedSetup := ensureDefaultPiExtensionSetup
 	originalStatusLookup := findCLIToolStatusAfterInstall
-	cliToolInstallerRegistry = registry
+	cliToolInstallers = installers
 	ensureDefaultPiExtensionSetup = managedSetup
 	findCLIToolStatusAfterInstall = statusLookup
 	t.Cleanup(func() {
-		cliToolInstallerRegistry = originalRegistry
+		cliToolInstallers = originalInstallers
 		ensureDefaultPiExtensionSetup = originalManagedSetup
 		findCLIToolStatusAfterInstall = originalStatusLookup
 	})
+}
+
+func newInstallers(installers ...clitoolinstall.Installer) map[string]clitoolinstall.Installer {
+	byID := make(map[string]clitoolinstall.Installer, len(installers))
+	for _, installer := range installers {
+		byID[installer.ToolID()] = installer
+	}
+	return byID
 }

@@ -218,7 +218,6 @@ func createTaggedTask(t *testing.T, store *LocalTaskStore, title string, tags []
 	return task
 }
 
-
 func TestLocalTaskStore_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
 	ctx := context.Background()
 	store, _ := openTestLocalTaskStore(t)

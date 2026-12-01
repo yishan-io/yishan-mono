@@ -4,10 +4,11 @@ import (
 	"context"
 	"os"
 	"os/exec"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
+
+	"yishan/apps/cli/internal/platform/shellenv"
 )
 
 const ghDetectionCacheTTLEnvKey = "GITHUB_DETECTION_CACHE_TTL"
@@ -170,21 +171,7 @@ func detectGhCLIVersion(ghPath string) string {
 // findGhCLIInPath locates the `gh` binary using the same PATH resolution
 // strategy as the agent detection system.
 func findGhCLIInPath() string {
-	pathValue := resolveDetectionPathValue()
-	pathSegments := splitPathSegments(pathValue)
-
-	options := agentDetectionOptions{
-		PathValue:    pathValue,
-		PathExtValue: os.Getenv("PATHEXT"),
-		IsWindows:    runtime.GOOS == "windows",
-		ExcludedDirs: map[string]struct{}{},
-	}
-
-	ghPath, found := findExecutableInPath([]string{"gh"}, pathSegments, options)
-	if !found {
-		return ""
-	}
-
+	ghPath, _ := shellenv.FindExecutable("gh", resolveDetectionEnv())
 	return ghPath
 }
 

@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"testing"
 	"time"
+
+	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
 func TestListAgentCLIDetectionStatusesWithOptionsDetectsVersion(t *testing.T) {
@@ -18,22 +20,15 @@ func TestListAgentCLIDetectionStatusesWithOptionsDetectsVersion(t *testing.T) {
 	writeExecutableScript(t, binDir, "opencode", "0.11.3")
 	writeExecutableScript(t, binDir, "codex", "1.2.0")
 
-	statuses := listAgentCLIDetectionStatusesWithOptions(agentDetectionOptions{
-		PathValue:      binDir,
-		PathExtValue:   ".COM;.EXE;.BAT;.CMD",
-		CommandEnv:     []string{"PATH=" + binDir},
-		IsWindows:      false,
-		ExcludedDirs:   map[string]struct{}{},
-		VersionTimeout: 2 * time.Second,
-	})
+	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
 	statusByAgent := map[string]AgentCLIDetectionStatus{}
 	for _, status := range statuses {
 		statusByAgent[status.AgentKind] = status
 	}
 
-	if len(statuses) != len(SupportedAgentCLIKinds) {
-		t.Fatalf("expected %d statuses, got %d", len(SupportedAgentCLIKinds), len(statuses))
+	if len(statuses) != len(agentkind.All) {
+		t.Fatalf("expected %d statuses, got %d", len(agentkind.All), len(statuses))
 	}
 
 	opencodeStatus := statusByAgent["opencode"]
@@ -103,14 +98,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsDetectsAgentBinaryNames(t *test
 	writeExecutableScript(t, binDir, "copilot", "3.0.0")
 	writeExecutableScript(t, binDir, "cursor", "1.0.0")
 
-	statuses := listAgentCLIDetectionStatusesWithOptions(agentDetectionOptions{
-		PathValue:      binDir,
-		PathExtValue:   ".COM;.EXE;.BAT;.CMD",
-		CommandEnv:     []string{"PATH=" + binDir},
-		IsWindows:      false,
-		ExcludedDirs:   map[string]struct{}{},
-		VersionTimeout: 2 * time.Second,
-	})
+	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
 	statusByAgent := map[string]AgentCLIDetectionStatus{}
 	for _, status := range statuses {
@@ -152,14 +140,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsUsesPiDashDashVersionOnly(t *te
 		t.Fatalf("write pi script %q: %v", piPath, err)
 	}
 
-	statuses := listAgentCLIDetectionStatusesWithOptions(agentDetectionOptions{
-		PathValue:      binDir,
-		PathExtValue:   ".COM;.EXE;.BAT;.CMD",
-		CommandEnv:     []string{"PATH=" + binDir},
-		IsWindows:      false,
-		ExcludedDirs:   map[string]struct{}{},
-		VersionTimeout: 2 * time.Second,
-	})
+	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
 	statusByAgent := map[string]AgentCLIDetectionStatus{}
 	for _, status := range statuses {
@@ -194,14 +175,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsUsesCommandEnvForVersionCheck(t
 		t.Fatalf("write pi script %q: %v", piPath, err)
 	}
 
-	statuses := listAgentCLIDetectionStatusesWithOptions(agentDetectionOptions{
-		PathValue:      binDir,
-		PathExtValue:   ".COM;.EXE;.BAT;.CMD",
-		CommandEnv:     []string{"PATH=" + binDir},
-		IsWindows:      false,
-		ExcludedDirs:   map[string]struct{}{},
-		VersionTimeout: 2 * time.Second,
-	})
+	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
 	statusByAgent := map[string]AgentCLIDetectionStatus{}
 	for _, status := range statuses {
@@ -225,14 +199,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsSkipsExcludedDirectories(t *tes
 	excludedBinDir := t.TempDir()
 	writeExecutableScript(t, excludedBinDir, "claude", "2.0.1")
 
-	statuses := listAgentCLIDetectionStatusesWithOptions(agentDetectionOptions{
-		PathValue:      excludedBinDir,
-		PathExtValue:   ".COM;.EXE;.BAT;.CMD",
-		CommandEnv:     []string{"PATH=" + excludedBinDir},
-		IsWindows:      false,
-		ExcludedDirs:   map[string]struct{}{normalizeDirectoryPath(excludedBinDir): {}},
-		VersionTimeout: 2 * time.Second,
-	})
+	statuses := detectAgentCLIs([]string{"PATH=" + excludedBinDir, "MANAGED_BIN_DIR=" + excludedBinDir})
 
 	for _, status := range statuses {
 		if status.AgentKind != "claude" {
@@ -260,14 +227,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsTreatsBrokenWrapperAsUndetected
 		t.Fatalf("write broken wrapper %q: %v", brokenWrapperPath, err)
 	}
 
-	statuses := listAgentCLIDetectionStatusesWithOptions(agentDetectionOptions{
-		PathValue:      binDir,
-		PathExtValue:   ".COM;.EXE;.BAT;.CMD",
-		CommandEnv:     []string{"PATH=" + binDir},
-		IsWindows:      false,
-		ExcludedDirs:   map[string]struct{}{},
-		VersionTimeout: 2 * time.Second,
-	})
+	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
 	for _, status := range statuses {
 		if status.AgentKind != "gemini" {
@@ -283,53 +243,9 @@ func TestListAgentCLIDetectionStatusesWithOptionsTreatsBrokenWrapperAsUndetected
 	}
 }
 
-func TestResolveUserShellUsesEnvVariable(t *testing.T) {
-	t.Setenv("SHELL", "/bin/custom-shell")
-
-	result := resolveUserShell()
-
-	if result != "/bin/custom-shell" {
-		t.Fatalf("expected /bin/custom-shell, got %q", result)
-	}
-}
-
-func TestResolveUserShellFallsBackToKnownShells(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("test targets unix-style shells")
-	}
-
-	t.Setenv("SHELL", "")
-
-	result := resolveUserShell()
-
-	// On any unix system at least /bin/sh should exist.
-	if result == "" {
-		t.Fatal("expected a fallback shell path, got empty string")
-	}
-
-	knownShells := map[string]bool{"/bin/zsh": true, "/bin/bash": true, "/bin/sh": true}
-	if !knownShells[result] {
-		t.Fatalf("expected one of /bin/zsh, /bin/bash, /bin/sh, got %q", result)
-	}
-}
-
-func TestResolveUserShellReturnsEmptyWhenNothingAvailable(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("on unix systems fallback shells always exist")
-	}
-
-	t.Setenv("SHELL", "")
-
-	result := resolveUserShell()
-
-	if result != "" {
-		t.Fatalf("expected empty string on windows, got %q", result)
-	}
-}
-
 func TestListAgentCLIDetectionStatusesCachesWithinTTL(t *testing.T) {
 	t.Setenv("PATH", "")
-	t.Setenv(agentDetectionCacheTTLEnvKey, "5m")
+	setAgentDetectionCacheTTL(t, 5*time.Minute)
 	resetAgentDetectionCacheForTest()
 	t.Cleanup(resetAgentDetectionCacheForTest)
 
@@ -364,7 +280,7 @@ func TestListAgentCLIDetectionStatusesCachesWithinTTL(t *testing.T) {
 
 func TestListAgentCLIDetectionStatusesRefreshesAfterTTLExpiry(t *testing.T) {
 	t.Setenv("PATH", "")
-	t.Setenv(agentDetectionCacheTTLEnvKey, "50ms")
+	setAgentDetectionCacheTTL(t, 50*time.Millisecond)
 	resetAgentDetectionCacheForTest()
 	t.Cleanup(resetAgentDetectionCacheForTest)
 
@@ -395,7 +311,7 @@ func TestListAgentCLIDetectionStatusesRefreshesAfterTTLExpiry(t *testing.T) {
 }
 
 func TestListAgentCLIDetectionStatusesUsesCachedResultWhenPathChangesWithinTTL(t *testing.T) {
-	t.Setenv(agentDetectionCacheTTLEnvKey, "5m")
+	setAgentDetectionCacheTTL(t, 5*time.Minute)
 	resetAgentDetectionCacheForTest()
 	t.Cleanup(resetAgentDetectionCacheForTest)
 
@@ -428,7 +344,7 @@ func TestListAgentCLIDetectionStatusesUsesCachedResultWhenPathChangesWithinTTL(t
 
 func TestListAgentCLIDetectionStatusesForceRefreshBypassesTTLCache(t *testing.T) {
 	t.Setenv("PATH", "")
-	t.Setenv(agentDetectionCacheTTLEnvKey, "5m")
+	setAgentDetectionCacheTTL(t, 5*time.Minute)
 	resetAgentDetectionCacheForTest()
 	t.Cleanup(resetAgentDetectionCacheForTest)
 
@@ -452,6 +368,13 @@ func TestListAgentCLIDetectionStatusesForceRefreshBypassesTTLCache(t *testing.T)
 	if statusByAgent["opencode"].Version != "8.8.8" {
 		t.Fatalf("expected force refresh to bypass cache and return 8.8.8, got %q", statusByAgent["opencode"].Version)
 	}
+}
+
+func setAgentDetectionCacheTTL(t *testing.T, ttl time.Duration) {
+	t.Helper()
+	previous := agentDetectionCacheTTL
+	agentDetectionCacheTTL = ttl
+	t.Cleanup(func() { agentDetectionCacheTTL = previous })
 }
 
 func writeExecutableScript(t *testing.T, dir string, commandName string, version string) {

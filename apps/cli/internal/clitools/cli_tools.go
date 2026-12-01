@@ -1,8 +1,11 @@
 package clitools
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
+	"sync"
 
 	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
 	clitoolinstall "yishan/apps/cli/internal/agent/catalog/install"
@@ -17,23 +20,40 @@ const (
 	CLIToolCategoryManaged     = "managed"
 )
 
-var cliToolRegistry = clidetector.NewRegistry(agentCLIToolDetector{}, gitHubCLIToolDetector{}, yishanCLIToolDetector{})
+// cliToolDetectors lists the detectors whose statuses are merged for the status RPC.
+var cliToolDetectors = []func(forceRefresh bool) []clidetector.Status{
+	detectAgentCLITools,
+	detectGitHubCLITool,
+	detectYishanCLITool,
+}
 
-var cliToolInstallerRegistry = clitoolinstall.NewRegistry(
-	clitoolinstall.PiInstaller{},
-	clitoolinstall.YishanInstaller{},
-)
+// cliToolInstallers maps a tool ID to the installer that manages it.
+var cliToolInstallers = map[string]clitoolinstall.Installer{
+	clitoolinstall.PiToolID:     clitoolinstall.PiInstaller{},
+	clitoolinstall.YishanToolID: clitoolinstall.YishanInstaller{},
+}
 
 var ensureDefaultPiExtensionSetup = home.EnsureDefaultPiExtensionSetupContext
 var findCLIToolStatusAfterInstall = findCLIToolStatus
 
+// listCLIToolDetectionStatusesWithRefresh runs every detector concurrently and returns the
+// merged statuses ordered by category, then tool ID.
 func listCLIToolDetectionStatusesWithRefresh(forceRefresh bool) []clidetector.Status {
-	return cliToolRegistry.List(forceRefresh)
+	results := make([][]clidetector.Status, len(cliToolDetectors))
+	var waitGroup sync.WaitGroup
+	for index, detect := range cliToolDetectors {
+		waitGroup.Go(func() { results[index] = detect(forceRefresh) })
+	}
+	waitGroup.Wait()
+
+	statuses := slices.Concat(results...)
+	slices.SortFunc(statuses, func(left, right clidetector.Status) int {
+		return cmp.Or(cmp.Compare(left.Category, right.Category), cmp.Compare(left.ToolID, right.ToolID))
+	})
+	return statuses
 }
 
-type agentCLIToolDetector struct{}
-
-func (agentCLIToolDetector) Detect(forceRefresh bool) []clidetector.Status {
+func detectAgentCLITools(forceRefresh bool) []clidetector.Status {
 	statuses := clidetector.ListAgentCLIDetectionStatusesWithRefresh(forceRefresh)
 	results := make([]clidetector.Status, 0, len(statuses))
 	for _, status := range statuses {
@@ -62,9 +82,7 @@ func (agentCLIToolDetector) Detect(forceRefresh bool) []clidetector.Status {
 	return results
 }
 
-type gitHubCLIToolDetector struct{}
-
-func (gitHubCLIToolDetector) Detect(forceRefresh bool) []clidetector.Status {
+func detectGitHubCLITool(forceRefresh bool) []clidetector.Status {
 	githubStatus := clidetector.CheckGitHubConnectionStatusRaw(forceRefresh)
 	authenticated := githubStatus.LoggedIn
 	return []clidetector.Status{{
@@ -80,10 +98,8 @@ func (gitHubCLIToolDetector) Detect(forceRefresh bool) []clidetector.Status {
 	}}
 }
 
-// yishanCLIToolDetector reports the managed yishan CLI availability on this node.
-type yishanCLIToolDetector struct{}
-
-func (yishanCLIToolDetector) Detect(forceRefresh bool) []clidetector.Status {
+// detectYishanCLITool reports the managed yishan CLI availability on this node.
+func detectYishanCLITool(_ bool) []clidetector.Status {
 	status := clitoolinstall.CurrentYishanInstallStatus()
 	statusDetail := "Not detected"
 	if status.IsAvailableInPath {
@@ -102,7 +118,7 @@ func (yishanCLIToolDetector) Detect(forceRefresh bool) []clidetector.Status {
 
 // installCLITool installs one registered CLI tool and returns its fresh status.
 func installCLITool(ctx context.Context, toolID string) (clidetector.Status, error) {
-	installer, ok := cliToolInstallerRegistry.Get(toolID)
+	installer, ok := cliToolInstallers[toolID]
 	if !ok {
 		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
 	}
@@ -119,7 +135,7 @@ func installCLITool(ctx context.Context, toolID string) (clidetector.Status, err
 
 // uninstallCLITool uninstalls one registered CLI tool and returns its fresh status.
 func uninstallCLITool(ctx context.Context, toolID string) (clidetector.Status, error) {
-	installer, ok := cliToolInstallerRegistry.Get(toolID)
+	installer, ok := cliToolInstallers[toolID]
 	if !ok {
 		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
 	}

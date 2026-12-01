@@ -10,37 +10,6 @@ import (
 	"testing"
 )
 
-func TestRegistryGet(t *testing.T) {
-	t.Parallel()
-
-	registry := NewRegistry(PiInstaller{}, YishanInstaller{})
-	if installer, ok := registry.Get(PiToolID); !ok || installer.ToolID() != PiToolID {
-		t.Fatalf("expected pi installer to be registered")
-	}
-	if installer, ok := registry.Get(YishanToolID); !ok || installer.ToolID() != YishanToolID {
-		t.Fatalf("expected yishan installer to be registered")
-	}
-	if _, ok := registry.Get("unknown-tool"); ok {
-		t.Fatalf("expected unknown tool to be missing")
-	}
-}
-
-func TestRegistryToolIDsSorted(t *testing.T) {
-	t.Parallel()
-
-	registry := NewRegistry(YishanInstaller{}, PiInstaller{})
-	got := registry.ToolIDs()
-	want := []string{PiToolID, YishanToolID}
-	if len(got) != len(want) {
-		t.Fatalf("expected %v, got %v", want, got)
-	}
-	for index := range want {
-		if got[index] != want[index] {
-			t.Fatalf("expected %v, got %v", want, got)
-		}
-	}
-}
-
 func TestPiInstallerUninstallUnsupported(t *testing.T) {
 	t.Parallel()
 

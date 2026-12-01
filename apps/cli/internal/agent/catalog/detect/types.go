@@ -14,7 +14,3 @@ type Status struct {
 	ManagedInstall bool   `json:"managedInstall,omitempty"`
 	LatestVersion  string `json:"latestVersion,omitempty"`
 }
-
-type Detector interface {
-	Detect(forceRefresh bool) []Status
-}
