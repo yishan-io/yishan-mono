@@ -1,12 +1,10 @@
 package scanner
 
 import (
-	"bufio"
 	"context"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -60,30 +58,7 @@ func listCodexSessionFiles(sessionRoot string, input ScanInput) ([]string, error
 	if err != nil {
 		return nil, err
 	}
-	files := make([]string, 0, 128)
-	err = filepath.WalkDir(resolvedRoot, func(path string, d os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if d.IsDir() {
-			return nil
-		}
-		if strings.HasSuffix(d.Name(), ".jsonl") {
-			if !shouldScanFileWithModTime(path, input) {
-				return nil
-			}
-			files = append(files, path)
-		}
-		return nil
-	})
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("walk codex session root %q: %w", resolvedRoot, err)
-	}
-	sort.Strings(files)
-	return files, nil
+	return listScanFiles([]string{resolvedRoot}, input)
 }
 
 func resolveCodexSessionRoot(sessionRoot string) (string, error) {
@@ -105,24 +80,13 @@ func scanCodexSessionFile(
 	states map[string]*codexSessionState,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) error {
-	fileHandle, err := os.Open(sessionFile)
-	if err != nil {
-		return fmt.Errorf("open codex session file %q: %w", sessionFile, err)
-	}
-	defer fileHandle.Close()
-
 	var currentSessionID string
 	var currentCWD string
 	var currentModel string
 
-	scanner := bufio.NewScanner(fileHandle)
-	scanner.Buffer(make([]byte, 0, 64*1024), maxTokenUsageScanLineBytes)
-	for scanner.Scan() {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+	return forEachScanLine(ctx, sessionFile, func(line []byte) error {
 		currentSessionID, currentCWD, currentModel = handleCodexScannedLine(
-			scanner.Bytes(),
+			line,
 			currentSessionID,
 			currentCWD,
 			currentModel,
@@ -132,11 +96,8 @@ func scanCodexSessionFile(
 			states,
 			buckets,
 		)
-	}
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("scan codex session file %q: %w", sessionFile, err)
-	}
-	return nil
+		return nil
+	})
 }
 
 func handleCodexScannedLine(

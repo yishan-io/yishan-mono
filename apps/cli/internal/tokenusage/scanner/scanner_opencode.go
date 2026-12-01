@@ -5,10 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -84,25 +81,11 @@ func listOpenCodeDatabasePaths(sessionRoot string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	entries, err := os.ReadDir(dataDir)
+	files, err := transcript.OpenCodeDatabases(dataDir)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("read opencode data dir %q: %w", dataDir, err)
+		return nil, err
 	}
-	paths := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		if !strings.HasPrefix(entry.Name(), "opencode") || !strings.HasSuffix(entry.Name(), ".db") {
-			continue
-		}
-		paths = append(paths, filepath.Join(dataDir, entry.Name()))
-	}
-	sort.Strings(paths)
-	return paths, nil
+	return transcript.FilePaths(files), nil
 }
 
 func resolveOpenCodeDataDir(sessionRoot string) (string, error) {

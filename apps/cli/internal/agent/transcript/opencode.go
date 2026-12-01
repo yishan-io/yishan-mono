@@ -5,9 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -20,9 +17,7 @@ func (r *Reader) readOpenCodeSession(workspacePath string) (*Session, error) {
 		return nil, err
 	}
 
-	dbPaths, err := listFilesByMtime(dataDir, func(name string) bool {
-		return strings.HasPrefix(name, "opencode") && strings.HasSuffix(name, ".db")
-	})
+	dbPaths, err := oldestFirstOpenCodeDBs(dataDir)
 	if err != nil || len(dbPaths) == 0 {
 		return nil, fmt.Errorf("no opencode databases found in %s", dataDir)
 	}
@@ -42,40 +37,15 @@ func (r *Reader) readOpenCodeSession(workspacePath string) (*Session, error) {
 	return nil, fmt.Errorf("no opencode session found for workspace %s", workspacePath)
 }
 
-// listFilesByMtime returns files in dir that pass the name filter,
-// sorted by modification time ascending (oldest first).
-func listFilesByMtime(dir string, nameFilter func(string) bool) ([]string, error) {
-	entries, err := os.ReadDir(dir)
+// oldestFirstOpenCodeDBs returns the opencode databases in dataDir sorted by
+// modification time ascending (newest last).
+func oldestFirstOpenCodeDBs(dataDir string) ([]string, error) {
+	files, err := OpenCodeDatabases(dataDir)
 	if err != nil {
-		return nil, fmt.Errorf("read dir %s: %w", dir, err)
+		return nil, err
 	}
-
-	type fileInfo struct {
-		path  string
-		mtime time.Time
-	}
-	var files []fileInfo
-	for _, entry := range entries {
-		if entry.IsDir() || !nameFilter(entry.Name()) {
-			continue
-		}
-		info, err := entry.Info()
-		if err != nil {
-			continue
-		}
-		files = append(files, fileInfo{
-			path:  filepath.Join(dir, entry.Name()),
-			mtime: info.ModTime(),
-		})
-	}
-	sort.Slice(files, func(i, j int) bool {
-		return files[i].mtime.Before(files[j].mtime)
-	})
-	paths := make([]string, len(files))
-	for i, f := range files {
-		paths[i] = f.path
-	}
-	return paths, nil
+	SortByModTime(files, false)
+	return FilePaths(files), nil
 }
 
 func readOpenCodeMessages(dbPath string, workspacePath string) (*Session, error) {
@@ -198,9 +168,7 @@ func (r *Reader) readOpenCodeSessionsForDate(date time.Time) ([]*Session, error)
 		return nil, err
 	}
 
-	dbPaths, err := listFilesByMtime(dataDir, func(name string) bool {
-		return strings.HasPrefix(name, "opencode") && strings.HasSuffix(name, ".db")
-	})
+	dbPaths, err := oldestFirstOpenCodeDBs(dataDir)
 	if err != nil || len(dbPaths) == 0 {
 		return nil, fmt.Errorf("no opencode databases found in %s", dataDir)
 	}

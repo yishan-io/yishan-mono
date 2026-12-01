@@ -1,13 +1,9 @@
 package scanner
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
-	"fmt"
-	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -93,35 +89,7 @@ func listClaudeTranscriptFiles(sessionRoot string, input ScanInput) ([]string, e
 	if err != nil {
 		return nil, err
 	}
-	files := make([]string, 0, 256)
-	seen := make(map[string]struct{})
-	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return walkErr
-			}
-			if entry.IsDir() {
-				return nil
-			}
-			if !strings.HasSuffix(entry.Name(), ".jsonl") {
-				return nil
-			}
-			if !shouldScanFileWithModTime(path, input) {
-				return nil
-			}
-			if _, exists := seen[path]; exists {
-				return nil
-			}
-			seen[path] = struct{}{}
-			files = append(files, path)
-			return nil
-		})
-		if err != nil && !os.IsNotExist(err) {
-			return nil, fmt.Errorf("walk claude transcript root %q: %w", root, err)
-		}
-	}
-	sort.Strings(files)
-	return files, nil
+	return listScanFiles(roots, input)
 }
 
 func resolveClaudeRoots(sessionRoot string) ([]string, error) {
@@ -139,47 +107,30 @@ func scanClaudeTranscriptFile(
 	buckets map[hourlyKey]*hourlyAccumulator,
 	pending map[string]pendingClaudeUsage,
 ) error {
-	fileHandle, err := os.Open(transcriptFile)
-	if err != nil {
-		return fmt.Errorf("open claude transcript file %q: %w", transcriptFile, err)
-	}
-	defer fileHandle.Close()
-
 	fallbackSessionID := strings.TrimSuffix(filepath.Base(transcriptFile), ".jsonl")
-	scanner := bufio.NewScanner(fileHandle)
-	scanner.Buffer(make([]byte, 0, 64*1024), maxTokenUsageScanLineBytes)
-	for scanner.Scan() {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		activity, ok := parseClaudeActivity(scanner.Bytes(), fallbackSessionID, input.Catalog)
-		if !ok {
-			continue
-		}
-		if isBeforeScanWindow(activity.Timestamp, input) {
-			continue
+	return forEachScanLine(ctx, transcriptFile, func(line []byte) error {
+		activity, ok := parseClaudeActivity(line, fallbackSessionID, input.Catalog)
+		if !ok || isBeforeScanWindow(activity.Timestamp, input) {
+			return nil
 		}
 		workspace, confidence := tokenusage.ResolveWorktree(activity.CWD, worktrees)
 		key := makeClaudeHourlyKey(activity.Timestamp, activity.Model, workspace, confidence, transcriptFile)
 		acc := getAccumulator(buckets, key)
-		if activity.Kind == claudeActivityAssistantUsage {
-			if activity.DedupeKey == "" {
-				accumulateClaudeUsage(acc, activity)
-				accumulateEngagementCounts(acc, activity.SessionID, 0, activity.ToolCallCount)
-				continue
-			}
-			// Tool calls are spread across the streamed lines of one response,
-			// so they are counted per line; tokens are counted once per response.
-			accumulateEngagementCounts(acc, activity.SessionID, 0, activity.ToolCallCount)
-			pending[activity.DedupeKey] = pendingClaudeUsage{key: key, activity: activity}
-			continue
+		if activity.Kind != claudeActivityAssistantUsage {
+			accumulateEngagementCounts(acc, activity.SessionID, activity.TurnCount, activity.ToolCallCount)
+			return nil
 		}
-		accumulateEngagementCounts(acc, activity.SessionID, activity.TurnCount, activity.ToolCallCount)
-	}
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("scan claude transcript file %q: %w", transcriptFile, err)
-	}
-	return nil
+		if activity.DedupeKey == "" {
+			accumulateClaudeUsage(acc, activity)
+			accumulateEngagementCounts(acc, activity.SessionID, 0, activity.ToolCallCount)
+			return nil
+		}
+		// Tool calls are spread across the streamed lines of one response,
+		// so they are counted per line; tokens are counted once per response.
+		accumulateEngagementCounts(acc, activity.SessionID, 0, activity.ToolCallCount)
+		pending[activity.DedupeKey] = pendingClaudeUsage{key: key, activity: activity}
+		return nil
+	})
 }
 
 func accumulateClaudeUsage(acc *hourlyAccumulator, activity parsedClaudeActivity) {

@@ -1,12 +1,9 @@
 package transcript
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 )
@@ -42,71 +39,23 @@ func (r *Reader) readPiSession(workspacePath string) (*Session, error) {
 }
 
 func listPiTranscriptFiles(roots []string) ([]string, error) {
-	type piFileInfo struct {
-		path  string
-		mtime time.Time
+	files, err := ListSessionFiles(roots, ListOptions{Suffix: ".jsonl"})
+	if err != nil {
+		return nil, err
 	}
-
-	seenPaths := make(map[string]struct{})
-	files := make([]piFileInfo, 0, 64)
-	for _, root := range roots {
-		if strings.TrimSpace(root) == "" {
-			continue
-		}
-		err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				if os.IsNotExist(walkErr) {
-					return nil
-				}
-				return walkErr
-			}
-			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".jsonl") {
-				return nil
-			}
-			if _, exists := seenPaths[path]; exists {
-				return nil
-			}
-			info, err := entry.Info()
-			if err != nil {
-				return nil
-			}
-			seenPaths[path] = struct{}{}
-			files = append(files, piFileInfo{path: path, mtime: info.ModTime()})
-			return nil
-		})
-		if err != nil {
-			return nil, fmt.Errorf("walk pi sessions %s: %w", root, err)
-		}
-	}
-
-	sort.Slice(files, func(i, j int) bool {
-		return files[i].mtime.After(files[j].mtime)
-	})
-
-	paths := make([]string, 0, len(files))
-	for _, file := range files {
-		paths = append(paths, file.path)
-	}
-	return paths, nil
+	SortByModTime(files, true)
+	return FilePaths(files), nil
 }
 
 func readPiTranscript(filePath string, workspacePath string) (*Session, error) {
-	fileHandle, err := os.Open(filePath)
-	if err != nil {
-		return nil, fmt.Errorf("open pi session file %s: %w", filePath, err)
-	}
-	defer fileHandle.Close()
-
 	sessionID := strings.TrimSuffix(filepath.Base(filePath), ".jsonl")
 	sessionCWD := ""
 	messages := make([]Message, 0, 32)
 
-	scanner := bufio.NewScanner(fileHandle)
-	scanner.Buffer(make([]byte, 0, 64*1024), maxPiSessionScanLineBytes)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
+	err := ForEachLine(filePath, maxPiSessionScanLineBytes, func(raw []byte) error {
+		line := strings.TrimSpace(string(raw))
 		if line == "" {
-			continue
+			return nil
 		}
 
 		message, nextSessionID, nextCWD, ok := parsePiTranscriptLine(line)
@@ -116,13 +65,13 @@ func readPiTranscript(filePath string, workspacePath string) (*Session, error) {
 		if nextCWD != "" {
 			sessionCWD = nextCWD
 		}
-		if !ok {
-			continue
+		if ok {
+			messages = append(messages, message)
 		}
-		messages = append(messages, message)
-	}
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("scan pi session file %s: %w", filePath, err)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read pi session: %w", err)
 	}
 
 	if !piSessionMatchesWorkspace(sessionCWD, workspacePath) {

@@ -1,14 +1,11 @@
 package scanner
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
-	"fmt"
 	"math"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -67,28 +64,7 @@ func listPiSessionFiles(sessionRoot string, input ScanInput) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	files := make([]string, 0, 128)
-	err = filepath.WalkDir(resolvedRoot, func(path string, entry os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if entry.IsDir() {
-			return nil
-		}
-		if !strings.HasSuffix(entry.Name(), ".jsonl") || !shouldScanFileWithModTime(path, input) {
-			return nil
-		}
-		files = append(files, path)
-		return nil
-	})
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("walk pi session root %q: %w", resolvedRoot, err)
-	}
-	sort.Strings(files)
-	return files, nil
+	return listScanFiles([]string{resolvedRoot}, input)
 }
 
 func resolvePiSessionRoot(sessionRoot string) (string, error) {
@@ -115,25 +91,14 @@ func scanPiSessionFile(
 	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) error {
-	fileHandle, err := os.Open(sessionFile)
-	if err != nil {
-		return fmt.Errorf("open pi session file %q: %w", sessionFile, err)
-	}
-	defer fileHandle.Close()
-
 	fallbackSessionID := piFallbackSessionID(sessionFile)
 	currentSessionID := fallbackSessionID
 	currentCWD := ""
 	currentModel := "unknown"
 
-	scanner := bufio.NewScanner(fileHandle)
-	scanner.Buffer(make([]byte, 0, 64*1024), maxTokenUsageScanLineBytes)
-	for scanner.Scan() {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+	return forEachScanLine(ctx, sessionFile, func(line []byte) error {
 		activity, nextSessionID, nextCWD, nextModel := parsePiLine(
-			scanner.Bytes(),
+			line,
 			currentSessionID,
 			currentCWD,
 			currentModel,
@@ -150,14 +115,11 @@ func scanPiSessionFile(
 			currentModel = nextModel
 		}
 		if activity.Kind == piActivityNone || isBeforeScanWindow(activity.Timestamp, input) {
-			continue
+			return nil
 		}
 		applyPiActivity(activity, sessionFile, worktrees, buckets)
-	}
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("scan pi session file %q: %w", sessionFile, err)
-	}
-	return nil
+		return nil
+	})
 }
 
 func piFallbackSessionID(sessionFile string) string {

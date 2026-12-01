@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 )
@@ -16,35 +15,16 @@ func (r *Reader) readClaudeSession(workspacePath string) (*Session, error) {
 		return nil, err
 	}
 
-	var jsonlFiles []string
-	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return nil
-			}
-			if !d.IsDir() && strings.HasSuffix(d.Name(), ".jsonl") {
-				jsonlFiles = append(jsonlFiles, path)
-			}
-			return nil
-		})
-		if err != nil && !os.IsNotExist(err) {
-			return nil, fmt.Errorf("walk claude transcripts %s: %w", root, err)
-		}
+	files, err := ListSessionFiles(roots, ListOptions{Suffix: ".jsonl", Lenient: true})
+	if err != nil {
+		return nil, fmt.Errorf("walk claude transcripts: %w", err)
 	}
-
-	if len(jsonlFiles) == 0 {
+	if len(files) == 0 {
 		return nil, fmt.Errorf("no claude transcript files found")
 	}
 
-	// Sort newest-first by mtime.
-	sort.Slice(jsonlFiles, func(i, j int) bool {
-		iInfo, iErr := os.Stat(jsonlFiles[i])
-		jInfo, jErr := os.Stat(jsonlFiles[j])
-		if iErr != nil || jErr != nil {
-			return false
-		}
-		return iInfo.ModTime().After(jInfo.ModTime())
-	})
+	SortByModTime(files, true)
+	jsonlFiles := FilePaths(files)
 
 	// Try files newest-first; stop at first one that has messages for this workspace.
 	for _, f := range jsonlFiles {
@@ -118,21 +98,11 @@ func (r *Reader) readClaudeSessionsForDate(date time.Time) ([]*Session, error) {
 		return nil, err
 	}
 
-	var jsonlFiles []string
-	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return nil
-			}
-			if !d.IsDir() && strings.HasSuffix(d.Name(), ".jsonl") {
-				jsonlFiles = append(jsonlFiles, path)
-			}
-			return nil
-		})
-		if err != nil && !os.IsNotExist(err) {
-			return nil, fmt.Errorf("walk claude transcripts %s: %w", root, err)
-		}
+	files, err := ListSessionFiles(roots, ListOptions{Suffix: ".jsonl", Lenient: true})
+	if err != nil {
+		return nil, fmt.Errorf("walk claude transcripts: %w", err)
 	}
+	jsonlFiles := FilePaths(files)
 
 	startMs, endMs := dayBoundsMs(date)
 	startTime := time.UnixMilli(startMs).UTC()
