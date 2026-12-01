@@ -1,5 +1,12 @@
 import { call } from "@renderer/rpc";
-import type { AccessTokenResult, AuthStatusResult, OKResult, TokenUpdate } from "@shared/contracts/generated/daemon";
+import type {
+  AccessTokenResult,
+  AuthStatusResult,
+  FinishLoginResult,
+  OKResult,
+  StartLoginResult,
+  TokenUpdate,
+} from "@shared/contracts/generated/daemon";
 
 /** Session auth input keeps optional token metadata convenient for callers. */
 export type PersistAuthTokensInput = Pick<TokenUpdate, "accessToken"> & Partial<Omit<TokenUpdate, "accessToken">>;
@@ -12,9 +19,6 @@ export type CheckAuthStatusOutput = AuthStatusResult;
 
 /** Acknowledgement of daemon logout. */
 export type LogoutOutput = OKResult;
-
-/** Acknowledgement of auth configuration reload. */
-export type ReloadAuthConfigOutput = OKResult;
 
 /** Persists auth tokens, preserving Go's zero values for omitted metadata. */
 export async function persistAuthTokens(input: PersistAuthTokensInput): Promise<OKResult> {
@@ -41,7 +45,15 @@ export async function logoutFromDaemon(): Promise<LogoutOutput> {
   return call("app.logout");
 }
 
-/** Reloads persisted authentication configuration. */
-export async function reloadAuthConfig(): Promise<ReloadAuthConfigOutput> {
-  return call("app.reloadAuthConfig");
+/** Starts a daemon-owned browser login; the caller opens the returned authorization URL. */
+export async function startLogin(): Promise<StartLoginResult> {
+  return call("app.startLogin", {});
+}
+
+/** The daemon gives up waiting for the OAuth callback after two minutes. */
+const FINISH_LOGIN_TIMEOUT_MS = 150_000;
+
+/** Waits for the browser login to complete; the daemon persists the new tokens. */
+export async function finishLogin(): Promise<FinishLoginResult> {
+  return call("app.finishLogin", undefined, FINISH_LOGIN_TIMEOUT_MS);
 }

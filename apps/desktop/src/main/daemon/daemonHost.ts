@@ -26,19 +26,16 @@ export class DaemonHost {
   }
   async restart() {
     try {
-      await this.restartForAccountSwitch();
+      try {
+        await this.daemon.stop();
+      } catch (error: unknown) {
+        console.warn("Daemon stop during restart:", getErrorMessage(error));
+      }
+      await this.daemon.ensureStarted();
       return { success: true as const, daemonInfo: await this.daemon.getInfo() };
     } catch (error: unknown) {
       return { success: false as const, error: getErrorMessage(error) };
     }
-  }
-  async restartForAccountSwitch(): Promise<void> {
-    try {
-      await this.daemon.stop();
-    } catch (error: unknown) {
-      console.warn("Daemon stop during account switch:", getErrorMessage(error));
-    }
-    await this.daemon.ensureStarted();
   }
   async readLog(source: DaemonLogSource) {
     const logFilePath = await this.resolveLogFilePath(source);

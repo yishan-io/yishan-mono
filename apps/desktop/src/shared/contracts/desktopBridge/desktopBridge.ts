@@ -1,5 +1,4 @@
 import type { HostEventEnvelope } from "../hostEvents";
-import type { AuthLoginResult, AuthStatusResult } from "./auth";
 import type { AppendBrowserHistoryInput, LoadBrowserHistoryResult } from "./browser";
 import type { DaemonInfoResult, DaemonLogResult, DaemonLogSource, DaemonRestartResult } from "./daemon";
 import type {
@@ -28,6 +27,7 @@ export type DesktopHostBridge = {
   openLocalFolderDialog: (input?: OpenLocalFolderDialogInput) => Promise<string | null>;
   toggleMainWindowMaximized: () => Promise<{ ok: true }>;
   getMainWindowFullscreenState: () => Promise<MainWindowFullscreenState>;
+  focusMainWindow: () => Promise<{ ok: true }>;
   openEntryInExternalApp: (input: OpenEntryInExternalAppInput) => Promise<{ ok: true }>;
   listDetectedExternalAppIds: () => Promise<ExternalAppId[]>;
   openExternalUrl: (input: OpenExternalUrlInput) => Promise<OpenExternalUrlResult>;
@@ -45,7 +45,6 @@ export type DesktopHostBridge = {
   checkForUpdates: () => Promise<{ ok: true }>;
   downloadUpdate: () => Promise<{ ok: true } | { ok: false; error: string }>;
   installUpdate: () => Promise<{ ok: true }>;
-  login: () => Promise<AuthLoginResult>;
   getDaemonInfo: () => Promise<DaemonInfoResult>;
   restartDaemon: () => Promise<DaemonRestartResult>;
   readDaemonLog: (source: DaemonLogSource) => Promise<DaemonLogResult>;
@@ -63,7 +62,7 @@ export type DesktopBridge = {
   events: DesktopRpcEventBridge;
 };
 
-export type { AuthLoginResult, AuthStatusResult } from "./auth";
+export type { AuthStatusResult } from "./auth";
 export type { DesktopUpdateEventPayload } from "./updates";
 export type {
   AppendBrowserHistoryInput,

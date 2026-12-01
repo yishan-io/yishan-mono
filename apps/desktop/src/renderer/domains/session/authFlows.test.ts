@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  startLogin: vi.fn(),
+  finishLogin: vi.fn(),
+  host: {
+    openExternalUrl: vi.fn(),
+    focusMainWindow: vi.fn(),
+    restartDaemon: vi.fn(),
+  },
+}));
+
+vi.mock("./daemon/daemonSessionProcedures", () => ({
+  startLogin: mocks.startLogin,
+  finishLogin: mocks.finishLogin,
+  checkAuthStatus: vi.fn(),
+  logoutFromDaemon: vi.fn(),
+}));
+vi.mock("@renderer/platform/hostBridge", () => ({ getDesktopHostBridge: () => mocks.host }));
+vi.mock("@renderer/queryClient", () => ({ rendererQueryClient: { clear: vi.fn() } }));
+
+import { login } from "./authFlows";
+
+describe("login", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.startLogin.mockResolvedValue({ authorizationUrl: "https://api.example.test/auth/google" });
+    mocks.host.openExternalUrl.mockResolvedValue({ opened: true });
+    mocks.host.restartDaemon.mockResolvedValue({ success: true });
+  });
+
+  it("opens the daemon's authorization URL and focuses the app when the login completes", async () => {
+    mocks.finishLogin.mockResolvedValue({ accountChanged: false });
+
+    await expect(login()).resolves.toEqual({ authenticated: true });
+
+    expect(mocks.host.openExternalUrl).toHaveBeenCalledWith({ url: "https://api.example.test/auth/google" });
+    expect(mocks.host.focusMainWindow).toHaveBeenCalledOnce();
+    expect(mocks.host.restartDaemon).not.toHaveBeenCalled();
+  });
+
+  it("restarts the daemon when the signed-in account changed", async () => {
+    mocks.finishLogin.mockResolvedValue({ accountChanged: true });
+
+    await expect(login()).resolves.toEqual({ authenticated: true });
+
+    expect(mocks.host.restartDaemon).toHaveBeenCalledOnce();
+  });
+
+  it("fails without waiting when the browser cannot be opened", async () => {
+    mocks.host.openExternalUrl.mockResolvedValue({ opened: false, reason: "open-failed" });
+
+    const result = await login();
+
+    expect(result.authenticated).toBe(false);
+    expect(mocks.finishLogin).not.toHaveBeenCalled();
+  });
+
+  it("reports the daemon error when the login fails", async () => {
+    mocks.finishLogin.mockRejectedValue(new Error("login timed out waiting for OAuth callback"));
+
+    await expect(login()).resolves.toEqual({
+      authenticated: false,
+      error: "login timed out waiting for OAuth callback",
+    });
+  });
+});

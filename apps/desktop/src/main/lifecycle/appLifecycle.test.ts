@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { wireAppLifecycle, type AppLifecycleOptions } from "./appLifecycle";
+import { type AppLifecycleOptions, wireAppLifecycle } from "./appLifecycle";
 
 const mocks = vi.hoisted(() => ({
   onHandlers: new Map<string, (...args: unknown[]) => void>(),
@@ -30,11 +30,9 @@ function createOptions(overrides: Partial<AppLifecycleOptions> = {}): AppLifecyc
   return {
     confirmQuit: vi.fn(async () => true),
     runBeforeQuitCleanup: vi.fn(async () => {}),
-    onProtocolUrl: vi.fn(),
     onActivate: vi.fn(),
     isQuitting: () => false,
     setQuitting: vi.fn(),
-    takePendingProtocolUrl: () => null,
     ...overrides,
   };
 }
@@ -44,17 +42,13 @@ describe("appLifecycle", () => {
     wireAppLifecycle(app, createOptions());
     expect(mocks.onHandlers.has("before-quit")).toBe(true);
     expect(mocks.onHandlers.has("activate")).toBe(true);
-    expect(mocks.onHandlers.has("open-url")).toBe(true);
     expect(mocks.onHandlers.has("window-all-closed")).toBe(true);
   });
 
   it("quits after confirm + cleanup when the user confirms", async () => {
     const cleanup = vi.fn(async () => {});
     const setQuitting = vi.fn();
-    wireAppLifecycle(
-      app,
-      createOptions({ runBeforeQuitCleanup: cleanup, setQuitting }),
-    );
+    wireAppLifecycle(app, createOptions({ runBeforeQuitCleanup: cleanup, setQuitting }));
     const event = { preventDefault: vi.fn() };
     fire("before-quit", event);
     expect(event.preventDefault).toHaveBeenCalled();
@@ -77,22 +71,6 @@ describe("appLifecycle", () => {
     await Promise.resolve();
     expect(setQuitting).toHaveBeenLastCalledWith(false);
     expect(mocks.quitMock).not.toHaveBeenCalled();
-  });
-
-  it("routes open-url to the protocol handler", () => {
-    const onProtocolUrl = vi.fn();
-    wireAppLifecycle(app, createOptions({ onProtocolUrl }));
-    fire("open-url", { preventDefault: vi.fn() }, "yishan://auth/callback?code=abc");
-    expect(onProtocolUrl).toHaveBeenCalledWith("yishan://auth/callback?code=abc");
-  });
-
-  it("flushes a pending protocol URL captured before ready", () => {
-    const onProtocolUrl = vi.fn();
-    wireAppLifecycle(
-      app,
-      createOptions({ onProtocolUrl, takePendingProtocolUrl: () => "yishan://pending" }),
-    );
-    expect(onProtocolUrl).toHaveBeenCalledWith("yishan://pending");
   });
 
   it("activates the window via the onActivate callback", () => {

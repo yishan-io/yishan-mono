@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/account/login"
 	"yishan/apps/cli/internal/cloudapi"
 )
@@ -38,18 +39,7 @@ local credential file and the local daemon node is registered with the API.`,
 			return err
 		}
 
-		// The access token is a JWT signed by api-service; decode the sub
-		// claim locally so the account data dir resolves to accounts/<userId>/
-		// without an extra network call. On the rare parse failure, fall back
-		// to WhoAmI so the persisted user_id always matches the new account
-		// (a stale user_id would otherwise pin the wrong account dir).
-		userID, ok := cloudapi.ParseUserIDFromJWT(result.AccessToken)
-		if !ok {
-			if me, whoAmIErr := cloudapi.NewClient(appConfig.API.BaseURL, result.AccessToken, "", "", "", nil).
-				WhoAmI(); whoAmIErr == nil {
-				userID = me.User.ID
-			}
-		}
+		userID := account.ResolveUserID(appConfig.API.BaseURL, result.AccessToken)
 
 		persistenceResult, err := persistAuthTokensForLogin(cmd.Context(), cloudapi.TokenUpdate{
 			AccessToken:           result.AccessToken,

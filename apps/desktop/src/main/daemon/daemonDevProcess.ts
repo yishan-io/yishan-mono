@@ -3,6 +3,8 @@ import { buildProfileArgs, resolveCliInvocation } from "../cli/cliInvocation";
 import { terminateChildProcess } from "../runtime/process";
 
 const relayUrl = "http://127.0.0.1:8788";
+/** The dev daemon signs in against, and calls, the local api-service. */
+const devApiBaseUrl = () => process.env.VITE_API_BASE_URL?.trim() || "http://localhost:8787";
 const stopTimeoutMs = 5_000;
 
 /** Owns the foreground daemon child used only in desktop development mode. */
@@ -24,7 +26,16 @@ export class DaemonDevProcess {
     const invocation = resolveCliInvocation();
     const child = spawn(
       invocation.executablePath,
-      [...invocation.prefixArgs, "daemon", "run", "--relay-url", relayUrl, ...buildProfileArgs()],
+      [
+        ...invocation.prefixArgs,
+        "daemon",
+        "run",
+        "--relay-url",
+        relayUrl,
+        "--api-base-url",
+        devApiBaseUrl(),
+        ...buildProfileArgs(),
+      ],
       { stdio: "ignore", env: process.env, cwd: invocation.cwd },
     );
     this.child = child;

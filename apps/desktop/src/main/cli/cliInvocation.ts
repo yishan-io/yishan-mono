@@ -54,11 +54,11 @@ export function buildProfileArgs(): string[] {
   return ["--profile", resolveCliProfileName()];
 }
 
-/** Runs one CLI command and captures output; pass `timeoutMs: 0` for interactive commands such as login. */
-export async function runCliCommand(args: string[], timeoutMs = cliCommandTimeoutMs): Promise<CliCommandResult> {
+/** Runs one CLI command and captures output, timing out safely. */
+export async function runCliCommand(args: string[]): Promise<CliCommandResult> {
   const invocation = resolveCliInvocation();
   return await runCommand([invocation.executablePath, ...invocation.prefixArgs, ...args], {
     cwd: invocation.cwd,
-    timeoutMs,
+    timeoutMs: cliCommandTimeoutMs,
   });
 }

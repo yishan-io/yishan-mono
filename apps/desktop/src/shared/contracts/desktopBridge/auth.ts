@@ -3,9 +3,3 @@ export type AuthStatusResult = {
   expiresAt?: string;
   error?: string;
 };
-
-export type AuthLoginResult = {
-  authenticated: boolean;
-  skipped: boolean;
-  error?: string;
-};

@@ -18,11 +18,14 @@ Handlers decode input and call one capability function; they do not hold state.
 - `browser/browserHistory.ts` — account-scoped history; flushed during exit.
 - `notifications/` — native notifications, sound preview (`notificationSound.ts`), microphone permission.
 - `updates/updateRuntime.ts` — update state, check/download/install; awaits `lifecycle/restartPreparation.ts` before `quitAndInstall`.
-- `auth/cliAuth.ts` — `yishan whoami` / `yishan login` against the active profile.
 
 ## Processes
 
-`runtime/process.ts` is the only `spawn` wrapper: `runCommand` (captured output, optional timeout, never rejects) and `terminateChildProcess` (SIGTERM, then SIGKILL). `cli/cliInvocation.ts` resolves the yishan CLI executable and adds `--profile`; auth and daemon both run the CLI through it.
+`runtime/process.ts` is the only `spawn` wrapper: `runCommand` (captured output, optional timeout, never rejects) and `terminateChildProcess` (SIGTERM, then SIGKILL). `cli/cliInvocation.ts` resolves the yishan CLI executable and adds `--profile` for daemon start/stop and the dev daemon.
+
+## Login
+
+The daemon owns the browser login (`app.startLogin` / `app.finishLogin`): it serves the OAuth callback and persists the tokens. The renderer opens the authorization URL through `openExternalUrl`, then calls `focusMainWindow`, and asks for a daemon restart only when the signed-in account changed. Main has no auth code and registers no URL protocol.
 
 ## Lifecycle and daemon
 

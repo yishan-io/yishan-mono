@@ -43,6 +43,9 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) 
 	// but open handles stay on the boot-time account.
 	credentialPath := filepath.Join(filepath.Dir(statePath), "credential.yaml")
 	account.EnsureUserID(runtime, credentialPath)
+	if runtime != nil {
+		runtime.SetDataAccount(config.ReadUserIDFromConfig(credentialPath))
+	}
 	if err := switchToAccountLog(&cfg, credentialPath); err != nil {
 		_ = listener.Close() // listener is not owned by a daemon runtime yet
 		return nil, fmt.Errorf("switch daemon runtime log file: %w", err)

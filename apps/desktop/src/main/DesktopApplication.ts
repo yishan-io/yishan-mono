@@ -1,10 +1,8 @@
-import { resolve } from "node:path";
 import { app, clipboard, dialog, session } from "electron";
 import type { AppActionPayload } from "../shared/contracts/actions";
 import { desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
 import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
 import { configureApplicationMenu } from "./app/menu";
-import { loginAndRestartDaemon } from "./auth/accountSwitch";
 import {
   appendBrowserHistoryEntry,
   flushBrowserHistoryPruneCheck,
@@ -47,7 +45,6 @@ export class DesktopApplication {
   private readonly daemonHost = new DaemonHost(this.daemonManager, getDaemonQuitOnExit, setDaemonQuitOnExit);
   private readonly notificationHost = createNotificationHost();
   private isQuitting = false;
-  private pendingProtocolUrl: string | null = null;
 
   /**
    * Starts the desktop app and exits on startup failure.
@@ -61,14 +58,7 @@ export class DesktopApplication {
       return;
     }
 
-    desktopApplication.pendingProtocolUrl = desktopApplication.extractAuthCallbackUrlFromArgv(process.argv);
-
-    app.on("second-instance", (_event, argv) => {
-      const callbackUrl = desktopApplication.extractAuthCallbackUrlFromArgv(argv);
-      if (callbackUrl) {
-        desktopApplication.handleProtocolCallbackUrl(callbackUrl);
-      }
-    });
+    app.on("second-instance", () => desktopApplication.focusMainWindow());
 
     desktopApplication.start().catch(async (error: unknown) => {
       console.error("Failed to start desktop application", error);
@@ -92,13 +82,6 @@ export class DesktopApplication {
       session.defaultSession,
       (webContentsId) => webContentsId === this.mainWindow.webContentsId,
     );
-
-    const defaultAppEntry = process.argv[1];
-    if (process.defaultApp && defaultAppEntry) {
-      app.setAsDefaultProtocolClient("yishan", process.execPath, [resolve(defaultAppEntry)]);
-    } else {
-      app.setAsDefaultProtocolClient("yishan");
-    }
 
     // Override the runtime app name so native menus, About dialog, and
     // other OS-level surfaces show "Yishan" instead of the scoped
@@ -133,7 +116,6 @@ export class DesktopApplication {
     wireAppLifecycle(app, {
       confirmQuit: () => this.confirmQuit(),
       runBeforeQuitCleanup: () => this.prepareForRestart(false),
-      onProtocolUrl: (callbackUrl) => this.handleProtocolCallbackUrl(callbackUrl),
       onActivate: () => {
         if (this.mainWindow.browserWindow && !this.mainWindow.browserWindow.isDestroyed()) {
           this.mainWindow.focus();
@@ -146,30 +128,7 @@ export class DesktopApplication {
       setQuitting: (quitting) => {
         this.isQuitting = quitting;
       },
-      takePendingProtocolUrl: () => {
-        const callbackUrl = this.pendingProtocolUrl;
-        this.pendingProtocolUrl = null;
-        return callbackUrl;
-      },
     });
-  }
-
-  private extractAuthCallbackUrlFromArgv(argv: string[]): string | null {
-    for (const argument of argv) {
-      if (argument.startsWith("yishan://auth/callback")) {
-        return argument;
-      }
-    }
-
-    return null;
-  }
-
-  private handleProtocolCallbackUrl(callbackUrl: string): void {
-    if (!callbackUrl.startsWith("yishan://auth/callback")) {
-      return;
-    }
-
-    this.focusMainWindow();
   }
 
   /** Maps every renderer-facing host method to its main-process implementation. */
@@ -184,6 +143,10 @@ export class DesktopApplication {
         return ok;
       },
       getMainWindowFullscreenState: () => ({ isFullscreen: mainWindow.isFullscreen() }),
+      focusMainWindow: () => {
+        mainWindow.focus();
+        return ok;
+      },
       openEntryInExternalApp: openWorkspaceEntry,
       listDetectedExternalAppIds,
       openExternalUrl: ({ url }) => openExternalUrl(url),
@@ -210,7 +173,6 @@ export class DesktopApplication {
       },
       downloadUpdate: () => updateRuntime.download(),
       installUpdate: () => updateRuntime.install(),
-      login: () => loginAndRestartDaemon(() => daemonHost.restartForAccountSwitch()),
       getDaemonInfo: () => daemonHost.getInfo(),
       restartDaemon: () => daemonHost.restart(),
       readDaemonLog: (source) =>

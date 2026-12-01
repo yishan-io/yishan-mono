@@ -1,8 +1,9 @@
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { AuthStatusResult } from "@shared/contracts/desktopBridge/auth";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { resetAuthExpiredState } from "./api/authExpiry";
-import { checkAuthStatus, logoutFromDaemon, reloadAuthConfig } from "./daemon/daemonSessionProcedures";
+import { checkAuthStatus, finishLogin, logoutFromDaemon, startLogin } from "./daemon/daemonSessionProcedures";
 import { sessionStore } from "./state/sessionStore";
 
 /** Desktop auth flows: login, logout and the auth status read. */
@@ -34,13 +35,29 @@ export async function getAuthStatus(): Promise<AuthStatusResult> {
   }
 }
 
-/** Runs one desktop login flow through main-process IPC, then reloads the daemon's auth config. */
-export async function login() {
-  const result = await getDesktopHostBridge().login();
-  if (result.authenticated) {
-    try {
-      await reloadAuthConfig();
-    } catch {}
+export type LoginResult = { authenticated: boolean; error?: string };
+
+/**
+ * Runs one browser login owned by the daemon: the daemon serves the OAuth callback and
+ * persists the tokens; the desktop opens the browser and comes back to the front. When the
+ * signed-in account changed, the daemon restarts to reopen its account-scoped data.
+ */
+export async function login(): Promise<LoginResult> {
+  const host = getDesktopHostBridge();
+  try {
+    const { authorizationUrl } = await startLogin();
+    const opened = await host.openExternalUrl({ url: authorizationUrl });
+    if (!opened.opened) {
+      return { authenticated: false, error: `Could not open the browser for login (${opened.reason}).` };
+    }
+    const { accountChanged } = await finishLogin();
+    void host.focusMainWindow();
+    if (accountChanged) {
+      const restarted = await host.restartDaemon();
+      if (!restarted.success) console.warn("Daemon restart after account switch failed:", restarted.error);
+    }
+    return { authenticated: true };
+  } catch (error) {
+    return { authenticated: false, error: getErrorMessage(error) };
   }
-  return result;
 }

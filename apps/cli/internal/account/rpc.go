@@ -25,6 +25,8 @@ func (s *Session) Register(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodAppPersistAuthTokens, s.AppPersistAuthTokens)
 	rpc.RegisterNoParams(router, rpc.MethodAppGetAccessToken, s.AppGetAccessToken)
 	rpc.RegisterNoParams(router, rpc.MethodAppCheckAuthStatus, s.AppCheckAuthStatus)
+	rpc.Register(router, rpc.MethodAppStartLogin, s.AppStartLogin)
+	rpc.RegisterNoParams(router, rpc.MethodAppFinishLogin, s.AppFinishLogin)
 	rpc.RegisterNoParams(router, rpc.MethodAppLogout, func(context.Context) (rpc.OKResult, error) {
 		return rpc.OKResult{OK: true}, s.ClearAuthState()
 	})
