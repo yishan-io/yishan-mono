@@ -300,7 +300,7 @@ allowed imports and existing exceptions.
 - `internal/rpc` owns the JSON-RPC protocol, WebSocket server, connection,
   router, and binary frame transport. It does not import feature or capability
   packages. Feature packages own their handlers and their application logic.
-- Use `apperror.Error` for application errors. `rpc.MapRPCError` maps its
+- Use `apperror.Error` for application errors. `rpc.MapError` maps its
   categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
 - Capability packages (`files`, `git`, `terminal`) stay
   independent — they are not workspace internals. `workspace/worktree` and

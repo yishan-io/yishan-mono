@@ -80,7 +80,7 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 
 ## Errors
 
-Use `apperror.Error` for application errors. `rpc.MapRPCError` maps application
+Use `apperror.Error` for application errors. `rpc.MapError` maps application
 categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
 Use `errors.Is` for sentinel errors and `%w` to preserve them when adding context.
 
