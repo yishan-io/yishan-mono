@@ -33,13 +33,10 @@ func TestInitLocalDatabase_CreatesMigratedProfileDatabase(t *testing.T) {
 	}
 }
 
-func TestBuildMemorySummarizerConfigPreservesLocalDefaults(t *testing.T) {
-	cfg := buildMemorySummarizerConfig(RunConfig{MemorySummarizer: true})
+func TestBuildMemorySummarizerConfigCopiesRunConfig(t *testing.T) {
+	cfg := buildMemorySummarizerConfig(RunConfig{MemorySummarizer: true, MemorySummarizerModel: "m"})
 
-	if cfg.DisableProjectMemory {
-		t.Fatal("expected local project memory to remain enabled")
-	}
-	if cfg.DisablePersona {
-		t.Fatal("expected local persona to remain enabled")
+	if !cfg.Enabled || cfg.Model != "m" {
+		t.Fatalf("summarizer config = %+v", cfg)
 	}
 }

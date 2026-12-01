@@ -62,11 +62,11 @@ func (s *Service) Close() error {
 }
 
 func (s *Service) ProjectMemoryEnabled() bool {
-	return s.summarizer != nil && s.summarizer.Enabled() && !s.config.DisableProjectMemory
+	return s.summarizer != nil && s.summarizer.Enabled()
 }
 
 func (s *Service) PersonaEnabled() bool {
-	return s.persona != nil && s.persona.Enabled() && !s.config.DisablePersona
+	return s.persona != nil && s.persona.Enabled()
 }
 
 func (s *Service) GetConfig() summarize.SummarizerConfig {

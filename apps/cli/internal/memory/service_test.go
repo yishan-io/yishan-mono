@@ -207,32 +207,21 @@ func TestService_MaybeRunDailyPersonaBatch_NilPersona(t *testing.T) {
 	svc.MaybeRunDailyPersonaBatch("opencode")
 }
 
-func TestService_ProjectMemoryEnabledFalseWhenDisabledByPolicy(t *testing.T) {
+func TestService_PersonaIgnoresSummarizerSwitch(t *testing.T) {
+	off := summarize.SummarizerConfig{Enabled: false}
+	runAgent := func(_ context.Context, _, _, _, _ string) (string, error) { return "", nil }
 	svc := &Service{
-		config:     summarize.SummarizerConfig{Enabled: true, DisableProjectMemory: true},
-		summarizer: summarize.New(summarize.SummarizerConfig{Enabled: true}, nil, nil),
+		config:     off,
+		summarizer: summarize.New(off, runAgent, nil),
+		persona:    persona.NewService(off, runAgent),
 	}
 
 	if svc.ProjectMemoryEnabled() {
-		t.Fatal("expected project memory to be disabled by policy")
+		t.Fatal("project memory should follow the summarizer switch")
 	}
-	if svc.ProjectMemoryEnabled() {
-		t.Fatal("expected summarizer enabled status to follow project memory policy")
+	if !svc.PersonaEnabled() {
+		t.Fatal("persona should run even when the summarizer switch is off")
 	}
-}
-
-func TestService_PersonaEnabledFalseWhenDisabledByPolicy(t *testing.T) {
-	svc := &Service{
-		config: summarize.SummarizerConfig{Enabled: true, DisablePersona: true},
-		persona: persona.NewService(summarize.SummarizerConfig{Enabled: true},
-			func(_ context.Context, _, _, _, _ string) (string, error) { return "", nil }),
-	}
-
-	if svc.PersonaEnabled() {
-		t.Fatal("expected persona to be disabled by policy")
-	}
-	// Must remain a no-op when persona is policy-disabled.
-	svc.MaybeRunDailyPersonaBatch("opencode")
 }
 
 // ── shouldIndexPath ───────────────────────────────────────────────────────────

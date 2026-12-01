@@ -30,7 +30,7 @@ func (s stubSessionReader) ReadSessionsForDate(agent string, date time.Time) ([]
 
 func TestMaybeRunBatch_DateGate(t *testing.T) {
 	ps := &Service{
-		summarizer:         &personaSummarizer{enabled: false},
+		summarizer:         &personaSummarizer{},
 		dbReader:           transcript.NewReader(),
 		lastExtractionDate: "2026-06-18",
 	}
@@ -49,7 +49,7 @@ func TestMaybeRunBatch_DateGate(t *testing.T) {
 
 func TestMaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
 	ps := &Service{
-		summarizer: &personaSummarizer{enabled: false, runAgent: nil},
+		summarizer: &personaSummarizer{},
 		dbReader:   transcript.NewReader(),
 	}
 	ps.MaybeRunBatch("opencode")
@@ -61,7 +61,6 @@ func TestMaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
 func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
 	ps := &Service{
 		summarizer: &personaSummarizer{
-			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				t.Fatal("summarizer should not run when the session read failed")
 				return "", nil
@@ -79,7 +78,6 @@ func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
 func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 	ps := &Service{
 		summarizer: &personaSummarizer{
-			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return "", errors.New("extraction failed")
 			},
@@ -97,7 +95,6 @@ func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 func TestPersonaBatchAgentNotFoundIsHandled(t *testing.T) {
 	ps := &Service{
 		summarizer: &personaSummarizer{
-			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return "", summarize.ErrAgentNotFound
 			},
@@ -118,7 +115,6 @@ func TestPersonaBatchWritesWhenExtractionSucceeds(t *testing.T) {
 
 	ps := &Service{
 		summarizer: &personaSummarizer{
-			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return `{"codeStyle":["Prefers Go"],"workflowHabits":[],"domainExpertise":[],"toolPreferences":[],"communicationStyle":[]}`, nil
 			},

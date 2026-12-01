@@ -11,10 +11,8 @@ import (
 
 // MemoryConfigResult is the memory configuration exposed to desktop clients.
 type MemoryConfigResult struct {
-	Enabled              bool `json:"enabled"`
-	DisableProjectMemory bool `json:"disableProjectMemory"`
-	DisablePersona       bool `json:"disablePersona"`
-	PersonaEnabled       bool `json:"personaEnabled"`
+	Enabled        bool `json:"enabled"`
+	PersonaEnabled bool `json:"personaEnabled"`
 	// AgentKind stays fixed until desktops that read it have been replaced.
 	AgentKind string `json:"agentKind"`
 	Model     string `json:"model"`
@@ -36,17 +34,13 @@ func (s *Service) configRPC(context.Context) (MemoryConfigResult, error) {
 	cfg := s.GetConfig()
 	log.Debug().
 		Bool("enabled", cfg.Enabled).
-		Bool("disableProjectMemory", cfg.DisableProjectMemory).
-		Bool("disablePersona", cfg.DisablePersona).
 		Str("model", cfg.Model).
 		Msg("memory config requested")
 	return MemoryConfigResult{
-		Enabled:              cfg.Enabled,
-		DisableProjectMemory: cfg.DisableProjectMemory,
-		DisablePersona:       cfg.DisablePersona,
-		PersonaEnabled:       s.PersonaEnabled(),
-		AgentKind:            "pi",
-		Model:                cfg.Model,
+		Enabled:        cfg.Enabled,
+		PersonaEnabled: s.PersonaEnabled(),
+		AgentKind:      "pi",
+		Model:          cfg.Model,
 	}, nil
 }
 

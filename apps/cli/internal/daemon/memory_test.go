@@ -15,9 +15,11 @@ import (
 
 func newMemoryConfigRouter(t *testing.T, settingsPath string) (*memory.Service, *rpc.Router) {
 	t.Helper()
-	mem, err := memory.NewService(filepath.Join(t.TempDir(), "memory.db"), summarize.SummarizerConfig{
-		DisableProjectMemory: true, DisablePersona: true, Model: "before",
-	}, nil)
+	mem, err := memory.NewService(
+		filepath.Join(t.TempDir(), "memory.db"),
+		summarize.SummarizerConfig{Model: "before"},
+		nil,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,8 +43,7 @@ func TestMemoryConfigRPC_PreservesFullResponse(t *testing.T) {
 	if err := json.Unmarshal(wire, &fields); err != nil {
 		t.Fatal(err)
 	}
-	if len(fields) != 6 || fields["agentKind"] != "pi" || fields["enabled"] != false ||
-		fields["disableProjectMemory"] != true || fields["disablePersona"] != true ||
+	if len(fields) != 4 || fields["agentKind"] != "pi" || fields["enabled"] != false ||
 		fields["personaEnabled"] != false || fields["model"] != "before" {
 		t.Fatalf("configuration wire fields = %#v", fields)
 	}
@@ -57,7 +58,7 @@ func TestMemoryConfigRPC_PersistsEditableFieldsOnly(t *testing.T) {
 		t.Fatalf("update response = %#v, %v", response, err)
 	}
 	cfg := mem.GetConfig()
-	if !cfg.Enabled || cfg.Model != "after" || !cfg.DisableProjectMemory || !cfg.DisablePersona {
+	if !cfg.Enabled || cfg.Model != "after" {
 		t.Fatalf("updated configuration = %+v", cfg)
 	}
 	settings, err := config.LoadSettings(settingsPath)

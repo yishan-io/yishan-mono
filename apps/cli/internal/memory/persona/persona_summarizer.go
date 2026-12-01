@@ -25,28 +25,27 @@ type personaSummarizeResult struct {
 // transcripts. It is the LLM-backed half of the persona workflow; the daily
 // batch orchestration (Service) lives in persona.go.
 type personaSummarizer struct {
-	enabled  bool
 	model    string
 	runAgent summarize.RunAgentFunc
 }
 
-// NewPersonaSummarizer creates a personaSummarizer with the given config.
+// NewPersonaSummarizer creates a personaSummarizer. Persona extraction always
+// runs; it only shares the model choice with the project-memory summarizer,
+// whose on/off switch does not apply to it.
 func NewPersonaSummarizer(cfg summarize.SummarizerConfig, runAgent summarize.RunAgentFunc) *personaSummarizer {
 	return &personaSummarizer{
-		enabled:  cfg.Enabled,
 		model:    cfg.Model,
 		runAgent: runAgent,
 	}
 }
 
-// Enabled reports whether the summarizer is configured and ready to run.
+// Enabled reports whether an agent runner is available.
 func (p *personaSummarizer) Enabled() bool {
-	return p.enabled && p.runAgent != nil
+	return p.runAgent != nil
 }
 
-// UpdateConfig refreshes the summarizer's config at runtime.
+// UpdateConfig picks up a changed model; the summarizer's Enabled flag is ignored.
 func (p *personaSummarizer) UpdateConfig(cfg summarize.SummarizerConfig) {
-	p.enabled = cfg.Enabled
 	p.model = cfg.Model
 }
 
