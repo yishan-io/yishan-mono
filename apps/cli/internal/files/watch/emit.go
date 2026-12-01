@@ -4,14 +4,14 @@ import (
 	"time"
 )
 
-func (w *worktreeWatcher) scheduleFileEmit(relPath string) {
+func (w *rootWatcher) scheduleFileEmit(relPath string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
 	w.appendFileChangeLocked(relPath)
 }
 
-func (w *worktreeWatcher) appendFileChangeLocked(relPath string) {
+func (w *rootWatcher) appendFileChangeLocked(relPath string) {
 	if w.isClosed {
 		return
 	}
@@ -30,7 +30,7 @@ func (w *worktreeWatcher) appendFileChangeLocked(relPath string) {
 	}
 }
 
-func (w *worktreeWatcher) emitFilesChanged() {
+func (w *rootWatcher) emitFilesChanged() {
 	w.mu.Lock()
 	paths := w.changedPaths
 	hasOverflow := w.hasChangedPathsOverflow
@@ -39,7 +39,7 @@ func (w *worktreeWatcher) emitFilesChanged() {
 	w.mu.Unlock()
 	defer w.finishFileEmit()
 
-	if !w.hasWorktreeDirectory() || !w.admitNotification() {
+	if !w.hasRootDirectory() || !w.admitNotification() {
 		return
 	}
 	defer w.finishNotification()
@@ -78,7 +78,7 @@ func dedupePaths(paths []string) map[string]bool {
 	return seen
 }
 
-func (w *worktreeWatcher) readCurrentBranch() string {
+func (w *rootWatcher) readCurrentBranch() string {
 	ctx, cancel := w.ignoreContext(w.commandParent())
 	defer cancel()
 	branch, err := w.gitOperations().HeadName(ctx, w.path)
@@ -88,7 +88,7 @@ func (w *worktreeWatcher) readCurrentBranch() string {
 	return branch
 }
 
-func (w *worktreeWatcher) scheduleGitEmit(affectsBranch bool) {
+func (w *rootWatcher) scheduleGitEmit(affectsBranch bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.isClosed {
@@ -104,7 +104,7 @@ func (w *worktreeWatcher) scheduleGitEmit(affectsBranch bool) {
 	}
 }
 
-func (w *worktreeWatcher) emitGitChanged() {
+func (w *rootWatcher) emitGitChanged() {
 	w.mu.Lock()
 	w.hasPendingGit = false
 	affects := w.pendingAffectsBranch
@@ -121,7 +121,7 @@ func (w *worktreeWatcher) emitGitChanged() {
 		event.Branch = w.readCurrentBranch()
 	}
 
-	if !w.hasWorktreeDirectory() || !w.admitNotification() {
+	if !w.hasRootDirectory() || !w.admitNotification() {
 		return
 	}
 	defer w.finishNotification()
@@ -132,7 +132,7 @@ func (w *worktreeWatcher) emitGitChanged() {
 
 // Keep the timer occupied through sink execution: slow sinks cannot spawn an
 // unbounded number of concurrent timer callbacks under sustained input.
-func (w *worktreeWatcher) finishFileEmit() {
+func (w *rootWatcher) finishFileEmit() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.fileTimer = nil
@@ -141,7 +141,7 @@ func (w *worktreeWatcher) finishFileEmit() {
 	}
 }
 
-func (w *worktreeWatcher) finishGitEmit() {
+func (w *rootWatcher) finishGitEmit() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.gitTimer = nil

@@ -2,7 +2,7 @@ package watch
 
 // admitNotification registers the entire sequence before callbacks run. Close
 // seals under mu, so Wait cannot race a later positive WaitGroup.Add.
-func (w *worktreeWatcher) admitNotification() bool {
+func (w *rootWatcher) admitNotification() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.isClosed || w.commandParent().Err() != nil {
@@ -12,6 +12,6 @@ func (w *worktreeWatcher) admitNotification() bool {
 	return true
 }
 
-func (w *worktreeWatcher) finishNotification() {
+func (w *rootWatcher) finishNotification() {
 	w.notifications.Done()
 }

@@ -49,7 +49,7 @@ func makeWorkloadPaths() []string {
 	return paths
 }
 
-func assertWorkloadClassification(t *testing.T, w *worktreeWatcher, paths []string) {
+func assertWorkloadClassification(t *testing.T, w *rootWatcher, paths []string) {
 	t.Helper()
 	matches, err := w.classifyGitIgnoredPaths(context.Background(), paths)
 	if err != nil {
@@ -67,7 +67,7 @@ func assertWorkloadClassification(t *testing.T, w *worktreeWatcher, paths []stri
 
 // Capture actual NUL-delimited stdin, then pass it unchanged to real Git.
 // Wrapping the existing counting seam preserves its command accounting.
-func captureWorkloadBatches(t *testing.T, w *worktreeWatcher, checks *atomic.Int32) string {
+func captureWorkloadBatches(t *testing.T, w *rootWatcher, checks *atomic.Int32) string {
 	t.Helper()
 	captures := t.TempDir()
 	counted := w.gitService.(*watcherTestGit).command
@@ -152,7 +152,7 @@ func TestWorkload_RepeatedIngressRetainsArrivals(t *testing.T) {
 
 // Each classification owns a context canceled on return. Count live contexts at
 // every command boundary, including attempts to overlap the blocked first batch.
-func observeWorkloadClassifications(w *worktreeWatcher, readiness *atomic.Int32) *atomic.Int32 {
+func observeWorkloadClassifications(w *rootWatcher, readiness *atomic.Int32) *atomic.Int32 {
 	gated := w.gitService.(*watcherTestGit).command
 	var mu sync.Mutex
 	contexts := make(map[context.Context]bool)

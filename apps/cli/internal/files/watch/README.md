@@ -9,7 +9,7 @@ These checks do not prove that the reported macOS CPU/RPC incident is resolved.
 
 ## Ownership and platforms
 
-`Manager` owns root registrations and the shared watchers of followed link targets (`Config.LinkName`, the workspace `.my-context` link). Each `worktreeWatcher` owns its queue, ignore cache, timers, and command cancellation policy.
+`Manager` owns root registrations and the shared watchers of followed link targets (`Config.LinkName`, the workspace `.my-context` link). Each `rootWatcher` owns its queue, ignore cache, timers, and command cancellation policy.
 `internal/git.GitService` owns command arguments, NUL stdin/output, exit-code interpretation, readiness and HEAD reads.
 The watcher consumes only `WorktreeReady`, `CheckIgnoredPaths`, and `HeadName`; it owns caching, generations,
 serialized readiness, 128-path chunks, and deadlines. Manual fixtures use a non-mutating nil-service fallback.
@@ -24,10 +24,10 @@ Event-path batching does not replace that synchronous traversal contract. Backen
 1. Reject events during the 300 ms startup interval or when the worktree directory is unavailable or the watcher is closed.
 2. Invalidate the ignore cache when a recognized ignore configuration path changes.
 3. Route Git metadata events to the Git timer. Suppress `.lock` events and retain branch-affecting classification.
-4. Route shared `.my-context` events and always-watched context paths to file notification scheduling.
-5. Apply cheap path exclusions, then enqueue ordinary workspace-relative paths.
+4. Route link target events and always-watched link paths to file notification scheduling.
+5. Apply cheap path exclusions, then enqueue ordinary root-relative paths.
 
-`ingress.go` deduplicates both pending and in-flight ordinary paths. Each workspace runs at most one asynchronous queue drain.
+`ingress.go` deduplicates both pending and in-flight ordinary paths. Each root runs at most one asynchronous queue drain.
 New distinct paths remain queued while Git runs. The watcher state mutex is not held during Git execution.
 
 The first ordinary event starts a 200 ms timer. Later arrivals do not reset it.
@@ -95,18 +95,18 @@ This is a notification completion guarantee, not a worker/backend goroutine join
 
 Closing entries stay discoverable until completion. Same-path `Watch` waits outside the registry lock before replacement;
 old drains cannot remove replacements. `Close` captures active and closing registrations at its registry-lock linearization point.
-It does not permanently disable later `Watch` calls. Shared context backends detach under that lock and close outside it;
-a shared registration remains while another workspace uses it.
+It does not permanently disable later `Watch` calls. Shared link target backends detach under that lock and close outside it;
+a shared link target watcher remains while another root uses it.
 
-Sink callbacks and `onGitChanged` must not synchronously call `Watch`, `Unwatch`, or `Close`
-on their owning `Watchers`. They can request lifecycle work asynchronously, but must not wait for it inside the callback.
+Listeners registered with `OnFilesChanged` and `OnGitChanged` must not synchronously call `Watch`, `Unwatch`, or `Close`
+on their owning `Manager`. They can request lifecycle work asynchronously, but must not wait for it inside the callback.
 A callback that never returns also prevents notification shutdown from completing. No goroutine identity detection or public stop/wait API is provided.
 
 ## Source and tests
 
 | File | Responsibility |
 | --- | --- |
-| `watchers.go` | Registration, per-workspace state, shared context routing |
+| `watch.go` | Registration, per-root state, shared link target routing |
 | `state.go` | Event classification, path predicates, cache invalidation |
 | `ignore.go` | Git operation batching, readiness policy, cache generation checks |
 | `ingress.go` | Ordinary queue, serialization, overflow and retry fallback |
@@ -134,7 +134,7 @@ Full CLI verification also passed with `go test ./...` and `go vet ./...` from `
 | 1,000 events across two paths, with in-flight arrivals | 1 | 2 | 3 |
 
 The cold workload uses batch sizes 128, 128, and 1 instead of the old modeled 257 per-miss checks.
-The repeated workload observes peak asynchronous classification concurrency of one per workspace.
+The repeated workload observes peak asynchronous classification concurrency of one per root.
 These are subprocess-count results, not measurements of incident-time CPU usage.
 
 Known nonblocking test gaps: queue-overflow and repeated-generation fallback branches lack direct full-refresh regression tests.

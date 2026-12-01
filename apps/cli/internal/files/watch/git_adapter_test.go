@@ -23,7 +23,7 @@ type watcherTestGit struct {
 	command watcherCommandFunc
 }
 
-func installGitCommand(w *worktreeWatcher, command watcherCommandFunc) {
+func installGitCommand(w *rootWatcher, command watcherCommandFunc) {
 	w.gitService = &watcherTestGit{Service: git.NewWithRunner(command), command: command}
 }
 
@@ -36,7 +36,7 @@ func TestGitService_NilFallbackConcurrent(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(initialized.path, ".gitignore"), []byte("hidden\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	w := &worktreeWatcher{path: initialized.path}
+	w := &rootWatcher{path: initialized.path}
 	var group sync.WaitGroup
 	for index := 0; index < 8; index++ {
 		group.Add(1)

@@ -19,14 +19,14 @@ type ignoreClassifier interface {
 	classifyGitIgnoredPaths(context.Context, []string) (map[string]bool, error)
 }
 
-func newIgnoreTestWatcher(t *testing.T) *worktreeWatcher {
+func newIgnoreTestWatcher(t *testing.T) *rootWatcher {
 	t.Helper()
 	root := t.TempDir()
 	cmd := exec.Command("git", "init", root)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git init: %s: %v", output, err)
 	}
-	return &worktreeWatcher{path: root, ignoredPaths: make(map[string]bool), gitService: git.New()}
+	return &rootWatcher{path: root, ignoredPaths: make(map[string]bool), gitService: git.New()}
 }
 
 func TestGitIgnore_TrackedDescendantAndFilenameSemantics(t *testing.T) {
@@ -70,7 +70,7 @@ func TestGitIgnore_BatchContract(t *testing.T) {
 }
 
 // The seam counts command construction separately from Git's filename parsing.
-func countIgnoreCommands(w *worktreeWatcher) (*atomic.Int32, *atomic.Int32) {
+func countIgnoreCommands(w *rootWatcher) (*atomic.Int32, *atomic.Int32) {
 	readiness, checks := new(atomic.Int32), new(atomic.Int32)
 	installGitCommand(w, func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		if args[2] == "rev-parse" {

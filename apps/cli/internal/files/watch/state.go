@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func nonRecursiveWatchPaths(entry *worktreeWatcher) []string {
+func nonRecursiveWatchPaths(entry *rootWatcher) []string {
 	paths := []string{entry.resolvedGitDir}
 	gitRefsDir := filepath.Join(entry.resolvedGitDir, "refs")
 	if info, err := os.Stat(gitRefsDir); err == nil && info.IsDir() {
@@ -16,12 +16,12 @@ func nonRecursiveWatchPaths(entry *worktreeWatcher) []string {
 	return paths
 }
 
-func (w *worktreeWatcher) hasWorktreeDirectory() bool {
+func (w *rootWatcher) hasRootDirectory() bool {
 	info, err := os.Stat(w.path)
 	return err == nil && info.IsDir()
 }
 
-func (w *worktreeWatcher) handleChangedPath(changedPath string) {
+func (w *rootWatcher) handleChangedPath(changedPath string) {
 	if !w.canNotify() || time.Now().Before(w.readyAt) {
 		return
 	}
@@ -36,16 +36,16 @@ func (w *worktreeWatcher) handleChangedPath(changedPath string) {
 		return
 	}
 
-	if relPath, ok := w.contextRelativePath(changedPath); ok {
+	if relPath, ok := w.linkRelativePath(changedPath); ok {
 		w.scheduleFileEmit(relPath)
 		return
 	}
 
-	if !w.shouldWatchWorkspaceDirWithoutGitIgnore(changedPath) {
+	if !w.shouldDescendDir(changedPath) {
 		return
 	}
 
-	relPath := w.relativeWorkspacePath(changedPath)
+	relPath := w.relativePath(changedPath)
 	if w.shouldAlwaysWatchRelativePath(relPath) {
 		w.scheduleFileEmit(relPath)
 		return
@@ -53,21 +53,21 @@ func (w *worktreeWatcher) handleChangedPath(changedPath string) {
 	w.enqueueOrdinaryPath(relPath)
 }
 
-func (w *worktreeWatcher) isGitPath(changedPath string) bool {
+func (w *rootWatcher) isGitPath(changedPath string) bool {
 	gitEntry := filepath.Join(w.path, ".git")
 	return strings.HasPrefix(changedPath, gitEntry) ||
 		(w.resolvedGitDir != gitEntry && strings.HasPrefix(changedPath, w.resolvedGitDir))
 }
 
-func (w *worktreeWatcher) contextRelativePath(changedPath string) (string, bool) {
-	if w.contextDir == "" {
+func (w *rootWatcher) linkRelativePath(changedPath string) (string, bool) {
+	if w.linkTarget == "" {
 		return "", false
 	}
-	if changedPath != w.contextDir && !strings.HasPrefix(changedPath, w.contextDir+string(filepath.Separator)) {
+	if changedPath != w.linkTarget && !strings.HasPrefix(changedPath, w.linkTarget+string(filepath.Separator)) {
 		return "", false
 	}
 
-	relPath, err := filepath.Rel(w.contextDir, changedPath)
+	relPath, err := filepath.Rel(w.linkTarget, changedPath)
 	if err != nil {
 		relPath = filepath.Base(changedPath)
 	}
@@ -77,7 +77,7 @@ func (w *worktreeWatcher) contextRelativePath(changedPath string) (string, bool)
 	return filepath.ToSlash(filepath.Join(w.linkName, relPath)), true
 }
 
-func (w *worktreeWatcher) relativeWorkspacePath(changedPath string) string {
+func (w *rootWatcher) relativePath(changedPath string) string {
 	relPath, err := filepath.Rel(w.path, changedPath)
 	if err != nil {
 		return filepath.ToSlash(changedPath)
@@ -88,12 +88,12 @@ func (w *worktreeWatcher) relativeWorkspacePath(changedPath string) string {
 	return filepath.ToSlash(relPath)
 }
 
-func (w *worktreeWatcher) shouldWatchWorkspaceDir(path string) bool {
-	if !w.shouldWatchWorkspaceDirWithoutGitIgnore(path) {
+func (w *rootWatcher) shouldWatchDir(path string) bool {
+	if !w.shouldDescendDir(path) {
 		return false
 	}
 
-	relPath := w.relativeWorkspacePath(path)
+	relPath := w.relativePath(path)
 	if relPath == "" || w.shouldAlwaysWatchRelativePath(relPath) {
 		return true
 	}
@@ -101,7 +101,7 @@ func (w *worktreeWatcher) shouldWatchWorkspaceDir(path string) bool {
 	return !w.isGitIgnoredPath(relPath)
 }
 
-func (w *worktreeWatcher) shouldWatchWorkspaceDirWithoutGitIgnore(path string) bool {
+func (w *rootWatcher) shouldDescendDir(path string) bool {
 	relPath, err := filepath.Rel(w.path, path)
 	if err != nil {
 		return false
@@ -132,7 +132,7 @@ func (w *worktreeWatcher) shouldWatchWorkspaceDirWithoutGitIgnore(path string) b
 	return true
 }
 
-func (w *worktreeWatcher) clearIgnoreCacheIfNeeded(changedPath string) {
+func (w *rootWatcher) clearIgnoreCacheIfNeeded(changedPath string) {
 	if !w.isGitIgnoreConfigPath(changedPath) {
 		return
 	}
@@ -148,17 +148,17 @@ func (w *worktreeWatcher) clearIgnoreCacheIfNeeded(changedPath string) {
 	w.mu.Unlock()
 }
 
-func (w *worktreeWatcher) isGitIgnoreConfigPath(changedPath string) bool {
+func (w *rootWatcher) isGitIgnoreConfigPath(changedPath string) bool {
 	base := filepath.Base(changedPath)
 	if base == ".gitignore" || base == ".git" {
 		return true
 	}
 
-	relPath := w.relativeWorkspacePath(changedPath)
+	relPath := w.relativePath(changedPath)
 	return relPath == gitInfoExcludeRel
 }
 
-func (w *worktreeWatcher) shouldAlwaysWatchRelativePath(relativePath string) bool {
+func (w *rootWatcher) shouldAlwaysWatchRelativePath(relativePath string) bool {
 	for part := range strings.SplitSeq(relativePath, "/") {
 		if w.linkName != "" && part == w.linkName {
 			return true
@@ -168,7 +168,7 @@ func (w *worktreeWatcher) shouldAlwaysWatchRelativePath(relativePath string) boo
 	return false
 }
 
-func (w *worktreeWatcher) isBranchRelevantGitPath(changedPath string) bool {
+func (w *rootWatcher) isBranchRelevantGitPath(changedPath string) bool {
 	gitDir := w.resolvedGitDir
 	if changedPath == filepath.Join(gitDir, "HEAD") {
 		return true

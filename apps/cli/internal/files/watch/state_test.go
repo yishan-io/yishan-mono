@@ -25,7 +25,7 @@ func replaceWorktreeWithFile(t *testing.T, worktreePath string) {
 func TestWorktreeWatcher_HandleChangedPathSkipsMissingWorktree(t *testing.T) {
 	worktreePath := t.TempDir()
 	hub := newEventHub()
-	watcher := &worktreeWatcher{
+	watcher := &rootWatcher{
 		id:             "workspace-1",
 		path:           worktreePath,
 		resolvedGitDir: filepath.Join(worktreePath, ".git"),
@@ -42,7 +42,7 @@ func TestWorktreeWatcher_HandleChangedPathSkipsMissingWorktree(t *testing.T) {
 func TestWorktreeWatcher_HandleChangedPathSkipsNonDirectoryWorktree(t *testing.T) {
 	worktreePath := t.TempDir()
 	hub := newEventHub()
-	watcher := &worktreeWatcher{
+	watcher := &rootWatcher{
 		id:             "workspace-1",
 		path:           worktreePath,
 		resolvedGitDir: filepath.Join(worktreePath, ".git"),

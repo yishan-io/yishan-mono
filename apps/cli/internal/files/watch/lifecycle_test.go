@@ -102,9 +102,9 @@ func awaitLifecycleJoin(t *testing.T, done <-chan struct{}, identity string) {
 	}
 }
 
-func newLifecycleEntry(t *testing.T) *worktreeWatcher {
+func newLifecycleEntry(t *testing.T) *rootWatcher {
 	t.Helper()
-	return New(Config{LinkName: testLinkName}).buildWorktreeWatcher("workspace", t.TempDir())
+	return New(Config{LinkName: testLinkName}).buildRootWatcher("workspace", t.TempDir())
 }
 
 func TestLifecycle_ActiveStagesDrainRepeatedClose(t *testing.T) {
@@ -154,16 +154,16 @@ func TestLifecycle_RegistryOverlappingCallers(t *testing.T) {
 	}
 }
 func testRegistryCallers(t *testing.T, pair string) {
-	ws := New(Config{LinkName: testLinkName})
+	m := New(Config{LinkName: testLinkName})
 	w := newLifecycleEntry(t)
-	ws.entries[w.path] = w
+	m.roots[w.path] = w
 	entered, release := make(chan struct{}), make(chan struct{})
 	var completed atomic.Bool
 	w.sink = lifecycleSink{file: func() { close(entered); <-release; completed.Store(true) }}
 	emitted := startLifecycle(w.emitFilesChanged)
 	awaitLifecycle(t, entered)
-	unwatch := func() { ws.Unwatch(w.path) }
-	firstCall, secondCall := ws.Close, ws.Close
+	unwatch := func() { m.Unwatch(w.path) }
+	firstCall, secondCall := m.Close, m.Close
 	switch pair {
 	case "unwatch-unwatch":
 		firstCall, secondCall = unwatch, unwatch
@@ -208,10 +208,10 @@ func TestLifecycle_BranchLookupCancelledWithoutLateDelivery(t *testing.T) {
 }
 
 func TestLifecycle_SamePathReplacementWaitsAndRegistryReopens(t *testing.T) {
-	ws := New(Config{LinkName: testLinkName})
+	m := New(Config{LinkName: testLinkName})
 	w := newLifecycleEntry(t)
 	initGitRepo(t, w.path)
-	ws.entries[w.path] = w
+	m.roots[w.path] = w
 	entered, release := make(chan struct{}), make(chan struct{})
 	var completed atomic.Bool
 	w.sink = lifecycleSink{file: func() { close(entered); <-release; completed.Store(true) }}
@@ -219,10 +219,10 @@ func TestLifecycle_SamePathReplacementWaitsAndRegistryReopens(t *testing.T) {
 	awaitLifecycle(t, entered)
 	cleanupEntered, cleanupRelease := make(chan struct{}), make(chan struct{})
 	w.beforeRegistryCleanup = func() { close(cleanupEntered); <-cleanupRelease }
-	closed, closeID := startJoinedLifecycle(t, ws.Close, &completed)
+	closed, closeID := startJoinedLifecycle(t, m.Close, &completed)
 	awaitLifecycle(t, w.done)
 	var watchErr error
-	watched, watchID := startJoinedLifecycle(t, func() { watchErr = ws.Watch("replacement", w.path) }, &completed)
+	watched, watchID := startJoinedLifecycle(t, func() { watchErr = m.Watch("replacement", w.path) }, &completed)
 	awaitLifecycleJoin(t, closed, closeID)
 	awaitLifecycleJoin(t, watched, watchID)
 	close(release)
@@ -232,62 +232,62 @@ func TestLifecycle_SamePathReplacementWaitsAndRegistryReopens(t *testing.T) {
 	if watchErr != nil {
 		t.Fatal(watchErr)
 	}
-	assertReplacementSurvivesCleanup(t, ws, w, cleanupRelease, closed)
+	assertReplacementSurvivesCleanup(t, m, w, cleanupRelease, closed)
 }
 
 func assertReplacementSurvivesCleanup(
 	t *testing.T,
-	ws *Manager,
-	w *worktreeWatcher,
+	m *Manager,
+	w *rootWatcher,
 	release chan struct{},
 	closed <-chan struct{},
 ) {
 	t.Helper()
-	ws.mu.Lock()
-	replacement := ws.entries[w.path]
-	ws.mu.Unlock()
+	m.mu.Lock()
+	replacement := m.roots[w.path]
+	m.mu.Unlock()
 	if replacement == nil || replacement == w {
 		t.Fatal("replacement was not installed before old cleanup")
 	}
 	close(release)
 	awaitLifecycle(t, closed)
-	ws.mu.Lock()
-	retained := ws.entries[w.path]
-	ws.mu.Unlock()
-	if retained != replacement || !ws.IsWatching(w.path) {
+	m.mu.Lock()
+	retained := m.roots[w.path]
+	m.mu.Unlock()
+	if retained != replacement || !m.IsWatching(w.path) {
 		t.Fatal("replacement removed by old close")
 	}
-	ws.Close()
+	m.Close()
 }
 
-func TestLifecycle_SharedContextRetainsOtherWorkspace(t *testing.T) {
-	ws := New(Config{LinkName: testLinkName})
+func TestLifecycle_SharedLinkTargetRetainsOtherRoot(t *testing.T) {
+	m := New(Config{LinkName: testLinkName})
 	shared := t.TempDir()
-	first, second := newContextLifecycleEntry(t, ws, shared), newContextLifecycleEntry(t, ws, shared)
-	ws.mu.Lock()
-	registration := ws.contexts[first.contextDir]
-	ws.mu.Unlock()
-	ws.Unwatch(first.path)
-	ws.mu.Lock()
-	retained := ws.contexts[second.contextDir]
-	hasSecond := retained != nil && retained.workspacePaths[second.path]
-	ws.mu.Unlock()
+	first, second := newLinkedLifecycleEntry(t, m, shared), newLinkedLifecycleEntry(t, m, shared)
+	m.mu.Lock()
+	registration := m.linkTargets[first.linkTarget]
+	m.mu.Unlock()
+	m.Unwatch(first.path)
+	m.mu.Lock()
+	retained := m.linkTargets[second.linkTarget]
+	hasSecond := retained != nil && retained.roots[second.path]
+	m.mu.Unlock()
 	if retained != registration || !hasSecond {
 		t.Error("shared context registration not retained")
 	}
-	ws.Close()
+	m.Close()
 }
-func newContextLifecycleEntry(t *testing.T, ws *Manager, shared string) *worktreeWatcher {
+func newLinkedLifecycleEntry(t *testing.T, m *Manager, shared string) *rootWatcher {
 	t.Helper()
 	root := t.TempDir()
 	initGitRepo(t, root)
 	if err := os.Symlink(shared, filepath.Join(root, ".my-context")); err != nil {
 		t.Fatal(err)
 	}
-	if err := ws.Watch("workspace", root); err != nil {
+	if err := m.Watch("workspace", root); err != nil {
 		t.Fatal(err)
 	}
-	return ws.entries[root]
+	return m.roots[root]
 }
 
 func TestLifecycle_AdmittedBeforeInvocationDelaysClose(t *testing.T) {
@@ -310,13 +310,13 @@ func TestLifecycle_AdmittedBeforeInvocationDelaysClose(t *testing.T) {
 }
 
 func TestLifecycle_CloseSealsAllBeforeWaiting(t *testing.T) {
-	ws := New(Config{LinkName: testLinkName})
+	m := New(Config{LinkName: testLinkName})
 	first, second := newLifecycleEntry(t), newLifecycleEntry(t)
-	ws.entries[first.path], ws.entries[second.path] = first, second
+	m.roots[first.path], m.roots[second.path] = first, second
 	if !first.admitNotification() || !second.admitNotification() {
 		t.Fatal("admission rejected")
 	}
-	closed := startLifecycle(ws.Close)
+	closed := startLifecycle(m.Close)
 	awaitLifecycle(t, first.done)
 	awaitLifecycle(t, second.done)
 	if first.admitNotification() || second.admitNotification() {

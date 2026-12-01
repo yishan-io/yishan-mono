@@ -25,7 +25,7 @@ func TestWorktreeWatcher_ExcludesCommonLargeDirectories(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	subID, events := hub.Subscribe()
@@ -64,7 +64,7 @@ func TestWorktreeWatcher_ExcludesGitIgnoredDirectories(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	subID, events := hub.Subscribe()
@@ -97,7 +97,7 @@ func TestWorktreeWatcher_AlwaysWatchesMyContextEvenIfIgnored(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	subID, events := hub.Subscribe()
@@ -145,34 +145,34 @@ func TestWorkspaceWatchers_ReusesSharedContextWatchers(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	watchers.Watch(workspaceOne, workspaceOne)
 	watchers.Watch(workspaceTwo, workspaceTwo)
 
-	registration, ok := watchers.contexts[contextDir]
+	registration, ok := watchers.linkTargets[contextDir]
 	if !ok {
 		t.Fatal("expected shared context watcher registration")
 	}
-	if len(watchers.contexts) != 1 {
-		t.Fatalf("expected 1 shared context watcher, got %d", len(watchers.contexts))
+	if len(watchers.linkTargets) != 1 {
+		t.Fatalf("expected 1 shared context watcher, got %d", len(watchers.linkTargets))
 	}
-	if len(registration.workspacePaths) != 2 {
-		t.Fatalf("expected 2 workspace subscribers, got %d", len(registration.workspacePaths))
+	if len(registration.roots) != 2 {
+		t.Fatalf("expected 2 workspace subscribers, got %d", len(registration.roots))
 	}
 
 	watchers.Unwatch(workspaceOne)
-	registration, ok = watchers.contexts[contextDir]
+	registration, ok = watchers.linkTargets[contextDir]
 	if !ok {
 		t.Fatal("expected shared context watcher to remain after removing one workspace")
 	}
-	if len(registration.workspacePaths) != 1 {
-		t.Fatalf("expected 1 remaining workspace subscriber, got %d", len(registration.workspacePaths))
+	if len(registration.roots) != 1 {
+		t.Fatalf("expected 1 remaining workspace subscriber, got %d", len(registration.roots))
 	}
 
 	watchers.Unwatch(workspaceTwo)
-	if len(watchers.contexts) != 0 {
-		t.Fatalf("expected shared context watchers to be cleaned up, got %d", len(watchers.contexts))
+	if len(watchers.linkTargets) != 0 {
+		t.Fatalf("expected shared context watchers to be cleaned up, got %d", len(watchers.linkTargets))
 	}
 }

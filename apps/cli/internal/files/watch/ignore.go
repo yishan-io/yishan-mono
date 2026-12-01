@@ -17,9 +17,9 @@ const (
 
 var errIgnoreGenerationChanged = errors.New("git ignore configuration changed")
 
-func (w *worktreeWatcher) isGitIgnoredPath(path string) bool {
+func (w *rootWatcher) isGitIgnoredPath(path string) bool {
 	if filepath.IsAbs(path) {
-		path = w.relativeWorkspacePath(path)
+		path = w.relativePath(path)
 	}
 	ignored, err := w.classifyGitIgnoredPaths(context.Background(), []string{path})
 	if err != nil { // Fail open on transient errors; never cache them as negative matches.
@@ -29,9 +29,9 @@ func (w *worktreeWatcher) isGitIgnoredPath(path string) bool {
 	return ignored[path]
 }
 
-// classifyGitIgnoredPaths returns exact matches for workspace-relative paths.
+// classifyGitIgnoredPaths returns exact matches for root-relative paths.
 // Errors (including invalidation) leave callers free to fail open or retry later.
-func (w *worktreeWatcher) classifyGitIgnoredPaths(ctx context.Context, paths []string) (map[string]bool, error) {
+func (w *rootWatcher) classifyGitIgnoredPaths(ctx context.Context, paths []string) (map[string]bool, error) {
 	ctx, cancel := w.ignoreContext(ctx)
 	defer cancel()
 	ignored, uncached, generation := w.snapshotIgnoredPaths(paths)
@@ -70,7 +70,7 @@ func (w *worktreeWatcher) classifyGitIgnoredPaths(ctx context.Context, paths []s
 	return ignored, nil
 }
 
-func (w *worktreeWatcher) snapshotIgnoredPaths(paths []string) (map[string]bool, []string, uint64) {
+func (w *rootWatcher) snapshotIgnoredPaths(paths []string) (map[string]bool, []string, uint64) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	ignored := make(map[string]bool, len(paths))
@@ -91,7 +91,7 @@ func (w *worktreeWatcher) snapshotIgnoredPaths(paths []string) (map[string]bool,
 	return ignored, uncached, w.ignoreGeneration
 }
 
-func (w *worktreeWatcher) ignoreContext(parent context.Context) (context.Context, context.CancelFunc) {
+func (w *rootWatcher) ignoreContext(parent context.Context) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithTimeout(parent, gitIgnoreCommandTimeout)
 	if w.gitContext == nil {
 		return ctx, cancel
@@ -103,7 +103,7 @@ func (w *worktreeWatcher) ignoreContext(parent context.Context) (context.Context
 	return ctx, func() { stop(); cancel() }
 }
 
-func (w *worktreeWatcher) isGitIgnoreUsable(ctx context.Context, generation uint64) error {
+func (w *rootWatcher) isGitIgnoreUsable(ctx context.Context, generation uint64) error {
 	for {
 		w.mu.Lock()
 		if generation != w.ignoreGeneration {
@@ -131,7 +131,7 @@ func (w *worktreeWatcher) isGitIgnoreUsable(ctx context.Context, generation uint
 	}
 }
 
-func (w *worktreeWatcher) completeIgnoreProbe(
+func (w *rootWatcher) completeIgnoreProbe(
 	ctx context.Context,
 	generation uint64,
 	pending chan struct{},
@@ -155,7 +155,7 @@ func (w *worktreeWatcher) completeIgnoreProbe(
 }
 
 // Manual fixtures may omit the service. Never assign here: callers can overlap.
-func (w *worktreeWatcher) gitOperations() Git {
+func (w *rootWatcher) gitOperations() Git {
 	if w.gitService != nil {
 		return w.gitService
 	}

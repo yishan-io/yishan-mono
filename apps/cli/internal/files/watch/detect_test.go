@@ -32,7 +32,7 @@ func TestWorktreeWatcher_DetectsGitChangesInResolvedDir(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	subID, events := hub.Subscribe()
@@ -72,7 +72,7 @@ func TestWorktreeWatcher_DetectsGitChangesInStandardRepo(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	subID, events := hub.Subscribe()
@@ -106,7 +106,7 @@ func TestWorktreeWatcher_InvokesGitChangedCallback(t *testing.T) {
 
 	callbackPaths := make(chan string, 1)
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, func(worktreePath string) {
+	watchers := newManagerForEventHub(hub, func(worktreePath string) {
 		callbackPaths <- worktreePath
 	})
 	defer watchers.Close()
@@ -137,7 +137,7 @@ func TestWorktreeWatcher_DetectsFileChangesInWorktree(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	subID, events := hub.Subscribe()
@@ -170,7 +170,7 @@ func TestWorktreeWatcher_DetectsFileChangesInSubdirectory(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	subID, events := hub.Subscribe()
@@ -200,7 +200,7 @@ func TestWorktreeWatcher_DetectsFileChangesInNewDirectories(t *testing.T) {
 	}
 
 	hub := newEventHub()
-	watchers := newWorkspaceWatchersForEventHub(hub, nil)
+	watchers := newManagerForEventHub(hub, nil)
 	defer watchers.Close()
 
 	subID, events := hub.Subscribe()

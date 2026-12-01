@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func newIngressWatcher(t *testing.T) (*worktreeWatcher, *eventHub) {
+func newIngressWatcher(t *testing.T) (*rootWatcher, *eventHub) {
 	t.Helper()
 	w := newIgnoreTestWatcher(t)
 	w.resolvedGitDir = ResolveGitDir(w.path)
@@ -24,7 +24,7 @@ func newIngressWatcher(t *testing.T) (*worktreeWatcher, *eventHub) {
 	return w, hub
 }
 
-func ingressBurst(w *worktreeWatcher, path string, count int) <-chan struct{} {
+func ingressBurst(w *rootWatcher, path string, count int) <-chan struct{} {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -131,7 +131,7 @@ func TestIngress_CloseCancelsActualCommandAndPreventsNotifications(t *testing.T)
 }
 
 func installIngressGate(
-	w *worktreeWatcher,
+	w *rootWatcher,
 	entered chan struct{},
 	release <-chan struct{},
 	checks, active, peak *atomic.Int32,
@@ -155,7 +155,7 @@ func installIngressGate(
 	})
 }
 
-func installInvalidationGate(w *worktreeWatcher, entered chan struct{}, release <-chan struct{}, checks *atomic.Int32) {
+func installInvalidationGate(w *rootWatcher, entered chan struct{}, release <-chan struct{}, checks *atomic.Int32) {
 	installGitCommand(w, func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		if args[2] == "check-ignore" && checks.Add(1) == 1 {
 			close(entered)
@@ -168,7 +168,7 @@ func installInvalidationGate(w *worktreeWatcher, entered chan struct{}, release 
 	})
 }
 
-func installCancellationCommand(t *testing.T, w *worktreeWatcher, entered, exited chan struct{}) {
+func installCancellationCommand(t *testing.T, w *rootWatcher, entered, exited chan struct{}) {
 	t.Helper()
 	installGitCommand(w, func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		if _, ok := ctx.Deadline(); !ok {

@@ -43,7 +43,7 @@ func TestBoundChangedPaths_OverflowSerializesAsEmptyArray(t *testing.T) {
 
 func TestWorktreeWatcher_FileBurstOverflowSendsFullRefreshSignal(t *testing.T) {
 	hub := newEventHub()
-	watcher := &worktreeWatcher{
+	watcher := &rootWatcher{
 		id:   "workspace-1",
 		path: t.TempDir(),
 		sink: eventHubWatcherSink{events: hub},
@@ -72,7 +72,7 @@ func TestWorktreeWatcher_ScheduleFileEmitSkipsMissingWorktree(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			worktreePath := t.TempDir()
 			hub := newEventHub()
-			watcher := &worktreeWatcher{
+			watcher := &rootWatcher{
 				id:   "workspace-1",
 				path: worktreePath,
 				sink: eventHubWatcherSink{events: hub},
@@ -97,7 +97,7 @@ func TestWorktreeWatcher_ScheduleGitEmitSkipsMissingWorktree(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			worktreePath := t.TempDir()
 			hub := newEventHub()
-			watcher := &worktreeWatcher{
+			watcher := &rootWatcher{
 				id:   "workspace-1",
 				path: worktreePath,
 				sink: eventHubWatcherSink{events: hub},

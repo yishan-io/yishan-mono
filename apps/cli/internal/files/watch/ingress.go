@@ -10,7 +10,7 @@ const ordinaryQueueLimit = 1024
 const ordinaryBatchSize = gitIgnoreBatchSize
 const ordinaryGenerationAttempts = 2
 
-func (w *worktreeWatcher) enqueueOrdinaryPath(path string) {
+func (w *rootWatcher) enqueueOrdinaryPath(path string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.isClosed || w.hasOrdinaryOverflow {
@@ -39,7 +39,7 @@ func (w *worktreeWatcher) enqueueOrdinaryPath(path string) {
 // intervals plus at most generationAttempts*(ceil(queueLimit/batchSize)+1) bounded batches and sink
 // execution, excluding scheduler delay. Invalidation retries may extend this;
 // repeated invalidations fail open with a full refresh instead of starving.
-func (w *worktreeWatcher) drainOrdinaryPaths() {
+func (w *rootWatcher) drainOrdinaryPaths() {
 	w.mu.Lock()
 	w.ordinaryTimer = nil
 	if w.isClosed || w.isOrdinaryActive {
@@ -57,7 +57,7 @@ func (w *worktreeWatcher) drainOrdinaryPaths() {
 	}
 }
 
-func (w *worktreeWatcher) takeOrdinaryBatch() ([]string, uint64) {
+func (w *rootWatcher) takeOrdinaryBatch() ([]string, uint64) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.isClosed {
@@ -82,7 +82,7 @@ func (w *worktreeWatcher) takeOrdinaryBatch() ([]string, uint64) {
 	return paths, w.ignoreGeneration
 }
 
-func (w *worktreeWatcher) classifyOrdinaryBatch(paths []string, generation uint64) {
+func (w *rootWatcher) classifyOrdinaryBatch(paths []string, generation uint64) {
 	for attempt := 0; attempt < ordinaryGenerationAttempts; attempt++ {
 		ignored, err := w.classifyGitIgnoredPaths(w.commandParent(), paths)
 		w.mu.Lock()
@@ -108,7 +108,7 @@ func (w *worktreeWatcher) classifyOrdinaryBatch(paths []string, generation uint6
 	w.fallbackOrdinaryBatch()
 }
 
-func (w *worktreeWatcher) fallbackOrdinaryBatch() {
+func (w *rootWatcher) fallbackOrdinaryBatch() {
 	w.mu.Lock()
 	w.ordinaryInflight = nil
 	if !w.isClosed {

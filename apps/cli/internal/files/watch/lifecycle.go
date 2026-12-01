@@ -6,22 +6,22 @@ import (
 	"yishan/apps/cli/internal/files/watch/fswatch"
 )
 
-func (w *worktreeWatcher) commandParent() context.Context {
+func (w *rootWatcher) commandParent() context.Context {
 	if w.gitContext != nil {
 		return w.gitContext
 	}
 	return context.Background()
 }
 
-func (w *worktreeWatcher) canNotify() bool {
+func (w *rootWatcher) canNotify() bool {
 	w.mu.Lock()
 	isClosed := w.isClosed
 	w.mu.Unlock()
-	return !isClosed && w.hasWorktreeDirectory()
+	return !isClosed && w.hasRootDirectory()
 }
 
 // seal closes admission under the same lock used to register notifications.
-func (w *worktreeWatcher) seal(shared *fswatch.Watcher) {
+func (w *rootWatcher) seal(shared *fswatch.Watcher) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.isClosed {
@@ -50,7 +50,7 @@ func (w *worktreeWatcher) seal(shared *fswatch.Watcher) {
 	w.ignoreGeneration++
 }
 
-func (w *worktreeWatcher) close() {
+func (w *rootWatcher) close() {
 	w.seal(nil)
 	w.closeOnce.Do(func() {
 		if w.backend != nil {
@@ -65,7 +65,7 @@ func (w *worktreeWatcher) close() {
 	<-w.closeDone
 }
 
-func (w *worktreeWatcher) isClosing() bool {
+func (w *rootWatcher) isClosing() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.isClosed
@@ -73,59 +73,59 @@ func (w *worktreeWatcher) isClosing() bool {
 
 // Unwatch seals and drains notifications, including an already-closing entry.
 // Owning callbacks must not call this synchronously.
-func (ws *Manager) Unwatch(worktreePath string) {
-	ws.mu.Lock()
-	entry := ws.entries[worktreePath]
+func (m *Manager) Unwatch(root string) {
+	m.mu.Lock()
+	entry := m.roots[root]
 	if entry != nil {
-		entry.seal(ws.detachContextWatcher(entry))
+		entry.seal(m.detachLinkTarget(entry))
 	}
-	ws.mu.Unlock()
+	m.mu.Unlock()
 	if entry != nil {
 		entry.close()
 		if entry.beforeRegistryCleanup != nil {
 			entry.beforeRegistryCleanup()
 		}
-		ws.removeClosedEntry(entry)
+		m.removeClosedEntry(entry)
 	}
 }
 
-func (ws *Manager) removeClosedEntry(entry *worktreeWatcher) {
-	ws.mu.Lock()
-	defer ws.mu.Unlock()
-	if ws.entries[entry.path] == entry {
-		delete(ws.entries, entry.path)
+func (m *Manager) removeClosedEntry(entry *rootWatcher) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.roots[entry.path] == entry {
+		delete(m.roots, entry.path)
 	}
 }
 
-func (ws *Manager) detachContextWatcher(entry *worktreeWatcher) *fswatch.Watcher {
-	registration := ws.contexts[entry.contextDir]
-	if registration == nil {
+func (m *Manager) detachLinkTarget(entry *rootWatcher) *fswatch.Watcher {
+	shared := m.linkTargets[entry.linkTarget]
+	if shared == nil {
 		return nil
 	}
-	delete(registration.workspacePaths, entry.path)
-	if len(registration.workspacePaths) != 0 {
+	delete(shared.roots, entry.path)
+	if len(shared.roots) != 0 {
 		return nil
 	}
-	delete(ws.contexts, entry.contextDir)
-	return registration.watcher
+	delete(m.linkTargets, entry.linkTarget)
+	return shared.watcher
 }
 
 // Close seals all entries captured under the registry lock before draining any.
 // It also joins already-closing entries, but does not disable future Watch calls.
 // Owning callbacks must not call this synchronously.
-func (ws *Manager) Close() {
-	ws.mu.Lock()
-	entries := make([]*worktreeWatcher, 0, len(ws.entries))
-	for _, entry := range ws.entries {
-		entry.seal(ws.detachContextWatcher(entry))
+func (m *Manager) Close() {
+	m.mu.Lock()
+	entries := make([]*rootWatcher, 0, len(m.roots))
+	for _, entry := range m.roots {
+		entry.seal(m.detachLinkTarget(entry))
 		entries = append(entries, entry)
 	}
-	ws.mu.Unlock()
+	m.mu.Unlock()
 	for _, entry := range entries {
 		entry.close()
 		if entry.beforeRegistryCleanup != nil {
 			entry.beforeRegistryCleanup()
 		}
-		ws.removeClosedEntry(entry)
+		m.removeClosedEntry(entry)
 	}
 }
