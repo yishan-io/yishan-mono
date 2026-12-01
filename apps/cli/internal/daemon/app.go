@@ -29,6 +29,7 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/memory/summarize"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	"yishan/apps/cli/internal/platform/sqlite"
@@ -243,8 +244,8 @@ func Bootstrap(cfg Config) (*App, error) {
 		ListWorkspaces: rawWorkspaceStore.ListLiveByProject,
 		NodeID:         cfg.NodeID,
 	})
-	var localTaskSvc *localtask.Service
-	localTaskSvc = localtask.NewService(localtask.Deps{
+	var taskContexts memory.TaskContextSource
+	localTaskSvc := localtask.NewService(localtask.Deps{
 		Repository:      localtaskstore.NewLocalTaskStore(cfg.Database),
 		Registry:        registry,
 		WorkspaceLookup: store,
@@ -253,12 +254,13 @@ func Bootstrap(cfg Config) (*App, error) {
 		Events:          events,
 		TemplateStore:   templateStore,
 		TaskContextsChanged: func() {
-			refreshTaskContextRegistrations(context.Background(), memorySvc, localTaskSvc)
+			memorySvc.RefreshTaskContexts(context.Background(), taskContexts)
 		},
 		TaskTitleChanged: func(ctx context.Context, taskID string, taskTitle string) {
-			refreshTaskContextTitle(ctx, memorySvc, localTaskSvc, taskID, taskTitle)
+			memorySvc.RefreshTaskContextTitle(ctx, taskContexts, taskID, taskTitle)
 		},
 	})
+	taskContexts = taskContextSource{tasks: localTaskSvc}
 	var agentSvc *nodeagent.Service
 	workspaceSvc := nodeworkspace.NewService(nodeworkspace.Deps{
 		Registry:     registry,
@@ -282,7 +284,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		},
 		Usage: usage,
 		WorkspaceAvailabilityChanged: func() {
-			refreshTaskContextRegistrations(context.Background(), memorySvc, localTaskSvc)
+			memorySvc.RefreshTaskContexts(context.Background(), taskContexts)
 		},
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
 			_, err := localTaskSvc.LinkWorkspace(
@@ -372,7 +374,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	if err := workspaceSvc.Hydrate(context.Background()); err != nil {
 		return nil, fmt.Errorf("restore persisted workspaces: %w", err)
 	}
-	if err := loadTaskContextRegistrations(context.Background(), memorySvc, localTaskSvc); err != nil {
+	if err := memorySvc.SyncTaskContexts(context.Background(), taskContexts); err != nil {
 		return nil, fmt.Errorf("register Local Task contexts: %w", err)
 	}
 	workspaceSvc.WatchActive()
@@ -432,6 +434,23 @@ func (a *App) Relay() *relay.Client {
 // ServeAgentHook handles the agent hook HTTP ingress (pi notify bridge).
 func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 	a.hookIngress.ServeHTTP(w, r)
+}
+
+// taskContextSource maps Local Task directories to memory index references.
+type taskContextSource struct{ tasks *localtask.Service }
+
+func (s taskContextSource) ListTaskContexts(ctx context.Context) ([]index.TaskContextRef, error) {
+	roots, err := s.tasks.ListContextRoots(ctx)
+	if err != nil {
+		return nil, err
+	}
+	refs := make([]index.TaskContextRef, 0, len(roots))
+	for _, root := range roots {
+		refs = append(refs, index.TaskContextRef{
+			Directory: root.Directory, TaskID: root.TaskID, TaskTitle: root.TaskTitle, ProjectID: root.ProjectID,
+		})
+	}
+	return refs, nil
 }
 
 // newScheduledJobRuntime wires the scheduled job service and scheduler.
