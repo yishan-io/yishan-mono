@@ -10,7 +10,7 @@ import (
 )
 
 func newPrepareTestService() *Service {
-	return NewService(Deps{NodeID: "node-local"})
+	return New(Deps{NodeID: "node-local"})
 }
 
 func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {

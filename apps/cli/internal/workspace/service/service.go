@@ -100,17 +100,16 @@ type Service struct {
 	router *rpc.Router
 }
 
-// NewService builds the workspace application service.
-func NewService(deps Deps) *Service {
+// New builds the workspace application service.
+func New(deps Deps) *Service {
 	if deps.ServerCtx == nil {
 		deps.ServerCtx = context.Background()
 	}
-	service := &Service{
+	return &Service{
 		deps:                   deps,
 		reservedCreateNames:    make(map[string]struct{}),
 		reservedCreateBranches: make(map[string]struct{}),
 	}
-	return service
 }
 
 // SetCreateFollowUp attaches the task-run follow-up after the agent service is composed.

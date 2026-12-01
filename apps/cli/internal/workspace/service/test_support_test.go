@@ -147,7 +147,7 @@ func newTestServiceWithAgentAndInspectResolver(
 	})
 
 	var agentSvc *nodeagent.Service
-	svc := NewService(Deps{
+	svc := New(Deps{
 		Registry:       registry,
 		Files:          filesService,
 		Git:            gitService,

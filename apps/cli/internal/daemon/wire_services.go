@@ -159,7 +159,7 @@ func (a *App) wireWorkspace(
 	cfg Config, pullRequests *workspacestore.PullRequests, cleanupStore *workspacestore.Cleanups,
 	listProjects func(context.Context, string) ([]nodeproject.Project, error), usage *usageservice.UsageTracker,
 ) {
-	a.workspaceSvc = nodeworkspace.NewService(nodeworkspace.Deps{
+	a.workspaceSvc = nodeworkspace.New(nodeworkspace.Deps{
 		Registry: a.registry, Store: a.store, PullRequests: pullRequests,
 		Files: a.files, Git: a.git, Terminals: a.terminals, Memory: a.memory,
 		TokenUsage: a.tokenUsage, Events: a.events, Watchers: a.watchers, PRTracker: a.prTracker,

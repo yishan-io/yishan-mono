@@ -27,7 +27,7 @@ func openRenameTestService(t *testing.T) (*Service, *workspacestore.Workspaces) 
 	}
 	store := workspacestore.NewWorkspaces(database)
 	filesService := files.New(nil)
-	return NewService(Deps{
+	return New(Deps{
 		Store:     store,
 		Registry:  instance.NewRegistry(filesService),
 		Files:     filesService,

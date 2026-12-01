@@ -284,7 +284,7 @@ func newWatchTestApp(t *testing.T, store *workspacestore.Workspaces) *App {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)
 	})
-	workspaceSvc := nodeworkspace.NewService(nodeworkspace.Deps{
+	workspaceSvc := nodeworkspace.New(nodeworkspace.Deps{
 		Registry:    registry,
 		Store:       store,
 		Files:       filesService,

@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"strings"
 	"time"
 
+	"yishan/apps/cli/internal/workspace"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"github.com/rs/zerolog/log"
@@ -66,4 +68,37 @@ func (s *Service) recordRetryFailure(item workspacestore.PendingCleanup, cleanup
 		Str("workspaceId", item.WorkspaceID).
 		Str("path", item.Path).
 		Msg("pending workspace cleanup retry failed")
+}
+
+func (s *Service) registerCleanup(req workspace.ClosePathRequest) error {
+	if s.deps.CleanupStore == nil {
+		return nil
+	}
+	return s.deps.CleanupStore.Add(workspacestore.PendingCleanup{
+		WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
+		RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
+		ForceBranch: req.ForceBranch, PostHook: req.PostHook,
+	})
+}
+
+func (s *Service) removeCleanup(workspaceID string) error {
+	if s.deps.CleanupStore == nil {
+		return nil
+	}
+	return s.deps.CleanupStore.Remove(workspaceID)
+}
+
+func (s *Service) markCleanupFailure(workspaceID string, cleanupErr error) error {
+	if s.deps.CleanupStore == nil {
+		return nil
+	}
+	return s.deps.CleanupStore.MarkFailure(workspaceID, cleanupErr)
+}
+
+func warnCreateCleanup(workspaceID, path, message string, err error) {
+	entry := log.Warn().Err(err).Str("workspaceId", workspaceID)
+	if strings.TrimSpace(path) != "" {
+		entry = entry.Str("path", path)
+	}
+	entry.Msg(message)
 }

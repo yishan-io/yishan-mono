@@ -26,7 +26,7 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
 
-	workspaceSvc := NewService(Deps{
+	workspaceSvc := New(Deps{
 		CleanupStore: cleanupStore,
 		Store:        workspacestore.NewWorkspaces(database),
 		ServerCtx:    context.Background(),
@@ -65,7 +65,7 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
-	workspaceSvc := NewService(
+	workspaceSvc := New(
 		Deps{
 			CleanupStore: cleanupStore,
 			Store:        workspacestore.NewWorkspaces(database),
@@ -105,7 +105,7 @@ func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
-	workspaceSvc := NewService(
+	workspaceSvc := New(
 		Deps{
 			CleanupStore: cleanupStore,
 			Store:        workspacestore.NewWorkspaces(database),
@@ -140,7 +140,7 @@ func TestRetryPendingWorkspaceCleanups_FailureRetainsPathAndPendingEntry(t *test
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
-	workspaceSvc := NewService(
+	workspaceSvc := New(
 		Deps{
 			CleanupStore: cleanupStore,
 			Store:        workspacestore.NewWorkspaces(database),

@@ -108,3 +108,16 @@ func runPostCloseHook(ctx context.Context, req workspace.ClosePathRequest, resul
 		result.PostHookResult = &hookResult
 	}
 }
+
+func (s *Service) lookupCloseWorkspace(workspaceID string) (workspace.Workspace, error) {
+	if s.deps.Registry == nil {
+		return workspace.Workspace{}, fmt.Errorf("workspace runtime is unavailable")
+	}
+	return s.GetWorkspace(workspaceID)
+}
+
+func (s *Service) removeFromMemory(workspaceID string) {
+	if s.deps.Registry != nil {
+		s.deps.Registry.Remove(workspaceID)
+	}
+}

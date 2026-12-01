@@ -39,3 +39,15 @@ func (s *Service) WatchActive() {
 		_ = s.WatchAndTrack(ws) // startup watchers are best-effort
 	}
 }
+
+func (s *Service) unwatch(path string) {
+	if s.deps.Watchers != nil {
+		s.deps.Watchers.Unwatch(path)
+	}
+}
+
+func (s *Service) stopTracking(workspaceID string) {
+	if s.deps.PRTracker != nil {
+		s.deps.PRTracker.StopTracking(workspaceID)
+	}
+}

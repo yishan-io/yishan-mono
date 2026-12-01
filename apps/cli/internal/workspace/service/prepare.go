@@ -283,3 +283,41 @@ type createProject struct {
 	SetupScript    string
 	ContextEnabled bool
 }
+
+// listCreateProjects reads the organization's projects from the local store, which
+// is the source of truth for project metadata.
+func (s *Service) listCreateProjects(ctx context.Context, organizationID string) ([]createProject, error) {
+	if s.deps.ListProjects == nil {
+		return nil, fmt.Errorf("load project metadata: project storage is not available")
+	}
+	stored, err := s.deps.ListProjects(ctx, organizationID)
+	if err != nil {
+		return nil, fmt.Errorf("load project metadata: %w", err)
+	}
+	projects := make([]createProject, 0, len(stored))
+	for _, project := range stored {
+		projects = append(projects, createProject{
+			ID: project.ID, RepoKey: stringValue(project.RepoKey), RepoURL: stringValue(project.RepoURL),
+			SetupScript: project.SetupScript, ContextEnabled: project.ContextEnabled,
+		})
+	}
+	return projects, nil
+}
+
+func (s *Service) localWorkspaceRecords(ctx context.Context, projectID string) ([]workspace.Record, error) {
+	if s.deps.Store == nil {
+		return []workspace.Record{}, nil
+	}
+	rows, err := s.deps.Store.ListLiveByProject(ctx, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("load local project workspaces: %w", err)
+	}
+	return rows, nil
+}
+
+func stringValue(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}

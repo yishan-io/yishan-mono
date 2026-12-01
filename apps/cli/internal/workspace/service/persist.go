@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/events"
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -84,4 +85,10 @@ func (s *Service) persistOpenedProjectPath(ctx context.Context, workspaceID, pat
 		return fmt.Errorf("persist opened workspace path: %w", err)
 	}
 	return nil
+}
+
+// nowRFC3339Nano formats the current UTC time in the wire protocol's timestamp
+// shape.
+func nowRFC3339Nano() string {
+	return time.Now().UTC().Format(time.RFC3339Nano)
 }

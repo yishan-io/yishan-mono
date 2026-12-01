@@ -49,10 +49,6 @@ func (s eventHubWorkspaceWatcherSink) PublishGitChanged(event workspacewatchers.
 // NewWatchers builds the filesystem watchers that publish file/git-change
 // events into the frontend event hub.
 func NewWatchers(events *eventbus.Hub, onGitChanged func(worktreePath string)) *workspacewatchers.Manager {
-	return newWatchersForEventHub(events, onGitChanged)
-}
-
-func newWatchersForEventHub(events *eventbus.Hub, onGitChanged func(worktreePath string)) *workspacewatchers.Manager {
 	return workspacewatchers.New(NewEventHubWatcherSink(events), onGitChanged)
 }
 

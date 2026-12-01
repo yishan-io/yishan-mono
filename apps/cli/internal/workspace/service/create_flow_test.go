@@ -68,7 +68,7 @@ func TestCreateCompleted_TaskRunFields(t *testing.T) {
 			hub := eventbus.NewHub()
 			id, events := hub.Subscribe()
 			defer hub.Unsubscribe(id)
-			svc := NewService(Deps{Events: hub, CreateFollowUp: tc.followUp})
+			svc := New(Deps{Events: hub, CreateFollowUp: tc.followUp})
 			plan := workspace.CreatePlan{LocalCreate: &workspace.CreateRequest{}}
 			svc.publishCreateCompleted(plan, workspace.Workspace{ID: "ws", Path: "/worktree"})
 			got := collectUntil(t, events, eventbus.TopicWorkspaceCreateCompleted, time.Second)[0]
