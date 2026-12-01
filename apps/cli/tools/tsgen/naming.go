@@ -27,8 +27,10 @@ func propertyName(name string) string {
 // collision between two Go types is an error until a human picks the TS name of
 // (at least) one of them here.
 var tsNames = map[string]string{
-	"yishan/apps/cli/internal/workspace.Record":    "WorkspaceRecord", // the stored record
-	"yishan/apps/cli/internal/workspace.Workspace": "Workspace",       // the runtime workspace
+	// nativeagent/service: the Yishan agent's session protocol.
+	"yishan/apps/cli/internal/nativeagent/service.ModelInfo": "AgentSessionModelInfo",
+	"yishan/apps/cli/internal/workspace.Record":              "WorkspaceRecord", // the stored record
+	"yishan/apps/cli/internal/workspace.Workspace":           "Workspace",       // the runtime workspace
 	// workspace: types renamed to drop the Workspace prefix keep their TS names.
 	"yishan/apps/cli/internal/workspace.PullRequest": "WorkspacePullRequest",
 	// workspace/contextlink: sync types renamed to drop the ContextLink prefix.

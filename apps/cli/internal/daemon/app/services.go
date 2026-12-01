@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/summarize"
+	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/scheduledjob"
@@ -46,8 +48,10 @@ type services struct {
 	LocalTasks *localtask.Service
 	Workspaces *workspacesvc.Service
 	Agents     *agentchat.Service
-	Terminals  *terminal.Service
-	Jobs       *scheduledjob.Runtime
+	// NativeAgent serves agentSession.*; nil when the Yishan agent is off.
+	NativeAgent *nativeagentsvc.Service
+	Terminals   *terminal.Service
+	Jobs        *scheduledjob.Runtime
 }
 
 func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
@@ -67,7 +71,8 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
 	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
 	svc.Agents = newAgents(cfg, in, svc, lc)
-	linkWorkspaceAgents(svc.Workspaces, svc.Agents)
+	svc.NativeAgent = newNativeAgent(cfg, st, svc.Workspaces, lc)
+	linkWorkspaceAgents(svc.Workspaces, svc.Agents, svc.NativeAgent)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
 	indexFileChanges(in, s, svc.Memory, lc)
 	jobs, err := newScheduledJobs(cfg, st, svc.Projects, lc)
@@ -176,14 +181,23 @@ func newAgents(cfg Config, in infra, svc *services, lc *lifecycle) *agentchat.Se
 }
 
 // linkWorkspaceAgents closes the one cycle in the service graph: the agent
-// service reads workspaces, and workspace create and close call back into the
-// agent service.
-func linkWorkspaceAgents(workspaces *workspacesvc.Service, agents *agentchat.Service) {
+// services read workspaces, and workspace create and close call back into
+// them. A closing workspace stops the pi sessions through their two-phase
+// cleanup, then the Yishan agent's sessions, which also refuses new ones there
+// until the close finishes. native is nil when the Yishan agent is off.
+func linkWorkspaceAgents(
+	workspaces *workspacesvc.Service, agents *agentchat.Service, native *nativeagentsvc.Service,
+) {
 	workspaces.SetCreateFollowUp(agents)
 	workspaces.SetAgentCleanupLifecycle(
 		func(ctx context.Context, workspaceID string) (workspacesvc.AgentCleanup, error) {
 			handle, err := agents.BeginWorkspaceAgentCleanup(ctx, workspaceID)
-			return workspaceAgentCleanup{service: agents, handle: handle}, err
+			cleanup := workspaceAgentCleanup{service: agents, handle: handle, workspaceID: workspaceID}
+			if native != nil {
+				cleanup.native = native
+				err = errors.Join(err, native.BeginWorkspaceCleanup(ctx, workspaceID))
+			}
+			return cleanup, err
 		},
 	)
 }

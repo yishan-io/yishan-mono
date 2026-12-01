@@ -22,6 +22,201 @@ export type AgentModelList = {
   cacheExpiry: number;
 };
 
+export type AgentProviderInfo = {
+  provider: string;
+  configured: boolean;
+  type?: string;
+  oauth?: boolean;
+  subscription?: boolean;
+};
+
+export type AgentSessionActive = {
+  sessionId: string;
+  tabId: string;
+  workspaceId: string;
+  cwd: string;
+  parentSessionId?: string;
+};
+
+export type AgentSessionAttachParams = {
+  protocol: number;
+  sessionId: string;
+  tabId?: string;
+  workspaceId?: string;
+  afterSeq?: number;
+};
+
+export type AgentSessionAttachResult = {
+  snapshot: SessionSnapshot;
+  replay: unknown[];
+};
+
+export type AgentSessionCancelLoginParams = {
+  loginId: string;
+};
+
+export type AgentSessionCapabilities = {
+  protocol: number;
+  minProtocol: number;
+};
+
+export type AgentSessionCompactParams = {
+  sessionId: string;
+  instructions?: string;
+};
+
+export type AgentSessionEmptyResult = Record<string, never>;
+
+export type AgentSessionGetMessagesParams = {
+  sessionId: string;
+  beforeEntryId?: string;
+  limit?: number;
+};
+
+export type AgentSessionGetMessagesResult = {
+  messages: unknown[];
+  hasMore: boolean;
+};
+
+export type AgentSessionListActiveResult = {
+  sessions: AgentSessionActive[];
+};
+
+export type AgentSessionListModelsResult = {
+  models: AgentSessionModelInfo[];
+};
+
+export type AgentSessionListProvidersResult = {
+  providers: AgentProviderInfo[];
+};
+
+export type AgentSessionListSessionsParams = {
+  cwd: string;
+};
+
+export type AgentSessionListSessionsResult = {
+  sessions: AgentSessionSummary[];
+};
+
+export type AgentSessionListSkillsParams = {
+  cwd: string;
+};
+
+export type AgentSessionListSkillsResult = {
+  skills: AgentSkillInfo[];
+};
+
+export type AgentSessionLoginParams = {
+  provider: string;
+};
+
+export type AgentSessionLoginResult = {
+  loginId: string;
+};
+
+export type AgentSessionModelInfo = {
+  provider: string;
+  id: string;
+  name: string;
+  contextWindow?: number;
+  maxOutputTokens?: number;
+  reasoning: boolean;
+  supportsImages: boolean;
+};
+
+export type AgentSessionPromptParams = {
+  sessionId: string;
+  text: string;
+  images?: PromptImage[];
+  delivery?: string;
+};
+
+export type AgentSessionPromptResult = {
+  disposition: string;
+};
+
+export type AgentSessionRef = {
+  sessionId: string;
+};
+
+export type AgentSessionRemoveProviderParams = {
+  provider: string;
+};
+
+export type AgentSessionRenameParams = {
+  sessionId: string;
+  title: string;
+};
+
+export type AgentSessionRespondLoginParams = {
+  loginId: string;
+  promptId: string;
+  value?: string;
+  cancelled?: boolean;
+};
+
+export type AgentSessionRespondUIParams = {
+  sessionId: string;
+  requestId: string;
+  answer: UIAnswer;
+};
+
+export type AgentSessionSaveAPIKeyParams = {
+  provider: string;
+  key: string;
+  env?: Record<string, string>;
+};
+
+export type AgentSessionSetModelParams = {
+  sessionId: string;
+  model: ModelRef;
+};
+
+export type AgentSessionSetModelResult = {
+  model: AgentSessionModelInfo;
+};
+
+export type AgentSessionSetThinkingLevelParams = {
+  sessionId: string;
+  level: string;
+};
+
+export type AgentSessionStartParams = {
+  protocol: number;
+  sessionId: string;
+  tabId: string;
+  paneId?: string;
+  workspaceId: string;
+  cwd: string;
+  model?: ModelRef;
+  thinkingLevel?: string;
+};
+
+export type AgentSessionStopResult = {
+  forced: boolean;
+};
+
+export type AgentSessionSummary = {
+  sessionId: string;
+  timestamp: number;
+  name?: string;
+  previewText?: string;
+  model?: string;
+  cwd: string;
+};
+
+export type AgentSessionThinkingLevelResult = {
+  level: string;
+};
+
+export type AgentSkillInfo = {
+  name: string;
+  description: string;
+  path: string;
+  scope: string;
+  modelInvocable: boolean;
+};
+
 export type AuthStatusResult = {
   authenticated: boolean;
   accessTokenExpiresAt?: string;
@@ -42,6 +237,12 @@ export type CloseCommand = {
   forceWorktree?: boolean;
   forceBranch?: boolean;
   postHook?: string;
+};
+
+export type CompactionResult = {
+  summary: string;
+  firstKeptEntryId: string;
+  tokensBefore: number;
 };
 
 export type ContextDetails = {
@@ -606,6 +807,11 @@ export type ModelInfo = {
   thinkingLevelMap?: Record<string, string | null>;
 };
 
+export type ModelRef = {
+  provider: string;
+  id: string;
+};
+
 export type OKResult = {
   ok: boolean;
 };
@@ -944,6 +1150,16 @@ export type ProjectWithWorkspaces = {
   workspaces: WorkspaceRecord[];
 };
 
+export type PromptImage = {
+  data: string;
+  mimeType: string;
+};
+
+export type PromptQueue = {
+  steering: string[];
+  followUp: string[];
+};
+
 export type PullRequestHistory = {
   id: string;
   workspaceId: string;
@@ -1082,6 +1298,32 @@ export type SendRequest = {
 
 export type SendResponse = {
   written: number;
+};
+
+export type SessionSnapshot = {
+  protocol: number;
+  sessionId: string;
+  parentSessionId?: string;
+  runId?: string;
+  role?: string;
+  seq: number;
+  cwd: string;
+  name?: string;
+  sessionFile?: string;
+  model?: AgentSessionModelInfo;
+  thinkingLevel: string;
+  isStreaming: boolean;
+  queue: PromptQueue;
+  pendingUiRequest?: UIRequest;
+};
+
+export type SessionStats = {
+  messages: number;
+  userMessages: number;
+  assistantMessages: number;
+  toolCalls: number;
+  tokens: Usage;
+  contextWindowUsed?: number;
 };
 
 export type SessionSummary = {
@@ -1274,6 +1516,41 @@ export type TokenUpdate = {
   userId?: string;
 };
 
+export type UIAnswer = {
+  selections?: string[];
+  text?: string;
+  confirmed?: boolean;
+  cancelled?: boolean;
+};
+
+export type UIQuestion = {
+  kind: string;
+  text: string;
+  context?: string;
+  options?: UIQuestionOption[];
+  allowMultiple?: boolean;
+  allowFreeform?: boolean;
+  placeholder?: string;
+};
+
+export type UIQuestionOption = {
+  title: string;
+  description?: string;
+};
+
+export type UIRequest = {
+  requestId: string;
+  question: UIQuestion;
+  timeoutMs?: number;
+  origin?: UIRequestOrigin;
+};
+
+export type UIRequestOrigin = {
+  childSessionId: string;
+  runId: string;
+  role: string;
+};
+
 export type UnsubscribeRequest = {
   sessionId: string;
   subscriptionId: number;
@@ -1285,6 +1562,15 @@ export type UnsubscribeResponse = {
 
 export type UpdatedResult = {
   updated: boolean;
+};
+
+export type Usage = {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  totalTokens: number;
+  costUsd?: number;
 };
 
 export type Workspace = {
@@ -1457,6 +1743,30 @@ export type WorkspaceRenameResult = {
 
 export type DaemonMethods = {
   "agent.listModels": { params: SystemAgentListModelsParams; result: AgentModelList };
+  "agentSession.abort": { params: AgentSessionRef; result: AgentSessionEmptyResult };
+  "agentSession.attach": { params: AgentSessionAttachParams; result: AgentSessionAttachResult };
+  "agentSession.cancelLogin": { params: AgentSessionCancelLoginParams; result: AgentSessionEmptyResult };
+  "agentSession.capabilities": { params: undefined; result: AgentSessionCapabilities };
+  "agentSession.compact": { params: AgentSessionCompactParams; result: CompactionResult };
+  "agentSession.getMessages": { params: AgentSessionGetMessagesParams; result: AgentSessionGetMessagesResult };
+  "agentSession.getState": { params: AgentSessionRef; result: SessionSnapshot };
+  "agentSession.getStats": { params: AgentSessionRef; result: SessionStats };
+  "agentSession.listActive": { params: undefined; result: AgentSessionListActiveResult };
+  "agentSession.listModels": { params: undefined; result: AgentSessionListModelsResult };
+  "agentSession.listProviders": { params: undefined; result: AgentSessionListProvidersResult };
+  "agentSession.listSessions": { params: AgentSessionListSessionsParams; result: AgentSessionListSessionsResult };
+  "agentSession.listSkills": { params: AgentSessionListSkillsParams; result: AgentSessionListSkillsResult };
+  "agentSession.login": { params: AgentSessionLoginParams; result: AgentSessionLoginResult };
+  "agentSession.prompt": { params: AgentSessionPromptParams; result: AgentSessionPromptResult };
+  "agentSession.removeProvider": { params: AgentSessionRemoveProviderParams; result: AgentSessionEmptyResult };
+  "agentSession.rename": { params: AgentSessionRenameParams; result: AgentSessionEmptyResult };
+  "agentSession.respondLogin": { params: AgentSessionRespondLoginParams; result: AgentSessionEmptyResult };
+  "agentSession.respondUi": { params: AgentSessionRespondUIParams; result: AgentSessionEmptyResult };
+  "agentSession.saveApiKey": { params: AgentSessionSaveAPIKeyParams; result: AgentSessionEmptyResult };
+  "agentSession.setModel": { params: AgentSessionSetModelParams; result: AgentSessionSetModelResult };
+  "agentSession.setThinkingLevel": { params: AgentSessionSetThinkingLevelParams; result: AgentSessionThinkingLevelResult };
+  "agentSession.start": { params: AgentSessionStartParams; result: SessionSnapshot };
+  "agentSession.stop": { params: AgentSessionRef; result: AgentSessionStopResult };
   "app.checkAuthStatus": { params: undefined; result: AuthStatusResult };
   "app.getAccessToken": { params: undefined; result: AccessTokenResult };
   "app.logout": { params: undefined; result: OKResult };

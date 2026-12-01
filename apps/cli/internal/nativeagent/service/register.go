@@ -1,0 +1,114 @@
+package service
+
+import (
+	"context"
+
+	"yishan/apps/cli/internal/rpc"
+)
+
+// The agentSession.* methods: the Yishan agent's session protocol.
+const (
+	MethodAgentSessionCapabilities     = "agentSession.capabilities"
+	MethodAgentSessionStart            = "agentSession.start"
+	MethodAgentSessionAttach           = "agentSession.attach"
+	MethodAgentSessionStop             = "agentSession.stop"
+	MethodAgentSessionPrompt           = "agentSession.prompt"
+	MethodAgentSessionAbort            = "agentSession.abort"
+	MethodAgentSessionCompact          = "agentSession.compact"
+	MethodAgentSessionGetMessages      = "agentSession.getMessages"
+	MethodAgentSessionGetState         = "agentSession.getState"
+	MethodAgentSessionSetModel         = "agentSession.setModel"
+	MethodAgentSessionSetThinkingLevel = "agentSession.setThinkingLevel"
+	MethodAgentSessionGetStats         = "agentSession.getStats"
+	MethodAgentSessionRespondUI        = "agentSession.respondUi"
+	MethodAgentSessionRename           = "agentSession.rename"
+	MethodAgentSessionListSessions     = "agentSession.listSessions"
+	MethodAgentSessionListActive       = "agentSession.listActive"
+	MethodAgentSessionListModels       = "agentSession.listModels"
+	MethodAgentSessionListProviders    = "agentSession.listProviders"
+	MethodAgentSessionSaveAPIKey       = "agentSession.saveApiKey"
+	MethodAgentSessionRemoveProvider   = "agentSession.removeProvider"
+)
+
+// Register binds the agentSession.* methods. Start, Attach and Login are
+// connection-bound: the calling connection receives their events. A nil
+// service (the agent is off) still registers every method, so the method
+// table stays the same; each call then fails with HOST_FAILURE.
+func (s *Service) Register(router *rpc.Router) {
+	s.registerSession(router)
+	s.registerDaemon(router)
+	rpc.RegisterConn(router, MethodAgentSessionLogin, withConn(s, (*Service).Login))
+	rpc.Register(router, MethodAgentSessionRespondLogin, with(s, (*Service).RespondLogin))
+	rpc.Register(router, MethodAgentSessionCancelLogin, with(s, (*Service).CancelLogin))
+}
+
+// registerSession binds the commands that act on one session.
+func (s *Service) registerSession(router *rpc.Router) {
+	rpc.RegisterConn(router, MethodAgentSessionStart, withConn(s, (*Service).Start))
+	rpc.RegisterConn(router, MethodAgentSessionAttach, withConn(s, (*Service).Attach))
+	rpc.Register(router, MethodAgentSessionStop, with(s, (*Service).Stop))
+	rpc.Register(router, MethodAgentSessionPrompt, with(s, (*Service).Prompt))
+	rpc.Register(router, MethodAgentSessionAbort, with(s, (*Service).Abort))
+	rpc.Register(router, MethodAgentSessionCompact, with(s, (*Service).Compact))
+	rpc.Register(router, MethodAgentSessionGetMessages, with(s, (*Service).GetMessages))
+	rpc.Register(router, MethodAgentSessionGetState, with(s, (*Service).GetState))
+	rpc.Register(router, MethodAgentSessionSetModel, with(s, (*Service).SetModel))
+	rpc.Register(router, MethodAgentSessionSetThinkingLevel, with(s, (*Service).SetThinkingLevel))
+	rpc.Register(router, MethodAgentSessionGetStats, with(s, (*Service).GetStats))
+	rpc.Register(router, MethodAgentSessionRespondUI, with(s, (*Service).RespondUI))
+	rpc.Register(router, MethodAgentSessionRename, with(s, (*Service).Rename))
+}
+
+// registerDaemon binds the daemon-level commands.
+func (s *Service) registerDaemon(router *rpc.Router) {
+	rpc.RegisterNoParams(router, MethodAgentSessionCapabilities, withoutParams(s, (*Service).Capabilities))
+	rpc.Register(router, MethodAgentSessionListSessions, with(s, (*Service).ListSessions))
+	rpc.RegisterNoParams(router, MethodAgentSessionListActive, withoutParams(s, (*Service).ListActive))
+	rpc.Register(router, MethodAgentSessionListSkills, with(s, (*Service).ListSkills))
+	rpc.RegisterNoParams(router, MethodAgentSessionListModels, withoutParams(s, (*Service).ListModels))
+	rpc.RegisterNoParams(router, MethodAgentSessionListProviders, withoutParams(s, (*Service).ListProviders))
+	rpc.Register(router, MethodAgentSessionSaveAPIKey, with(s, (*Service).SaveAPIKey))
+	rpc.Register(router, MethodAgentSessionRemoveProvider, with(s, (*Service).RemoveProvider))
+}
+
+// errUnavailable is the error of every call while the agent is off.
+func errUnavailable() error {
+	return NewAgentSessionError(rpc.CodeServerError, ReasonHostFailure, "the Yishan agent is unavailable")
+}
+
+func with[Req, Res any](
+	s *Service, fn func(*Service, context.Context, Req) (Res, error),
+) func(context.Context, Req) (Res, error) {
+	return func(ctx context.Context, req Req) (Res, error) {
+		if s == nil {
+			var zero Res
+			return zero, errUnavailable()
+		}
+		return fn(s, ctx, req)
+	}
+}
+
+func withConn[Req, Res any](
+	s *Service, fn func(*Service, context.Context, *rpc.Connection, Req) (Res, error),
+) func(context.Context, *rpc.Connection, Req) (Res, error) {
+	return func(ctx context.Context, connection *rpc.Connection, req Req) (Res, error) {
+		if s == nil {
+			var zero Res
+			return zero, errUnavailable()
+		}
+		return fn(s, ctx, connection, req)
+	}
+}
+
+func withoutParams[Res any](
+	s *Service,
+	fn func(*Service, context.Context) (Res, error),
+) func(context.Context) (Res, error) {
+	return func(ctx context.Context) (Res, error) {
+		if s == nil {
+			var zero Res
+			return zero, errUnavailable()
+		}
+		return fn(s, ctx)
+	}
+}

@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"strings"
 	"time"
+
+	nativeagentsvc "yishan/apps/cli/internal/nativeagent/service"
 )
 
 // knownTypes are the types with a custom encoding the generator understands.
@@ -17,6 +19,9 @@ var knownTypes = map[reflect.Type]string{
 	reflect.TypeFor[time.Time]():       "string", // RFC 3339 text
 	reflect.TypeFor[time.Duration]():   "number", // nanoseconds (v1 semantics)
 	reflect.TypeFor[json.RawMessage](): "unknown",
+	// A tagged union of session events; the desktop keeps the event types next
+	// to the code that applies them (daemonAgentSessionTypes.ts).
+	reflect.TypeFor[nativeagentsvc.SessionEventEnvelope](): "unknown",
 }
 
 var marshalerTypes = []reflect.Type{
