@@ -1,28 +1,5 @@
 package output
 
-import "encoding/json"
-
-func decodeJSONResponse(body []byte) (any, bool) {
-	if len(body) == 0 {
-		return map[string]any{}, true
-	}
-
-	var decoded any
-	if err := json.Unmarshal(body, &decoded); err != nil {
-		return nil, false
-	}
-
-	return decoded, true
-}
-
-func normalizeDecoded(decoded any) (any, bool) {
-	switch decoded.(type) {
-	case map[string]any, []any:
-		return decoded, true
-	}
-	return decoded, true
-}
-
 func inferRenderData(decoded any) RenderData {
 	if rows, ok := decoded.([]any); ok {
 		if mapped, ok := mapRows(rows); ok {
