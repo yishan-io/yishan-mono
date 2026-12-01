@@ -18,7 +18,7 @@ import (
 	"yishan/apps/cli/internal/scheduledjob"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
-	tokenusagesvc "yishan/apps/cli/internal/tokenusage/service"
+	"yishan/apps/cli/internal/tokenusage/collect"
 	"yishan/apps/cli/internal/workspace"
 	workspacesvc "yishan/apps/cli/internal/workspace/service"
 
@@ -35,9 +35,9 @@ type services struct {
 	PiAuth      *pihome.Store
 	Preferences *preferences.Service
 	Analytics   *analytics.Service
-	TokenUsage  tokenusage.Service
+	TokenUsage  tokenusage.Collector
 	// AgentUsage records which agents ran in each workspace.
-	AgentUsage *tokenusagesvc.UsageTracker
+	AgentUsage *collect.UsageTracker
 	// Memory is nil when the memory database cannot be opened.
 	Memory     *memory.Service
 	Projects   *project.Service
@@ -54,7 +54,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 		Preferences: preferences.NewService(preferences.Deps{Store: st.Preferences}),
 		Analytics:   analytics.NewService(analytics.Deps{Store: st.Analytics}),
 		TokenUsage:  newTokenUsage(cfg, st, s, lc),
-		AgentUsage:  tokenusagesvc.NewUsageTracker(),
+		AgentUsage:  collect.NewUsageTracker(),
 		Memory:      newMemory(cfg, st, lc),
 	}
 	lc.OnStop(agentcatalog.ShutdownShell)
@@ -85,10 +85,10 @@ func (svc *services) refreshTaskContexts() {
 	svc.Memory.RefreshTaskContexts(context.Background(), svc.taskContexts())
 }
 
-func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Service {
+func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Collector {
 	usage := cfg.TokenUsage
 	if usage == nil {
-		usage = tokenusagesvc.New(s.Registry, st.TokenUsage, cfg.EnvDir)
+		usage = collect.New(s.Registry, st.TokenUsage, cfg.EnvDir)
 	}
 	lc.OnStart("token usage scan", func() error { usage.StartStartupScan(); return nil })
 	lc.OnStop(usage.Close)

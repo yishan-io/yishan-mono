@@ -52,7 +52,7 @@ type Deps struct {
 	Terminals        *term.Manager
 
 	Memory       *memory.Service
-	TokenUsage   tokenusage.Service
+	TokenUsage   tokenusage.Collector
 	Events       *eventbus.Hub
 	Watchers     *watch.Manager
 	PRTracker    *workspaceprtracker.Tracker

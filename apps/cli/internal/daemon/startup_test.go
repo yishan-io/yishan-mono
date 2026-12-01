@@ -15,7 +15,7 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-// recordingTokenUsage is a tokenusage.Service fake that records startup/shutdown
+// recordingTokenUsage is a tokenusage.Collector fake that records startup/shutdown
 // calls and probes the local database during those calls, so tests can
 // characterize the order of Bootstrap and Close relative to hydration and the
 // database handle.

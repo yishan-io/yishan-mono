@@ -43,7 +43,7 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
-	usageservice "yishan/apps/cli/internal/tokenusage/service"
+	"yishan/apps/cli/internal/tokenusage/collect"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
@@ -165,7 +165,7 @@ func newTestServiceWithAgentAndInspectResolver(
 		LogFilePath:    filepath.Join(root, "daemon.log"),
 		ServerCtx:      context.Background(),
 		CreateFollowUp: agentSvc,
-		Usage:          usageservice.NewUsageTracker(),
+		Usage:          collect.NewUsageTracker(),
 	})
 	agentSvc = nodeagent.NewService(nodeagent.Deps{
 		Workspace:         svc,

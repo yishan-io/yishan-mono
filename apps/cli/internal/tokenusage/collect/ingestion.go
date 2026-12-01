@@ -1,4 +1,4 @@
-package service
+package collect
 
 import (
 	"yishan/apps/cli/internal/tokenusage"

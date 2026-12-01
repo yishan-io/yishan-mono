@@ -39,7 +39,7 @@ type Config struct {
 
 	// TokenUsage overrides the default token-usage collector. Tests inject a
 	// fake to record startup/shutdown calls. Nil builds the default collector.
-	TokenUsage tokenusage.Service
+	TokenUsage tokenusage.Collector
 
 	// Relay configures the relay client (connection state owned by
 	// internal/relay). Empty URL disables it.
