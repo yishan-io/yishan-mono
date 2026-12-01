@@ -23,8 +23,8 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 		t.Fatalf("migrate database: %v", err)
 	}
 	workspacePath := t.TempDir()
-	workspaceStore := sqlite.NewWorkspaceStore(database)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: workspacePath, State: "active",
 	}); err != nil {
@@ -37,7 +37,7 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 	}
 
 	svc := NewService(Deps{
-		Store: sqlite.NewStore(workspaceStore), PullRequests: pullRequests,
+		Store: workspaceStore, PullRequests: pullRequests,
 		Registry: instance.NewRegistry(files.NewFileService()),
 	})
 	if err := svc.Hydrate(context.Background()); err != nil {
@@ -169,7 +169,7 @@ func TestCloseWorkspace_NotGitRepositorySucceeds(t *testing.T) {
 	}
 }
 
-func openTestManagerStore(t *testing.T) (*Service, *sqlite.WorkspaceStore) {
+func openTestManagerStore(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -179,10 +179,10 @@ func openTestManagerStore(t *testing.T) (*Service, *sqlite.WorkspaceStore) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store := sqlite.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaceStore(database)
 	return NewService(
 		Deps{
-			Store:     sqlite.NewStore(store),
+			Store:     store,
 			Registry:  instance.NewRegistry(files.NewFileService()),
 			Terminals: terminal.NewManager(),
 		},
@@ -193,7 +193,7 @@ func TestHydrate_MissingWorktreeMarkedError(t *testing.T) {
 	svc, store := openTestManagerStore(t)
 	missingPath := filepath.Join(t.TempDir(), "deleted-worktree")
 	branchMissing := "feature/missing"
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branchMissing, LocalPath: missingPath, State: "active",
 	}); err != nil {
@@ -201,7 +201,7 @@ func TestHydrate_MissingWorktreeMarkedError(t *testing.T) {
 	}
 	healthyPath := t.TempDir()
 	branchHealthy := "feature/healthy"
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-2", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branchHealthy, LocalPath: healthyPath, State: "active",
 	}); err != nil {
@@ -232,7 +232,7 @@ func TestHydrate_MissingWorktreeMarkedError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateError) || persisted.Health == nil ||
+	if persisted.State != workspace.StateError || persisted.Health == nil ||
 		*persisted.Health != string(workspace.HealthPathMissing) {
 		t.Fatalf("expected persisted error/path-missing, got state=%q health=%v", persisted.State, persisted.Health)
 	}
@@ -248,7 +248,7 @@ func TestHydrate_NonMissingOpenFailureMarkedError(t *testing.T) {
 		t.Fatalf("write file: %v", err)
 	}
 	branch := "feature/file"
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: filePath, State: "active",
 	}); err != nil {
@@ -269,7 +269,7 @@ func TestHydrate_NonMissingOpenFailureMarkedError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateError) || persisted.Health == nil ||
+	if persisted.State != workspace.StateError || persisted.Health == nil ||
 		*persisted.Health != string(workspace.HealthPathMissing) {
 		t.Fatalf("expected persisted error/path-missing, got state=%q health=%v", persisted.State, persisted.Health)
 	}
@@ -279,7 +279,7 @@ func TestHydrate_SkipsClosedWorkspaces(t *testing.T) {
 	svc, store := openTestManagerStore(t)
 	missingPath := filepath.Join(t.TempDir(), "deleted-worktree")
 	branch := "feature/closed"
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "closed", Branch: &branch, LocalPath: missingPath, State: "active",
 	}); err != nil {
@@ -297,7 +297,7 @@ func TestHydrate_SkipsClosedWorkspaces(t *testing.T) {
 func TestHydrate_OpensFolderWorkspaces(t *testing.T) {
 	svc, store := openTestManagerStore(t)
 	folderPath := t.TempDir()
-	folder, err := store.CreateFolder(context.Background(), sqlite.FolderWorkspaceInput{
+	folder, err := store.CreateFolder(context.Background(), workspacestore.FolderWorkspaceInput{
 		LocalPath: folderPath, NodeID: "node-1",
 	})
 	if err != nil {
@@ -324,10 +324,10 @@ func TestHydrate_RestoresActiveWorkspaceAndRefreshesState(t *testing.T) {
 	workspacePath := t.TempDir()
 	branch := "feature/restored"
 	health := string(workspace.HealthPathMissing)
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: workspacePath,
-		State: string(workspace.StateError), Health: &health,
+		State: workspace.StateError, Health: &health,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
@@ -346,7 +346,7 @@ func TestHydrate_RestoresActiveWorkspaceAndRefreshesState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateActive) || (persisted.Health != nil && *persisted.Health != "") {
+	if persisted.State != workspace.StateActive || (persisted.Health != nil && *persisted.Health != "") {
 		t.Fatalf(
 			"expected persisted active with cleared health, got state=%q health=%v",
 			persisted.State,
@@ -362,10 +362,10 @@ func TestHydrate_PreservesNotWorktreeError(t *testing.T) {
 	workspacePath := t.TempDir()
 	branch := "feature/not-worktree"
 	health := string(workspace.HealthNotWorktree)
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: workspacePath,
-		State: string(workspace.StateError), Health: &health,
+		State: workspace.StateError, Health: &health,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
@@ -384,7 +384,7 @@ func TestHydrate_PreservesNotWorktreeError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateError) || persisted.Health == nil ||
+	if persisted.State != workspace.StateError || persisted.Health == nil ||
 		*persisted.Health != string(workspace.HealthNotWorktree) {
 		t.Fatalf("expected persisted error/not-worktree, got state=%q health=%v", persisted.State, persisted.Health)
 	}

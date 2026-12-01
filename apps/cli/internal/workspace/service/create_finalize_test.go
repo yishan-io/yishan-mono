@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -23,7 +23,7 @@ func testFinalizeLocalCreate(t *testing.T, fail bool) {
 	t.Helper()
 	ctx := context.Background()
 	db := openMigratedTestDB(t)
-	store := sqlite.NewWorkspaceStore(db)
+	store := workspacestore.NewWorkspaceStore(db)
 	refreshes := 0
 	svc := NewService(Deps{Database: db, WorkspaceAvailabilityChanged: func() {
 		row, err := store.Get(ctx, "workspace-1")

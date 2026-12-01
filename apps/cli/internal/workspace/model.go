@@ -29,20 +29,20 @@ const (
 
 // Record represents a persisted workspace, whether open or closed.
 type Record struct {
-	ID             string
-	OrganizationID string
-	ProjectID      string
-	NodeID         string
-	Kind           Kind
-	Status         Status
-	Branch         *string
-	SourceBranch   *string
-	LocalPath      string
-	State          State
-	Health         *string
-	Name           *string
-	CreatedAt      string
-	UpdatedAt      string
+	ID             string  `json:"id"`
+	OrganizationID string  `json:"organizationId"`
+	ProjectID      string  `json:"projectId"`
+	NodeID         string  `json:"nodeId"`
+	Kind           Kind    `json:"kind"`
+	Status         Status  `json:"status"`
+	Branch         *string `json:"branch,omitempty"`
+	SourceBranch   *string `json:"sourceBranch,omitempty"`
+	LocalPath      string  `json:"localPath"`
+	State          State   `json:"state"`
+	Health         *string `json:"health,omitempty"`
+	Name           *string `json:"name,omitempty"`
+	CreatedAt      string  `json:"createdAt"`
+	UpdatedAt      string  `json:"updatedAt"`
 }
 
 type Workspace struct {

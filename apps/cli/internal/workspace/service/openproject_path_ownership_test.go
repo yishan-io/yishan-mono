@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -57,7 +57,7 @@ func TestWorkspaceOpenProject_ChangedPathRejectsOccupiedDestination(t *testing.T
 				}
 			}
 			if source != "runtime" {
-				row := sqlite.Workspace{
+				row := workspace.Record{
 					ID:             "destination-owner",
 					LocalPath:      destination,
 					OrganizationID: before.OrgID,
@@ -87,7 +87,7 @@ func TestWorkspaceOpenProject_ChangedPathRejectsOccupiedDestination(t *testing.T
 func assertRejectedOpenPreservesPaths(
 	t *testing.T,
 	s *Service,
-	store *sqlite.WorkspaceStore,
+	store *workspacestore.WorkspaceStore,
 	entry rpc.WorkspaceOpenProjectEntry,
 ) {
 	t.Helper()

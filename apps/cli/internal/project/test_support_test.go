@@ -5,6 +5,7 @@ import (
 	"testing"
 	"yishan/apps/cli/internal/project"
 	projectstore "yishan/apps/cli/internal/project/store"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/platform/sqlite"
 )
@@ -23,7 +24,7 @@ func newLocalTestService(t *testing.T) (*project.Service, *sql.DB) {
 	return project.NewService(
 		project.Deps{
 			Store:          projectstore.NewProjectStore(database),
-			ListWorkspaces: sqlite.NewWorkspaceStore(database).ListLiveByProject,
+			ListWorkspaces: workspacestore.NewWorkspaceStore(database).ListLiveByProject,
 			NodeID:         "node-1",
 		},
 	), database

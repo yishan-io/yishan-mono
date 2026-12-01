@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
@@ -17,20 +18,18 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-func newRetryFixture(t *testing.T, path string) (*Service, *sqlite.WorkspaceStore, CleanupRequest) {
+func newRetryFixture(t *testing.T, path string) (*Service, *workspacestore.WorkspaceStore, CleanupRequest) {
 	t.Helper()
 	db := openMigratedTestDB(t)
-	store := sqlite.NewWorkspaceStore(db)
+	store := workspacestore.NewWorkspaceStore(db)
 	ctx := context.Background()
 	request := CleanupRequest{WorkspaceID: "ws", Path: path}
-	if err := store.Create(ctx, &sqlite.Workspace{
+	if err := store.Create(ctx, &workspace.Record{
 		ID:        request.WorkspaceID,
 		LocalPath: path,
-		Kind: string(
-			workspace.KindWorktree,
-		),
-		Status: string(workspace.StatusActive),
-		State:  string(workspace.StateActive),
+		Kind:      workspace.KindWorktree,
+		Status:    workspace.StatusActive,
+		State:     workspace.StateActive,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +108,7 @@ func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
 		)
 	}
 	row, err := store.Get(ctx, request.WorkspaceID)
-	if err != nil || row.Status != string(workspace.StatusClosed) {
+	if err != nil || row.Status != workspace.StatusClosed {
 		t.Fatalf("workspace not marked closed: %q, %v", row.Status, err)
 	}
 	if pending, err := svc.deps.CleanupStore.List(); err != nil || len(pending) != 0 {

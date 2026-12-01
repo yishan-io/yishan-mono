@@ -6,9 +6,7 @@ import (
 )
 
 // ErrWorkspaceNotFound is returned by WorkspaceStore operations when the
-// persisted row does not exist. The SQLite adapter maps the underlying
-// database sentinel to this error so the workspace layer stays decoupled
-// from the database package.
+// persisted row does not exist.
 var ErrWorkspaceNotFound = errors.New("workspace not found")
 
 // RecordUpdate carries the mutable fields of a persisted workspace.
@@ -38,9 +36,7 @@ type PullRequestHistory struct {
 	ResolvedAt     *string
 }
 
-// WorkspaceStore is the durable storage the workspace layer needs: workspace
-// rows. The daemon injects the SQLite adapter
-// (internal/platform/sqlite.Store).
+// WorkspaceStore is the record store used by workspace lifecycle operations.
 type WorkspaceStore interface {
 	List(ctx context.Context) ([]Record, error)
 	Update(ctx context.Context, workspaceID string, update RecordUpdate) error

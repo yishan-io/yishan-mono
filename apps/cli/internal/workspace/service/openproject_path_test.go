@@ -7,22 +7,22 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
 
-func newPathReconciliationFixture(t *testing.T) (*Service, *sqlite.WorkspaceStore, workspace.Workspace) {
+func newPathReconciliationFixture(t *testing.T) (*Service, *workspacestore.WorkspaceStore, workspace.Workspace) {
 	t.Helper()
 	s, store := newFolderHandler(t)
-	s.deps.Store = sqlite.NewStore(store)
+	s.deps.Store = store
 	repoPath := filepath.Join(t.TempDir(), "original")
 	if output, err := exec.Command("git", "init", repoPath).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, output)
 	}
 	branch, name := "main", "My project"
-	row := sqlite.Workspace{ID: "primary-rename", OrganizationID: "org-1", ProjectID: "proj-1",
+	row := workspace.Record{ID: "primary-rename", OrganizationID: "org-1", ProjectID: "proj-1",
 		NodeID: "node-1", Kind: "primary", Status: "active", LocalPath: repoPath,
 		Branch: &branch, SourceBranch: &branch, Name: &name}
 	if err := store.Create(context.Background(), &row); err != nil {
@@ -108,9 +108,9 @@ func TestWorkspaceOpenProject_InvalidChangedPathPreservesState(t *testing.T) {
 func assertReconciledPath(
 	t *testing.T,
 	s *Service,
-	store *sqlite.WorkspaceStore,
+	store *workspacestore.WorkspaceStore,
 	before workspace.Workspace,
-	oldRow sqlite.Workspace,
+	oldRow workspace.Record,
 	newPath string,
 ) {
 	t.Helper()

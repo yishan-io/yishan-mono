@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/platform/sqlite"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
@@ -29,8 +31,8 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
 	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
-	workspaceStore := sqlite.NewWorkspaceStore(database)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: workspacePath, State: "active",
 	}); err != nil {
@@ -48,7 +50,7 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 		ServerCtx:    context.Background(),
 	})
 	app := &App{
-		store:        sqlite.NewStore(workspaceStore),
+		store:        workspaceStore,
 		cleanupStore: cleanupStore,
 		database:     database,
 		workspaceSvc: workspaceSvc,
@@ -76,8 +78,8 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 	database := openCleanupStoreTestDB(t)
 	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
-	workspaceStore := sqlite.NewWorkspaceStore(database)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: workspacePath, State: "active",
 	}); err != nil {
@@ -98,7 +100,7 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 		}, context.DeadlineExceeded
 	})
 	app := &App{
-		store:        sqlite.NewStore(workspaceStore),
+		store:        workspaceStore,
 		cleanupStore: cleanupStore,
 		database:     database,
 		workspaceSvc: workspaceSvc,

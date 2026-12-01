@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"github.com/google/uuid"
 
@@ -36,8 +38,8 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := sqlite.NewWorkspaceStore(database)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", Kind: "folder", Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
@@ -46,7 +48,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 		Repository: localtaskstore.NewLocalTaskStore(
 			database,
 		),
-		WorkspaceLookup: sqlite.NewStore(workspaceStore),
+		WorkspaceLookup: workspaceStore,
 		KeyAllocator:    routerTestKeyAllocator{},
 	})
 	router := rpc.NewRouter()

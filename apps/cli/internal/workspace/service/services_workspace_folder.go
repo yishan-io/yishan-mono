@@ -5,9 +5,9 @@ import (
 	"errors"
 	"os"
 	"strings"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -45,13 +45,13 @@ func (s *Service) ImportLocalPath(
 			Kind: "git", RemoteURL: inspect.RemoteURL, CurrentBranch: inspect.CurrentBranch,
 		}, nil
 	}
-	store := sqlite.NewWorkspaceStore(s.deps.Database)
+	store := workspacestore.NewWorkspaceStore(s.deps.Database)
 	if _, err := store.GetByPath(ctx, resolvedPath); err == nil {
 		return rpc.WorkspaceImportLocalPathResult{}, pathExistsError(resolvedPath)
-	} else if !errors.Is(err, sqlite.ErrWorkspaceNotFound) {
+	} else if !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
-	created, err := store.CreateFolder(ctx, sqlite.FolderWorkspaceInput{
+	created, err := store.CreateFolder(ctx, workspacestore.FolderWorkspaceInput{
 		LocalPath: resolvedPath, NodeID: s.deps.NodeID, Name: req.Name, OrganizationID: req.OrganizationID,
 	})
 	if err != nil {
@@ -65,7 +65,11 @@ func (s *Service) ImportLocalPath(
 		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
 	return rpc.WorkspaceImportLocalPathResult{Kind: "folder", Folder: &rpc.WorkspaceImportLocalPathFolder{
-		ID: stored.ID, LocalPath: stored.LocalPath, Name: stored.Name, State: stored.State, Health: stored.Health,
+		ID:        stored.ID,
+		LocalPath: stored.LocalPath,
+		Name:      stored.Name,
+		State:     string(stored.State),
+		Health:    stored.Health,
 	}}, nil
 }
 
@@ -114,11 +118,11 @@ func isFolderPathUniqueViolation(err error) bool {
 func (s *Service) ListLocalFolders(
 	ctx context.Context,
 	req rpc.WorkspaceListLocalFoldersParams,
-) ([]sqlite.Workspace, error) {
+) ([]workspace.Record, error) {
 	if s.deps.Database == nil {
 		return nil, errLocalDatabase()
 	}
-	store := sqlite.NewWorkspaceStore(s.deps.Database)
+	store := workspacestore.NewWorkspaceStore(s.deps.Database)
 	if organizationID := strings.TrimSpace(req.OrganizationID); organizationID != "" {
 		return store.ListFoldersByOrganization(ctx, organizationID)
 	}
@@ -140,7 +144,7 @@ func (s *Service) AdoptLocalFolders(
 		err := rpc.NewRPCError(rpc.CodeInvalidParams, "organizationId is required")
 		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
 	}
-	adoptedIDs, err := sqlite.NewWorkspaceStore(s.deps.Database).AdoptUnownedFolders(ctx, organizationID)
+	adoptedIDs, err := workspacestore.NewWorkspaceStore(s.deps.Database).AdoptUnownedFolders(ctx, organizationID)
 	if err != nil {
 		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
 	}
@@ -182,7 +186,7 @@ func (s *Service) DeleteLocalFolder(
 	// usage is lost and no stale usage survives the delete.
 	s.summarizeUsedAgents(req.ID, workspace.CloseCommand{WorkspaceID: req.ID})
 	s.clearAgentUsage(req.ID)
-	if err := sqlite.NewWorkspaceStore(s.deps.Database).Delete(ctx, req.ID); err != nil {
+	if err := workspacestore.NewWorkspaceStore(s.deps.Database).Delete(ctx, req.ID); err != nil {
 		return rpc.OKResult{}, err
 	}
 	return rpc.OKResult{OK: true}, nil

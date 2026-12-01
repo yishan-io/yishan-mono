@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -38,7 +37,7 @@ func (resolver *detailProjectResolver) ResolveTaskProjects(
 
 func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "worktree",
 		Name: testStringPointer("Feature branch"), Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
@@ -74,7 +73,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 
 func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "folder",
 		Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
@@ -97,7 +96,7 @@ func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 
 func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
-	for _, localWorkspace := range []*sqlite.Workspace{
+	for _, localWorkspace := range []*workspace.Record{
 		{
 			ID:             "task-project-workspace",
 			OrganizationID: "org-1",
@@ -183,7 +182,7 @@ func (emptyDetailWorkspaceLookup) List(context.Context) ([]workspace.Record, err
 }
 func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "worktree",
 		Name: testStringPointer("Feature branch"), Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {

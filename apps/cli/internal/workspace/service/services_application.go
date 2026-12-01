@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
@@ -42,15 +43,11 @@ func (s *Service) localWorkspaceRecords(ctx context.Context, projectID string) (
 	if s.deps.Database == nil {
 		return []workspace.Record{}, nil
 	}
-	rows, err := sqlite.NewWorkspaceStore(s.deps.Database).ListLiveByProject(ctx, projectID)
+	rows, err := workspacestore.NewWorkspaceStore(s.deps.Database).ListLiveByProject(ctx, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("load local project workspaces: %w", err)
 	}
-	records := make([]workspace.Record, 0, len(rows))
-	for _, row := range rows {
-		records = append(records, sqlite.WorkspaceToDomain(row))
-	}
-	return records, nil
+	return rows, nil
 }
 
 func stringValue(value *string) string {

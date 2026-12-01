@@ -4,9 +4,10 @@ import (
 	"context"
 	"reflect"
 	"testing"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 type projectionProjectResolver struct {
@@ -97,13 +98,13 @@ func createOrganizationProjectServiceTask(
 
 func createProjectionWorkspace(
 	t *testing.T,
-	store *sqlite.WorkspaceStore,
+	store *workspacestore.WorkspaceStore,
 	workspaceID, organizationID, projectID string,
 ) {
 	t.Helper()
 	if err := store.Create(
 		context.Background(),
-		&sqlite.Workspace{
+		&workspace.Record{
 			ID:             workspaceID,
 			OrganizationID: organizationID,
 			ProjectID:      projectID,

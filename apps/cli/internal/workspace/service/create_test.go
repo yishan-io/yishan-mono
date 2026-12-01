@@ -13,9 +13,9 @@ import (
 	domainlocaltask "yishan/apps/cli/internal/localtask"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
@@ -110,12 +110,12 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 	}
 
 	// Local record changes: SQLite row provisioning → active with localPath.
-	store := sqlite.NewWorkspaceStore(s.deps.Database)
+	store := workspacestore.NewWorkspaceStore(s.deps.Database)
 	row, err := store.Get(context.Background(), "ws-seq-1")
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if row.Status != "active" || row.LocalPath != createdPath || row.State != string(workspace.StateActive) {
+	if row.Status != "active" || row.LocalPath != createdPath || row.State != workspace.StateActive {
 		t.Fatalf("persisted workspace = %#v, want status active state active localPath %q", row, createdPath)
 	}
 
@@ -177,7 +177,7 @@ func TestCreateLocalNode_WorktreeStepFailureRollsBack(t *testing.T) {
 	}
 
 	// Local row closed.
-	row, err := sqlite.NewWorkspaceStore(database).Get(context.Background(), "ws-fail-1")
+	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-fail-1")
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
@@ -259,7 +259,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	if len(statuses) != 0 {
 		t.Fatalf("workspace records are local; expected no api-service close, got %v", statuses)
 	}
-	row, err := sqlite.NewWorkspaceStore(database).Get(context.Background(), "ws-ctxfail")
+	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-ctxfail")
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
@@ -316,7 +316,7 @@ func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 	if _, statErr := os.Stat(worktreePath); statErr != nil {
 		t.Fatalf("worktree missing after warning create: %v", statErr)
 	}
-	row, err := sqlite.NewWorkspaceStore(database).Get(context.Background(), "ws-warn")
+	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-warn")
 	if err != nil || row.Status != "active" {
 		t.Fatalf("persisted workspace = %#v, err %v; want status active", row, err)
 	}
@@ -363,7 +363,7 @@ func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 	if _, statErr := os.Stat(worktreePath); statErr != nil {
 		t.Fatalf("worktree missing after create: %v", statErr)
 	}
-	row, err := sqlite.NewWorkspaceStore(database).Get(context.Background(), "ws-unreachable")
+	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-unreachable")
 	if err != nil || row.Status != "active" {
 		t.Fatalf("persisted workspace = %#v, err %v; want status active", row, err)
 	}
@@ -409,7 +409,7 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 		t.Fatalf("create local task: %v", err)
 	}
 	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{
-		Repository: taskRepository, WorkspaceLookup: sqlite.NewStore(sqlite.NewWorkspaceStore(database)),
+		Repository: taskRepository, WorkspaceLookup: workspacestore.NewWorkspaceStore(database),
 	})
 	s := newBehaviorHandler(t, nil, "node-1", database)
 	s.deps.LinkLocalTaskWorkspace = func(ctx context.Context, taskID string, workspaceID string) error {

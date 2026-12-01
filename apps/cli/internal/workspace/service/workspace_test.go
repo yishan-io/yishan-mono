@@ -9,6 +9,7 @@ import (
 	"time"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func (p *tokenUsageRecoveryProbe) StartStartupScan()   {}
@@ -49,9 +50,9 @@ func newCloseRoutingTestHandler(t *testing.T, workspaceNodeID string) *Service {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	if err := sqlite.NewWorkspaceStore(database).Create(context.Background(), &sqlite.Workspace{
+	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: workspaceNodeID,
-		Kind: string(workspace.KindWorktree), Status: "active", LocalPath: "/tmp/ws", State: "active",
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: "/tmp/ws", State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}

@@ -4,8 +4,8 @@ package project
 import (
 	"context"
 	"fmt"
+	"yishan/apps/cli/internal/workspace"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -24,7 +24,7 @@ type Store interface {
 // Deps are the explicit dependencies of the project application service.
 type Deps struct {
 	Store          Store
-	ListWorkspaces func(ctx context.Context, projectID string) ([]sqlite.Workspace, error)
+	ListWorkspaces func(ctx context.Context, projectID string) ([]workspace.Record, error)
 	// NodeID identifies this daemon; primary workspaces are recorded per node.
 	NodeID string
 }
@@ -43,7 +43,7 @@ func NewService(deps Deps) *Service {
 // project.listWithWorkspaces and the project mutations.
 type ProjectWithWorkspaces struct {
 	Project
-	Workspaces []sqlite.Workspace `json:"workspaces"`
+	Workspaces []workspace.Record `json:"workspaces"`
 }
 
 // List returns the organization's local projects.

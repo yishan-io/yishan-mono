@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -40,8 +40,8 @@ func (s *Service) PersistPlan(ctx context.Context, prepared workspace.CreatePlan
 	if s.deps.Database == nil || prepared.Registration == nil {
 		return nil
 	}
-	row := sqlite.ProvisioningRow(*prepared.Registration)
-	return sqlite.NewWorkspaceStore(s.deps.Database).Create(ctx, &row)
+	row := workspacestore.ProvisioningRow(*prepared.Registration)
+	return workspacestore.NewWorkspaceStore(s.deps.Database).Create(ctx, &row)
 }
 
 // Finalize transitions the persisted row to active once the local worktree
@@ -51,8 +51,9 @@ func (s *Service) Finalize(ctx context.Context, prepared workspace.CreatePlan, c
 	if s.deps.Database == nil || prepared.Registration == nil {
 		return nil
 	}
-	err := sqlite.NewWorkspaceStore(s.deps.Database).Update(ctx, created.ID, sqlite.ActiveUpdate(created))
-	if err != nil && !errors.Is(err, sqlite.ErrWorkspaceNotFound) {
+	err := workspacestore.NewWorkspaceStore(s.deps.Database).
+		Update(ctx, created.ID, workspacestore.ActiveUpdate(created))
+	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		return err
 	}
 	return nil
@@ -64,8 +65,9 @@ func (s *Service) UpdateState(ctx context.Context, workspaceID string, state str
 	if s.deps.Database == nil || strings.TrimSpace(workspaceID) == "" {
 		return nil
 	}
-	err := sqlite.NewWorkspaceStore(s.deps.Database).Update(ctx, workspaceID, sqlite.StateUpdate(state, health))
-	if err != nil && !errors.Is(err, sqlite.ErrWorkspaceNotFound) {
+	err := workspacestore.NewWorkspaceStore(s.deps.Database).
+		Update(ctx, workspaceID, workspacestore.StateUpdate(workspace.State(state), health))
+	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		return err
 	}
 	return nil
@@ -76,9 +78,9 @@ func (s *Service) MarkClosed(ctx context.Context, workspaceID string) error {
 	if s.deps.Database == nil || strings.TrimSpace(workspaceID) == "" {
 		return nil
 	}
-	err := sqlite.NewWorkspaceStore(s.deps.Database).
-		Update(ctx, workspaceID, sqlite.StatusUpdate(string(workspace.StatusClosed)))
-	if err != nil && !errors.Is(err, sqlite.ErrWorkspaceNotFound) {
+	err := workspacestore.NewWorkspaceStore(s.deps.Database).
+		Update(ctx, workspaceID, workspacestore.StatusUpdate(workspace.StatusClosed))
+	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		return err
 	}
 	return nil
@@ -90,11 +92,11 @@ func (s *Service) persistOpenedProjectPath(ctx context.Context, workspaceID, pat
 	if s.deps.Database == nil {
 		return nil
 	}
-	state, health := string(workspace.StateActive), ""
-	err := sqlite.NewWorkspaceStore(s.deps.Database).Update(ctx, workspaceID, sqlite.WorkspaceUpdate{
+	state, health := workspace.StateActive, ""
+	err := workspacestore.NewWorkspaceStore(s.deps.Database).Update(ctx, workspaceID, workspace.RecordUpdate{
 		LocalPath: &path, State: &state, Health: &health,
 	})
-	if err != nil && !errors.Is(err, sqlite.ErrWorkspaceNotFound) {
+	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		return fmt.Errorf("persist opened workspace path: %w", err)
 	}
 	return nil

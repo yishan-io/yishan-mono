@@ -6,6 +6,7 @@ import (
 	"time"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func TestPersistPreparedWorkspace_FinalizesSQLiteRecord(t *testing.T) {
@@ -35,7 +36,7 @@ func TestPersistPreparedWorkspace_FinalizesSQLiteRecord(t *testing.T) {
 	if err := handler.PersistPlan(context.Background(), prepared); err != nil {
 		t.Fatalf("persist prepared workspace: %v", err)
 	}
-	provisioningWorkspace, err := sqlite.NewWorkspaceStore(database).Get(context.Background(), created.ID)
+	provisioningWorkspace, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), created.ID)
 	if err != nil {
 		t.Fatalf("get provisioning workspace: %v", err)
 	}
@@ -45,7 +46,7 @@ func TestPersistPreparedWorkspace_FinalizesSQLiteRecord(t *testing.T) {
 	if err := handler.Finalize(context.Background(), prepared, created); err != nil {
 		t.Fatalf("finalize persisted workspace: %v", err)
 	}
-	storedWorkspace, err := sqlite.NewWorkspaceStore(database).Get(context.Background(), created.ID)
+	storedWorkspace, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), created.ID)
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}

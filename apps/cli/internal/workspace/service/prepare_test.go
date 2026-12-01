@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -88,9 +88,9 @@ func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
 		return []project.Project{{ID: "proj-1", RepoKey: &repoKey, RepoURL: &repoURL,
 			SetupScript: "npm install", ContextEnabled: true}}, nil
 	}
-	row := sqlite.Workspace{ID: "ws-primary", OrganizationID: "org-1", ProjectID: "proj-1", NodeID: "node-local",
-		Kind: string(workspace.KindPrimary), Status: "active", State: "active", LocalPath: "/tmp/primary-repo"}
-	if err := sqlite.NewWorkspaceStore(service.deps.Database).Create(context.Background(), &row); err != nil {
+	row := workspace.Record{ID: "ws-primary", OrganizationID: "org-1", ProjectID: "proj-1", NodeID: "node-local",
+		Kind: workspace.KindPrimary, Status: "active", State: "active", LocalPath: "/tmp/primary-repo"}
+	if err := workspacestore.NewWorkspaceStore(service.deps.Database).Create(context.Background(), &row); err != nil {
 		t.Fatal(err)
 	}
 	plan, err := service.prepare(context.Background(), workspace.CreateCommand{

@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -74,7 +73,7 @@ func runWorkspaceScopeCase(
 	deps, store, repository := testServiceDeps(t)
 	err := store.Create(
 		context.Background(),
-		&sqlite.Workspace{
+		&workspace.Record{
 			ID:             "w",
 			Kind:           "folder",
 			LocalPath:      "/tmp/w",

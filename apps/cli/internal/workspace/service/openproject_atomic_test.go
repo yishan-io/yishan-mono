@@ -10,9 +10,10 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/apperror"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -110,13 +111,15 @@ func TestWorkspaceOpenProject_ConcurrentRelinksRejectSharedTarget(t *testing.T) 
 	assertSingleRelinkOwner(t, s, store, target, entries[0].WorkspaceID)
 }
 
-func newConcurrentRelinkFixture(t *testing.T) (*Service, *sqlite.WorkspaceStore, []rpc.WorkspaceOpenProjectEntry) {
+func newConcurrentRelinkFixture(
+	t *testing.T,
+) (*Service, *workspacestore.WorkspaceStore, []rpc.WorkspaceOpenProjectEntry) {
 	t.Helper()
 	s, store := newFolderHandler(t)
 	target := evalSymlinks(t, t.TempDir())
 	entries := make([]rpc.WorkspaceOpenProjectEntry, 2)
 	for index, id := range []string{"relink-first", "relink-second"} {
-		row := sqlite.Workspace{
+		row := workspace.Record{
 			ID:        id,
 			ProjectID: id,
 			NodeID:    "node-1",
@@ -149,7 +152,7 @@ func openRelinkAsync(s *Service, entry rpc.WorkspaceOpenProjectEntry) <-chan err
 	return completed
 }
 
-func assertSingleRelinkOwner(t *testing.T, s *Service, store *sqlite.WorkspaceStore, target, ownerID string) {
+func assertSingleRelinkOwner(t *testing.T, s *Service, store *workspacestore.WorkspaceStore, target, ownerID string) {
 	t.Helper()
 	rows, err := store.List(context.Background())
 	if err != nil {

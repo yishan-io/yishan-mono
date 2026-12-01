@@ -4,6 +4,7 @@ import (
 	"context"
 	"os/exec"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -14,7 +15,7 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-func openRenameTestService(t *testing.T) (*Service, *sqlite.WorkspaceStore) {
+func openRenameTestService(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -24,10 +25,10 @@ func openRenameTestService(t *testing.T) (*Service, *sqlite.WorkspaceStore) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store := sqlite.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaceStore(database)
 	filesService := files.NewFileService()
 	return NewService(Deps{
-		Store:     sqlite.NewStore(store),
+		Store:     store,
 		Registry:  instance.NewRegistry(filesService),
 		Files:     filesService,
 		Git:       git.NewGitService(),
@@ -39,7 +40,7 @@ func TestRename_StoresTheDisplayName(t *testing.T) {
 	ctx := context.Background()
 	svc, store := openRenameTestService(t)
 	branch := "feature"
-	if err := store.Create(ctx, &sqlite.Workspace{ID: "ws", OrganizationID: "org", ProjectID: "project", NodeID: "node",
+	if err := store.Create(ctx, &workspace.Record{ID: "ws", OrganizationID: "org", ProjectID: "project", NodeID: "node",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: t.TempDir()}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
@@ -76,7 +77,7 @@ func TestRenameBranch_RecordsTheNewBranchOnTheRow(t *testing.T) {
 		}
 	}
 	branch := "old-branch"
-	if err := store.Create(ctx, &sqlite.Workspace{ID: "ws", OrganizationID: "org", ProjectID: "project", NodeID: "node",
+	if err := store.Create(ctx, &workspace.Record{ID: "ws", OrganizationID: "org", ProjectID: "project", NodeID: "node",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: repo}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}

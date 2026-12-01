@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/apperror"
 	domain "yishan/apps/cli/internal/localtask"
@@ -158,7 +160,7 @@ func TestService_LinkWorkspaceRequiresPersistedLocalWorkspace(t *testing.T) {
 	}
 }
 
-func testServiceDeps(t *testing.T) (domain.Deps, *sqlite.WorkspaceStore, *localtaskstore.LocalTaskStore) {
+func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.WorkspaceStore, *localtaskstore.LocalTaskStore) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -168,19 +170,19 @@ func testServiceDeps(t *testing.T) (domain.Deps, *sqlite.WorkspaceStore, *localt
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := sqlite.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
 	repository := localtaskstore.NewLocalTaskStore(database)
 	deps := domain.Deps{
 		Repository:      repository,
-		WorkspaceLookup: sqlite.NewStore(workspaceStore),
+		WorkspaceLookup: workspaceStore,
 		KeyAllocator:    testKeyAllocator{},
 	}
 	return deps, workspaceStore, repository
 }
 
-func createWorkspace(t *testing.T, store *sqlite.WorkspaceStore, workspaceID string) {
+func createWorkspace(t *testing.T, store *workspacestore.WorkspaceStore, workspaceID string) {
 	t.Helper()
-	err := store.Create(context.Background(), &sqlite.Workspace{
+	err := store.Create(context.Background(), &workspace.Record{
 		ID: workspaceID, Kind: "folder", Status: "active", LocalPath: "/tmp/" + workspaceID, State: "active",
 	})
 	if err != nil {

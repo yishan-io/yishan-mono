@@ -27,8 +27,8 @@ func propertyName(name string) string {
 // collision between two Go types is an error until a human picks the TS name of
 // (at least) one of them here.
 var tsNames = map[string]string{
-	"yishan/apps/cli/internal/platform/sqlite.Workspace": "WorkspaceRecord", // the stored row
-	"yishan/apps/cli/internal/workspace.Workspace":       "Workspace",       // the runtime workspace
+	"yishan/apps/cli/internal/workspace.Record":    "WorkspaceRecord", // the stored record
+	"yishan/apps/cli/internal/workspace.Workspace": "Workspace",       // the runtime workspace
 	// Distinguish the pi chat summary from the terminal session summary.
 	"yishan/apps/cli/internal/agent/pi/chat/process.SessionSummary": "PiSessionSummary",
 }

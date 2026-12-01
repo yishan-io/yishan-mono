@@ -9,27 +9,27 @@ import (
 	"time"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 // ============================= startup hydration =============================
 
 func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 	database := openMigratedTestDB(t)
-	store := sqlite.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaceStore(database)
 	path := t.TempDir() // exists: proves the row is not opened
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-closing", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: string(workspace.KindWorktree), Status: "closing", LocalPath: path,
-		State: string(workspace.StateClosing),
+		Kind: workspace.KindWorktree, Status: "closing", LocalPath: path,
+		State: workspace.StateClosing,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
-	svc := NewService(Deps{Store: sqlite.NewStore(store), Registry: instance.NewRegistry(files.NewFileService())})
+	svc := NewService(Deps{Store: store, Registry: instance.NewRegistry(files.NewFileService())})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}
@@ -42,18 +42,18 @@ func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 
 func TestHydrateFromDB_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 	database := openMigratedTestDB(t)
-	store := sqlite.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaceStore(database)
 	path := t.TempDir() // exists, so the row can be opened
 	health := string(workspace.HealthPathMissing)
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-recovered", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: string(workspace.KindWorktree), Status: "active", LocalPath: path,
-		State: string(workspace.StateActive), Health: &health,
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
+		State: workspace.StateActive, Health: &health,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
-	svc := NewService(Deps{Store: sqlite.NewStore(store), Registry: instance.NewRegistry(files.NewFileService())})
+	svc := NewService(Deps{Store: store, Registry: instance.NewRegistry(files.NewFileService())})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestHydrateFromDB_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if row.State != string(workspace.StateActive) || row.Health == nil || *row.Health != "" {
+	if row.State != workspace.StateActive || row.Health == nil || *row.Health != "" {
 		t.Fatalf("persisted row = %#v, want state active health reset to empty", row)
 	}
 }
@@ -89,10 +89,10 @@ func TestHealthTransition_NotWorktree(t *testing.T) {
 		t.Fatalf("write .git file: %v", err)
 	}
 	openLocalWorkspace(t, s, "ws-h1", path)
-	if err := sqlite.NewWorkspaceStore(database).Create(context.Background(), &sqlite.Workspace{
+	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-h1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: string(workspace.KindWorktree), Status: "active", LocalPath: path,
-		State: string(workspace.StateActive),
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
+		State: workspace.StateActive,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
@@ -115,11 +115,11 @@ func TestHealthTransition_NotWorktree(t *testing.T) {
 	}
 
 	// State change is persisted and published.
-	row, err := sqlite.NewWorkspaceStore(database).Get(context.Background(), "ws-h1")
+	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-h1")
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if row.State != string(workspace.StateError) || row.Health == nil ||
+	if row.State != workspace.StateError || row.Health == nil ||
 		*row.Health != string(workspace.HealthNotWorktree) {
 		t.Fatalf("persisted row = %#v, want error/not-worktree", row)
 	}
@@ -145,10 +145,10 @@ func TestHealthTransition_FolderWorkspaceSkipsGitCheck(t *testing.T) {
 	// A folder workspace is a plain directory (no git) but must stay healthy.
 	path := t.TempDir()
 	openFolderWorkspace(t, s, "ws-folder", path)
-	if err := sqlite.NewWorkspaceStore(database).Create(context.Background(), &sqlite.Workspace{
+	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-folder", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: string(workspace.KindFolder), Status: "active", LocalPath: path,
-		State: string(workspace.StateActive),
+		Kind: workspace.KindFolder, Status: "active", LocalPath: path,
+		State: workspace.StateActive,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}

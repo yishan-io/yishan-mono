@@ -11,12 +11,12 @@ import (
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -330,7 +330,7 @@ func seedProjectTask(t *testing.T, database *sql.DB, taskID string) {
 
 func seedProjectWorkspace(t *testing.T, database *sql.DB, worktree string) {
 	t.Helper()
-	err := sqlite.NewWorkspaceStore(database).Create(context.Background(), &sqlite.Workspace{
+	err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
 		ID: "workspace-startup", ProjectID: "project-1", NodeID: "node-1", Kind: "worktree",
 		Status: "active", LocalPath: worktree, State: "active",
 	})

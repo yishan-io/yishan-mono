@@ -3,20 +3,20 @@ package service
 import (
 	"context"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
-	workspaceDomain "yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 	database := openMigratedTestDB(t)
 	svc := newBehaviorHandler(t, nil, "node-1", database)
-	store := sqlite.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaceStore(database)
 	workspaceID := "persisted-only"
 	path := t.TempDir()
-	if err := store.Create(context.Background(), &sqlite.Workspace{
-		ID: workspaceID, Kind: string(workspaceDomain.KindWorktree), Status: "active",
-		LocalPath: path, State: string(workspaceDomain.StateActive),
+	if err := store.Create(context.Background(), &workspace.Record{
+		ID: workspaceID, Kind: workspace.KindWorktree, Status: "active",
+		LocalPath: path, State: workspace.StateActive,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
@@ -34,7 +34,7 @@ func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get closed workspace: %v", err)
 	}
-	if persisted.Status != string(workspaceDomain.StatusClosed) {
-		t.Fatalf("persisted status = %q, want %q", persisted.Status, workspaceDomain.StatusClosed)
+	if persisted.Status != workspace.StatusClosed {
+		t.Fatalf("persisted status = %q, want %q", persisted.Status, workspace.StatusClosed)
 	}
 }

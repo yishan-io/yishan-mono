@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"context"
@@ -8,39 +8,26 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-func openTestDB(t *testing.T) *WorkspaceStore {
-	t.Helper()
-	database, err := Open(t.TempDir())
-	if err != nil {
-		t.Fatalf("open database: %v", err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
-	if err := Migrate(database); err != nil {
-		t.Fatalf("migrate database: %v", err)
-	}
-	return NewWorkspaceStore(database)
-}
-
-func TestStore_ListConvertsOptionalAndEmptyFields(t *testing.T) {
-	raw := openTestDB(t)
+func TestStore_ListPreservesOptionalAndEmptyFields(t *testing.T) {
+	raw := openTestWorkspaceStore(t)
 	ctx := context.Background()
 
 	branch := "feature/x"
 	health := "path-missing"
-	if err := raw.Create(ctx, &Workspace{
+	if err := raw.Create(ctx, &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: "/tmp/ws-1",
 		State: "error", Health: &health,
 	}); err != nil {
 		t.Fatalf("create ws-1: %v", err)
 	}
-	if err := raw.Create(ctx, &Workspace{
+	if err := raw.Create(ctx, &workspace.Record{
 		ID: "ws-2", Kind: "folder", Status: "closed", LocalPath: "/tmp/ws-2", State: "active",
 	}); err != nil {
 		t.Fatalf("create ws-2: %v", err)
 	}
 
-	store := NewStore(raw)
+	store := raw
 	rows, err := store.List(ctx)
 	if err != nil {
 		t.Fatalf("list: %v", err)
@@ -69,8 +56,8 @@ func TestStore_ListConvertsOptionalAndEmptyFields(t *testing.T) {
 	}
 }
 
-func TestStore_UpdateMapsNotFoundSentinel(t *testing.T) {
-	store := NewStore(openTestDB(t))
+func TestStore_UpdateReturnsNotFoundSentinel(t *testing.T) {
+	store := openTestWorkspaceStore(t)
 	state := workspace.StateError
 	err := store.Update(context.Background(), "missing", workspace.RecordUpdate{State: &state})
 	if !errors.Is(err, workspace.ErrWorkspaceNotFound) {
@@ -79,9 +66,9 @@ func TestStore_UpdateMapsNotFoundSentinel(t *testing.T) {
 }
 
 func TestStore_UpdatePersistsState(t *testing.T) {
-	raw := openTestDB(t)
+	raw := openTestWorkspaceStore(t)
 	ctx := context.Background()
-	if err := raw.Create(ctx, &Workspace{
+	if err := raw.Create(ctx, &workspace.Record{
 		ID: "ws-1", Kind: "worktree", Status: "active", LocalPath: "/tmp/ws-1", State: "active",
 	}); err != nil {
 		t.Fatalf("create: %v", err)
@@ -89,7 +76,7 @@ func TestStore_UpdatePersistsState(t *testing.T) {
 
 	state := workspace.StateError
 	health := "not-worktree"
-	store := NewStore(raw)
+	store := raw
 	if err := store.Update(ctx, "ws-1", workspace.RecordUpdate{State: &state, Health: &health}); err != nil {
 		t.Fatalf("update: %v", err)
 	}
@@ -107,7 +94,7 @@ func TestProvisioningRow_NilBranchWhenEmpty(t *testing.T) {
 		ID: "ws-1", NodeID: "node-1", OrganizationID: "org-1", ProjectID: "project-1",
 		Kind: workspace.KindWorktree, Branch: "", SourceBranch: "main",
 	})
-	if row.Status != "provisioning" || row.State != string(workspace.StateActive) || row.LocalPath != "" {
+	if row.Status != "provisioning" || row.State != workspace.StateActive || row.LocalPath != "" {
 		t.Fatalf("row = %#v", row)
 	}
 	if row.Branch != nil {

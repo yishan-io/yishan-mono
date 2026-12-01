@@ -6,12 +6,12 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
@@ -191,15 +191,15 @@ func TestApp_WatchActiveWorkspacesRegistersWatchersForHydratedWorkspaces(t *test
 	}
 
 	database := openCleanupStoreTestDB(t)
-	workspaceStore := sqlite.NewWorkspaceStore(database)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
 
-	app := newWatchTestApp(t, sqlite.NewStore(workspaceStore))
+	app := newWatchTestApp(t, workspaceStore)
 
 	// Hydration alone must not register watchers (the regression this guards):
 	// without the explicit watch step, file-change events stop flowing after a

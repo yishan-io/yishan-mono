@@ -7,6 +7,7 @@ import (
 	"time"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func TestCheckWorkspaceHealth_MarksMissingPathWorkspaceError(t *testing.T) {
@@ -79,8 +80,8 @@ func TestCheckWorkspaceHealth_PersistsErrorState(t *testing.T) {
 
 	workspacePath := t.TempDir()
 	branch := "feature/health"
-	workspaceStore := sqlite.NewWorkspaceStore(database)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: workspacePath, State: "active",
 	}); err != nil {
@@ -101,7 +102,7 @@ func TestCheckWorkspaceHealth_PersistsErrorState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if persisted.State != string(workspace.StateError) || persisted.Health == nil ||
+	if persisted.State != workspace.StateError || persisted.Health == nil ||
 		*persisted.Health != string(workspace.HealthPathMissing) {
 		t.Fatalf("expected persisted error/path-missing, got state=%q health=%v", persisted.State, persisted.Health)
 	}

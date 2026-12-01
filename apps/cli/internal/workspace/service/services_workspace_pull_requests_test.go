@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
@@ -15,7 +14,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	s, store := newFolderHandler(t)
 	pullRequests := workspacestore.NewPullRequests(s.deps.Database)
 	s.deps.PullRequests = pullRequests
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "closed", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {

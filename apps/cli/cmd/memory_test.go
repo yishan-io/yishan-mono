@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"github.com/spf13/viper"
 
@@ -259,7 +261,7 @@ func seedProfileTaskContext(t *testing.T, profileDir string, worktree string) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
-	if err := sqlite.NewWorkspaceStore(database).Create(context.Background(), &sqlite.Workspace{
+	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: worktree, State: "active",
 	}); err != nil {
@@ -293,8 +295,8 @@ func openTestWorkspaceDB(dir string) (*sql.DB, error) {
 		database.Close()
 		return nil, err
 	}
-	workspaceStore := sqlite.NewWorkspaceStore(database)
-	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: "/tmp/worktree-1", State: "active",
 	}); err != nil {

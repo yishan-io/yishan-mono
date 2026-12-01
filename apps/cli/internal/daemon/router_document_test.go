@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
@@ -38,7 +39,7 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := sqlite.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
 	worktreePath := t.TempDir()
 	contextRoot := filepath.Join(t.TempDir(), "canonical-context")
 	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
@@ -53,7 +54,7 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 	localTaskService := domain.NewService(domain.Deps{
 		Repository:      localtaskstore.NewLocalTaskStore(database),
 		Registry:        registry,
-		WorkspaceLookup: sqlite.NewStore(workspaceStore),
+		WorkspaceLookup: workspaceStore,
 		KeyAllocator:    routerTestKeyAllocator{},
 	})
 	router := rpc.NewRouter()

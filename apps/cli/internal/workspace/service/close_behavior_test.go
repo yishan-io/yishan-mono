@@ -9,9 +9,9 @@ import (
 	"time"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 // ============================= close =============================
@@ -26,11 +26,11 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 
 	path := t.TempDir() // plain dir: no git teardown needed, close succeeds fast
 	openLocalWorkspace(t, s, "ws-close-1", path)
-	store := sqlite.NewWorkspaceStore(database)
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	store := workspacestore.NewWorkspaceStore(database)
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-close-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: string(workspace.KindWorktree), Status: "active", LocalPath: path,
-		State: string(workspace.StateActive),
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
+		State: workspace.StateActive,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
@@ -137,13 +137,13 @@ func createLinkedCloseTask(
 	); err != nil {
 		t.Fatalf("create Local Task: %v", err)
 	}
-	workspaceStore := sqlite.NewWorkspaceStore(database)
-	workspaceRow := &sqlite.Workspace{
+	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceRow := &workspace.Record{
 		ID:     workspaceID,
 		NodeID: "node-1",
-		Kind:   string(workspace.KindWorktree),
+		Kind:   workspace.KindWorktree,
 		Status: "active",
-		State:  string(workspace.StateActive),
+		State:  workspace.StateActive,
 	}
 	if err := workspaceStore.Create(context.Background(), workspaceRow); err != nil {
 		t.Fatalf("create local workspace: %v", err)

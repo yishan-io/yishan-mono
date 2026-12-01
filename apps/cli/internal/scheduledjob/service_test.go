@@ -12,6 +12,7 @@ import (
 	"time"
 	"yishan/apps/cli/internal/project"
 	projectstore "yishan/apps/cli/internal/project/store"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
@@ -57,7 +58,7 @@ func newHarness(t *testing.T) *testHarness {
 		t.Fatalf("seed project: %v", err)
 	}
 	projects := projectstore.NewProjectStore(database)
-	workspaces := sqlite.NewWorkspaceStore(database)
+	workspaces := workspacestore.NewWorkspaceStore(database)
 	harness.svc = domain.NewService(domain.Deps{
 		Store: jobstore.NewScheduledJobStore(database), NodeID: "node-1", Now: harness.clock.Now,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {

@@ -1,15 +1,17 @@
-package sqlite
+package store
 
 import (
 	"context"
 	"errors"
 	"testing"
+	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func TestWorkspaceStore_CreateListUpdateAndDelete(t *testing.T) {
 	ctx := context.Background()
 	workspaceStore := openTestWorkspaceStore(t)
-	workspace := Workspace{
+	record := workspace.Record{
 		OrganizationID: "org-1",
 		ProjectID:      "project-1",
 		NodeID:         "node-1",
@@ -20,10 +22,10 @@ func TestWorkspaceStore_CreateListUpdateAndDelete(t *testing.T) {
 		State:          "active",
 	}
 
-	if err := workspaceStore.Create(ctx, &workspace); err != nil {
+	if err := workspaceStore.Create(ctx, &record); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
-	if workspace.ID == "" {
+	if record.ID == "" {
 		t.Fatal("expected create to assign an id")
 	}
 
@@ -31,15 +33,15 @@ func TestWorkspaceStore_CreateListUpdateAndDelete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list project workspaces: %v", err)
 	}
-	if len(workspaces) != 1 || workspaces[0].LocalPath != workspace.LocalPath {
+	if len(workspaces) != 1 || workspaces[0].LocalPath != record.LocalPath {
 		t.Fatalf("expected created workspace, got %#v", workspaces)
 	}
 
-	closedStatus := "closed"
-	if err := workspaceStore.Update(ctx, workspace.ID, WorkspaceUpdate{Status: &closedStatus}); err != nil {
+	closedStatus := workspace.StatusClosed
+	if err := workspaceStore.Update(ctx, record.ID, workspace.RecordUpdate{Status: &closedStatus}); err != nil {
 		t.Fatalf("update workspace: %v", err)
 	}
-	updatedWorkspace, err := workspaceStore.Get(ctx, workspace.ID)
+	updatedWorkspace, err := workspaceStore.Get(ctx, record.ID)
 	if err != nil {
 		t.Fatalf("get workspace: %v", err)
 	}
@@ -47,11 +49,11 @@ func TestWorkspaceStore_CreateListUpdateAndDelete(t *testing.T) {
 		t.Fatalf("expected closed workspace, got %#v", updatedWorkspace)
 	}
 
-	if err := workspaceStore.Delete(ctx, workspace.ID); err != nil {
+	if err := workspaceStore.Delete(ctx, record.ID); err != nil {
 		t.Fatalf("delete workspace: %v", err)
 	}
-	_, err = workspaceStore.Get(ctx, workspace.ID)
-	if !errors.Is(err, ErrWorkspaceNotFound) {
+	_, err = workspaceStore.Get(ctx, record.ID)
+	if !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		t.Fatalf("expected not found after delete, got %v", err)
 	}
 }
@@ -60,7 +62,7 @@ func TestWorkspaceStore_Create_RejectsDuplicateActiveWorkspace(t *testing.T) {
 	ctx := context.Background()
 	workspaceStore := openTestWorkspaceStore(t)
 	branch := stringPointer("feature/local-db")
-	firstWorkspace := Workspace{
+	firstWorkspace := workspace.Record{
 		OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: branch, LocalPath: "/tmp/one", State: "active",
 	}
@@ -77,12 +79,12 @@ func TestWorkspaceStore_Create_RejectsDuplicateActiveWorkspace(t *testing.T) {
 
 func openTestWorkspaceStore(t *testing.T) *WorkspaceStore {
 	t.Helper()
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	return NewWorkspaceStore(database)

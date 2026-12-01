@@ -11,11 +11,12 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 // newFolderHandler builds a Service wired to an in-memory(disk-backed)
 // migrated database so folder RPC handlers can persist rows.
-func newFolderHandler(t *testing.T) (*Service, *sqlite.WorkspaceStore) {
+func newFolderHandler(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
 	t.Helper()
 	s := newTestHandler(t)
 	database, err := sqlite.Open(t.TempDir())
@@ -27,7 +28,7 @@ func newFolderHandler(t *testing.T) (*Service, *sqlite.WorkspaceStore) {
 		t.Fatalf("migrate database: %v", err)
 	}
 	s.setTestDatabase(database)
-	return s, sqlite.NewWorkspaceStore(database)
+	return s, workspacestore.NewWorkspaceStore(database)
 }
 
 func TestWorkspaceImportLocalPath_HappyPath(t *testing.T) {
@@ -167,12 +168,12 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	s, store := newFolderHandler(t)
 	if _, err := store.CreateFolder(
 		context.Background(),
-		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	); err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
 	// Add a normal worktree row that must NOT appear in the folder list.
-	if err := store.Create(context.Background(), &sqlite.Workspace{
+	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
@@ -183,7 +184,7 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list local folders: %v", err)
 	}
-	rows, ok := result.([]sqlite.Workspace)
+	rows, ok := result.([]workspace.Record)
 	if !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
@@ -199,7 +200,7 @@ func TestWorkspaceDeleteLocalFolder_RemovesRow(t *testing.T) {
 	s, store := newFolderHandler(t)
 	created, err := store.CreateFolder(
 		context.Background(),
-		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
@@ -225,7 +226,7 @@ func TestWorkspaceDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
 	folderPath := t.TempDir()
 	created, err := store.CreateFolder(
 		context.Background(),
-		sqlite.FolderWorkspaceInput{LocalPath: folderPath, NodeID: "node-1"},
+		workspacestore.FolderWorkspaceInput{LocalPath: folderPath, NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)

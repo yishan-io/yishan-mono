@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -68,10 +68,10 @@ func importAndOpenRenamedFolderForTest(t *testing.T, s *Service, folderPath stri
 	return folder.ID
 }
 
-func assertRenamedFolderUnregistered(t *testing.T, s *Service, store *sqlite.WorkspaceStore, folderID string) {
+func assertRenamedFolderUnregistered(t *testing.T, s *Service, store *workspacestore.WorkspaceStore, folderID string) {
 	t.Helper()
 	ctx := context.Background()
-	if _, err := store.Get(ctx, folderID); !errors.Is(err, sqlite.ErrWorkspaceNotFound) {
+	if _, err := store.Get(ctx, folderID); !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		t.Fatalf("stored folder lookup error = %v, want workspace not found", err)
 	}
 	if _, err := s.GetWorkspace(folderID); err == nil {

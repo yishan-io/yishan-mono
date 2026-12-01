@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -54,14 +54,14 @@ func TestWorkspaceListLocalFolders_FiltersByOrganization(t *testing.T) {
 	s, store := newFolderHandler(t)
 	ownFolder, err := store.CreateFolder(
 		context.Background(),
-		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-a"},
+		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-a"},
 	)
 	if err != nil {
 		t.Fatalf("create org-a folder: %v", err)
 	}
 	if _, err := store.CreateFolder(
 		context.Background(),
-		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-b"},
+		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-b"},
 	); err != nil {
 		t.Fatalf("create org-b folder: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestWorkspaceListLocalFolders_FiltersByOrganization(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list org-a folders: %v", err)
 	}
-	rows := result.([]sqlite.Workspace)
+	rows := result.([]workspace.Record)
 	if len(rows) != 1 || rows[0].ID != ownFolder.ID {
 		t.Fatalf("expected only the org-a folder, got %#v", rows)
 	}
@@ -84,7 +84,7 @@ func TestWorkspaceAdoptLocalFolders_AssignsUnownedFoldersAndOpenInstances(t *tes
 	s, store := newFolderHandler(t)
 	unowned, err := store.CreateFolder(
 		context.Background(),
-		sqlite.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create unowned folder: %v", err)

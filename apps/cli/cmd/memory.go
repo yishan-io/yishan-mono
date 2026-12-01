@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
@@ -15,7 +17,6 @@ import (
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 var memoryCmd = &cobra.Command{
@@ -145,7 +146,7 @@ func readProfileMemorySources() ([]index.WorkspaceRef, []index.TaskContextRef, e
 	}
 	defer database.Close()
 	ctx := context.Background()
-	workspaces, err := sqlite.NewWorkspaceStore(database).List(ctx)
+	workspaces, err := workspacestore.NewWorkspaceStore(database).List(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -158,7 +159,7 @@ func readProfileMemorySources() ([]index.WorkspaceRef, []index.TaskContextRef, e
 	return refs, taskContexts, err
 }
 
-func profileWorkspaceRefs(workspaces []sqlite.Workspace) ([]index.WorkspaceRef, []localtask.ContextWorkspace) {
+func profileWorkspaceRefs(workspaces []workspace.Record) ([]index.WorkspaceRef, []localtask.ContextWorkspace) {
 	refs := make([]index.WorkspaceRef, 0, len(workspaces))
 	contextWorkspaces := make([]localtask.ContextWorkspace, 0, len(workspaces))
 	for _, workspace := range workspaces {

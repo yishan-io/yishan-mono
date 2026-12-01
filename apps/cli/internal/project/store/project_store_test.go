@@ -8,6 +8,8 @@ import (
 	"testing"
 	"yishan/apps/cli/internal/platform/sqlite"
 	domain "yishan/apps/cli/internal/project"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/localtask"
 )
@@ -60,7 +62,7 @@ func TestProjectStoreCreateStoresProjectAndPrimaryWorkspace(t *testing.T) {
 	if len(stored.Commands) != 1 || stored.Icon != "folder" || stored.CreatedAt == "" {
 		t.Fatalf("unexpected stored project: %#v", stored)
 	}
-	primary, found, err := sqlite.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1")
+	primary, found, err := workspacestore.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1")
 	if err != nil || !found {
 		t.Fatalf("primary workspace: found=%v err=%v", found, err)
 	}
@@ -109,7 +111,7 @@ func TestProjectStoreDeleteRemovesProjectAndPrimaryWorkspace(t *testing.T) {
 	if _, err := store.Get(ctx, "p1"); !errors.Is(err, domain.ErrProjectNotFound) {
 		t.Fatalf("expected deleted project to be gone, got %v", err)
 	}
-	if _, found, _ := sqlite.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1"); found {
+	if _, found, _ := workspacestore.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1"); found {
 		t.Fatal("expected primary workspace row to be removed")
 	}
 	if err := store.Create(ctx, testProject("p2", "PONE"), nil); err != nil {
@@ -218,7 +220,7 @@ func TestProjectStoreSetPrimaryWorkspaceMovesExistingRow(t *testing.T) {
 	); err != nil {
 		t.Fatalf("set primary: %v", err)
 	}
-	primary, _, _ := sqlite.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1")
+	primary, _, _ := workspacestore.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1")
 	if primary.ID != "ws-1" || primary.LocalPath != "/new" {
 		t.Fatalf("expected the existing row to move, got %#v", primary)
 	}
@@ -269,12 +271,12 @@ func TestProjectStoreReordersWorkspacesWithinTheirProject(t *testing.T) {
 	if err := store.Create(ctx, testProject("a", "PA"), nil); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	workspaces := sqlite.NewWorkspaceStore(database)
+	workspaces := workspacestore.NewWorkspaceStore(database)
 	for _, id := range []string{"w1", "w2", "w3"} {
 		branch := "branch-" + id
 		if err := workspaces.Create(
 			ctx,
-			&sqlite.Workspace{ID: id, OrganizationID: "org-1", ProjectID: "a", NodeID: "node",
+			&workspace.Record{ID: id, OrganizationID: "org-1", ProjectID: "a", NodeID: "node",
 				Kind: "worktree", Status: "active", Branch: &branch, LocalPath: "/" + id},
 		); err != nil {
 			t.Fatalf("create workspace %s: %v", id, err)

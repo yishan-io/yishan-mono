@@ -152,8 +152,7 @@ func resolveLocalTaskKeyAllocator(cfg Config, projects localtask.TaskPrefixes) l
 func Bootstrap(cfg Config) (*App, error) {
 	filesService := files.NewFileServiceWithListingHook(workspace.MergeContextLinkEntries)
 	registry := instance.NewRegistry(filesService)
-	rawWorkspaceStore := sqlite.NewWorkspaceStore(cfg.Database)
-	store := sqlite.NewStore(rawWorkspaceStore)
+	store := workspacestore.NewWorkspaceStore(cfg.Database)
 	pullRequests := workspacestore.NewPullRequests(cfg.Database)
 	gitService := git.NewGitService()
 	terminals := terminal.NewManager()
@@ -227,7 +226,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	}
 	projectSvc := nodeproject.NewService(nodeproject.Deps{
 		Store:          projects,
-		ListWorkspaces: rawWorkspaceStore.ListLiveByProject,
+		ListWorkspaces: store.ListLiveByProject,
 		NodeID:         cfg.NodeID,
 	})
 	var taskContexts memory.TaskContextSource
@@ -446,7 +445,7 @@ func (s taskContextSource) ListTaskContexts(ctx context.Context) ([]index.TaskCo
 
 // newScheduledJobRuntime wires the scheduled job service and scheduler.
 func newScheduledJobRuntime(cfg Config, projectSvc *nodeproject.Service) (*scheduledjob.Runtime, error) {
-	workspaces := sqlite.NewWorkspaceStore(cfg.Database)
+	workspaces := workspacestore.NewWorkspaceStore(cfg.Database)
 	runner := agentrun.Runner{DaemonWSEndpoint: cfg.DaemonWSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
 	return scheduledjob.NewRuntime(scheduledjob.Deps{
 		Store: jobstore.NewScheduledJobStore(cfg.Database), NodeID: cfg.NodeID,
