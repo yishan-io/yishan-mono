@@ -37,13 +37,12 @@ import (
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
-	"yishan/apps/cli/internal/events"
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 	usageservice "yishan/apps/cli/internal/tokenusage/service"
-	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 )
@@ -148,20 +147,18 @@ func newTestServiceWithAgentAndInspectResolver(
 
 	var agentSvc *nodeagent.Service
 	svc := NewService(Deps{
-		Registry:    registry,
-		Files:       filesService,
-		Git:         gitService,
-		Terminals:   terminals,
-		Events:      events,
-		Watchers:    watchers,
-		PRTracker:   prTracker,
-		NodeID:      nodeID,
-		LogFilePath: filepath.Join(root, "daemon.log"),
-		ServerCtx:   context.Background(),
-		CreateCompleted: func(plan workspace.CreatePlan, created workspace.Workspace, warnings []any) {
-			agentSvc.PublishWorkspaceCreateCompleted(plan, created, warnings)
-		},
-		Usage: usageservice.NewUsageTracker(),
+		Registry:       registry,
+		Files:          filesService,
+		Git:            gitService,
+		Terminals:      terminals,
+		Events:         events,
+		Watchers:       watchers,
+		PRTracker:      prTracker,
+		NodeID:         nodeID,
+		LogFilePath:    filepath.Join(root, "daemon.log"),
+		ServerCtx:      context.Background(),
+		CreateFollowUp: agentSvc,
+		Usage:          usageservice.NewUsageTracker(),
 	})
 	agentSvc = nodeagent.NewService(nodeagent.Deps{
 		Workspace:         svc,

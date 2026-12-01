@@ -9,7 +9,6 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -107,7 +106,7 @@ func TestPiStart_TaskRunSessionEndedBeforeAttachFailsClosed(t *testing.T) {
 	}
 }
 
-func TestPublishWorkspaceCreateCompleted_TaskRunUsesChatSession(t *testing.T) {
+func TestAfterCreate_TaskRunUsesChatSession(t *testing.T) {
 	for _, hasDesktop := range []bool{true, false} {
 		t.Run(fmt.Sprintf("desktop=%t", hasDesktop), func(t *testing.T) {
 			testTaskRunChatSession(t, hasDesktop)
@@ -117,16 +116,10 @@ func TestPublishWorkspaceCreateCompleted_TaskRunUsesChatSession(t *testing.T) {
 
 func testTaskRunChatSession(t *testing.T, hasDesktop bool) {
 	s, homeDir, markerPath := prepareTaskRunChatSession(t, hasDesktop)
-	completionPayload := publishTaskRunChatSession(t, s)
-
-	if completionPayload["taskRunStatus"] != "started" {
-		t.Fatalf("completion taskRunStatus = %#v, want %q", completionPayload["taskRunStatus"], "started")
-	}
-	if completionPayload["taskRunSessionId"] != "task-ws-1" {
-		t.Fatalf("completion taskRunSessionId = %#v, want %q", completionPayload["taskRunSessionId"], "task-ws-1")
-	}
-	if completionPayload["taskRunTitle"] != "Task: investigate bug" {
-		t.Fatalf("completion taskRunTitle = %#v, want %q", completionPayload["taskRunTitle"], "Task: investigate bug")
+	result := runTaskChatSession(t, s)
+	want := workspace.TaskRunResult{Status: "started", SessionID: "task-ws-1", Title: "Task: investigate bug"}
+	if result != want {
+		t.Fatalf("task run result = %+v, want %+v", result, want)
 	}
 
 	// The run must be a Pi session, not a terminal session.
@@ -181,13 +174,10 @@ done
 	return s, homeDir, markerPath
 }
 
-func publishTaskRunChatSession(t *testing.T, s *Service) map[string]any {
+func runTaskChatSession(t *testing.T, s *Service) workspace.TaskRunResult {
 	t.Helper()
-	subscriptionID, events := s.deps.Events.Subscribe()
-	defer s.deps.Events.Unsubscribe(subscriptionID)
-
 	root := t.TempDir()
-	s.PublishWorkspaceCreateCompleted(
+	return s.AfterCreate(
 		workspace.CreatePlan{
 			LocalCreate: &workspace.CreateRequest{
 				TaskRun: &workspace.TaskRunConfig{
@@ -198,23 +188,7 @@ func publishTaskRunChatSession(t *testing.T, s *Service) map[string]any {
 			},
 		},
 		workspace.Workspace{ID: "ws-1", Path: root, ProjectID: "project-1", OrgID: "org-1"},
-		nil,
 	)
-
-	var completionPayload map[string]any
-	deadline := time.After(5 * time.Second)
-	for completionPayload == nil {
-		select {
-		case event := <-events:
-			if event.Topic == "workspace.create.completed" {
-				completionPayload, _ = event.Payload.(map[string]any)
-			}
-		case <-deadline:
-			t.Fatal("timed out waiting for workspaceCreateCompleted event")
-		}
-	}
-
-	return completionPayload
 }
 
 func assertTaskRunChatEnv(t *testing.T, homeDir, markerPath string) {

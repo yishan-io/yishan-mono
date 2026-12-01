@@ -32,6 +32,11 @@ type AgentUsage interface {
 	Clear(workspaceID string)
 }
 
+// CreateFollowUp handles the optional task run before completion is published.
+type CreateFollowUp interface {
+	AfterCreate(plan workspace.CreatePlan, created workspace.Workspace) workspace.TaskRunResult
+}
+
 // Deps are the explicit dependencies of the workspace application service.
 type Deps struct {
 	Registry     *instance.Registry
@@ -55,10 +60,7 @@ type Deps struct {
 	NodeID       string
 	LogFilePath  string
 
-	// CreateCompleted completes a workspace create with its task run (agent
-	// chat tab or pi CLI terminal) and publishes the create-completed event;
-	// wired by the composition root to the agent application service.
-	CreateCompleted func(plan workspace.CreatePlan, created workspace.Workspace, warnings []any)
+	CreateFollowUp CreateFollowUp
 	// Usage tracks which agents ran per workspace for close-time summarization.
 	Usage AgentUsage
 

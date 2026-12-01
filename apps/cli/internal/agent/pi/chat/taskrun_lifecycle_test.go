@@ -41,30 +41,18 @@ done
 	return s, workspace.Workspace{ID: "ws", Path: root, ProjectID: "project", OrgID: "org"}, marker
 }
 
-func publishTaskRunStatus(t *testing.T, s *Service, created workspace.Workspace) string {
+func runTaskStatus(t *testing.T, s *Service, created workspace.Workspace) string {
 	t.Helper()
-	subscriptionID, events := s.deps.Events.Subscribe()
-	defer s.deps.Events.Unsubscribe(subscriptionID)
-	s.PublishWorkspaceCreateCompleted(workspace.CreatePlan{
+	result := s.AfterCreate(workspace.CreatePlan{
 		LocalCreate: &workspace.CreateRequest{TaskRun: &workspace.TaskRunConfig{AgentKind: "pi", Prompt: "run"}},
-	}, created, nil)
-	for {
-		select {
-		case event := <-events:
-			if event.Topic == "workspace.create.completed" {
-				payload := event.Payload.(map[string]any)
-				if payload["taskRunStatus"] == "failed" && payload["taskRunSessionId"] != nil {
-					t.Fatal("failed run advertised a chat session")
-				}
-				return payload["taskRunStatus"].(string)
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatal("missing completion event")
-		}
+	}, created)
+	if result.Status == "failed" && (result.SessionID != "" || result.Title != "") {
+		t.Fatalf("failed run returned chat metadata: %+v", result)
 	}
+	return result.Status
 }
 
-func TestPublishWorkspaceCreateCompleted_TaskRunFailureCleansUp(t *testing.T) {
+func TestAfterCreate_TaskRunFailureCleansUp(t *testing.T) {
 	for _, hasDesktop := range []bool{true, false} {
 		for _, failure := range []string{"start", "send"} {
 			t.Run(fmt.Sprintf("desktop=%t/%s", hasDesktop, failure), func(t *testing.T) {
@@ -86,7 +74,7 @@ func TestPublishWorkspaceCreateCompleted_TaskRunFailureCleansUp(t *testing.T) {
 						}
 					}
 				}
-				if status := publishTaskRunStatus(t, s, created); status != "failed" {
+				if status := runTaskStatus(t, s, created); status != "failed" {
 					t.Fatalf("status = %q", status)
 				}
 				assertTaskRunCleanedUp(t, s)
@@ -113,19 +101,19 @@ func assertTaskRunCleanedUp(t *testing.T, s *Service) {
 	}
 }
 
-func TestPublishWorkspaceCreateCompleted_TaskRunDuplicateDoesNotRestartOrSend(t *testing.T) {
+func TestAfterCreate_TaskRunDuplicateDoesNotRestartOrSend(t *testing.T) {
 	s, created, marker := newTaskRunLifecycleTest(t)
 	s.deps.Terminals = nil
 	starts := 0
 	s.afterProcessStart = func() { starts++ }
-	if status := publishTaskRunStatus(t, s, created); status != "started" {
+	if status := runTaskStatus(t, s, created); status != "started" {
 		t.Fatalf("first status = %q", status)
 	}
 	original, ok := s.deps.AgentMgr.Session("task-ws")
 	if !ok {
 		t.Fatal("missing original process")
 	}
-	if status := publishTaskRunStatus(t, s, created); status != "failed" {
+	if status := runTaskStatus(t, s, created); status != "failed" {
 		t.Fatalf("duplicate status = %q", status)
 	}
 	current, ok := s.deps.AgentMgr.Session("task-ws")
@@ -145,12 +133,12 @@ func TestPublishWorkspaceCreateCompleted_TaskRunDuplicateDoesNotRestartOrSend(t 
 	assertTaskRunCleanedUp(t, s)
 }
 
-func TestPublishWorkspaceCreateCompleted_TaskRunDuplicateAfterExitDoesNotRestartOrSend(t *testing.T) {
+func TestAfterCreate_TaskRunDuplicateAfterExitDoesNotRestartOrSend(t *testing.T) {
 	s, created, marker := newTaskRunLifecycleTest(t)
 	s.deps.Terminals = nil
 	starts := 0
 	s.afterProcessStart = func() { starts++ }
-	if status := publishTaskRunStatus(t, s, created); status != "started" {
+	if status := runTaskStatus(t, s, created); status != "started" {
 		t.Fatalf("first status = %q", status)
 	}
 	original, ok := s.deps.AgentMgr.Session("task-ws")
@@ -165,7 +153,7 @@ func TestPublishWorkspaceCreateCompleted_TaskRunDuplicateAfterExitDoesNotRestart
 	if !ok || !registered.TaskRun || registered.Process != original {
 		t.Fatal("exited task run metadata missing")
 	}
-	if status := publishTaskRunStatus(t, s, created); status != "failed" {
+	if status := runTaskStatus(t, s, created); status != "failed" {
 		t.Fatalf("duplicate after exit status = %q", status)
 	}
 	if _, ok := s.deps.AgentMgr.Session("task-ws"); ok || starts != 1 {

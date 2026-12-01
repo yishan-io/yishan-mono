@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
-	"yishan/apps/cli/internal/events"
 
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/agent/pi/chat/session"
@@ -14,43 +13,10 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// taskRunSessionInfo describes a task run started as a Pi RPC session (agent
-// chat tab). The desktop uses it to open the agent chat tab for the run.
-type taskRunSessionInfo struct {
-	sessionID string
-	title     string
-}
-
-func (s *Service) PublishWorkspaceCreateCompleted(
-	prepared workspace.CreatePlan,
-	created workspace.Workspace,
-	warnings []any,
-) {
-	completionPayload := map[string]any{
-		"workspaceId":             created.ID,
-		"worktreePath":            created.Path,
-		"lifecycleScriptWarnings": warnings,
-	}
-	taskRunStatus, taskRunSession := s.maybeStartTaskRun(prepared, created)
-	if taskRunStatus != "" {
-		completionPayload["taskRunStatus"] = taskRunStatus
-	}
-	if taskRunSession != nil {
-		completionPayload["taskRunSessionId"] = taskRunSession.sessionID
-		completionPayload["taskRunTitle"] = taskRunSession.title
-	}
-	s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateCompleted, Payload: completionPayload})
-}
-
-// maybeStartTaskRun starts the task run attached to a workspace create.
-//
-// Every task run uses a Pi RPC session, including on headless nodes.
-func (s *Service) maybeStartTaskRun(
-	prepared workspace.CreatePlan,
-	created workspace.Workspace,
-) (string, *taskRunSessionInfo) {
+// AfterCreate starts an optional task run as a Pi RPC session, including on headless nodes.
+func (s *Service) AfterCreate(prepared workspace.CreatePlan, created workspace.Workspace) workspace.TaskRunResult {
 	if prepared.LocalCreate == nil || prepared.LocalCreate.TaskRun == nil {
-		return "", nil
+		return workspace.TaskRunResult{}
 	}
 	taskRun := prepared.LocalCreate.TaskRun
 	return s.startTaskRunChatSession(created, taskRun)
@@ -59,11 +25,11 @@ func (s *Service) maybeStartTaskRun(
 func (s *Service) startTaskRunChatSession(
 	created workspace.Workspace,
 	taskRun *workspace.TaskRunConfig,
-) (string, *taskRunSessionInfo) {
+) workspace.TaskRunResult {
 	admission, err := s.piSessions.Admit(created.ID)
 	if err != nil {
 		log.Warn().Err(err).Str("workspaceId", created.ID).Msg("task run: workspace is closing")
-		return "failed", nil
+		return workspace.TaskRunResult{Status: "failed"}
 	}
 	return s.startAdmittedTaskRun(created, taskRun, admission)
 }
@@ -72,19 +38,19 @@ func (s *Service) startAdmittedTaskRun(
 	created workspace.Workspace,
 	taskRun *workspace.TaskRunConfig,
 	admission *session.Admission,
-) (string, *taskRunSessionInfo) {
+) workspace.TaskRunResult {
 	defer s.piSessions.ReleaseAdmission(admission)
 	// Exited processes leave task run metadata behind; completion must not
 	// restart an already registered run or deliver its prompt again.
 	if registered, exists := s.piSessions.Get("task-" + created.ID); exists && registered.TaskRun {
-		return "failed", nil
+		return workspace.TaskRunResult{Status: "failed"}
 	}
 	session, sessionID, tabID, ok := s.startTaskRunPiProcess(created, taskRun)
 	if !ok {
-		return "failed", nil
+		return workspace.TaskRunResult{Status: "failed"}
 	}
 	if !s.registerTaskRunAdmission(admission, created, sessionID, tabID, session) {
-		return "failed", nil
+		return workspace.TaskRunResult{Status: "failed"}
 	}
 	return s.sendTaskRunPrompt(created, taskRun, sessionID, session)
 }
@@ -175,7 +141,7 @@ func (s *Service) sendTaskRunPrompt(
 	taskRun *workspace.TaskRunConfig,
 	sessionID string,
 	proc *agentmanager.Session,
-) (string, *taskRunSessionInfo) {
+) workspace.TaskRunResult {
 	promptCmd, err := json.Marshal(map[string]any{"type": "prompt", "message": taskRun.Prompt})
 	if err == nil {
 		err = proc.Send(promptCmd)
@@ -183,12 +149,12 @@ func (s *Service) sendTaskRunPrompt(
 	if err != nil {
 		s.cleanupTaskRunSession(sessionID)
 		log.Warn().Err(err).Str("workspaceId", created.ID).Msg("task run: failed to send prompt to pi session")
-		return "failed", nil
+		return workspace.TaskRunResult{Status: "failed"}
 	}
 	log.Info().Str("workspaceId", created.ID).Str("sessionId", sessionID).Msg("task run: pi session started")
 	title := buildTaskRunTerminalTitle(taskRun.Prompt, taskRun.AgentKind)
 	s.piSessions.SetTitle(sessionID, title)
-	return "started", &taskRunSessionInfo{sessionID: sessionID, title: title}
+	return workspace.TaskRunResult{Status: "started", SessionID: sessionID, Title: title}
 }
 
 // cleanupTaskRunSession stops a just-started task run pi session and removes it

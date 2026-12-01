@@ -117,8 +117,8 @@ func TestTaskRun_BeginCleanupWaitsForTaskRunStart(t *testing.T) {
 	result := make(chan string, 1)
 	workspaceState := workspace.Workspace{ID: "ws", Path: t.TempDir()}
 	go func() {
-		status, _ := s.startTaskRunChatSession(workspaceState, &workspace.TaskRunConfig{Prompt: "run"})
-		result <- status
+		run := s.startTaskRunChatSession(workspaceState, &workspace.TaskRunConfig{Prompt: "run"})
+		result <- run.Status
 	}()
 	<-entered
 	cleanupDone := make(chan error, 1)

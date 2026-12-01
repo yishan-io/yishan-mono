@@ -52,16 +52,32 @@ func (s *Service) executeLocalCreate(
 		},
 		PublishProgress: reportProgress,
 		PublishCompleted: func(created workspace.Workspace) {
-			if s.deps.CreateCompleted != nil {
-				warnings := buildHookWarnings(
-					prepared.LocalCreate.SetupHook,
-					created.SetupHookResult,
-					s.deps.LogFilePath,
-				)
-				s.deps.CreateCompleted(prepared, created, warnings)
-			}
+			s.publishCreateCompleted(prepared, created)
 		},
 	}, reportProgress)
+}
+
+func (s *Service) publishCreateCompleted(plan workspace.CreatePlan, created workspace.Workspace) {
+	payload := map[string]any{
+		"workspaceId":  created.ID,
+		"worktreePath": created.Path,
+		"lifecycleScriptWarnings": buildHookWarnings(
+			plan.LocalCreate.SetupHook,
+			created.SetupHookResult,
+			s.deps.LogFilePath,
+		),
+	}
+	if s.deps.CreateFollowUp != nil {
+		result := s.deps.CreateFollowUp.AfterCreate(plan, created)
+		if result.Status != "" {
+			payload["taskRunStatus"] = result.Status
+		}
+		if result.SessionID != "" {
+			payload["taskRunSessionId"] = result.SessionID
+			payload["taskRunTitle"] = result.Title
+		}
+	}
+	s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateCompleted, Payload: payload})
 }
 
 // rollbackRegistration closes the local row when a create fails before a

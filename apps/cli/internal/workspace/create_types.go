@@ -12,6 +12,14 @@ type TaskRunConfig struct {
 	Model     string `json:"model,omitempty"`
 }
 
+// TaskRunResult is the outcome of starting a task run after workspace creation.
+// The zero value means no task run was requested.
+type TaskRunResult struct {
+	Status    string
+	SessionID string
+	Title     string
+}
+
 // CreateCommand is the decoded workspace.create JSON-RPC request.
 type CreateCommand struct {
 	ID             string         `json:"id,omitempty"`
