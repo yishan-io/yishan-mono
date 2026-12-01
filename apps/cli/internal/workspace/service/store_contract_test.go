@@ -10,6 +10,7 @@ import (
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
@@ -29,17 +30,16 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
-	metadata := `{"number":42,"status":"open","checks":[]}`
-	if err := workspaceStore.UpsertPR(context.Background(), &sqlite.WorkspacePullRequest{
-		WorkspaceID: "workspace-1", OrganizationID: "org-1", PRID: "42", State: "open",
-		Metadata: &metadata, DetectedAt: "2026-07-29T00:00:00Z",
-	}); err != nil {
+	pullRequests := workspacestore.NewPullRequests(database)
+	pr := &workspace.WorkspacePullRequest{Number: 42, Status: "open", UpdatedAt: "2026-07-29T00:00:00Z"}
+	if err := pullRequests.UpsertPR(context.Background(), "workspace-1", "org-1", pr); err != nil {
 		t.Fatalf("create pull request: %v", err)
 	}
 
-	svc := NewService(
-		Deps{Store: sqlite.NewStore(workspaceStore), Registry: instance.NewRegistry(files.NewFileService())},
-	)
+	svc := NewService(Deps{
+		Store: sqlite.NewStore(workspaceStore), PullRequests: pullRequests,
+		Registry: instance.NewRegistry(files.NewFileService()),
+	})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("hydrate manager: %v", err)
 	}

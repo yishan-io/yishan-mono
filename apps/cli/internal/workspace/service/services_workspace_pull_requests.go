@@ -18,10 +18,10 @@ func (s *Service) ListPullRequests(
 	if workspaceID == "" {
 		return rpc.WorkspaceListPullRequestsResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "workspaceId is required")
 	}
-	if s.deps.Store == nil {
+	if s.deps.PullRequests == nil {
 		return rpc.WorkspaceListPullRequestsResult{}, errLocalDatabase()
 	}
-	stored, err := s.deps.Store.ListPRsByWorkspace(ctx, workspaceID)
+	stored, err := s.deps.PullRequests.ListPRsByWorkspace(ctx, workspaceID)
 	if err != nil {
 		return rpc.WorkspaceListPullRequestsResult{}, err
 	}

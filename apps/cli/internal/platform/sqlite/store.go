@@ -40,26 +40,6 @@ func (s *Store) Update(ctx context.Context, workspaceID string, update workspace
 	return err
 }
 
-func (s *Store) ListPRsByWorkspace(ctx context.Context, workspaceID string) ([]workspace.StoredPullRequest, error) {
-	rows, err := s.raw.ListPRsByWorkspace(ctx, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]workspace.StoredPullRequest, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, storedPullRequestFromRow(row))
-	}
-	return out, nil
-}
-
-func (s *Store) UpsertPR(ctx context.Context, pullRequest *workspace.StoredPullRequest) error {
-	return s.raw.UpsertPR(ctx, storedPullRequestToRow(pullRequest))
-}
-
-func (s *Store) ResolvePR(ctx context.Context, workspaceID string, pullRequestID string) error {
-	return s.raw.ResolvePR(ctx, workspaceID, pullRequestID)
-}
-
 // storedUpdateFromDomain converts the domain update to the raw row update.
 func storedUpdateFromDomain(update workspace.RecordUpdate) WorkspaceUpdate {
 	return WorkspaceUpdate{
@@ -69,44 +49,5 @@ func storedUpdateFromDomain(update workspace.RecordUpdate) WorkspaceUpdate {
 		LocalPath: update.LocalPath,
 		Branch:    update.Branch,
 		Name:      update.Name,
-	}
-}
-
-// storedPullRequestFromRow converts a raw PR row to the domain view.
-func storedPullRequestFromRow(row WorkspacePullRequest) workspace.StoredPullRequest {
-	return workspace.StoredPullRequest{
-		ID:             row.ID,
-		WorkspaceID:    row.WorkspaceID,
-		OrganizationID: row.OrganizationID,
-		PRID:           row.PRID,
-		Title:          row.Title,
-		URL:            row.URL,
-		Branch:         row.Branch,
-		BaseBranch:     row.BaseBranch,
-		State:          row.State,
-		Metadata:       row.Metadata,
-		DetectedAt:     row.DetectedAt,
-		ResolvedAt:     row.ResolvedAt,
-	}
-}
-
-// storedPullRequestToRow converts the domain PR to a raw row.
-func storedPullRequestToRow(pr *workspace.StoredPullRequest) *WorkspacePullRequest {
-	if pr == nil {
-		return nil
-	}
-	return &WorkspacePullRequest{
-		ID:             pr.ID,
-		WorkspaceID:    pr.WorkspaceID,
-		OrganizationID: pr.OrganizationID,
-		PRID:           pr.PRID,
-		Title:          pr.Title,
-		URL:            pr.URL,
-		Branch:         pr.Branch,
-		BaseBranch:     pr.BaseBranch,
-		State:          pr.State,
-		Metadata:       pr.Metadata,
-		DetectedAt:     pr.DetectedAt,
-		ResolvedAt:     pr.ResolvedAt,
 	}
 }

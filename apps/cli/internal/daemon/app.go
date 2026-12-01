@@ -47,6 +47,7 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 
@@ -153,6 +154,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	registry := instance.NewRegistry(filesService)
 	rawWorkspaceStore := sqlite.NewWorkspaceStore(cfg.Database)
 	store := sqlite.NewStore(rawWorkspaceStore)
+	pullRequests := workspacestore.NewPullRequests(cfg.Database)
 	gitService := git.NewGitService()
 	terminals := terminal.NewManager()
 	terminals.ConfigureSession(func(base []string, req terminal.StartRequest) []string {
@@ -169,26 +171,11 @@ func Bootstrap(cfg Config) (*App, error) {
 		Instances: registry,
 		Gits:      gitService,
 		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.WorkspacePullRequest) error {
-			return store.UpsertPR(ctx, &workspace.StoredPullRequest{
-				WorkspaceID:    workspaceID,
-				OrganizationID: nodeworkspace.PROrgID(registry, workspaceID),
-				PRID:           fmt.Sprintf("%d", pr.Number),
-				Title: nodeworkspace.OptionalString(
-					pr.Title,
-				),
-				URL:        nodeworkspace.OptionalString(pr.URL),
-				Branch:     nodeworkspace.OptionalString(pr.Branch),
-				BaseBranch: nodeworkspace.OptionalString(pr.BaseBranch),
-				State:      nodeworkspace.PRState(pr),
-				Metadata: nodeworkspace.OptionalString(
-					nodeworkspace.MarshalPRMetadata(pr),
-				),
-				DetectedAt: nodeworkspace.PRDetectedAt(pr),
-				ResolvedAt: nodeworkspace.PRResolvedAt(pr),
-			})
+			ws, _ := registry.Get(workspaceID)
+			return pullRequests.UpsertPR(ctx, workspaceID, ws.OrgID, pr)
 		},
 		ResolvePR: func(ctx context.Context, workspaceID string, prNumber int) error {
-			return store.ResolvePR(ctx, workspaceID, fmt.Sprintf("%d", prNumber))
+			return pullRequests.ResolvePR(ctx, workspaceID, fmt.Sprintf("%d", prNumber))
 		},
 		OnPullRequestUpdated: func(event workspaceprtracker.PullRequestUpdatedEvent) {
 			nodeworkspace.PublishPullRequestUpdated(events, event)
@@ -264,6 +251,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	workspaceSvc := nodeworkspace.NewService(nodeworkspace.Deps{
 		Registry:     registry,
 		Store:        store,
+		PullRequests: pullRequests,
 		Files:        filesService,
 		Git:          gitService,
 		Terminals:    terminals,

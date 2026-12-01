@@ -22,8 +22,8 @@ type RecordUpdate struct {
 	Name *string
 }
 
-// StoredPullRequest is the domain view of a persisted workspace pull request.
-type StoredPullRequest struct {
+// PullRequestHistory is a read projection of a persisted PR observation.
+type PullRequestHistory struct {
 	ID             string
 	WorkspaceID    string
 	OrganizationID string
@@ -39,12 +39,9 @@ type StoredPullRequest struct {
 }
 
 // WorkspaceStore is the durable storage the workspace layer needs: workspace
-// rows and observed pull requests. The daemon injects the SQLite adapter
+// rows. The daemon injects the SQLite adapter
 // (internal/platform/sqlite.Store).
 type WorkspaceStore interface {
 	List(ctx context.Context) ([]Record, error)
 	Update(ctx context.Context, workspaceID string, update RecordUpdate) error
-	ListPRsByWorkspace(ctx context.Context, workspaceID string) ([]StoredPullRequest, error)
-	UpsertPR(ctx context.Context, pullRequest *StoredPullRequest) error
-	ResolvePR(ctx context.Context, workspaceID string, pullRequestID string) error
 }

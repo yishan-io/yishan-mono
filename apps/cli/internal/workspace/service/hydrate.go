@@ -7,12 +7,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/instance"
 )
 
 // HydrateFromDB restores locally active workspaces from durable storage.
@@ -132,7 +130,10 @@ func (s *Service) hydrate(storedWorkspace workspace.Record) error {
 }
 
 func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) error {
-	pullRequests, err := s.deps.Store.ListPRsByWorkspace(ctx, workspaceID)
+	if s.deps.PullRequests == nil {
+		return nil
+	}
+	pullRequests, err := s.deps.PullRequests.ListPRsByWorkspace(ctx, workspaceID)
 	if err != nil {
 		return fmt.Errorf("list persisted pull requests: %w", err)
 	}
@@ -150,7 +151,7 @@ func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) er
 }
 
 func parsePersistedPullRequest(
-	persistedPullRequest workspace.StoredPullRequest,
+	persistedPullRequest workspace.PullRequestHistory,
 ) (*workspace.WorkspacePullRequest, error) {
 	pullRequest := &workspace.WorkspacePullRequest{}
 	if persistedPullRequest.Metadata != nil {
@@ -215,52 +216,6 @@ func (s *Service) registerOpenWorkspaceState(req workspace.OpenRequest, absPath 
 		ID: req.ID, Path: absPath, OrgID: req.OrgID, ProjectID: req.ProjectID,
 		Kind: openWorkspaceKind(req.Kind), State: workspace.StateActive,
 	})
-}
-
-// ---- PR persistence (moved from the workspace.Manager facade) ----
-
-func PROrgID(registry *instance.Registry, workspaceID string) string {
-	if ws, ok := registry.Get(workspaceID); ok {
-		return ws.OrgID
-	}
-	return ""
-}
-
-func MarshalPRMetadata(pullRequest *workspace.WorkspacePullRequest) string {
-	metadata, err := json.Marshal(pullRequest)
-	if err != nil {
-		return ""
-	}
-	return string(metadata)
-}
-
-func OptionalString(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
-}
-
-func PRState(pullRequest *workspace.WorkspacePullRequest) string {
-	if pullRequest.Status == "review" || pullRequest.Status == "draft" {
-		return "open"
-	}
-	return pullRequest.Status
-}
-
-func PRDetectedAt(pullRequest *workspace.WorkspacePullRequest) string {
-	if pullRequest.UpdatedAt != "" {
-		return pullRequest.UpdatedAt
-	}
-	return time.Now().UTC().Format(time.RFC3339Nano)
-}
-
-func PRResolvedAt(pullRequest *workspace.WorkspacePullRequest) *string {
-	if pullRequest.Status != "merged" && pullRequest.Status != "closed" {
-		return nil
-	}
-	resolvedAt := time.Now().UTC().Format(time.RFC3339Nano)
-	return &resolvedAt
 }
 
 // openWorkspaceKind preserves the previous behavior for old callers while

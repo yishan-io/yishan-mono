@@ -14,10 +14,8 @@ var ErrWorkspaceNotFound = errors.New("workspace not found")
 
 const workspaceColumns = `id, organization_id, project_id, node_id, kind, status, branch,
 	source_branch, local_path, state, health, name, created_at, updated_at`
-const workspacePullRequestColumns = `id, workspace_id, organization_id, pr_id, title, url,
-	branch, base_branch, state, metadata, detected_at, resolved_at, created_at, updated_at`
 
-// WorkspaceStore provides workspace and workspace pull-request persistence.
+// WorkspaceStore provides workspace record persistence.
 type WorkspaceStore struct {
 	database *sql.DB
 }
@@ -187,50 +185,6 @@ func (store *WorkspaceStore) Delete(ctx context.Context, workspaceID string) err
 	return requireWorkspaceUpdated(workspaceID, result)
 }
 
-// UpsertPR creates or refreshes a pull request observed for a workspace.
-func (store *WorkspaceStore) UpsertPR(ctx context.Context, pullRequest *WorkspacePullRequest) error {
-	if pullRequest.ID == "" {
-		pullRequest.ID = uuid.NewString()
-	}
-	_, err := store.database.ExecContext(ctx, `INSERT INTO workspace_pull_requests (`+workspacePullRequestColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-		ON CONFLICT(workspace_id, pr_id) DO UPDATE SET title = excluded.title, url = excluded.url,
-		branch = excluded.branch, base_branch = excluded.base_branch, state = excluded.state,
-		metadata = excluded.metadata, detected_at = excluded.detected_at, resolved_at = excluded.resolved_at,
-		updated_at = datetime('now')`, pullRequest.ID, pullRequest.WorkspaceID, pullRequest.OrganizationID,
-		pullRequest.PRID, pullRequest.Title, pullRequest.URL, pullRequest.Branch, pullRequest.BaseBranch,
-		pullRequest.State, pullRequest.Metadata, pullRequest.DetectedAt, pullRequest.ResolvedAt)
-	if err != nil {
-		return fmt.Errorf("upsert workspace pull request: %w", err)
-	}
-	return nil
-}
-
-// ListPRsByWorkspace returns persisted pull requests for workspaceID.
-func (store *WorkspaceStore) ListPRsByWorkspace(
-	ctx context.Context,
-	workspaceID string,
-) ([]WorkspacePullRequest, error) {
-	rows, err := store.database.QueryContext(ctx, `SELECT `+workspacePullRequestColumns+`
-		FROM workspace_pull_requests WHERE workspace_id = ? ORDER BY detected_at DESC, id`, workspaceID)
-	if err != nil {
-		return nil, fmt.Errorf("list workspace pull requests: %w", err)
-	}
-	defer rows.Close()
-	return scanWorkspacePullRequests(rows)
-}
-
-// ResolvePR records that a pull request is no longer active.
-func (store *WorkspaceStore) ResolvePR(ctx context.Context, workspaceID string, pullRequestID string) error {
-	result, err := store.database.ExecContext(ctx, `UPDATE workspace_pull_requests
-		SET resolved_at = datetime('now'), updated_at = datetime('now') WHERE workspace_id = ? AND pr_id = ?`,
-		workspaceID, pullRequestID)
-	if err != nil {
-		return fmt.Errorf("resolve workspace pull request: %w", err)
-	}
-	return requirePullRequestUpdated(workspaceID, pullRequestID, result)
-}
-
 func (store *WorkspaceStore) list(ctx context.Context, query string, arguments ...any) ([]Workspace, error) {
 	rows, err := store.database.QueryContext(ctx, query, arguments...)
 	if err != nil {
@@ -325,44 +279,6 @@ func requireWorkspaceUpdated(workspaceID string, result sql.Result) error {
 	}
 	if updated == 0 {
 		return fmt.Errorf("workspace %q: %w", workspaceID, ErrWorkspaceNotFound)
-	}
-	return nil
-}
-
-func scanWorkspacePullRequests(rows *sql.Rows) ([]WorkspacePullRequest, error) {
-	pullRequests := make([]WorkspacePullRequest, 0)
-	for rows.Next() {
-		pullRequest, err := scanWorkspacePullRequest(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan workspace pull request: %w", err)
-		}
-		pullRequests = append(pullRequests, pullRequest)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate workspace pull requests: %w", err)
-	}
-	return pullRequests, nil
-}
-
-func scanWorkspacePullRequest(scanner interface{ Scan(...any) error }) (WorkspacePullRequest, error) {
-	var pullRequest WorkspacePullRequest
-	err := scanner.Scan(&pullRequest.ID, &pullRequest.WorkspaceID, &pullRequest.OrganizationID,
-		&pullRequest.PRID, &pullRequest.Title, &pullRequest.URL, &pullRequest.Branch,
-		&pullRequest.BaseBranch, &pullRequest.State, &pullRequest.Metadata, &pullRequest.DetectedAt,
-		&pullRequest.ResolvedAt, &pullRequest.CreatedAt, &pullRequest.UpdatedAt)
-	if err != nil {
-		return WorkspacePullRequest{}, err
-	}
-	return pullRequest, nil
-}
-
-func requirePullRequestUpdated(workspaceID string, pullRequestID string, result sql.Result) error {
-	updated, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("read affected pull request rows: %w", err)
-	}
-	if updated == 0 {
-		return fmt.Errorf("pull request %q for workspace %q not found", pullRequestID, workspaceID)
 	}
 	return nil
 }

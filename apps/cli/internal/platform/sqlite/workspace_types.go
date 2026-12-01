@@ -28,24 +28,6 @@ type WorkspaceUpdate struct {
 	Name      *string
 }
 
-// WorkspacePullRequest is a pull request observed for a local workspace.
-type WorkspacePullRequest struct {
-	ID             string  `json:"id"`
-	WorkspaceID    string  `json:"workspaceId"`
-	OrganizationID string  `json:"organizationId"`
-	PRID           string  `json:"prId"`
-	Title          *string `json:"title,omitempty"`
-	URL            *string `json:"url,omitempty"`
-	Branch         *string `json:"branch,omitempty"`
-	BaseBranch     *string `json:"baseBranch,omitempty"`
-	State          string  `json:"state"`
-	Metadata       *string `json:"metadata,omitempty"`
-	DetectedAt     string  `json:"detectedAt"`
-	ResolvedAt     *string `json:"resolvedAt,omitempty"`
-	CreatedAt      string  `json:"createdAt"`
-	UpdatedAt      string  `json:"updatedAt"`
-}
-
 // FolderWorkspaceInput defines a local-only folder workspace that exists solely
 // in the daemon DB (project_id NULL). OrganizationID scopes the folder to one
 // organization; empty stores NULL (legacy callers), which AdoptUnownedFolders

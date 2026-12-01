@@ -75,39 +75,6 @@ func TestWorkspaceStore_Create_RejectsDuplicateActiveWorkspace(t *testing.T) {
 	}
 }
 
-func TestWorkspaceStore_UpsertAndResolvePullRequest(t *testing.T) {
-	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
-	workspace := Workspace{
-		OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: "worktree", Status: "active", LocalPath: "/tmp/yishan-pr", State: "active",
-	}
-	if err := workspaceStore.Create(ctx, &workspace); err != nil {
-		t.Fatalf("create workspace: %v", err)
-	}
-	pullRequest := WorkspacePullRequest{
-		WorkspaceID: workspace.ID, OrganizationID: "org-1", PRID: "42",
-		Title: stringPointer("Add local DB"), State: "open", DetectedAt: "2026-07-28T00:00:00Z",
-	}
-
-	if err := workspaceStore.UpsertPR(ctx, &pullRequest); err != nil {
-		t.Fatalf("upsert pull request: %v", err)
-	}
-	if pullRequest.ID == "" {
-		t.Fatal("expected PR upsert to assign an id")
-	}
-	if err := workspaceStore.ResolvePR(ctx, workspace.ID, pullRequest.PRID); err != nil {
-		t.Fatalf("resolve pull request: %v", err)
-	}
-	pullRequests, err := workspaceStore.ListPRsByWorkspace(ctx, workspace.ID)
-	if err != nil {
-		t.Fatalf("list pull requests: %v", err)
-	}
-	if len(pullRequests) != 1 || pullRequests[0].ResolvedAt == nil {
-		t.Fatalf("expected resolved pull request, got %#v", pullRequests)
-	}
-}
-
 func openTestWorkspaceStore(t *testing.T) *WorkspaceStore {
 	t.Helper()
 	database, err := Open(t.TempDir())

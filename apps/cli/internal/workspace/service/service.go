@@ -34,8 +34,11 @@ type AgentUsage interface {
 
 // Deps are the explicit dependencies of the workspace application service.
 type Deps struct {
-	Registry         *instance.Registry
-	Store            workspace.WorkspaceStore
+	Registry     *instance.Registry
+	Store        workspace.WorkspaceStore
+	PullRequests interface {
+		ListPRsByWorkspace(context.Context, string) ([]workspace.PullRequestHistory, error)
+	}
 	Files            *files.FileService
 	Git              *git.GitService
 	InspectLocalPath func(context.Context, string) (git.GitInspectResult, error)

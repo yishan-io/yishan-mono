@@ -7,33 +7,34 @@ import (
 
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.T) {
 	s, store := newFolderHandler(t)
-	s.deps.Store = sqlite.NewStore(store)
+	pullRequests := workspacestore.NewPullRequests(s.deps.Database)
+	s.deps.PullRequests = pullRequests
 	if err := store.Create(context.Background(), &sqlite.Workspace{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "closed", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
-	title, metadata, resolvedAt := "Older PR", `{"number":7}`, "2026-07-02T00:00:00Z"
-	seed := []sqlite.WorkspacePullRequest{
-		{WorkspaceID: "workspace-1", OrganizationID: "org-1", PRID: "7", State: "merged", Title: &title,
-			Metadata: &metadata, DetectedAt: "2026-07-01T00:00:00Z", ResolvedAt: &resolvedAt},
-		{
-			WorkspaceID:    "workspace-1",
-			OrganizationID: "org-1",
-			PRID:           "9",
-			State:          "open",
-			DetectedAt:     "2026-07-03T00:00:00Z",
-		},
+	ctx := context.Background()
+	metadata := `{"number":7}`
+	const insertLegacy = `INSERT INTO workspace_pull_requests
+		(id, workspace_id, organization_id, pr_id, title, state, metadata, detected_at)
+		VALUES ('legacy', 'workspace-1', 'org-1', '7', 'Older PR', 'merged', ?, '2026-07-01T00:00:00Z')`
+	if _, err := s.deps.Database.ExecContext(ctx, insertLegacy, metadata); err != nil {
+		t.Fatalf("seed legacy pull request: %v", err)
 	}
-	for index := range seed {
-		if err := store.UpsertPR(context.Background(), &seed[index]); err != nil {
-			t.Fatalf("seed pull request: %v", err)
-		}
+	if err := pullRequests.ResolvePR(ctx, "workspace-1", "7"); err != nil {
+		t.Fatalf("resolve pull request: %v", err)
+	}
+	newer := &workspace.WorkspacePullRequest{Number: 9, Status: "review", UpdatedAt: "2026-07-03T00:00:00Z"}
+	if err := pullRequests.UpsertPR(ctx, "workspace-1", "org-1", newer); err != nil {
+		t.Fatalf("insert new pull request: %v", err)
 	}
 
 	params, err := json.Marshal(rpc.WorkspaceListPullRequestsParams{WorkspaceID: " workspace-1 "})
@@ -48,16 +49,19 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	if len(records) != 2 || records[0].PRID != "9" || records[1].PRID != "7" {
 		t.Fatalf("expected PRs 9 then 7, got %#v", records)
 	}
-	older := records[1]
-	if older.State != "merged" || *older.Title != "Older PR" || *older.Metadata != metadata ||
-		*older.ResolvedAt != resolvedAt {
+	created, older := records[0], records[1]
+	if created.ID == "" || created.State != "open" || created.ResolvedAt != nil || created.Title != nil {
+		t.Fatalf("unexpected new record %#v", created)
+	}
+	if older.ID != "legacy" || older.State != "merged" || older.Title == nil || *older.Title != "Older PR" ||
+		older.Metadata == nil || *older.Metadata != metadata || older.ResolvedAt == nil {
 		t.Fatalf("unexpected older record %#v", older)
 	}
 }
 
 func TestWorkspaceListPullRequests_EmptyHistoryIsAnEmptyList(t *testing.T) {
-	s, store := newFolderHandler(t)
-	s.deps.Store = sqlite.NewStore(store)
+	s, _ := newFolderHandler(t)
+	s.deps.PullRequests = workspacestore.NewPullRequests(s.deps.Database)
 	params, err := json.Marshal(rpc.WorkspaceListPullRequestsParams{WorkspaceID: "workspace-unknown"})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)
@@ -76,8 +80,7 @@ func TestWorkspaceListPullRequests_EmptyHistoryIsAnEmptyList(t *testing.T) {
 }
 
 func TestWorkspaceListPullRequests_RequiresWorkspaceID(t *testing.T) {
-	s, store := newFolderHandler(t)
-	s.deps.Store = sqlite.NewStore(store)
+	s, _ := newFolderHandler(t)
 	params, err := json.Marshal(rpc.WorkspaceListPullRequestsParams{WorkspaceID: "  "})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)
