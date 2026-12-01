@@ -9,7 +9,172 @@ linters:
   enable:
     # Lines longer than the limit set below.
     - lll
+    - depguard
   settings:
+    depguard:
+      rules:
+        # Production boundaries do not restrict test fixtures.
+        platform-and-leaves:
+          files:
+            - '**/internal/platform/**/*.go'
+            - '**/internal/apperror/*.go'
+            - '**/internal/events/*.go'
+            - '**/internal/daemonclient/*.go'
+            - '!$test'
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Keep platform and leaf packages independent of other CLI packages.
+        rpc-transport:
+          list-mode: lax
+          files: ['**/internal/rpc/*.go', '!$test']
+          allow:
+            - yishan/apps/cli/internal/apperror$
+            - yishan/apps/cli/internal/events$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Register feature handlers from the owning packages, not the RPC transport.
+        relay-transport:
+          list-mode: lax
+          files: ['**/internal/rpc/relay/*.go', '!$test']
+          allow:
+            - yishan/apps/cli/internal/cloudapi$
+            - yishan/apps/cli/internal/platform/version$
+            - yishan/apps/cli/internal/rpc$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Pass feature behavior into the relay client from daemon.
+        cloud-client:
+          list-mode: lax
+          files: ['**/internal/cloudapi/**/*.go', '!$test']
+          allow: [yishan/apps/cli/internal/platform/config$]
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Keep the cloud client independent of CLI features.
+        daemon-runtime:
+          list-mode: lax
+          files: ['**/internal/daemon/runtime/*.go', '!$test']
+          allow: [yishan/apps/cli/internal/platform/config$]
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Keep daemon runtime independent of the service graph.
+        daemon-control:
+          list-mode: lax
+          files: ['**/internal/daemonctl/*.go', '!$test']
+          allow: [yishan/apps/cli/internal/daemon/runtime$]
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Use the shared runtime contract, not the daemon service graph.
+        capabilities:
+          list-mode: lax
+          files:
+            - '**/internal/files/*.go'
+            - '**/internal/files/**/*.go'
+            - '**/internal/git/*.go'
+            - '**/internal/git/**/*.go'
+            - '**/internal/terminal/*.go'
+            - '**/internal/terminal/**/*.go'
+            - '!$test'
+          allow:
+            - yishan/apps/cli/internal/apperror$
+            - yishan/apps/cli/internal/events$
+            - yishan/apps/cli/internal/git$
+            - yishan/apps/cli/internal/git/exec$
+            - yishan/apps/cli/internal/platform/shellenv$
+            - yishan/apps/cli/internal/rpc$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Supply feature behavior through callbacks instead of capability imports.
+        cli:
+          list-mode: lax
+          files: ['**/cmd/*.go', '**/cmd/**/*.go', '!$test']
+          allow:
+            - yishan/apps/cli/internal/daemonctl$
+            - yishan/apps/cli/internal/daemonclient$
+            # Existing direct imports for foreground, setup, and offline commands.
+            - yishan/apps/cli/internal/account$
+            - yishan/apps/cli/internal/account/login$
+            - yishan/apps/cli/internal/agent/pi/home$
+            - yishan/apps/cli/internal/agent/run$
+            - yishan/apps/cli/internal/agent/setup$
+            - yishan/apps/cli/internal/agent/transcript$
+            - yishan/apps/cli/internal/cloudapi$
+            - yishan/apps/cli/internal/daemon$
+            - yishan/apps/cli/internal/daemon/runtime$
+            - yishan/apps/cli/internal/events$
+            - yishan/apps/cli/internal/localtask$
+            - yishan/apps/cli/internal/localtask/store$
+            - yishan/apps/cli/internal/memory/file$
+            - yishan/apps/cli/internal/memory/index$
+            - yishan/apps/cli/internal/memory/persona$
+            - yishan/apps/cli/internal/memory/summarize$
+            - yishan/apps/cli/internal/platform/config$
+            - yishan/apps/cli/internal/platform/logging$
+            - yishan/apps/cli/internal/platform/sqlite$
+            - yishan/apps/cli/internal/platform/version$
+            - yishan/apps/cli/internal/rpc$
+            - yishan/apps/cli/internal/selfupdate$
+            - yishan/apps/cli/internal/terminal$
+            - yishan/apps/cli/internal/workspace$
+            - yishan/apps/cli/internal/workspace/store$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Prefer daemonctl or daemonclient for new CLI dependencies.
+        sqlite-opening:
+          files:
+            - '!$test'
+            - '!**/internal/**/store/*.go'
+            - '!**/internal/**/store/**/*.go'
+            # The composition root and the offline task command open databases.
+            - '!**/internal/daemon/process_bootstrap.go'
+            - '!**/cmd/task.go'
+          deny:
+            - pkg: yishan/apps/cli/internal/platform/sqlite$
+              desc: Open databases at the composition boundary and inject the SQL handle.
+        # The daemon wires all features. The cli rule lists its existing exceptions.
+        workspace-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/workspace/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/workspace/service
+              desc: Use workspace types or an injected interface outside workspace.
+            - pkg: yishan/apps/cli/internal/workspace/store
+              desc: Inject workspace storage from daemon.
+        tokenusage-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/tokenusage/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/tokenusage/service
+              desc: Use the tokenusage contract outside tokenusage.
+            - pkg: yishan/apps/cli/internal/tokenusage/store
+              desc: Inject usage storage from daemon.
+        analytics-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/analytics/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/analytics/store
+              desc: Inject analytics storage from daemon.
+        localtask-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/localtask/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/localtask/store
+              desc: Inject local task storage from daemon.
+        preferences-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/preferences/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/preferences/store
+              desc: Inject preferences storage from daemon.
+        project-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/project/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/project/store
+              desc: Inject project storage from daemon.
+        scheduledjob-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/scheduledjob/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/scheduledjob/store
+              desc: Inject scheduled job storage from daemon.
+        pig-sdk:
+          files: ['!**/internal/nativeagent/**']
+          deny:
+            - pkg: github.com/MichaelKinsy/PiG
+              desc: Keep PiG imports in nativeagent.
     lll:
       # Go lines are at most 120 columns, counting a tab as 4.
       line-length: 120

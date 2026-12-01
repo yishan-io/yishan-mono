@@ -22,8 +22,12 @@ The CLI lives in `apps/cli/cmd`. The daemon and its services live in
   one transaction. `platform/sqlite` opens databases and runs the shared
   migrations.
 
-The dependency rules are not yet enforced by the linter. The next step is to
-add `depguard` rules with explicit exceptions for existing imports.
+`depguard` checks imports using `apps/cli/.golangci.yml`. The configuration
+lists the existing direct CLI imports and the database-opening exceptions.
+Only the owning feature and daemon composition can import its `service` and
+`store` packages from `internal`. Tests can import fixtures across these
+boundaries. The PiG rule also applies to tests and restricts PiG to
+`internal/nativeagent`.
 
 ## Process and transport
 

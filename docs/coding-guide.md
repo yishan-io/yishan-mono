@@ -283,8 +283,8 @@ db/schema.ts      Table definitions, type exports
 ### Package structure and dependency contract (cli)
 
 See `apps/cli/internal/README.md` for the package map and dependency rules.
-The linter does not yet enforce the package dependency rules. The other lint
-checks still run.
+The `depguard` linter enforces these rules. See `apps/cli/.golangci.yml` for
+allowed imports and existing exceptions.
 
 ### Workspace lifecycle layering (cli daemon)
 - `internal/daemon` starts the daemon and builds its services. `daemon.Bootstrap`
