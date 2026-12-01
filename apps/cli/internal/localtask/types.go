@@ -148,7 +148,7 @@ type TaskFilter struct {
 	Statuses    []Status
 	Priority    *Priority
 	WorkspaceID *string
-	Tags        []string
+	Tags        []string // normalized tag keys (NormalizeTagKey)
 	TagIDs      []string
 }
 
@@ -190,7 +190,7 @@ type Repository interface {
 
 // ValidateTask validates required Local Task metadata.
 func ValidateTask(task Task) error {
-	if strings.TrimSpace(task.ID) == "" || strings.TrimSpace(task.Title) == "" {
+	if task.ID == "" || strings.TrimSpace(task.Title) == "" {
 		return ErrInvalidTask
 	}
 	if !isValidStatus(task.Status) || !isValidPriority(task.Priority) {
@@ -296,8 +296,7 @@ func ValidateLinkStatus(status Status) error {
 
 // ValidateWorkspaceLink validates a Local Task workspace association.
 func ValidateWorkspaceLink(link WorkspaceLink) error {
-	if strings.TrimSpace(link.ID) == "" || strings.TrimSpace(link.LocalTaskID) == "" ||
-		strings.TrimSpace(link.WorkspaceID) == "" {
+	if link.ID == "" || link.LocalTaskID == "" || link.WorkspaceID == "" {
 		return ErrInvalidLink
 	}
 	if !isValidStatus(link.Status) {

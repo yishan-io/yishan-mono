@@ -3,7 +3,6 @@ package localtask
 import (
 	"context"
 	"fmt"
-	"strings"
 )
 
 // KeyAllocationRequest identifies the local task whose display key is reserved.
@@ -40,7 +39,7 @@ func (s *Service) allocateTaskKey(ctx context.Context, task Task) (*string, erro
 	if err != nil {
 		return nil, &KeyAllocationError{Cause: err}
 	}
-	if strings.TrimSpace(key) == "" {
+	if key == "" {
 		return nil, &KeyAllocationError{Cause: fmt.Errorf("%w: empty key response", ErrKeyAllocationUnavailable)}
 	}
 	return &key, nil

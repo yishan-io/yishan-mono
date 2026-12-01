@@ -190,7 +190,7 @@ func createWorkspace(t *testing.T, store *workspacestore.Workspaces, workspaceID
 	}
 }
 
-func TestService_ListNormalizesWorkspaceFilter(t *testing.T) {
+func TestService_ListFiltersByWorkspace(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
 	createWorkspace(t, workspaceStore, "workspace-1")
 	task := createServiceTask(t, repository, "Filtered task")
@@ -199,7 +199,7 @@ func TestService_ListNormalizesWorkspaceFilter(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("link workspace: %v", err)
 	}
-	workspaceID := "  workspace-1  "
+	workspaceID := "workspace-1"
 	service := domain.NewService(deps)
 	listedValue, err := service.List(context.Background(), domain.ListParams{WorkspaceID: &workspaceID})
 	if err != nil {

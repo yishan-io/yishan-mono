@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/google/uuid"
 	modernsqlite "modernc.org/sqlite"
@@ -201,7 +200,7 @@ func (store *Tasks) Search(
 	query string,
 	filter localtask.TaskFilter,
 ) ([]localtask.SearchResult, error) {
-	if strings.TrimSpace(query) == "" {
+	if query == "" {
 		return nil, nil
 	}
 	searchQuery, arguments := buildSearchQuery(query, filter)

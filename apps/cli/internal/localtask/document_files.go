@@ -49,7 +49,7 @@ var documentBasenames = map[ContextDocument]string{
 
 // ParseDocument validates one writable Task Context document name.
 func ParseDocument(value string) (ContextDocument, error) {
-	document := ContextDocument(strings.TrimSpace(value))
+	document := ContextDocument(value)
 	if _, ok := documentBasenames[document]; !ok {
 		return "", fmt.Errorf("%w: %q must be notes, plan, or outcome", ErrInvalidDocument, value)
 	}

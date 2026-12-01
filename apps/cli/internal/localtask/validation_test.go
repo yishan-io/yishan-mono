@@ -56,7 +56,7 @@ func TestService_ListRejectsInvalidPriorityAndWorkspaceFilters(t *testing.T) {
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("invalid priority error = %v", err)
 	}
-	blankWorkspaceID := "  "
+	blankWorkspaceID := ""
 	_, err = service.List(context.Background(), domain.ListParams{WorkspaceID: &blankWorkspaceID})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("blank workspace error = %v", err)

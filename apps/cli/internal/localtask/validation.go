@@ -4,11 +4,9 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 )
 
 func requireIdentifier(identifier string, field string) (string, error) {
-	identifier = strings.TrimSpace(identifier)
 	if identifier == "" {
 		return "", fmt.Errorf("%s is required: %w", field, ErrInvalidTask)
 	}
@@ -20,8 +18,7 @@ const maxStatusFilters = 4
 func taskFilter(req ListParams) TaskFilter {
 	filter := TaskFilter{ProjectID: req.ProjectID, Statuses: uniqueStatuses(req.Status), Priority: req.Priority}
 	if req.WorkspaceID != nil {
-		workspaceID := strings.TrimSpace(*req.WorkspaceID)
-		filter.WorkspaceID = &workspaceID
+		filter.WorkspaceID = req.WorkspaceID
 	}
 	filter.Tags = req.Tags
 	filter.TagIDs = req.TagIDs
@@ -43,10 +40,21 @@ func uniqueStatuses(statuses []Status) []Status {
 	return unique
 }
 
-func (s *Service) validateFilter(ctx context.Context, filter TaskFilter) error {
-	if _, err := NormalizeTags(filter.Tags); err != nil {
+// validateFilter validates a filter and rewrites its Tags into normalized tag keys.
+func (s *Service) validateFilter(ctx context.Context, filter *TaskFilter) error {
+	tags, err := NormalizeTags(filter.Tags)
+	if err != nil {
 		return err
 	}
+	keys := make([]string, 0, len(tags))
+	for _, tag := range tags {
+		key, err := NormalizeTagKey(tag)
+		if err != nil {
+			return err
+		}
+		keys = append(keys, key)
+	}
+	filter.Tags = keys
 	if err := ValidateTagIDs(filter.TagIDs); err != nil {
 		return err
 	}

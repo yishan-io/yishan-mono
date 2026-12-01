@@ -98,7 +98,7 @@ func TestTasks_FiltersAndSearchesWithAllFoldedTags(t *testing.T) {
 
 	filter := localtask.TaskFilter{
 		Statuses:    []localtask.Status{localtask.StatusProgressing},
-		Tags:        []string{"ALPHA", "beta"},
+		Tags:        []string{"alpha", "beta"},
 		WorkspaceID: stringPointer("workspace-tags"),
 	}
 	listed, err := store.List(ctx, filter)

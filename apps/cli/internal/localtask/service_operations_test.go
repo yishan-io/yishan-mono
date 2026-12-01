@@ -14,7 +14,7 @@ func TestService_GetReturnsTaskAndNotFound(t *testing.T) {
 	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Get task")
 	service := domain.NewService(deps)
-	gotValue, err := service.Get(context.Background(), domain.IDParams{ID: "  " + task.ID + "  "})
+	gotValue, err := service.Get(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil || gotValue.ID != task.ID {
 		t.Fatalf("Get = %#v, %v", gotValue, err)
 	}

@@ -126,7 +126,7 @@ func (s *Service) documentTarget(ctx context.Context, rawID string) (Task, strin
 	if err != nil {
 		return Task{}, "", err
 	}
-	if strings.TrimSpace(directory) == "" {
+	if directory == "" {
 		return Task{}, "", fmt.Errorf("empty context directory: %w", ErrContextUnavailable)
 	}
 	return task, directory, nil

@@ -12,7 +12,7 @@ func (s *Service) ListProjection(
 	req ListProjectionParams,
 ) (ListProjection, error) {
 	filter := taskFilter(req.ListParams)
-	if err := s.validateFilter(ctx, filter); err != nil {
+	if err := s.validateFilter(ctx, &filter); err != nil {
 		return ListProjection{}, err
 	}
 	tasks, err := s.listProjectionTasks(ctx, req, filter)
@@ -70,12 +70,9 @@ func (s *Service) listProjectionTasks(
 	req ListProjectionParams,
 	filter TaskFilter,
 ) ([]Task, error) {
-	if strings.TrimSpace(req.Query) == "" {
+	query := strings.TrimSpace(req.Query)
+	if query == "" {
 		return s.deps.Repository.List(ctx, filter)
-	}
-	query, err := requireIdentifier(req.Query, "query")
-	if err != nil {
-		return nil, err
 	}
 	results, err := s.deps.Repository.Search(ctx, query, filter)
 	if err != nil {

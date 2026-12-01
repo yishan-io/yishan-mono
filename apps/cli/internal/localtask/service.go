@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -166,7 +167,7 @@ func (s *Service) Get(ctx context.Context, req IDParams) (Task, error) {
 // List loads Local Tasks matching optional filters.
 func (s *Service) List(ctx context.Context, req ListParams) ([]Task, error) {
 	filter := taskFilter(req)
-	if err := s.validateFilter(ctx, filter); err != nil {
+	if err := s.validateFilter(ctx, &filter); err != nil {
 		return nil, err
 	}
 	tasks, err := s.deps.Repository.List(ctx, filter)
@@ -203,12 +204,12 @@ func (s *Service) Update(ctx context.Context, req UpdateParams) (Task, error) {
 
 // Search searches Local Task metadata with optional filters.
 func (s *Service) Search(ctx context.Context, req SearchParams) ([]SearchResult, error) {
-	query, err := requireIdentifier(req.Query, "query")
+	query, err := requireIdentifier(strings.TrimSpace(req.Query), "query")
 	if err != nil {
 		return nil, err
 	}
 	filter := taskFilter(req.ListParams)
-	if err := s.validateFilter(ctx, filter); err != nil {
+	if err := s.validateFilter(ctx, &filter); err != nil {
 		return nil, err
 	}
 	results, err := s.deps.Repository.Search(ctx, query, filter)

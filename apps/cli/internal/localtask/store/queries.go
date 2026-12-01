@@ -66,30 +66,14 @@ func buildFilter(filter localtask.TaskFilter, table string) ([]string, []any) {
 	for _, tagID := range filter.TagIDs {
 		where, arguments = appendTaskTagFilter(where, arguments, table, "tag_id", tagID)
 	}
-	for _, normalizedTag := range normalizedTaskFilterTags(filter.Tags) {
-		where, arguments = appendTaskTagFilter(where, arguments, table, "catalog.normalized_tag", normalizedTag)
+	for _, tagKey := range filter.Tags {
+		where, arguments = appendTaskTagFilter(where, arguments, table, "catalog.normalized_tag", tagKey)
 	}
 	return where, arguments
 }
 
 func appendTaskFilter(where []string, arguments []any, condition string, value any) ([]string, []any) {
 	return append(where, condition), append(arguments, value)
-}
-
-func normalizedTaskFilterTags(tags []string) []string {
-	normalizedTags, err := localtask.NormalizeTags(tags)
-	if err != nil {
-		return nil
-	}
-	keys := make([]string, 0, len(normalizedTags))
-	for _, tag := range normalizedTags {
-		key, err := localtask.NormalizeTagKey(tag)
-		if err != nil {
-			return nil
-		}
-		keys = append(keys, key)
-	}
-	return keys
 }
 
 func appendTaskTagFilter(where []string, arguments []any, table string, column string, value string) ([]string, []any) {
