@@ -68,7 +68,7 @@ func listPiSessionFiles(sessionRoot string, input Input) ([]string, error) {
 }
 
 func resolvePiSessionRoot(sessionRoot string) (string, error) {
-	if strings.TrimSpace(sessionRoot) != "" {
+	if sessionRoot != "" {
 		return sessionRoot, nil
 	}
 	managedRoot, standaloneRoot, err := transcript.PiSessionRoots()

@@ -89,7 +89,7 @@ func listOpenCodeDatabasePaths(sessionRoot string) ([]string, error) {
 }
 
 func resolveOpenCodeDataDir(sessionRoot string) (string, error) {
-	if strings.TrimSpace(sessionRoot) != "" {
+	if sessionRoot != "" {
 		return sessionRoot, nil
 	}
 	return transcript.OpenCodeDataDir()

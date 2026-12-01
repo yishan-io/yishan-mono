@@ -2,7 +2,6 @@ package service
 
 import (
 	"path/filepath"
-	"strings"
 
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
@@ -18,7 +17,7 @@ func New(
 	profileDir string,
 ) *Collector {
 	cachePath := ""
-	if strings.TrimSpace(profileDir) != "" {
+	if profileDir != "" {
 		cachePath = filepath.Join(profileDir, pricing.CacheFileName)
 	}
 	catalog := pricing.NewCatalog(cachePath, pricing.FetchPublic)

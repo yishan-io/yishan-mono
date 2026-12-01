@@ -54,7 +54,7 @@ func NewCatalog(cachePath string, fetch func(context.Context) (map[string]Price,
 		cachePath: cachePath,
 		fetch:     fetch,
 	}
-	if strings.TrimSpace(cachePath) == "" {
+	if cachePath == "" {
 		return catalog
 	}
 	cacheFile, err := loadCache(cachePath)

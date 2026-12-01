@@ -2,7 +2,6 @@ package service
 
 import (
 	"slices"
-	"strings"
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
@@ -53,8 +52,8 @@ func (c *Collector) wakeLoop() {
 // a burst of triggers restarts the window and causes one scan. If a scan for
 // that kind is already running, the trigger is coalesced into a single rerun.
 func (c *Collector) Trigger(agentKind string, source string) {
-	normalizedAgentKind := normalizeAgentKind(agentKind)
-	if normalizedAgentKind == "" {
+	// Hook ingress already normalized the kind; only tracked kinds scan.
+	if !slices.Contains(agentkind.WithTokenTracking, agentKind) {
 		return
 	}
 
@@ -63,7 +62,7 @@ func (c *Collector) Trigger(agentKind string, source string) {
 	if c.closed {
 		return
 	}
-	st := c.stateLocked(normalizedAgentKind)
+	st := c.stateLocked(agentKind)
 	if st.running {
 		st.rerun = true
 		return
@@ -71,14 +70,6 @@ func (c *Collector) Trigger(agentKind string, source string) {
 	st.due = time.Now().Add(c.debounce)
 	st.dueSource = source
 	c.wakeLoop()
-}
-
-func normalizeAgentKind(agentKind string) string {
-	normalized := strings.ToLower(strings.TrimSpace(agentKind))
-	if slices.Contains(agentkind.WithTokenTracking, normalized) {
-		return normalized
-	}
-	return ""
 }
 
 // loop is the collector's only background goroutine. It launches due per-agent

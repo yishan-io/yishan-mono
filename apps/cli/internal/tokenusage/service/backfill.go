@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -77,7 +76,7 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 // them from the raw input count; other agents use the raw input count.
 func reconstructedUncachedInputTokens(row tokenusage.HourlyUsageRow) int64 {
 	inputTokens := row.InputTokens
-	if slices.Contains(agentkind.WithTokenTracking, strings.ToLower(strings.TrimSpace(row.AgentKind))) {
+	if slices.Contains(agentkind.WithTokenTracking, row.AgentKind) {
 		inputTokens -= row.CachedInputTokens + row.CachedWriteTokens
 	}
 	return max(inputTokens, 0)

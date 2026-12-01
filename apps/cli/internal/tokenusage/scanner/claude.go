@@ -93,7 +93,7 @@ func listClaudeTranscriptFiles(sessionRoot string, input Input) ([]string, error
 }
 
 func resolveClaudeRoots(sessionRoot string) ([]string, error) {
-	if strings.TrimSpace(sessionRoot) != "" {
+	if sessionRoot != "" {
 		return []string{sessionRoot}, nil
 	}
 	return transcript.ClaudeRoots()

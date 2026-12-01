@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
@@ -62,7 +61,7 @@ func listCodexSessionFiles(sessionRoot string, input Input) ([]string, error) {
 }
 
 func resolveCodexSessionRoot(sessionRoot string) (string, error) {
-	if strings.TrimSpace(sessionRoot) != "" {
+	if sessionRoot != "" {
 		return sessionRoot, nil
 	}
 	homeDir, err := os.UserHomeDir()
