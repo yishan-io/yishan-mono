@@ -42,8 +42,6 @@ var (
 	ErrInvalidLink = apperror.NewSentinel(apperror.InvalidParams, "invalid local task workspace link")
 	// ErrContextUnavailable indicates no approved local context path can be resolved.
 	ErrContextUnavailable = apperror.NewSentinel(apperror.NotFound, "local task context unavailable")
-	// ErrInvalidTagKey indicates a tag catalog key is not daemon-normalized.
-	ErrInvalidTagKey = apperror.NewSentinel(apperror.InvalidParams, "invalid local task tag key")
 	// ErrInvalidTagColor indicates a tag color is not in the supported palette.
 	ErrInvalidTagColor = apperror.NewSentinel(apperror.InvalidParams, "invalid local task tag color")
 	// ErrTagNotFound indicates a requested Local Task tag catalog entry does not exist.
@@ -252,36 +250,13 @@ func validateTaskTagAssociations(tags []string, refs []TagRef) error {
 	}
 	seen := make(map[string]struct{}, len(refs))
 	for _, ref := range refs {
-		if strings.TrimSpace(ref.ID) == "" || strings.TrimSpace(ref.ID) != ref.ID {
+		if ref.ID == "" {
 			return ErrInvalidTag
 		}
 		if _, ok := seen[ref.ID]; ok {
 			return ErrInvalidTag
 		}
 		seen[ref.ID] = struct{}{}
-	}
-	return nil
-}
-
-// ValidateTagID validates an opaque stable Local Task tag ID.
-func ValidateTagID(id string) error {
-	if id == "" || strings.TrimSpace(id) != id {
-		return ErrInvalidTag
-	}
-	return nil
-}
-
-// ValidateTagIDs validates opaque stable Local Task tag IDs.
-func ValidateTagIDs(ids []string) error {
-	seen := make(map[string]struct{}, len(ids))
-	for _, id := range ids {
-		if err := ValidateTagID(id); err != nil {
-			return err
-		}
-		if _, exists := seen[id]; exists {
-			return ErrInvalidTag
-		}
-		seen[id] = struct{}{}
 	}
 	return nil
 }

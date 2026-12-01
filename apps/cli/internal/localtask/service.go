@@ -241,22 +241,13 @@ func (s *Service) UpdateTagColor(ctx context.Context, req UpdateTagColorParams) 
 		return Tag{}, ErrInvalidTag
 	}
 	id := req.ID
-	if id != "" {
-		if err := ValidateTagID(id); err != nil {
-			return Tag{}, err
-		}
-	}
 	if req.Tag != "" {
 		displayName, err := NormalizeTag(req.Tag)
 		if err != nil {
 			return Tag{}, err
 		}
 		update.DisplayName = &displayName
-	} else if req.Key != "" {
-		if err := ValidateTagKey(req.Key); err != nil {
-			return Tag{}, err
-		}
-	} else if id == "" {
+	} else if req.Key == "" && id == "" {
 		return Tag{}, ErrInvalidTag
 	}
 	if err := ValidateTagColor(update.Color); err != nil {
@@ -283,8 +274,8 @@ func (s *Service) RenameTag(
 	req RenameTagParams,
 ) (RenameTagResult, error) {
 	id := req.ID
-	if err := ValidateTagID(id); err != nil {
-		return RenameTagResult{}, err
+	if id == "" {
+		return RenameTagResult{}, ErrInvalidTag
 	}
 	name, err := NormalizeTag(req.Name)
 	if err != nil {
@@ -307,8 +298,8 @@ func (s *Service) DeleteTag(
 	req DeleteTagParams,
 ) (DeleteTagResult, error) {
 	id := req.ID
-	if err := ValidateTagID(id); err != nil {
-		return DeleteTagResult{}, err
+	if id == "" {
+		return DeleteTagResult{}, ErrInvalidTag
 	}
 	if err := s.deps.Repository.DeleteTag(ctx, id); err != nil {
 		return DeleteTagResult{}, err

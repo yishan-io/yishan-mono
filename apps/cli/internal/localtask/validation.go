@@ -55,9 +55,6 @@ func (s *Service) validateFilter(ctx context.Context, filter *TaskFilter) error 
 		keys = append(keys, key)
 	}
 	filter.Tags = keys
-	if err := ValidateTagIDs(filter.TagIDs); err != nil {
-		return err
-	}
 	if err := s.requireKnownTagIDs(ctx, filter.TagIDs); err != nil {
 		return err
 	}

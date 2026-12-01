@@ -38,16 +38,6 @@ func TestTasks_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
 		t.Fatalf("retained catalog = %#v, %v", catalog, err)
 	}
 
-	if _, err := store.UpdateTagColor(
-		ctx,
-		" Alpha",
-		localtask.TagColorUpdate{Color: &color},
-	); !errors.Is(
-		err,
-		localtask.ErrInvalidTagKey,
-	) {
-		t.Fatalf("invalid key shape error = %v", err)
-	}
 	invalid := "magenta"
 	if _, err := store.UpdateTagColor(
 		ctx,

@@ -309,11 +309,6 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 		t.Fatalf("new display tag catalog entry = %#v", newTag)
 	}
 
-	_, err = service.UpdateTagColor(context.Background(), domain.UpdateTagColorParams{Key: " first"})
-	if !errors.Is(err, domain.ErrInvalidTagKey) {
-		t.Fatalf("invalid key error = %v, want invalid tag key", err)
-	}
-
 	invalid := "magenta"
 	_, err = service.UpdateTagColor(
 		context.Background(),
@@ -377,38 +372,6 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 				t.Fatalf("error = %v, want tag not found", err)
 			}
 		})
-	}
-	for _, operation := range []struct {
-		name string
-		call func() error
-	}{
-		{"list", func() error {
-			_, err := service.List(context.Background(), domain.ListParams{
-				TagIDs: []string{first.ID, first.ID},
-			})
-			return err
-		}},
-		{"search", func() error {
-			_, err := service.Search(context.Background(), domain.SearchParams{
-				Query: "Tagged", ListParams: domain.ListParams{TagIDs: []string{first.ID, first.ID}},
-			})
-			return err
-		}},
-	} {
-		t.Run(operation.name+" rejects duplicate tag IDs", func(t *testing.T) {
-			if err := operation.call(); !errors.Is(err, domain.ErrInvalidTag) {
-				t.Fatalf("error = %v, want invalid tag", err)
-			}
-		})
-	}
-	if _, err := service.List(
-		context.Background(),
-		domain.ListParams{TagIDs: []string{" tag-1 "}},
-	); !errors.Is(
-		err,
-		domain.ErrInvalidTag,
-	) {
-		t.Fatalf("List invalid tag ID error = %v, want invalid tag", err)
 	}
 }
 

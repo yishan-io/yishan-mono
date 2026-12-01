@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 
 	"yishan/apps/cli/internal/localtask"
 )
@@ -276,9 +275,6 @@ func (store *Tasks) UpdateTagColor(
 	}
 	if update.DisplayName != nil {
 		return store.ensureAndUpdateTagColor(ctx, *update.DisplayName, update)
-	}
-	if strings.TrimSpace(id) != id {
-		return localtask.Tag{}, localtask.ErrInvalidTagKey
 	}
 	id, err := store.resolveTagID(ctx, id)
 	if err != nil {

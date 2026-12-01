@@ -181,7 +181,6 @@ func TestMapError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
 		{"task not found", localtask.ErrTaskNotFound, rpc.CodeNotFound},
 		{"link not found", localtask.ErrLinkNotFound, rpc.CodeNotFound},
 		{"context unavailable", localtask.ErrContextUnavailable, rpc.CodeNotFound},
-		{"invalid tag key", localtask.ErrInvalidTagKey, rpc.CodeInvalidParams},
 		{"invalid tag color", localtask.ErrInvalidTagColor, rpc.CodeInvalidParams},
 		{"unknown list or search filter tag", localtask.ErrTagNotFound, rpc.CodeNotFound},
 		{"invalid document", localtask.ErrInvalidDocument, rpc.CodeInvalidParams},
