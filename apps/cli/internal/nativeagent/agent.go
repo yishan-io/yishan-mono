@@ -1,0 +1,193 @@
+package nativeagent
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"time"
+
+	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/MichaelKinsy/PiG/coding/extension"
+
+	"yishan/apps/cli/internal/nativeagent/history"
+	"yishan/apps/cli/internal/nativeagent/provider"
+	"yishan/apps/cli/internal/nativeagent/resource"
+	"yishan/apps/cli/internal/nativeagent/session"
+)
+
+var (
+	// ErrClosed is returned by Open after Close.
+	ErrClosed = errors.New("ys agent: closed")
+	// ErrSessionExists is returned by Open when the session id is already open.
+	ErrSessionExists = errors.New("ys session: already open")
+)
+
+// Options configures an Agent. Every path is explicit: the agent never falls
+// back to PiG's own directories (~/.pig, $PIG_HOME) or to an auth.json file.
+type Options struct {
+	// AgentDir holds the agent's settings, model catalogs and user skills.
+	AgentDir string
+	// SessionsRoot is the root of the session transcripts; each cwd gets its
+	// own subdirectory (see SessionDirFor).
+	SessionsRoot string
+	// Credentials is the provider credential store. Nil selects an empty
+	// in-memory store.
+	Credentials ai.CredentialStore
+	// AllowModelNetwork lets RefreshModels fetch catalogs over the network.
+	AllowModelNetwork bool
+	// Extensions are native extensions bound to every session.
+	Extensions []extension.InlineExtension
+	// StopGrace overrides session.DefaultStopGrace.
+	StopGrace time.Duration
+	// DeviceID identifies this installation to sign-ins that ask for one
+	// (OpenAI's agent host id). Empty sends none.
+	DeviceID string
+	// UserHome is where the user's ~/.agents/skills lives; empty uses the
+	// process's home directory.
+	UserHome string
+}
+
+// Agent is the Yishan agent in this process: the providers and model runtime
+// every session shares, and the open sessions, at most one per id.
+type Agent struct {
+	opts      Options
+	providers *provider.Service
+	resources resource.Finder
+	history   history.Store
+
+	mu       sync.Mutex
+	closed   bool
+	sessions map[string]*session.Session
+}
+
+// New creates the agent and its shared model runtime.
+func New(ctx context.Context, opts Options) (*Agent, error) {
+	if opts.AgentDir == "" {
+		return nil, &session.InvalidOptionsError{Field: "AgentDir", Reason: "is required"}
+	}
+	if opts.SessionsRoot == "" {
+		return nil, &session.InvalidOptionsError{Field: "SessionsRoot", Reason: "is required"}
+	}
+	providers, err := provider.New(ctx, provider.Options{AgentDir: opts.AgentDir, Credentials: opts.Credentials,
+		AllowNetwork: opts.AllowModelNetwork, DeviceID: opts.DeviceID})
+	if err != nil {
+		return nil, err
+	}
+	return &Agent{
+		opts: opts, providers: providers,
+		resources: resource.Finder{AgentDir: opts.AgentDir, UserHome: opts.UserHome},
+		history:   history.Store{Root: opts.SessionsRoot}, sessions: map[string]*session.Session{},
+	}, nil
+}
+
+// Providers is the agent's model providers: models, credentials and sign-ins.
+func (a *Agent) Providers() *provider.Service { return a.providers }
+
+// Skills lists the skills a session in cwd loads.
+func (a *Agent) Skills(ctx context.Context, cwd string) ([]resource.SkillInfo, error) {
+	return a.resources.ListSkills(ctx, cwd)
+}
+
+// ListSessions lists cwd's stored sessions, most recent first.
+func (a *Agent) ListSessions(cwd string) ([]history.SessionSummary, error) {
+	return a.history.List(cwd)
+}
+
+// SessionDirFor returns the directory holding cwd's session transcripts.
+func (a *Agent) SessionDirFor(cwd string) string { return a.history.DirFor(cwd) }
+
+// Open creates or resumes the session for opts.SessionID; an id already open
+// is ErrSessionExists.
+func (a *Agent) Open(ctx context.Context, opts session.OpenOptions) (*session.Session, error) {
+	if err := session.ValidateOpenOptions(opts); err != nil {
+		return nil, err
+	}
+	if err := a.reserve(opts.SessionID); err != nil {
+		return nil, err
+	}
+	deps := session.Deps{
+		Models: a.providers.Runtime(), AgentDir: a.opts.AgentDir, History: a.history, Resources: a.resources,
+		Extensions: a.opts.Extensions, StopGrace: a.opts.StopGrace, OnStop: a.release,
+	}
+	opened, err := session.Open(ctx, deps, opts)
+	if err != nil {
+		a.drop(opts.SessionID)
+		return nil, err
+	}
+	if err := a.commit(opened); err != nil {
+		opened.Stop()
+		return nil, err
+	}
+	return opened, nil
+}
+
+// Close stops every open session, then releases the model runtime.
+func (a *Agent) Close() {
+	a.mu.Lock()
+	if a.closed {
+		a.mu.Unlock()
+		return
+	}
+	a.closed = true
+	open := make([]*session.Session, 0, len(a.sessions))
+	for _, s := range a.sessions {
+		if s != nil { // nil is a reservation whose Open is still building
+			open = append(open, s)
+		}
+	}
+	a.mu.Unlock()
+
+	var wg sync.WaitGroup
+	for _, s := range open {
+		wg.Go(func() { s.Stop() })
+	}
+	wg.Wait()
+	a.providers.Close()
+}
+
+// reserve claims id before the session is built, so concurrent opens of the
+// same id fail fast instead of both building services.
+func (a *Agent) reserve(id string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.closed {
+		return ErrClosed
+	}
+	if _, exists := a.sessions[id]; exists {
+		return ErrSessionExists
+	}
+	a.sessions[id] = nil
+	return nil
+}
+
+// commit installs a built session in its reservation. It fails when the
+// agent closed meanwhile; the caller then stops the session itself.
+func (a *Agent) commit(s *session.Session) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.closed {
+		delete(a.sessions, s.ID())
+		return ErrClosed
+	}
+	a.sessions[s.ID()] = s
+	return nil
+}
+
+// drop removes a reservation whose Open failed.
+func (a *Agent) drop(id string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if current, exists := a.sessions[id]; exists && current == nil {
+		delete(a.sessions, id)
+	}
+}
+
+// release unregisters a stopped session; a newer session that took over the
+// id is left alone.
+func (a *Agent) release(s *session.Session) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if current, exists := a.sessions[s.ID()]; exists && current == s {
+		delete(a.sessions, s.ID())
+	}
+}

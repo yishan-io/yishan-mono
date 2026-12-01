@@ -1,0 +1,86 @@
+package credential
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/MichaelKinsy/PiG/ai"
+	"github.com/rs/zerolog/log"
+)
+
+// Importer stores imported credentials only while it holds none.
+// nativeagent/store.Credentials implements it.
+type Importer interface {
+	ImportIfEmpty(ctx context.Context, credentials map[string][]byte) ([]string, error)
+}
+
+// ImportAuthFile copies the API keys and subscription (OAuth) sign-ins of an
+// auth.json file (the format pi and PiG write) into importer when the agent
+// has no credentials yet (its first start), so a credential the user deleted
+// later is not copied back. It only reads the file. Call it before Open so the
+// store loads what it imported. Entries that are not credentials are skipped.
+//
+// A copied sign-in shares its refresh token with the file's owner until one
+// side refreshes; the other side then has to sign in again.
+func ImportAuthFile(ctx context.Context, importer Importer, path string) ([]string, error) {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	var entries map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		return nil, fmt.Errorf("decode %s: %w", path, err)
+	}
+	credentials := make(map[string][]byte, len(entries))
+	for providerID, entry := range entries {
+		credential, ok := decodeImportedCredential(entry)
+		if !ok {
+			log.Info().
+				Str("provider", providerID).
+				Str("path", path).
+				Msg("ys credentials: not importing an auth.json entry that is not a credential")
+			continue
+		}
+		credentials[providerID] = credential
+	}
+	imported, err := importer.ImportIfEmpty(ctx, credentials)
+	if err != nil {
+		return nil, fmt.Errorf("import %s: %w", path, err)
+	}
+	return imported, nil
+}
+
+// legacyAPIKeyField is the API-key field name older auth.json files used; the
+// SDK migrates it only when it loads a file itself.
+const legacyAPIKeyField = "apiKey"
+
+// decodeImportedCredential round-trips an API-key or OAuth entry through the
+// SDK's own encoding and moves a legacy apiKey field to key. Other entries
+// return false.
+func decodeImportedCredential(entry json.RawMessage) ([]byte, bool) {
+	var credential ai.Credential
+	if err := json.Unmarshal(
+		entry,
+		&credential,
+	); err != nil ||
+		(credential.Type != ai.CredentialAPIKey && credential.Type != ai.CredentialOAuth) {
+		return nil, false
+	}
+	if legacy, ok := credential.Extra[legacyAPIKeyField]; ok && credential.Key == "" {
+		if err := json.Unmarshal(legacy, &credential.Key); err != nil {
+			return nil, false
+		}
+		delete(credential.Extra, legacyAPIKeyField)
+	}
+	encoded, err := json.Marshal(credential)
+	if err != nil {
+		return nil, false
+	}
+	return encoded, true
+}

@@ -20,9 +20,13 @@ const databaseFileName = "yishan.db"
 var migrationFiles embed.FS
 
 // Open opens the profile-local daemon database with the required SQLite settings.
+// The database holds agent credentials, so it is readable by its owner only.
 func Open(profileDir string) (*sql.DB, error) {
-	if err := os.MkdirAll(profileDir, 0o755); err != nil {
+	if err := os.MkdirAll(profileDir, 0o700); err != nil {
 		return nil, fmt.Errorf("create database directory: %w", err)
+	}
+	if err := restrictDatabaseFiles(filepath.Join(profileDir, databaseFileName)); err != nil {
+		return nil, err
 	}
 
 	database, err := sql.Open("sqlite", filepath.Join(profileDir, databaseFileName))
@@ -34,6 +38,23 @@ func Open(profileDir string) (*sql.DB, error) {
 		return nil, err
 	}
 	return database, nil
+}
+
+// restrictDatabaseFiles creates the database file owner-only, and tightens an
+// existing one and its WAL and shared-memory files. SQLite creates its
+// side files with the database file's mode, so they stay owner-only.
+func restrictDatabaseFiles(path string) error {
+	file, err := os.OpenFile(path, os.O_RDONLY|os.O_CREATE, 0o600)
+	if err != nil {
+		return fmt.Errorf("create local database: %w", err)
+	}
+	_ = file.Close() // only created, never read
+	for _, name := range []string{path, path + "-wal", path + "-shm"} {
+		if err := os.Chmod(name, 0o600); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("restrict %s: %w", filepath.Base(name), err)
+		}
+	}
+	return nil
 }
 
 // OpenReadOnly opens the profile-local daemon database in read-only mode.
