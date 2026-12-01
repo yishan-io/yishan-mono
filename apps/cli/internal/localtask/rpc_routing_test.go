@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	domain "yishan/apps/cli/internal/localtask"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
@@ -251,4 +252,26 @@ type routerTestTaskPrefixes struct{}
 
 func (routerTestTaskPrefixes) TaskPrefix(context.Context, string) (string, bool, error) {
 	return "", false, nil
+}
+
+func TestRegister_TypesEveryMethodAndRejectsMalformedParams(t *testing.T) {
+	count := 0
+	router := rpc.NewRouter()
+	domain.NewService(domain.Deps{}).Register(router)
+	for _, method := range router.Methods() {
+		if !strings.HasPrefix(method.Name, "localTask.") {
+			continue
+		}
+		count++
+		if method.Params == nil || method.Result == nil {
+			t.Errorf("missing types for %s: %+v", method.Name, method)
+		}
+		_, err := router.Call(context.Background(), &rpc.Connection{}, method.Name, json.RawMessage(`{`))
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+			t.Errorf("%s malformed params: %v", method.Name, err)
+		}
+	}
+	if count != 25 {
+		t.Fatalf("registered %d localTask methods, want 25", count)
+	}
 }
