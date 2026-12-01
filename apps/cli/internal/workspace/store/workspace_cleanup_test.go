@@ -1,19 +1,21 @@
-package sqlite
+package store
 
 import (
 	"database/sql"
 	"errors"
 	"testing"
+
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 func openCleanupStoreTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	return database
@@ -121,11 +123,11 @@ func TestWorkspaceCleanupStore_MarkFailureIncrementsAttempts(t *testing.T) {
 
 func TestWorkspaceCleanupStore_ClaimAgentSummaryIsAtomicAndPersistent(t *testing.T) {
 	profileDir := t.TempDir()
-	database, err := Open(profileDir)
+	database, err := sqlite.Open(profileDir)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	store := NewWorkspaceCleanupStore(database)
@@ -159,7 +161,7 @@ func TestWorkspaceCleanupStore_ClaimAgentSummaryIsAtomicAndPersistent(t *testing
 		t.Fatalf("close database: %v", err)
 	}
 
-	reloadedDatabase, err := Open(profileDir)
+	reloadedDatabase, err := sqlite.Open(profileDir)
 	if err != nil {
 		t.Fatalf("reopen database: %v", err)
 	}

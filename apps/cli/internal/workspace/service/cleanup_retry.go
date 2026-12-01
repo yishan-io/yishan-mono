@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"yishan/apps/cli/internal/platform/sqlite"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"github.com/rs/zerolog/log"
 )
@@ -45,7 +45,7 @@ func (s *Service) retryPendingCleanups(ctx context.Context) {
 	}
 }
 
-func (s *Service) retryPendingCleanup(ctx context.Context, item sqlite.PendingWorkspaceCleanup) {
+func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.PendingWorkspaceCleanup) {
 	cleanupErr := s.RetryClose(ctx, CleanupRequest{
 		WorkspaceID: item.WorkspaceID, Path: item.Path, Branch: item.Branch, RemoveBranch: item.RemoveBranch,
 		ForceWorktree: item.ForceWorktree, ForceBranch: item.ForceBranch, PostHook: item.PostHook,
@@ -58,7 +58,7 @@ func (s *Service) retryPendingCleanup(ctx context.Context, item sqlite.PendingWo
 	log.Info().Str("workspaceId", item.WorkspaceID).Str("path", item.Path).Msg("pending workspace cleanup completed")
 }
 
-func (s *Service) recordRetryFailure(item sqlite.PendingWorkspaceCleanup, cleanupErr error) {
+func (s *Service) recordRetryFailure(item workspacestore.PendingWorkspaceCleanup, cleanupErr error) {
 	if markErr := s.deps.CleanupStore.MarkFailure(item.WorkspaceID, cleanupErr); markErr != nil {
 		log.Warn().
 			Err(markErr).

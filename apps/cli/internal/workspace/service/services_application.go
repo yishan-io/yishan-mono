@@ -7,7 +7,6 @@ import (
 	"time"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 
 	"github.com/rs/zerolog/log"
@@ -128,7 +127,7 @@ func (s *Service) registerCleanup(req CleanupRequest) error {
 	if s.deps.CleanupStore == nil {
 		return nil
 	}
-	return s.deps.CleanupStore.Add(sqlite.PendingWorkspaceCleanup{
+	return s.deps.CleanupStore.Add(workspacestore.PendingWorkspaceCleanup{
 		WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
 		RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
 		ForceBranch: req.ForceBranch, PostHook: req.PostHook, AgentSummaryDone: req.AgentSummaryDone,

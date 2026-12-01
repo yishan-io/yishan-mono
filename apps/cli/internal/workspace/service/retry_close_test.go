@@ -13,7 +13,6 @@ import (
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/memory"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 )
@@ -39,7 +38,7 @@ func newRetryFixture(t *testing.T, path string) (*Service, *workspacestore.Works
 	})
 	watchers := NewWatchers(eventbus.NewHub(), nil)
 	t.Cleanup(watchers.Close)
-	svc := NewService(Deps{Database: db, CleanupStore: sqlite.NewWorkspaceCleanupStore(db),
+	svc := NewService(Deps{Database: db, CleanupStore: workspacestore.NewWorkspaceCleanupStore(db),
 		Registry: registry, Watchers: watchers, Memory: &memory.Service{}, Usage: &retryAgentUsage{},
 	})
 	if err := svc.registerCleanup(request); err != nil {

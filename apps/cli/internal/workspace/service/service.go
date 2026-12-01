@@ -23,7 +23,7 @@ import (
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 
-	"yishan/apps/cli/internal/platform/sqlite"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 // AgentUsage lists and clears agents recorded for a workspace.
@@ -49,7 +49,7 @@ type Deps struct {
 	Events       *eventbus.Hub
 	Watchers     *workspacewatchers.Watchers
 	PRTracker    *workspaceprtracker.Tracker
-	CleanupStore *sqlite.WorkspaceCleanupStore
+	CleanupStore *workspacestore.WorkspaceCleanupStore
 	Database     *sql.DB
 	ListProjects func(context.Context, string) ([]project.Project, error)
 	NodeID       string

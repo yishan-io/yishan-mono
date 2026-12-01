@@ -7,13 +7,11 @@ import (
 	"testing"
 	"yishan/apps/cli/internal/workspace"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
-
-	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 	database := openMigratedTestDB(t)
-	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
+	cleanupStore := workspacestore.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
 	workspaceStore := workspacestore.NewWorkspaceStore(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
@@ -23,7 +21,7 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 	if err := cleanupStore.Add(
-		sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+		workspacestore.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
@@ -53,7 +51,7 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 
 func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *testing.T) {
 	database := openMigratedTestDB(t)
-	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
+	cleanupStore := workspacestore.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
 	workspaceStore := workspacestore.NewWorkspaceStore(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
@@ -63,7 +61,7 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 		t.Fatalf("create workspace: %v", err)
 	}
 	if err := cleanupStore.Add(
-		sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+		workspacestore.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
@@ -96,10 +94,10 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 
 func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.T) {
 	database := openMigratedTestDB(t)
-	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
+	cleanupStore := workspacestore.NewWorkspaceCleanupStore(database)
 	workspacePath := createRetryWorktree(t)
 	if err := cleanupStore.Add(
-		sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+		workspacestore.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
@@ -127,10 +125,10 @@ func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.
 
 func TestRetryPendingWorkspaceCleanups_FailureRetainsPathAndPendingEntry(t *testing.T) {
 	database := openMigratedTestDB(t)
-	cleanupStore := sqlite.NewWorkspaceCleanupStore(database)
+	cleanupStore := workspacestore.NewWorkspaceCleanupStore(database)
 	workspacePath := t.TempDir()
 	if err := cleanupStore.Add(
-		sqlite.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+		workspacestore.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}

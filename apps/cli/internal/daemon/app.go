@@ -31,7 +31,6 @@ import (
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/memory/summarize"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/preferences"
 	preferencestore "yishan/apps/cli/internal/preferences/store"
 	nodeproject "yishan/apps/cli/internal/project"
@@ -161,7 +160,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		}, cfg.DaemonWSEndpoint)
 	}, agentenv.ManagedBashRCFile())
 
-	cleanupStore := sqlite.NewWorkspaceCleanupStore(cfg.Database)
+	cleanupStore := workspacestore.NewWorkspaceCleanupStore(cfg.Database)
 
 	events := eventbus.NewHub()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
