@@ -67,7 +67,7 @@ func stableHash(value string) uint32 {
 // ensureTaskPrefix assigns the first free legacy candidate to a project that
 // has no prefix yet. Prefixes are unique per organization on this machine.
 func (s *Service) ensureTaskPrefix(ctx context.Context, project Project) (Project, error) {
-	if project.TaskPrefix != nil && strings.TrimSpace(*project.TaskPrefix) != "" {
+	if project.TaskPrefix != nil && *project.TaskPrefix != "" {
 		return project, nil
 	}
 	used, err := s.usedTaskPrefixes(ctx, project.OrganizationID)

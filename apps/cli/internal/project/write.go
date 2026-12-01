@@ -24,13 +24,7 @@ func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (With
 }
 
 func (s *Service) buildNewProject(req rpc.ProjectCreateParams) (Project, *PrimaryWorkspaceInput, error) {
-	organizationID, name, prefix := strings.TrimSpace(
-		req.OrganizationID,
-	), strings.TrimSpace(
-		req.Name,
-	), strings.TrimSpace(
-		req.TaskPrefix,
-	)
+	organizationID, name, prefix := req.OrganizationID, strings.TrimSpace(req.Name), strings.TrimSpace(req.TaskPrefix)
 	if s.deps.Store == nil {
 		return Project{}, nil, fmt.Errorf("project storage is not available")
 	}
@@ -42,7 +36,7 @@ func (s *Service) buildNewProject(req rpc.ProjectCreateParams) (Project, *Primar
 	}
 	project := Project{
 		ID: uuid.Must(uuid.NewV7()).String(), OrganizationID: organizationID, Name: name, TaskPrefix: &prefix,
-		Icon: strings.TrimSpace(req.Icon), Color: strings.TrimSpace(req.Color), ContextEnabled: true,
+		Icon: req.Icon, Color: req.Color, ContextEnabled: true,
 		Commands: []Command{},
 	}
 	if req.ContextEnabled != nil {
@@ -51,7 +45,7 @@ func (s *Service) buildNewProject(req rpc.ProjectCreateParams) (Project, *Primar
 	if err := applySource(&project, req.SourceTypeHint, req.RepoURL); err != nil {
 		return Project{}, nil, err
 	}
-	localPath := strings.TrimSpace(req.LocalPath)
+	localPath := req.LocalPath
 	if localPath == "" {
 		return project, nil, nil
 	}
@@ -76,7 +70,7 @@ func applySource(project *Project, sourceTypeHint string, repoURL string) error 
 		project.RepoProvider, project.RepoKey = &source.Provider, &source.Key
 		return nil
 	}
-	switch strings.TrimSpace(sourceTypeHint) {
+	switch sourceTypeHint {
 	case "git-local":
 		project.SourceType, project.RepoKey = "git-local", &project.ID
 	case "", "unknown":
@@ -140,7 +134,6 @@ func buildProjectUpdate(req rpc.ProjectUpdateParams) (Update, error) {
 }
 
 func (s *Service) movePrimaryWorkspace(ctx context.Context, project Project, localPath string) error {
-	localPath = strings.TrimSpace(localPath)
 	if localPath == "" {
 		return invalidParams("localPath cannot be empty")
 	}
@@ -177,7 +170,7 @@ func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParam
 	if project.SourceType != "git-local" {
 		return Project{}, invalidParams("only git-local projects can be promoted")
 	}
-	remoteURL := strings.TrimSpace(req.RemoteURL)
+	remoteURL := req.RemoteURL
 	source, err := inferRepoSource(remoteURL)
 	if err != nil {
 		return Project{}, invalidParams(err.Error())
@@ -207,7 +200,6 @@ func (s *Service) EnsureTaskPrefix(ctx context.Context, req rpc.ProjectRefParams
 
 // ownedProject loads a project and checks it belongs to organizationID.
 func (s *Service) ownedProject(ctx context.Context, organizationID string, projectID string) (Project, error) {
-	projectID = strings.TrimSpace(projectID)
 	if projectID == "" || s.deps.Store == nil {
 		return Project{}, invalidParams("projectId is required")
 	}
@@ -215,10 +207,7 @@ func (s *Service) ownedProject(ctx context.Context, organizationID string, proje
 	if err != nil {
 		return Project{}, mapStoreError(err, projectID)
 	}
-	if organizationID = strings.TrimSpace(
-		organizationID,
-	); organizationID != "" &&
-		project.OrganizationID != organizationID {
+	if organizationID != "" && project.OrganizationID != organizationID {
 		return Project{}, projectNotFound(projectID)
 	}
 	return project, nil
@@ -234,7 +223,7 @@ func (s *Service) loadWithWorkspaces(ctx context.Context, projectID string) (Wit
 
 // Reorder stores the organization's project order.
 func (s *Service) Reorder(ctx context.Context, req rpc.ProjectReorderParams) (rpc.OKResult, error) {
-	organizationID := strings.TrimSpace(req.OrganizationID)
+	organizationID := req.OrganizationID
 	if organizationID == "" || s.deps.Store == nil {
 		return rpc.OKResult{}, invalidParams("organizationId is required")
 	}

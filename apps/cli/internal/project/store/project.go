@@ -312,7 +312,7 @@ func scanProject(scanner interface{ Scan(...any) error }) (domain.Project, error
 		return domain.Project{}, err
 	}
 	project.Commands = []domain.Command{}
-	if strings.TrimSpace(commands) != "" {
+	if commands != "" {
 		if err := json.Unmarshal([]byte(commands), &project.Commands); err != nil {
 			return domain.Project{}, fmt.Errorf("decode project commands: %w", err)
 		}
@@ -353,7 +353,7 @@ func requireAffected(result sql.Result, projectID string) error {
 }
 
 func defaultString(value string, fallback string) string {
-	if strings.TrimSpace(value) == "" {
+	if value == "" {
 		return fallback
 	}
 	return value
