@@ -44,8 +44,8 @@ type piParsedActivity struct {
 	ToolCallCount      int64
 }
 
-// ScanPiHourlyUsage scans PI session JSONL files and materializes hourly usage rows.
-func ScanPiHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+// Pi scans PI session JSONL files and materializes hourly usage rows.
+func Pi(ctx context.Context, input Input) ([]tokenusage.HourlyUsageRow, error) {
 	files, err := listPiSessionFiles(input.SessionRoot, input)
 	if err != nil {
 		return nil, err
@@ -59,7 +59,7 @@ func ScanPiHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.Hourl
 	return materializeHourlyRows(buckets, input), nil
 }
 
-func listPiSessionFiles(sessionRoot string, input ScanInput) ([]string, error) {
+func listPiSessionFiles(sessionRoot string, input Input) ([]string, error) {
 	resolvedRoot, err := resolvePiSessionRoot(sessionRoot)
 	if err != nil {
 		return nil, err
@@ -87,7 +87,7 @@ func resolvePiSessionRoot(sessionRoot string) (string, error) {
 func scanPiSessionFile(
 	ctx context.Context,
 	sessionFile string,
-	input ScanInput,
+	input Input,
 	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) error {

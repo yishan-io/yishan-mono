@@ -82,7 +82,7 @@ func TestParsePiMessageActivityUsesDirectCostWhenPresent(t *testing.T) {
 	}
 }
 
-func TestScanPiHourlyUsageIntegration(t *testing.T) {
+func TestPi_Integration(t *testing.T) {
 	t.Parallel()
 
 	tmpDir := t.TempDir()
@@ -95,7 +95,7 @@ func TestScanPiHourlyUsageIntegration(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Date(2026, 6, 29, 13, 0, 0, 0, time.UTC).UnixMilli(),
 		SessionRoot: tmpDir,
@@ -107,7 +107,7 @@ func TestScanPiHourlyUsageIntegration(t *testing.T) {
 		}},
 	}
 
-	rows, err := ScanPiHourlyUsage(context.Background(), input)
+	rows, err := Pi(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestScanPiHourlyUsageIntegration(t *testing.T) {
 	}
 }
 
-func TestScanPiHourlyUsageScansOversizedSessionRecord(t *testing.T) {
+func TestPi_ScansOversizedSessionRecord(t *testing.T) {
 	t.Parallel()
 
 	tmpDir := t.TempDir()
@@ -177,7 +177,7 @@ func TestScanPiHourlyUsageScansOversizedSessionRecord(t *testing.T) {
 		t.Fatalf("write oversized session fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
@@ -188,7 +188,7 @@ func TestScanPiHourlyUsageScansOversizedSessionRecord(t *testing.T) {
 			WorkspacePath: "/tmp/pi-project",
 		}},
 	}
-	rows, err := ScanPiHourlyUsage(context.Background(), input)
+	rows, err := Pi(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan oversized session record: %v", err)
 	}
@@ -200,7 +200,7 @@ func TestScanPiHourlyUsageScansOversizedSessionRecord(t *testing.T) {
 	}
 }
 
-func TestScanPiHourlyUsageKeepsConcurrentSessionSourcesSeparate(t *testing.T) {
+func TestPi_KeepsConcurrentSessionSourcesSeparate(t *testing.T) {
 	t.Parallel()
 
 	tmpDir := t.TempDir()
@@ -212,7 +212,7 @@ func TestScanPiHourlyUsageKeepsConcurrentSessionSourcesSeparate(t *testing.T) {
 		}
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
@@ -223,7 +223,7 @@ func TestScanPiHourlyUsageKeepsConcurrentSessionSourcesSeparate(t *testing.T) {
 			WorkspacePath: "/tmp/pi-project",
 		}},
 	}
-	rows, err := ScanPiHourlyUsage(context.Background(), input)
+	rows, err := Pi(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
 	}
@@ -255,13 +255,13 @@ func TestScanPiUsesDirectMessageSummationNotDeltas(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
 	}
-	rows, err := ScanPiHourlyUsage(context.Background(), input)
+	rows, err := Pi(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
 	}
@@ -284,13 +284,13 @@ func TestScanPiFallsBackToLatestModelChange(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
 	}
-	rows, err := ScanPiHourlyUsage(context.Background(), input)
+	rows, err := Pi(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
 	}
@@ -314,13 +314,13 @@ func TestScanPiPrefersDirectCostOverFallbackPricing(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
 	}
-	rows, err := ScanPiHourlyUsage(context.Background(), input)
+	rows, err := Pi(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
 	}
@@ -345,13 +345,13 @@ func TestScanPiPreservesExplicitZeroDirectCost(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
 	}
-	rows, err := ScanPiHourlyUsage(context.Background(), input)
+	rows, err := Pi(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
 	}

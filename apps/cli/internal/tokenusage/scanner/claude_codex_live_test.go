@@ -19,7 +19,7 @@ func TestLiveClaudeActivityCounts(t *testing.T) {
 	}
 
 	buckets := make(map[hourlyKey]*hourlyAccumulator)
-	input := ScanInput{RunID: "live-claude", IngestedAt: time.Now().UnixMilli()}
+	input := Input{RunID: "live-claude", IngestedAt: time.Now().UnixMilli()}
 	if err := scanClaudeTranscriptFile(
 		context.Background(),
 		transcriptPath,
@@ -62,7 +62,7 @@ func TestLiveCodexActivityCounts(t *testing.T) {
 
 	buckets := make(map[hourlyKey]*hourlyAccumulator)
 	states := make(map[string]*codexSessionState)
-	input := ScanInput{RunID: "live-codex", IngestedAt: time.Now().UnixMilli()}
+	input := Input{RunID: "live-codex", IngestedAt: time.Now().UnixMilli()}
 	if err := scanCodexSessionFile(context.Background(), sessionPath, input, nil, states, buckets); err != nil {
 		t.Fatalf("scanCodexSessionFile: %v", err)
 	}

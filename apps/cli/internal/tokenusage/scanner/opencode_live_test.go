@@ -42,7 +42,7 @@ func TestLiveDBScanSkillManager(t *testing.T) {
 		t.Skip("opencode data dir not present")
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:              "live-verify",
 		IngestedAt:         time.Now().UnixMilli(),
 		ScanSinceUnixMilli: 0, // full scan
@@ -55,7 +55,7 @@ func TestLiveDBScanSkillManager(t *testing.T) {
 		},
 	}
 
-	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)
+	rows, err := OpenCode(context.Background(), input)
 	if err != nil {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}
@@ -135,7 +135,7 @@ func TestLiveDBScanCurrentWorkspaceActivityCounts(t *testing.T) {
 	}
 	repoRoot := filepath.Clean(filepath.Join(cwd, "../../../.."))
 	scanSince := time.Now().Add(-24 * time.Hour).UnixMilli()
-	input := ScanInput{
+	input := Input{
 		RunID:              "live-activity-counts",
 		IngestedAt:         time.Now().UnixMilli(),
 		ScanSinceUnixMilli: scanSince,
@@ -146,7 +146,7 @@ func TestLiveDBScanCurrentWorkspaceActivityCounts(t *testing.T) {
 		}},
 	}
 
-	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)
+	rows, err := OpenCode(context.Background(), input)
 	if err != nil {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}

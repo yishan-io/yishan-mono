@@ -6,15 +6,10 @@ import (
 	"strings"
 )
 
-const usdMicrosPerUSD = 1_000_000
-
-// Price is the per-token cost of a model in USD.
-type Price = modelPrice
-
 // NewStaticCatalog builds a catalog seeded with the given prices (tests and
 // deterministic callers).
 func NewStaticCatalog(prices map[string]Price) Catalog {
-	return newStaticModelPricingCatalog(prices)
+	return newStatic(prices)
 }
 
 // MicrosPerUSD is the micros-USD unit multiplier used to convert dollar
@@ -38,7 +33,8 @@ type Catalog interface {
 	RefreshIfStaleAsync(onSuccess func())
 }
 
-type modelPrice struct {
+// Price is the per-token cost of a model in USD.
+type Price struct {
 	InputCostPerToken      float64 `json:"inputCostPerToken"`
 	OutputCostPerToken     float64 `json:"outputCostPerToken"`
 	CacheReadCostPerToken  float64 `json:"cacheReadCostPerToken"`
@@ -47,8 +43,8 @@ type modelPrice struct {
 
 var modelVersionDotPattern = regexp.MustCompile(`(\d)\.(\d)`)
 
-func estimateModelCostMicros(
-	catalog *modelPricingCatalog,
+// EstimateCost implements Catalog.
+func (catalog *priceCatalog) EstimateCost(
 	model string,
 	inputTokens int64,
 	outputTokens int64,
@@ -78,11 +74,11 @@ func estimateModelCostMicros(
 	if totalUSD <= 0 {
 		return 0
 	}
-	return int64(math.Round(totalUSD * usdMicrosPerUSD))
+	return int64(math.Round(totalUSD * MicrosPerUSD))
 }
 
-func modelPricingCandidates(model string) []string {
-	normalizedModel := normalizeModelPricingKey(model)
+func candidates(model string) []string {
+	normalizedModel := normalizeKey(model)
 	if normalizedModel == "" || normalizedModel == "unknown" {
 		return nil
 	}
@@ -90,7 +86,7 @@ func modelPricingCandidates(model string) []string {
 	seen := make(map[string]struct{}, 12)
 	candidates := make([]string, 0, 12)
 	appendCandidate := func(candidate string) {
-		candidate = normalizeModelPricingAlias(candidate)
+		candidate = normalizeAlias(candidate)
 		if candidate == "" {
 			return
 		}
@@ -156,8 +152,8 @@ func startsWithLetter(value string) bool {
 	return first >= 'a' && first <= 'z'
 }
 
-func normalizeModelPricingAlias(model string) string {
-	model = normalizeModelPricingKey(model)
+func normalizeAlias(model string) string {
+	model = normalizeKey(model)
 	if model == "" {
 		return ""
 	}
@@ -173,6 +169,6 @@ func normalizeModelPricingAlias(model string) string {
 	return model
 }
 
-func normalizeModelPricingKey(model string) string {
+func normalizeKey(model string) string {
 	return strings.TrimSpace(strings.ToLower(model))
 }

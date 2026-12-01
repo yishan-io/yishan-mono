@@ -163,7 +163,7 @@ func TestScanCodexSessionFile(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:      "test-run",
 		IngestedAt: time.Date(2026, 6, 8, 10, 0, 0, 0, time.UTC).UnixMilli(),
 		Worktrees:  nil,
@@ -195,7 +195,7 @@ func TestScanCodexSessionFile(t *testing.T) {
 	}
 }
 
-func TestScanCodexHourlyUsageIntegration(t *testing.T) {
+func TestCodex_Integration(t *testing.T) {
 	t.Parallel()
 
 	tmpDir := t.TempDir()
@@ -204,7 +204,7 @@ func TestScanCodexHourlyUsageIntegration(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Date(2026, 6, 8, 10, 0, 0, 0, time.UTC).UnixMilli(),
 		SessionRoot: tmpDir,
@@ -212,7 +212,7 @@ func TestScanCodexHourlyUsageIntegration(t *testing.T) {
 		Catalog:     testPricingCatalog(),
 	}
 
-	rows, err := ScanCodexHourlyUsage(context.Background(), input)
+	rows, err := Codex(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
 	}
@@ -252,7 +252,7 @@ func TestScanCodexSessionFileModelFallback(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:      "test-run",
 		IngestedAt: time.Date(2026, 6, 8, 10, 0, 0, 0, time.UTC).UnixMilli(),
 		Worktrees:  nil,
@@ -288,13 +288,13 @@ func TestScanCodexCountsTurnsToolsAndSkills(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
 	}
-	rows, err := ScanCodexHourlyUsage(context.Background(), input)
+	rows, err := Codex(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly usage: %v", err)
 	}
@@ -315,7 +315,7 @@ func TestScanCodexCountsTurnsToolsAndSkills(t *testing.T) {
 	}
 }
 
-func TestScanCodexHourlyUsageUsesCumulativeTotalsAndIgnoresRepeats(t *testing.T) {
+func TestCodex_UsesCumulativeTotalsAndIgnoresRepeats(t *testing.T) {
 	t.Parallel()
 
 	tmpDir := t.TempDir()
@@ -332,8 +332,8 @@ func TestScanCodexHourlyUsageUsesCumulativeTotalsAndIgnoresRepeats(t *testing.T)
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir}
-	rows, err := ScanCodexHourlyUsage(context.Background(), input)
+	input := Input{RunID: "test-run", IngestedAt: time.Now().UnixMilli(), SessionRoot: tmpDir}
+	rows, err := Codex(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan: %v", err)
 	}

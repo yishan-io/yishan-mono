@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-func testModelPricingCatalog() *modelPricingCatalog {
-	return newStaticModelPricingCatalog(map[string]modelPrice{
+func testCatalog() *priceCatalog {
+	return newStatic(map[string]Price{
 		"deepseek-v4-pro": {
 			InputCostPerToken:      4.35e-07,
 			OutputCostPerToken:     8.7e-07,
@@ -64,10 +64,10 @@ func containsString(values []string, want string) bool {
 	return false
 }
 
-func TestModelPricingCandidates_StripsProviderPrefixes(t *testing.T) {
+func TestCandidates_StripsProviderPrefixes(t *testing.T) {
 	t.Parallel()
 
-	candidates := modelPricingCandidates("openrouter/google/gemini-2.5-pro")
+	candidates := candidates("openrouter/google/gemini-2.5-pro")
 	for _, want := range []string{
 		"openrouter/google/gemini-2-5-pro",
 		"google/gemini-2-5-pro",
@@ -79,19 +79,19 @@ func TestModelPricingCandidates_StripsProviderPrefixes(t *testing.T) {
 	}
 }
 
-func TestModelPricingCandidates_NormalizeKnownAliases(t *testing.T) {
+func TestCandidates_NormalizeKnownAliases(t *testing.T) {
 	t.Parallel()
 
-	candidates := modelPricingCandidates("github-copilot/claude-sonnet-4.6")
+	candidates := candidates("github-copilot/claude-sonnet-4.6")
 	if !containsString(candidates, "claude-sonnet-4-6") {
 		t.Fatalf("expected candidates %v to contain claude-sonnet-4-6", candidates)
 	}
 }
 
-func TestBuildModelPricingAliases_PrefersMoreCanonicalKey(t *testing.T) {
+func TestBuildAliases_PrefersMoreCanonicalKey(t *testing.T) {
 	t.Parallel()
 
-	aliases := buildModelPricingAliases(map[string]modelPrice{
+	aliases := buildAliases(map[string]Price{
 		"zai/glm-5.1":                 {},
 		"openrouter/z-ai/glm-5.1":     {},
 		"anthropic.claude-sonnet-4-6": {},
@@ -106,41 +106,41 @@ func TestBuildModelPricingAliases_PrefersMoreCanonicalKey(t *testing.T) {
 	}
 }
 
-func TestEstimateModelCostMicros_UsesProvidedCatalog(t *testing.T) {
+func TestEstimateCost_UsesProvidedCatalog(t *testing.T) {
 	t.Parallel()
 
-	costMicros := estimateModelCostMicros(testModelPricingCatalog(), "deepseek/deepseek-v4-pro", 100, 20, 0, 0, 0)
+	costMicros := testCatalog().EstimateCost("deepseek/deepseek-v4-pro", 100, 20, 0, 0, 0)
 	if costMicros != 61 {
 		t.Fatalf("expected 61 micros, got %d", costMicros)
 	}
 }
 
-func TestEstimateModelCostMicros_UsesProviderVariation(t *testing.T) {
+func TestEstimateCost_UsesProviderVariation(t *testing.T) {
 	t.Parallel()
 
-	costMicros := estimateModelCostMicros(testModelPricingCatalog(), "zai-coding-plan/glm-5.1", 100, 20, 0, 0, 0)
+	costMicros := testCatalog().EstimateCost("zai-coding-plan/glm-5.1", 100, 20, 0, 0, 0)
 	if costMicros != 140 {
 		t.Fatalf("expected 140 micros, got %d", costMicros)
 	}
 }
 
-func TestEstimateModelCostMicros_UsesCustomEndpointBaseModelAlias(t *testing.T) {
+func TestEstimateCost_UsesCustomEndpointBaseModelAlias(t *testing.T) {
 	t.Parallel()
 
-	costMicros := estimateModelCostMicros(testModelPricingCatalog(), "my/claude-opus-4.6", 100, 20, 0, 0, 0)
+	costMicros := testCatalog().EstimateCost("my/claude-opus-4.6", 100, 20, 0, 0, 0)
 	if costMicros != 1_000 {
 		t.Fatalf("expected 1000 micros, got %d", costMicros)
 	}
 }
 
-func TestModelPricingCatalog_LookupDoesNotFetch(t *testing.T) {
+func TestPriceCatalog_LookupDoesNotFetch(t *testing.T) {
 	t.Parallel()
 
 	var fetchCalls atomic.Int32
-	catalog := NewCatalog("", func(context.Context) (map[string]modelPrice, error) {
+	catalog := NewCatalog("", func(context.Context) (map[string]Price, error) {
 		fetchCalls.Add(1)
-		return map[string]modelPrice{"gemini-2.5-pro": {InputCostPerToken: 1e-06, OutputCostPerToken: 2e-06}}, nil
-	}).(*modelPricingCatalog)
+		return map[string]Price{"gemini-2.5-pro": {InputCostPerToken: 1e-06, OutputCostPerToken: 2e-06}}, nil
+	}).(*priceCatalog)
 
 	if _, ok := catalog.lookup("deepseek/deepseek-v4-pro"); ok {
 		t.Fatal("expected uncached lookup miss without fetch")
@@ -150,13 +150,13 @@ func TestModelPricingCatalog_LookupDoesNotFetch(t *testing.T) {
 	}
 }
 
-func TestModelPricingCatalog_LoadsCachedRemotePricing(t *testing.T) {
+func TestPriceCatalog_LoadsCachedRemotePricing(t *testing.T) {
 	t.Parallel()
 
-	cachePath := filepath.Join(t.TempDir(), modelPricingCacheFileName)
-	if err := saveModelPricingCacheFile(cachePath, modelPricingCacheFile{
+	cachePath := filepath.Join(t.TempDir(), CacheFileName)
+	if err := saveCache(cachePath, diskCache{
 		FetchedAt: time.Now().UTC().Format(time.RFC3339Nano),
-		Prices: map[string]modelPrice{
+		Prices: map[string]Price{
 			"gemini-2.5-pro": {
 				InputCostPerToken:      1e-06,
 				OutputCostPerToken:     2e-06,
@@ -168,7 +168,7 @@ func TestModelPricingCatalog_LoadsCachedRemotePricing(t *testing.T) {
 		t.Fatalf("save cache file: %v", err)
 	}
 
-	catalog := NewCatalog(cachePath, nil).(*modelPricingCatalog)
+	catalog := NewCatalog(cachePath, nil).(*priceCatalog)
 	pricing, ok := catalog.lookup("google/gemini-2.5-pro")
 	if !ok {
 		t.Fatal("expected cached remote model pricing lookup to succeed")
@@ -178,12 +178,12 @@ func TestModelPricingCatalog_LoadsCachedRemotePricing(t *testing.T) {
 	}
 }
 
-func TestModelPricingCatalog_RefreshPersistsRemotePricing(t *testing.T) {
+func TestPriceCatalog_RefreshPersistsRemotePricing(t *testing.T) {
 	t.Parallel()
 
-	cachePath := filepath.Join(t.TempDir(), modelPricingCacheFileName)
-	catalog := NewCatalog(cachePath, func(context.Context) (map[string]modelPrice, error) {
-		return map[string]modelPrice{
+	cachePath := filepath.Join(t.TempDir(), CacheFileName)
+	catalog := NewCatalog(cachePath, func(context.Context) (map[string]Price, error) {
+		return map[string]Price{
 			"gemini-2.5-pro": {
 				InputCostPerToken:      1e-06,
 				OutputCostPerToken:     2e-06,
@@ -191,7 +191,7 @@ func TestModelPricingCatalog_RefreshPersistsRemotePricing(t *testing.T) {
 				CacheWriteCostPerToken: 1e-06,
 			},
 		}, nil
-	}).(*modelPricingCatalog)
+	}).(*priceCatalog)
 
 	if err := catalog.refresh(context.Background()); err != nil {
 		t.Fatalf("refresh catalog: %v", err)
@@ -204,7 +204,7 @@ func TestModelPricingCatalog_RefreshPersistsRemotePricing(t *testing.T) {
 		t.Fatalf("expected refreshed input cost 1e-06, got %v", pricing.InputCostPerToken)
 	}
 
-	cacheFile, err := loadModelPricingCacheFile(cachePath)
+	cacheFile, err := loadCache(cachePath)
 	if err != nil {
 		t.Fatalf("load cache file: %v", err)
 	}

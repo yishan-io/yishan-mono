@@ -32,7 +32,7 @@ func TestRecentScanStartUnixMilliUsesPerAgentLastScanOverlap(t *testing.T) {
 	collector := &Collector{repo: repoWithLastScan("opencode", lastScanAt)}
 
 	got := collector.recentScanStartUnixMilli("opencode")
-	want := time.UnixMilli(lastScanAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
+	want := time.UnixMilli(lastScanAt).UTC().Add(-scanOverlap).UnixMilli()
 	if got != want {
 		t.Fatalf("expected scan start %d, got %d", want, got)
 	}
@@ -61,7 +61,7 @@ func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testin
 	t.Parallel()
 
 	lastScanAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
-	normalScanStartUnixMilli := time.UnixMilli(lastScanAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
+	normalScanStartUnixMilli := time.UnixMilli(lastScanAt).UTC().Add(-scanOverlap).UnixMilli()
 	recoverySinceUnixMilli := normalScanStartUnixMilli + int64(time.Hour)
 	collector := &Collector{
 		repo:   repoWithLastScan("opencode", lastScanAt),
@@ -82,11 +82,11 @@ func TestRunScanRecordsStartOnlyOnSuccess(t *testing.T) {
 
 	before := time.Now().UnixMilli()
 	collector.runScan(testAgentKind, "test")
-	if got, _ := repo.LastAgentScanAt(context.Background(), testAgentKind); got != 0 {
+	if got, _ := repo.LastScanAt(context.Background(), testAgentKind); got != 0 {
 		t.Fatalf("expected no recorded scan after a failure, got %d", got)
 	}
 	collector.runScan(testAgentKind, "test")
-	got, _ := repo.LastAgentScanAt(context.Background(), testAgentKind)
+	got, _ := repo.LastScanAt(context.Background(), testAgentKind)
 	if got < before || got > time.Now().UnixMilli() {
 		t.Fatalf("expected recorded scan start in [%d, now], got %d", before, got)
 	}
@@ -153,7 +153,7 @@ func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
 func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 	repo := &countingHourlyUsageRepository{}
 	scanners := scanner.Scanners{
-		"custom-kind": func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+		"custom-kind": func(context.Context, scanner.Input) ([]tokenusage.HourlyUsageRow, error) {
 			return []tokenusage.HourlyUsageRow{{AgentKind: "custom-kind"}}, nil
 		},
 	}

@@ -8,7 +8,7 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 )
 
-const tokenUsageScanOverlap = 2 * time.Hour
+const scanOverlap = 2 * time.Hour
 
 // runScan executes one scan for an agent kind: resolve the scan window, scan
 // transcripts, enrich attribution, and replace the agent's hourly rows. A
@@ -26,12 +26,12 @@ func (c *Collector) runScan(agentKind string, source string) {
 		records = tokenusage.EnrichFromWorkspaces(records, c.registry.List())
 	}
 	if err == nil {
-		err = c.repo.ReplaceAgentHourlyRows(context.Background(), agentKind, records)
+		err = c.repo.ReplaceAgentRows(context.Background(), agentKind, records)
 	}
 	if err == nil {
 		// Record the scan's start, not its end, so rows written while it ran
 		// fall inside the next scan window.
-		err = c.repo.SetLastAgentScanAt(context.Background(), agentKind, startedAt.UnixMilli())
+		err = c.repo.SetLastScanAt(context.Background(), agentKind, startedAt.UnixMilli())
 	}
 	if err != nil {
 		log.Warn().Err(err).Str("agentKind", agentKind).Str("source", source).Msg("token usage scan failed")
@@ -67,11 +67,11 @@ func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) (
 // successful scan start minus the overlap, or 0 (a full scan) when it has no
 // recorded scan or the read fails.
 func (c *Collector) recentScanStartUnixMilli(agentKind string) int64 {
-	lastScanAt, err := c.repo.LastAgentScanAt(context.Background(), agentKind)
+	lastScanAt, err := c.repo.LastScanAt(context.Background(), agentKind)
 	if err != nil || lastScanAt == 0 {
 		return 0
 	}
-	return time.UnixMilli(lastScanAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
+	return time.UnixMilli(lastScanAt).UTC().Add(-scanOverlap).UnixMilli()
 }
 
 // beginScan marks an agent kind as running and resolves its scan window. It

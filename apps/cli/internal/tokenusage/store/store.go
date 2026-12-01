@@ -17,19 +17,19 @@ const hourlyUsageColumns = `project_id, workspace_id, workspace_path, organizati
 	cost_source, event_count, session_count, turn_count, tool_call_count, attribution_confidence,
 	scanner_source_kind, scanner_source_id, ingested_at, run_id, updated_at`
 
-// HourlyUsageStore persists hourly usage in the daemon's local SQLite database.
-type HourlyUsageStore struct {
+// HourlyUsage persists hourly usage in the daemon's local SQLite database.
+type HourlyUsage struct {
 	database *sql.DB
 }
 
-// NewHourlyUsageStore creates the SQLite-backed hourly usage store.
-func NewHourlyUsageStore(database *sql.DB) *HourlyUsageStore {
-	return &HourlyUsageStore{database: database}
+// NewHourlyUsage creates the SQLite-backed hourly usage store.
+func NewHourlyUsage(database *sql.DB) *HourlyUsage {
+	return &HourlyUsage{database: database}
 }
 
-// ReplaceAgentHourlyRows merges scanned rows into the stored rows (keeping the
+// ReplaceAgentRows merges scanned rows into the stored rows (keeping the
 // better row per key), fills missing organizations, and prunes expired rows.
-func (s *HourlyUsageStore) ReplaceAgentHourlyRows(
+func (s *HourlyUsage) ReplaceAgentRows(
 	ctx context.Context,
 	agentKind string,
 	rows []tokenusage.HourlyUsageRow,
@@ -46,12 +46,12 @@ func (s *HourlyUsageStore) ReplaceAgentHourlyRows(
 	}
 	existingByKey := make(map[string]tokenusage.HourlyUsageRow, len(existingRows))
 	for _, existingRow := range existingRows {
-		existingByKey[HourlyUsageRowKey(existingRow)] = existingRow
+		existingByKey[RowKey(existingRow)] = existingRow
 	}
-	for _, scannedRow := range AggregateScannedHourlyUsageRows(rows) {
-		key := HourlyUsageRowKey(scannedRow)
+	for _, scannedRow := range AggregateScanned(rows) {
+		key := RowKey(scannedRow)
 		existingRow, hasExisting := existingByKey[key]
-		mergedRow := MergeHourlyUsageRow(existingRow, hasExisting, scannedRow)
+		mergedRow := MergeRow(existingRow, hasExisting, scannedRow)
 		if err := upsertHourlyUsageRow(ctx, tx, mergedRow); err != nil {
 			return err
 		}
@@ -116,7 +116,7 @@ func scanHourlyUsageRows(rows *sql.Rows) ([]tokenusage.HourlyUsageRow, error) {
 		return nil, fmt.Errorf("iterate usage rows: %w", err)
 	}
 	sort.Slice(out, func(left int, right int) bool {
-		return CompareHourlyUsageRows(out[left], out[right]) < 0
+		return CompareRows(out[left], out[right]) < 0
 	})
 	return out, nil
 }
@@ -164,7 +164,7 @@ func upsertHourlyUsageRow(ctx context.Context, tx *sql.Tx, row tokenusage.Hourly
 		row.ReasoningTokens,
 		row.TotalTokens,
 		row.TotalCostMicrosUSD,
-		normalizedCostSource(row.CostSource),
+		tokenusage.NormalizedCostSource(row.CostSource),
 		row.EventCount,
 		row.SessionCount,
 		row.TurnCount,
@@ -185,7 +185,7 @@ func upsertHourlyUsageRow(ctx context.Context, tx *sql.Tx, row tokenusage.Hourly
 // pruneExpiredHourlyUsageRows deletes every row older than the retention
 // window.
 func pruneExpiredHourlyUsageRows(ctx context.Context, tx *sql.Tx, now time.Time) error {
-	retentionCutoff := now.Add(-tokenusage.HourlyUsageRetentionWindow).UnixMilli()
+	retentionCutoff := now.Add(-tokenusage.RetentionWindow).UnixMilli()
 	if _, err := tx.ExecContext(ctx, `DELETE FROM token_usage_hourly WHERE bucket_start_hour_utc < ?`,
 		retentionCutoff); err != nil {
 		return fmt.Errorf("prune expired usage rows: %w", err)

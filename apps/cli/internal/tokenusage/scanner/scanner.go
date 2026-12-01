@@ -11,19 +11,19 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 )
 
-// ScanFunc scans one agent provider's local session data for hourly token usage.
-type ScanFunc func(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error)
+// Func scans one agent provider's local session data for hourly token usage.
+type Func func(ctx context.Context, input Input) ([]tokenusage.HourlyUsageRow, error)
 
 // Scanners maps agent kinds to their scanners, so the collector dispatches by
 // agent kind instead of switching on provider names.
-type Scanners map[string]ScanFunc
+type Scanners map[string]Func
 
-// DefaultScanners returns the built-in provider set.
-func DefaultScanners() Scanners {
+// Default returns the built-in provider set.
+func Default() Scanners {
 	return Scanners{
-		agentkind.Claude:   ScanClaudeHourlyUsage,
-		agentkind.Codex:    ScanCodexHourlyUsage,
-		agentkind.OpenCode: ScanOpenCodeHourlyUsage,
-		agentkind.Pi:       ScanPiHourlyUsage,
+		agentkind.Claude:   Claude,
+		agentkind.Codex:    Codex,
+		agentkind.OpenCode: OpenCode,
+		agentkind.Pi:       Pi,
 	}
 }

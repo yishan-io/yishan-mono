@@ -17,13 +17,13 @@ import (
 
 type recoveryScanRepository struct{}
 
-func (recoveryScanRepository) ReplaceAgentHourlyRows(context.Context, string, []tokenusage.HourlyUsageRow) error {
+func (recoveryScanRepository) ReplaceAgentRows(context.Context, string, []tokenusage.HourlyUsageRow) error {
 	return nil
 }
 
-func (recoveryScanRepository) LastAgentScanAt(context.Context, string) (int64, error) { return 0, nil }
+func (recoveryScanRepository) LastScanAt(context.Context, string) (int64, error) { return 0, nil }
 
-func (recoveryScanRepository) SetLastAgentScanAt(context.Context, string, int64) error { return nil }
+func (recoveryScanRepository) SetLastScanAt(context.Context, string, int64) error { return nil }
 
 func (recoveryScanRepository) EnsureCostBackfillStartedAt(_ context.Context, startedAt int64) (int64, error) {
 	return startedAt, nil
@@ -32,7 +32,7 @@ func (recoveryScanRepository) EnsureCostBackfillStartedAt(_ context.Context, sta
 func (recoveryScanRepository) CostBackfillCompleted(context.Context) (bool, error) { return true, nil }
 func (recoveryScanRepository) MarkCostBackfillCompleted(context.Context) error     { return nil }
 func (recoveryScanRepository) BackfillEstimatedCost(
-	context.Context, int64, tokenusage.HourlyUsageCostEstimator, tokenusage.CostBackfillOptions,
+	context.Context, int64, tokenusage.CostEstimator, tokenusage.CostBackfillOptions,
 ) (int, error) {
 	return 0, nil
 }
@@ -56,7 +56,7 @@ func newBlockingRecoveryCollector() (*usageservice.Collector, <-chan struct{}, f
 	releaseScan := make(chan struct{})
 	scanFinished := make(chan struct{})
 	blockingScanner := scanner.Scanners{
-		"pi": func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+		"pi": func(context.Context, scanner.Input) ([]tokenusage.HourlyUsageRow, error) {
 			close(scanStarted)
 			<-releaseScan
 			close(scanFinished)

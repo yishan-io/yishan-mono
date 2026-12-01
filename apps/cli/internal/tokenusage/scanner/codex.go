@@ -38,7 +38,7 @@ type codexSessionState struct {
 	LastTotals *codexUsage
 }
 
-func ScanCodexHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+func Codex(ctx context.Context, input Input) ([]tokenusage.HourlyUsageRow, error) {
 	files, err := listCodexSessionFiles(input.SessionRoot, input)
 	if err != nil {
 		return nil, err
@@ -53,7 +53,7 @@ func ScanCodexHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.Ho
 	return materializeHourlyRows(buckets, input), nil
 }
 
-func listCodexSessionFiles(sessionRoot string, input ScanInput) ([]string, error) {
+func listCodexSessionFiles(sessionRoot string, input Input) ([]string, error) {
 	resolvedRoot, err := resolveCodexSessionRoot(sessionRoot)
 	if err != nil {
 		return nil, err
@@ -75,7 +75,7 @@ func resolveCodexSessionRoot(sessionRoot string) (string, error) {
 func scanCodexSessionFile(
 	ctx context.Context,
 	sessionFile string,
-	input ScanInput,
+	input Input,
 	worktrees []tokenusage.WorktreeRef,
 	states map[string]*codexSessionState,
 	buckets map[hourlyKey]*hourlyAccumulator,
@@ -106,7 +106,7 @@ func handleCodexScannedLine(
 	currentCWD string,
 	currentModel string,
 	sessionFile string,
-	input ScanInput,
+	input Input,
 	worktrees []tokenusage.WorktreeRef,
 	states map[string]*codexSessionState,
 	buckets map[hourlyKey]*hourlyAccumulator,
@@ -187,7 +187,7 @@ func handleCodexTokenCount(
 	currentCWD string,
 	currentModel string,
 	sessionFile string,
-	input ScanInput,
+	input Input,
 	worktrees []tokenusage.WorktreeRef,
 	states map[string]*codexSessionState,
 	buckets map[hourlyKey]*hourlyAccumulator,

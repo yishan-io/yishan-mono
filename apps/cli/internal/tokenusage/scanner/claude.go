@@ -66,7 +66,7 @@ type pendingClaudeUsage struct {
 	activity parsedClaudeActivity
 }
 
-func ScanClaudeHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+func Claude(ctx context.Context, input Input) ([]tokenusage.HourlyUsageRow, error) {
 	files, err := listClaudeTranscriptFiles(input.SessionRoot, input)
 	if err != nil {
 		return nil, err
@@ -84,7 +84,7 @@ func ScanClaudeHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.H
 	return materializeHourlyRows(buckets, input), nil
 }
 
-func listClaudeTranscriptFiles(sessionRoot string, input ScanInput) ([]string, error) {
+func listClaudeTranscriptFiles(sessionRoot string, input Input) ([]string, error) {
 	roots, err := resolveClaudeRoots(sessionRoot)
 	if err != nil {
 		return nil, err
@@ -102,7 +102,7 @@ func resolveClaudeRoots(sessionRoot string) ([]string, error) {
 func scanClaudeTranscriptFile(
 	ctx context.Context,
 	transcriptFile string,
-	input ScanInput,
+	input Input,
 	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 	pending map[string]pendingClaudeUsage,

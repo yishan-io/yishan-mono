@@ -8,34 +8,16 @@ import (
 
 const scannerSourceKindAggregate tokenusage.ScannerSourceKind = "aggregate"
 
-func normalizedCostSource(source tokenusage.CostSource) tokenusage.CostSource {
-	if source == "" {
-		return tokenusage.CostSourceUnknown
-	}
-	return source
-}
-
-func costSourcePriority(source tokenusage.CostSource) int {
-	switch normalizedCostSource(source) {
-	case tokenusage.CostSourceDirect:
-		return 3
-	case tokenusage.CostSourceEstimated:
-		return 2
-	default:
-		return 1
-	}
-}
-
 func shouldPreferExistingCost(existingRow, nextRow tokenusage.HourlyUsageRow) bool {
-	existingPriority := costSourcePriority(existingRow.CostSource)
-	nextPriority := costSourcePriority(nextRow.CostSource)
+	existingPriority := tokenusage.CostSourcePriority(existingRow.CostSource)
+	nextPriority := tokenusage.CostSourcePriority(nextRow.CostSource)
 	if existingPriority != nextPriority {
 		return existingPriority > nextPriority
 	}
 	if existingRow.TotalCostMicrosUSD == nextRow.TotalCostMicrosUSD {
 		return false
 	}
-	switch normalizedCostSource(existingRow.CostSource) {
+	switch tokenusage.NormalizedCostSource(existingRow.CostSource) {
 	case tokenusage.CostSourceDirect:
 		return false
 	case tokenusage.CostSourceEstimated:
@@ -45,17 +27,17 @@ func shouldPreferExistingCost(existingRow, nextRow tokenusage.HourlyUsageRow) bo
 	}
 }
 
-// HourlyUsageRowKey returns the natural composite key for an hourly usage row.
-func HourlyUsageRowKey(row tokenusage.HourlyUsageRow) string {
+// RowKey returns the natural composite key for an hourly usage row.
+func RowKey(row tokenusage.HourlyUsageRow) string {
 	return row.ProjectID + "\x00" + row.WorkspaceID + "\x00" + row.AgentKind + "\x00" +
 		row.ModelNormalized + "\x00" + fmt.Sprintf("%d", row.BucketStartHourUTC)
 }
 
-// AggregateScannedHourlyUsageRows sums records with the same persisted hourly key.
-func AggregateScannedHourlyUsageRows(rows []tokenusage.HourlyUsageRow) []tokenusage.HourlyUsageRow {
+// AggregateScanned sums records with the same persisted hourly key.
+func AggregateScanned(rows []tokenusage.HourlyUsageRow) []tokenusage.HourlyUsageRow {
 	rowsByKey := make(map[string]tokenusage.HourlyUsageRow, len(rows))
 	for _, row := range rows {
-		key := HourlyUsageRowKey(row)
+		key := RowKey(row)
 		existingRow, hasExisting := rowsByKey[key]
 		if !hasExisting {
 			rowsByKey[key] = row
@@ -82,7 +64,7 @@ func sumScannedHourlyUsageRows(aggregateRow, scannedRow tokenusage.HourlyUsageRo
 	aggregateRow.SessionCount += scannedRow.SessionCount
 	aggregateRow.TurnCount += scannedRow.TurnCount
 	aggregateRow.ToolCallCount += scannedRow.ToolCallCount
-	if costSourcePriority(scannedRow.CostSource) > costSourcePriority(aggregateRow.CostSource) {
+	if tokenusage.CostSourcePriority(scannedRow.CostSource) > tokenusage.CostSourcePriority(aggregateRow.CostSource) {
 		aggregateRow.CostSource = scannedRow.CostSource
 	}
 	aggregateRow.ScannerSourceKind = scannerSourceKindAggregate
@@ -90,9 +72,9 @@ func sumScannedHourlyUsageRows(aggregateRow, scannedRow tokenusage.HourlyUsageRo
 	return aggregateRow
 }
 
-// MergeHourlyUsageRow merges a scanned row into an existing row, keeping the existing
+// MergeRow merges a scanned row into an existing row, keeping the existing
 // row when it has higher token totals, matches, or has the better cost.
-func MergeHourlyUsageRow(
+func MergeRow(
 	existingRow tokenusage.HourlyUsageRow,
 	hasExisting bool,
 	scannedRow tokenusage.HourlyUsageRow,
@@ -100,7 +82,7 @@ func MergeHourlyUsageRow(
 	if !hasExisting {
 		return scannedRow
 	}
-	if existingRow.TotalTokens > scannedRow.TotalTokens || HourlyRowsMatch(existingRow, scannedRow) {
+	if existingRow.TotalTokens > scannedRow.TotalTokens || RowsMatch(existingRow, scannedRow) {
 		return existingRow
 	}
 	if existingRow.TotalTokens == scannedRow.TotalTokens && shouldPreferExistingCost(existingRow, scannedRow) {
@@ -109,8 +91,8 @@ func MergeHourlyUsageRow(
 	return scannedRow
 }
 
-// HourlyRowsMatch returns true when two rows carry the same observable token state.
-func HourlyRowsMatch(left, right tokenusage.HourlyUsageRow) bool {
+// RowsMatch returns true when two rows carry the same observable token state.
+func RowsMatch(left, right tokenusage.HourlyUsageRow) bool {
 	return left.ProjectID == right.ProjectID &&
 		left.WorkspaceID == right.WorkspaceID &&
 		left.WorkspacePath == right.WorkspacePath &&
@@ -125,7 +107,7 @@ func HourlyRowsMatch(left, right tokenusage.HourlyUsageRow) bool {
 		left.ReasoningTokens == right.ReasoningTokens &&
 		left.TotalTokens == right.TotalTokens &&
 		left.TotalCostMicrosUSD == right.TotalCostMicrosUSD &&
-		normalizedCostSource(left.CostSource) == normalizedCostSource(right.CostSource) &&
+		tokenusage.NormalizedCostSource(left.CostSource) == tokenusage.NormalizedCostSource(right.CostSource) &&
 		left.EventCount == right.EventCount &&
 		left.SessionCount == right.SessionCount &&
 		left.TurnCount == right.TurnCount &&
@@ -133,15 +115,15 @@ func HourlyRowsMatch(left, right tokenusage.HourlyUsageRow) bool {
 		left.AttributionConfidence == right.AttributionConfidence
 }
 
-// CompareHourlyUsageRows orders rows by bucket time then composite key.
-func CompareHourlyUsageRows(left, right tokenusage.HourlyUsageRow) int {
+// CompareRows orders rows by bucket time then composite key.
+func CompareRows(left, right tokenusage.HourlyUsageRow) int {
 	if left.BucketStartHourUTC != right.BucketStartHourUTC {
 		if left.BucketStartHourUTC < right.BucketStartHourUTC {
 			return -1
 		}
 		return 1
 	}
-	leftKey, rightKey := HourlyUsageRowKey(left), HourlyUsageRowKey(right)
+	leftKey, rightKey := RowKey(left), RowKey(right)
 	if leftKey < rightKey {
 		return -1
 	}

@@ -122,8 +122,8 @@ func (a *App) wireWorkspaceObservers(pullRequests *workspacestore.PullRequests) 
 func (a *App) wireTokenUsage(cfg Config) {
 	a.tokenUsage = cfg.TokenUsage
 	if a.tokenUsage == nil {
-		a.tokenUsage = usageservice.NewCollectorWithRepository(
-			a.registry, usagestore.NewHourlyUsageStore(cfg.Database), cfg.EnvDir,
+		a.tokenUsage = usageservice.New(
+			a.registry, usagestore.NewHourlyUsage(cfg.Database), cfg.EnvDir,
 		)
 	}
 }

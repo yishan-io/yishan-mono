@@ -10,7 +10,7 @@ import (
 // every kind with token tracking has a scanner, so the collector never
 // dispatches into the empty fallback.
 func TestDefaultScannersCoverAllTrackedKinds(t *testing.T) {
-	scanners := DefaultScanners()
+	scanners := Default()
 	for _, kind := range agentkind.WithTokenTracking {
 		if _, ok := scanners[kind]; !ok {
 			t.Fatalf("expected default scanners to cover %q", kind)

@@ -36,8 +36,8 @@ func buildScanInput(
 	ingestedAt int64,
 	sessionRoot string,
 	catalog pricing.Catalog,
-) scanner.ScanInput {
-	return scanner.ScanInput{
+) scanner.Input {
+	return scanner.Input{
 		RunID:              runID,
 		IngestedAt:         ingestedAt,
 		ScanSinceUnixMilli: scanSinceUnixMilli,

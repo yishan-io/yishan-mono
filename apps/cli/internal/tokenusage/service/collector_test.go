@@ -2,6 +2,8 @@ package service
 
 import (
 	"testing"
+
+	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
 // TestCloseStopsLoopAndRejectsNewWork covers the shutdown exit criterion:
@@ -44,7 +46,7 @@ func TestScanNowSkipsRunningAgents(t *testing.T) {
 	repo := &countingHourlyUsageRepository{}
 	collector := newTestCollector(t, repo)
 	collector.mu.Lock()
-	for _, kind := range tokenUsageScannableAgentKinds {
+	for _, kind := range agentkind.WithTokenTracking {
 		collector.stateLocked(kind).running = true
 	}
 	collector.mu.Unlock()

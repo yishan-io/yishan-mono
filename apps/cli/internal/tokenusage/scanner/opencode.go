@@ -51,7 +51,7 @@ type openCodeTurnRow struct {
 	TurnCount    int64
 }
 
-func ScanOpenCodeHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+func OpenCode(ctx context.Context, input Input) ([]tokenusage.HourlyUsageRow, error) {
 	databasePaths, err := listOpenCodeDatabasePaths(input.SessionRoot)
 	if err != nil {
 		return nil, err
@@ -277,7 +277,7 @@ func parseOpenCodeTimestamp(rawValue any) string {
 func applyOpenCodeMessageRow(
 	msgRow openCodeMessageRow,
 	databasePath string,
-	input ScanInput,
+	input Input,
 	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) {
@@ -342,7 +342,7 @@ func applyOpenCodeMessageRow(
 func applyOpenCodeTurnRow(
 	turnRow openCodeTurnRow,
 	databasePath string,
-	input ScanInput,
+	input Input,
 	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) {

@@ -127,7 +127,7 @@ INSERT INTO message VALUES('msg-3','ses-1',%d,%d,'%s');
 	worktrees := []tokenusage.WorktreeRef{
 		{ProjectID: "proj-1", WorkspaceID: "ws-1", WorkspacePath: "/work/myproject"},
 	}
-	input := ScanInput{
+	input := Input{
 		RunID:              "test",
 		IngestedAt:         now.UnixMilli(),
 		ScanSinceUnixMilli: scanSince,
@@ -135,7 +135,7 @@ INSERT INTO message VALUES('msg-3','ses-1',%d,%d,'%s');
 		SessionRoot:        filepath.Dir(dbPath),
 	}
 
-	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)
+	rows, err := OpenCode(context.Background(), input)
 	if err != nil {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}
@@ -205,7 +205,7 @@ INSERT INTO message VALUES('msg-old','ses-old',%d,%d,'%s');
 	)
 	dbPath := createOpenCodeTestDB(t, ddl)
 
-	input := ScanInput{
+	input := Input{
 		RunID:              "test",
 		IngestedAt:         now.UnixMilli(),
 		ScanSinceUnixMilli: scanSince,
@@ -213,7 +213,7 @@ INSERT INTO message VALUES('msg-old','ses-old',%d,%d,'%s');
 		SessionRoot:        filepath.Dir(dbPath),
 	}
 
-	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)
+	rows, err := OpenCode(context.Background(), input)
 	if err != nil {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}
@@ -239,7 +239,7 @@ INSERT INTO message VALUES('msg-full','ses-full',%d,%d,'%s');
 	)
 	dbPath := createOpenCodeTestDB(t, ddl)
 
-	input := ScanInput{
+	input := Input{
 		RunID:              "test",
 		IngestedAt:         now.UnixMilli(),
 		ScanSinceUnixMilli: 0, // no window
@@ -247,7 +247,7 @@ INSERT INTO message VALUES('msg-full','ses-full',%d,%d,'%s');
 		SessionRoot:        filepath.Dir(dbPath),
 	}
 
-	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)
+	rows, err := OpenCode(context.Background(), input)
 	if err != nil {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}
@@ -321,7 +321,7 @@ INSERT INTO part VALUES('part-tool-2','msg-assistant','ses-1',%d,%d,'%s');
 	)
 	dbPath := createOpenCodeTestDB(t, ddl)
 
-	input := ScanInput{
+	input := Input{
 		RunID:              "test",
 		IngestedAt:         now.UnixMilli(),
 		ScanSinceUnixMilli: now.Add(-2 * time.Hour).UnixMilli(),
@@ -331,7 +331,7 @@ INSERT INTO part VALUES('part-tool-2','msg-assistant','ses-1',%d,%d,'%s');
 		SessionRoot: filepath.Dir(dbPath),
 	}
 
-	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)
+	rows, err := OpenCode(context.Background(), input)
 	if err != nil {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}
@@ -370,7 +370,7 @@ INSERT INTO message VALUES('msg-cost','ses-cost',%d,%d,'%s');
 	)
 	dbPath := createOpenCodeTestDB(t, ddl)
 
-	input := ScanInput{
+	input := Input{
 		RunID:              "test",
 		IngestedAt:         now.UnixMilli(),
 		ScanSinceUnixMilli: now.Add(-2 * time.Hour).UnixMilli(),
@@ -380,7 +380,7 @@ INSERT INTO message VALUES('msg-cost','ses-cost',%d,%d,'%s');
 		SessionRoot: filepath.Dir(dbPath),
 	}
 
-	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)
+	rows, err := OpenCode(context.Background(), input)
 	if err != nil {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}
@@ -407,7 +407,7 @@ INSERT INTO message VALUES('msg-cost-zero','ses-cost-zero',%d,%d,'%s');
 	)
 	dbPath := createOpenCodeTestDB(t, ddl)
 
-	input := ScanInput{
+	input := Input{
 		RunID:              "test",
 		IngestedAt:         now.UnixMilli(),
 		ScanSinceUnixMilli: now.Add(-2 * time.Hour).UnixMilli(),
@@ -419,7 +419,7 @@ INSERT INTO message VALUES('msg-cost-zero','ses-cost-zero',%d,%d,'%s');
 		SessionRoot: filepath.Dir(dbPath),
 	}
 
-	rows, err := ScanOpenCodeHourlyUsage(context.Background(), input)
+	rows, err := OpenCode(context.Background(), input)
 	if err != nil {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}

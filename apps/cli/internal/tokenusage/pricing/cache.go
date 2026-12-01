@@ -15,11 +15,12 @@ import (
 )
 
 const (
-	modelPricingCatalogURL = "https://raw.githubusercontent.com/BerriAI/litellm/main/" +
+	catalogURL = "https://raw.githubusercontent.com/BerriAI/litellm/main/" +
 		"model_prices_and_context_window.json"
-	modelPricingCacheTTL      = 24 * time.Hour
-	modelPricingFetchTimeout  = 2 * time.Second
-	modelPricingCacheFileName = "token-usage-model-pricing.json"
+	cacheTTL     = 24 * time.Hour
+	fetchTimeout = 2 * time.Second
+	// CacheFileName is the disk cache file for the remote catalog (profile-scoped).
+	CacheFileName = "token-usage-model-pricing.json"
 )
 
 type rawModelPrice struct {
@@ -29,26 +30,26 @@ type rawModelPrice struct {
 	CacheCreateInputCostPerToken float64 `json:"cache_creation_input_token_cost"`
 }
 
-type modelPricingCatalog struct {
+type priceCatalog struct {
 	mu         sync.RWMutex
 	fetchedAt  time.Time
-	prices     map[string]modelPrice
+	prices     map[string]Price
 	aliases    map[string]string
 	cachePath  string
-	fetch      func(context.Context) (map[string]modelPrice, error)
+	fetch      func(context.Context) (map[string]Price, error)
 	refreshing bool
 }
 
-type modelPricingCacheFile struct {
-	FetchedAt string                `json:"fetchedAt"`
-	Prices    map[string]modelPrice `json:"prices"`
+type diskCache struct {
+	FetchedAt string           `json:"fetchedAt"`
+	Prices    map[string]Price `json:"prices"`
 }
 
 // NewCatalog builds a catalog with the given disk cache path and fetch
 // function. A nil cachePath disables the local cache.
-func NewCatalog(cachePath string, fetch func(context.Context) (map[string]modelPrice, error)) Catalog {
-	catalog := &modelPricingCatalog{
-		prices:    make(map[string]modelPrice),
+func NewCatalog(cachePath string, fetch func(context.Context) (map[string]Price, error)) Catalog {
+	catalog := &priceCatalog{
+		prices:    make(map[string]Price),
 		aliases:   make(map[string]string),
 		cachePath: cachePath,
 		fetch:     fetch,
@@ -56,7 +57,7 @@ func NewCatalog(cachePath string, fetch func(context.Context) (map[string]modelP
 	if strings.TrimSpace(cachePath) == "" {
 		return catalog
 	}
-	cacheFile, err := loadModelPricingCacheFile(cachePath)
+	cacheFile, err := loadCache(cachePath)
 	if err != nil {
 		if !os.IsNotExist(err) {
 			log.Warn().Err(err).Str("path", cachePath).Msg("failed to load token usage model pricing cache")
@@ -64,36 +65,36 @@ func NewCatalog(cachePath string, fetch func(context.Context) (map[string]modelP
 		return catalog
 	}
 	catalog.fetchedAt = cacheFile.fetchedAtUTC()
-	catalog.setPricesLocked(cloneModelPrices(cacheFile.Prices))
+	catalog.setPricesLocked(clonePrices(cacheFile.Prices))
 	return catalog
 }
 
-func cloneModelPrices(prices map[string]modelPrice) map[string]modelPrice {
+func clonePrices(prices map[string]Price) map[string]Price {
 	if len(prices) == 0 {
-		return make(map[string]modelPrice)
+		return make(map[string]Price)
 	}
-	cloned := make(map[string]modelPrice, len(prices))
+	cloned := make(map[string]Price, len(prices))
 	for key, pricing := range prices {
 		cloned[key] = pricing
 	}
 	return cloned
 }
 
-func newStaticModelPricingCatalog(prices map[string]modelPrice) *modelPricingCatalog {
-	catalog := &modelPricingCatalog{}
-	catalog.setPricesLocked(cloneModelPrices(prices))
+func newStatic(prices map[string]Price) *priceCatalog {
+	catalog := &priceCatalog{}
+	catalog.setPricesLocked(clonePrices(prices))
 	return catalog
 }
 
-func (catalog *modelPricingCatalog) setPricesLocked(prices map[string]modelPrice) {
+func (catalog *priceCatalog) setPricesLocked(prices map[string]Price) {
 	catalog.prices = prices
-	catalog.aliases = buildModelPricingAliases(prices)
+	catalog.aliases = buildAliases(prices)
 }
 
-func (catalog *modelPricingCatalog) lookup(model string) (modelPrice, bool) {
+func (catalog *priceCatalog) lookup(model string) (Price, bool) {
 	catalog.mu.RLock()
 	defer catalog.mu.RUnlock()
-	for _, candidate := range modelPricingCandidates(model) {
+	for _, candidate := range candidates(model) {
 		canonicalKey, ok := catalog.aliases[candidate]
 		if !ok {
 			continue
@@ -103,19 +104,20 @@ func (catalog *modelPricingCatalog) lookup(model string) (modelPrice, bool) {
 			return pricing, true
 		}
 	}
-	return modelPrice{}, false
+	return Price{}, false
 }
 
-func (catalog *modelPricingCatalog) hasPrices() bool {
+// HasPrices implements Catalog.
+func (catalog *priceCatalog) HasPrices() bool {
 	catalog.mu.RLock()
 	defer catalog.mu.RUnlock()
 	return len(catalog.prices) > 0
 }
 
-func buildModelPricingAliases(prices map[string]modelPrice) map[string]string {
+func buildAliases(prices map[string]Price) map[string]string {
 	aliases := make(map[string]string, len(prices)*4)
 	for canonicalKey := range prices {
-		for _, alias := range modelPricingCandidates(canonicalKey) {
+		for _, alias := range candidates(canonicalKey) {
 			existing, hasExisting := aliases[alias]
 			if !hasExisting || shouldPreferCanonicalModelKey(canonicalKey, existing) {
 				aliases[alias] = canonicalKey
@@ -137,7 +139,7 @@ func shouldPreferCanonicalModelKey(candidate string, existing string) bool {
 	return candidate < existing
 }
 
-func (catalog *modelPricingCatalog) RefreshIfStaleAsync(onSuccess func()) {
+func (catalog *priceCatalog) RefreshIfStaleAsync(onSuccess func()) {
 	catalog.mu.Lock()
 	if catalog.refreshing || !catalog.shouldRefreshLocked(time.Now().UTC()) {
 		catalog.mu.Unlock()
@@ -153,12 +155,12 @@ func (catalog *modelPricingCatalog) RefreshIfStaleAsync(onSuccess func()) {
 			catalog.mu.Unlock()
 		}()
 
-		ctx, cancel := context.WithTimeout(context.Background(), modelPricingFetchTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
 		defer cancel()
 		if err := catalog.refresh(ctx); err != nil {
 			log.Warn().
 				Err(err).
-				Str("url", modelPricingCatalogURL).
+				Str("url", catalogURL).
 				Msg("failed to refresh token usage model pricing cache")
 			return
 		}
@@ -168,17 +170,17 @@ func (catalog *modelPricingCatalog) RefreshIfStaleAsync(onSuccess func()) {
 	}()
 }
 
-func (catalog *modelPricingCatalog) shouldRefreshLocked(now time.Time) bool {
+func (catalog *priceCatalog) shouldRefreshLocked(now time.Time) bool {
 	if catalog.cachePath == "" || catalog.fetch == nil {
 		return false
 	}
 	if catalog.fetchedAt.IsZero() {
 		return true
 	}
-	return now.Sub(catalog.fetchedAt) >= modelPricingCacheTTL
+	return now.Sub(catalog.fetchedAt) >= cacheTTL
 }
 
-func (catalog *modelPricingCatalog) refresh(ctx context.Context) error {
+func (catalog *priceCatalog) refresh(ctx context.Context) error {
 	if catalog.fetch == nil {
 		return nil
 	}
@@ -191,9 +193,9 @@ func (catalog *modelPricingCatalog) refresh(ctx context.Context) error {
 	}
 
 	now := time.Now().UTC()
-	normalizedPrices := cloneModelPrices(prices)
+	normalizedPrices := clonePrices(prices)
 	if catalog.cachePath != "" {
-		if err := saveModelPricingCacheFile(catalog.cachePath, modelPricingCacheFile{
+		if err := saveCache(catalog.cachePath, diskCache{
 			FetchedAt: now.Format(time.RFC3339Nano),
 			Prices:    normalizedPrices,
 		}); err != nil {
@@ -211,7 +213,7 @@ func (catalog *modelPricingCatalog) refresh(ctx context.Context) error {
 	return nil
 }
 
-func (file modelPricingCacheFile) fetchedAtUTC() time.Time {
+func (file diskCache) fetchedAtUTC() time.Time {
 	if file.FetchedAt == "" {
 		return time.Time{}
 	}
@@ -222,22 +224,22 @@ func (file modelPricingCacheFile) fetchedAtUTC() time.Time {
 	return parsed.UTC()
 }
 
-func loadModelPricingCacheFile(path string) (modelPricingCacheFile, error) {
+func loadCache(path string) (diskCache, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return modelPricingCacheFile{}, err
+		return diskCache{}, err
 	}
 	if len(raw) == 0 {
-		return modelPricingCacheFile{}, nil
+		return diskCache{}, nil
 	}
-	var parsed modelPricingCacheFile
+	var parsed diskCache
 	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return modelPricingCacheFile{}, fmt.Errorf("parse pricing cache %q: %w", path, err)
+		return diskCache{}, fmt.Errorf("parse pricing cache %q: %w", path, err)
 	}
 	return parsed, nil
 }
 
-func saveModelPricingCacheFile(path string, cacheFile modelPricingCacheFile) error {
+func saveCache(path string, cacheFile diskCache) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("create pricing cache dir for %q: %w", path, err)
 	}
@@ -256,11 +258,11 @@ func saveModelPricingCacheFile(path string, cacheFile modelPricingCacheFile) err
 	return nil
 }
 
-func FetchPublicModelPrices(ctx context.Context) (map[string]modelPrice, error) {
-	return fetchModelPricesFromURL(ctx, http.DefaultClient, modelPricingCatalogURL)
+func FetchPublic(ctx context.Context) (map[string]Price, error) {
+	return fetchFrom(ctx, http.DefaultClient, catalogURL)
 }
 
-func fetchModelPricesFromURL(ctx context.Context, client *http.Client, url string) (map[string]modelPrice, error) {
+func fetchFrom(ctx context.Context, client *http.Client, url string) (map[string]Price, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("build model pricing request: %w", err)
@@ -277,9 +279,9 @@ func fetchModelPricesFromURL(ctx context.Context, client *http.Client, url strin
 	if err := json.NewDecoder(response.Body).Decode(&raw); err != nil {
 		return nil, fmt.Errorf("decode model pricing catalog: %w", err)
 	}
-	prices := make(map[string]modelPrice, len(raw))
+	prices := make(map[string]Price, len(raw))
 	for model, pricing := range raw {
-		prices[normalizeModelPricingKey(model)] = modelPrice{
+		prices[normalizeKey(model)] = Price{
 			InputCostPerToken:      pricing.InputCostPerToken,
 			OutputCostPerToken:     pricing.OutputCostPerToken,
 			CacheReadCostPerToken:  pricing.CacheReadInputCostPerToken,
@@ -287,25 +289,4 @@ func fetchModelPricesFromURL(ctx context.Context, client *http.Client, url strin
 		}
 	}
 	return prices, nil
-}
-
-// EstimateCost implements Catalog.
-func (catalog *modelPricingCatalog) EstimateCost(
-	model string,
-	inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens int64,
-) int64 {
-	return estimateModelCostMicros(
-		catalog,
-		model,
-		inputTokens,
-		outputTokens,
-		cacheReadTokens,
-		cacheWriteTokens,
-		reasoningTokens,
-	)
-}
-
-// HasPrices implements Catalog.
-func (catalog *modelPricingCatalog) HasPrices() bool {
-	return catalog.hasPrices()
 }

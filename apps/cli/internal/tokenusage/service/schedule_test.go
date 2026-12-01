@@ -22,7 +22,7 @@ func scanCountingCollector(t *testing.T, debounce time.Duration) (*Collector, *a
 	inner := collector.scanners[testAgentKind]
 	collector.scanners[testAgentKind] = func(
 		ctx context.Context,
-		in scanner.ScanInput,
+		in scanner.Input,
 	) ([]tokenusage.HourlyUsageRow, error) {
 		scans.Add(1)
 		return inner(ctx, in)
@@ -105,7 +105,7 @@ func TestScansForDifferentAgentsRunConcurrently(t *testing.T) {
 	started := make(chan string, len(kinds))
 	release := make(chan struct{})
 	for _, kind := range kinds {
-		collector.scanners[kind] = func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+		collector.scanners[kind] = func(context.Context, scanner.Input) ([]tokenusage.HourlyUsageRow, error) {
 			started <- kind
 			<-release
 			return []tokenusage.HourlyUsageRow{}, nil

@@ -12,8 +12,6 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
-var tokenUsageScannableAgentKinds = agentkind.WithTokenTracking
-
 // WorkspaceLister provides open workspaces for usage attribution.
 type WorkspaceLister interface {
 	List() []workspace.Workspace
@@ -26,7 +24,7 @@ type WorkspaceLister interface {
 type Collector struct {
 	mu             sync.Mutex
 	registry       WorkspaceLister
-	repo           store.HourlyUsageRepository
+	repo           store.Repository
 	pricingCatalog pricing.Catalog
 	scanners       scanner.Scanners
 	agents         map[string]*agentState
@@ -45,12 +43,12 @@ type Collector struct {
 // scheduling loop, which Close stops.
 func NewCollector(
 	registry WorkspaceLister,
-	repo store.HourlyUsageRepository,
+	repo store.Repository,
 	pricingCatalog pricing.Catalog,
 	scanners scanner.Scanners,
 ) *Collector {
 	if scanners == nil {
-		scanners = scanner.DefaultScanners()
+		scanners = scanner.Default()
 	}
 	c := &Collector{
 		registry:       registry,
@@ -58,8 +56,8 @@ func NewCollector(
 		pricingCatalog: pricingCatalog,
 		scanners:       scanners,
 		agents:         make(map[string]*agentState),
-		debounce:       tokenUsageHookDebounce,
-		startupDelay:   tokenUsageStartupDelay,
+		debounce:       hookDebounce,
+		startupDelay:   startupDelay,
 		wake:           make(chan struct{}, 1),
 		done:           make(chan struct{}),
 	}
@@ -82,7 +80,7 @@ func (c *Collector) StartStartupScan() {
 		return
 	}
 	dueAt := time.Now().Add(c.startupDelay)
-	for _, agentKind := range tokenUsageScannableAgentKinds {
+	for _, agentKind := range agentkind.WithTokenTracking {
 		c.scheduleLocked(agentKind, dueAt, "startup")
 	}
 	c.wakeLoop()
@@ -92,7 +90,7 @@ func (c *Collector) StartStartupScan() {
 // the debounce window. Agents whose scan is already running are skipped; the
 // trigger path (Trigger) coalesces those into a rerun.
 func (c *Collector) ScanNow(source string) {
-	for _, agentKind := range tokenUsageScannableAgentKinds {
+	for _, agentKind := range agentkind.WithTokenTracking {
 		c.mu.Lock()
 		if c.closed {
 			c.mu.Unlock()

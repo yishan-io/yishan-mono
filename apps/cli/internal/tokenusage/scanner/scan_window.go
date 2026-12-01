@@ -7,14 +7,14 @@ import (
 	"yishan/apps/cli/internal/agent/transcript"
 )
 
-func scanWindowStart(input ScanInput) (time.Time, bool) {
+func scanWindowStart(input Input) (time.Time, bool) {
 	if input.ScanSinceUnixMilli <= 0 {
 		return time.Time{}, false
 	}
 	return time.UnixMilli(input.ScanSinceUnixMilli).UTC(), true
 }
 
-func isBeforeScanWindow(timestamp time.Time, input ScanInput) bool {
+func isBeforeScanWindow(timestamp time.Time, input Input) bool {
 	windowStart, hasWindow := scanWindowStart(input)
 	if !hasWindow {
 		return false
@@ -24,7 +24,7 @@ func isBeforeScanWindow(timestamp time.Time, input ScanInput) bool {
 
 // listScanFiles returns the .jsonl files under roots that were modified inside the
 // scan window, deduplicated and sorted by path.
-func listScanFiles(roots []string, input ScanInput) ([]string, error) {
+func listScanFiles(roots []string, input Input) ([]string, error) {
 	opts := transcript.ListOptions{Suffix: ".jsonl"}
 	if windowStart, hasWindow := scanWindowStart(input); hasWindow {
 		opts.ModifiedSince = windowStart

@@ -65,7 +65,7 @@ func TestWorkspaces_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testing.T)
 	if err != nil {
 		t.Fatalf("create owned folder: %v", err)
 	}
-	usageStore := usagestore.NewHourlyUsageStore(workspaceStore.database)
+	usageStore := usagestore.NewHourlyUsage(workspaceStore.database)
 	bucket := time.Now().UTC().Truncate(time.Hour).UnixMilli()
 	unownedUsage := tokenusage.HourlyUsageRow{
 		WorkspaceID: unowned.ID, ProjectID: "project-1", AgentKind: "claude", Model: "test-model",
@@ -73,7 +73,7 @@ func TestWorkspaces_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testing.T)
 	}
 	ownedUsage := unownedUsage
 	ownedUsage.WorkspaceID = owned.ID
-	if err := usageStore.ReplaceAgentHourlyRows(
+	if err := usageStore.ReplaceAgentRows(
 		ctx,
 		"claude",
 		[]tokenusage.HourlyUsageRow{unownedUsage, ownedUsage},

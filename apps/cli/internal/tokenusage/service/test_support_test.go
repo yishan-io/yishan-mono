@@ -21,7 +21,7 @@ type stubHourlyUsageRepository struct {
 	lastScan map[string]int64
 }
 
-func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(
+func (s *stubHourlyUsageRepository) ReplaceAgentRows(
 	_ context.Context,
 	_ string,
 	_ []tokenusage.HourlyUsageRow,
@@ -29,13 +29,13 @@ func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(
 	return nil
 }
 
-func (s *stubHourlyUsageRepository) LastAgentScanAt(_ context.Context, agentKind string) (int64, error) {
+func (s *stubHourlyUsageRepository) LastScanAt(_ context.Context, agentKind string) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.lastScan[agentKind], nil
 }
 
-func (s *stubHourlyUsageRepository) SetLastAgentScanAt(_ context.Context, agentKind string, startedAt int64) error {
+func (s *stubHourlyUsageRepository) SetLastScanAt(_ context.Context, agentKind string, startedAt int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.lastScan == nil {
@@ -54,7 +54,7 @@ func (s *stubHourlyUsageRepository) CostBackfillCompleted(context.Context) (bool
 }
 func (s *stubHourlyUsageRepository) MarkCostBackfillCompleted(context.Context) error { return nil }
 func (s *stubHourlyUsageRepository) BackfillEstimatedCost(
-	context.Context, int64, tokenusage.HourlyUsageCostEstimator, tokenusage.CostBackfillOptions,
+	context.Context, int64, tokenusage.CostEstimator, tokenusage.CostBackfillOptions,
 ) (int, error) {
 	return 0, nil
 }
@@ -67,7 +67,7 @@ type countingHourlyUsageRepository struct {
 	lastRows     []tokenusage.HourlyUsageRow
 }
 
-func (s *countingHourlyUsageRepository) ReplaceAgentHourlyRows(
+func (s *countingHourlyUsageRepository) ReplaceAgentRows(
 	ctx context.Context,
 	agentKind string,
 	rows []tokenusage.HourlyUsageRow,
@@ -85,7 +85,7 @@ type failingReplaceRepository struct {
 	replaceCalls      int
 }
 
-func (s *failingReplaceRepository) ReplaceAgentHourlyRows(
+func (s *failingReplaceRepository) ReplaceAgentRows(
 	ctx context.Context,
 	agentKind string,
 	rows []tokenusage.HourlyUsageRow,
@@ -107,10 +107,10 @@ const testAgentKind = agentkind.Pi
 // workspace registry, only testAgentKind registered (returning
 // no rows, so tests never read real session files), and the given repository. The scheduling loop
 // runs until the test ends.
-func newTestCollector(t *testing.T, repo store.HourlyUsageRepository) *Collector {
+func newTestCollector(t *testing.T, repo store.Repository) *Collector {
 	t.Helper()
 	scanners := scanner.Scanners{
-		testAgentKind: func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+		testAgentKind: func(context.Context, scanner.Input) ([]tokenusage.HourlyUsageRow, error) {
 			return []tokenusage.HourlyUsageRow{}, nil
 		},
 	}

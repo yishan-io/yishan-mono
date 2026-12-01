@@ -11,7 +11,7 @@ func TestRecoveryRequestRecordsWindowAndSchedulesIdleAgent(t *testing.T) {
 	collector.stateLocked(testAgentKind).recoverySince = 0
 	collector.mu.Unlock()
 
-	before := time.Now().Add(-tokenUsageRecoveryBackfillWindow).UnixMilli()
+	before := time.Now().Add(-recoveryBackfillWindow).UnixMilli()
 	collector.RequestRecentRecoveryScan("test")
 
 	collector.mu.Lock()

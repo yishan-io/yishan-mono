@@ -22,7 +22,7 @@ func openHourlyUsageOrgFillDB(t *testing.T) *sql.DB {
 	return database
 }
 
-func listUsageOrgsByWorkspace(t *testing.T, store *HourlyUsageStore) map[string]string {
+func listUsageOrgsByWorkspace(t *testing.T, store *HourlyUsage) map[string]string {
 	t.Helper()
 	rows := listAllHourlyRows(t, store)
 	orgs := make(map[string]string, len(rows))
@@ -32,7 +32,7 @@ func listUsageOrgsByWorkspace(t *testing.T, store *HourlyUsageStore) map[string]
 	return orgs
 }
 
-func TestReplaceAgentHourlyRowsFillsOrganizationFromLocalRecords(t *testing.T) {
+func TestReplaceAgentRows_FillsOrganizationFromLocalRecords(t *testing.T) {
 	database := openHourlyUsageOrgFillDB(t)
 	if _, err := database.Exec(
 		`INSERT INTO workspaces (id, organization_id, project_id, node_id, kind, status, local_path)
@@ -59,9 +59,9 @@ func TestReplaceAgentHourlyRowsFillsOrganizationFromLocalRecords(t *testing.T) {
 	explicit.WorkspaceID = "ws-known-explicit"
 	explicit.OrganizationID = "org-explicit"
 
-	store := NewHourlyUsageStore(database)
+	store := NewHourlyUsage(database)
 	rows := []tokenusage.HourlyUsageRow{byWorkspace, byProject, unknown, explicit}
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", rows); err != nil {
+	if err := store.ReplaceAgentRows(context.Background(), "claude", rows); err != nil {
 		t.Fatalf("replace rows: %v", err)
 	}
 
@@ -85,14 +85,14 @@ func TestReplaceAgentHourlyRowsFillsOrganizationFromLocalRecords(t *testing.T) {
 	}
 }
 
-func TestReplaceAgentHourlyRowsKeepsOrganizationWhenRescanHasNone(t *testing.T) {
+func TestReplaceAgentRows_KeepsOrganizationWhenRescanHasNone(t *testing.T) {
 	database := openHourlyUsageOrgFillDB(t)
-	store := NewHourlyUsageStore(database)
+	store := NewHourlyUsage(database)
 	bucketStart := time.Now().UTC().Add(-time.Hour).UnixMilli()
 
 	attributed := newTestHourlyUsageRow(bucketStart, 10)
 	attributed.OrganizationID = "org-1"
-	if err := store.ReplaceAgentHourlyRows(
+	if err := store.ReplaceAgentRows(
 		context.Background(),
 		"claude",
 		[]tokenusage.HourlyUsageRow{attributed},
@@ -102,7 +102,7 @@ func TestReplaceAgentHourlyRowsKeepsOrganizationWhenRescanHasNone(t *testing.T) 
 
 	// The workspace has closed, so the rescan no longer knows the org.
 	rescanned := newTestHourlyUsageRow(bucketStart, 25)
-	if err := store.ReplaceAgentHourlyRows(
+	if err := store.ReplaceAgentRows(
 		context.Background(),
 		"claude",
 		[]tokenusage.HourlyUsageRow{rescanned},

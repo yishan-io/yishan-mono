@@ -9,22 +9,18 @@ import (
 	"yishan/apps/cli/internal/tokenusage/store"
 )
 
-// modelPricingCacheFileName is the disk cache file for the remote model
-// pricing catalog (profile-scoped).
-const modelPricingCacheFileName = "token-usage-model-pricing.json"
-
-// NewCollectorWithRepository builds the token-usage collector: the pricing
+// New builds the token-usage collector: the pricing
 // catalog (remote fetch + local cache under profileDir), the hourly repository
 // (SQLite-backed), and the registry of open workspaces for attribution.
-func NewCollectorWithRepository(
+func New(
 	registry WorkspaceLister,
-	repo store.HourlyUsageRepository,
+	repo store.Repository,
 	profileDir string,
 ) *Collector {
 	cachePath := ""
 	if strings.TrimSpace(profileDir) != "" {
-		cachePath = filepath.Join(profileDir, modelPricingCacheFileName)
+		cachePath = filepath.Join(profileDir, pricing.CacheFileName)
 	}
-	catalog := pricing.NewCatalog(cachePath, pricing.FetchPublicModelPrices)
-	return NewCollector(registry, repo, catalog, scanner.DefaultScanners())
+	catalog := pricing.NewCatalog(cachePath, pricing.FetchPublic)
+	return NewCollector(registry, repo, catalog, scanner.Default())
 }

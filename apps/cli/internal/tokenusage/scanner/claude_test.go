@@ -94,7 +94,7 @@ func TestScanClaudeTranscriptFile(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:      "test-run",
 		IngestedAt: time.Date(2026, 5, 26, 0, 0, 0, 0, time.UTC).UnixMilli(),
 		Worktrees:  nil,
@@ -145,7 +145,7 @@ func TestScanClaudeTranscriptFile(t *testing.T) {
 	}
 }
 
-func TestScanClaudeHourlyUsageIntegration(t *testing.T) {
+func TestClaude_Integration(t *testing.T) {
 	t.Parallel()
 
 	tmpDir := t.TempDir()
@@ -154,7 +154,7 @@ func TestScanClaudeHourlyUsageIntegration(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Date(2026, 5, 26, 0, 0, 0, 0, time.UTC).UnixMilli(),
 		SessionRoot: tmpDir,
@@ -162,7 +162,7 @@ func TestScanClaudeHourlyUsageIntegration(t *testing.T) {
 		Catalog:     testPricingCatalog(),
 	}
 
-	rows, err := ScanClaudeHourlyUsage(context.Background(), input)
+	rows, err := Claude(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly: %v", err)
 	}
@@ -201,13 +201,13 @@ func TestScanClaudeCountsTurnsToolsAndSkills(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
 	}
-	rows, err := ScanClaudeHourlyUsage(context.Background(), input)
+	rows, err := Claude(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan hourly: %v", err)
 	}
@@ -228,7 +228,7 @@ func TestScanClaudeCountsTurnsToolsAndSkills(t *testing.T) {
 	}
 }
 
-func TestScanClaudeHourlyUsageDedupesStreamedResponses(t *testing.T) {
+func TestClaude_DedupesStreamedResponses(t *testing.T) {
 	t.Parallel()
 
 	tmpDir := t.TempDir()
@@ -248,13 +248,13 @@ func TestScanClaudeHourlyUsageDedupesStreamedResponses(t *testing.T) {
 		t.Fatalf("write fixture: %v", err)
 	}
 
-	input := ScanInput{
+	input := Input{
 		RunID:       "test-run",
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
 	}
-	rows, err := ScanClaudeHourlyUsage(context.Background(), input)
+	rows, err := Claude(context.Background(), input)
 	if err != nil {
 		t.Fatalf("scan: %v", err)
 	}

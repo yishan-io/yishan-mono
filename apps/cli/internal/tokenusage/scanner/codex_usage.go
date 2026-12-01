@@ -162,7 +162,7 @@ func accumulateEngagementCounts(
 	}
 }
 
-func materializeHourlyRows(buckets map[hourlyKey]*hourlyAccumulator, input ScanInput) []tokenusage.HourlyUsageRow {
+func materializeHourlyRows(buckets map[hourlyKey]*hourlyAccumulator, input Input) []tokenusage.HourlyUsageRow {
 	rows := make([]tokenusage.HourlyUsageRow, 0, len(buckets))
 	for key, acc := range buckets {
 		rows = append(rows, tokenusage.HourlyUsageRow{

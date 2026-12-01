@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	tokenUsageStartupDelay     = 30 * time.Second
-	tokenUsageHookDebounce     = 45 * time.Second
-	tokenUsagePeriodicInterval = 15 * time.Minute
+	startupDelay     = 30 * time.Second
+	hookDebounce     = 45 * time.Second
+	periodicInterval = 15 * time.Minute
 )
 
 // agentState is the scheduling state of one agent kind. All fields are
@@ -53,7 +53,7 @@ func (c *Collector) wakeLoop() {
 // a burst of triggers restarts the window and causes one scan. If a scan for
 // that kind is already running, the trigger is coalesced into a single rerun.
 func (c *Collector) Trigger(agentKind string, source string) {
-	normalizedAgentKind := normalizeTokenUsageAgentKind(agentKind)
+	normalizedAgentKind := normalizeAgentKind(agentKind)
 	if normalizedAgentKind == "" {
 		return
 	}
@@ -73,7 +73,7 @@ func (c *Collector) Trigger(agentKind string, source string) {
 	c.wakeLoop()
 }
 
-func normalizeTokenUsageAgentKind(agentKind string) string {
+func normalizeAgentKind(agentKind string) string {
 	normalized := strings.ToLower(strings.TrimSpace(agentKind))
 	if slices.Contains(agentkind.WithTokenTracking, normalized) {
 		return normalized
@@ -85,7 +85,7 @@ func normalizeTokenUsageAgentKind(agentKind string) string {
 // scans and runs the periodic tick, and exits when done is closed.
 func (c *Collector) loop() {
 	defer c.loopDone.Done()
-	ticker := time.NewTicker(tokenUsagePeriodicInterval)
+	ticker := time.NewTicker(periodicInterval)
 	defer ticker.Stop()
 	for {
 		var dueTimer *time.Timer

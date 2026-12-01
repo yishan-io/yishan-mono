@@ -1,8 +1,12 @@
 package service
 
-import "time"
+import (
+	"time"
 
-const tokenUsageRecoveryBackfillWindow = 30 * 24 * time.Hour
+	agentkind "yishan/apps/cli/internal/agent/kind"
+)
+
+const recoveryBackfillWindow = 30 * 24 * time.Hour
 
 // RequestRecentRecoveryScan asks for a scan of every scannable agent kind that
 // covers the trailing recovery window. It returns immediately; the scheduling
@@ -14,9 +18,9 @@ func (c *Collector) RequestRecentRecoveryScan(source string) {
 	if c.closed {
 		return
 	}
-	since := time.Now().UTC().Add(-tokenUsageRecoveryBackfillWindow).UnixMilli()
+	since := time.Now().UTC().Add(-recoveryBackfillWindow).UnixMilli()
 	now := time.Now()
-	for _, agentKind := range tokenUsageScannableAgentKinds {
+	for _, agentKind := range agentkind.WithTokenTracking {
 		st := c.stateLocked(agentKind)
 		if st.recoverySince == 0 || since < st.recoverySince {
 			st.recoverySince = since
