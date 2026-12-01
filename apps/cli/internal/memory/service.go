@@ -61,10 +61,6 @@ func (s *Service) Close() error {
 	return s.db.Close()
 }
 
-func (s *Service) SummarizerEnabled() bool {
-	return s.ProjectMemoryEnabled()
-}
-
 func (s *Service) ProjectMemoryEnabled() bool {
 	return s.summarizer != nil && s.summarizer.Enabled() && !s.config.DisableProjectMemory
 }

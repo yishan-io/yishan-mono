@@ -101,15 +101,11 @@ func (s *Summarizer) UpdateConfig(cfg SummarizerConfig) {
 	s.model = cfg.Model
 }
 
-func (s *Summarizer) resolveSummarizeAgent() string {
-	return BuiltInAgentKind
-}
-
 // SummarizeSession runs the full summarize pipeline for the given workspace.
 // Skipped sessions are returned explicitly so callers can distinguish them
 // from real summarize runs that wrote no files.
 func (s *Summarizer) SummarizeSession(sessionAgent string, workspacePath string) (Result, error) {
-	summarizeAgent := s.resolveSummarizeAgent()
+	summarizeAgent := BuiltInAgentKind
 	result := Result{
 		Skipped:         true,
 		SourceAgent:     sessionAgent,

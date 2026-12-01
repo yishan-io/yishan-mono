@@ -215,7 +215,7 @@ func TestService_ProjectMemoryEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	if svc.ProjectMemoryEnabled() {
 		t.Fatal("expected project memory to be disabled by policy")
 	}
-	if svc.SummarizerEnabled() {
+	if svc.ProjectMemoryEnabled() {
 		t.Fatal("expected summarizer enabled status to follow project memory policy")
 	}
 }
