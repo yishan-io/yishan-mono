@@ -55,11 +55,11 @@ func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) (
 		"",
 		c.pricingCatalog,
 	)
-	provider, ok := c.scanners.Scanner(agentKind)
+	scan, ok := c.scanners[agentKind]
 	if !ok {
 		return []tokenusage.HourlyUsageRow{}, nil
 	}
-	return provider.ScanHourlyUsage(context.Background(), scanInput)
+	return scan(context.Background(), scanInput)
 }
 
 func (c *Collector) recentScanStartUnixMilli() int64 {

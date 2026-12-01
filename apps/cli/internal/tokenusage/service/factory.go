@@ -27,5 +27,5 @@ func NewCollectorWithRepository(
 		cachePath = filepath.Join(profileDir, modelPricingCacheFileName)
 	}
 	catalog := pricing.NewCatalog(cachePath, pricing.FetchPublicModelPrices)
-	return NewCollector(registry, runtime, repo, catalog, scanner.DefaultRegistry())
+	return NewCollector(registry, runtime, repo, catalog, scanner.DefaultScanners())
 }

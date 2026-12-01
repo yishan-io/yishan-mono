@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 	"yishan/apps/cli/internal/tokenusage/store"
@@ -36,12 +35,11 @@ type Collector struct {
 	runtime              UsageUploader
 	repo                 store.HourlyUsageRepository
 	pricingCatalog       pricing.Catalog
-	scanners             *scanner.Registry
+	scanners             scanner.Scanners
 	timers               map[string]*time.Timer
 	inFlight             map[string]bool
 	needsRerun           map[string]bool
 	recoverySinceByAgent map[string]int64
-	pending              map[string][]tokenusage.HourlyUsageRow
 	syncTimer            *time.Timer
 	hourTimer            *time.Timer
 	closed               bool
@@ -55,10 +53,10 @@ func NewCollector(
 	runtime UsageUploader,
 	repo store.HourlyUsageRepository,
 	pricingCatalog pricing.Catalog,
-	scanners *scanner.Registry,
+	scanners scanner.Scanners,
 ) *Collector {
 	if scanners == nil {
-		scanners = scanner.DefaultRegistry()
+		scanners = scanner.DefaultScanners()
 	}
 	return &Collector{
 		registry:             registry,
@@ -70,7 +68,6 @@ func NewCollector(
 		inFlight:             make(map[string]bool),
 		needsRerun:           make(map[string]bool),
 		recoverySinceByAgent: make(map[string]int64),
-		pending:              make(map[string][]tokenusage.HourlyUsageRow),
 	}
 }
 

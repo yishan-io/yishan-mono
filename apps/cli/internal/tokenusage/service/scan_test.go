@@ -144,15 +144,13 @@ func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 	repo := &countingHourlyUsageRepository{
 		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
-	registry := scanner.NewRegistry()
-	registry.Register(
-		"custom-kind",
-		scanner.ScannerFunc(func(_ context.Context, _ scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+	scanners := scanner.Scanners{
+		"custom-kind": func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 			return []tokenusage.HourlyUsageRow{{AgentKind: "custom-kind"}}, nil
-		}),
-	)
+		},
+	}
 	collector := newTestCollector(repo)
-	collector.scanners = registry
+	collector.scanners = scanners
 
 	collector.runScan("custom-kind", "test")
 
@@ -172,7 +170,7 @@ func TestRunScanUnregisteredKindReturnsEmpty(t *testing.T) {
 		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
 	collector := newTestCollector(repo)
-	collector.scanners = scanner.NewRegistry()
+	collector.scanners = scanner.Scanners{}
 
 	collector.runScan("not-registered", "test")
 

@@ -139,17 +139,14 @@ func (s *dirtyRowRepository) MarkHourlyRowsSynced(_ context.Context, rows []toke
 const testAgentKind = agentkind.Pi
 
 // newTestCollector builds a collector wired for scan-path tests: an empty
-// registry, no runtime, the default scanner registry with testAgentKind
+// workspace registry, no runtime, the default scanners with testAgentKind
 // stubbed to return no rows, and the given repository. Timers are initialized
 // so trigger paths do not nil-map panic.
 func newTestCollector(repo store.HourlyUsageRepository) *Collector {
-	scanners := scanner.DefaultRegistry()
-	scanners.Register(
-		testAgentKind,
-		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
-			return []tokenusage.HourlyUsageRow{}, nil
-		}),
-	)
+	scanners := scanner.DefaultScanners()
+	scanners[testAgentKind] = func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+		return []tokenusage.HourlyUsageRow{}, nil
+	}
 	return &Collector{
 		registry:             instance.NewRegistry(files.NewFileService()),
 		repo:                 repo,
@@ -158,6 +155,5 @@ func newTestCollector(repo store.HourlyUsageRepository) *Collector {
 		inFlight:             make(map[string]bool),
 		needsRerun:           make(map[string]bool),
 		recoverySinceByAgent: make(map[string]int64),
-		pending:              make(map[string][]tokenusage.HourlyUsageRow),
 	}
 }

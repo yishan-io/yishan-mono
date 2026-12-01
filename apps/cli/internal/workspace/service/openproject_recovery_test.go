@@ -67,16 +67,14 @@ func newBlockingRecoveryCollector() (*usageservice.Collector, <-chan struct{}, f
 	scanStarted := make(chan struct{})
 	releaseScan := make(chan struct{})
 	scanFinished := make(chan struct{})
-	blockingScanner := scanner.NewRegistry()
-	blockingScanner.Register(
-		"pi",
-		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+	blockingScanner := scanner.Scanners{
+		"pi": func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 			close(scanStarted)
 			<-releaseScan
 			close(scanFinished)
 			return nil, nil
-		}),
-	)
+		},
+	}
 	collector := usageservice.NewCollector(
 		instance.NewRegistry(files.NewFileService()), nil, recoveryScanRepository{}, nil, blockingScanner,
 	)
