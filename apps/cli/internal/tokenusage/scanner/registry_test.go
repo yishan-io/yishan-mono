@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/tokenusage/record"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 // TestRegistryRegisterAndLookup covers the registry contract: Register maps a
@@ -14,7 +14,7 @@ import (
 func TestRegistryRegisterAndLookup(t *testing.T) {
 	registry := NewRegistry()
 	called := false
-	registry.Register("custom", ScannerFunc(func(_ context.Context, _ ScanInput) ([]record.UsageRecord, error) {
+	registry.Register("custom", ScannerFunc(func(_ context.Context, _ ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 		called = true
 		return nil, nil
 	}))
@@ -39,10 +39,10 @@ func TestRegistryRegisterAndLookup(t *testing.T) {
 // kind twice replaces the earlier scanner.
 func TestRegistryReplaceSameKind(t *testing.T) {
 	registry := NewRegistry()
-	registry.Register("custom", ScannerFunc(func(_ context.Context, _ ScanInput) ([]record.UsageRecord, error) {
+	registry.Register("custom", ScannerFunc(func(_ context.Context, _ ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 		return nil, errors.New("first")
 	}))
-	registry.Register("custom", ScannerFunc(func(_ context.Context, _ ScanInput) ([]record.UsageRecord, error) {
+	registry.Register("custom", ScannerFunc(func(_ context.Context, _ ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 		return nil, errors.New("second")
 	}))
 
@@ -57,10 +57,10 @@ func TestRegistryReplaceSameKind(t *testing.T) {
 // back in stable sorted order.
 func TestRegistryKindsSorted(t *testing.T) {
 	registry := NewRegistry()
-	registry.Register("zebra", ScannerFunc(func(_ context.Context, _ ScanInput) ([]record.UsageRecord, error) {
+	registry.Register("zebra", ScannerFunc(func(_ context.Context, _ ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 		return nil, nil
 	}))
-	registry.Register("alpha", ScannerFunc(func(_ context.Context, _ ScanInput) ([]record.UsageRecord, error) {
+	registry.Register("alpha", ScannerFunc(func(_ context.Context, _ ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 		return nil, nil
 	}))
 

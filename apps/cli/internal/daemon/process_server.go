@@ -9,15 +9,16 @@ import (
 	"syscall"
 	"time"
 
+	agentenv "yishan/apps/cli/internal/agent/env"
+	hook "yishan/apps/cli/internal/agent/hook"
 	agentsetup "yishan/apps/cli/internal/agent/setup"
-	"yishan/apps/cli/internal/app"
-	hook "yishan/apps/cli/internal/node/hook"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 
 	"github.com/rs/zerolog/log"
 )
 
 func saveDaemonState(cfg RunConfig, dr *daemonRuntime) error {
-	if err := saveState(dr.statePath, RuntimeState{
+	if err := daemonruntime.SaveState(dr.statePath, daemonruntime.RuntimeState{
 		PID:       os.Getpid(),
 		Host:      cfg.Host,
 		Port:      dr.actualPort,
@@ -25,7 +26,7 @@ func saveDaemonState(cfg RunConfig, dr *daemonRuntime) error {
 	}); err != nil {
 		return fmt.Errorf("save daemon state: %w", err)
 	}
-	_ = os.Setenv("YISHAN_HOOK_INGRESS_URL", "http://"+dr.actualAddr+hook.AgentHookIngestPath)
+	_ = os.Setenv(agentenv.HookIngressURLEnvKey, "http://"+dr.actualAddr+hook.AgentHookIngestPath)
 	agentsetup.EnsureManagedAgentRuntime()
 	return nil
 }
@@ -56,7 +57,7 @@ func startServing(cfg RunConfig, dr *daemonRuntime) (*shutdownContext, error) {
 	go handleShutdownSignal(stop, cancelShutdown, dr.app, dr.server)
 
 	startLog := log.Info()
-	if os.Getenv(detachedEnvKey) == "1" {
+	if os.Getenv(daemonruntime.DetachedEnvKey) == "1" {
 		startLog = log.Debug()
 	}
 	startLog.Str("address", dr.actualAddr).Msg("daemon server started")
@@ -64,7 +65,7 @@ func startServing(cfg RunConfig, dr *daemonRuntime) (*shutdownContext, error) {
 	return &shutdownContext{ctx: shutdownCtx, cancel: cancelShutdown, stop: stop, serverErr: serverErr}, nil
 }
 
-func handleShutdownSignal(stop chan os.Signal, cancelShutdown context.CancelFunc, app *app.App, server *http.Server) {
+func handleShutdownSignal(stop chan os.Signal, cancelShutdown context.CancelFunc, app *App, server *http.Server) {
 	<-stop
 	cancelShutdown()
 	app.Close()

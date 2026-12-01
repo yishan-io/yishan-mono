@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"yishan/apps/cli/internal/tokenusage/record"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 const claudeSessionFixture = `{"type":"user","uuid":"some-uuid","sessionId":"462765f4-76c4-4691-9ba6-37812b26f50b","timestamp":"2026-05-25T21:12:46.000Z","cwd":"/Users/zhex/code/work/vestin/yishan"}
@@ -175,7 +175,7 @@ func TestScanClaudeHourlyUsageIntegration(t *testing.T) {
 		if row.AgentKind != "claude" {
 			t.Fatalf("expected agent kind claude, got %q", row.AgentKind)
 		}
-		if row.ScannerSourceKind != record.SourceKindJSONL {
+		if row.ScannerSourceKind != tokenusage.SourceKindJSONL {
 			t.Fatalf("expected source kind jsonl, got %q", row.ScannerSourceKind)
 		}
 		if !strings.Contains(row.ScannerSourceID, "transcript.jsonl") {

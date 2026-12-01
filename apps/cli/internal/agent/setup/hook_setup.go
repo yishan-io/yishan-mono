@@ -12,9 +12,6 @@ import (
 	"yishan/apps/cli/internal/platform/config"
 )
 
-// NotifyScriptPathEnvKey is the env var set in managed terminals pointing to the notify script.
-const NotifyScriptPathEnvKey = "YISHAN_NOTIFY_SCRIPT_PATH"
-
 // EnsureManagedAgentRuntime materializes managed agent wrapper assets and hook configuration.
 func EnsureManagedAgentRuntime() {
 	managedRootDir, err := resolveManagedHookRootDir()

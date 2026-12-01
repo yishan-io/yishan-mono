@@ -9,7 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"yishan/apps/cli/internal/platform/config"
+	agentenv "yishan/apps/cli/internal/agent/env"
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
@@ -23,11 +24,11 @@ func (f piFetcher) Fetch() ([]ModelInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	piAgentDir, err := config.ManagedPiAgentDir()
+	piAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
-	env = shellenv.UpsertEnv(env, config.PiAgentDirEnvKey, piAgentDir)
+	env = shellenv.UpsertEnv(env, agentenv.PiAgentDirEnvKey, piAgentDir)
 	cmd := exec.Command(piPath, "--list-models")
 	isolateCmd(cmd)
 	cmd.Env = env

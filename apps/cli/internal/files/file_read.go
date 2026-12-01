@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 func (s *FileService) Read(root string, path string) (string, error) {
@@ -17,7 +19,7 @@ func (s *FileService) Read(root string, path string) (string, error) {
 		return "", err
 	}
 	if info.Size() > maxReadBytes {
-		return "", NewError(ErrCodeInvalidParams, fmt.Sprintf("file exceeds %d byte read limit", maxReadBytes))
+		return "", apperror.New(apperror.InvalidParams, fmt.Sprintf("file exceeds %d byte read limit", maxReadBytes))
 	}
 
 	b, err := os.ReadFile(fullPath)

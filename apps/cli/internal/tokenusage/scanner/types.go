@@ -1,8 +1,8 @@
 package scanner
 
 import (
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
-	"yishan/apps/cli/internal/tokenusage/record"
 )
 
 // ScanInput is the input bundle every provider scanner receives: the scan
@@ -12,7 +12,7 @@ type ScanInput struct {
 	RunID              string
 	IngestedAt         int64
 	ScanSinceUnixMilli int64
-	Worktrees          []record.WorktreeRef
+	Worktrees          []tokenusage.WorktreeRef
 	SessionRoot        string
 	Catalog            pricing.Catalog
 }

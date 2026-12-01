@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"yishan/apps/cli/internal/apperror"
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
@@ -45,7 +46,7 @@ func (s *FileService) probeGit(ctx context.Context, root string) (bool, error) {
 		return false, fmt.Errorf("probe file listing repository: %w", err)
 	}
 	if strings.TrimSpace(string(output)) != "true" {
-		return false, NewError(ErrCodeInvalidParams, "file listing root is not a Git worktree")
+		return false, apperror.New(apperror.InvalidParams, "file listing root is not a Git worktree")
 	}
 	return true, nil
 }
@@ -69,7 +70,7 @@ func (s *FileService) runGitListing(ctx context.Context, root, path string, igno
 	}
 	cmd, available := s.listingCommand(ctx, args...)
 	if !available {
-		return nil, NewError(ErrCodeNotFound, "git became unavailable during file listing")
+		return nil, apperror.New(apperror.NotFound, "git became unavailable during file listing")
 	}
 	output, err := cmd.Output()
 	if ctx.Err() != nil {

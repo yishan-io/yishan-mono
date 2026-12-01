@@ -13,8 +13,7 @@ import (
 // Config file keys for API credential storage.
 // All credential reads/writes use these constants to prevent key-string drift.
 const (
-	DirName          = ".yishan"
-	PiAgentDirEnvKey = "PI_CODING_AGENT_DIR"
+	DirName = ".yishan"
 
 	// AccountDirName is the per-account layer under a profile (env sandbox).
 	// profiles/<env>/accounts/<userId>/ holds the account-scoped data files.
@@ -42,46 +41,6 @@ func HomeDir() (string, error) {
 		return "", fmt.Errorf("resolve user home dir: %w", err)
 	}
 	return filepath.Join(home, DirName), nil
-}
-
-func ManagedPiRootDir() (string, error) {
-	yishanHome, err := HomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(yishanHome, "pi"), nil
-}
-
-func ManagedPiAgentDir() (string, error) {
-	piRootDir, err := ManagedPiRootDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(piRootDir, "agent"), nil
-}
-
-func ManagedPiAgentsDir() (string, error) {
-	agentDir, err := ManagedPiAgentDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(agentDir, "agents"), nil
-}
-
-func ManagedPiSkillsDir() (string, error) {
-	agentDir, err := ManagedPiAgentDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(agentDir, "skills"), nil
-}
-
-func ManagedPiSessionsDir() (string, error) {
-	agentDir, err := ManagedPiAgentDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(agentDir, "sessions"), nil
 }
 
 type APIConfig struct {

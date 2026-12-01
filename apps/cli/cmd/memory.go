@@ -6,14 +6,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/platform/config"
 )
 
@@ -60,7 +62,7 @@ var memorySearchCmd = &cobra.Command{
 		scope, _ := cobraCmd.Flags().GetString("scope")
 		limit, _ := cobraCmd.Flags().GetInt("limit")
 
-		results, err := db.SearchMemory(memory.SearchInput{
+		results, err := db.SearchMemory(index.SearchInput{
 			Query:     query,
 			ProjectID: projectID,
 			Scope:     scope,
@@ -70,7 +72,7 @@ var memorySearchCmd = &cobra.Command{
 			return err
 		}
 		if results == nil {
-			results = []memory.MemorySearchResult{}
+			results = []index.MemorySearchResult{}
 		}
 		return output.PrintAny(results)
 	},
@@ -80,12 +82,12 @@ var memorySearchCmd = &cobra.Command{
 // from the profile's workspace index, then returns the handle for querying.
 //
 // The workspace data is stored in the profile's SQLite database.
-func openAndReconcileMemoryDB() (*memory.DB, error) {
+func openAndReconcileMemoryDB() (*index.DB, error) {
 	dbPath, err := resolveMemoryDBPath()
 	if err != nil {
 		return nil, err
 	}
-	db, err := memory.OpenDB(dbPath)
+	db, err := index.OpenDB(dbPath)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +96,7 @@ func openAndReconcileMemoryDB() (*memory.DB, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("load profile memory sources: %w", err)
 	}
-	globalDir, _ := memory.GlobalMemoryDir()
+	globalDir, _ := index.GlobalMemoryDir()
 	result, err := db.ReconcileWithTaskContexts(refs, globalDir, taskContexts)
 	if err != nil {
 		_ = db.Close()
@@ -109,7 +111,7 @@ func openAndReconcileMemoryDB() (*memory.DB, error) {
 // It does not reconcile or write to the DB, so it is safe for sandboxed
 // environments. If the DB file does not exist, it returns an error prompting
 // the user to run 'yishan memory reconcile' first.
-func openMemoryForSearch() (*memory.DB, error) {
+func openMemoryForSearch() (*index.DB, error) {
 	dbPath, err := resolveMemoryDBPath()
 	if err != nil {
 		return nil, err
@@ -122,7 +124,7 @@ func openMemoryForSearch() (*memory.DB, error) {
 		return nil, fmt.Errorf("check memory database: %w", err)
 	}
 
-	db, err := memory.OpenReadOnly(dbPath)
+	db, err := index.OpenReadOnly(dbPath)
 	if err != nil {
 		return nil, err
 	}
@@ -132,23 +134,23 @@ func openMemoryForSearch() (*memory.DB, error) {
 
 // readProfileWorkspaceRefs reads local workspaces for the current profile from SQLite.
 // The workspace DB lives in the account data dir, not the env root.
-func readProfileWorkspaceRefs() ([]memory.WorkspaceRef, error) {
+func readProfileWorkspaceRefs() ([]index.WorkspaceRef, error) {
 	refs, _, err := readProfileMemorySources()
 	return refs, err
 }
 
-func readProfileMemorySources() ([]memory.WorkspaceRef, []memory.TaskContextRef, error) {
+func readProfileMemorySources() ([]index.WorkspaceRef, []index.TaskContextRef, error) {
 	database, err := openLocalTaskDatabase()
 	if err != nil {
 		return nil, nil, err
 	}
 	defer database.Close()
 	ctx := context.Background()
-	workspaces, err := sqlite.NewWorkspaceStore(database).List(ctx)
+	workspaces, err := workspacestore.NewWorkspaceStore(database).List(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	tasks, err := sqlite.NewLocalTaskStore(database).List(ctx, localtask.TaskFilter{})
+	tasks, err := localtaskstore.NewLocalTaskStore(database).List(ctx, localtask.TaskFilter{})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -157,14 +159,14 @@ func readProfileMemorySources() ([]memory.WorkspaceRef, []memory.TaskContextRef,
 	return refs, taskContexts, err
 }
 
-func profileWorkspaceRefs(workspaces []sqlite.Workspace) ([]memory.WorkspaceRef, []localtask.ContextWorkspace) {
-	refs := make([]memory.WorkspaceRef, 0, len(workspaces))
+func profileWorkspaceRefs(workspaces []workspace.Record) ([]index.WorkspaceRef, []localtask.ContextWorkspace) {
+	refs := make([]index.WorkspaceRef, 0, len(workspaces))
 	contextWorkspaces := make([]localtask.ContextWorkspace, 0, len(workspaces))
 	for _, workspace := range workspaces {
 		if workspace.LocalPath == "" {
 			continue
 		}
-		refs = append(refs, memory.WorkspaceRef{WorktreePath: workspace.LocalPath, ProjectID: workspace.ProjectID})
+		refs = append(refs, index.WorkspaceRef{WorktreePath: workspace.LocalPath, ProjectID: workspace.ProjectID})
 		contextWorkspaces = append(contextWorkspaces, localtask.ContextWorkspace{
 			ProjectID: workspace.ProjectID, WorktreePath: workspace.LocalPath,
 		})
@@ -175,8 +177,8 @@ func profileWorkspaceRefs(workspaces []sqlite.Workspace) ([]memory.WorkspaceRef,
 func resolveProfileTaskContexts(
 	tasks []localtask.Task,
 	workspaces []localtask.ContextWorkspace,
-) ([]memory.TaskContextRef, error) {
-	refs := make([]memory.TaskContextRef, 0, len(tasks))
+) ([]index.TaskContextRef, error) {
+	refs := make([]index.TaskContextRef, 0, len(tasks))
 	for _, task := range tasks {
 		directory, err := localtask.ResolveTaskContextPath(task, workspaces)
 		if errors.Is(err, localtask.ErrContextUnavailable) {
@@ -189,7 +191,7 @@ func resolveProfileTaskContexts(
 		if task.ProjectID != nil {
 			projectID = *task.ProjectID
 		}
-		refs = append(refs, memory.TaskContextRef{Directory: directory, TaskID: task.ID,
+		refs = append(refs, index.TaskContextRef{Directory: directory, TaskID: task.ID,
 			TaskTitle: task.Title, ProjectID: projectID})
 	}
 	return refs, nil

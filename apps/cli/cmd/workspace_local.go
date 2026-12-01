@@ -5,16 +5,14 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-
-	"yishan/apps/cli/internal/adapter/cloud"
 )
 
 // localProjectWorkspaces is one project with its live workspaces as the
 // daemon's project.listWithWorkspaces returns them.
 type localProjectWorkspaces struct {
-	ID         string            `json:"id"`
-	Name       string            `json:"name"`
-	Workspaces []cloud.Workspace `json:"workspaces"`
+	ID         string                  `json:"id"`
+	Name       string                  `json:"name"`
+	Workspaces []localWorkspaceSummary `json:"workspaces"`
 }
 
 // loadLocalProjectWorkspaces reads this machine's projects and workspaces
@@ -41,8 +39,8 @@ func loadLocalProjectWorkspaces(ctx context.Context, orgID string) ([]localProje
 func flattenLocalWorkspaces(
 	projects []localProjectWorkspaces,
 	projectID string,
-) (cloud.ListWorkspacesResponse, map[string]string) {
-	response := cloud.ListWorkspacesResponse{Workspaces: []cloud.Workspace{}}
+) (localWorkspaceList, map[string]string) {
+	response := localWorkspaceList{Workspaces: []localWorkspaceSummary{}}
 	projectNames := make(map[string]string, len(projects))
 	for _, project := range projects {
 		projectNames[project.ID] = project.Name
@@ -58,10 +56,10 @@ func findLocalWorkspace(
 	orgID string,
 	projectID string,
 	workspaceID string,
-) (cloud.Workspace, error) {
+) (localWorkspaceSummary, error) {
 	projects, err := loadLocalProjectWorkspaces(ctx, orgID)
 	if err != nil {
-		return cloud.Workspace{}, err
+		return localWorkspaceSummary{}, err
 	}
 	response, _ := flattenLocalWorkspaces(projects, projectID)
 	for _, item := range response.Workspaces {
@@ -69,7 +67,7 @@ func findLocalWorkspace(
 			return item, nil
 		}
 	}
-	return cloud.Workspace{}, fmt.Errorf(
+	return localWorkspaceSummary{}, fmt.Errorf(
 		"workspace %s was not found in project %s; run `yishan workspace list --project-id %s` to find a valid id",
 		workspaceID,
 		projectID,

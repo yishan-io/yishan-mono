@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 func (m *Manager) ListDetectedPorts() []DetectedPort {
@@ -289,7 +291,7 @@ func buildPortSnapshotKey(ports []DetectedPort) string {
 
 func (m *Manager) KillProcess(req KillProcessRequest) (KillProcessResponse, error) {
 	if req.PID <= 0 {
-		return KillProcessResponse{}, NewError(ErrCodeInvalidParams, "pid is required")
+		return KillProcessResponse{}, apperror.New(apperror.InvalidParams, "pid is required")
 	}
 
 	if err := stopProcessByPID(req.PID); err != nil {

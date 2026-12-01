@@ -11,7 +11,7 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/tokenusage/record"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 const codexAgentKind = agentkind.Codex
@@ -25,7 +25,7 @@ type codexUsage struct {
 	ReasoningTokens    int64
 	TotalTokens        int64
 	TotalCostMicrosUSD int64
-	CostSource         record.CostSource
+	CostSource         tokenusage.CostSource
 }
 
 type codexEvent struct {
@@ -40,7 +40,7 @@ type codexSessionState struct {
 	LastTotals *codexUsage
 }
 
-func ScanCodexHourlyUsage(ctx context.Context, input ScanInput) ([]record.UsageRecord, error) {
+func ScanCodexHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 	files, err := listCodexSessionFiles(input.SessionRoot, input)
 	if err != nil {
 		return nil, err
@@ -101,7 +101,7 @@ func scanCodexSessionFile(
 	ctx context.Context,
 	sessionFile string,
 	input ScanInput,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	states map[string]*codexSessionState,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) error {
@@ -146,7 +146,7 @@ func handleCodexScannedLine(
 	currentModel string,
 	sessionFile string,
 	input ScanInput,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	states map[string]*codexSessionState,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) (string, string, string) {
@@ -200,7 +200,7 @@ func handleCodexTurnContext(
 	currentCWD string,
 	currentModel string,
 	sessionFile string,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) (string, string) {
 	if line.cwd != "" {
@@ -227,7 +227,7 @@ func handleCodexTokenCount(
 	currentModel string,
 	sessionFile string,
 	input ScanInput,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	states map[string]*codexSessionState,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) {
@@ -251,9 +251,9 @@ func handleCodexTokenCount(
 		)
 	}
 	if usage.TotalCostMicrosUSD > 0 {
-		usage.CostSource = record.CostSourceEstimated
+		usage.CostSource = tokenusage.CostSourceEstimated
 	} else {
-		usage.CostSource = record.CostSourceUnknown
+		usage.CostSource = tokenusage.CostSourceUnknown
 	}
 	event := codexEvent{
 		SessionID: currentSessionID,

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
-	"yishan/apps/cli/internal/tokenusage/record"
 )
 
 // testPricingCatalog returns a static pricing catalog for scan tests.
@@ -225,7 +225,7 @@ func TestScanCodexHourlyUsageIntegration(t *testing.T) {
 		if row.AgentKind != "codex" {
 			t.Fatalf("expected agent kind codex, got %q", row.AgentKind)
 		}
-		if row.ScannerSourceKind != record.SourceKindJSONL {
+		if row.ScannerSourceKind != tokenusage.SourceKindJSONL {
 			t.Fatalf("expected source kind jsonl, got %q", row.ScannerSourceKind)
 		}
 		if !strings.Contains(row.ScannerSourceID, "session.jsonl") {

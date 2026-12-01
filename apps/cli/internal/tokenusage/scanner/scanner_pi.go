@@ -13,10 +13,9 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/tokenusage/attribution"
+	"yishan/apps/cli/internal/agent/pi/home"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
-	"yishan/apps/cli/internal/tokenusage/record"
 )
 
 const piAgentKind = agentkind.Pi
@@ -43,13 +42,13 @@ type piParsedActivity struct {
 	ReasoningTokens    int64
 	TotalTokens        int64
 	TotalCostMicrosUSD int64
-	CostSource         record.CostSource
+	CostSource         tokenusage.CostSource
 	TurnCount          int64
 	ToolCallCount      int64
 }
 
 // ScanPiHourlyUsage scans PI session JSONL files and materializes hourly usage rows.
-func ScanPiHourlyUsage(ctx context.Context, input ScanInput) ([]record.UsageRecord, error) {
+func ScanPiHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 	files, err := listPiSessionFiles(input.SessionRoot, input)
 	if err != nil {
 		return nil, err
@@ -96,7 +95,7 @@ func resolvePiSessionRoot(sessionRoot string) (string, error) {
 	if strings.TrimSpace(sessionRoot) != "" {
 		return sessionRoot, nil
 	}
-	managedRoot, err := config.ManagedPiSessionsDir()
+	managedRoot, err := home.ManagedPiSessionsDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve managed pi session root: %w", err)
 	}
@@ -125,7 +124,7 @@ func scanPiSessionFile(
 	ctx context.Context,
 	sessionFile string,
 	input ScanInput,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) error {
 	fileHandle, err := os.Open(sessionFile)
@@ -328,7 +327,7 @@ func parsePiUsage(value any, model string, catalog pricing.Catalog) (codexUsage,
 		return codexUsage{}, false
 	}
 	totalCostMicrosUSD, hasDirectCost := parsePiUsageCostMicros(usageRecord)
-	costSource := record.CostSourceDirect
+	costSource := tokenusage.CostSourceDirect
 	if !hasDirectCost {
 		totalCostMicrosUSD = catalog.EstimateCost(
 			model,
@@ -339,9 +338,9 @@ func parsePiUsage(value any, model string, catalog pricing.Catalog) (codexUsage,
 			reasoningTokens,
 		)
 		if totalCostMicrosUSD > 0 {
-			costSource = record.CostSourceEstimated
+			costSource = tokenusage.CostSourceEstimated
 		} else {
-			costSource = record.CostSourceUnknown
+			costSource = tokenusage.CostSourceUnknown
 		}
 	}
 	return codexUsage{
@@ -410,10 +409,10 @@ func extractPiUserText(content any) (string, bool) {
 func applyPiActivity(
 	activity piParsedActivity,
 	sessionFile string,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) {
-	workspace, confidence := attribution.ResolveWorktree(activity.CWD, worktrees)
+	workspace, confidence := tokenusage.ResolveWorktree(activity.CWD, worktrees)
 	key := makePiHourlyKey(activity.Timestamp, activity.Model, workspace, confidence, sessionFile)
 	acc := getAccumulator(buckets, key)
 	if activity.Kind == piActivityAssistantUsage {
@@ -438,8 +437,8 @@ func applyPiActivity(
 func makePiHourlyKey(
 	timestamp time.Time,
 	model string,
-	workspace record.WorktreeRef,
-	confidence record.AttributionConfidence,
+	workspace tokenusage.WorktreeRef,
+	confidence tokenusage.AttributionConfidence,
 	sessionFile string,
 ) hourlyKey {
 	bucketTime := timestamp.UTC().Truncate(time.Hour)
@@ -451,7 +450,7 @@ func makePiHourlyKey(
 		model:       normalizeModel(model),
 		bucket:      bucketTime.UnixMilli(),
 		confidence:  confidence,
-		sourceKind:  record.SourceKindJSONL,
+		sourceKind:  tokenusage.SourceKindJSONL,
 		sourceID:    sessionFile,
 	}
 }

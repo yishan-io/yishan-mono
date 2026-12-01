@@ -9,18 +9,14 @@ import (
 	"os"
 	"os/signal"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
-	"yishan/apps/cli/internal/adapter/relay"
-	"yishan/apps/cli/internal/app"
-	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/account"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/logging"
+	"yishan/apps/cli/internal/rpc/relay"
 
 	"github.com/rs/zerolog/log"
 )
-
-var ErrNotRunning = errors.New("daemon is not running")
-
-const detachedEnvKey = "YISHAN_DAEMON_DETACHED"
 
 type RunConfig struct {
 	Host                  string
@@ -42,12 +38,12 @@ type RunConfig struct {
 // daemonRuntime holds the initialized state produced during daemon bootstrap
 // (phases 1–4). It owns the TCP listener and must be cleaned up via
 // closeListener() when the daemon exits. Service lifecycle (background tasks,
-// database, shutdown order) is owned by the node app.
+// database, shutdown order) is owned by App.
 type daemonRuntime struct {
 	listener    net.Listener
 	actualAddr  string
 	daemonID    string
-	app         *app.App
+	app         *App
 	relayStatus *relay.Status
 	server      *http.Server
 	statePath   string
@@ -63,8 +59,8 @@ type shutdownContext struct {
 	serverErr <-chan error
 }
 
-func buildMemorySummarizerConfig(cfg RunConfig) memory.SummarizerConfig {
-	memoryCfg := memory.SummarizerConfig{
+func buildMemorySummarizerConfig(cfg RunConfig) summarize.SummarizerConfig {
+	memoryCfg := summarize.SummarizerConfig{
 		Enabled: cfg.MemorySummarizer,
 		Model:   cfg.MemorySummarizerModel,
 	}
@@ -76,7 +72,7 @@ func (sc *shutdownContext) cleanup() {
 	sc.cancel()
 }
 
-func Run(cfg RunConfig, statePath string, runtime *session.Session) error {
+func Run(cfg RunConfig, statePath string, runtime *account.Session) error {
 	if runtime == nil {
 		return fmt.Errorf("runtime is required")
 	}
@@ -84,7 +80,7 @@ func Run(cfg RunConfig, statePath string, runtime *session.Session) error {
 	// Enforce a single daemon per profile: hold the exclusive profile lock for
 	// the lifetime of this process. If another live daemon holds it, refuse to
 	// start instead of stacking a duplicate on the same profile.
-	lock, err := acquireDaemonLock(lockFilePathForState(statePath))
+	lock, err := daemonruntime.AcquireDaemonLock(daemonruntime.LockFilePathForState(statePath))
 	if err != nil {
 		return err
 	}

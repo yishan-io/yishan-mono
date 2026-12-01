@@ -11,17 +11,16 @@ import (
 	"strconv"
 	"time"
 
-	"yishan/apps/cli/internal/adapter/cloud/session"
-	"yishan/apps/cli/internal/adapter/relay"
-	"yishan/apps/cli/internal/adapter/sqlite"
-	"yishan/apps/cli/internal/app"
-	hook "yishan/apps/cli/internal/node/hook"
-	nodeid "yishan/apps/cli/internal/node/id"
+	"yishan/apps/cli/internal/account"
+	hook "yishan/apps/cli/internal/agent/hook"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/platform/config"
-	release "yishan/apps/cli/internal/platform/release"
+	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/platform/version"
+	"yishan/apps/cli/internal/rpc/relay"
 )
 
-func bootstrapDaemon(cfg RunConfig, statePath string, runtime *session.Session) (*daemonRuntime, error) {
+func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) (*daemonRuntime, error) {
 	if err := checkNotAlreadyRunning(statePath); err != nil {
 		return nil, err
 	}
@@ -42,7 +41,7 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *session.Session) 
 	// daemon only re-resolves on restart; token syncs update credential.yaml
 	// but open handles stay on the boot-time account.
 	credentialPath := filepath.Join(filepath.Dir(statePath), "credential.yaml")
-	ensureUserIDForAccountResolution(runtime, credentialPath)
+	account.EnsureUserIDForAccountResolution(runtime, credentialPath)
 	if err := switchRuntimeLogFile(&cfg, credentialPath); err != nil {
 		_ = listener.Close() // listener is not owned by a daemon runtime yet
 		return nil, fmt.Errorf("switch daemon runtime log file: %w", err)
@@ -69,7 +68,7 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *session.Session) 
 }
 
 func checkNotAlreadyRunning(statePath string) error {
-	state, err := LoadState(statePath)
+	state, err := daemonruntime.LoadState(statePath)
 	if err == nil {
 		return fmt.Errorf("daemon already running at %s (pid %d)",
 			net.JoinHostPort(state.Host, strconv.Itoa(state.Port)), state.PID)
@@ -94,24 +93,24 @@ func bindListener(cfg RunConfig) (net.Listener, string, int, error) {
 }
 
 func resolveDaemonID(statePath string) (string, error) {
-	daemonIDPath := filepath.Join(filepath.Dir(statePath), nodeid.FileName)
-	daemonID, err := nodeid.EnsureDaemonID(daemonIDPath)
+	daemonIDPath := filepath.Join(filepath.Dir(statePath), daemonIDFileName)
+	daemonID, err := ensureDaemonID(daemonIDPath)
 	if err != nil {
 		return "", fmt.Errorf("ensure daemon id: %w", err)
 	}
 	return daemonID, nil
 }
 
-// buildHandler composes the account-scoped service graph (node.Bootstrap) and
+// buildHandler composes the account-scoped service graph (Bootstrap) and
 // returns the composed app. envDir stays env-root scoped (e.g. the token-usage
 // pricing cache); dataDir is the per-account data dir.
 func buildHandler(
 	cfg RunConfig,
 	statePath string,
-	runtime *session.Session,
+	runtime *account.Session,
 	daemonID string,
 	daemonWSEndpoint string,
-) (*app.App, *relay.Status, error) {
+) (*App, *relay.Status, error) {
 	envDir := filepath.Dir(statePath)
 	credentialPath := filepath.Join(envDir, "credential.yaml")
 	dataDir, err := config.ResolveAccountDataDir(credentialPath)
@@ -124,7 +123,7 @@ func buildHandler(
 		return nil, nil, err
 	}
 
-	app, err := app.Bootstrap(app.Config{
+	app, err := Bootstrap(Config{
 		Session:          runtime,
 		NodeID:           daemonID,
 		DaemonWSEndpoint: daemonWSEndpoint,
@@ -159,7 +158,7 @@ func initLocalDatabase(dataDir string) (*sql.DB, error) {
 	return database, nil
 }
 
-func buildHTTPServer(app *app.App, daemonID string, relayStatus *relay.Status) *http.Server {
+func buildHTTPServer(app *App, daemonID string, relayStatus *relay.Status) *http.Server {
 	mux := http.NewServeMux()
 	mux.Handle("/ws", app.RPCServer())
 	mux.HandleFunc(hook.AgentHookIngestPath, app.ServeAgentHook)
@@ -168,7 +167,7 @@ func buildHTTPServer(app *app.App, daemonID string, relayStatus *relay.Status) *
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"status":   "running",
-			"version":  release.Version,
+			"version":  version.Version,
 			"daemonId": daemonID,
 			"relay":    relayStatus.Snapshot(),
 		})

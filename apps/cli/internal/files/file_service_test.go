@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 func TestFileServiceCRUD(t *testing.T) {
@@ -93,12 +95,12 @@ func TestFileServicePathEscapeRejected(t *testing.T) {
 		t.Fatal("expected path escape error")
 	}
 
-	fileErr, ok := err.(*Error)
+	fileErr, ok := err.(*apperror.Error)
 	if !ok {
 		t.Fatalf("expected file domain Error, got %T", err)
 	}
-	if fileErr.Code != ErrCodePathRestricted {
-		t.Fatalf("expected ErrCodePathRestricted, got %q", fileErr.Code)
+	if fileErr.Code != apperror.PathRestricted {
+		t.Fatalf("expected apperror.PathRestricted, got %q", fileErr.Code)
 	}
 }
 
@@ -114,12 +116,12 @@ func TestFileServiceReadRejectsLargeFiles(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected large file read to be rejected")
 	}
-	fileErr, ok := err.(*Error)
+	fileErr, ok := err.(*apperror.Error)
 	if !ok {
 		t.Fatalf("expected file domain Error, got %T", err)
 	}
-	if fileErr.Code != ErrCodeInvalidParams {
-		t.Fatalf("expected ErrCodeInvalidParams, got %q", fileErr.Code)
+	if fileErr.Code != apperror.InvalidParams {
+		t.Fatalf("expected apperror.InvalidParams, got %q", fileErr.Code)
 	}
 }
 
@@ -178,12 +180,12 @@ func TestFileServiceReadRejectsUnrelatedSymlinkEscape(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected unrelated symlink read to be rejected")
 	}
-	fileErr, ok := err.(*Error)
+	fileErr, ok := err.(*apperror.Error)
 	if !ok {
 		t.Fatalf("expected file domain Error, got %T", err)
 	}
-	if fileErr.Code != ErrCodePathRestricted {
-		t.Fatalf("expected ErrCodePathRestricted, got %q", fileErr.Code)
+	if fileErr.Code != apperror.PathRestricted {
+		t.Fatalf("expected apperror.PathRestricted, got %q", fileErr.Code)
 	}
 }
 
@@ -199,12 +201,12 @@ func TestFileServiceWriteRejectsUnrelatedSymlinkEscape(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected unrelated symlink write to be rejected")
 	}
-	fileErr, ok := err.(*Error)
+	fileErr, ok := err.(*apperror.Error)
 	if !ok {
 		t.Fatalf("expected file domain Error, got %T", err)
 	}
-	if fileErr.Code != ErrCodePathRestricted {
-		t.Fatalf("expected ErrCodePathRestricted, got %q", fileErr.Code)
+	if fileErr.Code != apperror.PathRestricted {
+		t.Fatalf("expected apperror.PathRestricted, got %q", fileErr.Code)
 	}
 }
 
@@ -224,12 +226,12 @@ func TestFileServiceGitMetadataRejected(t *testing.T) {
 		t.Fatal("expected .git path to be rejected")
 	}
 
-	fileErr, ok := err.(*Error)
+	fileErr, ok := err.(*apperror.Error)
 	if !ok {
 		t.Fatalf("expected file domain Error, got %T", err)
 	}
-	if fileErr.Code != ErrCodePathRestricted {
-		t.Fatalf("expected ErrCodePathRestricted, got %q", fileErr.Code)
+	if fileErr.Code != apperror.PathRestricted {
+		t.Fatalf("expected apperror.PathRestricted, got %q", fileErr.Code)
 	}
 
 	if _, err := svc.List(context.Background(), root, ".git", false); err == nil {

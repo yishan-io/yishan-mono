@@ -5,17 +5,17 @@ import (
 	"fmt"
 	"net/http"
 
-	"yishan/apps/cli/internal/adapter/cloud"
-	"yishan/apps/cli/internal/daemon"
-	daemonclient "yishan/apps/cli/internal/daemon/client"
-	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/cloudapi"
+	"yishan/apps/cli/internal/daemonclient"
+	"yishan/apps/cli/internal/daemonctl"
+	memoryfile "yishan/apps/cli/internal/memory/file"
 	"yishan/apps/cli/internal/rpc"
 )
 
 // ClassifyError maps a command error to a short machine-readable code.
 // The codes are intentionally stable strings that agents can match on.
 func ClassifyError(err error) string {
-	if errors.Is(err, daemon.ErrNotRunning) {
+	if errors.Is(err, daemonctl.ErrNotRunning) {
 		return "daemon_not_running"
 	}
 	for _, classify := range errorClassifiers {
@@ -77,11 +77,11 @@ func classifyRPCError(err error) string {
 // classifyMemoryError maps local memory file failures to CLI codes.
 func classifyMemoryError(err error) string {
 	switch {
-	case errors.Is(err, memory.ErrMemoryFileNotFound):
+	case errors.Is(err, memoryfile.ErrMemoryFileNotFound):
 		return "not_found"
-	case errors.Is(err, memory.ErrUnsafeMemoryPath):
+	case errors.Is(err, memoryfile.ErrUnsafeMemoryPath):
 		return "permission_denied"
-	case errors.Is(err, memory.ErrInvalidMemoryEntry):
+	case errors.Is(err, memoryfile.ErrInvalidMemoryEntry):
 		return "validation_error"
 	default:
 		return ""
@@ -91,7 +91,7 @@ func classifyMemoryError(err error) string {
 // classifyAPIError maps cloud API HTTP status and token-refresh failures to
 // CLI codes.
 func classifyAPIError(err error) string {
-	var apiErr *cloud.APIError
+	var apiErr *cloudapi.APIError
 	if errors.As(err, &apiErr) {
 		switch apiErr.StatusCode {
 		case http.StatusBadRequest:
@@ -111,7 +111,7 @@ func classifyAPIError(err error) string {
 	}
 
 	// Token refresh failure (wraps an API 401)
-	var refreshErr *cloud.TokenRefreshError
+	var refreshErr *cloudapi.TokenRefreshError
 	if errors.As(err, &refreshErr) {
 		return "unauthenticated"
 	}

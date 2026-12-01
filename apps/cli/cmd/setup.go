@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/agent/pi/home"
 	setup "yishan/apps/cli/internal/agent/setup"
 )
 
@@ -102,7 +103,7 @@ func runSetupAll(_ *cobra.Command, _ []string) error {
 
 	setup.EnsureManagedAgentRuntime()
 
-	if err := setup.EnsureDefaultPiExtensionSetup(); err != nil {
+	if err := home.EnsureDefaultPiExtensionSetup(); err != nil {
 		log.Warn().Err(err).Msg("setup: default pi extension setup failed")
 		allErrors = append(allErrors, "extension: "+err.Error())
 	}

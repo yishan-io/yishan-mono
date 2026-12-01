@@ -7,8 +7,8 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/adapter/cloud"
-	"yishan/apps/cli/internal/adapter/cloud/login"
+	"yishan/apps/cli/internal/account/login"
+	"yishan/apps/cli/internal/cloudapi"
 )
 
 var loginCmd = &cobra.Command{
@@ -43,15 +43,15 @@ local credential file and the local daemon node is registered with the API.`,
 		// without an extra network call. On the rare parse failure, fall back
 		// to WhoAmI so the persisted user_id always matches the new account
 		// (a stale user_id would otherwise pin the wrong account dir).
-		userID, ok := cloud.ParseUserIDFromJWT(result.AccessToken)
+		userID, ok := cloudapi.ParseUserIDFromJWT(result.AccessToken)
 		if !ok {
-			if me, whoAmIErr := cloud.NewClient(appConfig.API.BaseURL, result.AccessToken, "", "", "", nil).
+			if me, whoAmIErr := cloudapi.NewClient(appConfig.API.BaseURL, result.AccessToken, "", "", "", nil).
 				WhoAmI(); whoAmIErr == nil {
 				userID = me.User.ID
 			}
 		}
 
-		persistenceResult, err := persistAuthTokensForLogin(cmd.Context(), cloud.TokenUpdate{
+		persistenceResult, err := persistAuthTokensForLogin(cmd.Context(), cloudapi.TokenUpdate{
 			AccessToken:           result.AccessToken,
 			RefreshToken:          result.RefreshToken,
 			AccessTokenExpiresAt:  result.AccessTokenExpiresAt,

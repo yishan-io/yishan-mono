@@ -282,42 +282,31 @@ db/schema.ts      Table definitions, type exports
 
 ### Package structure and dependency contract (cli)
 
-`apps/cli/internal/README.md` is the package map and dependency contract;
-`internal/archtest` enforces it over `internal/` and `cmd/`, with existing
-violations in a `knownViolations` list that may only shrink. Do not add an
-entry to that list: fix the import.
+See `apps/cli/internal/README.md` for the package map and dependency rules.
+The `depguard` linter enforces these rules. See `apps/cli/.golangci.yml` for
+allowed imports and existing exceptions.
 
 ### Workspace lifecycle layering (cli daemon)
-- `internal/app` is the only composition root: `app.Bootstrap` builds the
-  node services, the rpc transport (`appHandler` adapts the router + desktop-connection
-  tracking), the relay client (`relayHandler` dispatches job.run / workspace
-  snapshot / terminal messages), and the hook ingress. `App.Close` owns the
-  shutdown order. The daemon only serves: `Run` resolves the account data dir
-  and calls `app.Bootstrap`.
-- Each node service implements only its namespace's RPC service interfaces
-  (`rpc.WorkspaceService`, `PiService`, `TerminalService`, ...) and receives a
-  small explicit dependency struct. Cross-service dependencies are injected as
-  callbacks or interfaces (e.g. `agent.WorkspaceResolver`,
-  `workspace.Deps.CreateCompleted`) — services never import each other's
-  concrete types in a cycle.
-- The JSON-RPC transport lives in `internal/rpc`: `Server` (WebSocket read
-  loop, concurrency limits, binary terminal frames), `Connection`, `Router`,
-  protocol types, and one namespace handler per RPC namespace
-  (`WorkspaceHandler`, `FileHandler`, `GitHandler`, `TerminalHandler`,
-  `MemoryHandler`, `ContextHandler`, `ProjectHandler`,
-  `SystemHandler`, `AgentHandler`). Each handler decodes params and calls
-  exactly one typed method on a per-namespace service interface.
-- Error ownership: domain and capability owners return their own errors
-  (`workspace.Error`, `files.Error`, `git.Error`, ...); `rpc.MapRPCError`
-  maps them to wire errors. `rpc` owns the JSON-RPC numeric codes; the
-  command output package (`cmd/output`) owns process exit codes.
+- `internal/daemon` starts the daemon and builds its services. `daemon.Bootstrap`
+  builds services, registers RPC methods, and connects the relay and agent
+  hook. `App.Start` and `App.Close` run their configured steps in order.
+- `daemonctl` starts, stops, and finds the daemon from the CLI. It shares
+  the state file format, profile lock, and log paths in `daemon/runtime`.
+- `daemonclient` sends RPC calls and receives notifications over WebSocket.
+  The CLI supplies the address from `daemonctl`.
+- Feature packages register their RPC methods with typed functions. The daemon
+  supplies cross-feature dependencies as callbacks or small interfaces, such
+  as `terminal.Deps.Workspace` and `workspace/service.CreateFollowUp`.
+- `internal/rpc` owns the JSON-RPC protocol, WebSocket server, connection,
+  router, and binary frame transport. It does not import feature or capability
+  packages. Feature packages own their handlers and their application logic.
+- Use `apperror.Error` for application errors. `rpc.MapRPCError` maps its
+  categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
 - Capability packages (`files`, `git`, `terminal`) stay
   independent — they are not workspace internals. `workspace/worktree` and
   `workspace/watchers/fswatch` are single-owner packages under their owner.
-- Edge adapters (`adapter/cloud`, `adapter/sqlite`, `adapter/relay`) and
-  platform packages (`platform/config`, `platform/shellenv`,
-  `platform/logging`, `platform/release`) have no Go files in their roots —
-  the roots only classify children.
+- `rpc/relay` handles relay connections. The `platform/` directory groups
+  platform packages and contains no Go files of its own.
 
 ### Test filename and ownership rules (cli)
 - A unit test uses the production-file stem; a use-case test uses the use-case
@@ -664,9 +653,9 @@ go vet ./...
   scanners do not access the database; attribution and pricing each have one
   owner. The `tokenusage` root package is a facade: `Service`,
   `NewCollectorWithRepository`.
-- archtest enforces the sub-package boundaries (record/pricing/attribution are
-  leaves; scanner must not import collection/ingestion/repository; the
-  collector never imports provider parse code).
+- `record`, `pricing`, and `attribution` are leaf packages. The `scanner` package
+  must not import `collection`, `ingestion`, or `repository`. The collector must
+  not import provider parser code.
 
 ### Agent setup ownership (cli)
 - `internal/agent/setup` is the single owner of agent installation, extension

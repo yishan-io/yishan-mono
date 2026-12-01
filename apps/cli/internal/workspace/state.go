@@ -2,10 +2,7 @@ package workspace
 
 import "fmt"
 
-// State is the runtime state of an open workspace instance. Defined here (not
-// in the instance package) because the workspace record carries it and the
-// workspace package cannot import instance; instance aliases it so application
-// code keeps the instance.State spelling.
+// State is the runtime state of an open workspace instance.
 type State string
 
 const (

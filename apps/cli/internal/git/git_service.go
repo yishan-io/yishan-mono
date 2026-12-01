@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 // GitService provides git operations for workspaces.
@@ -61,7 +63,7 @@ func (s *GitService) Status(ctx context.Context, root string) (GitStatusResponse
 func (s *GitService) Inspect(ctx context.Context, path string) (GitInspectResult, error) {
 	candidatePath := strings.TrimSpace(path)
 	if candidatePath == "" {
-		return GitInspectResult{}, NewError(ErrCodeInvalidParams, "path is required")
+		return GitInspectResult{}, apperror.New(apperror.InvalidParams, "path is required")
 	}
 	absPath, err := filepath.Abs(candidatePath)
 	if err != nil {

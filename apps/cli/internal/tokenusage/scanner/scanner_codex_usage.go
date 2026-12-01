@@ -4,8 +4,7 @@ import (
 	"sort"
 	"strings"
 	"time"
-	"yishan/apps/cli/internal/tokenusage/attribution"
-	"yishan/apps/cli/internal/tokenusage/record"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 type hourlyKey struct {
@@ -15,8 +14,8 @@ type hourlyKey struct {
 	agentKind   string
 	model       string
 	bucket      int64
-	confidence  record.AttributionConfidence
-	sourceKind  record.ScannerSourceKind
+	confidence  tokenusage.AttributionConfidence
+	sourceKind  tokenusage.ScannerSourceKind
 	sourceID    string
 }
 
@@ -28,7 +27,7 @@ type hourlyAccumulator struct {
 	ReasoningTokens    int64
 	TotalTokens        int64
 	TotalCostMicrosUSD int64
-	CostSource         record.CostSource
+	CostSource         tokenusage.CostSource
 	EventCount         int64
 	TurnCount          int64
 	ToolCallCount      int64
@@ -38,7 +37,7 @@ type hourlyAccumulator struct {
 func applyCodexEvent(
 	event codexEvent,
 	sessionFile string,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	states map[string]*codexSessionState,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) {
@@ -48,7 +47,7 @@ func applyCodexEvent(
 	if delta.TotalTokens <= 0 {
 		return
 	}
-	workspace, confidence := attribution.ResolveWorktree(event.CWD, worktrees)
+	workspace, confidence := tokenusage.ResolveWorktree(event.CWD, worktrees)
 	key := makeHourlyKey(event, workspace, confidence, sessionFile)
 	acc := getAccumulator(buckets, key)
 	accumulateDelta(acc, delta, event.SessionID)
@@ -57,7 +56,7 @@ func applyCodexEvent(
 func applyCodexEngagementEvent(
 	event codexEvent,
 	sessionFile string,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 	turnCount int64,
 	toolCallCount int64,
@@ -65,7 +64,7 @@ func applyCodexEngagementEvent(
 	if event.SessionID == "" || event.Timestamp.IsZero() {
 		return
 	}
-	workspace, confidence := attribution.ResolveWorktree(event.CWD, worktrees)
+	workspace, confidence := tokenusage.ResolveWorktree(event.CWD, worktrees)
 	key := makeHourlyKey(event, workspace, confidence, sessionFile)
 	acc := getAccumulator(buckets, key)
 	accumulateEngagementCounts(acc, event.SessionID, turnCount, toolCallCount)
@@ -99,8 +98,8 @@ func computeDeltaUsage(current codexUsage, previous *codexUsage) codexUsage {
 
 func makeHourlyKey(
 	event codexEvent,
-	workspace record.WorktreeRef,
-	confidence record.AttributionConfidence,
+	workspace tokenusage.WorktreeRef,
+	confidence tokenusage.AttributionConfidence,
 	sessionFile string,
 ) hourlyKey {
 	bucketTime := event.Timestamp.UTC().Truncate(time.Hour)
@@ -112,7 +111,7 @@ func makeHourlyKey(
 		model:       normalizeModel(event.Model),
 		bucket:      bucketTime.UnixMilli(),
 		confidence:  confidence,
-		sourceKind:  record.SourceKindJSONL,
+		sourceKind:  tokenusage.SourceKindJSONL,
 		sourceID:    sessionFile,
 	}
 }
@@ -143,7 +142,7 @@ func accumulateDelta(acc *hourlyAccumulator, delta codexUsage, sessionID string)
 	acc.ReasoningTokens += delta.ReasoningTokens
 	acc.TotalTokens += delta.TotalTokens
 	acc.TotalCostMicrosUSD += delta.TotalCostMicrosUSD
-	if record.CostSourcePriority(delta.CostSource) > record.CostSourcePriority(acc.CostSource) {
+	if tokenusage.CostSourcePriority(delta.CostSource) > tokenusage.CostSourcePriority(acc.CostSource) {
 		acc.CostSource = delta.CostSource
 	}
 	acc.EventCount++
@@ -163,10 +162,10 @@ func accumulateEngagementCounts(
 	}
 }
 
-func materializeHourlyRows(buckets map[hourlyKey]*hourlyAccumulator, input ScanInput) []record.UsageRecord {
-	rows := make([]record.UsageRecord, 0, len(buckets))
+func materializeHourlyRows(buckets map[hourlyKey]*hourlyAccumulator, input ScanInput) []tokenusage.HourlyUsageRow {
+	rows := make([]tokenusage.HourlyUsageRow, 0, len(buckets))
 	for key, acc := range buckets {
-		rows = append(rows, record.UsageRecord{
+		rows = append(rows, tokenusage.HourlyUsageRow{
 			ProjectID:             key.projectID,
 			WorkspaceID:           key.workspaceID,
 			WorkspacePath:         key.workspace,
@@ -181,7 +180,7 @@ func materializeHourlyRows(buckets map[hourlyKey]*hourlyAccumulator, input ScanI
 			ReasoningTokens:       acc.ReasoningTokens,
 			TotalTokens:           acc.TotalTokens,
 			TotalCostMicrosUSD:    acc.TotalCostMicrosUSD,
-			CostSource:            record.NormalizedCostSource(acc.CostSource),
+			CostSource:            tokenusage.NormalizedCostSource(acc.CostSource),
 			EventCount:            acc.EventCount,
 			SessionCount:          int64(len(acc.Sessions)),
 			TurnCount:             acc.TurnCount,

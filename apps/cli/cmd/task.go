@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"yishan/apps/cli/internal/adapter/sqlite"
 	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 var taskCmd = &cobra.Command{

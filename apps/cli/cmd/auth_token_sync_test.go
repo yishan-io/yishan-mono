@@ -3,14 +3,12 @@ package cmd
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/spf13/viper"
-	"yishan/apps/cli/internal/adapter/cloud"
-	"yishan/apps/cli/internal/daemon"
+	"yishan/apps/cli/internal/cloudapi"
+	"yishan/apps/cli/internal/daemonctl"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -25,41 +23,23 @@ func (m *mockDaemonAuthSyncRPCClient) Call(ctx context.Context, method string, p
 
 func TestSyncDaemonAuthTokensCallsPersistMethodWhenDaemonIsRunning(t *testing.T) {
 	originalAppConfig := appConfig
-	originalResolveStatePath := resolveDaemonStatePathForAuthSync
-	originalLoadState := loadDaemonStateForAuthSync
-	originalIsProcessRunning := isDaemonProcessRunningForAuthSync
-	originalProbeHealth := probeDaemonHealthForAuthSync
+	originalFindDaemon := findDaemonForAuthSync
 	originalNewClient := newDaemonRPCClientForAuthSync
 	defer func() {
 		appConfig = originalAppConfig
-		resolveDaemonStatePathForAuthSync = originalResolveStatePath
-		loadDaemonStateForAuthSync = originalLoadState
-		isDaemonProcessRunningForAuthSync = originalIsProcessRunning
-		probeDaemonHealthForAuthSync = originalProbeHealth
+		findDaemonForAuthSync = originalFindDaemon
 		newDaemonRPCClientForAuthSync = originalNewClient
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	resolveDaemonStatePathForAuthSync = func(configPath string) (string, error) {
+	findDaemonForAuthSync = func(configPath string) (string, error) {
 		if configPath != appConfig.ConfigPath {
 			t.Fatalf("configPath = %q, want %q", configPath, appConfig.ConfigPath)
 		}
-		return filepath.Join(filepath.Dir(configPath), daemon.StateFileName), nil
-	}
-	loadDaemonStateForAuthSync = func(path string) (daemon.RuntimeState, error) {
-		return daemon.RuntimeState{PID: 123, Host: "127.0.0.1", Port: 65072, StartedAt: time.Now()}, nil
-	}
-	isDaemonProcessRunningForAuthSync = func(pid int) bool {
-		return pid == 123
-	}
-	probeDaemonHealthForAuthSync = func(state daemon.RuntimeState, timeout time.Duration) bool {
-		if timeout != daemonAuthSyncHealthTimeout {
-			t.Fatalf("timeout = %v, want %v", timeout, daemonAuthSyncHealthTimeout)
-		}
-		return state.Port == 65072
+		return "ws://127.0.0.1:65072/ws", nil
 	}
 
-	update := cloud.TokenUpdate{
+	update := cloudapi.TokenUpdate{
 		AccessToken:           "fresh-access",
 		RefreshToken:          "fresh-refresh",
 		AccessTokenExpiresAt:  "2026-06-29T00:00:00Z",
@@ -73,9 +53,9 @@ func TestSyncDaemonAuthTokensCallsPersistMethodWhenDaemonIsRunning(t *testing.T)
 			if method != rpc.MethodAppPersistAuthTokens {
 				t.Fatalf("method = %q, want %q", method, rpc.MethodAppPersistAuthTokens)
 			}
-			gotUpdate, ok := params.(cloud.TokenUpdate)
+			gotUpdate, ok := params.(cloudapi.TokenUpdate)
 			if !ok {
-				t.Fatalf("params type = %T, want cloud.TokenUpdate", params)
+				t.Fatalf("params type = %T, want cloudapi.TokenUpdate", params)
 			}
 			if gotUpdate != update {
 				t.Fatalf("params = %#v, want %#v", gotUpdate, update)
@@ -100,29 +80,24 @@ func TestSyncDaemonAuthTokensCallsPersistMethodWhenDaemonIsRunning(t *testing.T)
 
 func TestSyncDaemonAuthTokensSkipsWhenDaemonStateFileIsMissing(t *testing.T) {
 	originalAppConfig := appConfig
-	originalResolveStatePath := resolveDaemonStatePathForAuthSync
-	originalLoadState := loadDaemonStateForAuthSync
+	originalFindDaemon := findDaemonForAuthSync
 	originalNewClient := newDaemonRPCClientForAuthSync
 	defer func() {
 		appConfig = originalAppConfig
-		resolveDaemonStatePathForAuthSync = originalResolveStatePath
-		loadDaemonStateForAuthSync = originalLoadState
+		findDaemonForAuthSync = originalFindDaemon
 		newDaemonRPCClientForAuthSync = originalNewClient
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	resolveDaemonStatePathForAuthSync = func(configPath string) (string, error) {
-		return filepath.Join(filepath.Dir(configPath), daemon.StateFileName), nil
-	}
-	loadDaemonStateForAuthSync = func(path string) (daemon.RuntimeState, error) {
-		return daemon.RuntimeState{}, &os.PathError{Op: "open", Path: path, Err: os.ErrNotExist}
+	findDaemonForAuthSync = func(configPath string) (string, error) {
+		return "", daemonctl.ErrNotRunning
 	}
 	newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
 		t.Fatal("newDaemonRPCClientForAuthSync should not be called")
 		return nil
 	}
 
-	handled, err := syncDaemonAuthTokens(context.Background(), cloud.TokenUpdate{AccessToken: "fresh-access"})
+	handled, err := syncDaemonAuthTokens(context.Background(), cloudapi.TokenUpdate{AccessToken: "fresh-access"})
 	if err != nil {
 		t.Fatalf("syncDaemonAuthTokens: %v", err)
 	}
@@ -133,36 +108,25 @@ func TestSyncDaemonAuthTokensSkipsWhenDaemonStateFileIsMissing(t *testing.T) {
 
 func TestSyncDaemonAuthTokensReturnsClientErrorWhenDaemonSyncFails(t *testing.T) {
 	originalAppConfig := appConfig
-	originalResolveStatePath := resolveDaemonStatePathForAuthSync
-	originalLoadState := loadDaemonStateForAuthSync
-	originalIsProcessRunning := isDaemonProcessRunningForAuthSync
-	originalProbeHealth := probeDaemonHealthForAuthSync
+	originalFindDaemon := findDaemonForAuthSync
 	originalNewClient := newDaemonRPCClientForAuthSync
 	defer func() {
 		appConfig = originalAppConfig
-		resolveDaemonStatePathForAuthSync = originalResolveStatePath
-		loadDaemonStateForAuthSync = originalLoadState
-		isDaemonProcessRunningForAuthSync = originalIsProcessRunning
-		probeDaemonHealthForAuthSync = originalProbeHealth
+		findDaemonForAuthSync = originalFindDaemon
 		newDaemonRPCClientForAuthSync = originalNewClient
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	resolveDaemonStatePathForAuthSync = func(configPath string) (string, error) {
-		return filepath.Join(filepath.Dir(configPath), daemon.StateFileName), nil
+	findDaemonForAuthSync = func(configPath string) (string, error) {
+		return "ws://127.0.0.1:65072/ws", nil
 	}
-	loadDaemonStateForAuthSync = func(path string) (daemon.RuntimeState, error) {
-		return daemon.RuntimeState{PID: 123, Host: "127.0.0.1", Port: 65072, StartedAt: time.Now()}, nil
-	}
-	isDaemonProcessRunningForAuthSync = func(pid int) bool { return true }
-	probeDaemonHealthForAuthSync = func(state daemon.RuntimeState, timeout time.Duration) bool { return true }
 	newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
 		return &mockDaemonAuthSyncRPCClient{call: func(ctx context.Context, method string, params any, out any) error {
 			return errors.New("boom")
 		}}
 	}
 
-	handled, err := syncDaemonAuthTokens(context.Background(), cloud.TokenUpdate{AccessToken: "fresh-access"})
+	handled, err := syncDaemonAuthTokens(context.Background(), cloudapi.TokenUpdate{AccessToken: "fresh-access"})
 	if !handled {
 		t.Fatal("handled = false, want true")
 	}
@@ -173,32 +137,21 @@ func TestSyncDaemonAuthTokensReturnsClientErrorWhenDaemonSyncFails(t *testing.T)
 
 func TestPersistAuthTokensForLoginUsesDaemonSyncWithoutLocalPersistence(t *testing.T) {
 	originalAppConfig := appConfig
-	originalResolveStatePath := resolveDaemonStatePathForAuthSync
-	originalLoadState := loadDaemonStateForAuthSync
-	originalIsProcessRunning := isDaemonProcessRunningForAuthSync
-	originalProbeHealth := probeDaemonHealthForAuthSync
+	originalFindDaemon := findDaemonForAuthSync
 	originalNewClient := newDaemonRPCClientForAuthSync
 	originalLocalPersist := persistAuthTokensLocallyForAuthSync
 	defer func() {
 		appConfig = originalAppConfig
-		resolveDaemonStatePathForAuthSync = originalResolveStatePath
-		loadDaemonStateForAuthSync = originalLoadState
-		isDaemonProcessRunningForAuthSync = originalIsProcessRunning
-		probeDaemonHealthForAuthSync = originalProbeHealth
+		findDaemonForAuthSync = originalFindDaemon
 		newDaemonRPCClientForAuthSync = originalNewClient
 		persistAuthTokensLocallyForAuthSync = originalLocalPersist
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	resolveDaemonStatePathForAuthSync = func(configPath string) (string, error) {
-		return filepath.Join(filepath.Dir(configPath), daemon.StateFileName), nil
+	findDaemonForAuthSync = func(configPath string) (string, error) {
+		return "ws://127.0.0.1:65072/ws", nil
 	}
-	loadDaemonStateForAuthSync = func(path string) (daemon.RuntimeState, error) {
-		return daemon.RuntimeState{PID: 123, Host: "127.0.0.1", Port: 65072, StartedAt: time.Now()}, nil
-	}
-	isDaemonProcessRunningForAuthSync = func(pid int) bool { return true }
-	probeDaemonHealthForAuthSync = func(state daemon.RuntimeState, timeout time.Duration) bool { return true }
-	persistAuthTokensLocallyForAuthSync = func(update cloud.TokenUpdate) error {
+	persistAuthTokensLocallyForAuthSync = func(update cloudapi.TokenUpdate) error {
 		t.Fatal("persistAuthTokensLocallyForAuthSync should not be called")
 		return nil
 	}
@@ -210,7 +163,7 @@ func TestPersistAuthTokensForLoginUsesDaemonSyncWithoutLocalPersistence(t *testi
 		}}
 	}
 
-	update := cloud.TokenUpdate{AccessToken: "fresh-access", RefreshToken: "fresh-refresh"}
+	update := cloudapi.TokenUpdate{AccessToken: "fresh-access", RefreshToken: "fresh-refresh"}
 	result, err := persistAuthTokensForLogin(context.Background(), update)
 	if err != nil {
 		t.Fatalf("persistAuthTokensForLogin: %v", err)
@@ -225,26 +178,21 @@ func TestPersistAuthTokensForLoginUsesDaemonSyncWithoutLocalPersistence(t *testi
 
 func TestPersistAuthTokensForLoginWritesUserIDLocally(t *testing.T) {
 	originalAppConfig := appConfig
-	originalResolveStatePath := resolveDaemonStatePathForAuthSync
-	originalLoadState := loadDaemonStateForAuthSync
+	originalFindDaemon := findDaemonForAuthSync
 	originalLocalPersist := persistAuthTokensLocallyForAuthSync
 	defer func() {
 		appConfig = originalAppConfig
-		resolveDaemonStatePathForAuthSync = originalResolveStatePath
-		loadDaemonStateForAuthSync = originalLoadState
+		findDaemonForAuthSync = originalFindDaemon
 		persistAuthTokensLocallyForAuthSync = originalLocalPersist
 	}()
 
 	configPath := filepath.Join(t.TempDir(), "credential.yaml")
 	appConfig.ConfigPath = configPath
-	resolveDaemonStatePathForAuthSync = func(configPath string) (string, error) {
-		return filepath.Join(filepath.Dir(configPath), daemon.StateFileName), nil
-	}
-	loadDaemonStateForAuthSync = func(path string) (daemon.RuntimeState, error) {
-		return daemon.RuntimeState{}, &os.PathError{Op: "open", Path: path, Err: os.ErrNotExist}
+	findDaemonForAuthSync = func(configPath string) (string, error) {
+		return "", daemonctl.ErrNotRunning
 	}
 
-	update := cloud.TokenUpdate{AccessToken: "access", RefreshToken: "refresh", UserID: "user_123"}
+	update := cloudapi.TokenUpdate{AccessToken: "access", RefreshToken: "refresh", UserID: "user_123"}
 	if _, err := persistAuthTokensForLogin(context.Background(), update); err != nil {
 		t.Fatalf("persistAuthTokensForLogin: %v", err)
 	}
@@ -265,44 +213,33 @@ func TestPersistAuthTokensForLoginWritesUserIDLocally(t *testing.T) {
 
 func TestPersistAuthTokensForLoginFallsBackToLocalPersistenceOnDaemonSyncError(t *testing.T) {
 	originalAppConfig := appConfig
-	originalResolveStatePath := resolveDaemonStatePathForAuthSync
-	originalLoadState := loadDaemonStateForAuthSync
-	originalIsProcessRunning := isDaemonProcessRunningForAuthSync
-	originalProbeHealth := probeDaemonHealthForAuthSync
+	originalFindDaemon := findDaemonForAuthSync
 	originalNewClient := newDaemonRPCClientForAuthSync
 	originalLocalPersist := persistAuthTokensLocallyForAuthSync
 	defer func() {
 		appConfig = originalAppConfig
-		resolveDaemonStatePathForAuthSync = originalResolveStatePath
-		loadDaemonStateForAuthSync = originalLoadState
-		isDaemonProcessRunningForAuthSync = originalIsProcessRunning
-		probeDaemonHealthForAuthSync = originalProbeHealth
+		findDaemonForAuthSync = originalFindDaemon
 		newDaemonRPCClientForAuthSync = originalNewClient
 		persistAuthTokensLocallyForAuthSync = originalLocalPersist
 	}()
 
 	appConfig.ConfigPath = filepath.Join(t.TempDir(), "credential.yaml")
-	resolveDaemonStatePathForAuthSync = func(configPath string) (string, error) {
-		return filepath.Join(filepath.Dir(configPath), daemon.StateFileName), nil
+	findDaemonForAuthSync = func(configPath string) (string, error) {
+		return "ws://127.0.0.1:65072/ws", nil
 	}
-	loadDaemonStateForAuthSync = func(path string) (daemon.RuntimeState, error) {
-		return daemon.RuntimeState{PID: 123, Host: "127.0.0.1", Port: 65072, StartedAt: time.Now()}, nil
-	}
-	isDaemonProcessRunningForAuthSync = func(pid int) bool { return true }
-	probeDaemonHealthForAuthSync = func(state daemon.RuntimeState, timeout time.Duration) bool { return true }
 	newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
 		return &mockDaemonAuthSyncRPCClient{call: func(ctx context.Context, method string, params any, out any) error {
 			return errors.New("boom")
 		}}
 	}
-	var persistedUpdate cloud.TokenUpdate
-	persistAuthTokensLocallyForAuthSync = func(update cloud.TokenUpdate) error {
+	var persistedUpdate cloudapi.TokenUpdate
+	persistAuthTokensLocallyForAuthSync = func(update cloudapi.TokenUpdate) error {
 		persistedUpdate = update
 		applyAuthTokenUpdate(update)
 		return nil
 	}
 
-	update := cloud.TokenUpdate{AccessToken: "fresh-access"}
+	update := cloudapi.TokenUpdate{AccessToken: "fresh-access"}
 	result, err := persistAuthTokensForLogin(context.Background(), update)
 	if err != nil {
 		t.Fatalf("persistAuthTokensForLogin: %v", err)

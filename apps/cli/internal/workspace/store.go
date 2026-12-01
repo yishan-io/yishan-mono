@@ -6,33 +6,13 @@ import (
 )
 
 // ErrWorkspaceNotFound is returned by WorkspaceStore operations when the
-// persisted row does not exist. The SQLite adapter maps the underlying
-// database sentinel to this error so the workspace layer stays decoupled
-// from the database package.
+// persisted row does not exist.
 var ErrWorkspaceNotFound = errors.New("workspace not found")
 
-// StoredWorkspace is the domain view of a persisted workspace row. The SQLite
-// adapter (internal/dbconv) converts between this and the raw row; the
-// workspace layer never imports the database package.
-type StoredWorkspace struct {
-	ID             string
-	OrganizationID string
-	ProjectID      string
-	NodeID         string
-	Kind           string
-	Status         string
-	Branch         *string
-	SourceBranch   *string
-	LocalPath      string
-	State          string
-	Health         *string
-	Name           *string
-}
-
-// StoredWorkspaceUpdate carries the mutable fields of a persisted workspace row.
-type StoredWorkspaceUpdate struct {
-	Status    *string
-	State     *string
+// RecordUpdate carries the mutable fields of a persisted workspace.
+type RecordUpdate struct {
+	Status    *Status
+	State     *State
 	Health    *string
 	LocalPath *string
 	Branch    *string
@@ -40,8 +20,8 @@ type StoredWorkspaceUpdate struct {
 	Name *string
 }
 
-// StoredPullRequest is the domain view of a persisted workspace pull request.
-type StoredPullRequest struct {
+// PullRequestHistory is a read projection of a persisted PR observation.
+type PullRequestHistory struct {
 	ID             string
 	WorkspaceID    string
 	OrganizationID string
@@ -56,13 +36,8 @@ type StoredPullRequest struct {
 	ResolvedAt     *string
 }
 
-// WorkspaceStore is the durable storage the workspace layer needs: workspace
-// rows and observed pull requests. The daemon injects the SQLite adapter
-// (internal/adapter/sqlite.Store).
+// WorkspaceStore is the record store used by workspace lifecycle operations.
 type WorkspaceStore interface {
-	List(ctx context.Context) ([]StoredWorkspace, error)
-	Update(ctx context.Context, workspaceID string, update StoredWorkspaceUpdate) error
-	ListPRsByWorkspace(ctx context.Context, workspaceID string) ([]StoredPullRequest, error)
-	UpsertPR(ctx context.Context, pullRequest *StoredPullRequest) error
-	ResolvePR(ctx context.Context, workspaceID string, pullRequestID string) error
+	List(ctx context.Context) ([]Record, error)
+	Update(ctx context.Context, workspaceID string, update RecordUpdate) error
 }

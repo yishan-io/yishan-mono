@@ -3,6 +3,8 @@ package git
 import (
 	"context"
 	"strings"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 // WorktreeReady checks that root is inside a Git working tree.
@@ -12,7 +14,7 @@ func (s *GitService) WorktreeReady(ctx context.Context, root string) error {
 		return err
 	}
 	if strings.TrimSpace(out) != "true" {
-		return NewError(ErrCodeToolUnavailable, "workspace is not inside a git worktree")
+		return apperror.New(apperror.ToolUnavailable, "workspace is not inside a git worktree")
 	}
 	return nil
 }

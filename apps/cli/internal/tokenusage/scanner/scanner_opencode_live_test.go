@@ -11,8 +11,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"yishan/apps/cli/internal/tokenusage/attribution"
-	"yishan/apps/cli/internal/tokenusage/record"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 const runLiveOpenCodeTokenUsageTestsEnv = "YISHAN_RUN_LIVE_OPENCODE_TOKENUSAGE_TESTS"
@@ -47,7 +46,7 @@ func TestLiveDBScanSkillManager(t *testing.T) {
 		RunID:              "live-verify",
 		IngestedAt:         time.Now().UnixMilli(),
 		ScanSinceUnixMilli: 0, // full scan
-		Worktrees: []record.WorktreeRef{
+		Worktrees: []tokenusage.WorktreeRef{
 			{
 				ProjectID:     "proj-skill-manager",
 				WorkspaceID:   "ws-skill-manager",
@@ -61,7 +60,7 @@ func TestLiveDBScanSkillManager(t *testing.T) {
 		t.Fatalf("ScanOpenCodeHourlyUsage: %v", err)
 	}
 
-	var skillRows []record.UsageRecord
+	var skillRows []tokenusage.HourlyUsageRow
 	for _, r := range rows {
 		if strings.Contains(r.WorkspacePath, "skill-manager") {
 			skillRows = append(skillRows, r)
@@ -140,7 +139,7 @@ func TestLiveDBScanCurrentWorkspaceActivityCounts(t *testing.T) {
 		RunID:              "live-activity-counts",
 		IngestedAt:         time.Now().UnixMilli(),
 		ScanSinceUnixMilli: scanSince,
-		Worktrees: []record.WorktreeRef{{
+		Worktrees: []tokenusage.WorktreeRef{{
 			ProjectID:     "proj-live",
 			WorkspaceID:   "ws-live",
 			WorkspacePath: repoRoot,
@@ -155,7 +154,7 @@ func TestLiveDBScanCurrentWorkspaceActivityCounts(t *testing.T) {
 	var turnCount int64
 	var toolCallCount int64
 	for _, row := range rows {
-		if attribution.NormalizeComparablePath(row.WorkspacePath) != attribution.NormalizeComparablePath(repoRoot) {
+		if tokenusage.NormalizeComparablePath(row.WorkspacePath) != tokenusage.NormalizeComparablePath(repoRoot) {
 			continue
 		}
 		turnCount += row.TurnCount

@@ -3,12 +3,14 @@ package worktree
 import (
 	"context"
 	"strings"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 // RemoveBranch deletes a branch in the repository at root.
 func RemoveBranch(ctx context.Context, root string, branch string, force bool) error {
 	if strings.TrimSpace(branch) == "" {
-		return NewError(ErrCodeInvalidParams, "branch is required")
+		return apperror.New(apperror.InvalidParams, "branch is required")
 	}
 	flag := "-d"
 	if force {

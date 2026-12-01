@@ -104,7 +104,7 @@ func runTaskStart(command *cobra.Command, _ []string) error {
 			return output.PrintAny(task)
 		}
 		var link localtask.WorkspaceLink
-		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, rpc.LocalTaskLinkWorkspaceParams{
+		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, localtask.LocalTaskLinkWorkspaceParams{
 			TaskID: task.ID, WorkspaceID: input.workspaceID,
 		}, &link); err != nil {
 			return fmt.Errorf(
@@ -179,8 +179,8 @@ func runTaskRead(command *cobra.Command, args []string) error {
 		if strings.TrimSpace(document) == "task" {
 			return printTaskDocument(task.ID, "task", formatTaskBrief(task))
 		}
-		var result rpc.LocalTaskDocumentResult
-		if err := client.Call(rpc.MethodLocalTaskReadDocument, rpc.LocalTaskReadDocumentParams{
+		var result localtask.LocalTaskDocumentResult
+		if err := client.Call(rpc.MethodLocalTaskReadDocument, localtask.LocalTaskReadDocumentParams{
 			ID: task.ID, Document: document,
 		}, &result); err != nil {
 			return err
@@ -230,7 +230,7 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 			return resolveErr
 		}
 		var link localtask.WorkspaceLink
-		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, rpc.LocalTaskLinkWorkspaceParams{
+		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, localtask.LocalTaskLinkWorkspaceParams{
 			TaskID: task.ID, WorkspaceID: strings.TrimSpace(workspaceID),
 		}, &link); err != nil {
 			return err
@@ -241,7 +241,7 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 
 func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
 	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
-		var templates rpc.LocalTaskTemplatesResult
+		var templates localtask.LocalTaskTemplatesResult
 		if err := client.Call(rpc.MethodLocalTaskGetTemplates, map[string]any{}, &templates); err != nil {
 			return err
 		}
@@ -256,7 +256,7 @@ func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
 	})
 }
 
-func selectAgentTemplate(templates rpc.LocalTaskTemplatesResult) (localtask.Template, bool) {
+func selectAgentTemplate(templates localtask.LocalTaskTemplatesResult) (localtask.Template, bool) {
 	for _, template := range templates.Templates {
 		if template.ID == templates.AgentDefaultID {
 			return template, true

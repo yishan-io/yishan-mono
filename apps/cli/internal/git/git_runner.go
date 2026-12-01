@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"yishan/apps/cli/internal/apperror"
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
@@ -37,7 +38,7 @@ func (s *GitService) runReadCommand(
 		return "", err
 	}
 	if !isAvailable || cmd == nil {
-		return "", NewError(ErrCodeToolUnavailable, "git is not installed")
+		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
 	}
 	cmd.Stdin = strings.NewReader(stdin)
 	out, err := cmd.Output()
@@ -52,7 +53,7 @@ func (s *GitService) runReadCommand(
 		if allowNoMatch && exitErr.ExitCode() == 1 {
 			return string(out), nil
 		}
-		return "", NewError(ErrCodeToolUnavailable, strings.TrimSpace(string(exitErr.Stderr)))
+		return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(exitErr.Stderr)))
 	}
-	return "", NewError(ErrCodeToolUnavailable, err.Error())
+	return "", apperror.New(apperror.ToolUnavailable, err.Error())
 }

@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"yishan/apps/cli/internal/apperror"
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
@@ -18,11 +19,11 @@ func gitCommand(ctx context.Context, cwd string, args ...string) (string, error)
 	runner := gitexec.DefaultRunner()
 	out, err, ok := runner.Run(ctx, cwd, args...)
 	if !ok {
-		return "", NewError(ErrCodeToolUnavailable, "git is not installed")
+		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
 	}
 	if err != nil {
 		if exitErr, ok := err.(*exec.ExitError); ok {
-			return "", NewError(ErrCodeToolUnavailable, strings.TrimSpace(string(exitErr.Stderr)))
+			return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(exitErr.Stderr)))
 		}
 		return "", err
 	}
@@ -33,10 +34,10 @@ func gitCommandCombined(ctx context.Context, cwd string, args ...string) (string
 	runner := gitexec.DefaultRunner()
 	out, err, ok := runner.RunCombined(ctx, cwd, args...)
 	if !ok {
-		return "", NewError(ErrCodeToolUnavailable, "git is not installed")
+		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
 	}
 	if err != nil {
-		return "", NewError(ErrCodeToolUnavailable, strings.TrimSpace(string(out)))
+		return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(out)))
 	}
 	return string(out), nil
 }
@@ -50,7 +51,7 @@ func splitNonEmptyLines(input string) []string {
 // but has lost its git registration (no .git file/dir) can never be resolved
 // by retrying, so callers treat it as an already-gone state.
 func isNotGitRepositoryError(err error) bool {
-	var worktreeErr *Error
+	var worktreeErr *apperror.Error
 	if !errors.As(err, &worktreeErr) {
 		return false
 	}

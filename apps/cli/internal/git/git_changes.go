@@ -3,6 +3,8 @@ package git
 import (
 	"context"
 	"strings"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 func (s *GitService) ListChanges(ctx context.Context, root string) (GitChangesBySection, error) {
@@ -176,7 +178,7 @@ func reconcileUnstagedDeleteUntrackedAddPairs(input GitChangesBySection) GitChan
 
 func (s *GitService) TrackChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
-		return NewError(ErrCodeInvalidParams, "paths are required")
+		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
 	_, err := gitCommandCombined(ctx, root, append([]string{"add", "--"}, paths...)...)
 	return err
@@ -184,7 +186,7 @@ func (s *GitService) TrackChanges(ctx context.Context, root string, paths []stri
 
 func (s *GitService) UnstageChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
-		return NewError(ErrCodeInvalidParams, "paths are required")
+		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
 	_, err := gitCommandCombined(ctx, root, append([]string{"restore", "--staged", "--"}, paths...)...)
 	return err
@@ -192,7 +194,7 @@ func (s *GitService) UnstageChanges(ctx context.Context, root string, paths []st
 
 func (s *GitService) RevertChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
-		return NewError(ErrCodeInvalidParams, "paths are required")
+		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
 
 	untrackedPaths, err := s.listUntrackedPaths(ctx, root, paths)
@@ -235,7 +237,7 @@ func (s *GitService) CommitChanges(
 	signoff bool,
 ) (string, error) {
 	if strings.TrimSpace(message) == "" {
-		return "", NewError(ErrCodeInvalidParams, "message is required")
+		return "", apperror.New(apperror.InvalidParams, "message is required")
 	}
 
 	args := []string{"commit", "-m", message}

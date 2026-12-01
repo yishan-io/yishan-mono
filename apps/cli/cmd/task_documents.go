@@ -6,6 +6,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -66,8 +67,8 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result rpc.LocalTaskDocumentWriteResult
-		if err := client.Call(rpc.MethodLocalTaskWriteDocument, rpc.LocalTaskWriteDocumentParams{
+		var result localtask.LocalTaskDocumentWriteResult
+		if err := client.Call(rpc.MethodLocalTaskWriteDocument, localtask.LocalTaskWriteDocumentParams{
 			ID: task.ID, Document: strings.TrimSpace(document), Content: content,
 		}, &result); err != nil {
 			return err
@@ -90,8 +91,8 @@ func runTaskAppendNote(command *cobra.Command, args []string) error {
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result rpc.LocalTaskDocumentWriteResult
-		if err := client.Call(rpc.MethodLocalTaskAppendNote, rpc.LocalTaskAppendNoteParams{
+		var result localtask.LocalTaskDocumentWriteResult
+		if err := client.Call(rpc.MethodLocalTaskAppendNote, localtask.LocalTaskAppendNoteParams{
 			ID: task.ID, Content: content,
 		}, &result); err != nil {
 			return err
@@ -114,8 +115,8 @@ func runTaskFinish(command *cobra.Command, args []string) error {
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result rpc.LocalTaskFinishResult
-		if err := client.Call(rpc.MethodLocalTaskFinish, rpc.LocalTaskFinishParams{
+		var result localtask.LocalTaskFinishResult
+		if err := client.Call(rpc.MethodLocalTaskFinish, localtask.LocalTaskFinishParams{
 			ID: task.ID, Outcome: outcome,
 		}, &result); err != nil {
 			return err

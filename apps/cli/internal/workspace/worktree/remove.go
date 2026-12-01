@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 // RemoveRequest carries the teardown options for a worktree.
@@ -31,7 +33,7 @@ type RemovalPlan struct {
 // PrepareRemoval validates a removal and resolves its branch before deletion.
 func PrepareRemoval(ctx context.Context, req RemoveRequest) (RemovalPlan, error) {
 	if strings.TrimSpace(req.Path) == "" {
-		return RemovalPlan{}, NewError(ErrCodeInvalidParams, "path is required")
+		return RemovalPlan{}, apperror.New(apperror.InvalidParams, "path is required")
 	}
 	mainWorktreePath, err := MainWorktreePath(ctx, req.Path)
 	if err != nil {
@@ -85,7 +87,7 @@ func Remove(ctx context.Context, req RemoveRequest) error {
 // worktree/repo root).
 func RemoveWorktree(ctx context.Context, root string, worktreePath string, force bool) error {
 	if strings.TrimSpace(worktreePath) == "" {
-		return NewError(ErrCodeInvalidParams, "worktreePath is required")
+		return apperror.New(apperror.InvalidParams, "worktreePath is required")
 	}
 
 	absWorktreePath, err := filepath.Abs(worktreePath)
@@ -117,7 +119,7 @@ func MainWorktreePath(ctx context.Context, root string) (string, error) {
 			}
 		}
 	}
-	return "", NewError(ErrCodeToolUnavailable, "main worktree not found")
+	return "", apperror.New(apperror.ToolUnavailable, "main worktree not found")
 }
 
 // CleanupPartial removes a partially created worktree and its branch on a
@@ -151,7 +153,7 @@ func currentBranch(ctx context.Context, root string) (string, error) {
 	}
 	branch := strings.TrimSpace(out)
 	if branch == "" || branch == "HEAD" {
-		return "", NewError(ErrCodeToolUnavailable, "workspace is not on a branch")
+		return "", apperror.New(apperror.ToolUnavailable, "workspace is not on a branch")
 	}
 	return branch, nil
 }

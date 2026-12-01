@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/memory"
+	memoryfile "yishan/apps/cli/internal/memory/file"
 )
 
 func TestMemoryStoreAndReadCommands(t *testing.T) {
@@ -99,7 +99,7 @@ func newMemoryCommandProject(t *testing.T) string {
 
 func readCommandMemoryFile(t *testing.T, projectRoot string) string {
 	t.Helper()
-	memoryRoot, err := memory.ResolveProjectMemoryRoot(projectRoot)
+	memoryRoot, err := memoryfile.ResolveProjectMemoryRoot(projectRoot)
 	if err != nil {
 		t.Fatalf("ResolveProjectMemoryRoot: %v", err)
 	}

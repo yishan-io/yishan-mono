@@ -5,7 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	selfupdate "yishan/apps/cli/internal/platform/release"
+	"yishan/apps/cli/internal/platform/version"
+	"yishan/apps/cli/internal/selfupdate"
 )
 
 var selfUpdateCmd = &cobra.Command{
@@ -46,7 +47,7 @@ func runSelfUpdate(cmd *cobra.Command, args []string) error {
 		fmt.Printf("Latest version: %s\n", rel.Version)
 	}
 
-	fmt.Printf("Current version: %s\n", selfupdate.Version)
+	fmt.Printf("Current version: %s\n", version.Version)
 
 	if !selfUpdateForce && !rel.IsNewer() {
 		fmt.Println("Already up to date.")

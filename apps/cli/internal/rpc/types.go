@@ -1,10 +1,6 @@
 package rpc
 
-import (
-	"encoding/json"
-
-	"yishan/apps/cli/internal/workspace/application"
-)
+import "encoding/json"
 
 // ---- file namespace ----
 
@@ -281,14 +277,6 @@ type WorkspaceAdoptLocalFoldersResult struct {
 type WorkspaceDeleteLocalFolderParams struct {
 	ID string `json:"id"`
 }
-
-// WorkspaceCreateParams is the workspace.create request (the application
-// facade's create command).
-type WorkspaceCreateParams = application.CreateCommand
-
-// WorkspaceCloseParams is the workspace.close request (the application
-// facade's close command).
-type WorkspaceCloseParams = application.CloseCommand
 
 // ---- terminal namespace ----
 

@@ -5,22 +5,10 @@ import (
 	"testing"
 
 	"github.com/spf13/viper"
+	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/logging"
 )
-
-func TestResolveLogFilePath_UsesSystemLog(t *testing.T) {
-	credentialPath := filepath.Join(t.TempDir(), "credential.yaml")
-
-	got, err := ResolveLogFilePath(credentialPath)
-	if err != nil {
-		t.Fatalf("ResolveLogFilePath: %v", err)
-	}
-	want := filepath.Join(filepath.Dir(credentialPath), LogDirName, SystemLogFileName)
-	if got != want {
-		t.Fatalf("system log path = %q, want %q", got, want)
-	}
-}
 
 func TestResolveRuntimeLogFilePath_UsesAccountPathAfterUserIDResolves(t *testing.T) {
 	credentialPath := filepath.Join(t.TempDir(), "credential.yaml")
@@ -29,9 +17,9 @@ func TestResolveRuntimeLogFilePath_UsesAccountPathAfterUserIDResolves(t *testing
 	}); err != nil {
 		t.Fatalf("seed credential: %v", err)
 	}
-	profileLogPath, err := ResolveLogFilePath(credentialPath)
+	profileLogPath, err := daemonruntime.ResolveLogFilePath(credentialPath)
 	if err != nil {
-		t.Fatalf("ResolveLogFilePath: %v", err)
+		t.Fatalf("daemonruntime.ResolveLogFilePath: %v", err)
 	}
 
 	got, err := resolveRuntimeLogFilePath(RunConfig{LogFilePath: profileLogPath}, credentialPath)
@@ -42,8 +30,8 @@ func TestResolveRuntimeLogFilePath_UsesAccountPathAfterUserIDResolves(t *testing
 		filepath.Dir(credentialPath),
 		config.AccountDirName,
 		"user_123",
-		LogDirName,
-		RuntimeLogFileName,
+		daemonruntime.LogDirName,
+		daemonruntime.RuntimeLogFileName,
 	)
 	if got != want {
 		t.Fatalf("runtime log path = %q, want %q", got, want)
@@ -73,9 +61,9 @@ func TestResolveRuntimeLogFilePath_PreservesCustomPath(t *testing.T) {
 
 func TestResolveRuntimeLogFilePath_KeepsProfilePathWithoutUserID(t *testing.T) {
 	credentialPath := filepath.Join(t.TempDir(), "credential.yaml")
-	profileLogPath, err := ResolveLogFilePath(credentialPath)
+	profileLogPath, err := daemonruntime.ResolveLogFilePath(credentialPath)
 	if err != nil {
-		t.Fatalf("ResolveLogFilePath: %v", err)
+		t.Fatalf("daemonruntime.ResolveLogFilePath: %v", err)
 	}
 
 	got, err := resolveRuntimeLogFilePath(RunConfig{LogFilePath: profileLogPath}, credentialPath)
@@ -94,9 +82,9 @@ func TestResolveRuntimeLogFilePath_KeepsProfilePathForUnsafeUserID(t *testing.T)
 	}); err != nil {
 		t.Fatalf("seed credential: %v", err)
 	}
-	profileLogPath, err := ResolveLogFilePath(credentialPath)
+	profileLogPath, err := daemonruntime.ResolveLogFilePath(credentialPath)
 	if err != nil {
-		t.Fatalf("ResolveLogFilePath: %v", err)
+		t.Fatalf("daemonruntime.ResolveLogFilePath: %v", err)
 	}
 
 	got, err := resolveRuntimeLogFilePath(RunConfig{LogFilePath: profileLogPath}, credentialPath)
@@ -115,9 +103,9 @@ func TestSwitchRuntimeLogFile_ChangesWriterAfterAccountResolution(t *testing.T) 
 	}); err != nil {
 		t.Fatalf("seed credential: %v", err)
 	}
-	profileLogPath, err := ResolveLogFilePath(credentialPath)
+	profileLogPath, err := daemonruntime.ResolveLogFilePath(credentialPath)
 	if err != nil {
-		t.Fatalf("ResolveLogFilePath: %v", err)
+		t.Fatalf("daemonruntime.ResolveLogFilePath: %v", err)
 	}
 	writer, err := logging.NewFileWriter(logging.FileWriterConfig{Path: profileLogPath})
 	if err != nil {
@@ -134,8 +122,8 @@ func TestSwitchRuntimeLogFile_ChangesWriterAfterAccountResolution(t *testing.T) 
 		filepath.Dir(credentialPath),
 		config.AccountDirName,
 		"user_123",
-		LogDirName,
-		RuntimeLogFileName,
+		daemonruntime.LogDirName,
+		daemonruntime.RuntimeLogFileName,
 	)
 	if cfg.LogFilePath != want {
 		t.Fatalf("config log path = %q, want %q", cfg.LogFilePath, want)

@@ -2,17 +2,6 @@ package workspace
 
 import "yishan/apps/cli/internal/git"
 
-// Workspace domain model. These types are the vocabulary for workspace
-// lifecycle code written during the CLI/daemon refactor: new application code
-// must use them instead of lifecycle string literals. Transport structs
-// (JSON-RPC params, relay envelopes, API DTOs, SQLite rows) keep plain string
-// fields; conversion happens in named mapper functions (see
-// internal/apiclient and internal/dbconv) so the domain stays free of transport imports.
-
-// ID is the canonical workspace identifier shared across the local SQLite
-// record, the cloud API record, and relay payloads.
-type ID string
-
 // Kind distinguishes workspace record kinds. The values originate from the
 // api-service schema.
 type Kind string
@@ -38,20 +27,22 @@ const (
 	StatusClosed       Status = "closed"
 )
 
-// Record is the domain representation of a workspace record, independent of
-// the transport representations (cloud API workspace, local SQLite row).
-// It carries the lifecycle fields only; runtime state and health live in
-// instance.Runtime.
+// Record represents a persisted workspace, whether open or closed.
 type Record struct {
-	ID        ID
-	ProjectID string
-	NodeID    string
-	Kind      Kind
-	Status    Status
-	Branch    string
-	// LocalPath is the worktree path on the owning node (from the cloud
-	// record; empty when the workspace has not been provisioned yet).
-	LocalPath string
+	ID             string  `json:"id"`
+	OrganizationID string  `json:"organizationId"`
+	ProjectID      string  `json:"projectId"`
+	NodeID         string  `json:"nodeId"`
+	Kind           Kind    `json:"kind"`
+	Status         Status  `json:"status"`
+	Branch         *string `json:"branch,omitempty"`
+	SourceBranch   *string `json:"sourceBranch,omitempty"`
+	LocalPath      string  `json:"localPath"`
+	State          State   `json:"state"`
+	Health         *string `json:"health,omitempty"`
+	Name           *string `json:"name,omitempty"`
+	CreatedAt      string  `json:"createdAt"`
+	UpdatedAt      string  `json:"updatedAt"`
 }
 
 type Workspace struct {
@@ -64,6 +55,25 @@ type Workspace struct {
 	Health          Health                `json:"health,omitempty"`
 	SetupHookResult *HookResult           `json:"setupHookResult,omitempty"`
 	PullRequest     *WorkspacePullRequest `json:"pullRequest,omitempty"`
+}
+
+// HookResult captures the outcome of a lifecycle hook execution.
+type HookResult struct {
+	// Skipped is true when no command was configured and the hook was not run.
+	Skipped bool `json:"skipped"`
+
+	// ExitCode is the process exit code. Zero indicates success.
+	ExitCode int `json:"exitCode"`
+
+	// Stdout captured from the hook process.
+	Stdout string `json:"stdout"`
+
+	// Stderr captured from the hook process.
+	Stderr string `json:"stderr"`
+
+	// Error is a human-readable description of any failure (timeout, exec
+	// error, non-zero exit). Empty on success or skip.
+	Error string `json:"error,omitempty"`
 }
 
 type WorkspacePullRequest struct {

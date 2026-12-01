@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 // CreateRequest carries everything needed to resolve and provision a worktree.
@@ -43,7 +45,7 @@ func ResolveCreatePaths(req CreateRequest) (CreatePaths, error) {
 	// changed; TargetBranch is left untouched.
 	workspaceName = strings.ReplaceAll(workspaceName, "/", "-")
 	if workspaceName == "" {
-		return CreatePaths{}, NewError(ErrCodeInvalidParams, "workspaceName is empty after sanitization")
+		return CreatePaths{}, apperror.New(apperror.InvalidParams, "workspaceName is empty after sanitization")
 	}
 	worktreePath, err := DefaultWorktreePath(repoKey, workspaceName)
 	if err != nil {
@@ -105,10 +107,10 @@ func CreateWorktree(
 	fromRef string,
 ) error {
 	if strings.TrimSpace(branch) == "" {
-		return NewError(ErrCodeInvalidParams, "branch is required")
+		return apperror.New(apperror.InvalidParams, "branch is required")
 	}
 	if strings.TrimSpace(worktreePath) == "" {
-		return NewError(ErrCodeInvalidParams, "worktreePath is required")
+		return apperror.New(apperror.InvalidParams, "worktreePath is required")
 	}
 
 	absWorktreePath, err := filepath.Abs(worktreePath)

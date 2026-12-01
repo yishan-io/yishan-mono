@@ -100,3 +100,43 @@ func TestTaskAndWorkspaceLink_JSONIncludesNullableFields(t *testing.T) {
 		t.Fatalf("encoded link = %s, want %s", linkJSON, wantLink)
 	}
 }
+
+func TestWorkspaceDisplayKind_MapsInternalKindsToDetailWireContract(t *testing.T) {
+	testCases := []struct {
+		name string
+		kind string
+		want WorkspaceDisplayKind
+	}{
+		{name: "worktree is managed", kind: "worktree", want: WorkspaceDisplayKindManaged},
+		{name: "primary is local", kind: "primary", want: WorkspaceDisplayKindLocal},
+		{name: "folder remains folder", kind: "folder", want: WorkspaceDisplayKindFolder},
+		{name: "unknown legacy kind is managed", kind: "legacy", want: WorkspaceDisplayKindManaged},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := workspaceDisplayKind(testCase.kind); got != testCase.want {
+				t.Fatalf("workspaceDisplayKind(%q) = %q, want %q", testCase.kind, got, testCase.want)
+			}
+		})
+	}
+}
+func TestWorkspaceDisplayStatus_MapsPersistedLifecycleToDetailWireContract(t *testing.T) {
+	testCases := []struct {
+		name   string
+		status string
+		want   WorkspaceDisplayStatus
+	}{
+		{name: "provisioning", status: "provisioning", want: WorkspaceDisplayStatusProvisioning},
+		{name: "active", status: "active", want: WorkspaceDisplayStatusActive},
+		{name: "closing", status: "closing", want: WorkspaceDisplayStatusClosing},
+		{name: "closed", status: "closed", want: WorkspaceDisplayStatusClosed},
+		{name: "unknown legacy status is closed", status: "legacy", want: WorkspaceDisplayStatusClosed},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := workspaceDisplayStatus(testCase.status); got != testCase.want {
+				t.Fatalf("workspaceDisplayStatus(%q) = %q, want %q", testCase.status, got, testCase.want)
+			}
+		})
+	}
+}

@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 // DefaultWorktreePath returns the local path for a worktree of a repo key and
@@ -36,11 +38,11 @@ func AbsUserPath(path string) (string, error) {
 func SafeRelativePath(input string, field string) (string, error) {
 	trimmed := strings.TrimSpace(input)
 	if trimmed == "" || filepath.IsAbs(trimmed) {
-		return "", NewError(ErrCodeInvalidParams, field+" must be relative")
+		return "", apperror.New(apperror.InvalidParams, field+" must be relative")
 	}
 	cleaned := filepath.Clean(trimmed)
 	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
-		return "", NewError(ErrCodeInvalidParams, field+" must not escape .yishan")
+		return "", apperror.New(apperror.InvalidParams, field+" must not escape .yishan")
 	}
 	return cleaned, nil
 }

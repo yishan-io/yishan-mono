@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"yishan/apps/cli/internal/platform/shellenv"
 )
 
 func TestResolveCommand(t *testing.T) {
@@ -86,7 +88,7 @@ func TestResolveCommand(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			gotCommand, gotArgs := resolveCommand(test.request, test.goos, test.shellEnv)
+			gotCommand, gotArgs := resolveCommand(test.request, test.goos, test.shellEnv, "/managed/bash/rcfile")
 			if gotCommand != test.wantCommand {
 				t.Fatalf("expected command %q, got %q", test.wantCommand, gotCommand)
 			}
@@ -122,55 +124,6 @@ func TestResolveEnvDefaults(t *testing.T) {
 	}
 }
 
-func TestResolveSessionMetadataEnv(t *testing.T) {
-	homeDir := t.TempDir()
-	t.Setenv("HOME", homeDir)
-
-	got := resolveSessionMetadataEnv([]string{"PATH=/usr/bin"}, StartRequest{
-		WorkspaceID: "workspace-1",
-		TabID:       "tab-1",
-		PaneID:      "pane-1",
-	})
-	joined := strings.Join(got, "\n")
-	for _, expected := range []string{
-		"YISHAN_WORKSPACE_ID=workspace-1",
-		"YISHAN_TAB_ID=tab-1",
-		"YISHAN_PANE_ID=pane-1",
-		"YISHAN_NOTIFY_SCRIPT_PATH=" + filepath.Join(homeDir, ".yishan", "notify.sh"),
-		"PI_CODING_AGENT_DIR=" + filepath.Join(homeDir, ".yishan", "pi", "agent"),
-	} {
-		if !strings.Contains(joined, expected) {
-			t.Fatalf("expected %s in env, got %v", expected, got)
-		}
-	}
-}
-
-func TestResolveSessionMetadataEnv_ClearsInheritedIdentityWithoutWorkspaceValues(t *testing.T) {
-	homeDir := t.TempDir()
-	t.Setenv("HOME", homeDir)
-
-	got := resolveSessionMetadataEnv([]string{
-		"PATH=/usr/bin",
-		"YISHAN_PROJECT_ID=stale-project",
-		"YISHAN_ORG_ID=stale-org",
-	}, StartRequest{
-		WorkspaceID: "workspace-1",
-		TabID:       "tab-1",
-		PaneID:      "pane-1",
-	})
-	joined := strings.Join(got, "\n")
-	for _, expected := range []string{"YISHAN_PROJECT_ID=", "YISHAN_ORG_ID="} {
-		if !strings.Contains(joined, expected) {
-			t.Fatalf("expected %s in env, got %v", expected, got)
-		}
-	}
-	for _, unexpected := range []string{"YISHAN_PROJECT_ID=stale-project", "YISHAN_ORG_ID=stale-org"} {
-		if strings.Contains(joined, unexpected) {
-			t.Fatalf("unexpected inherited identity %s in env, got %v", unexpected, got)
-		}
-	}
-}
-
 func TestResolveManagedRuntimeEnvResolvesOrigZdotdirWhenAlreadyManaged(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
@@ -185,11 +138,11 @@ func TestResolveManagedRuntimeEnvResolvesOrigZdotdirWhenAlreadyManaged(t *testin
 		"ZDOTDIR=" + managedZshDir,
 	}
 
-	got := resolveManagedRuntimeEnv(baseEnv, "/bin/zsh")
+	got := shellenv.ResolveManagedRuntimeEnv(baseEnv, "/bin/zsh")
 	joined := strings.Join(got, "\n")
 
 	// YISHAN_ORIG_ZDOTDIR should resolve to HOME, not the managed dir.
-	expectedOrig := managedRuntimeOrigZdotdirEnvKey + "=" + homeDir
+	expectedOrig := shellenv.ManagedRuntimeOrigZdotdirEnvKey + "=" + homeDir
 	if !strings.Contains(joined, expectedOrig) {
 		t.Fatalf("expected %s when ZDOTDIR already points to managed dir, got %v", expectedOrig, got)
 	}
@@ -207,42 +160,12 @@ func TestResolveManagedRuntimeEnvPreservesCustomZdotdir(t *testing.T) {
 		"ZDOTDIR=" + customZdotdir,
 	}
 
-	got := resolveManagedRuntimeEnv(baseEnv, "/bin/zsh")
+	got := shellenv.ResolveManagedRuntimeEnv(baseEnv, "/bin/zsh")
 	joined := strings.Join(got, "\n")
 
 	// YISHAN_ORIG_ZDOTDIR should preserve the user's custom ZDOTDIR.
-	expectedOrig := managedRuntimeOrigZdotdirEnvKey + "=" + customZdotdir
+	expectedOrig := shellenv.ManagedRuntimeOrigZdotdirEnvKey + "=" + customZdotdir
 	if !strings.Contains(joined, expectedOrig) {
 		t.Fatalf("expected %s, got %v", expectedOrig, got)
-	}
-}
-
-func TestManagerResolveSessionEnv_OverridesAndClearsDaemonEndpoint(t *testing.T) {
-	manager := NewManager()
-	manager.SetDaemonWSEndpoint("ws://127.0.0.1:4312/ws")
-	env := manager.resolveSessionEnv(
-		[]string{"YISHAN_DAEMON_WS_URL=stale", "YISHAN_DAEMON_WS_URL=request"},
-		StartRequest{},
-	)
-	assertSingleEnvEntry(t, env, "YISHAN_DAEMON_WS_URL=ws://127.0.0.1:4312/ws")
-
-	manager.SetDaemonWSEndpoint("")
-	env = manager.resolveSessionEnv([]string{"YISHAN_DAEMON_WS_URL=stale"}, StartRequest{})
-	assertSingleEnvEntry(t, env, "YISHAN_DAEMON_WS_URL=")
-}
-
-func assertSingleEnvEntry(t *testing.T, env []string, want string) {
-	t.Helper()
-	count := 0
-	for _, entry := range env {
-		if strings.HasPrefix(entry, "YISHAN_DAEMON_WS_URL=") {
-			count++
-			if entry != want {
-				t.Fatalf("daemon endpoint = %q, want %q", entry, want)
-			}
-		}
-	}
-	if count != 1 {
-		t.Fatalf("daemon endpoint entries = %d, want 1: %v", count, env)
 	}
 }

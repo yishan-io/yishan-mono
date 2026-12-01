@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 func writeFakeCLIBin(t *testing.T, dir, name, output string) string {
@@ -110,7 +110,7 @@ func TestPiFetcherSetsPiAgentDirEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read env dump: %v", err)
 	}
-	wantAgentDir, err := config.ManagedPiAgentDir()
+	wantAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		t.Fatalf("ManagedPiAgentDir() error = %v", err)
 	}

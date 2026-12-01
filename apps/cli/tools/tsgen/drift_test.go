@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/app"
+	"yishan/apps/cli/internal/daemon"
 )
 
 const generatedPath = "../../../desktop/src/shared/contracts/generated/daemon.ts"
@@ -14,7 +14,7 @@ const generatedPath = "../../../desktop/src/shared/contracts/generated/daemon.ts
 // fails when the committed TypeScript contract no longer matches the Go
 // method table.
 func TestGeneratedContractIsCurrent(t *testing.T) {
-	want, err := Generate(app.MethodTable())
+	want, err := Generate(daemon.MethodTable())
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
@@ -29,12 +29,12 @@ func TestGeneratedContractIsCurrent(t *testing.T) {
 }
 
 func TestGenerateIsDeterministic(t *testing.T) {
-	first, err := Generate(app.MethodTable())
+	first, err := Generate(daemon.MethodTable())
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
 	for range 5 {
-		again, err := Generate(app.MethodTable())
+		again, err := Generate(daemon.MethodTable())
 		if err != nil || again != first {
 			t.Fatalf("Generate is not deterministic (err=%v)", err)
 		}

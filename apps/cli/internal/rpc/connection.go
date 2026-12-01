@@ -6,16 +6,10 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-
-	relayprotocol "yishan/packages/relay-protocol-go"
-
-	"yishan/apps/cli/internal/terminal"
 )
 
 const (
-	terminalOutputFlushInterval = 16 * time.Millisecond
-	terminalOutputMaxBatchBytes = 32 * 1024
-	websocketWriteTimeout       = 5 * time.Second
+	websocketWriteTimeout = 5 * time.Second
 )
 
 var errConnectionClosed = errors.New("connection is closed")
@@ -168,12 +162,11 @@ func (c *Connection) AddCloseHook(hook func()) {
 	}
 }
 
-// AttachSubscription streams terminal events for one session to the client as
-// binary output frames, replacing any prior subscription for the same session.
+// AttachSubscription starts a stream and replaces any previous subscription for the same session.
 func (c *Connection) AttachSubscription(
 	sessionID string,
 	subscriptionID uint64,
-	events <-chan terminal.Event,
+	stream func() error,
 	cancel func(sessionID string, subscriptionID uint64),
 ) {
 	handle := subscriptionHandle{sessionID: sessionID, subscriptionID: subscriptionID, cancel: cancel}
@@ -187,7 +180,7 @@ func (c *Connection) AttachSubscription(
 	}
 
 	go func() {
-		if err := c.streamTerminalEvents(sessionID, events); err != nil {
+		if err := stream(); err != nil {
 			c.DetachSubscription(sessionID)
 		}
 	}()
@@ -218,103 +211,6 @@ func (c *Connection) DetachSubscription(sessionID string) {
 	if ok {
 		handle.cancel(handle.sessionID, handle.subscriptionID)
 	}
-}
-
-func (c *Connection) streamTerminalEvents(sessionID string, events <-chan terminal.Event) error {
-	batcher := newTerminalOutputBatcher(sessionID)
-	flushTimer := time.NewTimer(terminalOutputFlushInterval)
-	if !flushTimer.Stop() {
-		select {
-		case <-flushTimer.C:
-		default:
-		}
-	}
-	defer flushTimer.Stop()
-
-	var flushTimerC <-chan time.Time
-
-	for {
-		select {
-		case <-flushTimerC:
-			flushTimerC = nil
-			if err := batcher.flush(c); err != nil {
-				return err
-			}
-		case event, ok := <-events:
-			if !ok {
-				return batcher.flush(c)
-			}
-			shouldArmFlush, err := c.handleTerminalEvent(event, batcher)
-			if err != nil {
-				return err
-			}
-			if !shouldArmFlush {
-				continue
-			}
-			if flushTimerC != nil {
-				continue
-			}
-			flushTimer.Reset(terminalOutputFlushInterval)
-			flushTimerC = flushTimer.C
-		}
-	}
-}
-
-func (c *Connection) handleTerminalEvent(event terminal.Event, batcher *terminalOutputBatcher) (bool, error) {
-	switch event.Type {
-	case "output":
-		if len(event.RawChunk) == 0 {
-			return false, nil
-		}
-		if err := batcher.append(c, event.RawChunk); err != nil {
-			return false, err
-		}
-		return batcher.hasPendingPayload(), nil
-	case "exit":
-		if err := batcher.flush(c); err != nil {
-			return false, err
-		}
-		return false, c.Notify("terminal.exit", map[string]any{
-			"sessionId": event.SessionID,
-			"exitCode":  event.ExitCode,
-		})
-	default:
-		return false, nil
-	}
-}
-
-type terminalOutputBatcher struct {
-	sessionID      string
-	pendingPayload []byte
-}
-
-func newTerminalOutputBatcher(sessionID string) *terminalOutputBatcher {
-	return &terminalOutputBatcher{
-		sessionID:      sessionID,
-		pendingPayload: make([]byte, 0, terminalOutputMaxBatchBytes),
-	}
-}
-
-func (b *terminalOutputBatcher) append(conn *Connection, chunk []byte) error {
-	b.pendingPayload = append(b.pendingPayload, chunk...)
-	if len(b.pendingPayload) < terminalOutputMaxBatchBytes {
-		return nil
-	}
-	return b.flush(conn)
-}
-
-func (b *terminalOutputBatcher) flush(conn *Connection) error {
-	if len(b.pendingPayload) == 0 {
-		return nil
-	}
-
-	frames := relayprotocol.EncodeBinaryFrame(relayprotocol.BinaryFrameOpcodeOutput, b.sessionID, b.pendingPayload)
-	b.pendingPayload = b.pendingPayload[:0]
-	return conn.WriteBinary(frames)
-}
-
-func (b *terminalOutputBatcher) hasPendingPayload() bool {
-	return len(b.pendingPayload) > 0
 }
 
 func stringBytesEqual(value []byte, candidate []byte) bool {

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/config"
 )
 
@@ -80,38 +81,16 @@ func GetInstalledState() (*InstalledState, error) {
 }
 
 func fillExtensionState(state *InstalledState) {
-	if !managedPiSetupFilesExist() {
+	if !home.ManagedPiSetupFilesExist() {
 		return
 	}
-	for _, name := range DefaultPiExtensionNames() {
-		if !isManagedPiExtensionInstalled(name) {
+	for _, name := range home.DefaultPiExtensionNames() {
+		if !home.IsManagedPiExtensionInstalled(name) {
 			return
 		}
 	}
 	state.Extension.Installed = true
-	state.Extension.Extensions = DefaultPiExtensionNames()
-}
-
-func managedPiSetupFilesExist() bool {
-	targetRootDir, err := config.ManagedPiAgentDir()
-	if err != nil {
-		return false
-	}
-	for _, file := range managedPiRootFiles {
-		if _, err := os.Stat(filepath.Join(targetRootDir, file.name)); err != nil {
-			return false
-		}
-	}
-	targetAgentsDir, err := config.ManagedPiAgentsDir()
-	if err != nil {
-		return false
-	}
-	for _, fileName := range managedPiAgentFileNames {
-		if _, err := os.Stat(filepath.Join(targetAgentsDir, fileName)); err != nil {
-			return false
-		}
-	}
-	return true
+	state.Extension.Extensions = home.DefaultPiExtensionNames()
 }
 
 func fillMCPState(state *InstalledState, homeDir string) {

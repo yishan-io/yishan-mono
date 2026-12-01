@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/apperror"
 
 	"github.com/creack/pty"
 )
 
 func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartResponse, error) {
-	command, args := resolveCommand(req, runtime.GOOS, os.Getenv("SHELL"))
+	command, args := resolveCommand(req, runtime.GOOS, os.Getenv("SHELL"), m.bashRCFile)
 
 	cmd := exec.Command(command, args...)
 	cmd.Dir = cwd
@@ -197,7 +197,7 @@ func (m *Manager) Resize(req ResizeRequest) (ResizeResponse, error) {
 	}
 
 	if req.Cols == 0 || req.Rows == 0 {
-		return ResizeResponse{}, NewError(ErrCodeInvalidParams, "cols and rows are required")
+		return ResizeResponse{}, apperror.New(apperror.InvalidParams, "cols and rows are required")
 	}
 
 	if err := pty.Setsize(s.pty, &pty.Winsize{Cols: req.Cols, Rows: req.Rows}); err != nil {
@@ -238,7 +238,7 @@ func (m *Manager) Unsubscribe(req UnsubscribeRequest) (UnsubscribeResponse, erro
 	s.subsMu.Unlock()
 
 	if !ok {
-		return UnsubscribeResponse{}, NewError(ErrCodeNotFound, "terminal subscription not found")
+		return UnsubscribeResponse{}, apperror.New(apperror.NotFound, "terminal subscription not found")
 	}
 
 	return UnsubscribeResponse{Unsubscribed: true}, nil
@@ -246,21 +246,21 @@ func (m *Manager) Unsubscribe(req UnsubscribeRequest) (UnsubscribeResponse, erro
 
 func (m *Manager) session(id string) (*session, error) {
 	if id == "" {
-		return nil, NewError(ErrCodeInvalidParams, "sessionId is required")
+		return nil, apperror.New(apperror.InvalidParams, "sessionId is required")
 	}
 
 	m.mu.RLock()
 	s, ok := m.sessions[id]
 	m.mu.RUnlock()
 	if !ok {
-		return nil, NewError(ErrCodeNotFound, "terminal session not found")
+		return nil, apperror.New(apperror.NotFound, "terminal session not found")
 	}
 	return s, nil
 }
 
 func (m *Manager) resolveSessionEnv(baseEnv []string, req StartRequest) []string {
-	m.mu.RLock()
-	endpoint := m.daemonWSEndpoint
-	m.mu.RUnlock()
-	return config.OverrideDaemonWSEndpointEnv(resolveSessionMetadataEnv(baseEnv, req), endpoint)
+	if m.sessionEnv == nil {
+		return baseEnv
+	}
+	return m.sessionEnv(baseEnv, req)
 }

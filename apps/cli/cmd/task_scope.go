@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	daemonclient "yishan/apps/cli/internal/daemon/client"
+	"yishan/apps/cli/internal/daemonclient"
 )
 
 // taskScope is the frozen project scope of one Local Task command. A nil

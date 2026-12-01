@@ -5,15 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"yishan/apps/cli/internal/daemonclient"
 	eventbus "yishan/apps/cli/internal/events"
 
-	"yishan/apps/cli/internal/daemon"
-	daemonclient "yishan/apps/cli/internal/daemon/client"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 
@@ -68,7 +65,7 @@ type workspaceCreateWaitResult struct {
 }
 
 var newPersistentDaemonRPCClient = func(ctx context.Context, wsURL string) (persistentDaemonRPCClient, error) {
-	return daemonclient.NewPersistent(ctx, wsURL, "")
+	return daemonclient.NewPersistent(ctx, wsURL)
 }
 
 func runWorkspaceCreateViaDaemon(cmd *cobra.Command) error {
@@ -200,30 +197,10 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 }
 
 func resolvePersistentDaemonRPCClient(ctx context.Context) (persistentDaemonRPCClient, error) {
-	statePath, err := daemon.ResolveStateFilePath(appConfig.ConfigPath)
+	wsURL, err := findDaemonForStreaming()
 	if err != nil {
-		return nil, fmt.Errorf("resolve daemon state: %w", err)
+		return nil, err
 	}
-
-	state, err := daemon.LoadState(statePath)
-	if err != nil {
-		return nil, fmt.Errorf("daemon not running: %w\n\nStart the daemon with: yishan daemon start", err)
-	}
-	if !daemon.IsProcessRunning(state.PID) {
-		return nil, fmt.Errorf(
-			"daemon process not running (pid %d)\n\nRestart the daemon with: yishan daemon restart",
-			state.PID,
-		)
-	}
-	if !daemon.ProbeHealth(state, 250*time.Millisecond) {
-		return nil, fmt.Errorf(
-			"daemon is not responding on %s:%d\n\nRestart the daemon with: yishan daemon restart",
-			state.Host,
-			state.Port,
-		)
-	}
-
-	wsURL := "ws://" + net.JoinHostPort(state.Host, strconv.Itoa(state.Port)) + "/ws"
 	client, err := newPersistentDaemonRPCClient(ctx, wsURL)
 	if err != nil {
 		return nil, fmt.Errorf("connect to daemon at %s: %w", wsURL, err)

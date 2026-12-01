@@ -3,8 +3,9 @@ package localtask
 
 import (
 	"context"
-	"errors"
 	"strings"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 const (
@@ -29,43 +30,30 @@ const (
 
 var (
 	// ErrTaskNotFound indicates the requested Local Task does not exist.
-	ErrTaskNotFound = errors.New("local task not found")
+	ErrTaskNotFound = apperror.NewSentinel(apperror.NotFound, "local task not found")
 	// ErrTaskAlreadyExists indicates a Local Task ID is already persisted.
-	ErrTaskAlreadyExists = errors.New("local task already exists")
+	ErrTaskAlreadyExists = apperror.NewSentinel(apperror.Internal, "local task already exists")
 	// ErrLinkNotFound indicates the requested Local Task workspace link does not exist.
-	ErrLinkNotFound = errors.New("local task workspace link not found")
+	ErrLinkNotFound = apperror.NewSentinel(apperror.NotFound, "local task workspace link not found")
 	// ErrInvalidTask indicates a task violates the Local Task lifecycle contract.
-	ErrInvalidTask = errors.New("invalid local task")
+	ErrInvalidTask = apperror.NewSentinel(apperror.InvalidParams, "invalid local task")
 	// ErrInvalidLink indicates a workspace link violates the Local Task lifecycle contract.
-	ErrInvalidLink = errors.New("invalid local task workspace link")
+	ErrInvalidLink = apperror.NewSentinel(apperror.InvalidParams, "invalid local task workspace link")
 	// ErrContextUnavailable indicates no approved local context path can be resolved.
-	ErrContextUnavailable = errors.New("local task context unavailable")
+	ErrContextUnavailable = apperror.NewSentinel(apperror.NotFound, "local task context unavailable")
 	// ErrInvalidTagKey indicates a tag catalog key is not daemon-normalized.
-	ErrInvalidTagKey = errors.New("invalid local task tag key")
+	ErrInvalidTagKey = apperror.NewSentinel(apperror.InvalidParams, "invalid local task tag key")
 	// ErrInvalidTagColor indicates a tag color is not in the supported palette.
-	ErrInvalidTagColor = errors.New("invalid local task tag color")
+	ErrInvalidTagColor = apperror.NewSentinel(apperror.InvalidParams, "invalid local task tag color")
 	// ErrTagNotFound indicates a requested Local Task tag catalog entry does not exist.
-	ErrTagNotFound = errors.New("local task tag not found")
+	ErrTagNotFound = apperror.NewSentinel(apperror.NotFound, "local task tag not found")
 	// ErrInvalidTag indicates a tag entity or reference is invalid.
-	ErrInvalidTag = errors.New("invalid local task tag")
+	ErrInvalidTag = apperror.NewSentinel(apperror.InvalidParams, "invalid local task tag")
 	// ErrKeyAllocationUnavailable indicates this node cannot reserve a required task key.
-	ErrKeyAllocationUnavailable = errors.New("local task key allocation unavailable")
+	ErrKeyAllocationUnavailable = apperror.NewSentinel(apperror.Internal, "local task key allocation unavailable")
 )
 
 // Status is a Local Task lifecycle state.
-// LegacyTaskIDCollisionError reports a legacy ID already owned by another project.
-type LegacyTaskIDCollisionError struct {
-	TaskID            string
-	ExistingProjectID string
-	ImportProjectID   string
-}
-
-// Error describes the conflicting legacy task ownership.
-func (err *LegacyTaskIDCollisionError) Error() string {
-	return "legacy task " + err.TaskID + " belongs to project " + err.ExistingProjectID +
-		", not import project " + err.ImportProjectID
-}
-
 type Status string
 
 // Priority is a Local Task's personal priority.

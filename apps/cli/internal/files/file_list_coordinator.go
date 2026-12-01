@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"yishan/apps/cli/internal/apperror"
 )
 
 // Generation is intentionally absent: invalidation cannot replace active work.
@@ -120,7 +122,10 @@ func (s *FileService) ListWithProgress(
 }
 
 func changedListingLifecycle() error {
-	return NewError(ErrCodePathRestricted, "workspace root or context link changed during recursive listing; retry")
+	return apperror.New(
+		apperror.PathRestricted,
+		"workspace root or context link changed during recursive listing; retry",
+	)
 }
 
 // A followup is retained only by live callers of its predecessor, never by a

@@ -8,8 +8,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"yishan/apps/cli/internal/memory"
-	nodesystem "yishan/apps/cli/internal/node/system"
+	agentrun "yishan/apps/cli/internal/agent/run"
+	"yishan/apps/cli/internal/agent/transcript"
+	"yishan/apps/cli/internal/memory/persona"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 var personaCmd = &cobra.Command{
@@ -23,7 +25,7 @@ var personaShowCmd = &cobra.Command{
 	Short: "Print current PERSONA.md",
 	Long:  `Print the contents of ~/.yishan/memory/PERSONA.md to stdout.`,
 	RunE: func(_ *cobra.Command, _ []string) error {
-		path, err := memory.PersonaFilePath()
+		path, err := persona.PersonaFilePath()
 		if err != nil {
 			return err
 		}
@@ -55,11 +57,11 @@ Requires the summarizer to be configured (memory.summarizer.enabled = true in pr
 			)
 		}
 
-		cfg := memory.SummarizerConfig{
+		cfg := summarize.SummarizerConfig{
 			Enabled: appConfig.Memory.SummarizerEnabled,
 			Model:   appConfig.Memory.SummarizerModel,
 		}
-		ps := memory.NewPersonaSummarizer(cfg, nodesystem.BuildRunAgentFunc(""))
+		ps := persona.NewPersonaSummarizer(cfg, agentrun.Runner{}.Run)
 		if !ps.Enabled() {
 			return fmt.Errorf("persona summarizer is not ready — check memory.summarizer configuration")
 		}
@@ -70,7 +72,7 @@ Requires the summarizer to be configured (memory.summarizer.enabled = true in pr
 		}
 
 		yesterday := time.Now().UTC().AddDate(0, 0, -1)
-		reader := memory.NewAgentDBReaderForCLI()
+		reader := transcript.NewReader()
 		sessions, err := reader.ReadSessionsForDate(agent, yesterday)
 		if err != nil {
 			return fmt.Errorf("read sessions for %s on %s: %w", agent, yesterday.Format("2006-01-02"), err)
@@ -102,14 +104,14 @@ var personaClearCmd = &cobra.Command{
 	Long: `Reset PERSONA.md to an empty template (keeps the file, empties all sections).
 The file will be re-populated automatically by future daily batch extractions.`,
 	RunE: func(_ *cobra.Command, _ []string) error {
-		path, err := memory.PersonaFilePath()
+		path, err := persona.PersonaFilePath()
 		if err != nil {
 			return err
 		}
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return fmt.Errorf("create persona dir: %w", err)
 		}
-		empty := memory.BuildEmptyPersonaMarkdown()
+		empty := persona.BuildEmptyPersonaMarkdown()
 		if err := os.WriteFile(path, []byte(empty), 0o644); err != nil {
 			return fmt.Errorf("clear persona file: %w", err)
 		}

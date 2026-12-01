@@ -4,11 +4,11 @@ import (
 	"os"
 	"strings"
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/adapter/cloud"
-	"yishan/apps/cli/internal/adapter/cloud/session"
+	"yishan/apps/cli/internal/account"
+	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/logging"
-	release "yishan/apps/cli/internal/platform/release"
+	"yishan/apps/cli/internal/platform/version"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
@@ -17,7 +17,7 @@ import (
 
 var cfgFile string
 var appConfig config.Config
-var apiClient *cloud.Client
+var apiClient *cloudapi.Client
 
 var rootCmd = &cobra.Command{
 	Use:   "yishan",
@@ -85,7 +85,7 @@ func initConfig() {
 		cobra.CheckErr(err)
 	}
 	appConfig = loaded
-	apiClient = cloud.NewRuntimeClient(&appConfig)
+	apiClient = cloudapi.NewRuntimeClient(&appConfig)
 
 	if err := configureLogger(appConfig.LogLevel, appConfig.LogFormat); err != nil {
 		cobra.CheckErr(err)
@@ -100,8 +100,8 @@ func initConfig() {
 	}
 }
 
-func apiClientSession() *session.Session {
-	return session.New(&appConfig)
+func apiClientSession() *account.Session {
+	return account.New(&appConfig)
 }
 
 // activeLogFileWriter holds the current daemon log file writer so it can be
@@ -113,7 +113,7 @@ func configureLogger(level string, format string) error {
 		Level:   level,
 		Format:  format,
 		Out:     os.Stderr,
-		Version: release.Version,
+		Version: version.Version,
 	}
 	if activeLogFileWriter != nil {
 		cfg.FileOut = activeLogFileWriter

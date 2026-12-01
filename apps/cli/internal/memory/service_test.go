@@ -9,20 +9,25 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/agent/transcript"
+
+	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/memory/persona"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.T) {
 	service := &Service{}
-	req := summarizeRequest{agent: "pi", worktreePath: "/tmp/workspace"}
+	req := summarize.Request{Agent: "pi", WorktreePath: "/tmp/workspace"}
 
 	skippedLogs := captureMemoryLogs(t, func() {
 		service.handleSummarizeResult(
 			req,
-			summarizeResult{Skipped: true, SourceAgent: "pi", SummarizerAgent: "opencode"},
+			summarize.Result{Skipped: true, SourceAgent: "pi", SummarizerAgent: "opencode"},
 		)
 	})
 	if strings.Contains(skippedLogs, "session summarization produced no output") {
@@ -37,7 +42,7 @@ func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.
 	}
 
 	noOutputLogs := captureMemoryLogs(t, func() {
-		service.handleSummarizeResult(req, summarizeResult{SourceAgent: "pi", SummarizerAgent: "opencode"})
+		service.handleSummarizeResult(req, summarize.Result{SourceAgent: "pi", SummarizerAgent: "opencode"})
 	})
 	if !strings.Contains(noOutputLogs, "session summarization produced no output") {
 		t.Fatal("expected no-output log")
@@ -50,7 +55,7 @@ func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.
 
 func TestHandleSummarizeResult_SuccessLogIncludesSourceAndSummarizerAgents(t *testing.T) {
 	worktreePath := t.TempDir()
-	contextRoot := filepath.Join(worktreePath, myContextDir)
+	contextRoot := filepath.Join(worktreePath, index.ContextDirectoryName)
 	memoryPath := filepath.Join(contextRoot, "MEMORY.md")
 	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
@@ -60,9 +65,9 @@ func TestHandleSummarizeResult_SuccessLogIncludesSourceAndSummarizerAgents(t *te
 	}
 
 	service := &Service{db: openTestDB(t)}
-	req := summarizeRequest{agent: "pi", worktreePath: worktreePath, projectID: "proj-1"}
+	req := summarize.Request{Agent: "pi", WorktreePath: worktreePath, ProjectID: "proj-1"}
 	logs := captureMemoryLogs(t, func() {
-		service.handleSummarizeResult(req, summarizeResult{
+		service.handleSummarizeResult(req, summarize.Result{
 			WrittenPaths:    []string{memoryPath},
 			SourceAgent:     "pi",
 			SummarizerAgent: "opencode",
@@ -78,23 +83,15 @@ func TestHandleSummarizeResult_SuccessLogIncludesSourceAndSummarizerAgents(t *te
 }
 
 func TestSummarizeSession_BinaryNotFoundLogsDebugNotWarn(t *testing.T) {
-	// RunAgentFunc that returns ErrAgentNotFound (as buildRunAgentFunc does when
+	// summarize.RunAgentFunc that returns summarize.ErrAgentNotFound (as buildRunAgentFunc does when
 	// ResolveCommand cannot locate the binary).
-	runAgent := RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
-		return "", fmt.Errorf("%w: %s", ErrAgentNotFound, builtInSummarizerAgentKind)
+	runAgent := summarize.RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
+		return "", fmt.Errorf("%w: %s", summarize.ErrAgentNotFound, "pi")
 	})
 
-	svc := &Service{
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
-	}
-	// Inject a fake reader that returns a real session so runAgent is reached.
-	svc.summarizer.dbReader = fakeSessionReader2{
-		session: &sessionMessages{
-			Messages: []sessionMessage{{Role: "user", Content: "hello"}},
-		},
-	}
+	svc := &Service{summarizer: newTestSummarizer(runAgent)}
 
-	req := summarizeRequest{agent: "pi", worktreePath: t.TempDir()}
+	req := summarize.Request{Agent: "pi", WorktreePath: t.TempDir()}
 
 	var debugLogs, warnLogs string
 	captureMemoryLogsLevel(t, zerolog.DebugLevel, func() {
@@ -113,21 +110,14 @@ func TestSummarizeSession_BinaryNotFoundLogsDebugNotWarn(t *testing.T) {
 }
 
 func TestRunSummarize_FailureLogIncludesSourceAndSummarizerAgents(t *testing.T) {
-	runAgent := RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
+	runAgent := summarize.RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
 		return "", errors.New("stderr: authentication failed")
 	})
 
-	svc := &Service{
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
-	}
-	svc.summarizer.dbReader = fakeSessionReader2{
-		session: &sessionMessages{
-			Messages: []sessionMessage{{Role: "user", Content: "hello"}},
-		},
-	}
+	svc := &Service{summarizer: newTestSummarizer(runAgent)}
 
 	warnLogs := captureMemoryLogs(t, func() {
-		svc.runSummarize(summarizeRequest{agent: "pi", worktreePath: t.TempDir()})
+		svc.runSummarize(summarize.Request{Agent: "pi", WorktreePath: t.TempDir()})
 	})
 
 	if !strings.Contains(warnLogs, "session summarization failed") {
@@ -191,51 +181,23 @@ func (f levelFilter) WriteLevel(l zerolog.Level, p []byte) (int, error) {
 	return f.w.Write(p)
 }
 
+func newTestSummarizer(runAgent summarize.RunAgentFunc) *summarize.Summarizer {
+	reader := fakeSessionReader2{session: &transcript.Session{
+		Messages: []transcript.Message{{Role: "user", Content: "hello"}},
+	}}
+	return summarize.New(summarize.SummarizerConfig{Enabled: true}, runAgent, reader)
+}
+
 type fakeSessionReader2 struct {
-	session *sessionMessages
+	session *transcript.Session
 	err     error
 }
 
-func (r fakeSessionReader2) ReadRecentSession(_ string, _ string) (*sessionMessages, error) {
+func (r fakeSessionReader2) ReadRecentSession(_ string, _ string) (*transcript.Session, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
 	return r.session, nil
-}
-
-// ── personaService.maybeRunBatch ─────────────────────────────────────────────
-
-func TestPersonaService_MaybeRunBatch_DateGate(t *testing.T) {
-	// personaService should only trigger extraction once per calendar day.
-	// Verify the date-gate: after advancing past today's date, lastExtractionDate updates.
-	ps := &personaService{
-		summarizer:         &personaSummarizer{enabled: false}, // disabled — no LLM calls
-		dbReader:           newAgentDBReader(),
-		lastExtractionDate: "2026-06-18", // simulate last run was yesterday
-	}
-
-	// maybeRunBatch with a past date: the gate should advance to today.
-	ps.maybeRunBatch("opencode")
-	today := time.Now().UTC().Format("2006-01-02")
-	if ps.lastExtractionDate != today {
-		t.Errorf("lastExtractionDate should advance to today (%q), got %q", today, ps.lastExtractionDate)
-	}
-
-	// A second call on the same day must be a no-op (date already matches today).
-	// We verify it doesn't reset the date or panic.
-	ps.maybeRunBatch("opencode")
-	if ps.lastExtractionDate != today {
-		t.Errorf("second call should not change lastExtractionDate, got %q", ps.lastExtractionDate)
-	}
-}
-
-func TestPersonaService_MaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
-	ps := &personaService{
-		summarizer: &personaSummarizer{enabled: false, runAgent: nil},
-		dbReader:   newAgentDBReader(),
-	}
-	// Should not panic even with nil runAgent.
-	ps.maybeRunBatch("opencode")
 }
 
 func TestService_MaybeRunDailyPersonaBatch_NilPersona(t *testing.T) {
@@ -246,8 +208,8 @@ func TestService_MaybeRunDailyPersonaBatch_NilPersona(t *testing.T) {
 
 func TestService_ProjectMemoryEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	svc := &Service{
-		config:     SummarizerConfig{Enabled: true, DisableProjectMemory: true},
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, nil),
+		config:     summarize.SummarizerConfig{Enabled: true, DisableProjectMemory: true},
+		summarizer: summarize.New(summarize.SummarizerConfig{Enabled: true}, nil, nil),
 	}
 
 	if svc.ProjectMemoryEnabled() {
@@ -260,15 +222,9 @@ func TestService_ProjectMemoryEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 
 func TestService_PersonaEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	svc := &Service{
-		config: SummarizerConfig{Enabled: true, DisablePersona: true},
-		persona: &personaService{
-			summarizer: &personaSummarizer{
-				enabled: true,
-				runAgent: RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
-					return "", nil
-				}),
-			},
-		},
+		config: summarize.SummarizerConfig{Enabled: true, DisablePersona: true},
+		persona: persona.NewService(summarize.SummarizerConfig{Enabled: true},
+			func(_ context.Context, _, _, _, _ string) (string, error) { return "", nil }),
 	}
 
 	if svc.PersonaEnabled() {
@@ -324,9 +280,9 @@ func TestShouldIndexPath(t *testing.T) {
 func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 	db := openTestDB(t)
 	worktree := t.TempDir()
-	contextRoot := filepath.Join(worktree, myContextDir)
-	taskRoot := filepath.Join(contextRoot, taskContextDirectory, "task-1")
-	nestedPath := filepath.Join(contextRoot, architectureDir, taskContextDirectory, "design.md")
+	contextRoot := filepath.Join(worktree, index.ContextDirectoryName)
+	taskRoot := filepath.Join(contextRoot, "task-context", "task-1")
+	nestedPath := filepath.Join(contextRoot, "architecture", "task-context", "design.md")
 	managedPlan := filepath.Join(taskRoot, "plan.md")
 	managedMetadata := filepath.Join(taskRoot, "task.md")
 	for path, body := range map[string]string{
@@ -341,8 +297,10 @@ func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	service := &Service{db: db, taskContexts: make(map[string]TaskContextRef)}
-	service.registerTaskContexts([]TaskContextRef{{Directory: taskRoot, TaskID: "task-1", ProjectID: "project-1"}})
+	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	service.registerTaskContexts(
+		[]index.TaskContextRef{{Directory: taskRoot, TaskID: "task-1", ProjectID: "project-1"}},
+	)
 	if !service.ShouldIndex(nestedPath) || !service.ShouldIndex(managedPlan) || service.ShouldIndex(managedMetadata) {
 		t.Fatal("watcher filtering did not distinguish nested directories from the managed root")
 	}
@@ -364,9 +322,9 @@ func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) {
 	db := openTestDB(t)
 	worktree := t.TempDir()
-	contextRoot := filepath.Join(worktree, myContextDir)
-	orphanRoot := filepath.Join(contextRoot, taskContextDirectory, "orphan-task")
-	nestedPath := filepath.Join(contextRoot, architectureDir, taskContextDirectory, "design.md")
+	contextRoot := filepath.Join(worktree, index.ContextDirectoryName)
+	orphanRoot := filepath.Join(contextRoot, "task-context", "orphan-task")
+	nestedPath := filepath.Join(contextRoot, "architecture", "task-context", "design.md")
 	paths := []string{
 		filepath.Join(orphanRoot, "plan.md"),
 		filepath.Join(orphanRoot, "task.md"),
@@ -380,7 +338,7 @@ func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
-	service := &Service{db: db, taskContexts: make(map[string]TaskContextRef)}
+	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
 	for _, path := range append(paths, nestedPath) {
 		if err := service.OnFileChanged(path, worktree, "project-1"); err != nil {
 			t.Fatal(err)
@@ -395,7 +353,7 @@ func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) 
 func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing.T) {
 	db := openTestDB(t)
 	canonicalRoot := t.TempDir()
-	taskRoot := filepath.Join(canonicalRoot, taskContextDirectory, "task-delete")
+	taskRoot := filepath.Join(canonicalRoot, "task-context", "task-delete")
 	if err := os.MkdirAll(taskRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -404,12 +362,14 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 		t.Fatal(err)
 	}
 	worktree := t.TempDir()
-	if err := os.Symlink(canonicalRoot, filepath.Join(worktree, myContextDir)); err != nil {
+	if err := os.Symlink(canonicalRoot, filepath.Join(worktree, index.ContextDirectoryName)); err != nil {
 		t.Fatal(err)
 	}
-	symlinkPlan := filepath.Join(worktree, myContextDir, taskContextDirectory, "task-delete", "plan.md")
-	service := &Service{db: db, taskContexts: make(map[string]TaskContextRef)}
-	service.registerTaskContexts([]TaskContextRef{{Directory: taskRoot, TaskID: "task-delete", ProjectID: "project-1"}})
+	symlinkPlan := filepath.Join(worktree, index.ContextDirectoryName, "task-context", "task-delete", "plan.md")
+	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	service.registerTaskContexts(
+		[]index.TaskContextRef{{Directory: taskRoot, TaskID: "task-delete", ProjectID: "project-1"}},
+	)
 	if err := service.OnFileChanged(symlinkPlan, worktree, "project-1"); err != nil {
 		t.Fatal(err)
 	}
@@ -425,4 +385,22 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 		t.Fatal(err)
 	}
 	assertIndexed(t, db, indexedPlan, false)
+}
+
+func openTestDB(t *testing.T) *index.DB {
+	t.Helper()
+	db, err := index.OpenDB(filepath.Join(t.TempDir(), "memory.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+func assertIndexed(t *testing.T, db *index.DB, path string, want bool) {
+	t.Helper()
+	_, found, err := db.GetByPath(path)
+	if err != nil || found != want {
+		t.Fatalf("index contains %s = %t, error = %v; want %t", path, found, err, want)
+	}
 }

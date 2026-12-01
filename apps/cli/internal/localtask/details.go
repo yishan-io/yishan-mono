@@ -1,61 +1,209 @@
 package localtask
 
-import "context"
+import (
+	"context"
+	"path/filepath"
+	"strings"
 
-// WorkspaceDisplayKind is the localTask.getDetails workspace kind wire contract.
-// Managed represents a daemon worktree, Local represents a primary checkout,
-// and Folder represents a non-git local folder.
-type WorkspaceDisplayKind string
-
-const (
-	WorkspaceDisplayKindManaged WorkspaceDisplayKind = "managed"
-	WorkspaceDisplayKindLocal   WorkspaceDisplayKind = "local"
-	WorkspaceDisplayKindFolder  WorkspaceDisplayKind = "folder"
+	"yishan/apps/cli/internal/workspace"
 )
 
-// WorkspaceDisplayStatus is the persisted workspace lifecycle status wire contract.
-type WorkspaceDisplayStatus string
-
-const (
-	WorkspaceDisplayStatusProvisioning WorkspaceDisplayStatus = "provisioning"
-	WorkspaceDisplayStatusActive       WorkspaceDisplayStatus = "active"
-	WorkspaceDisplayStatusClosing      WorkspaceDisplayStatus = "closing"
-	WorkspaceDisplayStatusClosed       WorkspaceDisplayStatus = "closed"
-)
-
-// WorkspaceDisplay is the resolved display metadata for a currently linked workspace.
-type WorkspaceDisplay struct {
-	ID        string                 `json:"id"`
-	ProjectID string                 `json:"projectId"`
-	Name      string                 `json:"name"`
-	Kind      WorkspaceDisplayKind   `json:"kind"`
-	Status    WorkspaceDisplayStatus `json:"status"`
+type resolvedWorkspace struct {
+	display                 WorkspaceDisplay
+	organizationID          string
+	projectID               string
+	persistedOrganizationID string
+	persistedProjectID      string
 }
 
-// ProjectDisplay is the resolved display metadata for a linked workspace's project.
-type ProjectDisplay struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Icon  string `json:"icon"`
-	Color string `json:"color"`
+// GetDetails loads a Local Task with resolved display metadata for its links.
+func (s *Service) GetDetails(ctx context.Context, req LocalTaskIDParams) (Details, error) {
+	taskID, err := requireIdentifier(req.ID, "id")
+	if err != nil {
+		return Details{}, err
+	}
+	task, err := s.deps.Repository.Get(ctx, taskID)
+	if err != nil {
+		return Details{}, err
+	}
+	links, err := s.deps.Repository.ListTaskLinks(ctx, taskID)
+	if err != nil {
+		return Details{}, err
+	}
+	workspaces, project, err := s.resolveDetails(ctx, task, links)
+	if err != nil {
+		return Details{}, err
+	}
+	return Details{Task: task, Workspaces: workspaces, Project: project}, nil
 }
 
-// ListProjection is the Task Hub-specific list response with task rows and resolved project display metadata.
-type ListProjection struct {
-	Tasks        []Task                    `json:"tasks"`
-	ProjectsByID map[string]ProjectDisplay `json:"projectsById"`
-	Total        int                       `json:"total"`
+func (s *Service) resolveDetails(
+	ctx context.Context,
+	task Task,
+	links []WorkspaceLink,
+) ([]WorkspaceDisplay, *ProjectDisplay, error) {
+	resolved, err := s.resolveLinkedWorkspaces(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	workspaces, linkedProjectContext := linkedWorkspaceDisplays(links, resolved)
+	projectContext := selectProjectContext(task, resolved, linkedProjectContext)
+	project, err := s.resolveProject(ctx, projectContext)
+	if err != nil {
+		return nil, nil, err
+	}
+	return workspaces, project, nil
 }
 
-// Details is the detail-specific Local Task RPC projection.
-type Details struct {
-	Task       Task               `json:"task"`
-	Workspaces []WorkspaceDisplay `json:"workspaces"`
-	Project    *ProjectDisplay    `json:"project"`
+func (s *Service) resolveLinkedWorkspaces(ctx context.Context) (map[string]resolvedWorkspace, error) {
+	resolved := make(map[string]resolvedWorkspace)
+	if s.deps.WorkspaceLookup != nil {
+		stored, err := s.deps.WorkspaceLookup.List(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, storedWorkspace := range stored {
+			resolved[storedWorkspace.ID] = resolvedStoredWorkspace(storedWorkspace)
+		}
+	}
+	if s.deps.Registry != nil {
+		for _, localWorkspace := range s.deps.Registry.List() {
+			resolved[localWorkspace.ID] = mergeRegistryWorkspace(resolved[localWorkspace.ID], localWorkspace)
+		}
+	}
+	return resolved, nil
 }
 
-// ProjectResolver resolves display metadata without exposing a remote adapter.
-type ProjectResolver interface {
-	ResolveTaskProject(context.Context, string, string) (ProjectDisplay, bool, error)
-	ResolveTaskProjects(context.Context, map[string][]string) (map[string]ProjectDisplay, error)
+func resolvedStoredWorkspace(stored workspace.Record) resolvedWorkspace {
+	return resolvedWorkspace{
+		display: WorkspaceDisplay{
+			ID:        stored.ID,
+			ProjectID: stored.ProjectID,
+			Name:      workspaceName(stored.Name, stored.LocalPath),
+			Kind:      workspaceDisplayKind(string(stored.Kind)),
+			Status:    workspaceDisplayStatus(string(stored.Status)),
+		},
+		organizationID:          stored.OrganizationID,
+		projectID:               stored.ProjectID,
+		persistedOrganizationID: stored.OrganizationID,
+		persistedProjectID:      stored.ProjectID,
+	}
+}
+
+func mergeRegistryWorkspace(resolved resolvedWorkspace, local workspace.Workspace) resolvedWorkspace {
+	if resolved.display.ID == "" {
+		resolved.display.ID = local.ID
+	}
+	if resolved.display.Name == "" {
+		resolved.display.Name = workspaceName(nil, local.Path)
+	}
+	if local.Kind != "" {
+		resolved.display.Kind = workspaceDisplayKind(string(local.Kind))
+	}
+	if local.OrgID != "" {
+		resolved.organizationID = local.OrgID
+	}
+	if local.ProjectID != "" {
+		resolved.projectID = local.ProjectID
+	}
+	return resolved
+}
+
+// workspaceDisplayKind translates internal workspace records into the stable
+// localTask.getDetails wire contract. Unknown legacy kinds remain managed so
+// the daemon never emits an unsupported wire value.
+func workspaceDisplayKind(kind string) WorkspaceDisplayKind {
+	switch workspace.Kind(kind) {
+	case workspace.KindPrimary:
+		return WorkspaceDisplayKindLocal
+	case workspace.KindFolder:
+		return WorkspaceDisplayKindFolder
+	default:
+		return WorkspaceDisplayKindManaged
+	}
+}
+
+// workspaceDisplayStatus translates persisted lifecycle records into the stable
+// localTask.getDetails wire contract. Unknown legacy states are closed so they
+// remain non-navigable rather than being mistaken for active workspaces.
+func workspaceDisplayStatus(status string) WorkspaceDisplayStatus {
+	switch workspace.Status(status) {
+	case workspace.StatusProvisioning:
+		return WorkspaceDisplayStatusProvisioning
+	case workspace.StatusActive:
+		return WorkspaceDisplayStatusActive
+	case workspace.StatusClosing:
+		return WorkspaceDisplayStatusClosing
+	default:
+		return WorkspaceDisplayStatusClosed
+	}
+}
+
+func workspaceName(name *string, localPath string) string {
+	if name != nil && strings.TrimSpace(*name) != "" {
+		return *name
+	}
+	base := filepath.Base(filepath.Clean(localPath))
+	if base == "." || base == string(filepath.Separator) {
+		return ""
+	}
+	return base
+}
+
+func linkedWorkspaceDisplays(
+	links []WorkspaceLink,
+	resolved map[string]resolvedWorkspace,
+) ([]WorkspaceDisplay, resolvedWorkspace) {
+	workspaces := make([]WorkspaceDisplay, 0, len(links))
+	seen := make(map[string]struct{})
+	projectContext := resolvedWorkspace{}
+	for _, link := range links {
+		if link.UnlinkedAt != nil {
+			continue
+		}
+		workspace, ok := resolved[link.WorkspaceID]
+		if !ok {
+			continue
+		}
+		if _, duplicate := seen[workspace.display.ID]; duplicate {
+			continue
+		}
+		seen[workspace.display.ID] = struct{}{}
+		workspaces = append(workspaces, workspace.display)
+		if projectContext.projectID == "" && workspace.organizationID != "" && workspace.projectID != "" {
+			projectContext = workspace
+		}
+	}
+	return workspaces, projectContext
+}
+
+func selectProjectContext(
+	task Task,
+	resolved map[string]resolvedWorkspace,
+	linkedProjectContext resolvedWorkspace,
+) resolvedWorkspace {
+	if task.ProjectID == nil {
+		return linkedProjectContext
+	}
+	return findPersistedProjectContext(*task.ProjectID, resolved)
+}
+
+func findPersistedProjectContext(projectID string, resolved map[string]resolvedWorkspace) resolvedWorkspace {
+	for _, localWorkspace := range resolved {
+		if localWorkspace.persistedProjectID == projectID && localWorkspace.persistedOrganizationID != "" {
+			return resolvedWorkspace{organizationID: localWorkspace.persistedOrganizationID, projectID: projectID}
+		}
+	}
+	return resolvedWorkspace{}
+}
+
+func (s *Service) resolveProject(ctx context.Context, workspace resolvedWorkspace) (*ProjectDisplay, error) {
+	if s.deps.ProjectResolver == nil || workspace.organizationID == "" || workspace.projectID == "" {
+		return nil, nil
+	}
+	project, found, err := s.deps.ProjectResolver.ResolveTaskProject(ctx, workspace.organizationID, workspace.projectID)
+	if err != nil || !found {
+		return nil, err
+	}
+	return &project, nil
 }

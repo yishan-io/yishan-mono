@@ -40,7 +40,13 @@ func (s *FileService) listRecursiveFiles(ctx context.Context, root, path, dir st
 	if err != nil {
 		return nil, err
 	}
-	entries, err = s.withContextLinkEntries(ctx, root, path, entries, isGit)
+	if s.mergeListing != nil {
+		entries, err = s.mergeListing(ctx, root, path, entries)
+		if err != nil {
+			return nil, err
+		}
+	}
+	entries, err = s.markIgnoredEntries(ctx, root, path, entries, isGit)
 	if err != nil {
 		return nil, err
 	}
