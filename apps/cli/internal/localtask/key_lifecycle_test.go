@@ -1,4 +1,4 @@
-package localtask
+package localtask_test
 
 import (
 	"context"
@@ -10,9 +10,10 @@ import (
 )
 
 func TestService_CreateReservesPersonalAndProjectKeys(t *testing.T) {
-	service, _, _ := newTestService(t)
+	deps, _, _ := testServiceDeps(t)
 	allocator := &recordingKeyAllocator{}
-	service.deps.KeyAllocator = allocator
+	deps.KeyAllocator = allocator
+	service := domain.NewService(deps)
 	personal := createTaskWithKey(t, service, domain.LocalTaskCreateParams{Title: "Personal"})
 	projectID, organizationID := "project-1", "org-1"
 	project := createTaskWithKey(
@@ -30,12 +31,13 @@ func TestService_CreateReservesPersonalAndProjectKeys(t *testing.T) {
 }
 
 func TestService_CreateRetriesStableRemoteReservationAfterLocalWriteFailure(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	allocator := &recordingKeyAllocator{}
-	service.deps.KeyAllocator = allocator
-	service.deps.Repository = &failingCreateRepository{Repository: repository, failures: 1}
+	deps.KeyAllocator = allocator
+	deps.Repository = &failingCreateRepository{Repository: repository, failures: 1}
 	request := domain.LocalTaskCreateParams{ID: "d1f47ed0-8035-452e-9419-6bff5ea1c635", Title: "Retry me"}
 
+	service := domain.NewService(deps)
 	if _, err := service.Create(context.Background(), request); err == nil {
 		t.Fatal("expected local task create failure")
 	}
@@ -55,11 +57,12 @@ func TestService_CreateRetriesStableRemoteReservationAfterLocalWriteFailure(t *t
 }
 
 func TestService_CreateReturnsExistingTaskForRetry(t *testing.T) {
-	service, _, _ := newTestService(t)
+	deps, _, _ := testServiceDeps(t)
 	allocator := &recordingKeyAllocator{}
-	service.deps.KeyAllocator = allocator
+	deps.KeyAllocator = allocator
 	request := domain.LocalTaskCreateParams{ID: "d8a6e245-651a-4650-836e-c80bdf75e90a", Title: "Retry me"}
 
+	service := domain.NewService(deps)
 	firstValue, err := service.Create(context.Background(), request)
 	if err != nil {
 		t.Fatalf("first create: %v", err)
@@ -74,11 +77,12 @@ func TestService_CreateReturnsExistingTaskForRetry(t *testing.T) {
 }
 
 func TestService_CreateDoesNotPersistTaskWhenAllocationFails(t *testing.T) {
-	service, _, repository := newTestService(t)
-	service.deps.KeyAllocator = &recordingKeyAllocator{err: errors.New("offline")}
+	deps, _, repository := testServiceDeps(t)
+	deps.KeyAllocator = &recordingKeyAllocator{err: errors.New("offline")}
+	service := domain.NewService(deps)
 	_, err := service.Create(context.Background(), domain.LocalTaskCreateParams{Title: "Offline"})
-	var allocationErr *KeyAllocationError
-	if !errors.As(err, &allocationErr) || !errors.Is(err, service.deps.KeyAllocator.(*recordingKeyAllocator).err) {
+	var allocationErr *domain.KeyAllocationError
+	if !errors.As(err, &allocationErr) || !errors.Is(err, deps.KeyAllocator.(*recordingKeyAllocator).err) {
 		t.Fatalf("Create error = %v, want actionable allocation error", err)
 	}
 	tasks, err := repository.List(context.Background(), domain.TaskFilter{})
@@ -88,13 +92,13 @@ func TestService_CreateDoesNotPersistTaskWhenAllocationFails(t *testing.T) {
 }
 
 type recordingKeyAllocator struct {
-	requests []KeyAllocationRequest
+	requests []domain.KeyAllocationRequest
 	err      error
 }
 
 func (allocator *recordingKeyAllocator) AllocateTaskKey(
 	_ context.Context,
-	request KeyAllocationRequest,
+	request domain.KeyAllocationRequest,
 ) (string, error) {
 	allocator.requests = append(allocator.requests, request)
 	if allocator.err != nil {
@@ -103,7 +107,7 @@ func (allocator *recordingKeyAllocator) AllocateTaskKey(
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }
 
-func createTaskWithKey(t *testing.T, service *Service, request domain.LocalTaskCreateParams) domain.Task {
+func createTaskWithKey(t *testing.T, service *domain.Service, request domain.LocalTaskCreateParams) domain.Task {
 	t.Helper()
 	created, err := service.Create(context.Background(), request)
 	if err != nil {
@@ -121,7 +125,8 @@ func assertTaskKey(t *testing.T, repository domain.Repository, taskID string, wa
 }
 
 func TestService_KeySurvivesGetListSearchAndUpdate(t *testing.T) {
-	service, _, _ := newTestService(t)
+	deps, _, _ := testServiceDeps(t)
+	service := domain.NewService(deps)
 	created := createTaskWithKey(t, service, domain.LocalTaskCreateParams{Title: "Keyed searchable"})
 	newTitle := "Keyed updated"
 	updatedValue, err := service.Update(
@@ -165,12 +170,13 @@ func (repository *failingCreateRepository) Create(ctx context.Context, task doma
 }
 
 func TestService_CreateReturnsExistingTaskWhenConcurrentCreatesShareID(t *testing.T) {
-	service, _, _ := newTestService(t)
+	deps, _, _ := testServiceDeps(t)
 	allocator := &concurrentKeyAllocator{ready: make(chan struct{}), release: make(chan struct{})}
-	service.deps.KeyAllocator = allocator
+	deps.KeyAllocator = allocator
 	request := domain.LocalTaskCreateParams{ID: "b51bcecd-87d0-4dea-a4dc-725ae5fe1d38", Title: "Concurrent"}
 	results := make(chan domain.Task, 2)
 	errors := make(chan error, 2)
+	service := domain.NewService(deps)
 	for range 2 {
 		go func() {
 			created, err := service.Create(context.Background(), request)
@@ -203,7 +209,7 @@ type concurrentKeyAllocator struct {
 
 func (allocator *concurrentKeyAllocator) AllocateTaskKey(
 	_ context.Context,
-	request KeyAllocationRequest,
+	request domain.KeyAllocationRequest,
 ) (string, error) {
 	allocator.ready <- struct{}{}
 	<-allocator.release

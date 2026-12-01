@@ -12,7 +12,6 @@ import (
 
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -351,7 +350,7 @@ type appTestKeyAllocator struct{}
 
 func (appTestKeyAllocator) AllocateTaskKey(
 	_ context.Context,
-	request nodelocaltask.KeyAllocationRequest,
+	request localtask.KeyAllocationRequest,
 ) (string, error) {
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }

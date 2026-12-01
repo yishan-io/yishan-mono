@@ -4,20 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-
-	domain "yishan/apps/cli/internal/localtask"
 )
 
 // ListContextRoots derives Memory indexing roots from authoritative Local Task records.
-func (s *Service) ListContextRoots(ctx context.Context) ([]domain.ContextRoot, error) {
-	tasks, err := s.deps.Repository.List(ctx, domain.TaskFilter{})
+func (s *Service) ListContextRoots(ctx context.Context) ([]ContextRoot, error) {
+	tasks, err := s.deps.Repository.List(ctx, TaskFilter{})
 	if err != nil {
 		return nil, fmt.Errorf("list local tasks for context indexing: %w", err)
 	}
-	roots := make([]domain.ContextRoot, 0, len(tasks))
+	roots := make([]ContextRoot, 0, len(tasks))
 	for _, task := range tasks {
 		root, resolveErr := s.contextRoot(task)
-		if errors.Is(resolveErr, domain.ErrContextUnavailable) {
+		if errors.Is(resolveErr, ErrContextUnavailable) {
 			continue
 		}
 		if resolveErr != nil {
@@ -28,16 +26,16 @@ func (s *Service) ListContextRoots(ctx context.Context) ([]domain.ContextRoot, e
 	return roots, nil
 }
 
-func (s *Service) contextRoot(task domain.Task) (domain.ContextRoot, error) {
+func (s *Service) contextRoot(task Task) (ContextRoot, error) {
 	directory, err := s.resolveContextDirectory(task)
 	if err != nil {
-		return domain.ContextRoot{}, err
+		return ContextRoot{}, err
 	}
 	projectID := ""
 	if task.ProjectID != nil {
 		projectID = *task.ProjectID
 	}
-	return domain.ContextRoot{
+	return ContextRoot{
 		TaskID: task.ID, TaskTitle: task.Title, ProjectID: projectID, Directory: directory,
 	}, nil
 }

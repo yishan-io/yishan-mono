@@ -1,4 +1,4 @@
-package localtask
+package localtask_test
 
 import (
 	"context"
@@ -31,7 +31,7 @@ func (resolver *projectionProjectResolver) ResolveTaskProjects(
 }
 
 func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T) {
-	service, workspaceStore, repository := newTestService(t)
+	deps, workspaceStore, repository := testServiceDeps(t)
 	createProjectionWorkspace(t, workspaceStore, "workspace-1", "org-1", "project-1")
 	createProjectionWorkspace(t, workspaceStore, "workspace-2", "org-1", "project-2")
 	createProjectionWorkspace(t, workspaceStore, "workspace-3", "org-2", "project-3")
@@ -44,8 +44,9 @@ func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T)
 		"project-1": {ID: "project-1", Name: "One"},
 		"project-3": {ID: "project-3", Name: "Three"},
 	}}
-	service.deps.ProjectResolver = resolver
+	deps.ProjectResolver = resolver
 
+	service := domain.NewService(deps)
 	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
@@ -125,7 +126,7 @@ func taskIDs(tasks []domain.Task) []string {
 }
 
 func TestService_ListProjectionMarksOnlyTasksWithUnlinkedWorkspaceAssociations(t *testing.T) {
-	service, workspaceStore, repository := newTestService(t)
+	deps, workspaceStore, repository := testServiceDeps(t)
 	createProjectionWorkspace(t, workspaceStore, "workspace-1", "org-1", "project-1")
 	linkedTask := createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
 	unlinkedTask := createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
@@ -144,6 +145,7 @@ func TestService_ListProjectionMarksOnlyTasksWithUnlinkedWorkspaceAssociations(t
 		t.Fatalf("relink workspace: %v", err)
 	}
 
+	service := domain.NewService(deps)
 	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
@@ -162,7 +164,7 @@ func TestService_ListProjectionMarksOnlyTasksWithUnlinkedWorkspaceAssociations(t
 }
 
 func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testing.T) {
-	service, workspaceStore, repository := newTestService(t)
+	deps, workspaceStore, repository := testServiceDeps(t)
 	createProjectionWorkspace(t, workspaceStore, "workspace-1", "org-1", "project-1")
 	createProjectionWorkspace(t, workspaceStore, "workspace-2", "org-1", "project-2")
 	createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
@@ -173,8 +175,9 @@ func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testin
 			"project-2": {ID: "project-2", Name: "Two"},
 		},
 	}
-	service.deps.ProjectResolver = resolver
+	deps.ProjectResolver = resolver
 
+	service := domain.NewService(deps)
 	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{
 		Offset: 0, Limit: 1,
 	})
@@ -196,7 +199,7 @@ func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testin
 }
 
 func TestService_ListProjectionResolvesProjectScopedTaskWithoutWorkspace(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	createOrganizationProjectServiceTask(t, repository, "org-1", "project-1")
 	legacyProjectID := "legacy-project"
 	legacyTask, err := repository.Create(
@@ -214,8 +217,9 @@ func TestService_ListProjectionResolvesProjectScopedTaskWithoutWorkspace(t *test
 	resolver := &projectionProjectResolver{
 		projects: map[string]domain.ProjectDisplay{"project-1": {ID: "project-1", Name: "One"}},
 	}
-	service.deps.ProjectResolver = resolver
+	deps.ProjectResolver = resolver
 
+	service := domain.NewService(deps)
 	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
@@ -240,7 +244,7 @@ func TestService_ListProjectionResolvesProjectScopedTaskWithoutWorkspace(t *test
 }
 
 func TestService_ListProjectionPreservesSearchAndFilters(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	matching := createServiceTask(t, repository, "Resolve daemon projection")
 	completed := domain.StatusDone
 	if _, err := repository.Update(
@@ -252,6 +256,7 @@ func TestService_ListProjectionPreservesSearchAndFilters(t *testing.T) {
 	}
 	createServiceTask(t, repository, "Resolve desktop projection")
 
+	service := domain.NewService(deps)
 	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{
 		LocalTaskListParams: domain.LocalTaskListParams{Status: &completed}, Query: "daemon",
 	})

@@ -24,7 +24,6 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	nodescheduledjob "yishan/apps/cli/internal/node/scheduledjob"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
@@ -71,7 +70,7 @@ type Config struct {
 	// fake to record startup/shutdown calls. Nil builds the default collector.
 	TokenUsage tokenusage.Service
 	// LocalTaskKeyAllocator overrides cloud allocation in focused composition tests.
-	LocalTaskKeyAllocator nodelocaltask.KeyAllocator
+	LocalTaskKeyAllocator localtask.KeyAllocator
 
 	// Relay configures the relay client (connection state owned by
 	// internal/relay). Empty URL disables it.
@@ -114,7 +113,7 @@ type App struct {
 	// workspaceSvc is the workspace application service (lifecycle, relay).
 	workspaceSvc *nodeworkspace.Service
 	// localTaskSvc is the local-only task application service.
-	localTaskSvc *nodelocaltask.Service
+	localTaskSvc *localtask.Service
 	// hookIngress handles the agent hook HTTP ingress (pi notify bridge).
 	hookIngress *hook.Ingress
 	// router is the namespace routing table.
@@ -131,7 +130,7 @@ type App struct {
 	fileCacheSubID uint64
 }
 
-func resolveLocalTaskKeyAllocator(cfg Config, projects taskPrefixes) nodelocaltask.KeyAllocator {
+func resolveLocalTaskKeyAllocator(cfg Config, projects taskPrefixes) localtask.KeyAllocator {
 	if cfg.LocalTaskKeyAllocator != nil {
 		return cfg.LocalTaskKeyAllocator
 	}
@@ -218,7 +217,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	agentMgr := agentmanager.NewManagerWithStderr(cfg.AgentStderr)
 	piAuth := nodeagent.NewManagedPiAuthStore()
 	contextStore := contextstore.NewStore(cfg.SettingsPath)
-	templateStore := nodelocaltask.NewTemplateStore(cfg.DataDir)
+	templateStore := localtask.NewTemplateStore(cfg.DataDir)
 	memorySvc := initMemoryService(cfg.DataDir, cfg.MemorySummarizer, cfg.DaemonWSEndpoint)
 
 	usage := hook.NewUsageTracker()
@@ -229,8 +228,8 @@ func Bootstrap(cfg Config) (*App, error) {
 		Database: cfg.Database,
 		NodeID:   cfg.NodeID,
 	})
-	var localTaskSvc *nodelocaltask.Service
-	localTaskSvc = nodelocaltask.NewService(nodelocaltask.Deps{
+	var localTaskSvc *localtask.Service
+	localTaskSvc = localtask.NewService(localtask.Deps{
 		Repository:      sqlite.NewLocalTaskStore(cfg.Database),
 		Registry:        registry,
 		WorkspaceStore:  store,

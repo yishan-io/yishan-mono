@@ -1,12 +1,15 @@
-package rpc
+package rpc_test
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/rpc"
 )
 
 type localTaskContractFixture struct {
@@ -31,21 +34,21 @@ type localTaskContractTagCase struct {
 func TestLocalTaskRPCContractFixture_UsesActualMethodsAndExactPayloads(t *testing.T) {
 	fixture := readLocalTaskContractFixture(t)
 	methods := []string{
-		MethodLocalTaskCreate,
-		MethodLocalTaskGet,
-		MethodLocalTaskGetDetails,
-		MethodLocalTaskList,
-		MethodLocalTaskListProjection,
-		MethodLocalTaskUpdate,
-		MethodLocalTaskUpdate,
-		MethodLocalTaskSearch,
-		MethodLocalTaskGetContextDetails,
-		MethodLocalTaskListTagCatalog,
-		MethodLocalTaskUpdateTagColor,
-		MethodLocalTaskUpdateTagColor,
-		MethodLocalTaskCreateTag,
-		MethodLocalTaskRenameTag,
-		MethodLocalTaskDeleteTag,
+		rpc.MethodLocalTaskCreate,
+		rpc.MethodLocalTaskGet,
+		rpc.MethodLocalTaskGetDetails,
+		rpc.MethodLocalTaskList,
+		rpc.MethodLocalTaskListProjection,
+		rpc.MethodLocalTaskUpdate,
+		rpc.MethodLocalTaskUpdate,
+		rpc.MethodLocalTaskSearch,
+		rpc.MethodLocalTaskGetContextDetails,
+		rpc.MethodLocalTaskListTagCatalog,
+		rpc.MethodLocalTaskUpdateTagColor,
+		rpc.MethodLocalTaskUpdateTagColor,
+		rpc.MethodLocalTaskCreateTag,
+		rpc.MethodLocalTaskRenameTag,
+		rpc.MethodLocalTaskDeleteTag,
 	}
 	if len(fixture.Requests) != len(methods) {
 		t.Fatalf("fixture requests = %d, want %d", len(fixture.Requests), len(methods))
@@ -83,27 +86,27 @@ func TestLocalTaskRPCContractFixture_PreservesOmittedAndEmptyUpdateTags(t *testi
 func assertLocalTaskContractPayload(t *testing.T, method string, payload json.RawMessage) {
 	t.Helper()
 	switch method {
-	case MethodLocalTaskCreate:
+	case rpc.MethodLocalTaskCreate:
 		assertExactJSON(t, payload, localtask.LocalTaskCreateParams{})
-	case MethodLocalTaskGet, MethodLocalTaskGetDetails, MethodLocalTaskGetContextDetails:
+	case rpc.MethodLocalTaskGet, rpc.MethodLocalTaskGetDetails, rpc.MethodLocalTaskGetContextDetails:
 		assertExactJSON(t, payload, localtask.LocalTaskIDParams{})
-	case MethodLocalTaskList:
+	case rpc.MethodLocalTaskList:
 		assertExactJSON(t, payload, localtask.LocalTaskListParams{})
-	case MethodLocalTaskListProjection:
+	case rpc.MethodLocalTaskListProjection:
 		assertExactJSON(t, payload, localtask.LocalTaskListProjectionParams{})
-	case MethodLocalTaskUpdate:
+	case rpc.MethodLocalTaskUpdate:
 		assertExactJSON(t, payload, localtask.LocalTaskUpdateParams{})
-	case MethodLocalTaskSearch:
+	case rpc.MethodLocalTaskSearch:
 		assertExactJSON(t, payload, localtask.LocalTaskSearchParams{})
-	case MethodLocalTaskListTagCatalog:
+	case rpc.MethodLocalTaskListTagCatalog:
 		assertExactJSON(t, payload, struct{}{})
-	case MethodLocalTaskUpdateTagColor:
+	case rpc.MethodLocalTaskUpdateTagColor:
 		assertExactJSON(t, payload, localtask.LocalTaskUpdateTagColorParams{})
-	case MethodLocalTaskCreateTag:
+	case rpc.MethodLocalTaskCreateTag:
 		assertExactJSON(t, payload, localtask.LocalTaskCreateTagParams{})
-	case MethodLocalTaskRenameTag:
+	case rpc.MethodLocalTaskRenameTag:
 		assertExactJSON(t, payload, localtask.LocalTaskRenameTagParams{})
-	case MethodLocalTaskDeleteTag:
+	case rpc.MethodLocalTaskDeleteTag:
 		assertExactJSON(t, payload, localtask.LocalTaskDeleteTagParams{})
 	default:
 		t.Fatalf("unsupported fixture method %q", method)
@@ -113,25 +116,25 @@ func assertLocalTaskContractPayload(t *testing.T, method string, payload json.Ra
 func assertLocalTaskContractResult(t *testing.T, method string, payload json.RawMessage) {
 	t.Helper()
 	switch method {
-	case MethodLocalTaskCreate, MethodLocalTaskGet, MethodLocalTaskUpdate:
+	case rpc.MethodLocalTaskCreate, rpc.MethodLocalTaskGet, rpc.MethodLocalTaskUpdate:
 		assertExactJSON(t, payload, localtask.Task{})
-	case MethodLocalTaskGetDetails:
+	case rpc.MethodLocalTaskGetDetails:
 		assertExactJSON(t, payload, localtask.Details{})
-	case MethodLocalTaskList:
+	case rpc.MethodLocalTaskList:
 		assertExactJSON(t, payload, []localtask.Task{})
-	case MethodLocalTaskListProjection:
+	case rpc.MethodLocalTaskListProjection:
 		assertExactJSON(t, payload, localtask.ListProjection{})
-	case MethodLocalTaskSearch:
+	case rpc.MethodLocalTaskSearch:
 		assertExactJSON(t, payload, []localtask.SearchResult{})
-	case MethodLocalTaskGetContextDetails:
+	case rpc.MethodLocalTaskGetContextDetails:
 		assertExactJSON(t, payload, localtask.ContextDetails{})
-	case MethodLocalTaskListTagCatalog:
+	case rpc.MethodLocalTaskListTagCatalog:
 		assertExactJSON(t, payload, []localtask.Tag{})
-	case MethodLocalTaskUpdateTagColor, MethodLocalTaskCreateTag:
+	case rpc.MethodLocalTaskUpdateTagColor, rpc.MethodLocalTaskCreateTag:
 		assertExactJSON(t, payload, localtask.Tag{})
-	case MethodLocalTaskRenameTag:
+	case rpc.MethodLocalTaskRenameTag:
 		assertExactJSON(t, payload, localtask.LocalTaskRenameTagResult{})
-	case MethodLocalTaskDeleteTag:
+	case rpc.MethodLocalTaskDeleteTag:
 		assertExactJSON(t, payload, localtask.LocalTaskDeleteTagResult{})
 	default:
 		t.Fatalf("unsupported fixture method %q", method)
@@ -164,4 +167,36 @@ func readLocalTaskContractFixture(t *testing.T) localTaskContractFixture {
 		t.Fatal(err)
 	}
 	return fixture
+}
+
+func TestMapRPCError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		code int
+	}{
+		{"invalid task", localtask.ErrInvalidTask, rpc.CodeInvalidParams},
+		{"invalid tag", localtask.ErrInvalidTag, rpc.CodeInvalidParams},
+		{"invalid link", localtask.ErrInvalidLink, rpc.CodeInvalidParams},
+		{"task not found", localtask.ErrTaskNotFound, rpc.CodeNotFound},
+		{"link not found", localtask.ErrLinkNotFound, rpc.CodeNotFound},
+		{"context unavailable", localtask.ErrContextUnavailable, rpc.CodeNotFound},
+		{"invalid tag key", localtask.ErrInvalidTagKey, rpc.CodeInvalidParams},
+		{"invalid tag color", localtask.ErrInvalidTagColor, rpc.CodeInvalidParams},
+		{"unknown list or search filter tag", localtask.ErrTagNotFound, rpc.CodeNotFound},
+		{"invalid document", localtask.ErrInvalidDocument, rpc.CodeInvalidParams},
+		{"document not found", localtask.ErrDocumentNotFound, rpc.CodeNotFound},
+		{"unsafe context path", localtask.ErrUnsafeContextPath, rpc.CodePathRestricted},
+		{"task already exists", localtask.ErrTaskAlreadyExists, rpc.CodeServerError},
+		{"key allocation unavailable", localtask.ErrKeyAllocationUnavailable, rpc.CodeServerError},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := fmt.Errorf("wrapped: %w", test.err)
+			got := rpc.MapRPCError(err)
+			if !errors.Is(err, test.err) || got == nil || got.Code != test.code || got.Message != err.Error() {
+				t.Fatalf("rpc.MapRPCError(wrapped) = %#v, want code %d and message %q", got, test.code, err.Error())
+			}
+		})
+	}
 }

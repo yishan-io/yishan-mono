@@ -11,7 +11,6 @@ import (
 	"time"
 	"yishan/apps/cli/internal/account"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
@@ -408,7 +407,7 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("create local task: %v", err)
 	}
-	localTaskSvc := nodelocaltask.NewService(nodelocaltask.Deps{
+	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{
 		Repository: taskRepository, WorkspaceStore: sqlite.NewStore(sqlite.NewWorkspaceStore(database)),
 	})
 	s := newBehaviorHandler(t, nil, "node-1", database)

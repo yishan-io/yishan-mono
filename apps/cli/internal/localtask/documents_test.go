@@ -1,240 +1,214 @@
-package localtask
+package localtask_test
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
-	"sync"
 	"testing"
+
+	domain "yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/workspace"
 )
 
-func TestResolveDocumentPath_AllowsOnlyApprovedDocuments(t *testing.T) {
-	directory := filepath.Join(t.TempDir(), "context", "task-1")
-	for document, basename := range map[TaskContextDocument]string{
-		DocumentNotes:   "notes.md",
-		DocumentPlan:    "plan.md",
-		DocumentOutcome: "outcome.md",
-	} {
-		path, err := ResolveDocumentPath(directory, document)
-		if err != nil || path != filepath.Join(directory, basename) {
-			t.Fatalf("ResolveDocumentPath(%q) = %q, %v", document, path, err)
-		}
-	}
-}
+func TestService_DocumentsUseResolvedProjectContext(t *testing.T) {
+	deps, _, repository := testServiceDeps(t)
+	projectID := "project-1"
+	task := createProjectServiceTask(t, repository, projectID)
+	directory := attachProjectContext(t, &deps, projectID, task.ID)
 
-func TestResolveDocumentPath_RejectsUnsafeInput(t *testing.T) {
-	cases := []struct {
-		name      string
-		directory string
-		document  TaskContextDocument
-		want      error
-	}{
-		{"relative directory", "context/task-1", DocumentNotes, ErrUnsafeContextPath},
-		{"unclean directory", "/tmp/context/../task-1", DocumentNotes, ErrUnsafeContextPath},
-		{"empty directory", "", DocumentNotes, ErrUnsafeContextPath},
-		{"unsupported document", "/tmp/context/task-1", TaskContextDocument("../../etc/passwd"), ErrInvalidDocument},
-		{"empty document", "/tmp/context/task-1", TaskContextDocument(""), ErrInvalidDocument},
-	}
-	for _, test := range cases {
-		t.Run(test.name, func(t *testing.T) {
-			_, err := ResolveDocumentPath(test.directory, test.document)
-			if !errors.Is(err, test.want) {
-				t.Fatalf("ResolveDocumentPath error = %v, want %v", err, test.want)
-			}
-		})
-	}
-}
-
-func TestReadDocument_ReportsMissingDocument(t *testing.T) {
-	directory := t.TempDir()
-	_, err := ReadDocument(directory, DocumentNotes)
-	if !errors.Is(err, ErrDocumentNotFound) {
-		t.Fatalf("ReadDocument error = %v", err)
-	}
-}
-
-func TestWriteDocument_ReplacesContentAtomically(t *testing.T) {
-	directory := filepath.Join(t.TempDir(), "task-1")
-	if err := WriteDocument(directory, DocumentPlan, "first"); err != nil {
+	service := domain.NewService(deps)
+	if _, err := service.WriteDocument(context.Background(), domain.LocalTaskWriteDocumentParams{
+		ID: task.ID, Document: "plan", Content: "# Plan\n",
+	}); err != nil {
 		t.Fatalf("WriteDocument: %v", err)
 	}
-	if err := WriteDocument(directory, DocumentPlan, "second"); err != nil {
-		t.Fatalf("WriteDocument replace: %v", err)
-	}
-	content, err := ReadDocument(directory, DocumentPlan)
-	if err != nil || content != "second" {
-		t.Fatalf("ReadDocument = %q, %v", content, err)
-	}
-	assertNoTemporaryDocuments(t, directory)
-}
-
-func TestAppendNote_CreatesAndAppends(t *testing.T) {
-	directory := filepath.Join(t.TempDir(), "task-1")
-	if err := AppendNote(directory, "first\n"); err != nil {
+	if _, err := service.AppendNote(context.Background(), domain.LocalTaskAppendNoteParams{
+		ID: task.ID, Content: "first note\n",
+	}); err != nil {
 		t.Fatalf("AppendNote: %v", err)
 	}
-	if err := AppendNote(directory, "second\n"); err != nil {
+	if _, err := service.AppendNote(context.Background(), domain.LocalTaskAppendNoteParams{
+		ID: task.ID, Content: "second note\n",
+	}); err != nil {
 		t.Fatalf("AppendNote second: %v", err)
 	}
-	content, err := ReadDocument(directory, DocumentNotes)
-	if err != nil || content != "first\nsecond\n" {
-		t.Fatalf("ReadDocument = %q, %v", content, err)
-	}
-}
 
-func TestAppendNote_ConcurrentWritersLoseNoContent(t *testing.T) {
-	directory := filepath.Join(t.TempDir(), "task-1")
-	const writers = 16
-	var waitGroup sync.WaitGroup
-	for index := 0; index < writers; index++ {
-		waitGroup.Add(1)
-		go func(index int) {
-			defer waitGroup.Done()
-			if err := AppendNote(directory, fmt.Sprintf("note-%02d\n", index)); err != nil {
-				t.Errorf("AppendNote %d: %v", index, err)
-			}
-		}(index)
-	}
-	waitGroup.Wait()
-	assertAppendedNotes(t, directory, writers)
-}
-
-func TestAppendNote_CrossProcessWritersLoseNoContent(t *testing.T) {
-	directory := filepath.Join(t.TempDir(), "task-1")
-	const writers = 8
-	commands := make([]*exec.Cmd, 0, writers)
-	for index := 0; index < writers; index++ {
-		command := exec.Command(os.Args[0], "-test.run=TestDocumentAppendProcessHelper", "-test.v=false")
-		command.Env = append(os.Environ(),
-			"YISHAN_DOCUMENT_HELPER_DIR="+directory,
-			fmt.Sprintf("YISHAN_DOCUMENT_HELPER_NOTE=process-%02d", index),
-		)
-		commands = append(commands, command)
-	}
-	for _, command := range commands {
-		if err := command.Start(); err != nil {
-			t.Fatalf("start helper process: %v", err)
-		}
-	}
-	for _, command := range commands {
-		if err := command.Wait(); err != nil {
-			t.Fatalf("helper process: %v", err)
-		}
-	}
-	assertAppendedNotes(t, directory, writers)
-}
-
-// TestDocumentAppendProcessHelper is the child process used by the
-// cross-process append test; it is skipped unless the test binary was
-// re-executed with the helper environment.
-func TestDocumentAppendProcessHelper(t *testing.T) {
-	directory := os.Getenv("YISHAN_DOCUMENT_HELPER_DIR")
-	if directory == "" {
-		t.Skip("helper process only")
-	}
-	note := os.Getenv("YISHAN_DOCUMENT_HELPER_NOTE")
-	if err := AppendNote(directory, note+"\n"); err != nil {
-		t.Fatalf("AppendNote: %v", err)
-	}
-}
-
-func TestReadDocument_RejectsSymlinkedDocument(t *testing.T) {
-	directory := t.TempDir()
-	target := filepath.Join(t.TempDir(), "outside.md")
-	if err := os.WriteFile(target, []byte("secret"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(target, filepath.Join(directory, "notes.md")); err != nil {
-		t.Fatal(err)
-	}
-	_, err := ReadDocument(directory, DocumentNotes)
-	if !errors.Is(err, ErrUnsafeContextPath) {
-		t.Fatalf("ReadDocument error = %v", err)
-	}
-}
-
-func TestWriteDocument_RejectsSymlinkedDirectory(t *testing.T) {
-	outside := t.TempDir()
-	directory := filepath.Join(t.TempDir(), "task-1")
-	if err := os.Symlink(outside, directory); err != nil {
-		t.Fatal(err)
-	}
-	err := WriteDocument(directory, DocumentNotes, "content")
-	if !errors.Is(err, ErrUnsafeContextPath) {
-		t.Fatalf("WriteDocument error = %v", err)
-	}
-	if _, readErr := os.Stat(filepath.Join(outside, "notes.md")); !errors.Is(readErr, os.ErrNotExist) {
-		t.Fatalf("symlink target was written: %v", readErr)
-	}
-}
-
-func TestWriteDocument_RejectsSymlinkedTaskContextParent(t *testing.T) {
-	canonicalRoot := t.TempDir()
-	outside := t.TempDir()
-	if err := os.Symlink(outside, filepath.Join(canonicalRoot, "task-context")); err != nil {
-		t.Fatal(err)
-	}
-	directory := filepath.Join(canonicalRoot, "task-context", "task-1")
-	err := AppendNote(directory, "leaked note\n")
-	if !errors.Is(err, ErrUnsafeContextPath) {
-		t.Fatalf("AppendNote error = %v", err)
-	}
-	if _, readErr := os.Stat(filepath.Join(outside, "task-1", "notes.md")); !errors.Is(readErr, os.ErrNotExist) {
-		t.Fatalf("symlinked parent was written: %v", readErr)
-	}
-}
-
-func TestWriteDocument_RejectsSymlinkedDirectoryLeavesNoTemporaryFile(t *testing.T) {
-	directory := t.TempDir()
-	target := filepath.Join(t.TempDir(), "outside.md")
-	if err := os.WriteFile(target, []byte("secret"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(target, filepath.Join(directory, "notes.md")); err != nil {
-		t.Fatal(err)
-	}
-	if err := WriteDocument(directory, DocumentNotes, "content"); !errors.Is(err, ErrUnsafeContextPath) {
-		t.Fatalf("WriteDocument error = %v", err)
-	}
-	assertNoTemporaryDocuments(t, directory)
-	content, err := os.ReadFile(target)
-	if err != nil || string(content) != "secret" {
-		t.Fatalf("symlink target changed to %q, %v", content, err)
-	}
-}
-
-func assertAppendedNotes(t *testing.T, directory string, expected int) {
-	t.Helper()
-	content, err := ReadDocument(directory, DocumentNotes)
+	assertDocumentContent(t, directory, "plan.md", "# Plan\n")
+	assertDocumentContent(t, directory, "notes.md", "first note\nsecond note\n")
+	readValue, err := service.ReadDocument(context.Background(), domain.LocalTaskReadDocumentParams{
+		ID: task.ID, Document: "notes",
+	})
 	if err != nil {
 		t.Fatalf("ReadDocument: %v", err)
 	}
-	lines := strings.Fields(strings.TrimSpace(content))
-	if len(lines) != expected {
-		t.Fatalf("appended note count = %d, want %d (%q)", len(lines), expected, content)
+	result := readValue
+	if result.Content != "first note\nsecond note\n" || result.Document != "notes" || result.ID != task.ID {
+		t.Fatalf("ReadDocument result = %#v", result)
 	}
-	seen := make(map[string]struct{}, len(lines))
-	for _, line := range lines {
-		if _, duplicate := seen[line]; duplicate {
-			t.Fatalf("duplicate appended note %q in %q", line, content)
-		}
-		seen[line] = struct{}{}
-	}
-	assertNoTemporaryDocuments(t, directory)
 }
 
-func assertNoTemporaryDocuments(t *testing.T, directory string) {
-	t.Helper()
-	entries, err := os.ReadDir(directory)
-	if err != nil {
-		t.Fatalf("read context directory: %v", err)
+func TestService_ReadDocumentReportsMissingDocumentAndUnknownName(t *testing.T) {
+	deps, _, repository := testServiceDeps(t)
+	task := createServiceTask(t, repository, "Global documents")
+	isolateDocumentTestHome(t)
+	service := domain.NewService(deps)
+	_, err := service.ReadDocument(context.Background(), domain.LocalTaskReadDocumentParams{
+		ID: task.ID, Document: "plan",
+	})
+	if !errors.Is(err, domain.ErrDocumentNotFound) {
+		t.Fatalf("ReadDocument missing error = %v", err)
 	}
-	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), ".local-task-document-") && entry.Name() != contextLockFileName {
-			t.Fatalf("temporary document left behind: %s", entry.Name())
-		}
+	_, err = service.ReadDocument(context.Background(), domain.LocalTaskReadDocumentParams{
+		ID: task.ID, Document: "brief",
+	})
+	if !errors.Is(err, domain.ErrInvalidDocument) {
+		t.Fatalf("ReadDocument unknown document error = %v", err)
+	}
+}
+
+func TestService_WriteDocumentRejectsBlankContentAndUnknownTask(t *testing.T) {
+	deps, _, repository := testServiceDeps(t)
+	task := createServiceTask(t, repository, "Documents")
+	isolateDocumentTestHome(t)
+	service := domain.NewService(deps)
+	_, err := service.WriteDocument(context.Background(), domain.LocalTaskWriteDocumentParams{
+		ID: task.ID, Document: "notes", Content: "  ",
+	})
+	if !errors.Is(err, domain.ErrInvalidTask) {
+		t.Fatalf("WriteDocument blank content error = %v", err)
+	}
+	_, err = service.ReadDocument(
+		context.Background(),
+		domain.LocalTaskReadDocumentParams{ID: "missing", Document: "notes"},
+	)
+	if !errors.Is(err, domain.ErrTaskNotFound) {
+		t.Fatalf("ReadDocument missing task error = %v", err)
+	}
+}
+
+func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
+	deps, _, repository := testServiceDeps(t)
+	task := createServiceTask(t, repository, "Finish task")
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	service := domain.NewService(deps)
+	finishValue, err := service.Finish(
+		context.Background(),
+		domain.LocalTaskFinishParams{ID: task.ID, Outcome: "Done."},
+	)
+	if err != nil {
+		t.Fatalf("Finish: %v", err)
+	}
+	if finishValue.Status != domain.StatusDone {
+		t.Fatalf("Finish result = %#v", finishValue)
+	}
+	contextDirectory, err := domain.ResolveDefaultGlobalContextPath(task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertDocumentContent(t, contextDirectory, "outcome.md", "Done.")
+	repeatValue, err := service.Finish(
+		context.Background(),
+		domain.LocalTaskFinishParams{ID: task.ID, Outcome: "Done."},
+	)
+	if err != nil || repeatValue.Status != domain.StatusDone {
+		t.Fatalf("repeat Finish = %#v, %v", repeatValue, err)
+	}
+}
+
+func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) {
+	_, _, repository := testServiceDeps(t)
+	task := createServiceTask(t, repository, "Partial finish")
+	service := domain.NewService(domain.Deps{Repository: failingUpdateRepository{Repository: repository}})
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	_, err := service.Finish(context.Background(), domain.LocalTaskFinishParams{ID: task.ID, Outcome: "Archived."})
+	var partial *domain.FinishPartialError
+	if !errors.As(err, &partial) {
+		t.Fatalf("Finish error = %v, want partial success", err)
+	}
+	contextDirectory, resolveErr := domain.ResolveDefaultGlobalContextPath(task.ID)
+	if resolveErr != nil {
+		t.Fatal(resolveErr)
+	}
+	assertDocumentContent(t, contextDirectory, "outcome.md", "Archived.")
+	reloaded, getErr := repository.Get(context.Background(), task.ID)
+	if getErr != nil || reloaded.Status == domain.StatusDone {
+		t.Fatalf("task status after partial finish = %v, %v", reloaded.Status, getErr)
+	}
+
+	retryService := domain.NewService(domain.Deps{Repository: repository})
+	retryValue, retryErr := retryService.Finish(context.Background(), domain.LocalTaskFinishParams{
+		ID: task.ID, Outcome: "Archived.",
+	})
+	if retryErr != nil || retryValue.Status != domain.StatusDone {
+		t.Fatalf("retry Finish = %#v, %v", retryValue, retryErr)
+	}
+	assertDocumentContent(t, contextDirectory, "outcome.md", "Archived.")
+}
+
+func TestService_DocumentsRejectUnresolvableProjectContext(t *testing.T) {
+	deps, _, repository := testServiceDeps(t)
+	projectID := "project-1"
+	task := createProjectServiceTask(t, repository, projectID)
+	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
+		ID: "matching", ProjectID: projectID, Path: t.TempDir(),
+	}}}
+	service := domain.NewService(deps)
+	_, err := service.WriteDocument(context.Background(), domain.LocalTaskWriteDocumentParams{
+		ID: task.ID, Document: "notes", Content: "note",
+	})
+	if !errors.Is(err, domain.ErrContextUnavailable) {
+		t.Fatalf("WriteDocument error = %v", err)
+	}
+}
+
+func isolateDocumentTestHome(t *testing.T) string {
+	t.Helper()
+	homeDirectory := t.TempDir()
+	t.Setenv("HOME", homeDirectory)
+	t.Setenv("USERPROFILE", homeDirectory)
+	return homeDirectory
+}
+
+// failingUpdateRepository fails task metadata updates to exercise finish's
+// partial-success path while keeping real reads and document writes.
+type failingUpdateRepository struct {
+	domain.Repository
+}
+
+func (repository failingUpdateRepository) Update(context.Context, string, domain.TaskUpdate) (domain.Task, error) {
+	return domain.Task{}, errors.New("database unavailable")
+}
+
+func attachProjectContext(t *testing.T, deps *domain.Deps, projectID string, taskID string) string {
+	t.Helper()
+	worktreePath := t.TempDir()
+	contextRoot := filepath.Join(t.TempDir(), "canonical-context")
+	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(contextRoot, filepath.Join(worktreePath, ".my-context")); err != nil {
+		t.Fatal(err)
+	}
+	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
+		ID: "matching", ProjectID: projectID, Path: worktreePath,
+	}}}
+	canonicalRoot, err := filepath.EvalSymlinks(contextRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(canonicalRoot, "task-context", taskID)
+}
+
+func assertDocumentContent(t *testing.T, directory string, basename string, expected string) {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join(directory, basename))
+	if err != nil {
+		t.Fatalf("read %s: %v", basename, err)
+	}
+	if string(content) != expected {
+		t.Fatalf("%s content = %q, want %q", basename, content, expected)
 	}
 }

@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -103,7 +102,7 @@ func assertSuccessfulCloseUnlinksLocalTaskWorkspace(t *testing.T, closeWorkspace
 	taskRepository := sqlite.NewLocalTaskStore(database)
 	createLinkedCloseTask(t, taskRepository, database, workspaceID)
 	s := newBehaviorHandler(t, nil, "node-1", database)
-	localTaskSvc := nodelocaltask.NewService(nodelocaltask.Deps{Repository: taskRepository})
+	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{Repository: taskRepository})
 	s.deps.UnlinkLocalTaskWorkspace = localTaskSvc.UnlinkWorkspaceAssociations
 	openLocalWorkspace(t, s, workspaceID, t.TempDir())
 

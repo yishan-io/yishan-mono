@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/apperror"
-	"yishan/apps/cli/internal/localtask"
 )
 
 func fakeCallHandler(tag string) Handler {
@@ -229,37 +228,5 @@ func TestWireMethodNamesCarryNamespaces(t *testing.T) {
 		if found && ns == "git" {
 			t.Fatalf("expected %q NOT to route to git namespace", method)
 		}
-	}
-}
-
-func TestMapRPCError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
-	tests := []struct {
-		name string
-		err  error
-		code int
-	}{
-		{"invalid task", localtask.ErrInvalidTask, CodeInvalidParams},
-		{"invalid tag", localtask.ErrInvalidTag, CodeInvalidParams},
-		{"invalid link", localtask.ErrInvalidLink, CodeInvalidParams},
-		{"task not found", localtask.ErrTaskNotFound, CodeNotFound},
-		{"link not found", localtask.ErrLinkNotFound, CodeNotFound},
-		{"context unavailable", localtask.ErrContextUnavailable, CodeNotFound},
-		{"invalid tag key", localtask.ErrInvalidTagKey, CodeInvalidParams},
-		{"invalid tag color", localtask.ErrInvalidTagColor, CodeInvalidParams},
-		{"unknown list or search filter tag", localtask.ErrTagNotFound, CodeNotFound},
-		{"invalid document", localtask.ErrInvalidDocument, CodeInvalidParams},
-		{"document not found", localtask.ErrDocumentNotFound, CodeNotFound},
-		{"unsafe context path", localtask.ErrUnsafeContextPath, CodePathRestricted},
-		{"task already exists", localtask.ErrTaskAlreadyExists, CodeServerError},
-		{"key allocation unavailable", localtask.ErrKeyAllocationUnavailable, CodeServerError},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			err := fmt.Errorf("wrapped: %w", test.err)
-			got := MapRPCError(err)
-			if !errors.Is(err, test.err) || got == nil || got.Code != test.code || got.Message != err.Error() {
-				t.Fatalf("MapRPCError(wrapped) = %#v, want code %d and message %q", got, test.code, err.Error())
-			}
-		})
 	}
 }

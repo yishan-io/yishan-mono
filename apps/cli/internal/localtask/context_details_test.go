@@ -1,4 +1,4 @@
-package localtask
+package localtask_test
 
 import (
 	"context"
@@ -25,8 +25,9 @@ func (registry contextTestRegistry) Get(workspaceID string) (workspace.Workspace
 func (registry contextTestRegistry) List() []workspace.Workspace { return registry.workspaces }
 
 func TestService_GetContextDetailsReturnsGlobalV1DocumentPaths(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Global context")
+	service := domain.NewService(deps)
 	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +41,7 @@ func TestService_GetContextDetailsReturnsGlobalV1DocumentPaths(t *testing.T) {
 }
 
 func TestService_GetContextDetailsResolvesMatchingOpenProjectWorkspace(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	projectID := "project-1"
 	task := createProjectServiceTask(t, repository, projectID)
 	worktreePath := t.TempDir()
@@ -51,10 +52,11 @@ func TestService_GetContextDetailsResolvesMatchingOpenProjectWorkspace(t *testin
 	if err := os.Symlink(contextRoot, filepath.Join(worktreePath, ".my-context")); err != nil {
 		t.Fatal(err)
 	}
-	service.deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{
+	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{
 		{ID: "other", ProjectID: "project-2", Path: t.TempDir()},
 		{ID: "matching", ProjectID: projectID, Path: worktreePath},
 	}}
+	service := domain.NewService(deps)
 	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -72,12 +74,13 @@ func TestService_GetContextDetailsResolvesMatchingOpenProjectWorkspace(t *testin
 }
 
 func TestService_GetContextDetailsRejectsUnresolvableProjectContext(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	projectID := "project-1"
 	task := createProjectServiceTask(t, repository, projectID)
-	service.deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
+	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
 		ID: "matching", ProjectID: projectID, Path: t.TempDir(),
 	}}}
+	service := domain.NewService(deps)
 	_, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if !errors.Is(err, domain.ErrContextUnavailable) {
 		t.Fatalf("GetContextDetails error = %v", err)
@@ -99,7 +102,7 @@ func createProjectServiceTask(t *testing.T, repository domain.Repository, projec
 }
 
 func TestService_GetContextDetailsListsOnlyExistingDocuments(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Existing context")
 	directory, err := domain.ResolveDefaultGlobalContextPath(task.ID)
 	if err != nil {
@@ -115,6 +118,7 @@ func TestService_GetContextDetailsListsOnlyExistingDocuments(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	service := domain.NewService(deps)
 	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -139,7 +143,7 @@ func assertContextDetails(t *testing.T, details domain.ContextDetails, directory
 }
 
 func TestService_GetContextDetailsResolvesFolderTaskByWorkspaceID(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	folderID, folderKind, folderName := "folder-workspace-1", domain.ProjectKindFolder, "Folder context"
 	task, err := repository.Create(context.Background(), domain.Task{
 		ProjectID:   &folderID,
@@ -153,10 +157,11 @@ func TestService_GetContextDetailsResolvesFolderTaskByWorkspaceID(t *testing.T) 
 		t.Fatal(err)
 	}
 	worktreePath, contextRoot := createContextWorkspace(t)
-	service.deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
+	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
 		ID: folderID, ProjectID: "local-folder", Path: worktreePath,
 	}}}
 
+	service := domain.NewService(deps)
 	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)

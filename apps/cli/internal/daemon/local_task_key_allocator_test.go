@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/localtask"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
 	nodeproject "yishan/apps/cli/internal/project"
 )
@@ -31,14 +30,14 @@ func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {
 	projectID, missingID, folderID := "project-1", "deleted-project", "folder-1"
 	folderKind := localtask.ProjectKindFolder
 	cases := []struct {
-		request nodelocaltask.KeyAllocationRequest
+		request localtask.KeyAllocationRequest
 		want    string
 	}{
-		{nodelocaltask.KeyAllocationRequest{TaskID: "a", ProjectID: &projectID}, "PROJ-1"},
-		{nodelocaltask.KeyAllocationRequest{TaskID: "b", ProjectID: &projectID}, "PROJ-2"},
-		{nodelocaltask.KeyAllocationRequest{TaskID: "c"}, "PERS-1"},
-		{nodelocaltask.KeyAllocationRequest{TaskID: "d", ProjectID: &missingID}, "PERS-2"},
-		{nodelocaltask.KeyAllocationRequest{TaskID: "e", ProjectID: &folderID, ProjectKind: &folderKind}, "PERS-3"},
+		{localtask.KeyAllocationRequest{TaskID: "a", ProjectID: &projectID}, "PROJ-1"},
+		{localtask.KeyAllocationRequest{TaskID: "b", ProjectID: &projectID}, "PROJ-2"},
+		{localtask.KeyAllocationRequest{TaskID: "c"}, "PERS-1"},
+		{localtask.KeyAllocationRequest{TaskID: "d", ProjectID: &missingID}, "PERS-2"},
+		{localtask.KeyAllocationRequest{TaskID: "e", ProjectID: &folderID, ProjectKind: &folderKind}, "PERS-3"},
 	}
 	for _, testCase := range cases {
 		key, err := allocator.AllocateTaskKey(ctx, testCase.request)

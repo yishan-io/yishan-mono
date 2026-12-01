@@ -1,4 +1,4 @@
-package localtask
+package localtask_test
 
 import (
 	"context"
@@ -9,7 +9,8 @@ import (
 )
 
 func TestService_RequiredIdentifiersReturnDomainValidationErrors(t *testing.T) {
-	service, _, _ := newTestService(t)
+	deps, _, _ := testServiceDeps(t)
+	service := domain.NewService(deps)
 	tests := []struct {
 		name string
 		call func() error
@@ -48,8 +49,9 @@ func TestService_RequiredIdentifiersReturnDomainValidationErrors(t *testing.T) {
 }
 
 func TestService_ListRejectsInvalidPriorityAndWorkspaceFilters(t *testing.T) {
-	service, _, _ := newTestService(t)
+	deps, _, _ := testServiceDeps(t)
 	invalidPriority := domain.Priority("urgent")
+	service := domain.NewService(deps)
 	_, err := service.List(context.Background(), domain.LocalTaskListParams{Priority: &invalidPriority})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("invalid priority error = %v", err)
@@ -65,8 +67,9 @@ func TestService_ListRejectsInvalidPriorityAndWorkspaceFilters(t *testing.T) {
 }
 
 func TestService_ListAndSearchRejectInvalidTagFilters(t *testing.T) {
-	service, _, _ := newTestService(t)
+	deps, _, _ := testServiceDeps(t)
 	invalidTags := []string{" "}
+	service := domain.NewService(deps)
 	if _, err := service.List(
 		context.Background(),
 		domain.LocalTaskListParams{Tags: invalidTags},

@@ -4,20 +4,18 @@ import (
 	"context"
 	"fmt"
 	"strings"
-
-	domain "yishan/apps/cli/internal/localtask"
 )
 
 func requireIdentifier(identifier string, field string) (string, error) {
 	identifier = strings.TrimSpace(identifier)
 	if identifier == "" {
-		return "", fmt.Errorf("%s is required: %w", field, domain.ErrInvalidTask)
+		return "", fmt.Errorf("%s is required: %w", field, ErrInvalidTask)
 	}
 	return identifier, nil
 }
 
-func taskFilter(req domain.LocalTaskListParams) domain.TaskFilter {
-	filter := domain.TaskFilter{
+func taskFilter(req LocalTaskListParams) TaskFilter {
+	filter := TaskFilter{
 		ProjectID: req.ProjectID, Status: req.Status, Statuses: req.Statuses, Priority: req.Priority,
 	}
 	if req.WorkspaceID != nil {
@@ -29,26 +27,26 @@ func taskFilter(req domain.LocalTaskListParams) domain.TaskFilter {
 	return filter
 }
 
-func (s *Service) validateFilter(ctx context.Context, filter domain.TaskFilter) error {
-	if _, err := domain.NormalizeTags(filter.Tags); err != nil {
+func (s *Service) validateFilter(ctx context.Context, filter TaskFilter) error {
+	if _, err := NormalizeTags(filter.Tags); err != nil {
 		return err
 	}
-	if err := domain.ValidateTagIDs(filter.TagIDs); err != nil {
+	if err := ValidateTagIDs(filter.TagIDs); err != nil {
 		return err
 	}
 	if err := s.requireKnownTagIDs(ctx, filter.TagIDs); err != nil {
 		return err
 	}
 	if filter.Status != nil && !isValidStatus(*filter.Status) {
-		return fmt.Errorf("invalid status: %w", domain.ErrInvalidTask)
+		return fmt.Errorf("invalid status: %w", ErrInvalidTask)
 	}
 	for _, status := range filter.Statuses {
 		if !isValidStatus(status) {
-			return fmt.Errorf("invalid status: %w", domain.ErrInvalidTask)
+			return fmt.Errorf("invalid status: %w", ErrInvalidTask)
 		}
 	}
 	if filter.Priority != nil && !isValidPriority(*filter.Priority) {
-		return fmt.Errorf("invalid priority: %w", domain.ErrInvalidTask)
+		return fmt.Errorf("invalid priority: %w", ErrInvalidTask)
 	}
 	if filter.WorkspaceID == nil {
 		return nil
@@ -58,15 +56,6 @@ func (s *Service) validateFilter(ctx context.Context, filter domain.TaskFilter) 
 		return err
 	}
 	return s.requireLocalWorkspace(ctx, workspaceID)
-}
-
-func isValidStatus(status domain.Status) bool {
-	return status == domain.StatusNew || status == domain.StatusProgressing || status == domain.StatusDone ||
-		status == domain.StatusCancelled
-}
-
-func isValidPriority(priority domain.Priority) bool {
-	return priority == domain.PriorityLow || priority == domain.PriorityMedium || priority == domain.PriorityHigh
 }
 
 func (s *Service) requireKnownTagIDs(ctx context.Context, tagIDs []string) error {
@@ -83,7 +72,7 @@ func (s *Service) requireKnownTagIDs(ctx context.Context, tagIDs []string) error
 	}
 	for _, tagID := range tagIDs {
 		if _, exists := knownTagIDs[tagID]; !exists {
-			return domain.ErrTagNotFound
+			return ErrTagNotFound
 		}
 	}
 	return nil

@@ -1,4 +1,4 @@
-package localtask
+package localtask_test
 
 import (
 	"context"
@@ -37,7 +37,7 @@ func (resolver *detailProjectResolver) ResolveTaskProjects(
 }
 
 func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
-	service, workspaceStore, repository := newTestService(t)
+	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "worktree",
 		Name: testStringPointer("Feature branch"), Status: "active", LocalPath: t.TempDir(), State: "active",
@@ -47,7 +47,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 	resolver := &detailProjectResolver{project: domain.ProjectDisplay{
 		ID: "project-1", Name: "Example", Icon: "code", Color: "#123456",
 	}, isFound: true}
-	service.deps.ProjectResolver = resolver
+	deps.ProjectResolver = resolver
 	task := createServiceTask(t, repository, "Task details")
 	if _, err := repository.LinkWorkspace(context.Background(), domain.WorkspaceLink{
 		LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: domain.StatusProgressing,
@@ -55,6 +55,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 		t.Fatalf("link workspace: %v", err)
 	}
 
+	service := domain.NewService(deps)
 	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
@@ -72,7 +73,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 }
 
 func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
-	service, workspaceStore, repository := newTestService(t)
+	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "folder",
 		Status: "active", LocalPath: t.TempDir(), State: "active",
@@ -80,9 +81,10 @@ func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 	resolver := &detailProjectResolver{project: domain.ProjectDisplay{ID: "project-1", Name: "Example"}, isFound: true}
-	service.deps.ProjectResolver = resolver
+	deps.ProjectResolver = resolver
 	task := createProjectServiceTask(t, repository, "project-1")
 
+	service := domain.NewService(deps)
 	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
@@ -94,7 +96,7 @@ func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 }
 
 func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testing.T) {
-	service, workspaceStore, repository := newTestService(t)
+	deps, workspaceStore, repository := testServiceDeps(t)
 	for _, localWorkspace := range []*sqlite.Workspace{
 		{
 			ID:             "task-project-workspace",
@@ -123,7 +125,7 @@ func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testi
 		project: domain.ProjectDisplay{ID: "project-1", Name: "Task project"},
 		isFound: true,
 	}
-	service.deps.ProjectResolver = resolver
+	deps.ProjectResolver = resolver
 	task := createProjectServiceTask(t, repository, "project-1")
 	if _, err := repository.LinkWorkspace(context.Background(), domain.WorkspaceLink{
 		LocalTaskID: task.ID, WorkspaceID: "linked-workspace", Status: domain.StatusProgressing,
@@ -131,6 +133,7 @@ func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testi
 		t.Fatalf("link workspace: %v", err)
 	}
 
+	service := domain.NewService(deps)
 	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
@@ -142,11 +145,11 @@ func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testi
 }
 
 func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
-	service, workspaceStore, repository := newTestService(t)
+	deps, workspaceStore, repository := testServiceDeps(t)
 	createWorkspace(t, workspaceStore, "deleted-workspace")
-	service.deps.WorkspaceStore = emptyDetailWorkspaceStore{}
+	deps.WorkspaceStore = emptyDetailWorkspaceStore{}
 	resolver := &detailProjectResolver{isFound: true}
-	service.deps.ProjectResolver = resolver
+	deps.ProjectResolver = resolver
 	task := createServiceTask(t, repository, "Historical details")
 	if _, err := repository.LinkWorkspace(context.Background(), domain.WorkspaceLink{
 		LocalTaskID: task.ID, WorkspaceID: "deleted-workspace", Status: domain.StatusDone,
@@ -154,6 +157,7 @@ func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
 		t.Fatalf("link workspace: %v", err)
 	}
 
+	service := domain.NewService(deps)
 	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
@@ -188,28 +192,8 @@ func (emptyDetailWorkspaceStore) UpsertPR(context.Context, *workspace.StoredPull
 }
 func (emptyDetailWorkspaceStore) ResolvePR(context.Context, string, string) error { return nil }
 
-func TestWorkspaceDisplayKind_MapsInternalKindsToDetailWireContract(t *testing.T) {
-	testCases := []struct {
-		name string
-		kind string
-		want domain.WorkspaceDisplayKind
-	}{
-		{name: "worktree is managed", kind: "worktree", want: domain.WorkspaceDisplayKindManaged},
-		{name: "primary is local", kind: "primary", want: domain.WorkspaceDisplayKindLocal},
-		{name: "folder remains folder", kind: "folder", want: domain.WorkspaceDisplayKindFolder},
-		{name: "unknown legacy kind is managed", kind: "legacy", want: domain.WorkspaceDisplayKindManaged},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			if got := workspaceDisplayKind(testCase.kind); got != testCase.want {
-				t.Fatalf("workspaceDisplayKind(%q) = %q, want %q", testCase.kind, got, testCase.want)
-			}
-		})
-	}
-}
-
 func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing.T) {
-	service, workspaceStore, repository := newTestService(t)
+	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", Kind: "worktree",
 		Name: testStringPointer("Feature branch"), Status: "active", LocalPath: t.TempDir(), State: "active",
@@ -217,7 +201,7 @@ func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing
 		t.Fatalf("create workspace: %v", err)
 	}
 	resolver := &detailProjectResolver{project: domain.ProjectDisplay{ID: "project-1", Name: "Example"}, isFound: true}
-	service.deps.ProjectResolver = resolver
+	deps.ProjectResolver = resolver
 	task := createServiceTask(t, repository, "Unlinked details")
 	link, err := repository.LinkWorkspace(context.Background(), domain.WorkspaceLink{
 		LocalTaskID: task.ID, WorkspaceID: "workspace-1", Status: domain.StatusProgressing,
@@ -229,6 +213,7 @@ func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing
 		t.Fatalf("unlink workspace: %v", err)
 	}
 
+	service := domain.NewService(deps)
 	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
@@ -236,26 +221,5 @@ func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing
 	details := value
 	if len(details.Workspaces) != 0 || details.Project != nil || resolver.calls != 0 {
 		t.Fatalf("details = %#v, resolver calls = %d", details, resolver.calls)
-	}
-}
-
-func TestWorkspaceDisplayStatus_MapsPersistedLifecycleToDetailWireContract(t *testing.T) {
-	testCases := []struct {
-		name   string
-		status string
-		want   domain.WorkspaceDisplayStatus
-	}{
-		{name: "provisioning", status: "provisioning", want: domain.WorkspaceDisplayStatusProvisioning},
-		{name: "active", status: "active", want: domain.WorkspaceDisplayStatusActive},
-		{name: "closing", status: "closing", want: domain.WorkspaceDisplayStatusClosing},
-		{name: "closed", status: "closed", want: domain.WorkspaceDisplayStatusClosed},
-		{name: "unknown legacy status is closed", status: "legacy", want: domain.WorkspaceDisplayStatusClosed},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			if got := workspaceDisplayStatus(testCase.status); got != testCase.want {
-				t.Fatalf("workspaceDisplayStatus(%q) = %q, want %q", testCase.status, got, testCase.want)
-			}
-		})
 	}
 }

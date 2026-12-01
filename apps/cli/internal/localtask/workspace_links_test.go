@@ -1,4 +1,4 @@
-package localtask
+package localtask_test
 
 import (
 	"context"
@@ -71,7 +71,7 @@ func runWorkspaceScopeCase(
 	shouldReject bool,
 ) {
 	t.Helper()
-	service, store, repository := newTestService(t)
+	deps, store, repository := testServiceDeps(t)
 	err := store.Create(
 		context.Background(),
 		&sqlite.Workspace{
@@ -88,10 +88,10 @@ func runWorkspaceScopeCase(
 		t.Fatal(err)
 	}
 	if source == "registry" {
-		service.deps.Registry = contextTestRegistry{
+		deps.Registry = contextTestRegistry{
 			workspaces: []workspace.Workspace{{ID: "w", ProjectID: workspaceProject, OrgID: workspaceOrg}},
 		}
-		service.deps.WorkspaceStore = nil
+		deps.WorkspaceStore = nil
 	}
 	task, err := repository.Create(
 		context.Background(),
@@ -100,12 +100,13 @@ func runWorkspaceScopeCase(
 	if err != nil {
 		t.Fatal(err)
 	}
+	service := domain.NewService(deps)
 	assertWorkspaceLinkScope(t, service, repository, task, shouldReject)
 }
 
 func assertWorkspaceLinkScope(
 	t *testing.T,
-	service *Service,
+	service *domain.Service,
 	repository domain.Repository,
 	task domain.Task,
 	shouldReject bool,

@@ -49,7 +49,6 @@ layout, `depguard` will check imports against the new rules.
 | `agent/pi/chat` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |
 | `node/terminal` | Application | `terminal.*` and binary terminal frames |
 | `project` | Application | `project.*` |
-| `node/localtask` | Application | `localTask.*` |
 | `node/scheduledjob` | Application | `scheduledJob.*` |
 | `overview` | Application | `overview.*`: per-device usage analytics |
 | `node/system` | Application | `system.*`, `memory.*`, `context.*`, token usage; local scheduler; memory summarizer runner |
@@ -64,7 +63,7 @@ layout, `depguard` will check imports against the new rules.
 | `agent/pi/chat/session` | Domain | Pi chat session registry |
 | `agent/pi/chat/process` | Domain | Pi chat subprocesses and session history |
 | `memory` | Domain | Memory file index, session summarizer, persona |
-| `localtask` | Domain | Local task lifecycle and persistence contract |
+| `localtask` | Feature | Local task lifecycle, persistence contract, and `localTask.*` RPC methods |
 | `scheduledjob` | Domain | Cron schedules, job and run records |
 | `tokenusage` | Domain | Facade; `record/`, `scanner/`, `ingestion/`, `attribution/`, `pricing/`, `repository/`, `collection/` |
 | `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |

@@ -6,14 +6,14 @@ import (
 
 	"github.com/rs/zerolog/log"
 
+	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 )
 
 func refreshTaskContextRegistrations(
 	ctx context.Context,
 	memorySvc *memory.Service,
-	localTaskSvc *nodelocaltask.Service,
+	localTaskSvc *localtask.Service,
 ) {
 	if err := loadTaskContextRegistrations(ctx, memorySvc, localTaskSvc); err != nil {
 		log.Warn().Err(err).Msg("failed to refresh Local Task context registrations")
@@ -23,7 +23,7 @@ func refreshTaskContextRegistrations(
 func refreshTaskContextTitle(
 	ctx context.Context,
 	memorySvc *memory.Service,
-	localTaskSvc *nodelocaltask.Service,
+	localTaskSvc *localtask.Service,
 	taskID string,
 	taskTitle string,
 ) {
@@ -39,7 +39,7 @@ func refreshTaskContextTitle(
 func loadTaskContextRegistrations(
 	ctx context.Context,
 	memorySvc *memory.Service,
-	localTaskSvc *nodelocaltask.Service,
+	localTaskSvc *localtask.Service,
 ) error {
 	if memorySvc == nil || localTaskSvc == nil {
 		return nil

@@ -59,7 +59,7 @@ type Deps struct {
 	WorkspaceAvailabilityChanged func()
 
 	// Local Task workspace associations are injected by app to keep this
-	// service independent from node/localtask.
+	// service independent from localtask.
 	LinkLocalTaskWorkspace   func(context.Context, string, string) error
 	UnlinkLocalTaskWorkspace func(context.Context, string) error
 

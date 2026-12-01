@@ -18,7 +18,6 @@ import (
 	"yishan/apps/cli/internal/cloudapi"
 	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
@@ -40,7 +39,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
-	localTaskService := nodelocaltask.NewService(nodelocaltask.Deps{
+	localTaskService := domain.NewService(domain.Deps{
 		Repository: sqlite.NewLocalTaskStore(
 			database,
 		),
@@ -233,7 +232,7 @@ type routerTestKeyAllocator struct{}
 
 func (routerTestKeyAllocator) AllocateTaskKey(
 	_ context.Context,
-	request nodelocaltask.KeyAllocationRequest,
+	request domain.KeyAllocationRequest,
 ) (string, error) {
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }
@@ -376,7 +375,7 @@ func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
 func TestMethodTable_RegistersLocalTaskMethods(t *testing.T) {
 	count := 0
 	router := rpc.NewRouter()
-	nodelocaltask.NewService(nodelocaltask.Deps{}).Register(router)
+	domain.NewService(domain.Deps{}).Register(router)
 	for _, method := range router.Methods() {
 		if !strings.HasPrefix(method.Name, "localTask.") {
 			continue
@@ -396,7 +395,7 @@ func TestMethodTable_RegistersLocalTaskMethods(t *testing.T) {
 }
 
 func TestLocalTaskMethods_UpdateTagColorPreservesPresenceValidation(t *testing.T) {
-	service := nodelocaltask.NewService(nodelocaltask.Deps{})
+	service := domain.NewService(domain.Deps{})
 	router := rpc.NewRouter()
 	service.Register(router)
 	for _, test := range []struct{ payload, message string }{

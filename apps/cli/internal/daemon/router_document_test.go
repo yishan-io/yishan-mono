@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	domain "yishan/apps/cli/internal/localtask"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -50,7 +49,7 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 	registry := routerTestRegistry{workspaces: []workspace.Workspace{{
 		ID: "workspace-1", ProjectID: "project-1", Path: worktreePath,
 	}}}
-	localTaskService := nodelocaltask.NewService(nodelocaltask.Deps{
+	localTaskService := domain.NewService(domain.Deps{
 		Repository:     sqlite.NewLocalTaskStore(database),
 		Registry:       registry,
 		WorkspaceStore: sqlite.NewStore(workspaceStore),

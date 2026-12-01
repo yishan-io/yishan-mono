@@ -1,4 +1,4 @@
-package localtask
+package localtask_test
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 )
 
 func TestService_ListContextRootsDerivesProjectPathThroughWorkspaceSymlink(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	projectID := "project-1"
 	task := createProjectServiceTask(t, repository, projectID)
 	worktree := t.TempDir()
@@ -22,10 +22,11 @@ func TestService_ListContextRootsDerivesProjectPathThroughWorkspaceSymlink(t *te
 	if err := os.Symlink(contextRoot, filepath.Join(worktree, ".my-context")); err != nil {
 		t.Fatal(err)
 	}
-	service.deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
+	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
 		ID: "workspace-1", ProjectID: projectID, Path: worktree,
 	}}}
 
+	service := domain.NewService(deps)
 	roots, err := service.ListContextRoots(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -42,10 +43,11 @@ func TestService_ListContextRootsDerivesProjectPathThroughWorkspaceSymlink(t *te
 }
 
 func TestService_ListContextRootsSkipsProjectWithoutResolvableWorkspace(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	createProjectServiceTask(t, repository, "project-missing")
-	service.deps.Registry = contextTestRegistry{}
+	deps.Registry = contextTestRegistry{}
 
+	service := domain.NewService(deps)
 	roots, err := service.ListContextRoots(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -56,9 +58,10 @@ func TestService_ListContextRootsSkipsProjectWithoutResolvableWorkspace(t *testi
 }
 
 func TestService_ListContextRootsUsesGlobalResolverForProjectlessTask(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Global task context")
 
+	service := domain.NewService(deps)
 	roots, err := service.ListContextRoots(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +76,7 @@ func TestService_ListContextRootsUsesGlobalResolverForProjectlessTask(t *testing
 }
 
 func TestService_ListContextRootsResolvesFolderTaskByWorkspaceID(t *testing.T) {
-	service, _, repository := newTestService(t)
+	deps, _, repository := testServiceDeps(t)
 	folderID, folderKind, folderName := "folder-workspace-1", domain.ProjectKindFolder, "Folder context"
 	task, err := repository.Create(context.Background(), domain.Task{
 		ProjectID:   &folderID,
@@ -94,10 +97,11 @@ func TestService_ListContextRootsResolvesFolderTaskByWorkspaceID(t *testing.T) {
 	if err := os.Symlink(contextRoot, filepath.Join(worktreePath, ".my-context")); err != nil {
 		t.Fatal(err)
 	}
-	service.deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
+	deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
 		ID: folderID, ProjectID: "local-folder", Path: worktreePath,
 	}}}
 
+	service := domain.NewService(deps)
 	roots, err := service.ListContextRoots(context.Background())
 	if err != nil {
 		t.Fatal(err)

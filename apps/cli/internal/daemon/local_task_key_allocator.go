@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	domain "yishan/apps/cli/internal/localtask"
-	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
 )
 
@@ -31,7 +30,7 @@ func newLocalKeyAllocator(projects taskPrefixes, keys *sqlite.TaskKeyStore) *loc
 
 func (allocator *localKeyAllocator) AllocateTaskKey(
 	ctx context.Context,
-	request nodelocaltask.KeyAllocationRequest,
+	request domain.KeyAllocationRequest,
 ) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err

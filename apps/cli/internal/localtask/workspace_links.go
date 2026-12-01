@@ -7,24 +7,23 @@ import (
 	"github.com/google/uuid"
 
 	"yishan/apps/cli/internal/apperror"
-	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/workspace"
 )
 
 // LinkWorkspace reuses an active pair or creates a progressing workspace link.
 func (s *Service) LinkWorkspace(
 	ctx context.Context,
-	req domain.LocalTaskLinkWorkspaceParams,
-) (domain.WorkspaceLink, error) {
+	req LocalTaskLinkWorkspaceParams,
+) (WorkspaceLink, error) {
 	taskID, workspaceID, err := s.validateTaskWorkspace(ctx, req.TaskID, req.WorkspaceID)
 	if err != nil {
-		return domain.WorkspaceLink{}, err
+		return WorkspaceLink{}, err
 	}
-	link := domain.WorkspaceLink{
-		ID: uuid.NewString(), LocalTaskID: taskID, WorkspaceID: workspaceID, Status: domain.StatusProgressing,
+	link := WorkspaceLink{
+		ID: uuid.NewString(), LocalTaskID: taskID, WorkspaceID: workspaceID, Status: StatusProgressing,
 	}
-	if err := domain.ValidateWorkspaceLink(link); err != nil {
-		return domain.WorkspaceLink{}, err
+	if err := ValidateWorkspaceLink(link); err != nil {
+		return WorkspaceLink{}, err
 	}
 	linked, err := s.deps.Repository.LinkWorkspace(ctx, link)
 	if err != nil {
@@ -35,7 +34,7 @@ func (s *Service) LinkWorkspace(
 }
 
 // UnlinkWorkspace removes a current association while preserving history.
-func (s *Service) UnlinkWorkspace(ctx context.Context, req domain.LocalTaskLinkIDParams) (*struct{}, error) {
+func (s *Service) UnlinkWorkspace(ctx context.Context, req LocalTaskLinkIDParams) (*struct{}, error) {
 	linkID, err := requireIdentifier(req.LinkID, "linkId")
 	if err != nil {
 		return nil, err
@@ -50,14 +49,14 @@ func (s *Service) UnlinkWorkspace(ctx context.Context, req domain.LocalTaskLinkI
 // UpdateWorkspaceLinkStatus changes a workspace link lifecycle status.
 func (s *Service) UpdateWorkspaceLinkStatus(
 	ctx context.Context,
-	req domain.LocalTaskUpdateLinkStatusParams,
-) (domain.WorkspaceLink, error) {
+	req LocalTaskUpdateLinkStatusParams,
+) (WorkspaceLink, error) {
 	linkID, err := requireIdentifier(req.LinkID, "linkId")
 	if err != nil {
-		return domain.WorkspaceLink{}, err
+		return WorkspaceLink{}, err
 	}
-	if err := domain.ValidateLinkStatus(req.Status); err != nil {
-		return domain.WorkspaceLink{}, err
+	if err := ValidateLinkStatus(req.Status); err != nil {
+		return WorkspaceLink{}, err
 	}
 	link, err := s.deps.Repository.UpdateWorkspaceLinkStatus(ctx, linkID, req.Status)
 	if err != nil {
@@ -70,8 +69,8 @@ func (s *Service) UpdateWorkspaceLinkStatus(
 // ListWorkspaceLinks loads all historical task links for a local workspace.
 func (s *Service) ListWorkspaceLinks(
 	ctx context.Context,
-	req domain.LocalTaskWorkspaceIDParams,
-) ([]domain.WorkspaceLink, error) {
+	req LocalTaskWorkspaceIDParams,
+) ([]WorkspaceLink, error) {
 	workspaceID, err := requireIdentifier(req.WorkspaceID, "workspaceId")
 	if err != nil {
 		return nil, err
@@ -84,7 +83,7 @@ func (s *Service) ListWorkspaceLinks(
 }
 
 // ListTaskLinks loads all historical workspace links for one Local Task.
-func (s *Service) ListTaskLinks(ctx context.Context, req domain.LocalTaskIDParams) ([]domain.WorkspaceLink, error) {
+func (s *Service) ListTaskLinks(ctx context.Context, req LocalTaskIDParams) ([]WorkspaceLink, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return nil, err
@@ -118,11 +117,11 @@ func (s *Service) validateTaskWorkspace(
 		return "", "", err
 	}
 	if task.ProjectID != nil && *task.ProjectID != "" && *task.ProjectID != localWorkspace.ProjectID {
-		return "", "", fmt.Errorf("task and workspace projects differ: %w", domain.ErrInvalidLink)
+		return "", "", fmt.Errorf("task and workspace projects differ: %w", ErrInvalidLink)
 	}
 	if task.OrganizationID != nil && *task.OrganizationID != "" &&
 		*task.OrganizationID != localWorkspace.OrganizationID {
-		return "", "", fmt.Errorf("task and workspace organizations differ: %w", domain.ErrInvalidLink)
+		return "", "", fmt.Errorf("task and workspace organizations differ: %w", ErrInvalidLink)
 	}
 	return resolvedTaskID, resolvedWorkspaceID, nil
 }

@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-
-	domain "yishan/apps/cli/internal/localtask"
 )
 
 // KeyAllocationRequest identifies the local task whose display key is reserved.
@@ -13,7 +11,7 @@ type KeyAllocationRequest struct {
 	TaskID         string
 	ProjectID      *string
 	OrganizationID *string
-	ProjectKind    *domain.ProjectKind
+	ProjectKind    *ProjectKind
 }
 
 // KeyAllocator reserves display keys for Local Tasks.
@@ -32,9 +30,9 @@ func (err *KeyAllocationError) Error() string {
 // Unwrap exposes the allocation failure for errors.Is and errors.As.
 func (err *KeyAllocationError) Unwrap() error { return err.Cause }
 
-func (s *Service) allocateTaskKey(ctx context.Context, task domain.Task) (*string, error) {
+func (s *Service) allocateTaskKey(ctx context.Context, task Task) (*string, error) {
 	if s.deps.KeyAllocator == nil {
-		return nil, &KeyAllocationError{Cause: domain.ErrKeyAllocationUnavailable}
+		return nil, &KeyAllocationError{Cause: ErrKeyAllocationUnavailable}
 	}
 	key, err := s.deps.KeyAllocator.AllocateTaskKey(ctx, KeyAllocationRequest{
 		TaskID: task.ID, ProjectID: task.ProjectID, OrganizationID: task.OrganizationID, ProjectKind: task.ProjectKind,
@@ -43,7 +41,7 @@ func (s *Service) allocateTaskKey(ctx context.Context, task domain.Task) (*strin
 		return nil, &KeyAllocationError{Cause: err}
 	}
 	if strings.TrimSpace(key) == "" {
-		return nil, &KeyAllocationError{Cause: fmt.Errorf("%w: empty key response", domain.ErrKeyAllocationUnavailable)}
+		return nil, &KeyAllocationError{Cause: fmt.Errorf("%w: empty key response", ErrKeyAllocationUnavailable)}
 	}
 	return &key, nil
 }
