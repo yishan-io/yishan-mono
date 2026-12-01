@@ -1,4 +1,5 @@
-package memory
+// Package persona manages the user's persona document and daily extraction.
+package persona
 
 import (
 	"errors"
@@ -14,18 +15,13 @@ import (
 	"yishan/apps/cli/internal/memory/summarize"
 )
 
-// personaFilePath returns the canonical path to the user's global PERSONA.md file.
-func personaFilePath() (string, error) {
+// PersonaFilePath returns the canonical path to the user's global PERSONA.md file.
+func PersonaFilePath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve home dir: %w", err)
 	}
 	return filepath.Join(home, ".yishan", "memory", "PERSONA.md"), nil
-}
-
-// PersonaFilePath is the exported version of personaFilePath, for use by CLI commands.
-func PersonaFilePath() (string, error) {
-	return personaFilePath()
 }
 
 // BuildEmptyPersonaMarkdown returns an empty PERSONA.md with all five section headings.
@@ -40,25 +36,36 @@ type sessionDateReader interface {
 	ReadSessionsForDate(agent string, date time.Time) ([]*transcript.Session, error)
 }
 
-// personaService manages the daily persona batch extraction state. The
+// Service manages the daily persona batch extraction state. The
 // LLM-backed extraction itself lives in personaSummarizer (persona_summarizer.go).
-type personaService struct {
+type Service struct {
 	summarizer         *personaSummarizer
 	dbReader           sessionDateReader
 	mu                 sync.Mutex
 	lastExtractionDate string // "YYYY-MM-DD" UTC, empty = never run
 }
 
-func newPersonaService(cfg summarize.SummarizerConfig, runAgent summarize.RunAgentFunc) *personaService {
-	return &personaService{
+// NewService creates the daily persona batch service.
+func NewService(cfg summarize.SummarizerConfig, runAgent summarize.RunAgentFunc) *Service {
+	return &Service{
 		summarizer: NewPersonaSummarizer(cfg, runAgent),
 		dbReader:   transcript.NewReader(),
 	}
 }
 
-// maybeRunBatch starts the daily batch goroutine when the calendar day has
+// Enabled reports whether the persona summarizer can run.
+func (p *Service) Enabled() bool {
+	return p.summarizer.Enabled()
+}
+
+// UpdateConfig applies the current summarizer configuration.
+func (p *Service) UpdateConfig(cfg summarize.SummarizerConfig) {
+	p.summarizer.UpdateConfig(cfg)
+}
+
+// MaybeRunBatch starts the daily batch goroutine when the calendar day has
 // advanced past lastExtractionDate. Guards against concurrent runs with a mutex.
-func (p *personaService) maybeRunBatch(agent string) {
+func (p *Service) MaybeRunBatch(agent string) {
 	today := time.Now().UTC().Format("2006-01-02")
 
 	p.mu.Lock()
@@ -81,7 +88,7 @@ func (p *personaService) maybeRunBatch(agent string) {
 }
 
 // runBatch performs the actual extraction for the given date. Runs in a goroutine.
-func (p *personaService) runBatch(agent string, date time.Time) {
+func (p *Service) runBatch(agent string, date time.Time) {
 	sessions, err := p.dbReader.ReadSessionsForDate(agent, date)
 	if err != nil {
 		log.Debug().Err(err).Str("agent", agent).Msg("persona batch: read sessions failed")

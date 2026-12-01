@@ -10,7 +10,7 @@ import (
 
 	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/agent/transcript"
-	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/persona"
 	"yishan/apps/cli/internal/memory/summarize"
 )
 
@@ -25,7 +25,7 @@ var personaShowCmd = &cobra.Command{
 	Short: "Print current PERSONA.md",
 	Long:  `Print the contents of ~/.yishan/memory/PERSONA.md to stdout.`,
 	RunE: func(_ *cobra.Command, _ []string) error {
-		path, err := memory.PersonaFilePath()
+		path, err := persona.PersonaFilePath()
 		if err != nil {
 			return err
 		}
@@ -61,7 +61,7 @@ Requires the summarizer to be configured (memory.summarizer.enabled = true in pr
 			Enabled: appConfig.Memory.SummarizerEnabled,
 			Model:   appConfig.Memory.SummarizerModel,
 		}
-		ps := memory.NewPersonaSummarizer(cfg, agentrun.Runner{}.Run)
+		ps := persona.NewPersonaSummarizer(cfg, agentrun.Runner{}.Run)
 		if !ps.Enabled() {
 			return fmt.Errorf("persona summarizer is not ready — check memory.summarizer configuration")
 		}
@@ -104,14 +104,14 @@ var personaClearCmd = &cobra.Command{
 	Long: `Reset PERSONA.md to an empty template (keeps the file, empties all sections).
 The file will be re-populated automatically by future daily batch extractions.`,
 	RunE: func(_ *cobra.Command, _ []string) error {
-		path, err := memory.PersonaFilePath()
+		path, err := persona.PersonaFilePath()
 		if err != nil {
 			return err
 		}
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return fmt.Errorf("create persona dir: %w", err)
 		}
-		empty := memory.BuildEmptyPersonaMarkdown()
+		empty := persona.BuildEmptyPersonaMarkdown()
 		if err := os.WriteFile(path, []byte(empty), 0o644); err != nil {
 			return fmt.Errorf("clear persona file: %w", err)
 		}

@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/memory/persona"
 	"yishan/apps/cli/internal/memory/summarize"
 )
 
@@ -30,7 +31,7 @@ type Service struct {
 	summarizeQ sync.Map
 
 	// persona holds the daily persona batch extraction state.
-	persona *personaService
+	persona *persona.Service
 
 	taskContextsMu sync.RWMutex
 	taskContexts   map[string]index.TaskContextRef
@@ -52,7 +53,7 @@ func NewService(
 		taskContexts: make(map[string]index.TaskContextRef),
 	}
 	svc.summarizer = summarize.New(summarizerConfig, runAgent, nil)
-	svc.persona = newPersonaService(summarizerConfig, runAgent)
+	svc.persona = persona.NewService(summarizerConfig, runAgent)
 	return svc, nil
 }
 
@@ -69,7 +70,7 @@ func (s *Service) ProjectMemoryEnabled() bool {
 }
 
 func (s *Service) PersonaEnabled() bool {
-	return s.persona != nil && s.persona.summarizer.Enabled() && !s.config.DisablePersona
+	return s.persona != nil && s.persona.Enabled() && !s.config.DisablePersona
 }
 
 func (s *Service) GetConfig() summarize.SummarizerConfig {
@@ -82,7 +83,7 @@ func (s *Service) UpdateSummarizerConfig(cfg summarize.SummarizerConfig) {
 		s.summarizer.UpdateConfig(cfg)
 	}
 	if s.persona != nil {
-		s.persona.summarizer.UpdateConfig(cfg)
+		s.persona.UpdateConfig(cfg)
 	}
 }
 
@@ -249,7 +250,7 @@ func (s *Service) MaybeRunDailyPersonaBatch(agent string) {
 	if !s.PersonaEnabled() {
 		return
 	}
-	s.persona.maybeRunBatch(agent)
+	s.persona.MaybeRunBatch(agent)
 }
 
 func (s *Service) ShouldIndex(filePath string) bool {

@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -17,6 +16,7 @@ import (
 	"yishan/apps/cli/internal/agent/transcript"
 
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/memory/persona"
 	"yishan/apps/cli/internal/memory/summarize"
 )
 
@@ -200,41 +200,6 @@ func (r fakeSessionReader2) ReadRecentSession(_ string, _ string) (*transcript.S
 	return r.session, nil
 }
 
-// ── personaService.maybeRunBatch ─────────────────────────────────────────────
-
-func TestPersonaService_MaybeRunBatch_DateGate(t *testing.T) {
-	// personaService should only trigger extraction once per calendar day.
-	// Verify the date-gate: after advancing past today's date, lastExtractionDate updates.
-	ps := &personaService{
-		summarizer:         &personaSummarizer{enabled: false}, // disabled — no LLM calls
-		dbReader:           transcript.NewReader(),
-		lastExtractionDate: "2026-06-18", // simulate last run was yesterday
-	}
-
-	// maybeRunBatch with a past date: the gate should advance to today.
-	ps.maybeRunBatch("opencode")
-	today := time.Now().UTC().Format("2006-01-02")
-	if ps.lastExtractionDate != today {
-		t.Errorf("lastExtractionDate should advance to today (%q), got %q", today, ps.lastExtractionDate)
-	}
-
-	// A second call on the same day must be a no-op (date already matches today).
-	// We verify it doesn't reset the date or panic.
-	ps.maybeRunBatch("opencode")
-	if ps.lastExtractionDate != today {
-		t.Errorf("second call should not change lastExtractionDate, got %q", ps.lastExtractionDate)
-	}
-}
-
-func TestPersonaService_MaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
-	ps := &personaService{
-		summarizer: &personaSummarizer{enabled: false, runAgent: nil},
-		dbReader:   transcript.NewReader(),
-	}
-	// Should not panic even with nil runAgent.
-	ps.maybeRunBatch("opencode")
-}
-
 func TestService_MaybeRunDailyPersonaBatch_NilPersona(t *testing.T) {
 	svc := &Service{persona: nil}
 	// Must not panic when persona is nil.
@@ -258,14 +223,8 @@ func TestService_ProjectMemoryEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 func TestService_PersonaEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	svc := &Service{
 		config: summarize.SummarizerConfig{Enabled: true, DisablePersona: true},
-		persona: &personaService{
-			summarizer: &personaSummarizer{
-				enabled: true,
-				runAgent: summarize.RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
-					return "", nil
-				}),
-			},
-		},
+		persona: persona.NewService(summarize.SummarizerConfig{Enabled: true},
+			func(_ context.Context, _, _, _, _ string) (string, error) { return "", nil }),
 	}
 
 	if svc.PersonaEnabled() {

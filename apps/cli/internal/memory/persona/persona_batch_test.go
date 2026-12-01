@@ -1,4 +1,4 @@
-package memory
+package persona
 
 import (
 	"context"
@@ -28,11 +28,38 @@ func (s stubSessionReader) ReadSessionsForDate(agent string, date time.Time) ([]
 	return s.sessions, nil
 }
 
+func TestMaybeRunBatch_DateGate(t *testing.T) {
+	ps := &Service{
+		summarizer:         &personaSummarizer{enabled: false},
+		dbReader:           transcript.NewReader(),
+		lastExtractionDate: "2026-06-18",
+	}
+
+	ps.MaybeRunBatch("opencode")
+	today := time.Now().UTC().Format("2006-01-02")
+	if ps.lastExtractionDate != today {
+		t.Errorf("lastExtractionDate should advance to today (%q), got %q", today, ps.lastExtractionDate)
+	}
+
+	ps.MaybeRunBatch("opencode")
+	if ps.lastExtractionDate != today {
+		t.Errorf("second call should not change lastExtractionDate, got %q", ps.lastExtractionDate)
+	}
+}
+
+func TestMaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
+	ps := &Service{
+		summarizer: &personaSummarizer{enabled: false, runAgent: nil},
+		dbReader:   transcript.NewReader(),
+	}
+	ps.MaybeRunBatch("opencode")
+}
+
 // TestPersonaBatchReadFailureIsHandled covers the partial-batch error path:
 // a session-read failure inside runBatch must be absorbed (logged, not
 // panicked) and must not crash the caller.
 func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
-	ps := &personaService{
+	ps := &Service{
 		summarizer: &personaSummarizer{
 			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
@@ -50,7 +77,7 @@ func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
 // path: an extraction failure inside runBatch must be absorbed and must not
 // panic.
 func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
-	ps := &personaService{
+	ps := &Service{
 		summarizer: &personaSummarizer{
 			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
@@ -68,7 +95,7 @@ func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 // TestPersonaBatchAgentNotFoundIsHandled covers the agent-binary-not-found
 // branch: it must not panic and must not be reported as a warn.
 func TestPersonaBatchAgentNotFoundIsHandled(t *testing.T) {
-	ps := &personaService{
+	ps := &Service{
 		summarizer: &personaSummarizer{
 			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
@@ -89,7 +116,7 @@ func TestPersonaBatchWritesWhenExtractionSucceeds(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	ps := &personaService{
+	ps := &Service{
 		summarizer: &personaSummarizer{
 			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
