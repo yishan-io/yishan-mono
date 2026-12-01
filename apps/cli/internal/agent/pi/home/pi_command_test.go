@@ -1,6 +1,7 @@
 package home
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,5 +27,38 @@ func TestResolveManagedWindowsBinaryInPath_UsesPathAndPATHEXTExtensionOrder(t *t
 	)
 	if got != want {
 		t.Fatalf("managed Windows shim = %q, want %q", got, want)
+	}
+}
+
+func TestNewPiCommand_ResolvesPiAgainstManagedEnvPath(t *testing.T) {
+	skipHermeticBinaryResolutionOnWindows(t)
+	withPiHome(t)
+	fakePiPath := stubManagedPiEnvWithFakeBinary(t, "pi")
+
+	cmd, err := newPiCommand(context.Background(), "install", "npm:foo/bar")
+	if err != nil {
+		t.Fatalf("newPiCommand: %v", err)
+	}
+	if cmd.Path != fakePiPath {
+		t.Fatalf("cmd.Path = %q, want resolved fake pi %q", cmd.Path, fakePiPath)
+	}
+	if got := strings.Join(cmd.Args[1:], " "); got != "install npm:foo/bar" {
+		t.Fatalf("args = %q, want %q", got, "install npm:foo/bar")
+	}
+	expectedAgentDir := filepath.Join(os.Getenv("HOME"), ".yishan", "pi", "agent")
+	if !strings.Contains(strings.Join(cmd.Env, "\n"), PiAgentDirEnvKey+"="+expectedAgentDir) {
+		t.Fatalf("expected managed pi env %s in %v", PiAgentDirEnvKey+"="+expectedAgentDir, cmd.Env)
+	}
+}
+
+func TestNewPiCommand_FailsWhenPiNotResolvable(t *testing.T) {
+	skipHermeticBinaryResolutionOnWindows(t)
+	withPiHome(t)
+	original := managedPiEnvBase
+	managedPiEnvBase = func() []string { return []string{"PATH="} }
+	t.Cleanup(func() { managedPiEnvBase = original })
+
+	if _, err := newPiCommand(context.Background(), "install", "npm:foo"); err == nil {
+		t.Fatal("expected error when pi is not resolvable")
 	}
 }
