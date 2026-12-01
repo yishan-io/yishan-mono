@@ -23,37 +23,16 @@ type Project struct {
 	ContextEnabled bool
 }
 
-// Environment resolves projects and workspaces from the local store.
-type Environment interface {
-	ListProjects(ctx context.Context, organizationID string) ([]Project, error)
-	ListWorkspaces(ctx context.Context, organizationID string, projectID string) ([]workspace.Record, error)
-	// EnsureSharedRepoClone returns a local clone path for a repo (a create
-	// needs a shared clone when the project has no primary checkout here).
-	EnsureSharedRepoClone(ctx context.Context, repoKey string, repoURL string) (string, error)
-}
-
 // WorkspaceRecords owns workspace record persistence in the local SQLite
 // database, the only copy of workspace records.
 type WorkspaceRecords interface {
-	// PersistPrepared writes the local SQLite row (provisioning) for a local
-	// create. Remote-target creates skip it (the executor writes its own row).
-	PersistPrepared(ctx context.Context, plan CreatePlan) error
-	// FinalizePersisted flips the local row to active with the worktree path.
-	FinalizePersisted(ctx context.Context, plan CreatePlan, created workspace.Workspace) error
 	// ClosePersisted flips the local row to closed (tolerates a missing row).
 	ClosePersisted(ctx context.Context, workspaceID string) error
-	// LocalRow returns the local SQLite row for a workspace as a domain record.
-	LocalRow(ctx context.Context, workspaceID string) (workspace.Record, bool)
 }
 
 // Instances owns the runtime instances of open workspaces (the manager today,
 // the instance registry in Phase 3).
 type Instances interface {
-	CreateWorkspaceWithProgress(
-		ctx context.Context,
-		req workspace.CreateRequest,
-		report workspace.CreateProgressReporter,
-	) (workspace.Workspace, error)
 	StopWorkspaceTerminals(workspaceID string) []string
 	CloseWorkspace(ctx context.Context, req workspace.CloseCommand) (workspace.CloseResult, error)
 	CloseWorkspacePath(ctx context.Context, req workspace.ClosePathRequest) (workspace.CloseResult, error)
@@ -68,17 +47,6 @@ type Instances interface {
 	StopTracking(workspaceID string)
 }
 
-// Events publishes frontend events. The CreateCompleted implementation stays daemon-side
-// because task-run start needs the agent manager and desktop connection state.
-type Events interface {
-	Publish(topic string, payload any)
-	SnapshotChanged(organizationID string, projectID string, workspaceID string, change string)
-	CreateStarted(event StartedEvent)
-	CreateProgress(plan CreatePlan, event workspace.CreateProgressEvent)
-	CreateFailed(plan CreatePlan, failed FailedEvent)
-	CreateCompleted(plan CreatePlan, created workspace.Workspace, warnings []any)
-}
-
 // AgentCleanup finishes the admission barrier for a workspace close.
 type AgentCleanup interface {
 	Abort()
@@ -89,26 +57,14 @@ type AgentCleanup interface {
 // effects of close/rollback (pending cleanup store, token-usage sync, agent
 // summarization, hook warnings) that have no domain shape yet.
 type Dependencies struct {
-	NodeID string
-	Now    func() string
-
-	Environment Environment
-	Records     WorkspaceRecords
-	Instances   Instances
-	Events      Events
+	Records   WorkspaceRecords
+	Instances Instances
 
 	// WorkspaceAvailabilityChanged notifies consumers after the authoritative
 	// local workspace set changes through create, close, or close retry.
 	WorkspaceAvailabilityChanged func()
 
-	// Local Task links are owned by the node-local task service and injected
-	// here so workspace provisioning does not depend on that concrete service.
-	LinkLocalTaskWorkspace   func(context.Context, string, string) error
 	UnlinkLocalTaskWorkspace func(context.Context, string) error
-
-	// HookWarnings builds the lifecycle-script warnings for the completed
-	// event (daemon-side: needs the daemon log path).
-	HookWarnings func(setupHook string, result *workspace.HookResult) []any
 
 	// BeginAgentCleanup can return a handle even when stopping agents fails.
 	BeginAgentCleanup func(ctx context.Context, workspaceID string) (AgentCleanup, error)
@@ -121,9 +77,4 @@ type Dependencies struct {
 	ClaimAgentSummary  func(workspaceID string) (bool, error)
 	SummarizeAgents    func(workspaceID string, req workspace.CloseCommand)
 	ClearAgentUsage    func(workspaceID string)
-	Warn               func(workspaceID string, path string, message string, err error)
-
-	// IsCreateAvailable reports whether a local worktree name and target branch
-	// are both free on this daemon. It is optional for non-daemon callers.
-	IsCreateAvailable func(context.Context, workspace.CreateRequest) (bool, error)
 }

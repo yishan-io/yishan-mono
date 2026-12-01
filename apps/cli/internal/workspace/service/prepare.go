@@ -1,4 +1,4 @@
-package application
+package service
 
 import (
 	"context"
@@ -10,13 +10,14 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/application"
 )
 
 // prepare validates and normalizes a create command into either a direct
 // create (explicit source path) or a project worktree create. Workspaces are
 // always created on this daemon's node. The resulting plan is the single
 // input to execute.
-func (s *Service) prepare(ctx context.Context, command workspace.CreateCommand) (CreatePlan, error) {
+func (s *Service) prepare(ctx context.Context, command workspace.CreateCommand) (application.CreatePlan, error) {
 	normalized := normalizeCreateCommand(command)
 	if normalized.ID == "" {
 		normalized.ID = generateWorkspaceID()
@@ -25,26 +26,26 @@ func (s *Service) prepare(ctx context.Context, command workspace.CreateCommand) 
 		normalized.WorkspaceName = fallbackWorkspaceName(normalized)
 	}
 	if err := validateTaskRun(normalized.TaskRun); err != nil {
-		return CreatePlan{}, err
+		return application.CreatePlan{}, err
 	}
 	if normalized.Kind == string(workspace.KindPrimary) {
-		return CreatePlan{}, fmt.Errorf(
+		return application.CreatePlan{}, fmt.Errorf(
 			"workspace create only supports worktree workspaces; create a new project to create a primary workspace",
 		)
 	}
 	if normalized.NodeID != "" && normalized.NodeID != s.deps.NodeID {
-		return CreatePlan{}, apperror.New(apperror.InvalidParams,
+		return application.CreatePlan{}, apperror.New(apperror.InvalidParams,
 			"workspaces are created on this machine; nodeId must be this daemon's node")
 	}
 	normalized.NodeID = s.deps.NodeID
 	if isDirectCreate(normalized) {
-		return s.reserveAvailableCreate(ctx, prepareDirectCreate(normalized))
+		return prepareDirectCreate(normalized), nil
 	}
 	prepared, err := s.prepareWorktreeCreate(ctx, normalized)
 	if err != nil {
-		return CreatePlan{}, err
+		return application.CreatePlan{}, err
 	}
-	return s.reserveAvailableCreate(ctx, prepared)
+	return prepared, nil
 }
 
 func normalizeCreateCommand(command workspace.CreateCommand) workspace.CreateCommand {
@@ -95,7 +96,7 @@ func isDirectCreate(command workspace.CreateCommand) bool {
 	return command.SourcePath != "" || command.RepoKey != "" || command.TargetBranch != ""
 }
 
-func prepareDirectCreate(command workspace.CreateCommand) CreatePlan {
+func prepareDirectCreate(command workspace.CreateCommand) application.CreatePlan {
 	createReq := workspace.CreateRequest{
 		ID:             command.ID,
 		OrganizationID: command.OrganizationID,
@@ -122,7 +123,7 @@ func prepareDirectCreate(command workspace.CreateCommand) CreatePlan {
 			SourceBranch:   command.SourceBranch,
 		}
 	}
-	return CreatePlan{
+	return application.CreatePlan{
 		WorkspaceID:    command.ID,
 		LocalTaskID:    command.LocalTaskID,
 		OrganizationID: command.OrganizationID,
@@ -133,28 +134,29 @@ func prepareDirectCreate(command workspace.CreateCommand) CreatePlan {
 	}
 }
 
-func (s *Service) prepareWorktreeCreate(ctx context.Context, command workspace.CreateCommand) (CreatePlan, error) {
+func (s *Service) prepareWorktreeCreate(
+	ctx context.Context,
+	command workspace.CreateCommand,
+) (application.CreatePlan, error) {
 	if command.OrganizationID == "" || command.ProjectID == "" {
-		return CreatePlan{}, fmt.Errorf("organizationId and projectId are required")
+		return application.CreatePlan{}, fmt.Errorf("organizationId and projectId are required")
 	}
 	if command.Branch == "" || command.SourceBranch == "" {
-		return CreatePlan{}, fmt.Errorf("branch and sourceBranch are required")
+		return application.CreatePlan{}, fmt.Errorf("branch and sourceBranch are required")
 	}
 	nodeID := s.deps.NodeID
-	project, err := loadProjectForCreate(s.deps.Environment, command.OrganizationID, command.ProjectID)
+	project, err := s.loadProjectForCreate(command.OrganizationID, command.ProjectID)
 	if err != nil {
-		return CreatePlan{}, err
+		return application.CreatePlan{}, err
 	}
-	sourcePath, err := resolveLocalCreateSourcePath(
+	sourcePath, err := s.resolveLocalCreateSourcePath(
 		ctx,
-		s.deps.Environment,
-		command.OrganizationID,
 		command.ProjectID,
 		nodeID,
 		project,
 	)
 	if err != nil {
-		return CreatePlan{}, err
+		return application.CreatePlan{}, err
 	}
 	createReq := workspace.CreateRequest{
 		ID:             command.ID,
@@ -179,7 +181,7 @@ func (s *Service) prepareWorktreeCreate(ctx context.Context, command workspace.C
 		Branch:         command.Branch,
 		SourceBranch:   command.SourceBranch,
 	}
-	return CreatePlan{
+	return application.CreatePlan{
 		WorkspaceID:    command.ID,
 		LocalTaskID:    command.LocalTaskID,
 		OrganizationID: command.OrganizationID,
@@ -190,8 +192,8 @@ func (s *Service) prepareWorktreeCreate(ctx context.Context, command workspace.C
 	}, nil
 }
 
-func buildStartedEvent(command workspace.CreateCommand, nodeID string, branch string) StartedEvent {
-	return StartedEvent{
+func buildStartedEvent(command workspace.CreateCommand, nodeID string, branch string) application.StartedEvent {
+	return application.StartedEvent{
 		WorkspaceID:    command.ID,
 		OrganizationID: command.OrganizationID,
 		ProjectID:      command.ProjectID,
@@ -202,28 +204,26 @@ func buildStartedEvent(command workspace.CreateCommand, nodeID string, branch st
 	}
 }
 
-func loadProjectForCreate(env Environment, organizationID string, projectID string) (Project, error) {
-	projects, err := env.ListProjects(context.Background(), organizationID)
+func (s *Service) loadProjectForCreate(organizationID string, projectID string) (application.Project, error) {
+	projects, err := s.listCreateProjects(context.Background(), organizationID)
 	if err != nil {
-		return Project{}, fmt.Errorf("load project metadata: %w", err)
+		return application.Project{}, fmt.Errorf("load project metadata: %w", err)
 	}
 	for _, project := range projects {
 		if project.ID == projectID {
 			return project, nil
 		}
 	}
-	return Project{}, fmt.Errorf("project %s not found in organization %s", projectID, organizationID)
+	return application.Project{}, fmt.Errorf("project %s not found in organization %s", projectID, organizationID)
 }
 
-func resolveLocalCreateSourcePath(
+func (s *Service) resolveLocalCreateSourcePath(
 	ctx context.Context,
-	env Environment,
-	organizationID string,
 	projectID string,
 	nodeID string,
-	project Project,
+	project application.Project,
 ) (string, error) {
-	primary, err := resolvePrimaryWorkspaceForNode(env, organizationID, projectID, nodeID)
+	primary, err := s.resolvePrimaryWorkspaceForNode(projectID, nodeID)
 	if err == nil {
 		return strings.TrimSpace(primary.LocalPath), nil
 	}
@@ -235,16 +235,14 @@ func resolveLocalCreateSourcePath(
 			projectID,
 		)
 	}
-	return env.EnsureSharedRepoClone(ctx, project.RepoKey, project.RepoURL)
+	return ensureSharedRepoClone(ctx, project.RepoKey, project.RepoURL)
 }
 
-func resolvePrimaryWorkspaceForNode(
-	env Environment,
-	organizationID string,
+func (s *Service) resolvePrimaryWorkspaceForNode(
 	projectID string,
 	nodeID string,
 ) (workspace.Record, error) {
-	records, err := env.ListWorkspaces(context.Background(), organizationID, projectID)
+	records, err := s.localWorkspaceRecords(context.Background(), projectID)
 	if err != nil {
 		return workspace.Record{}, fmt.Errorf("load project workspaces: %w", err)
 	}

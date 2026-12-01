@@ -1,37 +1,17 @@
-package application
+package service
 
 import (
 	"context"
 	"strings"
 	"testing"
 
+	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
 )
 
-// fakeEnvironment implements Environment for prepare tests.
-type fakeEnvironment struct {
-	projects   []Project
-	workspaces []workspace.Record
-	clonePath  string
-}
-
-func (f *fakeEnvironment) ListProjects(_ context.Context, _ string) ([]Project, error) {
-	return f.projects, nil
-}
-
-func (f *fakeEnvironment) ListWorkspaces(_ context.Context, _ string, _ string) ([]workspace.Record, error) {
-	return f.workspaces, nil
-}
-
-func (f *fakeEnvironment) EnsureSharedRepoClone(_ context.Context, _ string, _ string) (string, error) {
-	return f.clonePath, nil
-}
-
-func newPrepareTestService(env Environment) *Service {
-	if env == nil {
-		env = &fakeEnvironment{}
-	}
-	return New(Dependencies{NodeID: "node-local", Environment: env})
+func newPrepareTestService() *Service {
+	return NewService(Deps{NodeID: "node-local"})
 }
 
 func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
@@ -57,7 +37,7 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			service := newPrepareTestService(nil)
+			service := newPrepareTestService()
 			plan, err := service.prepare(context.Background(), workspace.CreateCommand{
 				OrganizationID: "org-1",
 				ProjectID:      "proj-1",
@@ -87,7 +67,7 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 }
 
 func TestPrepare_RejectsPrimaryWorkspaceCreate(t *testing.T) {
-	service := newPrepareTestService(nil)
+	service := newPrepareTestService()
 	_, err := service.prepare(context.Background(), workspace.CreateCommand{
 		OrganizationID: "org-1",
 		ProjectID:      "proj-1",
@@ -100,17 +80,19 @@ func TestPrepare_RejectsPrimaryWorkspaceCreate(t *testing.T) {
 }
 
 func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
-	env := &fakeEnvironment{
-		projects: []Project{{
-			ID: "proj-1", RepoKey: "acme/repo", RepoURL: "https://example.com/repo.git",
-			SetupScript: "npm install", ContextEnabled: true,
-		}},
-		workspaces: []workspace.Record{{
-			ID: "ws-primary", ProjectID: "proj-1", NodeID: "node-local",
-			Kind: workspace.KindPrimary, LocalPath: "/tmp/primary-repo",
-		}},
+	service := newPrepareTestService()
+	service.deps.Database = openMigratedTestDB(t)
+	repoKey := "acme/repo"
+	repoURL := "https://example.com/repo.git"
+	service.deps.ListProjects = func(context.Context, string) ([]project.Project, error) {
+		return []project.Project{{ID: "proj-1", RepoKey: &repoKey, RepoURL: &repoURL,
+			SetupScript: "npm install", ContextEnabled: true}}, nil
 	}
-	service := newPrepareTestService(env)
+	row := sqlite.Workspace{ID: "ws-primary", OrganizationID: "org-1", ProjectID: "proj-1", NodeID: "node-local",
+		Kind: string(workspace.KindPrimary), Status: "active", State: "active", LocalPath: "/tmp/primary-repo"}
+	if err := sqlite.NewWorkspaceStore(service.deps.Database).Create(context.Background(), &row); err != nil {
+		t.Fatal(err)
+	}
 	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
 		OrganizationID: "org-1",
 		ProjectID:      "proj-1",
@@ -136,7 +118,7 @@ func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
 }
 
 func TestPrepare_DirectCreateSetsRegistrationWithFallbackNodeID(t *testing.T) {
-	service := newPrepareTestService(nil)
+	service := newPrepareTestService()
 	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
 		OrganizationID: "org-1",
 		ProjectID:      "proj-1",
@@ -168,7 +150,7 @@ func TestPrepare_DirectCreateSetsRegistrationWithFallbackNodeID(t *testing.T) {
 }
 
 func TestPrepare_DirectCreateSkipsRegistrationWhenOrgMissing(t *testing.T) {
-	service := newPrepareTestService(nil)
+	service := newPrepareTestService()
 	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
 		// no organizationId — registration should be nil (offline/unauthenticated use)
 		SourcePath:   "/tmp/primary-repo",
@@ -188,7 +170,7 @@ func TestPrepare_DirectCreateSkipsRegistrationWhenOrgMissing(t *testing.T) {
 }
 
 func TestPrepare_RejectsCreateOnAnotherNode(t *testing.T) {
-	service := newPrepareTestService(nil)
+	service := newPrepareTestService()
 	for _, command := range []workspace.CreateCommand{
 		{
 			OrganizationID: "org-1",

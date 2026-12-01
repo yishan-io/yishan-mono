@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"
@@ -36,27 +35,14 @@ type appDeps struct {
 func (s *Service) newAppService() *application.Service {
 	deps := &appDeps{s: s}
 	return application.New(application.Dependencies{
-		NodeID:                       s.deps.NodeID,
-		Now:                          nowRFC3339Nano,
-		Environment:                  deps,
 		Records:                      deps,
 		Instances:                    deps,
-		Events:                       deps,
 		WorkspaceAvailabilityChanged: s.deps.WorkspaceAvailabilityChanged,
-		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
-			if s.deps.LinkLocalTaskWorkspace == nil {
-				return fmt.Errorf("local task workspace linking is unavailable")
-			}
-			return s.deps.LinkLocalTaskWorkspace(ctx, taskID, workspaceID)
-		},
 		UnlinkLocalTaskWorkspace: func(ctx context.Context, workspaceID string) error {
 			if s.deps.UnlinkLocalTaskWorkspace == nil {
 				return nil
 			}
 			return s.deps.UnlinkLocalTaskWorkspace(ctx, workspaceID)
-		},
-		HookWarnings: func(setupHook string, result *workspace.HookResult) []any {
-			return buildHookWarnings(setupHook, result, s.deps.LogFilePath)
 		},
 		BeginAgentCleanup: func(ctx context.Context, workspaceID string) (application.AgentCleanup, error) {
 			if s.deps.BeginAgentCleanup == nil {
@@ -69,58 +55,31 @@ func (s *Service) newAppService() *application.Service {
 				s.deps.TokenUsage.SyncNow(source)
 			}
 		},
-		RegisterCleanup: func(req application.CleanupRequest) error {
-			if s.deps.CleanupStore == nil {
-				return nil
-			}
-			return s.deps.CleanupStore.Add(sqlite.PendingWorkspaceCleanup{
-				WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
-				RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
-				ForceBranch: req.ForceBranch, PostHook: req.PostHook, AgentSummaryDone: req.AgentSummaryDone,
-			})
-		},
-		RemoveCleanup: func(workspaceID string) error {
-			if s.deps.CleanupStore == nil {
-				return nil
-			}
-			return s.deps.CleanupStore.Remove(workspaceID)
-		},
+		RegisterCleanup: s.registerCleanup,
+		RemoveCleanup:   s.removeCleanup,
 		ClaimAgentSummary: func(workspaceID string) (bool, error) {
 			if s.deps.CleanupStore == nil {
 				return false, nil
 			}
 			return s.deps.CleanupStore.ClaimAgentSummary(workspaceID)
 		},
-		MarkCleanupFailure: func(workspaceID string, cleanupErr error) error {
-			if s.deps.CleanupStore == nil {
-				return nil
-			}
-			return s.deps.CleanupStore.MarkFailure(workspaceID, cleanupErr)
-		},
+		MarkCleanupFailure: s.markCleanupFailure,
 		SummarizeAgents: func(workspaceID string, req workspace.CloseCommand) {
 			s.summarizeUsedAgents(workspaceID, req)
 		},
-		ClearAgentUsage:   s.clearAgentUsage,
-		IsCreateAvailable: isLocalCreateAvailable,
-		Warn: func(workspaceID string, path string, message string, err error) {
-			entry := log.Warn().Err(err).Str("workspaceId", workspaceID)
-			if strings.TrimSpace(path) != "" {
-				entry = entry.Str("path", path)
-			}
-			entry.Msg(message)
-		},
+		ClearAgentUsage: s.clearAgentUsage,
 	})
 }
 
 // ---- Environment ----
 
-// ListProjects reads the organization's projects from the local store, which
+// listCreateProjects reads the organization's projects from the local store, which
 // is the source of truth for project metadata.
-func (d *appDeps) ListProjects(ctx context.Context, organizationID string) ([]application.Project, error) {
-	if d.s.deps.ListProjects == nil {
+func (s *Service) listCreateProjects(ctx context.Context, organizationID string) ([]application.Project, error) {
+	if s.deps.ListProjects == nil {
 		return nil, fmt.Errorf("load project metadata: project storage is not available")
 	}
-	stored, err := d.s.deps.ListProjects(ctx, organizationID)
+	stored, err := s.deps.ListProjects(ctx, organizationID)
 	if err != nil {
 		return nil, fmt.Errorf("load project metadata: %w", err)
 	}
@@ -134,20 +93,11 @@ func (d *appDeps) ListProjects(ctx context.Context, organizationID string) ([]ap
 	return projects, nil
 }
 
-// ListWorkspaces returns the project's live workspaces on this host.
-func (d *appDeps) ListWorkspaces(
-	ctx context.Context,
-	organizationID string,
-	projectID string,
-) ([]workspace.Record, error) {
-	return d.localWorkspaceRecords(ctx, projectID)
-}
-
-func (d *appDeps) localWorkspaceRecords(ctx context.Context, projectID string) ([]workspace.Record, error) {
-	if d.s.deps.Database == nil {
+func (s *Service) localWorkspaceRecords(ctx context.Context, projectID string) ([]workspace.Record, error) {
+	if s.deps.Database == nil {
 		return []workspace.Record{}, nil
 	}
-	rows, err := sqlite.NewWorkspaceStore(d.s.deps.Database).ListLiveByProject(ctx, projectID)
+	rows, err := sqlite.NewWorkspaceStore(s.deps.Database).ListLiveByProject(ctx, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("load local project workspaces: %w", err)
 	}
@@ -165,47 +115,8 @@ func stringValue(value *string) string {
 	return *value
 }
 
-func (d *appDeps) EnsureSharedRepoClone(ctx context.Context, repoKey string, repoURL string) (string, error) {
-	return ensureSharedRepoClone(ctx, repoKey, repoURL)
-}
-
-// ---- WorkspaceRecords ----
-
-func (d *appDeps) PersistPrepared(ctx context.Context, plan application.CreatePlan) error {
-	return d.s.PersistPlan(ctx, plan)
-}
-
-func (d *appDeps) FinalizePersisted(
-	ctx context.Context,
-	plan application.CreatePlan,
-	created workspace.Workspace,
-) error {
-	return d.s.Finalize(ctx, plan, created)
-}
-
 func (d *appDeps) ClosePersisted(ctx context.Context, workspaceID string) error {
 	return d.s.MarkClosed(ctx, workspaceID)
-}
-
-func (d *appDeps) LocalRow(ctx context.Context, workspaceID string) (workspace.Record, bool) {
-	if d.s.deps.Database == nil {
-		return workspace.Record{}, false
-	}
-	row, err := sqlite.NewWorkspaceStore(d.s.deps.Database).Get(ctx, workspaceID)
-	if err != nil {
-		return workspace.Record{}, false
-	}
-	return sqlite.WorkspaceToDomain(row), true
-}
-
-// ---- Instances ----
-
-func (d *appDeps) CreateWorkspaceWithProgress(
-	ctx context.Context,
-	req workspace.CreateRequest,
-	report workspace.CreateProgressReporter,
-) (workspace.Workspace, error) {
-	return createWorkspace(d.s.deps.Registry, ctx, req, report)
 }
 
 func (d *appDeps) StopWorkspaceTerminals(workspaceID string) []string {
@@ -233,9 +144,11 @@ func (d *appDeps) Get(workspaceID string) (workspace.Workspace, error) {
 	return d.s.GetWorkspace(workspaceID)
 }
 
-func (d *appDeps) RemoveFromMemory(workspaceID string) {
-	if d.s.deps.Registry != nil {
-		d.s.deps.Registry.Remove(workspaceID)
+func (d *appDeps) RemoveFromMemory(workspaceID string) { d.s.removeFromMemory(workspaceID) }
+
+func (s *Service) removeFromMemory(workspaceID string) {
+	if s.deps.Registry != nil {
+		s.deps.Registry.Remove(workspaceID)
 	}
 }
 
@@ -243,43 +156,19 @@ func (d *appDeps) WatchAndTrack(ws workspace.Workspace) error {
 	return d.s.WatchAndTrack(ws)
 }
 
-func (d *appDeps) Unwatch(path string) {
-	if d.s.deps.Watchers != nil {
-		d.s.deps.Watchers.Unwatch(path)
+func (d *appDeps) Unwatch(path string) { d.s.unwatch(path) }
+
+func (s *Service) unwatch(path string) {
+	if s.deps.Watchers != nil {
+		s.deps.Watchers.Unwatch(path)
 	}
 }
 
-func (d *appDeps) StopTracking(workspaceID string) {
-	if d.s.deps.PRTracker != nil {
-		d.s.deps.PRTracker.StopTracking(workspaceID)
-	}
-}
+func (d *appDeps) StopTracking(workspaceID string) { d.s.stopTracking(workspaceID) }
 
-// ---- Events ----
-
-func (d *appDeps) Publish(topic string, payload any) {
-	d.s.deps.Events.Publish(eventbus.Event{Topic: topic, Payload: payload})
-}
-
-func (d *appDeps) SnapshotChanged(organizationID string, projectID string, workspaceID string, change string) {
-	d.s.PublishSnapshotChanged(organizationID, projectID, workspaceID, change)
-}
-
-func (d *appDeps) CreateStarted(event application.StartedEvent) {
-	d.s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateStarted, Payload: event})
-}
-
-func (d *appDeps) CreateProgress(plan application.CreatePlan, event workspace.CreateProgressEvent) {
-	d.s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateProgress, Payload: event})
-}
-
-func (d *appDeps) CreateFailed(plan application.CreatePlan, failed application.FailedEvent) {
-	d.s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateFailed, Payload: failed})
-}
-
-func (d *appDeps) CreateCompleted(plan application.CreatePlan, created workspace.Workspace, warnings []any) {
-	if d.s.deps.CreateCompleted != nil {
-		d.s.deps.CreateCompleted(plan, created, warnings)
+func (s *Service) stopTracking(workspaceID string) {
+	if s.deps.PRTracker != nil {
+		s.deps.PRTracker.StopTracking(workspaceID)
 	}
 }
 
@@ -323,4 +212,37 @@ func hookResultToWarning(
 		"signal":        nil,
 		"logFilePath":   logFileValue,
 	}
+}
+
+func (s *Service) registerCleanup(req application.CleanupRequest) error {
+	if s.deps.CleanupStore == nil {
+		return nil
+	}
+	return s.deps.CleanupStore.Add(sqlite.PendingWorkspaceCleanup{
+		WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
+		RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
+		ForceBranch: req.ForceBranch, PostHook: req.PostHook, AgentSummaryDone: req.AgentSummaryDone,
+	})
+}
+
+func (s *Service) removeCleanup(workspaceID string) error {
+	if s.deps.CleanupStore == nil {
+		return nil
+	}
+	return s.deps.CleanupStore.Remove(workspaceID)
+}
+
+func (s *Service) markCleanupFailure(workspaceID string, cleanupErr error) error {
+	if s.deps.CleanupStore == nil {
+		return nil
+	}
+	return s.deps.CleanupStore.MarkFailure(workspaceID, cleanupErr)
+}
+
+func warnCreateCleanup(workspaceID, path, message string, err error) {
+	entry := log.Warn().Err(err).Str("workspaceId", workspaceID)
+	if strings.TrimSpace(path) != "" {
+		entry = entry.Str("path", path)
+	}
+	entry.Msg(message)
 }

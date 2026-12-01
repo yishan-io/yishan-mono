@@ -87,7 +87,11 @@ type Service struct {
 	// openProjectMu serializes only openProject reconciliations, not legacy Open/create.
 	openProjectMu sync.Mutex
 
-	// app is the application service for workspace create/close orchestration.
+	createMu               sync.Mutex
+	reservedCreateNames    map[string]struct{}
+	reservedCreateBranches map[string]struct{}
+
+	// app is the application service for workspace close orchestration.
 	app *application.Service
 
 	// router is the namespace routing table for tests (callRPCForTest routes
@@ -97,12 +101,16 @@ type Service struct {
 }
 
 // NewService builds the workspace application service and wires the
-// workspace create/close application service.
+// workspace close application service.
 func NewService(deps Deps) *Service {
 	if deps.ServerCtx == nil {
 		deps.ServerCtx = context.Background()
 	}
-	service := &Service{deps: deps}
+	service := &Service{
+		deps:                   deps,
+		reservedCreateNames:    make(map[string]struct{}),
+		reservedCreateBranches: make(map[string]struct{}),
+	}
 	service.app = service.newAppService()
 	return service
 }

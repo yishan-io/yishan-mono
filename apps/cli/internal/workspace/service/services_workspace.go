@@ -14,7 +14,7 @@ import (
 // Create accepts a workspace create; the worktree arrives with the
 // create-completed event.
 func (s *Service) Create(ctx context.Context, req rpc.WorkspaceCreateParams) (rpc.WorkspaceCreateResult, error) {
-	result, err := s.app.Create(ctx, req)
+	result, err := s.create(ctx, req)
 	if err != nil {
 		return rpc.WorkspaceCreateResult{}, err
 	}
