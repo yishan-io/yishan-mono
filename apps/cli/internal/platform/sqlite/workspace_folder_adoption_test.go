@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/tokenusage"
+	usagestore "yishan/apps/cli/internal/tokenusage/store"
 )
 
 func TestWorkspaceStore_CreateFolderPersistsOrganizationAndListsByOrganization(t *testing.T) {
@@ -63,13 +65,19 @@ func TestWorkspaceStore_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testin
 	if err != nil {
 		t.Fatalf("create owned folder: %v", err)
 	}
-	usageStore := NewHourlyUsageStore(workspaceStore.database)
+	usageStore := usagestore.NewHourlyUsageStore(workspaceStore.database)
 	bucket := time.Now().UTC().Truncate(time.Hour).UnixMilli()
-	unownedUsage := newTestHourlyUsageRow(bucket, 10)
-	unownedUsage.WorkspaceID = unowned.ID
-	ownedUsage := newTestHourlyUsageRow(bucket, 10)
+	unownedUsage := tokenusage.HourlyUsageRow{
+		WorkspaceID: unowned.ID, ProjectID: "project-1", AgentKind: "claude", Model: "test-model",
+		ModelNormalized: "test-model", BucketStartHourUTC: bucket, InputTokens: 10, TotalTokens: 10,
+	}
+	ownedUsage := unownedUsage
 	ownedUsage.WorkspaceID = owned.ID
-	if err := usageStore.ReplaceAgentHourlyRows(ctx, "claude", []HourlyUsageRow{unownedUsage, ownedUsage}); err != nil {
+	if err := usageStore.ReplaceAgentHourlyRows(
+		ctx,
+		"claude",
+		[]tokenusage.HourlyUsageRow{unownedUsage, ownedUsage},
+	); err != nil {
 		t.Fatalf("seed usage: %v", err)
 	}
 

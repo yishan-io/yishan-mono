@@ -9,11 +9,11 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/platform/config"
-	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
-func dirtyRow(orgID string, bucket time.Time) sqlite.HourlyUsageRow {
-	return sqlite.HourlyUsageRow{
+func dirtyRow(orgID string, bucket time.Time) tokenusage.HourlyUsageRow {
+	return tokenusage.HourlyUsageRow{
 		ProjectID:          "proj-1",
 		WorkspaceID:        "ws-" + orgID,
 		WorkspacePath:      "/tmp/ws-" + orgID,
@@ -58,7 +58,7 @@ func TestSyncPendingPartialOrgFailureLeavesFailedOrgDirty(t *testing.T) {
 	defer server.Close()
 
 	repo := &dirtyRowRepository{
-		dirtyRows: []sqlite.HourlyUsageRow{
+		dirtyRows: []tokenusage.HourlyUsageRow{
 			dirtyRow("org-fail", time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)),
 			dirtyRow("org-ok", time.Date(2026, 8, 16, 11, 0, 0, 0, time.UTC)),
 		},
@@ -88,7 +88,7 @@ func TestSyncPendingSkipsEmptyAndUnknownOrgs(t *testing.T) {
 	defer server.Close()
 
 	repo := &dirtyRowRepository{
-		dirtyRows: []sqlite.HourlyUsageRow{
+		dirtyRows: []tokenusage.HourlyUsageRow{
 			dirtyRow("", time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)),
 			dirtyRow("unknown", time.Date(2026, 8, 16, 11, 0, 0, 0, time.UTC)),
 		},
@@ -107,7 +107,7 @@ func TestSyncPendingSkipsEmptyAndUnknownOrgs(t *testing.T) {
 // configured the sync must not touch the repository.
 func TestSyncPendingNoOpWithoutRuntime(t *testing.T) {
 	repo := &dirtyRowRepository{
-		dirtyRows: []sqlite.HourlyUsageRow{
+		dirtyRows: []tokenusage.HourlyUsageRow{
 			dirtyRow("org-ok", time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)),
 		},
 	}
@@ -124,7 +124,7 @@ func TestSyncPendingNoOpWithoutRuntime(t *testing.T) {
 // mode: rows cannot be uploaded, so expired ones are pruned instead.
 func TestSyncPendingWithoutLoginPrunesInsteadOfUploading(t *testing.T) {
 	repo := &dirtyRowRepository{
-		dirtyRows: []sqlite.HourlyUsageRow{
+		dirtyRows: []tokenusage.HourlyUsageRow{
 			dirtyRow("org-ok", time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)),
 		},
 	}

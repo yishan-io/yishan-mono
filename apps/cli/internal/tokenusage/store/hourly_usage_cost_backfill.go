@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"time"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 const (
@@ -17,12 +18,6 @@ const (
 	hourlyUsageCostBackfillStartedAtMetadataKey = "token_usage_cost_backfill_started_at"
 	hourlyUsageCostBackfillCompletedMetadataKey = "token_usage_cost_backfill_completed"
 )
-
-type HourlyUsageCostEstimator func(row HourlyUsageRow) int64
-
-type CostBackfillOptions struct {
-	RecomputeEstimated bool
-}
 
 func (s *HourlyUsageStore) EnsureCostBackfillStartedAt(ctx context.Context, startedAt int64) (int64, error) {
 	var existing string
@@ -54,11 +49,17 @@ func (s *HourlyUsageStore) EnsureCostBackfillStartedAt(ctx context.Context, star
 }
 
 func (s *HourlyUsageStore) CostBackfillCompleted(ctx context.Context) (bool, error) {
-	value, hasKey, err := getMetadataKey(ctx, s.database, hourlyUsageCostBackfillCompletedMetadataKey)
+	var value string
+	err := s.database.QueryRowContext(
+		ctx, `SELECT value FROM _metadata WHERE key = ?`, hourlyUsageCostBackfillCompletedMetadataKey,
+	).Scan(&value)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
 	if err != nil {
 		return false, fmt.Errorf("read usage cost backfill completed metadata: %w", err)
 	}
-	return hasKey && value == UsageCostBackfillVersion, nil
+	return value == UsageCostBackfillVersion, nil
 }
 
 // MarkCostBackfillCompleted records the current backfill version as complete.
@@ -75,8 +76,8 @@ func (s *HourlyUsageStore) MarkCostBackfillCompleted(ctx context.Context) error 
 func (s *HourlyUsageStore) BackfillEstimatedCost(
 	ctx context.Context,
 	updatedBefore int64,
-	estimate HourlyUsageCostEstimator,
-	options CostBackfillOptions,
+	estimate tokenusage.HourlyUsageCostEstimator,
+	options tokenusage.CostBackfillOptions,
 ) (int, error) {
 	if estimate == nil {
 		return 0, nil
@@ -97,7 +98,7 @@ func (s *HourlyUsageStore) BackfillEstimatedCost(
 		FROM token_usage_hourly
 		WHERE total_tokens > 0 AND bucket_start_hour_utc < ? AND cost_source != ? AND (? = 1 OR `+
 		`total_cost_micros_usd `+
-		`= 0)`, updatedBefore, CostSourceDirect, boolToInteger(options.RecomputeEstimated))
+		`= 0)`, updatedBefore, tokenusage.CostSourceDirect, boolToInteger(options.RecomputeEstimated))
 	if err != nil {
 		return 0, fmt.Errorf("query usage cost backfill candidates: %w", err)
 	}
@@ -121,11 +122,12 @@ func (s *HourlyUsageStore) BackfillEstimatedCost(
 		if estimatedCost <= 0 {
 			continue
 		}
-		if row.TotalCostMicrosUSD == estimatedCost && normalizedCostSource(row.CostSource) == CostSourceEstimated {
+		if row.TotalCostMicrosUSD == estimatedCost &&
+			normalizedCostSource(row.CostSource) == tokenusage.CostSourceEstimated {
 			continue
 		}
 		row.TotalCostMicrosUSD = estimatedCost
-		row.CostSource = CostSourceEstimated
+		row.CostSource = tokenusage.CostSourceEstimated
 		row.UpdatedAt = now
 		row.Dirty = true
 		if err := upsertHourlyUsageRow(ctx, tx, row); err != nil {

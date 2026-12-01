@@ -1,26 +1,32 @@
-package sqlite
+package store
 
-import "fmt"
+import (
+	"fmt"
 
-func normalizedCostSource(source CostSource) CostSource {
+	"yishan/apps/cli/internal/tokenusage"
+)
+
+const scannerSourceKindAggregate tokenusage.ScannerSourceKind = "aggregate"
+
+func normalizedCostSource(source tokenusage.CostSource) tokenusage.CostSource {
 	if source == "" {
-		return CostSourceUnknown
+		return tokenusage.CostSourceUnknown
 	}
 	return source
 }
 
-func costSourcePriority(source CostSource) int {
+func costSourcePriority(source tokenusage.CostSource) int {
 	switch normalizedCostSource(source) {
-	case CostSourceDirect:
+	case tokenusage.CostSourceDirect:
 		return 3
-	case CostSourceEstimated:
+	case tokenusage.CostSourceEstimated:
 		return 2
 	default:
 		return 1
 	}
 }
 
-func shouldPreferExistingCost(existingRow, nextRow HourlyUsageRow) bool {
+func shouldPreferExistingCost(existingRow, nextRow tokenusage.HourlyUsageRow) bool {
 	existingPriority := costSourcePriority(existingRow.CostSource)
 	nextPriority := costSourcePriority(nextRow.CostSource)
 	if existingPriority != nextPriority {
@@ -30,9 +36,9 @@ func shouldPreferExistingCost(existingRow, nextRow HourlyUsageRow) bool {
 		return false
 	}
 	switch normalizedCostSource(existingRow.CostSource) {
-	case CostSourceDirect:
+	case tokenusage.CostSourceDirect:
 		return false
-	case CostSourceEstimated:
+	case tokenusage.CostSourceEstimated:
 		return nextRow.TotalCostMicrosUSD == 0 && existingRow.TotalCostMicrosUSD > 0
 	default:
 		return existingRow.TotalCostMicrosUSD > nextRow.TotalCostMicrosUSD
@@ -40,14 +46,14 @@ func shouldPreferExistingCost(existingRow, nextRow HourlyUsageRow) bool {
 }
 
 // HourlyUsageRowKey returns the natural composite key for an hourly usage row.
-func HourlyUsageRowKey(row HourlyUsageRow) string {
+func HourlyUsageRowKey(row tokenusage.HourlyUsageRow) string {
 	return row.ProjectID + "\x00" + row.WorkspaceID + "\x00" + row.AgentKind + "\x00" +
 		row.ModelNormalized + "\x00" + fmt.Sprintf("%d", row.BucketStartHourUTC)
 }
 
 // AggregateScannedHourlyUsageRows sums records with the same persisted hourly key.
-func AggregateScannedHourlyUsageRows(rows []HourlyUsageRow) []HourlyUsageRow {
-	rowsByKey := make(map[string]HourlyUsageRow, len(rows))
+func AggregateScannedHourlyUsageRows(rows []tokenusage.HourlyUsageRow) []tokenusage.HourlyUsageRow {
+	rowsByKey := make(map[string]tokenusage.HourlyUsageRow, len(rows))
 	for _, row := range rows {
 		key := HourlyUsageRowKey(row)
 		existingRow, hasExisting := rowsByKey[key]
@@ -57,14 +63,14 @@ func AggregateScannedHourlyUsageRows(rows []HourlyUsageRow) []HourlyUsageRow {
 		}
 		rowsByKey[key] = sumScannedHourlyUsageRows(existingRow, row)
 	}
-	aggregatedRows := make([]HourlyUsageRow, 0, len(rowsByKey))
+	aggregatedRows := make([]tokenusage.HourlyUsageRow, 0, len(rowsByKey))
 	for _, row := range rowsByKey {
 		aggregatedRows = append(aggregatedRows, row)
 	}
 	return aggregatedRows
 }
 
-func sumScannedHourlyUsageRows(aggregateRow, scannedRow HourlyUsageRow) HourlyUsageRow {
+func sumScannedHourlyUsageRows(aggregateRow, scannedRow tokenusage.HourlyUsageRow) tokenusage.HourlyUsageRow {
 	aggregateRow.InputTokens += scannedRow.InputTokens
 	aggregateRow.OutputTokens += scannedRow.OutputTokens
 	aggregateRow.CachedInputTokens += scannedRow.CachedInputTokens
@@ -86,7 +92,11 @@ func sumScannedHourlyUsageRows(aggregateRow, scannedRow HourlyUsageRow) HourlyUs
 
 // MergeHourlyUsageRow merges a scanned row into an existing row, preserving higher
 // token totals and sync metadata.
-func MergeHourlyUsageRow(existingRow HourlyUsageRow, hasExisting bool, scannedRow HourlyUsageRow) HourlyUsageRow {
+func MergeHourlyUsageRow(
+	existingRow tokenusage.HourlyUsageRow,
+	hasExisting bool,
+	scannedRow tokenusage.HourlyUsageRow,
+) tokenusage.HourlyUsageRow {
 	if !hasExisting {
 		scannedRow.Dirty = true
 		return scannedRow
@@ -105,10 +115,10 @@ func MergeHourlyUsageRow(existingRow HourlyUsageRow, hasExisting bool, scannedRo
 // HourlyRowsMatchForSync returns true when two rows carry the same observable token state.
 // MergeImportedHourlyUsageRow merges one remote-imported row into existing local state.
 func MergeImportedHourlyUsageRow(
-	existingRow HourlyUsageRow,
+	existingRow tokenusage.HourlyUsageRow,
 	hasExisting bool,
-	importedRow HourlyUsageRow,
-) HourlyUsageRow {
+	importedRow tokenusage.HourlyUsageRow,
+) tokenusage.HourlyUsageRow {
 	if !hasExisting {
 		return importedRow
 	}
@@ -125,7 +135,7 @@ func MergeImportedHourlyUsageRow(
 	return importedRow
 }
 
-func HourlyRowsMatchForSync(left, right HourlyUsageRow) bool {
+func HourlyRowsMatchForSync(left, right tokenusage.HourlyUsageRow) bool {
 	return left.ProjectID == right.ProjectID &&
 		left.WorkspaceID == right.WorkspaceID &&
 		left.WorkspacePath == right.WorkspacePath &&
@@ -149,7 +159,7 @@ func HourlyRowsMatchForSync(left, right HourlyUsageRow) bool {
 }
 
 // CompareHourlyUsageRows orders rows by bucket time then composite key.
-func CompareHourlyUsageRows(left, right HourlyUsageRow) int {
+func CompareHourlyUsageRows(left, right tokenusage.HourlyUsageRow) int {
 	if left.BucketStartHourUTC != right.BucketStartHourUTC {
 		if left.BucketStartHourUTC < right.BucketStartHourUTC {
 			return -1

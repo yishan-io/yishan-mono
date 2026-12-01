@@ -6,7 +6,7 @@ import (
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/files"
-	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/repository"
 	"yishan/apps/cli/internal/tokenusage/scanner"
@@ -16,26 +16,32 @@ import (
 // stubHourlyUsageRepository satisfies repository.HourlyUsageRepository with
 // empty behavior; tests override individual methods via embedding.
 type stubHourlyUsageRepository struct {
-	state sqlite.HourlyUsageSyncState
+	state tokenusage.HourlyUsageSyncState
 }
 
 func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(
 	_ context.Context,
 	_ string,
-	_ []sqlite.HourlyUsageRow,
+	_ []tokenusage.HourlyUsageRow,
 ) error {
 	return nil
 }
 
-func (s *stubHourlyUsageRepository) ListDirtyHourlyRows(_ context.Context) ([]sqlite.HourlyUsageRow, error) {
+func (s *stubHourlyUsageRepository) ListDirtyHourlyRows(_ context.Context) ([]tokenusage.HourlyUsageRow, error) {
 	return nil, nil
 }
 
-func (s *stubHourlyUsageRepository) MarkHourlyRowsSynced(_ context.Context, _ []sqlite.HourlyUsageRow, _ int64) error {
+func (s *stubHourlyUsageRepository) MarkHourlyRowsSynced(
+	_ context.Context,
+	_ []tokenusage.HourlyUsageRow,
+	_ int64,
+) error {
 	return nil
 }
 
-func (s *stubHourlyUsageRepository) GetHourlyUsageSyncState(_ context.Context) (sqlite.HourlyUsageSyncState, error) {
+func (s *stubHourlyUsageRepository) GetHourlyUsageSyncState(
+	_ context.Context,
+) (tokenusage.HourlyUsageSyncState, error) {
 	return s.state, nil
 }
 
@@ -43,18 +49,32 @@ func (s *stubHourlyUsageRepository) PruneExpiredUnsyncedHourlyRows(context.Conte
 	return nil
 }
 
+func (s *stubHourlyUsageRepository) EnsureCostBackfillStartedAt(_ context.Context, startedAt int64) (int64, error) {
+	return startedAt, nil
+}
+
+func (s *stubHourlyUsageRepository) CostBackfillCompleted(context.Context) (bool, error) {
+	return true, nil
+}
+func (s *stubHourlyUsageRepository) MarkCostBackfillCompleted(context.Context) error { return nil }
+func (s *stubHourlyUsageRepository) BackfillEstimatedCost(
+	context.Context, int64, tokenusage.HourlyUsageCostEstimator, tokenusage.CostBackfillOptions,
+) (int, error) {
+	return 0, nil
+}
+
 // countingHourlyUsageRepository records replace calls so tests can assert
 // replacement (not append) semantics.
 type countingHourlyUsageRepository struct {
 	stubHourlyUsageRepository
 	replaceCalls int
-	lastRows     []sqlite.HourlyUsageRow
+	lastRows     []tokenusage.HourlyUsageRow
 }
 
 func (s *countingHourlyUsageRepository) ReplaceAgentHourlyRows(
 	ctx context.Context,
 	agentKind string,
-	rows []sqlite.HourlyUsageRow,
+	rows []tokenusage.HourlyUsageRow,
 ) error {
 	s.replaceCalls++
 	s.lastRows = rows
@@ -72,7 +92,7 @@ type failingReplaceRepository struct {
 func (s *failingReplaceRepository) ReplaceAgentHourlyRows(
 	ctx context.Context,
 	agentKind string,
-	rows []sqlite.HourlyUsageRow,
+	rows []tokenusage.HourlyUsageRow,
 ) error {
 	s.replaceCalls++
 	if s.failuresRemaining > 0 {
@@ -86,18 +106,18 @@ func (s *failingReplaceRepository) ReplaceAgentHourlyRows(
 // calls per org so tests can assert partial-sync semantics.
 type dirtyRowRepository struct {
 	stubHourlyUsageRepository
-	dirtyRows   []sqlite.HourlyUsageRow
+	dirtyRows   []tokenusage.HourlyUsageRow
 	syncedOrgs  []string
 	syncedCount int
 	pruneCalls  int
 }
 
-func (s *dirtyRowRepository) ListDirtyHourlyRows(_ context.Context) ([]sqlite.HourlyUsageRow, error) {
+func (s *dirtyRowRepository) ListDirtyHourlyRows(_ context.Context) ([]tokenusage.HourlyUsageRow, error) {
 	return s.dirtyRows, nil
 }
 
-func (s *dirtyRowRepository) GetHourlyUsageSyncState(_ context.Context) (sqlite.HourlyUsageSyncState, error) {
-	return sqlite.HourlyUsageSyncState{DirtyRows: len(s.dirtyRows), TotalRows: len(s.dirtyRows)}, nil
+func (s *dirtyRowRepository) GetHourlyUsageSyncState(_ context.Context) (tokenusage.HourlyUsageSyncState, error) {
+	return tokenusage.HourlyUsageSyncState{DirtyRows: len(s.dirtyRows), TotalRows: len(s.dirtyRows)}, nil
 }
 
 func (s *dirtyRowRepository) PruneExpiredUnsyncedHourlyRows(context.Context) error {
@@ -105,7 +125,7 @@ func (s *dirtyRowRepository) PruneExpiredUnsyncedHourlyRows(context.Context) err
 	return nil
 }
 
-func (s *dirtyRowRepository) MarkHourlyRowsSynced(_ context.Context, rows []sqlite.HourlyUsageRow, _ int64) error {
+func (s *dirtyRowRepository) MarkHourlyRowsSynced(_ context.Context, rows []tokenusage.HourlyUsageRow, _ int64) error {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -139,6 +159,6 @@ func newTestCollector(repo repository.HourlyUsageRepository) *Collector {
 		inFlight:             make(map[string]bool),
 		needsRerun:           make(map[string]bool),
 		recoverySinceByAgent: make(map[string]int64),
-		pending:              make(map[string][]sqlite.HourlyUsageRow),
+		pending:              make(map[string][]tokenusage.HourlyUsageRow),
 	}
 }

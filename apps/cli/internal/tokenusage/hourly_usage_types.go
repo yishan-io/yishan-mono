@@ -1,4 +1,4 @@
-package sqlite
+package tokenusage
 
 import "time"
 
@@ -7,8 +7,6 @@ type AttributionConfidence string
 
 // ScannerSourceKind identifies the scanner's source format or a multi-source aggregate.
 type ScannerSourceKind string
-
-const scannerSourceKindAggregate ScannerSourceKind = "aggregate"
 
 // CostSource identifies whether a row's cost was direct, estimated, or unknown.
 type CostSource string
@@ -59,4 +57,12 @@ type HourlyUsageSyncState struct {
 	TotalRows            int
 	DirtyRows            int
 	LastSuccessfulSyncAt int64
+}
+
+// HourlyUsageCostEstimator computes estimated cost for one hourly row.
+type HourlyUsageCostEstimator func(row HourlyUsageRow) int64
+
+// CostBackfillOptions controls which rows the store recalculates.
+type CostBackfillOptions struct {
+	RecomputeEstimated bool
 }

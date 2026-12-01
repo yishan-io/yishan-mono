@@ -43,6 +43,7 @@ import (
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/collection"
+	usagestore "yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"
 	"yishan/apps/cli/internal/workspace/instance"
@@ -211,10 +212,10 @@ func Bootstrap(cfg Config) (*App, error) {
 	}
 	tokenUsage := cfg.TokenUsage
 	if tokenUsage == nil {
-		tokenUsage = tokenusage.NewCollectorWithRepository(
+		tokenUsage = collection.NewCollectorWithRepository(
 			registry,
 			usageUploader,
-			sqlite.NewHourlyUsageStore(cfg.Database),
+			usagestore.NewHourlyUsageStore(cfg.Database),
 			cfg.EnvDir,
 		)
 	}

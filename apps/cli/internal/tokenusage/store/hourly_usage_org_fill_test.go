@@ -1,20 +1,22 @@
-package sqlite
+package store
 
 import (
 	"context"
 	"database/sql"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 func openHourlyUsageOrgFillDB(t *testing.T) *sql.DB {
 	t.Helper()
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	return database
@@ -61,7 +63,7 @@ func TestReplaceAgentHourlyRowsFillsOrganizationFromLocalRecords(t *testing.T) {
 	explicit.OrganizationID = "org-explicit"
 
 	store := NewHourlyUsageStore(database)
-	rows := []HourlyUsageRow{byWorkspace, byProject, unknown, explicit}
+	rows := []tokenusage.HourlyUsageRow{byWorkspace, byProject, unknown, explicit}
 	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", rows); err != nil {
 		t.Fatalf("replace rows: %v", err)
 	}
@@ -93,13 +95,21 @@ func TestReplaceAgentHourlyRowsKeepsOrganizationWhenRescanHasNone(t *testing.T) 
 
 	attributed := newTestHourlyUsageRow(bucketStart, 10)
 	attributed.OrganizationID = "org-1"
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{attributed}); err != nil {
+	if err := store.ReplaceAgentHourlyRows(
+		context.Background(),
+		"claude",
+		[]tokenusage.HourlyUsageRow{attributed},
+	); err != nil {
 		t.Fatalf("seed row: %v", err)
 	}
 
 	// The workspace has closed, so the rescan no longer knows the org.
 	rescanned := newTestHourlyUsageRow(bucketStart, 25)
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{rescanned}); err != nil {
+	if err := store.ReplaceAgentHourlyRows(
+		context.Background(),
+		"claude",
+		[]tokenusage.HourlyUsageRow{rescanned},
+	); err != nil {
 		t.Fatalf("rescan row: %v", err)
 	}
 
@@ -112,7 +122,10 @@ func TestReplaceAgentHourlyRowsKeepsOrganizationWhenRescanHasNone(t *testing.T) 
 func TestPruneExpiredUnsyncedHourlyRowsDropsOnlyExpiredRows(t *testing.T) {
 	database := openHourlyUsageOrgFillDB(t)
 	store := NewHourlyUsageStore(database)
-	expired := newTestHourlyUsageRow(time.Now().UTC().Add(-HourlyUsageRetentionWindow-time.Hour).UnixMilli(), 10)
+	expired := newTestHourlyUsageRow(
+		time.Now().UTC().Add(-tokenusage.HourlyUsageRetentionWindow-time.Hour).UnixMilli(),
+		10,
+	)
 	expired.WorkspaceID = "ws-expired"
 	expired.OrganizationID = "org-1"
 	recent := newTestHourlyUsageRow(time.Now().UTC().Add(-time.Hour).UnixMilli(), 10)
@@ -121,7 +134,7 @@ func TestPruneExpiredUnsyncedHourlyRowsDropsOnlyExpiredRows(t *testing.T) {
 	if err := store.ReplaceAgentHourlyRows(
 		context.Background(),
 		"claude",
-		[]HourlyUsageRow{expired, recent},
+		[]tokenusage.HourlyUsageRow{expired, recent},
 	); err != nil {
 		t.Fatalf("seed rows: %v", err)
 	}

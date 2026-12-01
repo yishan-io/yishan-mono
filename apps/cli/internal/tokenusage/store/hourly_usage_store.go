@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"time"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 const hourlyUsageLastSyncMetadataKey = "token_usage_last_successful_sync_at"
@@ -26,7 +27,7 @@ func NewHourlyUsageStore(database *sql.DB) *HourlyUsageStore {
 
 // UpsertHourlyUsageRows writes rows directly without merge logic, preserving the
 // caller's Dirty flag. Use for imports where merge semantics are handled upstream.
-func (s *HourlyUsageStore) UpsertHourlyUsageRows(ctx context.Context, rows []HourlyUsageRow) error {
+func (s *HourlyUsageStore) UpsertHourlyUsageRows(ctx context.Context, rows []tokenusage.HourlyUsageRow) error {
 	tx, err := s.database.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin usage row upsert: %w", err)
@@ -41,7 +42,7 @@ func (s *HourlyUsageStore) UpsertHourlyUsageRows(ctx context.Context, rows []Hou
 }
 
 // ImportRemoteHourlyUsageRows writes remote API/export rows while preserving unsynced local state.
-func (s *HourlyUsageStore) ImportRemoteHourlyUsageRows(ctx context.Context, rows []HourlyUsageRow) error {
+func (s *HourlyUsageStore) ImportRemoteHourlyUsageRows(ctx context.Context, rows []tokenusage.HourlyUsageRow) error {
 	tx, err := s.database.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin remote usage import: %w", err)
@@ -60,7 +61,11 @@ func (s *HourlyUsageStore) ImportRemoteHourlyUsageRows(ctx context.Context, rows
 	return tx.Commit()
 }
 
-func lookupHourlyUsageRow(ctx context.Context, tx *sql.Tx, row HourlyUsageRow) (HourlyUsageRow, bool, error) {
+func lookupHourlyUsageRow(
+	ctx context.Context,
+	tx *sql.Tx,
+	row tokenusage.HourlyUsageRow,
+) (tokenusage.HourlyUsageRow, bool, error) {
 	queryRows, err := tx.QueryContext(ctx, `SELECT project_id, workspace_id, workspace_path, organization_id,
 		agent_kind, model, model_normalized, bucket_start_hour_utc, input_tokens, output_tokens,
 		cached_input_tokens, cached_write_tokens, reasoning_tokens, total_tokens, total_cost_micros_usd, `+
@@ -72,21 +77,25 @@ func lookupHourlyUsageRow(ctx context.Context, tx *sql.Tx, row HourlyUsageRow) (
 		`bucket_start_hour_utc = ?`,
 		row.ProjectID, row.WorkspaceID, row.AgentKind, row.ModelNormalized, row.BucketStartHourUTC)
 	if err != nil {
-		return HourlyUsageRow{}, false, fmt.Errorf("query existing imported usage row: %w", err)
+		return tokenusage.HourlyUsageRow{}, false, fmt.Errorf("query existing imported usage row: %w", err)
 	}
 	defer queryRows.Close()
 	usageRows, err := scanHourlyUsageRows(queryRows)
 	if err != nil {
-		return HourlyUsageRow{}, false, err
+		return tokenusage.HourlyUsageRow{}, false, err
 	}
 	if len(usageRows) == 0 {
-		return HourlyUsageRow{}, false, nil
+		return tokenusage.HourlyUsageRow{}, false, nil
 	}
 	return usageRows[0], true, nil
 }
 
 // ReplaceAgentHourlyRows merges scanned rows and retains dirty rows until they are acknowledged.
-func (s *HourlyUsageStore) ReplaceAgentHourlyRows(ctx context.Context, agentKind string, rows []HourlyUsageRow) error {
+func (s *HourlyUsageStore) ReplaceAgentHourlyRows(
+	ctx context.Context,
+	agentKind string,
+	rows []tokenusage.HourlyUsageRow,
+) error {
 	tx, err := s.database.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin usage row replacement: %w", err)
@@ -97,7 +106,7 @@ func (s *HourlyUsageStore) ReplaceAgentHourlyRows(ctx context.Context, agentKind
 	if err != nil {
 		return err
 	}
-	existingByKey := make(map[string]HourlyUsageRow, len(existingRows))
+	existingByKey := make(map[string]tokenusage.HourlyUsageRow, len(existingRows))
 	for _, existingRow := range existingRows {
 		existingByKey[HourlyUsageRowKey(existingRow)] = existingRow
 	}
@@ -120,7 +129,7 @@ func (s *HourlyUsageStore) ReplaceAgentHourlyRows(ctx context.Context, agentKind
 }
 
 // ListDirtyHourlyRows returns dirty rows in stable upload order.
-func (s *HourlyUsageStore) ListDirtyHourlyRows(ctx context.Context) ([]HourlyUsageRow, error) {
+func (s *HourlyUsageStore) ListDirtyHourlyRows(ctx context.Context) ([]tokenusage.HourlyUsageRow, error) {
 	rows, err := s.database.QueryContext(ctx, `SELECT project_id, workspace_id, workspace_path, organization_id,
 		agent_kind, model, model_normalized, bucket_start_hour_utc, input_tokens, output_tokens,
 		cached_input_tokens, cached_write_tokens, reasoning_tokens, total_tokens, total_cost_micros_usd, `+
@@ -138,7 +147,11 @@ func (s *HourlyUsageStore) ListDirtyHourlyRows(ctx context.Context) ([]HourlyUsa
 }
 
 // MarkHourlyRowsSynced marks only the exact rows included in an acknowledged upload clean.
-func (s *HourlyUsageStore) MarkHourlyRowsSynced(ctx context.Context, rows []HourlyUsageRow, syncedAt int64) error {
+func (s *HourlyUsageStore) MarkHourlyRowsSynced(
+	ctx context.Context,
+	rows []tokenusage.HourlyUsageRow,
+	syncedAt int64,
+) error {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -206,11 +219,11 @@ func (s *HourlyUsageStore) MarkHourlyRowsSynced(ctx context.Context, rows []Hour
 }
 
 // GetHourlyUsageSyncState returns the local usage persistence state.
-func (s *HourlyUsageStore) GetHourlyUsageSyncState(ctx context.Context) (HourlyUsageSyncState, error) {
-	state := HourlyUsageSyncState{}
+func (s *HourlyUsageStore) GetHourlyUsageSyncState(ctx context.Context) (tokenusage.HourlyUsageSyncState, error) {
+	state := tokenusage.HourlyUsageSyncState{}
 	if err := s.database.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(is_dirty), 0) FROM token_usage_hourly`).
 		Scan(&state.TotalRows, &state.DirtyRows); err != nil {
-		return HourlyUsageSyncState{}, fmt.Errorf("query usage sync state: %w", err)
+		return tokenusage.HourlyUsageSyncState{}, fmt.Errorf("query usage sync state: %w", err)
 	}
 	var raw string
 	err := s.database.QueryRowContext(ctx, `SELECT value FROM _metadata WHERE key = ?`, hourlyUsageLastSyncMetadataKey).
@@ -219,16 +232,16 @@ func (s *HourlyUsageStore) GetHourlyUsageSyncState(ctx context.Context) (HourlyU
 		return state, nil
 	}
 	if err != nil {
-		return HourlyUsageSyncState{}, fmt.Errorf("query last usage sync time: %w", err)
+		return tokenusage.HourlyUsageSyncState{}, fmt.Errorf("query last usage sync time: %w", err)
 	}
 	state.LastSuccessfulSyncAt, err = strconv.ParseInt(raw, 10, 64)
 	if err != nil {
-		return HourlyUsageSyncState{}, fmt.Errorf("parse last usage sync time: %w", err)
+		return tokenusage.HourlyUsageSyncState{}, fmt.Errorf("parse last usage sync time: %w", err)
 	}
 	return state, nil
 }
 
-func listAgentHourlyRows(ctx context.Context, tx *sql.Tx, agentKind string) ([]HourlyUsageRow, error) {
+func listAgentHourlyRows(ctx context.Context, tx *sql.Tx, agentKind string) ([]tokenusage.HourlyUsageRow, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT project_id, workspace_id, workspace_path, organization_id,
 		agent_kind, model, model_normalized, bucket_start_hour_utc, input_tokens, output_tokens,
 		cached_input_tokens, cached_write_tokens, reasoning_tokens, total_tokens, total_cost_micros_usd, `+
@@ -244,10 +257,10 @@ func listAgentHourlyRows(ctx context.Context, tx *sql.Tx, agentKind string) ([]H
 	return scanHourlyUsageRows(rows)
 }
 
-func scanHourlyUsageRows(rows *sql.Rows) ([]HourlyUsageRow, error) {
-	out := make([]HourlyUsageRow, 0)
+func scanHourlyUsageRows(rows *sql.Rows) ([]tokenusage.HourlyUsageRow, error) {
+	out := make([]tokenusage.HourlyUsageRow, 0)
 	for rows.Next() {
-		var row HourlyUsageRow
+		var row tokenusage.HourlyUsageRow
 		var isDirty int
 		if err := rows.Scan(
 			&row.ProjectID,
@@ -293,9 +306,9 @@ func scanHourlyUsageRows(rows *sql.Rows) ([]HourlyUsageRow, error) {
 	return out, nil
 }
 
-func upsertHourlyUsageRow(ctx context.Context, tx *sql.Tx, row HourlyUsageRow) error {
+func upsertHourlyUsageRow(ctx context.Context, tx *sql.Tx, row tokenusage.HourlyUsageRow) error {
 	if row.CostSource == "" {
-		row.CostSource = CostSourceUnknown
+		row.CostSource = tokenusage.CostSourceUnknown
 	}
 	_, err := tx.ExecContext(
 		ctx,
@@ -361,7 +374,7 @@ func upsertHourlyUsageRow(ctx context.Context, tx *sql.Tx, row HourlyUsageRow) e
 // attributed (no organization or workspace). Sync skips unattributable rows,
 // so without this they would stay dirty and be retained forever.
 func pruneCleanHourlyUsageRows(ctx context.Context, tx *sql.Tx, now time.Time) error {
-	retentionCutoff := now.Add(-HourlyUsageRetentionWindow).UnixMilli()
+	retentionCutoff := now.Add(-tokenusage.HourlyUsageRetentionWindow).UnixMilli()
 	if _, err := tx.ExecContext(ctx, `DELETE FROM token_usage_hourly WHERE bucket_start_hour_utc < ?
 		AND (is_dirty = 0 OR organization_id = '' OR workspace_id = '')`, retentionCutoff); err != nil {
 		return fmt.Errorf("prune clean usage rows: %w", err)

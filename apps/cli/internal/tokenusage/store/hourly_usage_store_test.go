@@ -1,18 +1,20 @@
-package sqlite
+package store
 
 import (
 	"context"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 func TestHourlyUsageStorePreservesMergeAndSyncSemantics(t *testing.T) {
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 
@@ -20,7 +22,11 @@ func TestHourlyUsageStorePreservesMergeAndSyncSemantics(t *testing.T) {
 	bucketStart := time.Now().UTC().Add(-time.Hour).UnixMilli()
 	initialRow := newTestHourlyUsageRow(bucketStart, 100)
 	initialRow.OrganizationID = "org-1"
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{initialRow}); err != nil {
+	if err := store.ReplaceAgentHourlyRows(
+		context.Background(),
+		"claude",
+		[]tokenusage.HourlyUsageRow{initialRow},
+	); err != nil {
 		t.Fatalf("seed rows: %v", err)
 	}
 
@@ -39,11 +45,19 @@ func TestHourlyUsageStorePreservesMergeAndSyncSemantics(t *testing.T) {
 
 	partialRow := newTestHourlyUsageRow(bucketStart, 50)
 	partialRow.OrganizationID = "org-1"
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{partialRow}); err != nil {
+	if err := store.ReplaceAgentHourlyRows(
+		context.Background(),
+		"claude",
+		[]tokenusage.HourlyUsageRow{partialRow},
+	); err != nil {
 		t.Fatalf("replace partial row: %v", err)
 	}
 
-	if err := store.MarkHourlyRowsSynced(context.Background(), []HourlyUsageRow{partialRow}, syncedAt+1); err != nil {
+	if err := store.MarkHourlyRowsSynced(
+		context.Background(),
+		[]tokenusage.HourlyUsageRow{partialRow},
+		syncedAt+1,
+	); err != nil {
 		t.Fatalf("mark stale row synced: %v", err)
 	}
 	state, err := store.GetHourlyUsageSyncState(context.Background())
@@ -56,12 +70,12 @@ func TestHourlyUsageStorePreservesMergeAndSyncSemantics(t *testing.T) {
 }
 
 func TestHourlyUsageStoreAggregatesConcurrentSourcesAndKeepsRescansIdempotent(t *testing.T) {
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 
@@ -71,16 +85,16 @@ func TestHourlyUsageStoreAggregatesConcurrentSourcesAndKeepsRescansIdempotent(t 
 	firstSessionRow.OutputTokens = 20
 	firstSessionRow.TotalTokens = 120
 	firstSessionRow.TotalCostMicrosUSD = 250_000
-	firstSessionRow.CostSource = CostSourceDirect
+	firstSessionRow.CostSource = tokenusage.CostSourceDirect
 	firstSessionRow.ScannerSourceID = "/tmp/session-1.jsonl"
 	secondSessionRow := newTestHourlyUsageRow(bucketStart, 80)
 	secondSessionRow.OutputTokens = 15
 	secondSessionRow.TotalTokens = 95
 	secondSessionRow.TotalCostMicrosUSD = 125_000
-	secondSessionRow.CostSource = CostSourceDirect
+	secondSessionRow.CostSource = tokenusage.CostSourceDirect
 	secondSessionRow.ScannerSourceID = "/tmp/session-2.jsonl"
 
-	rows := []HourlyUsageRow{firstSessionRow, secondSessionRow}
+	rows := []tokenusage.HourlyUsageRow{firstSessionRow, secondSessionRow}
 	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", rows); err != nil {
 		t.Fatalf("replace concurrent session rows: %v", err)
 	}
@@ -96,7 +110,7 @@ func TestHourlyUsageStoreAggregatesConcurrentSourcesAndKeepsRescansIdempotent(t 
 	if aggregatedRow.InputTokens != 180 || aggregatedRow.OutputTokens != 35 || aggregatedRow.TotalTokens != 215 {
 		t.Fatalf("expected summed tokens, got %#v", aggregatedRow)
 	}
-	if aggregatedRow.TotalCostMicrosUSD != 375_000 || aggregatedRow.CostSource != CostSourceDirect {
+	if aggregatedRow.TotalCostMicrosUSD != 375_000 || aggregatedRow.CostSource != tokenusage.CostSourceDirect {
 		t.Fatalf("expected summed direct cost, got %#v", aggregatedRow)
 	}
 	if aggregatedRow.EventCount != 2 || aggregatedRow.SessionCount != 2 {
@@ -123,20 +137,24 @@ func TestHourlyUsageStoreAggregatesConcurrentSourcesAndKeepsRescansIdempotent(t 
 }
 
 func TestHourlyUsageStoreRetainsExpiredDirtyRows(t *testing.T) {
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 
 	store := NewHourlyUsageStore(database)
-	oldBucket := time.Now().UTC().Add(-HourlyUsageRetentionWindow - time.Hour).UnixMilli()
+	oldBucket := time.Now().UTC().Add(-tokenusage.HourlyUsageRetentionWindow - time.Hour).UnixMilli()
 	dirtyRow := newTestHourlyUsageRow(oldBucket, 100)
 	dirtyRow.OrganizationID = "org-1"
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{dirtyRow}); err != nil {
+	if err := store.ReplaceAgentHourlyRows(
+		context.Background(),
+		"claude",
+		[]tokenusage.HourlyUsageRow{dirtyRow},
+	); err != nil {
 		t.Fatalf("seed dirty row: %v", err)
 	}
 	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", nil); err != nil {
@@ -153,16 +171,20 @@ func TestHourlyUsageStoreRetainsExpiredDirtyRows(t *testing.T) {
 }
 
 func TestHourlyUsageStorePrunesExpiredUnattributableDirtyRows(t *testing.T) {
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	store := NewHourlyUsageStore(database)
-	oldBucket := time.Now().UTC().Add(-HourlyUsageRetentionWindow - time.Hour).Truncate(time.Hour).UnixMilli()
+	oldBucket := time.Now().
+		UTC().
+		Add(-tokenusage.HourlyUsageRetentionWindow - time.Hour).
+		Truncate(time.Hour).
+		UnixMilli()
 	recentBucket := time.Now().UTC().Add(-time.Hour).Truncate(time.Hour).UnixMilli()
 
 	expiredNoOrg := newTestHourlyUsageRow(oldBucket, 100)
@@ -174,7 +196,7 @@ func TestHourlyUsageStorePrunesExpiredUnattributableDirtyRows(t *testing.T) {
 	expiredAttributed := newTestHourlyUsageRow(oldBucket, 100)
 	expiredAttributed.WorkspaceID = "workspace-3"
 	expiredAttributed.OrganizationID = "org-1"
-	seed := []HourlyUsageRow{expiredNoOrg, expiredNoWorkspace, recentNoOrg, expiredAttributed}
+	seed := []tokenusage.HourlyUsageRow{expiredNoOrg, expiredNoWorkspace, recentNoOrg, expiredAttributed}
 	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", seed); err != nil {
 		t.Fatalf("seed rows: %v", err)
 	}
@@ -199,12 +221,12 @@ func TestHourlyUsageStorePrunesExpiredUnattributableDirtyRows(t *testing.T) {
 }
 
 func TestHourlyUsageStorePreservesExistingCostOnSameTokenRescan(t *testing.T) {
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 
@@ -212,13 +234,17 @@ func TestHourlyUsageStorePreservesExistingCostOnSameTokenRescan(t *testing.T) {
 	bucketStart := time.Now().UTC().Add(-time.Hour).UnixMilli()
 	initialRow := newTestHourlyUsageRow(bucketStart, 100)
 	initialRow.TotalCostMicrosUSD = 123_000
-	initialRow.CostSource = CostSourceEstimated
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{initialRow}); err != nil {
+	initialRow.CostSource = tokenusage.CostSourceEstimated
+	if err := store.ReplaceAgentHourlyRows(
+		context.Background(),
+		"claude",
+		[]tokenusage.HourlyUsageRow{initialRow},
+	); err != nil {
 		t.Fatalf("seed row: %v", err)
 	}
 	if err := store.MarkHourlyRowsSynced(
 		context.Background(),
-		[]HourlyUsageRow{initialRow},
+		[]tokenusage.HourlyUsageRow{initialRow},
 		time.Now().UTC().UnixMilli(),
 	); err != nil {
 		t.Fatalf("mark synced: %v", err)
@@ -226,8 +252,12 @@ func TestHourlyUsageStorePreservesExistingCostOnSameTokenRescan(t *testing.T) {
 
 	rescanRow := newTestHourlyUsageRow(bucketStart, 100)
 	rescanRow.TotalCostMicrosUSD = 0
-	rescanRow.CostSource = CostSourceUnknown
-	if err := store.ReplaceAgentHourlyRows(context.Background(), "claude", []HourlyUsageRow{rescanRow}); err != nil {
+	rescanRow.CostSource = tokenusage.CostSourceUnknown
+	if err := store.ReplaceAgentHourlyRows(
+		context.Background(),
+		"claude",
+		[]tokenusage.HourlyUsageRow{rescanRow},
+	); err != nil {
 		t.Fatalf("rescan row: %v", err)
 	}
 
@@ -251,12 +281,12 @@ func TestHourlyUsageStorePreservesExistingCostOnSameTokenRescan(t *testing.T) {
 }
 
 func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 
@@ -269,7 +299,7 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 	directZeroRow := newTestHourlyUsageRow(cutoff-1_000, 110)
 	directZeroRow.BucketStartHourUTC = cutoff - 1_000
 	directZeroRow.TotalCostMicrosUSD = 0
-	directZeroRow.CostSource = CostSourceDirect
+	directZeroRow.CostSource = tokenusage.CostSourceDirect
 	directZeroRow.UpdatedAt = cutoff - 1_000
 	directZeroRow.Dirty = false
 	currentRow := newTestHourlyUsageRow(cutoff+2_000, 120)
@@ -279,7 +309,7 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 	currentRow.Dirty = false
 	if err := store.UpsertHourlyUsageRows(
 		context.Background(),
-		[]HourlyUsageRow{historicalRow, directZeroRow, currentRow},
+		[]tokenusage.HourlyUsageRow{historicalRow, directZeroRow, currentRow},
 	); err != nil {
 		t.Fatalf("seed rows: %v", err)
 	}
@@ -292,12 +322,17 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 		t.Fatalf("expected started-at cutoff %d, got %d", cutoff, startedAt)
 	}
 
-	updatedCount, err := store.BackfillEstimatedCost(context.Background(), startedAt, func(row HourlyUsageRow) int64 {
-		if row.BucketStartHourUTC == historicalRow.BucketStartHourUTC {
-			return 123_000
-		}
-		return 456_000
-	}, CostBackfillOptions{})
+	updatedCount, err := store.BackfillEstimatedCost(
+		context.Background(),
+		startedAt,
+		func(row tokenusage.HourlyUsageRow) int64 {
+			if row.BucketStartHourUTC == historicalRow.BucketStartHourUTC {
+				return 123_000
+			}
+			return 456_000
+		},
+		tokenusage.CostBackfillOptions{},
+	)
 	if err != nil {
 		t.Fatalf("backfill estimated cost: %v", err)
 	}
@@ -333,8 +368,8 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 	if directZeroDirty != 0 {
 		t.Fatalf("expected direct-zero row to remain clean, got %d", directZeroDirty)
 	}
-	if directZeroSource != string(CostSourceDirect) {
-		t.Fatalf("expected direct-zero row cost source %q, got %q", CostSourceDirect, directZeroSource)
+	if directZeroSource != string(tokenusage.CostSourceDirect) {
+		t.Fatalf("expected direct-zero row cost source %q, got %q", tokenusage.CostSourceDirect, directZeroSource)
 	}
 
 	var currentCost int64
@@ -352,8 +387,8 @@ func TestHourlyUsageStoreBackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 	}
 }
 
-func newTestHourlyUsageRow(bucketStartHourUTC int64, totalTokens int64) HourlyUsageRow {
-	return HourlyUsageRow{
+func newTestHourlyUsageRow(bucketStartHourUTC int64, totalTokens int64) tokenusage.HourlyUsageRow {
+	return tokenusage.HourlyUsageRow{
 		ProjectID:             "project-1",
 		WorkspaceID:           "workspace-1",
 		WorkspacePath:         "/tmp/workspace",
@@ -381,12 +416,12 @@ func newTestHourlyUsageRow(bucketStartHourUTC int64, totalTokens int64) HourlyUs
 }
 
 func TestCostBackfillCompleted_RequiresCurrentVersion(t *testing.T) {
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	store := NewHourlyUsageStore(database)
@@ -401,7 +436,12 @@ func TestCostBackfillCompleted_RequiresCurrentVersion(t *testing.T) {
 
 	// A stale version must not satisfy the completion check so the backfill
 	// re-runs when the version constant is bumped.
-	if err := setMetadataKey(context.Background(), database, "token_usage_cost_backfill_completed", "v1"); err != nil {
+	if _, err := database.ExecContext(
+		context.Background(),
+		`INSERT INTO _metadata (key, value) VALUES (?, ?)`,
+		hourlyUsageCostBackfillCompletedMetadataKey,
+		"v1",
+	); err != nil {
 		t.Fatalf("set stale backfill marker: %v", err)
 	}
 	completed, err = store.CostBackfillCompleted(context.Background())

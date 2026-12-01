@@ -7,7 +7,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/attribution"
 	"yishan/apps/cli/internal/tokenusage/record"
 )
@@ -89,13 +89,13 @@ func (c *Collector) pruneUnsyncableRows(source string) {
 	}
 }
 
-func (c *Collector) snapshotDirtyRowsByOrg() (map[string][]sqlite.HourlyUsageRow, error) {
+func (c *Collector) snapshotDirtyRowsByOrg() (map[string][]tokenusage.HourlyUsageRow, error) {
 	rows, err := c.repo.ListDirtyHourlyRows(context.Background())
 	if err != nil {
 		return nil, err
 	}
 
-	rowsByOrg := make(map[string][]sqlite.HourlyUsageRow)
+	rowsByOrg := make(map[string][]tokenusage.HourlyUsageRow)
 	for _, row := range rows {
 		if strings.TrimSpace(row.WorkspaceID) == "" {
 			continue
@@ -115,7 +115,7 @@ func (c *Collector) snapshotDirtyRowsByOrg() (map[string][]sqlite.HourlyUsageRow
 	return rowsByOrg, nil
 }
 
-func (c *Collector) syncRowsForOrg(orgID string, rows []sqlite.HourlyUsageRow) error {
+func (c *Collector) syncRowsForOrg(orgID string, rows []tokenusage.HourlyUsageRow) error {
 	rowInputs := make([]cloudapi.TokenUsageHourlyRowInput, 0, len(rows))
 	for _, row := range rows {
 		rowInputs = append(rowInputs, cloudapi.TokenUsageHourlyRowInput{

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 )
@@ -16,7 +16,7 @@ var errTestScanFailure = errors.New("test scan failure")
 func TestRecentScanStartUnixMilliUsesBootstrapWhenNeverSynced(t *testing.T) {
 	t.Parallel()
 
-	collector := &Collector{repo: &stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}}}
+	collector := &Collector{repo: &stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}}}
 	if got := collector.recentScanStartUnixMilli(); got != 0 {
 		t.Fatalf("expected bootstrap scan start 0, got %d", got)
 	}
@@ -28,7 +28,7 @@ func TestRecentScanStartUnixMilliUsesLastSuccessfulSyncOverlap(t *testing.T) {
 	lastSuccessfulSyncAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
 	collector := &Collector{
 		repo: &stubHourlyUsageRepository{
-			state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
+			state: tokenusage.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
 		},
 	}
 
@@ -46,7 +46,7 @@ func TestResolveScanStartUnixMilliUsesRecoveryWindowWhenEarlier(t *testing.T) {
 	recoverySinceUnixMilli := time.Date(2026, time.May, 30, 12, 0, 0, 0, time.UTC).UnixMilli()
 	collector := &Collector{
 		repo: &stubHourlyUsageRepository{
-			state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
+			state: tokenusage.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
 		},
 		recoverySinceByAgent: map[string]int64{"opencode": recoverySinceUnixMilli},
 	}
@@ -65,7 +65,7 @@ func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testin
 	recoverySinceUnixMilli := normalScanStartUnixMilli + int64(time.Hour)
 	collector := &Collector{
 		repo: &stubHourlyUsageRepository{
-			state: sqlite.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
+			state: tokenusage.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
 		},
 		recoverySinceByAgent: map[string]int64{"opencode": recoverySinceUnixMilli},
 	}
@@ -82,7 +82,7 @@ func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testin
 // mechanism). testAgentKind's scanner is stubbed to return no rows.
 func TestRunScanReplacesRowsIdempotently(t *testing.T) {
 	repo := &countingHourlyUsageRepository{
-		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
 	collector := newTestCollector(repo)
 
@@ -143,7 +143,7 @@ func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
 // instead of the built-in provider set.
 func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 	repo := &countingHourlyUsageRepository{
-		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
 	registry := scanner.NewRegistry()
 	registry.Register(
@@ -170,7 +170,7 @@ func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 // failing or dispatching into a built-in provider.
 func TestRunScanUnregisteredKindReturnsEmpty(t *testing.T) {
 	repo := &countingHourlyUsageRepository{
-		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
 	collector := newTestCollector(repo)
 	collector.scanners = scanner.NewRegistry()

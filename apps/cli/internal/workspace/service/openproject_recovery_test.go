@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/files"
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/collection"
 	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/scanner"
@@ -18,24 +18,36 @@ import (
 
 type recoveryScanRepository struct{}
 
-func (recoveryScanRepository) ReplaceAgentHourlyRows(context.Context, string, []sqlite.HourlyUsageRow) error {
+func (recoveryScanRepository) ReplaceAgentHourlyRows(context.Context, string, []tokenusage.HourlyUsageRow) error {
 	return nil
 }
 
-func (recoveryScanRepository) ListDirtyHourlyRows(context.Context) ([]sqlite.HourlyUsageRow, error) {
+func (recoveryScanRepository) ListDirtyHourlyRows(context.Context) ([]tokenusage.HourlyUsageRow, error) {
 	return nil, nil
 }
 
-func (recoveryScanRepository) MarkHourlyRowsSynced(context.Context, []sqlite.HourlyUsageRow, int64) error {
+func (recoveryScanRepository) MarkHourlyRowsSynced(context.Context, []tokenusage.HourlyUsageRow, int64) error {
 	return nil
 }
 
-func (recoveryScanRepository) GetHourlyUsageSyncState(context.Context) (sqlite.HourlyUsageSyncState, error) {
-	return sqlite.HourlyUsageSyncState{}, nil
+func (recoveryScanRepository) GetHourlyUsageSyncState(context.Context) (tokenusage.HourlyUsageSyncState, error) {
+	return tokenusage.HourlyUsageSyncState{}, nil
 }
 
 func (recoveryScanRepository) PruneExpiredUnsyncedHourlyRows(context.Context) error {
 	return nil
+}
+
+func (recoveryScanRepository) EnsureCostBackfillStartedAt(_ context.Context, startedAt int64) (int64, error) {
+	return startedAt, nil
+}
+
+func (recoveryScanRepository) CostBackfillCompleted(context.Context) (bool, error) { return true, nil }
+func (recoveryScanRepository) MarkCostBackfillCompleted(context.Context) error     { return nil }
+func (recoveryScanRepository) BackfillEstimatedCost(
+	context.Context, int64, tokenusage.HourlyUsageCostEstimator, tokenusage.CostBackfillOptions,
+) (int, error) {
+	return 0, nil
 }
 
 func TestWorkspaceOpenProject_ReturnsBeforeScheduledRecoveryScanCompletes(t *testing.T) {

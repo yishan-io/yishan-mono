@@ -3,7 +3,7 @@ package collection
 import (
 	"testing"
 
-	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 // TestCloseStopsTimersAndRejectsNewWork covers the shutdown exit criterion:
@@ -50,7 +50,7 @@ func TestCloseIsIdempotent(t *testing.T) {
 // running scan is not started a second time.
 func TestSyncNowSkipsInFlightAgents(t *testing.T) {
 	repo := &countingHourlyUsageRepository{
-		stubHourlyUsageRepository: stubHourlyUsageRepository{state: sqlite.HourlyUsageSyncState{}},
+		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
 	collector := newTestCollector(repo)
 	for _, kind := range tokenUsageScannableAgentKinds {

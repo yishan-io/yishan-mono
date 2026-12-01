@@ -1,10 +1,11 @@
-package sqlite
+package store
 
 import (
 	"context"
 	"database/sql"
 	"fmt"
 	"time"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 // fillMissingHourlyUsageOrganizations attributes usage rows that have no
@@ -29,7 +30,7 @@ func fillMissingHourlyUsageOrganizations(ctx context.Context, tx *sql.Tx) error 
 // daemon is not logged in: those rows cannot be uploaded, and normal pruning
 // keeps attributed dirty rows forever.
 func (s *HourlyUsageStore) PruneExpiredUnsyncedHourlyRows(ctx context.Context) error {
-	retentionCutoff := time.Now().UTC().Add(-HourlyUsageRetentionWindow).UnixMilli()
+	retentionCutoff := time.Now().UTC().Add(-tokenusage.HourlyUsageRetentionWindow).UnixMilli()
 	if _, err := s.database.ExecContext(
 		ctx,
 		`DELETE FROM token_usage_hourly WHERE bucket_start_hour_utc < ?`,

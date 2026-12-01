@@ -6,18 +6,16 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 // ensureHistoricalCostBackfillStarted records the backfill start cutoff in the
 // store so the first backfill run covers rows ingested since that instant.
-// The store type assertion keeps this policy internal to sqlite-backed runs.
 func (c *Collector) ensureHistoricalCostBackfillStarted() {
-	store, ok := c.repo.(*sqlite.HourlyUsageStore)
-	if !ok {
+	if c.repo == nil {
 		return
 	}
-	if _, err := store.EnsureCostBackfillStartedAt(context.Background(), time.Now().UTC().UnixMilli()); err != nil {
+	if _, err := c.repo.EnsureCostBackfillStartedAt(context.Background(), time.Now().UTC().UnixMilli()); err != nil {
 		log.Warn().Err(err).Msg("failed to initialize token usage historical cost backfill state")
 	}
 }
@@ -27,11 +25,10 @@ func (c *Collector) ensureHistoricalCostBackfillStarted() {
 // the window (used after a pricing catalog refresh); otherwise only rows that
 // still lack an estimate are backfilled.
 func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
-	store, ok := c.repo.(*sqlite.HourlyUsageStore)
-	if !ok || c.pricingCatalog == nil || !c.pricingCatalog.HasPrices() {
+	if c.repo == nil || c.pricingCatalog == nil || !c.pricingCatalog.HasPrices() {
 		return
 	}
-	completed, err := store.CostBackfillCompleted(context.Background())
+	completed, err := c.repo.CostBackfillCompleted(context.Background())
 	if err != nil {
 		log.Warn().Err(err).Str("source", source).Msg("failed to read token usage historical cost backfill status")
 		return
@@ -39,15 +36,15 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 	if completed && !force {
 		return
 	}
-	startedAt, err := store.EnsureCostBackfillStartedAt(context.Background(), time.Now().UTC().UnixMilli())
+	startedAt, err := c.repo.EnsureCostBackfillStartedAt(context.Background(), time.Now().UTC().UnixMilli())
 	if err != nil {
 		log.Warn().Err(err).Str("source", source).Msg("failed to read token usage historical cost backfill cutoff")
 		return
 	}
-	updatedCount, err := store.BackfillEstimatedCost(
+	updatedCount, err := c.repo.BackfillEstimatedCost(
 		context.Background(),
 		startedAt,
-		func(row sqlite.HourlyUsageRow) int64 {
+		func(row tokenusage.HourlyUsageRow) int64 {
 			uncachedInputTokens := reconstructedUncachedInputTokens(row)
 			return c.pricingCatalog.EstimateCost(
 				row.Model,
@@ -58,13 +55,13 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 				row.ReasoningTokens,
 			)
 		},
-		sqlite.CostBackfillOptions{RecomputeEstimated: force},
+		tokenusage.CostBackfillOptions{RecomputeEstimated: force},
 	)
 	if err != nil {
 		log.Warn().Err(err).Str("source", source).Msg("token usage historical cost backfill failed")
 		return
 	}
-	if err := store.MarkCostBackfillCompleted(context.Background()); err != nil {
+	if err := c.repo.MarkCostBackfillCompleted(context.Background()); err != nil {
 		log.Warn().Err(err).Str("source", source).Msg("failed to mark token usage historical cost backfill complete")
 		return
 	}
@@ -77,7 +74,7 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 // reconstructedUncachedInputTokens re-derives the uncached input token count
 // for cost estimation. Agents that report cached tokens separately subtract
 // them from the raw input count; other agents use the raw input count.
-func reconstructedUncachedInputTokens(row sqlite.HourlyUsageRow) int64 {
+func reconstructedUncachedInputTokens(row tokenusage.HourlyUsageRow) int64 {
 	switch strings.ToLower(strings.TrimSpace(row.AgentKind)) {
 	case "pi", "opencode", "codex", "claude":
 		uncachedInputTokens := row.InputTokens - row.CachedInputTokens - row.CachedWriteTokens

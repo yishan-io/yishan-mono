@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/cloudapi"
-	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/repository"
 	"yishan/apps/cli/internal/tokenusage/scanner"
@@ -36,7 +36,7 @@ type Collector struct {
 	inFlight             map[string]bool
 	needsRerun           map[string]bool
 	recoverySinceByAgent map[string]int64
-	pending              map[string][]sqlite.HourlyUsageRow
+	pending              map[string][]tokenusage.HourlyUsageRow
 	syncTimer            *time.Timer
 	hourTimer            *time.Timer
 	closed               bool
@@ -65,7 +65,7 @@ func NewCollector(
 		inFlight:             make(map[string]bool),
 		needsRerun:           make(map[string]bool),
 		recoverySinceByAgent: make(map[string]int64),
-		pending:              make(map[string][]sqlite.HourlyUsageRow),
+		pending:              make(map[string][]tokenusage.HourlyUsageRow),
 	}
 }
 
