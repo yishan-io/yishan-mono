@@ -13,7 +13,7 @@ import (
 )
 
 func (p *tokenUsageRecoveryProbe) StartStartupScan()   {}
-func (p *tokenUsageRecoveryProbe) SyncNow(_ string)    {}
+func (p *tokenUsageRecoveryProbe) ScanNow(_ string)    {}
 func (p *tokenUsageRecoveryProbe) Trigger(_, _ string) {}
 func (p *tokenUsageRecoveryProbe) Close()              {}
 func (p *tokenUsageRecoveryProbe) RequestRecentRecoveryScan(_ string) {

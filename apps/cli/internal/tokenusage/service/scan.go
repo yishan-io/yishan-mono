@@ -28,6 +28,11 @@ func (c *Collector) runScan(agentKind string, source string) {
 	if err == nil {
 		err = c.repo.ReplaceAgentHourlyRows(context.Background(), agentKind, records)
 	}
+	if err == nil {
+		// Record the scan's start, not its end, so rows written while it ran
+		// fall inside the next scan window.
+		err = c.repo.SetLastAgentScanAt(context.Background(), agentKind, startedAt.UnixMilli())
+	}
 	if err != nil {
 		log.Warn().Err(err).Str("agentKind", agentKind).Str("source", source).Msg("token usage scan failed")
 	} else {
@@ -37,7 +42,6 @@ func (c *Collector) runScan(agentKind string, source string) {
 			Int("rows", len(records)).
 			Dur("duration", time.Since(startedAt)).
 			Msg("token usage scan completed")
-		c.syncPending("scan")
 	}
 
 	c.finishScan(agentKind, err == nil)
@@ -59,15 +63,15 @@ func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) (
 	return scan(context.Background(), scanInput)
 }
 
-func (c *Collector) recentScanStartUnixMilli() int64 {
-	syncState, err := c.repo.GetHourlyUsageSyncState(context.Background())
-	if err != nil {
+// recentScanStartUnixMilli returns the agent's scan window start: its last
+// successful scan start minus the overlap, or 0 (a full scan) when it has no
+// recorded scan or the read fails.
+func (c *Collector) recentScanStartUnixMilli(agentKind string) int64 {
+	lastScanAt, err := c.repo.LastAgentScanAt(context.Background(), agentKind)
+	if err != nil || lastScanAt == 0 {
 		return 0
 	}
-	if syncState.LastSuccessfulSyncAt == 0 {
-		return 0
-	}
-	return time.UnixMilli(syncState.LastSuccessfulSyncAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
+	return time.UnixMilli(lastScanAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
 }
 
 // beginScan marks an agent kind as running and resolves its scan window. It
@@ -110,7 +114,7 @@ func (c *Collector) resolveScanStartUnixMilli(agentKind string) int64 {
 }
 
 func (c *Collector) resolveScanStartUnixMilliLocked(agentKind string) int64 {
-	scanSinceUnixMilli := c.recentScanStartUnixMilli()
+	scanSinceUnixMilli := c.recentScanStartUnixMilli(agentKind)
 	recoverySinceUnixMilli := c.stateLocked(agentKind).recoverySince
 	if recoverySinceUnixMilli == 0 {
 		return scanSinceUnixMilli

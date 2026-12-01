@@ -18,7 +18,6 @@ const modelPricingCacheFileName = "token-usage-model-pricing.json"
 // (SQLite-backed), and the registry of open workspaces for attribution.
 func NewCollectorWithRepository(
 	registry WorkspaceLister,
-	runtime UsageUploader,
 	repo store.HourlyUsageRepository,
 	profileDir string,
 ) *Collector {
@@ -27,5 +26,5 @@ func NewCollectorWithRepository(
 		cachePath = filepath.Join(profileDir, modelPricingCacheFileName)
 	}
 	catalog := pricing.NewCatalog(cachePath, pricing.FetchPublicModelPrices)
-	return NewCollector(registry, runtime, repo, catalog, scanner.DefaultScanners())
+	return NewCollector(registry, repo, catalog, scanner.DefaultScanners())
 }

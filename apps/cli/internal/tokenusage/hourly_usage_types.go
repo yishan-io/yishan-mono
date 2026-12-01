@@ -11,7 +11,7 @@ type ScannerSourceKind string
 // CostSource identifies whether a row's cost was direct, estimated, or unknown.
 type CostSource string
 
-// HourlyUsageRetentionWindow is how long clean hourly usage rows are retained locally.
+// HourlyUsageRetentionWindow is how long hourly usage rows are retained locally.
 const HourlyUsageRetentionWindow = 90 * 24 * time.Hour
 
 const (
@@ -48,15 +48,6 @@ type HourlyUsageRow struct {
 	IngestedAt            int64
 	RunID                 string
 	UpdatedAt             int64
-	Dirty                 bool
-	LastSyncedAt          int64
-}
-
-// HourlyUsageSyncState summarizes durable hourly-usage synchronization state.
-type HourlyUsageSyncState struct {
-	TotalRows            int
-	DirtyRows            int
-	LastSuccessfulSyncAt int64
 }
 
 // HourlyUsageCostEstimator computes estimated cost for one hourly row.

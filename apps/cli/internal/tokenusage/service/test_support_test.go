@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sync"
 	"testing"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
@@ -13,9 +14,11 @@ import (
 )
 
 // stubHourlyUsageRepository satisfies store.HourlyUsageRepository with
-// empty behavior; tests override individual methods via embedding.
+// empty behavior; tests override individual methods via embedding. It keeps
+// each agent's last scan start in memory.
 type stubHourlyUsageRepository struct {
-	state tokenusage.HourlyUsageSyncState
+	mu       sync.Mutex
+	lastScan map[string]int64
 }
 
 func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(
@@ -26,25 +29,19 @@ func (s *stubHourlyUsageRepository) ReplaceAgentHourlyRows(
 	return nil
 }
 
-func (s *stubHourlyUsageRepository) ListDirtyHourlyRows(_ context.Context) ([]tokenusage.HourlyUsageRow, error) {
-	return nil, nil
+func (s *stubHourlyUsageRepository) LastAgentScanAt(_ context.Context, agentKind string) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lastScan[agentKind], nil
 }
 
-func (s *stubHourlyUsageRepository) MarkHourlyRowsSynced(
-	_ context.Context,
-	_ []tokenusage.HourlyUsageRow,
-	_ int64,
-) error {
-	return nil
-}
-
-func (s *stubHourlyUsageRepository) GetHourlyUsageSyncState(
-	_ context.Context,
-) (tokenusage.HourlyUsageSyncState, error) {
-	return s.state, nil
-}
-
-func (s *stubHourlyUsageRepository) PruneExpiredUnsyncedHourlyRows(context.Context) error {
+func (s *stubHourlyUsageRepository) SetLastAgentScanAt(_ context.Context, agentKind string, startedAt int64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lastScan == nil {
+		s.lastScan = map[string]int64{}
+	}
+	s.lastScan[agentKind] = startedAt
 	return nil
 }
 
@@ -101,45 +98,13 @@ func (s *failingReplaceRepository) ReplaceAgentHourlyRows(
 	return nil
 }
 
-// dirtyRowRepository returns pre-set dirty rows and records mark-synced
-// calls per org so tests can assert partial-sync semantics.
-type dirtyRowRepository struct {
-	stubHourlyUsageRepository
-	dirtyRows   []tokenusage.HourlyUsageRow
-	syncedOrgs  []string
-	syncedCount int
-	pruneCalls  int
-}
-
-func (s *dirtyRowRepository) ListDirtyHourlyRows(_ context.Context) ([]tokenusage.HourlyUsageRow, error) {
-	return s.dirtyRows, nil
-}
-
-func (s *dirtyRowRepository) GetHourlyUsageSyncState(_ context.Context) (tokenusage.HourlyUsageSyncState, error) {
-	return tokenusage.HourlyUsageSyncState{DirtyRows: len(s.dirtyRows), TotalRows: len(s.dirtyRows)}, nil
-}
-
-func (s *dirtyRowRepository) PruneExpiredUnsyncedHourlyRows(context.Context) error {
-	s.pruneCalls++
-	return nil
-}
-
-func (s *dirtyRowRepository) MarkHourlyRowsSynced(_ context.Context, rows []tokenusage.HourlyUsageRow, _ int64) error {
-	if len(rows) == 0 {
-		return nil
-	}
-	s.syncedOrgs = append(s.syncedOrgs, rows[0].OrganizationID)
-	s.syncedCount += len(rows)
-	return nil
-}
-
 // testAgentKind is a tracked kind whose scanner newTestCollector replaces
 // with a deterministic empty one, so scheduling tests never read real
 // session files.
 const testAgentKind = agentkind.Pi
 
 // newTestCollector builds a collector wired for scan-path tests: an empty
-// workspace registry, no runtime, only testAgentKind registered (returning
+// workspace registry, only testAgentKind registered (returning
 // no rows, so tests never read real session files), and the given repository. The scheduling loop
 // runs until the test ends.
 func newTestCollector(t *testing.T, repo store.HourlyUsageRepository) *Collector {
@@ -149,7 +114,7 @@ func newTestCollector(t *testing.T, repo store.HourlyUsageRepository) *Collector
 			return []tokenusage.HourlyUsageRow{}, nil
 		},
 	}
-	c := NewCollector(instance.NewRegistry(files.NewFileService()), nil, repo, nil, scanners)
+	c := NewCollector(instance.NewRegistry(files.NewFileService()), repo, nil, scanners)
 	t.Cleanup(c.Close)
 	return c
 }

@@ -100,12 +100,6 @@ func (r *Session) APIClient() *cloudapi.Client {
 	return client
 }
 
-// UploadHourlyUsage sends one batch using the current account credentials.
-func (r *Session) UploadHourlyUsage(orgID string, rows []cloudapi.TokenUsageHourlyRowInput) error {
-	_, err := r.APIClient().UpsertTokenUsageHourly(orgID, rows)
-	return err
-}
-
 func (r *Session) APIConfigured() bool {
 	r.mu.RLock()
 	defer r.mu.RUnlock()

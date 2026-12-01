@@ -69,7 +69,6 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 	}
 	if updatedCount > 0 {
 		log.Info().Str("source", source).Int("rows", updatedCount).Msg("token usage historical cost backfill completed")
-		c.syncPending("cost-backfill")
 	}
 }
 

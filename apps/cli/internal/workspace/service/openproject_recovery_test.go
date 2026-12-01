@@ -21,21 +21,9 @@ func (recoveryScanRepository) ReplaceAgentHourlyRows(context.Context, string, []
 	return nil
 }
 
-func (recoveryScanRepository) ListDirtyHourlyRows(context.Context) ([]tokenusage.HourlyUsageRow, error) {
-	return nil, nil
-}
+func (recoveryScanRepository) LastAgentScanAt(context.Context, string) (int64, error) { return 0, nil }
 
-func (recoveryScanRepository) MarkHourlyRowsSynced(context.Context, []tokenusage.HourlyUsageRow, int64) error {
-	return nil
-}
-
-func (recoveryScanRepository) GetHourlyUsageSyncState(context.Context) (tokenusage.HourlyUsageSyncState, error) {
-	return tokenusage.HourlyUsageSyncState{}, nil
-}
-
-func (recoveryScanRepository) PruneExpiredUnsyncedHourlyRows(context.Context) error {
-	return nil
-}
+func (recoveryScanRepository) SetLastAgentScanAt(context.Context, string, int64) error { return nil }
 
 func (recoveryScanRepository) EnsureCostBackfillStartedAt(_ context.Context, startedAt int64) (int64, error) {
 	return startedAt, nil
@@ -76,7 +64,7 @@ func newBlockingRecoveryCollector() (*usageservice.Collector, <-chan struct{}, f
 		},
 	}
 	collector := usageservice.NewCollector(
-		instance.NewRegistry(files.NewFileService()), nil, recoveryScanRepository{}, nil, blockingScanner,
+		instance.NewRegistry(files.NewFileService()), recoveryScanRepository{}, nil, blockingScanner,
 	)
 	var releaseOnce sync.Once
 	release := func() { releaseOnce.Do(func() { close(releaseScan) }) }

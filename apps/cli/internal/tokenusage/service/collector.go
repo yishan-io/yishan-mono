@@ -4,7 +4,6 @@ import (
 	"sync"
 	"time"
 
-	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 	"yishan/apps/cli/internal/tokenusage/store"
@@ -15,25 +14,18 @@ import (
 
 var tokenUsageScannableAgentKinds = agentkind.WithTokenTracking
 
-// UsageUploader uploads hourly usage when an account is configured.
-type UsageUploader interface {
-	APIConfigured() bool
-	UploadHourlyUsage(orgID string, rows []cloudapi.TokenUsageHourlyRowInput) error
-}
-
 // WorkspaceLister provides open workspaces for usage attribution.
 type WorkspaceLister interface {
 	List() []workspace.Workspace
 }
 
 // Collector owns the token-usage collection lifecycle. One background loop
-// (see schedule.go) fires debounced per-agent scans and the periodic sync;
-// Close stops it and waits for it and its in-flight scans. Scan, sync, backfill, and
+// (see schedule.go) fires debounced per-agent scans and the periodic tick;
+// Close stops it and waits for it and its in-flight scans. Scan, backfill, and
 // scheduling behavior live in their own files.
 type Collector struct {
 	mu             sync.Mutex
 	registry       WorkspaceLister
-	runtime        UsageUploader
 	repo           store.HourlyUsageRepository
 	pricingCatalog pricing.Catalog
 	scanners       scanner.Scanners
@@ -53,7 +45,6 @@ type Collector struct {
 // scheduling loop, which Close stops.
 func NewCollector(
 	registry WorkspaceLister,
-	runtime UsageUploader,
 	repo store.HourlyUsageRepository,
 	pricingCatalog pricing.Catalog,
 	scanners scanner.Scanners,
@@ -63,7 +54,6 @@ func NewCollector(
 	}
 	c := &Collector{
 		registry:       registry,
-		runtime:        runtime,
 		repo:           repo,
 		pricingCatalog: pricingCatalog,
 		scanners:       scanners,
@@ -79,7 +69,7 @@ func NewCollector(
 }
 
 // StartStartupScan runs the historical cost backfill and schedules a startup
-// scan for every scannable agent kind after a short delay. Periodic sync is
+// scan for every scannable agent kind after a short delay. The periodic tick is
 // owned by the scheduling loop.
 func (c *Collector) StartStartupScan() {
 	c.ensureHistoricalCostBackfillStarted()
@@ -98,10 +88,10 @@ func (c *Collector) StartStartupScan() {
 	c.wakeLoop()
 }
 
-// SyncNow runs a scan for every scannable agent kind immediately, bypassing
+// ScanNow runs a scan for every scannable agent kind immediately, bypassing
 // the debounce window. Agents whose scan is already running are skipped; the
 // trigger path (Trigger) coalesces those into a rerun.
-func (c *Collector) SyncNow(source string) {
+func (c *Collector) ScanNow(source string) {
 	for _, agentKind := range tokenUsageScannableAgentKinds {
 		c.mu.Lock()
 		if c.closed {
@@ -121,7 +111,7 @@ func (c *Collector) SyncNow(source string) {
 }
 
 // Close stops the scheduling loop, waits for it and its in-flight scans to
-// finish, and flushes pending rows. It is safe to call multiple times; later calls are no-ops.
+// finish. It is safe to call multiple times; later calls are no-ops.
 func (c *Collector) Close() {
 	c.mu.Lock()
 	if c.closed {
@@ -134,5 +124,4 @@ func (c *Collector) Close() {
 	close(c.done)
 	c.loopDone.Wait()
 	c.scanWG.Wait()
-	c.syncPending("shutdown")
 }

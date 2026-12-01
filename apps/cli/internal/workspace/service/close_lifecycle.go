@@ -67,7 +67,7 @@ func (s *Service) prepareClose(closeReq workspace.CloseCommand) (workspace.Works
 		log.Warn().Err(err).Str("workspaceId", closeReq.WorkspaceID).Msg("failed to mark workspace closing")
 	}
 	if s.deps.TokenUsage != nil {
-		s.deps.TokenUsage.SyncNow("close")
+		s.deps.TokenUsage.ScanNow("close")
 	}
 	ws, wsErr := s.lookupCloseWorkspace(closeReq.WorkspaceID)
 	if wsErr != nil {

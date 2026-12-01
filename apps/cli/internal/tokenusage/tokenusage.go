@@ -2,10 +2,10 @@
 package tokenusage
 
 // Service is the token-usage collector contract the composition root and RPC
-// layer use: startup scan, sync triggers, recovery scans, and close.
+// layer use: startup scan, immediate scans, recovery scans, and close.
 type Service interface {
 	StartStartupScan()
-	SyncNow(source string)
+	ScanNow(source string)
 	Trigger(agentKind string, source string)
 	RequestRecentRecoveryScan(source string)
 	Close()

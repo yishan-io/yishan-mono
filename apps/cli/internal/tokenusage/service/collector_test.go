@@ -2,8 +2,6 @@ package service
 
 import (
 	"testing"
-
-	"yishan/apps/cli/internal/tokenusage"
 )
 
 // TestCloseStopsLoopAndRejectsNewWork covers the shutdown exit criterion:
@@ -25,7 +23,7 @@ func TestCloseStopsLoopAndRejectsNewWork(t *testing.T) {
 	collector.agents = map[string]*agentState{}
 	collector.Trigger(testAgentKind, "test")
 	collector.RequestRecentRecoveryScan("test")
-	collector.SyncNow("test")
+	collector.ScanNow("test")
 	collector.StartStartupScan()
 	if len(collector.agents) != 0 {
 		t.Fatalf("expected no scheduling after Close, got %#v", collector.agents)
@@ -40,18 +38,16 @@ func TestCloseIsIdempotent(t *testing.T) {
 	collector.Close()
 }
 
-// TestSyncNowSkipsRunningAgents covers SyncNow's skip rule: an agent with a
+// TestScanNowSkipsRunningAgents covers ScanNow's skip rule: an agent with a
 // running scan is not started a second time.
-func TestSyncNowSkipsRunningAgents(t *testing.T) {
-	repo := &countingHourlyUsageRepository{
-		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
-	}
+func TestScanNowSkipsRunningAgents(t *testing.T) {
+	repo := &countingHourlyUsageRepository{}
 	collector := newTestCollector(t, repo)
 	for _, kind := range tokenUsageScannableAgentKinds {
 		collector.stateLocked(kind).running = true
 	}
 
-	collector.SyncNow("test")
+	collector.ScanNow("test")
 
 	if repo.replaceCalls != 0 {
 		t.Fatalf("expected no scan for running agents, got %d replace calls", repo.replaceCalls)

@@ -105,14 +105,10 @@ func (a *App) wireWorkspaceObservers(pullRequests *workspacestore.PullRequests) 
 }
 
 func (a *App) wireTokenUsage(cfg Config) {
-	var uploader usageservice.UsageUploader
-	if cfg.Session != nil {
-		uploader = cfg.Session
-	}
 	a.tokenUsage = cfg.TokenUsage
 	if a.tokenUsage == nil {
 		a.tokenUsage = usageservice.NewCollectorWithRepository(
-			a.registry, uploader, usagestore.NewHourlyUsageStore(cfg.Database), cfg.EnvDir,
+			a.registry, usagestore.NewHourlyUsageStore(cfg.Database), cfg.EnvDir,
 		)
 	}
 }

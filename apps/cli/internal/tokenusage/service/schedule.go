@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	tokenUsageStartupDelay = 30 * time.Second
-	tokenUsageHookDebounce = 45 * time.Second
-	tokenUsageSyncInterval = 15 * time.Minute
+	tokenUsageStartupDelay     = 30 * time.Second
+	tokenUsageHookDebounce     = 45 * time.Second
+	tokenUsagePeriodicInterval = 15 * time.Minute
 )
 
 // agentState is the scheduling state of one agent kind. All fields are
@@ -82,10 +82,10 @@ func normalizeTokenUsageAgentKind(agentKind string) string {
 }
 
 // loop is the collector's only background goroutine. It launches due per-agent
-// scans and runs the periodic sync, and exits when done is closed.
+// scans and runs the periodic tick, and exits when done is closed.
 func (c *Collector) loop() {
 	defer c.loopDone.Done()
-	ticker := time.NewTicker(tokenUsageSyncInterval)
+	ticker := time.NewTicker(tokenUsagePeriodicInterval)
 	defer ticker.Stop()
 	for {
 		var dueTimer *time.Timer
@@ -104,7 +104,7 @@ func (c *Collector) loop() {
 		case <-dueC:
 			c.runDueScans()
 		case <-ticker.C:
-			c.periodicSync()
+			c.periodicTick()
 		}
 		if dueTimer != nil {
 			dueTimer.Stop()
@@ -162,10 +162,9 @@ func (c *Collector) runDueScans() {
 	}
 }
 
-func (c *Collector) periodicSync() {
+func (c *Collector) periodicTick() {
 	c.refreshPricingAndBackfill()
 	c.maybeBackfillHistoricalCost("periodic", false)
-	c.syncPending("periodic")
 }
 
 func (c *Collector) refreshPricingAndBackfill() {

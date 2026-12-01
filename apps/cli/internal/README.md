@@ -56,7 +56,7 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 | `localtask`, `localtask/store` | Local task lifecycle, workspace links, SQLite records and key counters, and task templates |
 | `scheduledjob`, `scheduledjob/store` | Cron scheduling, job runs, and SQLite job and run records |
 | `memory` | Memory service and configuration RPCs. `file`, `index`, `summarize`, and `persona` handle file access, indexing, summaries, and persona extraction |
-| `tokenusage` | Hourly usage types. `pricing`, `scanner`, `service`, and `store` handle costs, transcript scans, collection and upload, and SQLite persistence |
+| `tokenusage` | Hourly usage types. `pricing`, `scanner`, `service`, and `store` handle costs, transcript scans, local collection, and SQLite persistence |
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
 | `account`, `account/login` | Login and session state, token storage and refresh, authentication RPCs, and browser OAuth |

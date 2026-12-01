@@ -90,52 +90,27 @@ func sumScannedHourlyUsageRows(aggregateRow, scannedRow tokenusage.HourlyUsageRo
 	return aggregateRow
 }
 
-// MergeHourlyUsageRow merges a scanned row into an existing row, preserving higher
-// token totals and sync metadata.
+// MergeHourlyUsageRow merges a scanned row into an existing row, keeping the existing
+// row when it has higher token totals, matches, or has the better cost.
 func MergeHourlyUsageRow(
 	existingRow tokenusage.HourlyUsageRow,
 	hasExisting bool,
 	scannedRow tokenusage.HourlyUsageRow,
 ) tokenusage.HourlyUsageRow {
 	if !hasExisting {
-		scannedRow.Dirty = true
 		return scannedRow
 	}
-	if existingRow.TotalTokens > scannedRow.TotalTokens || HourlyRowsMatchForSync(existingRow, scannedRow) {
+	if existingRow.TotalTokens > scannedRow.TotalTokens || HourlyRowsMatch(existingRow, scannedRow) {
 		return existingRow
 	}
 	if existingRow.TotalTokens == scannedRow.TotalTokens && shouldPreferExistingCost(existingRow, scannedRow) {
 		return existingRow
 	}
-	scannedRow.Dirty = true
-	scannedRow.LastSyncedAt = existingRow.LastSyncedAt
 	return scannedRow
 }
 
-// HourlyRowsMatchForSync returns true when two rows carry the same observable token state.
-// MergeImportedHourlyUsageRow merges one remote-imported row into existing local state.
-func MergeImportedHourlyUsageRow(
-	existingRow tokenusage.HourlyUsageRow,
-	hasExisting bool,
-	importedRow tokenusage.HourlyUsageRow,
-) tokenusage.HourlyUsageRow {
-	if !hasExisting {
-		return importedRow
-	}
-	if existingRow.Dirty {
-		return existingRow
-	}
-	if existingRow.TotalTokens > importedRow.TotalTokens || HourlyRowsMatchForSync(existingRow, importedRow) {
-		return existingRow
-	}
-	if existingRow.TotalTokens == importedRow.TotalTokens && shouldPreferExistingCost(existingRow, importedRow) {
-		return existingRow
-	}
-	importedRow.LastSyncedAt = existingRow.LastSyncedAt
-	return importedRow
-}
-
-func HourlyRowsMatchForSync(left, right tokenusage.HourlyUsageRow) bool {
+// HourlyRowsMatch returns true when two rows carry the same observable token state.
+func HourlyRowsMatch(left, right tokenusage.HourlyUsageRow) bool {
 	return left.ProjectID == right.ProjectID &&
 		left.WorkspaceID == right.WorkspaceID &&
 		left.WorkspacePath == right.WorkspacePath &&

@@ -88,13 +88,7 @@ func (s *HourlyUsageStore) BackfillEstimatedCost(
 	}
 	defer tx.Rollback()
 
-	queryRows, err := tx.QueryContext(ctx, `SELECT project_id, workspace_id, workspace_path, organization_id,
-		agent_kind, model, model_normalized, bucket_start_hour_utc, input_tokens, output_tokens,
-		cached_input_tokens, cached_write_tokens, reasoning_tokens, total_tokens, total_cost_micros_usd, `+
-		`cost_source, `+
-		`event_count,
-		session_count, turn_count, tool_call_count, attribution_confidence, scanner_source_kind,
-		scanner_source_id, ingested_at, run_id, updated_at, is_dirty, last_synced_at
+	queryRows, err := tx.QueryContext(ctx, `SELECT `+hourlyUsageColumns+`
 		FROM token_usage_hourly
 		WHERE total_tokens > 0 AND bucket_start_hour_utc < ? AND cost_source != ? AND (? = 1 OR `+
 		`total_cost_micros_usd `+
@@ -129,7 +123,6 @@ func (s *HourlyUsageStore) BackfillEstimatedCost(
 		row.TotalCostMicrosUSD = estimatedCost
 		row.CostSource = tokenusage.CostSourceEstimated
 		row.UpdatedAt = now
-		row.Dirty = true
 		if err := upsertHourlyUsageRow(ctx, tx, row); err != nil {
 			return 0, err
 		}

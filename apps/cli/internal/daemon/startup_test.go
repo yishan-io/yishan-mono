@@ -43,7 +43,7 @@ func (r *recordingTokenUsage) Close() {
 	}
 }
 
-func (r *recordingTokenUsage) SyncNow(string)                   {}
+func (r *recordingTokenUsage) ScanNow(string)                   {}
 func (r *recordingTokenUsage) Trigger(string, string)           {}
 func (r *recordingTokenUsage) RequestRecentRecoveryScan(string) {}
 
