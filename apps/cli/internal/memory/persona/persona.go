@@ -24,7 +24,7 @@ func PersonaFilePath() (string, error) {
 }
 
 // BuildEmptyPersonaMarkdown returns an empty PERSONA.md with all five section headings.
-// Used by `yishan persona clear` and `yishan setup` to initialise the persona file.
+// Used by `yishan setup` to initialise the persona file.
 func BuildEmptyPersonaMarkdown() string {
 	return buildPersonaMarkdown(personaSections{})
 }
