@@ -17,7 +17,7 @@ const (
 var errSchedulerCallbacks = errors.New("scheduler requires snapshot, claim, and execute callbacks")
 
 // SchedulerSnapshot reconciles the authoritative schedule while protecting local occurrences.
-type SchedulerSnapshot func(context.Context, []ScheduledOccurrence) ([]ScheduledOccurrence, error)
+type SchedulerSnapshot func(context.Context, []Occurrence) ([]Occurrence, error)
 
 // SchedulerClaim atomically claims the expected occurrence and returns its next occurrence and run payload.
 type SchedulerClaim func(context.Context, string, time.Time) (Claim, error)
@@ -144,9 +144,9 @@ func (s *Scheduler) untilNextDue() time.Duration {
 // reconcile replaces the armed occurrences with the future ones in the stored
 // schedule. Armed occurrences are protected from the store's fast-forward.
 func (s *Scheduler) reconcile() error {
-	protected := make([]ScheduledOccurrence, 0, len(s.armed))
+	protected := make([]Occurrence, 0, len(s.armed))
 	for jobID, due := range s.armed {
-		protected = append(protected, ScheduledOccurrence{JobID: jobID, NextRunAt: due})
+		protected = append(protected, Occurrence{JobID: jobID, NextRunAt: due})
 	}
 	jobs, err := s.snapshot(s.ctx, protected)
 	if err != nil || s.ctx.Err() != nil {

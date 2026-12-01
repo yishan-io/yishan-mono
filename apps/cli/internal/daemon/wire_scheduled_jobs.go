@@ -30,7 +30,7 @@ func newScheduledJobRuntime(cfg Config, projectSvc *nodeproject.Service) (*sched
 	workspaces := workspacestore.NewWorkspaceStore(cfg.Database)
 	runner := agentrun.Runner{DaemonWSEndpoint: cfg.DaemonWSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
 	return scheduledjob.NewRuntime(scheduledjob.Deps{
-		Store: jobstore.NewScheduledJobStore(cfg.Database), NodeID: cfg.NodeID,
+		Store: jobstore.NewJobs(cfg.Database), NodeID: cfg.NodeID,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
 			project, found, err := projectSvc.Project(ctx, projectID)
 			return project.OrganizationID, found, err

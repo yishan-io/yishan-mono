@@ -55,11 +55,11 @@ func assertNoSignal[T any](t *testing.T, ch <-chan T, what string) {
 	}
 }
 
-func occurrence(jobID string, due time.Time) []ScheduledOccurrence {
-	return []ScheduledOccurrence{{JobID: jobID, NextRunAt: due}}
+func occurrence(jobID string, due time.Time) []Occurrence {
+	return []Occurrence{{JobID: jobID, NextRunAt: due}}
 }
 
-func hasOccurrence(jobs []ScheduledOccurrence, jobID string, due time.Time) bool {
+func hasOccurrence(jobs []Occurrence, jobID string, due time.Time) bool {
 	for _, job := range jobs {
 		if job.JobID == jobID && job.NextRunAt.Equal(due) {
 			return true
@@ -71,24 +71,24 @@ func hasOccurrence(jobs []ScheduledOccurrence, jobID string, due time.Time) bool
 // snapshotRecorder serves a settable schedule and records the protected sets it saw.
 type snapshotRecorder struct {
 	mu        sync.Mutex
-	schedule  []ScheduledOccurrence
-	protected chan []ScheduledOccurrence
+	schedule  []Occurrence
+	protected chan []Occurrence
 }
 
-func newSnapshotRecorder(schedule []ScheduledOccurrence) *snapshotRecorder {
-	return &snapshotRecorder{schedule: schedule, protected: make(chan []ScheduledOccurrence, 16)}
+func newSnapshotRecorder(schedule []Occurrence) *snapshotRecorder {
+	return &snapshotRecorder{schedule: schedule, protected: make(chan []Occurrence, 16)}
 }
 
-func (r *snapshotRecorder) set(schedule []ScheduledOccurrence) {
+func (r *snapshotRecorder) set(schedule []Occurrence) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.schedule = schedule
 }
 
-func (r *snapshotRecorder) snapshot(_ context.Context, protected []ScheduledOccurrence) ([]ScheduledOccurrence, error) {
+func (r *snapshotRecorder) snapshot(_ context.Context, protected []Occurrence) ([]Occurrence, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.protected <- append([]ScheduledOccurrence(nil), protected...)
+	r.protected <- append([]Occurrence(nil), protected...)
 	return r.schedule, nil
 }
 
@@ -254,7 +254,7 @@ func TestScheduler_RejectedClaimReconcilesWithoutExecuting(t *testing.T) {
 
 func TestScheduler_DifferentJobsRunConcurrently(t *testing.T) {
 	due := time.Now().Add(30 * time.Millisecond)
-	recorder := newSnapshotRecorder([]ScheduledOccurrence{{JobID: "a", NextRunAt: due}, {JobID: "b", NextRunAt: due}})
+	recorder := newSnapshotRecorder([]Occurrence{{JobID: "a", NextRunAt: due}, {JobID: "b", NextRunAt: due}})
 	started := make(chan string, 2)
 	release := make(chan struct{})
 	scheduler := newScheduler(t, SchedulerOptions{
@@ -304,7 +304,7 @@ func TestScheduler_CloseWaitsForBlockedReconcile(t *testing.T) {
 	blocked := make(chan struct{})
 	stopped := make(chan struct{})
 	scheduler := newScheduler(t, SchedulerOptions{
-		Snapshot: func(ctx context.Context, _ []ScheduledOccurrence) ([]ScheduledOccurrence, error) {
+		Snapshot: func(ctx context.Context, _ []Occurrence) ([]Occurrence, error) {
 			if snapshots.Add(1) == 1 {
 				return nil, nil
 			}
@@ -330,7 +330,7 @@ func TestScheduler_CloseWaitsForBlockedReconcile(t *testing.T) {
 func TestScheduler_StartFailureReturnsSnapshotError(t *testing.T) {
 	want := context.DeadlineExceeded
 	scheduler := newScheduler(t, SchedulerOptions{
-		Snapshot: func(context.Context, []ScheduledOccurrence) ([]ScheduledOccurrence, error) { return nil, want },
+		Snapshot: func(context.Context, []Occurrence) ([]Occurrence, error) { return nil, want },
 		Claim:    func(context.Context, string, time.Time) (Claim, error) { return Claim{}, nil },
 		Execute:  func(context.Context, Claim) {},
 	})

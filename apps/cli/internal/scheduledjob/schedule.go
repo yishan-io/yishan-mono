@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// ScheduledOccurrence is the next due time of one active job.
-type ScheduledOccurrence struct {
+// Occurrence is the next due time of one active job.
+type Occurrence struct {
 	JobID     string
 	NextRunAt time.Time
 }
@@ -17,7 +17,7 @@ type ScheduledOccurrence struct {
 // Snapshot fast-forwards overdue jobs (missed runs are skipped, never caught
 // up) and returns every active job's next occurrence. Occurrences in
 // protected are being armed or claimed by the scheduler and are left alone.
-func (s *Service) Snapshot(ctx context.Context, protected []ScheduledOccurrence) ([]ScheduledOccurrence, error) {
+func (s *Service) Snapshot(ctx context.Context, protected []Occurrence) ([]Occurrence, error) {
 	protectedIDs := make(map[string]bool, len(protected))
 	for _, occurrence := range protected {
 		protectedIDs[occurrence.JobID] = true
@@ -29,13 +29,13 @@ func (s *Service) Snapshot(ctx context.Context, protected []ScheduledOccurrence)
 	if err != nil {
 		return nil, err
 	}
-	occurrences := make([]ScheduledOccurrence, 0, len(jobs))
+	occurrences := make([]Occurrence, 0, len(jobs))
 	for _, job := range jobs {
 		nextRunAt, err := ParseTime(job.NextRunAt)
 		if err != nil {
 			return nil, fmt.Errorf("parse next run of scheduled job %q: %w", job.ID, err)
 		}
-		occurrences = append(occurrences, ScheduledOccurrence{JobID: job.ID, NextRunAt: nextRunAt})
+		occurrences = append(occurrences, Occurrence{JobID: job.ID, NextRunAt: nextRunAt})
 	}
 	return occurrences, nil
 }

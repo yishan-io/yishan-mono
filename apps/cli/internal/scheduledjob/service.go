@@ -83,18 +83,6 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
-// Register binds the scheduled-job methods to their typed implementations.
-func (s *Service) Register(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodScheduledJobList, s.List)
-	rpc.Register(router, rpc.MethodScheduledJobCreate, s.Create)
-	rpc.Register(router, rpc.MethodScheduledJobUpdate, s.Update)
-	rpc.Register(router, rpc.MethodScheduledJobPause, s.Pause)
-	rpc.Register(router, rpc.MethodScheduledJobResume, s.Resume)
-	rpc.Register(router, rpc.MethodScheduledJobDelete, s.Delete)
-	rpc.Register(router, rpc.MethodScheduledJobListRuns, s.ListRuns)
-	rpc.Register(router, rpc.MethodScheduledJobRunNow, s.RunNow)
-}
-
 func (s *Service) now() time.Time {
 	return s.deps.Now().UTC()
 }

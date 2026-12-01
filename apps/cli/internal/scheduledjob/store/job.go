@@ -10,7 +10,7 @@ import (
 	"yishan/apps/cli/internal/scheduledjob"
 )
 
-const scheduledJobColumns = `id, organization_id, project_id, node_id, name, agent_kind, prompt, model, command,
+const jobColumns = `id, organization_id, project_id, node_id, name, agent_kind, prompt, model, command,
 	cron_expression, timezone, status, next_run_at, last_scheduled_for, last_run_at, last_run_status,
 	last_error_code, last_error_message, created_by_user_id, created_at, updated_at`
 
@@ -18,25 +18,25 @@ const scheduledJobColumns = `id, organization_id, project_id, node_id, name, age
 // be claimed; later occurrences are skipped, never caught up.
 const scheduleClaimWindow = time.Minute
 
-// ScheduledJobStore persists scheduled jobs and their runs.
-type ScheduledJobStore struct {
+// Jobs persists scheduled jobs and their runs.
+type Jobs struct {
 	database *sql.DB
 }
 
-// NewScheduledJobStore creates a scheduled job store backed by database.
-func NewScheduledJobStore(database *sql.DB) *ScheduledJobStore {
-	return &ScheduledJobStore{database: database}
+// NewJobs creates a scheduled job store backed by database.
+func NewJobs(database *sql.DB) *Jobs {
+	return &Jobs{database: database}
 }
 
 // CreateJob inserts job.
-func (store *ScheduledJobStore) CreateJob(ctx context.Context, job scheduledjob.Job) error {
-	return insertScheduledJob(ctx, store.database, job, false)
+func (store *Jobs) CreateJob(ctx context.Context, job scheduledjob.Job) error {
+	return insertJob(ctx, store.database, job, false)
 }
 
 // GetJob returns one job.
-func (store *ScheduledJobStore) GetJob(ctx context.Context, jobID string) (scheduledjob.Job, error) {
-	job, err := scanScheduledJob(
-		store.database.QueryRowContext(ctx, `SELECT `+scheduledJobColumns+` FROM scheduled_jobs WHERE id = ?`, jobID),
+func (store *Jobs) GetJob(ctx context.Context, jobID string) (scheduledjob.Job, error) {
+	job, err := scanJob(
+		store.database.QueryRowContext(ctx, `SELECT `+jobColumns+` FROM scheduled_jobs WHERE id = ?`, jobID),
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return scheduledjob.Job{}, fmt.Errorf("get scheduled job %q: %w", jobID, scheduledjob.ErrJobNotFound)
@@ -49,12 +49,12 @@ func (store *ScheduledJobStore) GetJob(ctx context.Context, jobID string) (sched
 
 // ListJobs returns an organization's jobs, optionally for one project,
 // newest first.
-func (store *ScheduledJobStore) ListJobs(
+func (store *Jobs) ListJobs(
 	ctx context.Context,
 	organizationID string,
 	projectID string,
 ) ([]scheduledjob.Job, error) {
-	query := `SELECT ` + scheduledJobColumns + ` FROM scheduled_jobs WHERE organization_id = ?`
+	query := `SELECT ` + jobColumns + ` FROM scheduled_jobs WHERE organization_id = ?`
 	arguments := []any{organizationID}
 	if projectID != "" {
 		query += ` AND project_id = ?`
@@ -64,13 +64,13 @@ func (store *ScheduledJobStore) ListJobs(
 }
 
 // ListActiveJobs returns every active job on nodeID.
-func (store *ScheduledJobStore) ListActiveJobs(ctx context.Context, nodeID string) ([]scheduledjob.Job, error) {
-	return store.listJobs(ctx, `SELECT `+scheduledJobColumns+` FROM scheduled_jobs
+func (store *Jobs) ListActiveJobs(ctx context.Context, nodeID string) ([]scheduledjob.Job, error) {
+	return store.listJobs(ctx, `SELECT `+jobColumns+` FROM scheduled_jobs
 		WHERE status = 'active' AND node_id = ? ORDER BY next_run_at, id`, nodeID)
 }
 
 // SaveJob writes every mutable field of job.
-func (store *ScheduledJobStore) SaveJob(ctx context.Context, job scheduledjob.Job) error {
+func (store *Jobs) SaveJob(ctx context.Context, job scheduledjob.Job) error {
 	result, err := store.database.ExecContext(ctx, `UPDATE scheduled_jobs SET name = ?, agent_kind = ?, prompt = ?,
 		model = ?, command = ?, cron_expression = ?, timezone = ?, status = ?, next_run_at = ?, updated_at = ?
 		WHERE id = ?`, job.Name, job.AgentKind, job.Prompt, job.Model, job.Command, job.CronExpression, job.Timezone,
@@ -82,7 +82,7 @@ func (store *ScheduledJobStore) SaveJob(ctx context.Context, job scheduledjob.Jo
 }
 
 // DeleteJob removes a job and, through the foreign key, its runs.
-func (store *ScheduledJobStore) DeleteJob(ctx context.Context, jobID string) error {
+func (store *Jobs) DeleteJob(ctx context.Context, jobID string) error {
 	result, err := store.database.ExecContext(ctx, `DELETE FROM scheduled_jobs WHERE id = ?`, jobID)
 	if err != nil {
 		return fmt.Errorf("delete scheduled job: %w", err)
@@ -93,7 +93,7 @@ func (store *ScheduledJobStore) DeleteJob(ctx context.Context, jobID string) err
 // ClaimOccurrence atomically claims the occurrence due at expected: the job
 // must still be active with that next_run_at, and now must fall within the
 // claim window. It advances next_run_at and records a pending schedule run.
-func (store *ScheduledJobStore) ClaimOccurrence(
+func (store *Jobs) ClaimOccurrence(
 	ctx context.Context,
 	jobID string,
 	expected time.Time,
@@ -125,8 +125,8 @@ func claimInTx(
 	runID string,
 	nextRun scheduledjob.NextRunFunc,
 ) (scheduledjob.Job, scheduledjob.Run, error) {
-	job, err := scanScheduledJob(
-		tx.QueryRowContext(ctx, `SELECT `+scheduledJobColumns+` FROM scheduled_jobs WHERE id = ?`, jobID),
+	job, err := scanJob(
+		tx.QueryRowContext(ctx, `SELECT `+jobColumns+` FROM scheduled_jobs WHERE id = ?`, jobID),
 	)
 	if err != nil {
 		return scheduledjob.Job{}, scheduledjob.Run{}, scheduledjob.ErrClaimRejected
@@ -156,7 +156,7 @@ func claimInTx(
 		return scheduledjob.Job{}, scheduledjob.Run{}, fmt.Errorf("advance scheduled job: %w", err)
 	}
 	run := scheduledjob.NewPendingRun(job, runID, scheduledFor, scheduledjob.TriggerSchedule, now)
-	if err := insertScheduledJobRun(ctx, tx, run, false); err != nil {
+	if err := insertRun(ctx, tx, run, false); err != nil {
 		return scheduledjob.Job{}, scheduledjob.Run{}, scheduledjob.ErrClaimRejected
 	}
 	return job, run, nil
@@ -164,7 +164,7 @@ func claimInTx(
 
 // FastForwardOverdue moves overdue active jobs on nodeID that are not in
 // protected to their next future occurrence. Missed occurrences are skipped.
-func (store *ScheduledJobStore) FastForwardOverdue(
+func (store *Jobs) FastForwardOverdue(
 	ctx context.Context,
 	nodeID string,
 	now time.Time,
@@ -192,7 +192,7 @@ func (store *ScheduledJobStore) FastForwardOverdue(
 	return nil
 }
 
-func (store *ScheduledJobStore) listJobs(
+func (store *Jobs) listJobs(
 	ctx context.Context,
 	query string,
 	arguments ...any,
@@ -204,7 +204,7 @@ func (store *ScheduledJobStore) listJobs(
 	defer rows.Close()
 	jobs := make([]scheduledjob.Job, 0)
 	for rows.Next() {
-		job, err := scanScheduledJob(rows)
+		job, err := scanJob(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scan scheduled job: %w", err)
 		}
@@ -220,12 +220,12 @@ type sqlExecer interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }
 
-func insertScheduledJob(ctx context.Context, exec sqlExecer, job scheduledjob.Job, ignoreExisting bool) error {
+func insertJob(ctx context.Context, exec sqlExecer, job scheduledjob.Job, ignoreExisting bool) error {
 	verb := "INSERT"
 	if ignoreExisting {
 		verb = "INSERT OR IGNORE"
 	}
-	_, err := exec.ExecContext(ctx, verb+` INTO scheduled_jobs (`+scheduledJobColumns+`)
+	_, err := exec.ExecContext(ctx, verb+` INTO scheduled_jobs (`+jobColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		job.ID, job.OrganizationID, job.ProjectID, job.NodeID, job.Name, job.AgentKind, job.Prompt, job.Model,
 		job.Command, job.CronExpression, job.Timezone, job.Status, job.NextRunAt, job.LastScheduledFor, job.LastRunAt,
@@ -236,7 +236,7 @@ func insertScheduledJob(ctx context.Context, exec sqlExecer, job scheduledjob.Jo
 	return nil
 }
 
-func scanScheduledJob(scanner interface{ Scan(...any) error }) (scheduledjob.Job, error) {
+func scanJob(scanner interface{ Scan(...any) error }) (scheduledjob.Job, error) {
 	var job scheduledjob.Job
 	err := scanner.Scan(&job.ID, &job.OrganizationID, &job.ProjectID, &job.NodeID, &job.Name, &job.AgentKind,
 		&job.Prompt, &job.Model, &job.Command, &job.CronExpression, &job.Timezone, &job.Status, &job.NextRunAt,

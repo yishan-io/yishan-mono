@@ -60,7 +60,7 @@ func newHarness(t *testing.T) *testHarness {
 	projects := projectstore.NewProjects(database)
 	workspaces := workspacestore.NewWorkspaceStore(database)
 	harness.svc = domain.NewService(domain.Deps{
-		Store: jobstore.NewScheduledJobStore(database), NodeID: "node-1", Now: harness.clock.Now,
+		Store: jobstore.NewJobs(database), NodeID: "node-1", Now: harness.clock.Now,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
 			record, err := projects.Get(ctx, projectID)
 			if errors.Is(err, project.ErrNotFound) {
@@ -298,7 +298,7 @@ func TestSnapshot_FastForwardsOverdueJobsUnlessProtected(t *testing.T) {
 	protectedDue, _ := domain.ParseTime(protected.NextRunAt)
 	occurrences, err := h.svc.Snapshot(
 		context.Background(),
-		[]domain.ScheduledOccurrence{{JobID: protected.ID, NextRunAt: protectedDue}},
+		[]domain.Occurrence{{JobID: protected.ID, NextRunAt: protectedDue}},
 	)
 	if err != nil {
 		t.Fatalf("snapshot: %v", err)
@@ -351,7 +351,7 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 		run.Trigger != domain.TriggerManual {
 		t.Fatalf("unexpected run: %#v", run)
 	}
-	stored, _ := jobstore.NewScheduledJobStore(h.database).GetJob(context.Background(), job.ID)
+	stored, _ := jobstore.NewJobs(h.database).GetJob(context.Background(), job.ID)
 	if stored.LastRunStatus == nil || *stored.LastRunStatus != domain.RunFailed {
 		t.Fatalf("job last-run summary not recorded: %#v", stored)
 	}
@@ -361,11 +361,11 @@ func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
 	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
 	run := domain.NewPendingRun(job, "run-1", job.NextRunAt, domain.TriggerManual, h.clock.now)
-	if err := jobstore.NewScheduledJobStore(h.database).CreateRun(context.Background(), run); err != nil {
+	if err := jobstore.NewJobs(h.database).CreateRun(context.Background(), run); err != nil {
 		t.Fatalf("seed run: %v", err)
 	}
 	h.svc.Execute(context.Background(), domain.Claim{JobID: job.ID, RunID: "run-1", Prompt: "p", AgentKind: "pi"})
-	runs, _ := jobstore.NewScheduledJobStore(h.database).ListRuns(context.Background(), job.ID, 5)
+	runs, _ := jobstore.NewJobs(h.database).ListRuns(context.Background(), job.ID, 5)
 	if runs[0].Status != domain.RunFailed || *runs[0].ErrorCode != "PROJECT_PATH_MISSING" || len(h.agentRuns) != 0 {
 		t.Fatalf("expected a path failure without running the agent: %#v", runs[0])
 	}
@@ -374,7 +374,7 @@ func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
 func TestRecover_FailsUnfinishedRuns(t *testing.T) {
 	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
-	store := jobstore.NewScheduledJobStore(h.database)
+	store := jobstore.NewJobs(h.database)
 	for _, runID := range []string{"pending", "running"} {
 		if err := store.CreateRun(
 			context.Background(),

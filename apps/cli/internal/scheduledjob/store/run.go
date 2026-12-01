@@ -9,7 +9,7 @@ import (
 	"yishan/apps/cli/internal/scheduledjob"
 )
 
-const scheduledJobRunColumns = `id, job_id, organization_id, project_id, node_id, scheduled_for, trigger,
+const runColumns = `id, job_id, organization_id, project_id, node_id, scheduled_for, trigger,
 	started_at, finished_at, status, response_body, error_code, error_message, error_details, created_at`
 
 // keptRunsPerJob bounds run history; older runs are pruned after each run.
@@ -19,13 +19,13 @@ const keptRunsPerJob = 200
 const interruptedErrorCode = "DAEMON_INTERRUPTED"
 
 // CreateRun inserts a run (used for manual runs).
-func (store *ScheduledJobStore) CreateRun(ctx context.Context, run scheduledjob.Run) error {
-	return insertScheduledJobRun(ctx, store.database, run, false)
+func (store *Jobs) CreateRun(ctx context.Context, run scheduledjob.Run) error {
+	return insertRun(ctx, store.database, run, false)
 }
 
 // ListRuns returns a job's most recent runs, newest first.
-func (store *ScheduledJobStore) ListRuns(ctx context.Context, jobID string, limit int) ([]scheduledjob.Run, error) {
-	rows, err := store.database.QueryContext(ctx, `SELECT `+scheduledJobRunColumns+` FROM scheduled_job_runs
+func (store *Jobs) ListRuns(ctx context.Context, jobID string, limit int) ([]scheduledjob.Run, error) {
+	rows, err := store.database.QueryContext(ctx, `SELECT `+runColumns+` FROM scheduled_job_runs
 		WHERE job_id = ? ORDER BY scheduled_for DESC, created_at DESC LIMIT ?`, jobID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list scheduled job runs: %w", err)
@@ -49,7 +49,7 @@ func (store *ScheduledJobStore) ListRuns(ctx context.Context, jobID string, limi
 
 // MarkRunStarted moves a pending run to running. It reports false when the
 // run is no longer pending.
-func (store *ScheduledJobStore) MarkRunStarted(ctx context.Context, runID string, at time.Time) (bool, error) {
+func (store *Jobs) MarkRunStarted(ctx context.Context, runID string, at time.Time) (bool, error) {
 	result, err := store.database.ExecContext(ctx, `UPDATE scheduled_job_runs SET status = 'running', started_at = ?
 		WHERE id = ? AND status = 'pending'`, scheduledjob.FormatTime(at), runID)
 	if err != nil {
@@ -61,7 +61,7 @@ func (store *ScheduledJobStore) MarkRunStarted(ctx context.Context, runID string
 
 // CompleteRun records a run's terminal result, updates the job's last-run
 // summary and prunes old history, in one transaction.
-func (store *ScheduledJobStore) CompleteRun(
+func (store *Jobs) CompleteRun(
 	ctx context.Context,
 	runID string,
 	result scheduledjob.Result,
@@ -115,7 +115,7 @@ func completeRunInTx(
 
 // InterruptUnfinishedRuns fails every pending or running run on nodeID; it is
 // called at startup, when no run of this daemon can still be in flight.
-func (store *ScheduledJobStore) InterruptUnfinishedRuns(ctx context.Context, nodeID string, at time.Time) error {
+func (store *Jobs) InterruptUnfinishedRuns(ctx context.Context, nodeID string, at time.Time) error {
 	_, err := store.database.ExecContext(ctx, `UPDATE scheduled_job_runs SET status = 'failed', finished_at = ?,
 		error_code = ?, error_message = 'the daemon stopped before the run finished'
 		WHERE node_id = ? AND status IN ('pending', `+
@@ -126,12 +126,12 @@ func (store *ScheduledJobStore) InterruptUnfinishedRuns(ctx context.Context, nod
 	return nil
 }
 
-func insertScheduledJobRun(ctx context.Context, exec sqlExecer, run scheduledjob.Run, ignoreExisting bool) error {
+func insertRun(ctx context.Context, exec sqlExecer, run scheduledjob.Run, ignoreExisting bool) error {
 	verb := "INSERT"
 	if ignoreExisting {
 		verb = "INSERT OR IGNORE"
 	}
-	_, err := exec.ExecContext(ctx, verb+` INTO scheduled_job_runs (`+scheduledJobRunColumns+`)
+	_, err := exec.ExecContext(ctx, verb+` INTO scheduled_job_runs (`+runColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		run.ID, run.JobID, run.OrganizationID, run.ProjectID, run.NodeID, run.ScheduledFor, run.Trigger, run.StartedAt,
 		run.FinishedAt, run.Status, run.ResponseBody, run.ErrorCode, run.ErrorMessage, run.ErrorDetails, run.CreatedAt)
