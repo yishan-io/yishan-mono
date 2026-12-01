@@ -14,6 +14,8 @@ import (
 
 	"yishan/apps/cli/internal/agent/transcript"
 	memoryfile "yishan/apps/cli/internal/memory/file"
+
+	"yishan/apps/cli/internal/memory/index"
 )
 
 // builtInSummarizerAgentKind is the fixed agent used for post-session memory summarization.
@@ -126,13 +128,13 @@ func (s *summarizer) SummarizeSession(sessionAgent string, workspacePath string)
 
 	conversation := buildConversationText(session.Messages)
 
-	contextRoot := resolveContextRoot(workspacePath)
+	contextRoot := index.ResolveContextRoot(workspacePath)
 	var memoryPath string
 	if contextRoot != "" {
 		memoryPath = filepath.Join(contextRoot, "MEMORY.md")
 	} else {
-		memoryPath = filepath.Join(workspacePath, myContextDir, "MEMORY.md")
-		contextRoot = filepath.Join(workspacePath, myContextDir)
+		memoryPath = filepath.Join(workspacePath, index.ContextDirectoryName, "MEMORY.md")
+		contextRoot = filepath.Join(workspacePath, index.ContextDirectoryName)
 	}
 
 	existingContent := ""

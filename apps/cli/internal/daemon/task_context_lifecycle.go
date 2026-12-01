@@ -8,6 +8,7 @@ import (
 
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/index"
 )
 
 func refreshTaskContextRegistrations(
@@ -48,9 +49,9 @@ func loadTaskContextRegistrations(
 	if err != nil {
 		return fmt.Errorf("list context roots: %w", err)
 	}
-	refs := make([]memory.TaskContextRef, 0, len(roots))
+	refs := make([]index.TaskContextRef, 0, len(roots))
 	for _, root := range roots {
-		refs = append(refs, memory.TaskContextRef{
+		refs = append(refs, index.TaskContextRef{
 			Directory: root.Directory, TaskID: root.TaskID, TaskTitle: root.TaskTitle, ProjectID: root.ProjectID,
 		})
 	}

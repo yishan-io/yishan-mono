@@ -1,4 +1,4 @@
-package memory
+package index
 
 import (
 	"os"
@@ -111,10 +111,10 @@ func TestReconcile_ClassifiesTypes(t *testing.T) {
 
 	db.Reconcile([]WorkspaceRef{{WorktreePath: worktree, ProjectID: "p1"}}, "")
 
-	// resolveContextRoot returns ctxDir directly since it's a real dir (not a symlink) in tests.
-	ctxRoot := resolveContextRoot(worktree)
+	// ResolveContextRoot returns ctxDir directly since it's a real dir (not a symlink) in tests.
+	ctxRoot := ResolveContextRoot(worktree)
 	if ctxRoot == "" {
-		t.Fatal("resolveContextRoot returned empty for test worktree")
+		t.Fatal("ResolveContextRoot returned empty for test worktree")
 	}
 
 	cases := []struct {

@@ -13,6 +13,7 @@ import (
 
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -185,7 +186,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 			t.Fatalf("search: %v", searchErr)
 		}
 		for _, result := range results {
-			if result.Source == memory.SourceTaskContext && result.TaskID == "created-workspace-task" {
+			if result.Source == index.SourceTaskContext && result.TaskID == "created-workspace-task" {
 				return
 			}
 		}
@@ -342,7 +343,7 @@ func assertIncrementalTaskContextAttribution(
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
-	if len(results) != 1 || results[0].Source != memory.SourceTaskContext || results[0].TaskID != taskID {
+	if len(results) != 1 || results[0].Source != index.SourceTaskContext || results[0].TaskID != taskID {
 		t.Fatalf("incremental result = %#v, want attributed task %q", results, taskID)
 	}
 }

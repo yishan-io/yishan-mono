@@ -1,4 +1,4 @@
-package memory
+package index
 
 import (
 	"os"
@@ -75,7 +75,7 @@ func TestReconcileWithTaskContexts_SkipsOrphanTopLevelTaskContext(t *testing.T) 
 	assertIndexed(t, db, canonicalNestedPath, true)
 }
 
-func TestReplaceTaskContexts_PurgesOnlyUnregisteredTaskContextRows(t *testing.T) {
+func TestPurgeUnregisteredTaskContexts_PurgesOnlyUnregisteredTaskContextRows(t *testing.T) {
 	db := openTestDB(t)
 	projectRoot := t.TempDir()
 	globalRoot := t.TempDir()
@@ -92,8 +92,7 @@ func TestReplaceTaskContexts_PurgesOnlyUnregisteredTaskContextRows(t *testing.T)
 	if _, err := db.ReconcileWithTaskContexts(nil, "", refs); err != nil {
 		t.Fatal(err)
 	}
-	service := &Service{db: db}
-	if err := service.ReplaceTaskContexts(refs[1:]); err != nil {
+	if err := db.PurgeUnregisteredTaskContexts(refs[1:]); err != nil {
 		t.Fatal(err)
 	}
 	projectResults, err := db.Search("project purge", "", "", 10)
@@ -188,7 +187,7 @@ func writeTaskContextFixture(t *testing.T, root string) {
 func workspaceWithContext(t *testing.T, contextRoot string) string {
 	t.Helper()
 	worktree := t.TempDir()
-	if err := os.Symlink(contextRoot, filepath.Join(worktree, myContextDir)); err != nil {
+	if err := os.Symlink(contextRoot, filepath.Join(worktree, ContextDirectoryName)); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(contextRoot, "MEMORY.md"), []byte("existing memory"), 0o644); err != nil {

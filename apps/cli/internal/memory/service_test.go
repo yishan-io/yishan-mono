@@ -15,6 +15,8 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/agent/transcript"
+
+	"yishan/apps/cli/internal/memory/index"
 )
 
 func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.T) {
@@ -52,7 +54,7 @@ func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.
 
 func TestHandleSummarizeResult_SuccessLogIncludesSourceAndSummarizerAgents(t *testing.T) {
 	worktreePath := t.TempDir()
-	contextRoot := filepath.Join(worktreePath, myContextDir)
+	contextRoot := filepath.Join(worktreePath, index.ContextDirectoryName)
 	memoryPath := filepath.Join(contextRoot, "MEMORY.md")
 	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
@@ -326,9 +328,9 @@ func TestShouldIndexPath(t *testing.T) {
 func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 	db := openTestDB(t)
 	worktree := t.TempDir()
-	contextRoot := filepath.Join(worktree, myContextDir)
-	taskRoot := filepath.Join(contextRoot, taskContextDirectory, "task-1")
-	nestedPath := filepath.Join(contextRoot, architectureDir, taskContextDirectory, "design.md")
+	contextRoot := filepath.Join(worktree, index.ContextDirectoryName)
+	taskRoot := filepath.Join(contextRoot, "task-context", "task-1")
+	nestedPath := filepath.Join(contextRoot, "architecture", "task-context", "design.md")
 	managedPlan := filepath.Join(taskRoot, "plan.md")
 	managedMetadata := filepath.Join(taskRoot, "task.md")
 	for path, body := range map[string]string{
@@ -343,8 +345,10 @@ func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	service := &Service{db: db, taskContexts: make(map[string]TaskContextRef)}
-	service.registerTaskContexts([]TaskContextRef{{Directory: taskRoot, TaskID: "task-1", ProjectID: "project-1"}})
+	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	service.registerTaskContexts(
+		[]index.TaskContextRef{{Directory: taskRoot, TaskID: "task-1", ProjectID: "project-1"}},
+	)
 	if !service.ShouldIndex(nestedPath) || !service.ShouldIndex(managedPlan) || service.ShouldIndex(managedMetadata) {
 		t.Fatal("watcher filtering did not distinguish nested directories from the managed root")
 	}
@@ -366,9 +370,9 @@ func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) {
 	db := openTestDB(t)
 	worktree := t.TempDir()
-	contextRoot := filepath.Join(worktree, myContextDir)
-	orphanRoot := filepath.Join(contextRoot, taskContextDirectory, "orphan-task")
-	nestedPath := filepath.Join(contextRoot, architectureDir, taskContextDirectory, "design.md")
+	contextRoot := filepath.Join(worktree, index.ContextDirectoryName)
+	orphanRoot := filepath.Join(contextRoot, "task-context", "orphan-task")
+	nestedPath := filepath.Join(contextRoot, "architecture", "task-context", "design.md")
 	paths := []string{
 		filepath.Join(orphanRoot, "plan.md"),
 		filepath.Join(orphanRoot, "task.md"),
@@ -382,7 +386,7 @@ func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
-	service := &Service{db: db, taskContexts: make(map[string]TaskContextRef)}
+	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
 	for _, path := range append(paths, nestedPath) {
 		if err := service.OnFileChanged(path, worktree, "project-1"); err != nil {
 			t.Fatal(err)
@@ -397,7 +401,7 @@ func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) 
 func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing.T) {
 	db := openTestDB(t)
 	canonicalRoot := t.TempDir()
-	taskRoot := filepath.Join(canonicalRoot, taskContextDirectory, "task-delete")
+	taskRoot := filepath.Join(canonicalRoot, "task-context", "task-delete")
 	if err := os.MkdirAll(taskRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -406,12 +410,14 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 		t.Fatal(err)
 	}
 	worktree := t.TempDir()
-	if err := os.Symlink(canonicalRoot, filepath.Join(worktree, myContextDir)); err != nil {
+	if err := os.Symlink(canonicalRoot, filepath.Join(worktree, index.ContextDirectoryName)); err != nil {
 		t.Fatal(err)
 	}
-	symlinkPlan := filepath.Join(worktree, myContextDir, taskContextDirectory, "task-delete", "plan.md")
-	service := &Service{db: db, taskContexts: make(map[string]TaskContextRef)}
-	service.registerTaskContexts([]TaskContextRef{{Directory: taskRoot, TaskID: "task-delete", ProjectID: "project-1"}})
+	symlinkPlan := filepath.Join(worktree, index.ContextDirectoryName, "task-context", "task-delete", "plan.md")
+	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
+	service.registerTaskContexts(
+		[]index.TaskContextRef{{Directory: taskRoot, TaskID: "task-delete", ProjectID: "project-1"}},
+	)
 	if err := service.OnFileChanged(symlinkPlan, worktree, "project-1"); err != nil {
 		t.Fatal(err)
 	}
@@ -427,4 +433,22 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 		t.Fatal(err)
 	}
 	assertIndexed(t, db, indexedPlan, false)
+}
+
+func openTestDB(t *testing.T) *index.DB {
+	t.Helper()
+	db, err := index.OpenDB(filepath.Join(t.TempDir(), "memory.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+func assertIndexed(t *testing.T, db *index.DB, path string, want bool) {
+	t.Helper()
+	_, found, err := db.GetByPath(path)
+	if err != nil || found != want {
+		t.Fatalf("index contains %s = %t, error = %v; want %t", path, found, err, want)
+	}
 }

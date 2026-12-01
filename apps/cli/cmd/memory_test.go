@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/viper"
 
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 )
@@ -25,7 +25,7 @@ func TestOpenMemoryForSearchUsesAccountMemoryDirectory(t *testing.T) {
 	}()
 
 	dbPath := filepath.Join(profileDir, "memory", "memory.db")
-	db, err := memory.OpenDB(dbPath)
+	db, err := index.OpenDB(dbPath)
 	if err != nil {
 		t.Fatalf("OpenDB: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestOpenMemoryForSearchUsesAccountDirWhenUserIDPresent(t *testing.T) {
 
 	accountDir := filepath.Join(profileDir, "accounts", "user_123")
 	dbPath := filepath.Join(accountDir, "memory", "memory.db")
-	db, err := memory.OpenDB(dbPath)
+	db, err := index.OpenDB(dbPath)
 	if err != nil {
 		t.Fatalf("OpenDB: %v", err)
 	}
@@ -186,7 +186,7 @@ func TestOpenAndReconcileMemoryDB_PreservesAuthoritativeTaskContexts(t *testing.
 		if err != nil {
 			t.Fatal(err)
 		}
-		results, err := db.SearchMemory(memory.SearchInput{Query: "quartz", Limit: 10})
+		results, err := db.SearchMemory(index.SearchInput{Query: "quartz", Limit: 10})
 		if err != nil || len(results) != 1 || results[0].TaskID != "task-1" || results[0].Path != canonicalPlanPath {
 			t.Fatalf("task context after reconcile = %#v, %v", results, err)
 		}
@@ -226,7 +226,7 @@ func setupCommandTaskContext(t *testing.T) testTaskContextPaths {
 func seedDaemonTaskContext(t *testing.T, paths testTaskContextPaths, canonicalPlanPath string) int64 {
 	t.Helper()
 	memoryPath := filepath.Join(paths.profileDir, "memory", "memory.db")
-	daemonDB, err := memory.OpenDB(memoryPath)
+	daemonDB, err := index.OpenDB(memoryPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,9 +234,9 @@ func seedDaemonTaskContext(t *testing.T, paths testTaskContextPaths, canonicalPl
 	if err != nil {
 		t.Fatal(err)
 	}
-	ref := memory.TaskContextRef{Directory: canonicalTaskRoot, TaskID: "task-1",
+	ref := index.TaskContextRef{Directory: canonicalTaskRoot, TaskID: "task-1",
 		TaskTitle: "CLI reconcile", ProjectID: "project-1"}
-	if _, err := daemonDB.ReconcileWithTaskContexts(nil, "", []memory.TaskContextRef{ref}); err != nil {
+	if _, err := daemonDB.ReconcileWithTaskContexts(nil, "", []index.TaskContextRef{ref}); err != nil {
 		t.Fatal(err)
 	}
 	indexed, found, err := daemonDB.GetByPath(canonicalPlanPath)

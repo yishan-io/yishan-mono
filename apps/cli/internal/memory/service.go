@@ -4,22 +4,23 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/memory/index"
 )
 
 // Service is the application facade for the memory workflows: index storage
-// (DB), session summarization (summarizer + per-root queue), daily persona
+// (index.DB), session summarization (summarizer + per-root queue), daily persona
 // batches (persona), and reconciliation/search entry points. It owns the
 // per-root queue map; each queue's lifecycle lives in queue.go, the persona
 // batch orchestration in persona.go, and the session summarization pipeline
 // in summarizer.go.
 type Service struct {
-	db         *DB
+	db         *index.DB
 	summarizer *summarizer
 	config     SummarizerConfig
 
@@ -31,11 +32,11 @@ type Service struct {
 	persona *personaService
 
 	taskContextsMu sync.RWMutex
-	taskContexts   map[string]TaskContextRef
+	taskContexts   map[string]index.TaskContextRef
 }
 
 func NewService(dbPath string, summarizerConfig SummarizerConfig, runAgent RunAgentFunc) (*Service, error) {
-	db, err := OpenDB(dbPath)
+	db, err := index.OpenDB(dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("open memory db: %w", err)
 	}
@@ -43,7 +44,7 @@ func NewService(dbPath string, summarizerConfig SummarizerConfig, runAgent RunAg
 	svc := &Service{
 		db:           db,
 		config:       summarizerConfig,
-		taskContexts: make(map[string]TaskContextRef),
+		taskContexts: make(map[string]index.TaskContextRef),
 	}
 	svc.summarizer = newSummarizer(summarizerConfig, runAgent)
 	svc.persona = newPersonaService(summarizerConfig, runAgent)
@@ -82,16 +83,16 @@ func (s *Service) UpdateSummarizerConfig(cfg SummarizerConfig) {
 
 // ReconcileWithTaskContexts refreshes existing Memory roots and registered Local Task contexts.
 func (s *Service) ReconcileWithTaskContexts(
-	refs []WorkspaceRef,
-	taskContexts []TaskContextRef,
-) (reconcileResult, error) {
-	globalDir, err := globalMemoryDir()
+	refs []index.WorkspaceRef,
+	taskContexts []index.TaskContextRef,
+) (index.ReconcileResult, error) {
+	globalDir, err := index.GlobalMemoryDir()
 	if err != nil {
 		globalDir = ""
 	}
 	result, err := s.db.ReconcileWithTaskContexts(refs, globalDir, taskContexts)
 	if err != nil {
-		return reconcileResult{}, err
+		return index.ReconcileResult{}, err
 	}
 	s.registerTaskContexts(taskContexts)
 	log.Debug().
@@ -108,9 +109,9 @@ func (s *Service) Search(
 	projectID string,
 	scope string,
 	limit int,
-) ([]MemorySearchResult, error) {
+) ([]index.MemorySearchResult, error) {
 	_ = ctx
-	return s.db.SearchMemory(SearchInput{
+	return s.db.SearchMemory(index.SearchInput{
 		Query:     query,
 		ProjectID: projectID,
 		Scope:     scope,
@@ -124,8 +125,8 @@ func (s *Service) OnFileChanged(filePath string, worktreePath string, projectID 
 	if taskContext, documentType, ok := s.findTaskContext(filePath); ok {
 		return s.db.IndexTaskContextFileOnDisk(filePath, taskContext, documentType)
 	}
-	contextRoot := resolveContextRoot(worktreePath)
-	if isTopLevelTaskContextPath(filePath, contextRoot) || s.isManagedTaskContextPath(filePath) ||
+	contextRoot := index.ResolveContextRoot(worktreePath)
+	if index.IsTopLevelTaskContextPath(filePath, contextRoot) || s.isManagedTaskContextPath(filePath) ||
 		!shouldIndexPath(filePath) {
 		return nil
 	}
@@ -133,7 +134,7 @@ func (s *Service) OnFileChanged(filePath string, worktreePath string, projectID 
 }
 
 func (s *Service) OnFileDeleted(filePath string) error {
-	return s.db.DeleteByPath(canonicalTaskContextRoot(filePath))
+	return s.db.DeleteByPath(index.CanonicalTaskContextRoot(filePath))
 }
 
 // SummarizeSession triggers summarization for the workspace, serialized per
@@ -143,7 +144,7 @@ func (s *Service) SummarizeSession(agent string, worktreePath string, projectID 
 		return
 	}
 
-	contextRoot := resolveContextRoot(worktreePath)
+	contextRoot := index.ResolveContextRoot(worktreePath)
 	if contextRoot == "" {
 		return
 	}
@@ -213,7 +214,7 @@ func (s *Service) handleSummarizeResult(req summarizeRequest, result summarizeRe
 
 	// Index only the files that were actually written — MEMORY.md and
 	// any archive/ overflow files. Avoids a full context dir scan.
-	ctxRoot := resolveContextRoot(req.worktreePath)
+	ctxRoot := index.ResolveContextRoot(req.worktreePath)
 	for _, p := range result.WrittenPaths {
 		if idxErr := s.db.IndexFileOnDisk(p, ctxRoot, req.projectID); idxErr != nil {
 			log.Warn().Err(idxErr).Str("path", p).Msg("index written file after summarization failed")
@@ -244,18 +245,6 @@ func (s *Service) MaybeRunDailyPersonaBatch(agent string) {
 		return
 	}
 	s.persona.maybeRunBatch(agent)
-}
-
-func GlobalMemoryDir() (string, error) {
-	return globalMemoryDir()
-}
-
-func globalMemoryDir() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("resolve home dir: %w", err)
-	}
-	return filepath.Join(home, ".yishan", "memory", "global"), nil
 }
 
 func (s *Service) ShouldIndex(filePath string) bool {

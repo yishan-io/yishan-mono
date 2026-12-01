@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	memoryfile "yishan/apps/cli/internal/memory/file"
+
+	"yishan/apps/cli/internal/memory/index"
 )
 
 func TestMergeAndWrite_KeepsEntryStoredBeforeTheSummarizerLock(t *testing.T) {
@@ -113,23 +115,23 @@ func TestStoreMemoryEntry_IsSearchableAfterExplicitReconcile(t *testing.T) {
 		"Deliver the CLI capabilities before MCP wrappers.", "2026-11-12"); err != nil {
 		t.Fatalf("StoreMemoryEntry: %v", err)
 	}
-	db, err := OpenDB(filepath.Join(t.TempDir(), "memory.db"))
+	db, err := index.OpenDB(filepath.Join(t.TempDir(), "memory.db"))
 	if err != nil {
-		t.Fatalf("OpenDB: %v", err)
+		t.Fatalf("index.OpenDB: %v", err)
 	}
 	defer db.Close()
-	before, err := db.SearchMemory(SearchInput{Query: "capabilities", ProjectID: "project-1", Scope: "project"})
+	before, err := db.SearchMemory(index.SearchInput{Query: "capabilities", ProjectID: "project-1", Scope: "project"})
 	if err != nil {
 		t.Fatalf("SearchMemory before reconcile: %v", err)
 	}
 	if len(before) != 0 {
 		t.Fatalf("search before reconcile returned %#v", before)
 	}
-	refs := []WorkspaceRef{{WorktreePath: projectRoot, ProjectID: "project-1"}}
+	refs := []index.WorkspaceRef{{WorktreePath: projectRoot, ProjectID: "project-1"}}
 	if _, err := db.ReconcileWithTaskContexts(refs, filepath.Join(t.TempDir(), "global"), nil); err != nil {
 		t.Fatalf("ReconcileWithTaskContexts: %v", err)
 	}
-	results, err := db.SearchMemory(SearchInput{Query: "capabilities", ProjectID: "project-1", Scope: "project"})
+	results, err := db.SearchMemory(index.SearchInput{Query: "capabilities", ProjectID: "project-1", Scope: "project"})
 	if err != nil {
 		t.Fatalf("SearchMemory: %v", err)
 	}

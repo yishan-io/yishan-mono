@@ -107,7 +107,7 @@ func overflowEntries(contextRoot string, category string, entries []string) stri
 	}
 
 	now := time.Now().UTC().Format("20060102")
-	archiveRoot := filepath.Join(contextRoot, archiveDir)
+	archiveRoot := filepath.Join(contextRoot, "archive")
 	archFile := filepath.Join(archiveRoot, category+"-"+now+".md")
 
 	existingContent := ""

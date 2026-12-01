@@ -1,4 +1,4 @@
-package memory
+package index
 
 import (
 	"crypto/sha256"
@@ -18,11 +18,11 @@ type WorkspaceRef struct {
 }
 
 const (
-	myContextDir    = ".my-context"
-	architectureDir = "architecture"
-	archiveDir      = "archive"
-	tasksDir        = "tasks"
-	futureDir       = "future-improvement"
+	ContextDirectoryName = ".my-context"
+	architectureDir      = "architecture"
+	archiveDir           = "archive"
+	tasksDir             = "tasks"
+	futureDir            = "future-improvement"
 )
 
 // classifyFileType derives fileType from the path relative to the canonical
@@ -59,10 +59,10 @@ func classifyFileType(absPath string, contextRoot string) fileType {
 	}
 }
 
-// resolveContextRoot resolves the .my-context symlink inside worktreePath to
+// ResolveContextRoot resolves the .my-context symlink inside worktreePath to
 // its canonical target. Returns "" if the symlink does not exist.
-func resolveContextRoot(worktreePath string) string {
-	linkPath := filepath.Join(worktreePath, myContextDir)
+func ResolveContextRoot(worktreePath string) string {
+	linkPath := filepath.Join(worktreePath, ContextDirectoryName)
 	resolved, err := filepath.EvalSymlinks(linkPath)
 	if err != nil {
 		// Symlink absent or broken — fall back to the literal path.
@@ -96,7 +96,7 @@ type diskFile struct {
 func scanWorkspaces(refs []WorkspaceRef, globalMemoryDir string, taskContexts []TaskContextRef) ([]diskFile, error) {
 	var files []diskFile
 	for _, ref := range refs {
-		contextRoot := resolveContextRoot(ref.WorktreePath)
+		contextRoot := ResolveContextRoot(ref.WorktreePath)
 		if contextRoot == "" {
 			continue
 		}
@@ -132,7 +132,7 @@ func scanContextDir(contextRoot string, projectID string) ([]diskFile, error) {
 				return filepath.SkipDir
 			}
 			// Skip nested .my-context duplicates under the canonical context root.
-			if entry.Name() == myContextDir && path != contextRoot {
+			if entry.Name() == ContextDirectoryName && path != contextRoot {
 				return filepath.SkipDir
 			}
 			return nil
@@ -170,7 +170,7 @@ func scanGlobalDir(globalDir string) ([]diskFile, error) {
 		}
 		if entry.IsDir() {
 			// Skip nested .my-context duplicates, mirroring scanContextDir.
-			if entry.Name() == myContextDir && path != globalDir {
+			if entry.Name() == ContextDirectoryName && path != globalDir {
 				return filepath.SkipDir
 			}
 			return nil
@@ -203,13 +203,13 @@ func fingerprint(body []byte) string {
 	return fmt.Sprintf("%x", sum[:8])
 }
 
-type reconcileResult struct {
+type ReconcileResult struct {
 	Inserted int
 	Updated  int
 	Deleted  int
 }
 
-func (db *DB) Reconcile(refs []WorkspaceRef, globalMemoryDir string) (reconcileResult, error) {
+func (db *DB) Reconcile(refs []WorkspaceRef, globalMemoryDir string) (ReconcileResult, error) {
 	return db.ReconcileWithTaskContexts(refs, globalMemoryDir, nil)
 }
 
@@ -217,14 +217,14 @@ func (db *DB) ReconcileWithTaskContexts(
 	refs []WorkspaceRef,
 	globalMemoryDir string,
 	taskContexts []TaskContextRef,
-) (reconcileResult, error) {
+) (ReconcileResult, error) {
 	diskFiles, err := scanWorkspaces(refs, globalMemoryDir, taskContexts)
 	if err != nil {
-		return reconcileResult{}, err
+		return ReconcileResult{}, err
 	}
 	dbPaths, err := db.AllPaths()
 	if err != nil {
-		return reconcileResult{}, fmt.Errorf("read db paths: %w", err)
+		return ReconcileResult{}, fmt.Errorf("read db paths: %w", err)
 	}
 	result, diskPaths, err := db.reconcileDiskFiles(diskFiles)
 	if err != nil {
@@ -236,8 +236,8 @@ func (db *DB) ReconcileWithTaskContexts(
 	return result, nil
 }
 
-func (db *DB) reconcileDiskFiles(files []diskFile) (reconcileResult, map[string]bool, error) {
-	result := reconcileResult{}
+func (db *DB) reconcileDiskFiles(files []diskFile) (ReconcileResult, map[string]bool, error) {
+	result := ReconcileResult{}
 	diskPaths := make(map[string]bool, len(files))
 	now := time.Now().Unix()
 	for _, candidate := range files {
@@ -279,7 +279,7 @@ func (db *DB) reconcileDiskFile(candidate diskFile, indexedAt int64) (bool, bool
 	return wasFound, true, nil
 }
 
-func (db *DB) deleteMissingFiles(dbPaths []string, diskPaths map[string]bool, result *reconcileResult) error {
+func (db *DB) deleteMissingFiles(dbPaths []string, diskPaths map[string]bool, result *ReconcileResult) error {
 	for _, dbPath := range dbPaths {
 		if diskPaths[dbPath] {
 			continue
@@ -305,7 +305,7 @@ func isUnchanged(existing memoryFile, disk diskFile) bool {
 
 // IndexFileOnDisk indexes or removes a single file.
 // contextRoot is the canonical context directory resolved via EvalSymlinks;
-// the caller derives it from resolveContextRoot(worktreePath).
+// the caller derives it from ResolveContextRoot(worktreePath).
 func (db *DB) IndexFileOnDisk(filePath string, contextRoot string, projectID string) error {
 	body, err := os.ReadFile(filePath)
 	if err != nil {
@@ -327,4 +327,13 @@ func (db *DB) IndexFileOnDisk(filePath string, contextRoot string, projectID str
 		Fingerprint: fingerprint(body),
 		IndexedAt:   now,
 	})
+}
+
+// GlobalMemoryDir returns the path to the user's global memory files.
+func GlobalMemoryDir() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("resolve home dir: %w", err)
+	}
+	return filepath.Join(home, ".yishan", "memory", "global"), nil
 }
