@@ -17,13 +17,20 @@ serialized readiness, 128-path chunks, and deadlines. Manual fixtures use a non-
 The macOS backend uses FSEvents, not per-directory kqueue watches. The non-Darwin backend uses fsnotify and retains synchronous directory filtering.
 Event-path batching does not replace that synchronous traversal contract. Backend code lives in `fswatch/`.
 
+## Linked worktrees
+
+A linked worktree keeps HEAD and its index in its own GitDir, but branch refs, packed-refs, and info/exclude live in the
+common Git directory. The watcher also watches `git.Layout.MetadataDirs()`, which adds the common directory, its
+`refs/heads`, and its `info` directory, without recursion.
+
 ## Event flow
 
 `classify.go` classifies incoming paths before expensive ignore checks:
 
 1. Reject events during the 300 ms startup interval or when the worktree directory is unavailable or the watcher is closed.
 2. Invalidate the ignore cache when a recognized ignore configuration path changes.
-3. Route Git metadata events to the Git timer. Suppress `.lock` events and retain branch-affecting classification.
+3. Classify the path with `git.Layout.Classify`. Drop shared metadata of other worktrees. Route this root's Git metadata
+   to the Git timer, suppress `.lock` events, and mark HEAD, branch refs, and packed-refs as branch-affecting.
 4. Route link target events and always-watched link paths to file notification scheduling.
 5. Apply cheap path exclusions, then enqueue ordinary root-relative paths.
 
@@ -59,7 +66,7 @@ On non-cancellation errors, ordinary events fail open: paths remain visible inst
 
 ## Ignore configuration changes
 
-Recognized changes to `.gitignore`, the `.git` entry, and `.git/info/exclude` clear the complete ignore and readiness caches.
+Changes that `git.Layout.IsIgnoreConfig` recognizes (`.gitignore`, the `.git` entry, and the shared `info/exclude`) clear the complete ignore and readiness caches.
 Each invalidation increments a generation, which is a version number for the rules.
 Readiness and classification results can populate caches only when their captured generation is still current.
 

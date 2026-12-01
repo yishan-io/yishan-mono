@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"yishan/apps/cli/internal/git"
 )
 
 func (w *rootWatcher) handleChangedPath(changedPath string) {
@@ -13,11 +14,13 @@ func (w *rootWatcher) handleChangedPath(changedPath string) {
 
 	w.clearIgnoreCacheIfNeeded(changedPath)
 
-	if w.isGitPath(changedPath) {
-		if strings.HasSuffix(changedPath, ".lock") {
-			return
+	switch kind := w.layout.Classify(changedPath); kind {
+	case git.PathForeign:
+		return
+	case git.PathMetadata, git.PathBranch:
+		if !strings.HasSuffix(changedPath, ".lock") {
+			w.scheduleGitEmit(kind == git.PathBranch)
 		}
-		w.scheduleGitEmit(w.isBranchRelevantGitPath(changedPath))
 		return
 	}
 
@@ -36,12 +39,6 @@ func (w *rootWatcher) handleChangedPath(changedPath string) {
 		return
 	}
 	w.enqueueOrdinaryPath(relPath)
-}
-
-func (w *rootWatcher) isGitPath(changedPath string) bool {
-	gitEntry := filepath.Join(w.path, ".git")
-	return strings.HasPrefix(changedPath, gitEntry) ||
-		(w.layout.GitDir != gitEntry && strings.HasPrefix(changedPath, w.layout.GitDir))
 }
 
 func (w *rootWatcher) linkRelativePath(changedPath string) (string, bool) {
@@ -118,7 +115,7 @@ func (w *rootWatcher) shouldDescendDir(path string) bool {
 }
 
 func (w *rootWatcher) clearIgnoreCacheIfNeeded(changedPath string) {
-	if !w.isGitIgnoreConfigPath(changedPath) {
+	if !w.layout.IsIgnoreConfig(changedPath) {
 		return
 	}
 
@@ -133,16 +130,6 @@ func (w *rootWatcher) clearIgnoreCacheIfNeeded(changedPath string) {
 	w.mu.Unlock()
 }
 
-func (w *rootWatcher) isGitIgnoreConfigPath(changedPath string) bool {
-	base := filepath.Base(changedPath)
-	if base == ".gitignore" || base == ".git" {
-		return true
-	}
-
-	relPath := w.relativePath(changedPath)
-	return relPath == gitInfoExcludeRel
-}
-
 func (w *rootWatcher) shouldAlwaysWatchRelativePath(relativePath string) bool {
 	for part := range strings.SplitSeq(relativePath, "/") {
 		if w.linkName != "" && part == w.linkName {
@@ -151,17 +138,4 @@ func (w *rootWatcher) shouldAlwaysWatchRelativePath(relativePath string) bool {
 	}
 
 	return false
-}
-
-func (w *rootWatcher) isBranchRelevantGitPath(changedPath string) bool {
-	gitDir := w.layout.GitDir
-	if changedPath == filepath.Join(gitDir, "HEAD") {
-		return true
-	}
-	if changedPath == filepath.Join(gitDir, "packed-refs") {
-		return true
-	}
-	refsHeads := filepath.Join(gitDir, "refs", "heads")
-	return changedPath == refsHeads ||
-		strings.HasPrefix(changedPath, refsHeads+string(filepath.Separator))
 }

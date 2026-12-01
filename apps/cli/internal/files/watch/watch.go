@@ -8,7 +8,6 @@ import (
 const (
 	watcherDebounce         = 200 * time.Millisecond
 	watcherStartupLag       = 300 * time.Millisecond
-	gitInfoExcludeRel       = ".git/info/exclude"
 	maxChangedPathsPerEvent = 250
 )
 

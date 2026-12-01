@@ -3,6 +3,7 @@ package git
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -97,4 +98,93 @@ func evalSymlinks(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return resolved
+}
+
+// newLinkedLayout creates a main repository and a linked worktree on branch
+// feature, and returns the worktree layout.
+func newLinkedLayout(t *testing.T) Layout {
+	t.Helper()
+	root := evalSymlinks(t, t.TempDir())
+	main := filepath.Join(root, "main")
+	runGit(t, root, "init", main)
+	runGit(t, main, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-m", "init")
+	runGit(t, main, "worktree", "add", "-b", "feature", filepath.Join(root, "feature"))
+	layout, ok := ResolveLayout(filepath.Join(root, "feature"))
+	if !ok {
+		t.Fatal("linked worktree layout did not resolve")
+	}
+	return layout
+}
+
+func TestLayoutClassify_MainWorkingTree(t *testing.T) {
+	root := "/repo"
+	layout := Layout{Root: root, GitDir: "/repo/.git", CommonDir: "/repo/.git"}
+	for path, want := range map[string]PathKind{
+		"/repo/.git":                     PathMetadata,
+		"/repo/.git/index":               PathMetadata,
+		"/repo/.git/HEAD":                PathBranch,
+		"/repo/.git/packed-refs":         PathBranch,
+		"/repo/.git/refs/heads/a/b":      PathBranch,
+		"/repo/.git/refs/tags/v1":        PathMetadata,
+		"/repo/.github/workflows/ci.yml": PathOutside,
+		"/repo/.gitignore":               PathOutside,
+		"/repo/src/main.go":              PathOutside,
+	} {
+		if got := layout.Classify(path); got != want {
+			t.Errorf("Classify(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
+func TestLayoutClassify_LinkedWorktree(t *testing.T) {
+	layout := newLinkedLayout(t)
+	common := layout.CommonDir
+	for path, want := range map[string]PathKind{
+		filepath.Join(layout.Root, ".git"):                   PathMetadata,
+		filepath.Join(layout.GitDir, "HEAD"):                 PathBranch,
+		filepath.Join(layout.GitDir, "index"):                PathMetadata,
+		filepath.Join(common, "refs", "heads", "feature"):    PathBranch,
+		filepath.Join(common, "packed-refs"):                 PathBranch,
+		filepath.Join(common, "info", "exclude"):             PathMetadata,
+		filepath.Join(common, "HEAD"):                        PathForeign,
+		filepath.Join(common, "index"):                       PathForeign,
+		filepath.Join(common, "worktrees", "other", "index"): PathForeign,
+		filepath.Join(layout.Root, "README.md"):              PathOutside,
+	} {
+		if got := layout.Classify(path); got != want {
+			t.Errorf("Classify(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
+func TestLayoutIsIgnoreConfig(t *testing.T) {
+	layout := newLinkedLayout(t)
+	for path, want := range map[string]bool{
+		filepath.Join(layout.Root, ".gitignore"):           true,
+		filepath.Join(layout.Root, "sub", ".gitignore"):    true,
+		filepath.Join(layout.Root, ".git"):                 true,
+		filepath.Join(layout.CommonDir, "info", "exclude"): true,
+		filepath.Join(layout.Root, ".github", "ci.yml"):    false,
+		filepath.Join(layout.GitDir, "index"):              false,
+	} {
+		if got := layout.IsIgnoreConfig(path); got != want {
+			t.Errorf("IsIgnoreConfig(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
+func TestLayoutMetadataDirs_LinkedWorktreeIncludesSharedRefs(t *testing.T) {
+	layout := newLinkedLayout(t)
+	if err := os.MkdirAll(filepath.Join(layout.CommonDir, "info"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dirs := layout.MetadataDirs()
+	for _, want := range []string{
+		layout.GitDir, layout.CommonDir,
+		filepath.Join(layout.CommonDir, "refs", "heads"), filepath.Join(layout.CommonDir, "info"),
+	} {
+		if !slices.Contains(dirs, want) {
+			t.Fatalf("MetadataDirs() = %v, missing %q", dirs, want)
+		}
+	}
 }

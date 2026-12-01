@@ -143,7 +143,7 @@ func (m *Manager) newRootWatcher(id string, root string) (*rootWatcher, error) {
 	}
 	entry := m.buildRootWatcher(id, root)
 	backend, err := fswatch.New(fswatch.Config{
-		RecursivePaths: []string{entry.path}, NonRecursivePaths: nonRecursiveWatchPaths(entry),
+		RecursivePaths: []string{entry.path}, NonRecursivePaths: entry.layout.MetadataDirs(),
 		ShouldWatchDir: entry.shouldWatchDir, ShouldDescendDir: entry.shouldDescendDir,
 		OnPathChanged: entry.handleChangedPath,
 		OnError:       func(err error) { log.Warn().Err(err).Str("path", root).Msg("root watcher error") },
@@ -177,15 +177,6 @@ func (m *Manager) buildRootWatcher(id string, root string) *rootWatcher {
 		}
 	}
 	return entry
-}
-
-func nonRecursiveWatchPaths(entry *rootWatcher) []string {
-	paths := []string{entry.layout.GitDir}
-	gitRefsDir := filepath.Join(entry.layout.GitDir, "refs")
-	if info, err := os.Stat(gitRefsDir); err == nil && info.IsDir() {
-		paths = append(paths, gitRefsDir)
-	}
-	return paths
 }
 
 // resolveLayout keeps the root/.git fallback when root has no readable Git

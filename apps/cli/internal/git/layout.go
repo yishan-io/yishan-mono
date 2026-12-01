@@ -43,9 +43,90 @@ func ResolveLayout(root string) (Layout, bool) {
 	return layout, true
 }
 
+// PathKind says what a changed path means for one working tree.
+type PathKind int
+
+const (
+	// PathOutside is not Git metadata; it may be a working tree file.
+	PathOutside PathKind = iota
+	// PathMetadata is Git metadata of this working tree, such as its index.
+	PathMetadata
+	// PathBranch can move this working tree's branch or its tip: HEAD, a
+	// branch ref, or packed-refs.
+	PathBranch
+	// PathForeign is shared Git metadata that belongs to other working trees.
+	PathForeign
+)
+
+// Classify says what a change at path means for this working tree.
+func (l Layout) Classify(path string) PathKind {
+	if rel, ok := relativeTo(l.GitDir, path); ok {
+		if rel == "HEAD" || (l.GitDir == l.CommonDir && isSharedBranchPath(rel)) {
+			return PathBranch
+		}
+		return PathMetadata
+	}
+	if _, ok := relativeTo(filepath.Join(l.Root, ".git"), path); ok {
+		return PathMetadata
+	}
+	if rel, ok := relativeTo(l.CommonDir, path); ok {
+		if isSharedBranchPath(rel) {
+			return PathBranch
+		}
+		if path == l.ExcludeFile() {
+			return PathMetadata
+		}
+		return PathForeign
+	}
+	return PathOutside
+}
+
+// IsIgnoreConfig reports whether a change at path can change Git's ignore
+// decisions for this working tree: a .gitignore file, the .git entry, or the
+// shared info/exclude file.
+func (l Layout) IsIgnoreConfig(path string) bool {
+	base := filepath.Base(path)
+	return base == ".gitignore" || base == ".git" || path == l.ExcludeFile()
+}
+
+// MetadataDirs lists the Git directories a watcher must watch, without
+// recursion, to see the changes Classify reports. Directories that do not
+// exist are left out, except GitDir.
+func (l Layout) MetadataDirs() []string {
+	dirs := []string{l.GitDir}
+	candidates := []string{filepath.Join(l.GitDir, "refs"), filepath.Join(l.CommonDir, "refs", "heads")}
+	if l.CommonDir != l.GitDir {
+		candidates = append(candidates, l.CommonDir, filepath.Join(l.CommonDir, "info"))
+	}
+	for _, dir := range candidates {
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			dirs = append(dirs, dir)
+		}
+	}
+	return dirs
+}
+
 // ExcludeFile is the repository-local exclude file shared by all worktrees.
 func (l Layout) ExcludeFile() string {
 	return filepath.Join(l.CommonDir, "info", "exclude")
+}
+
+// isSharedBranchPath reports whether rel, relative to the common dir, is a
+// branch ref or packed-refs.
+func isSharedBranchPath(rel string) bool {
+	return rel == "packed-refs" || rel == "refs/heads" || strings.HasPrefix(rel, "refs/heads/")
+}
+
+// relativeTo returns path relative to dir, slash-separated, when path is dir
+// or inside it.
+func relativeTo(dir string, path string) (string, bool) {
+	if path == dir {
+		return ".", true
+	}
+	if !strings.HasPrefix(path, dir+string(filepath.Separator)) {
+		return "", false
+	}
+	return filepath.ToSlash(path[len(dir)+1:]), true
 }
 
 // readGitDirFile resolves the "gitdir: <path>" line of a linked worktree's
