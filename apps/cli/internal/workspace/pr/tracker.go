@@ -35,7 +35,7 @@ type Tracker struct {
 	inFlight             map[string]bool
 	started              bool
 	done                 chan struct{}
-	onPullRequestUpdated func(PullRequestUpdatedEvent)
+	onPullRequestUpdated func(UpdatedEvent)
 	persistPR            func(context.Context, string, *workspace.PullRequest) error
 	resolvePR            func(context.Context, string, int) error
 	inspectResolver      func(context.Context, string) (git.InspectResult, error)
@@ -51,7 +51,7 @@ type TrackerDeps struct {
 	Gits                 *git.Service
 	PersistPR            func(context.Context, string, *workspace.PullRequest) error
 	ResolvePR            func(context.Context, string, int) error
-	OnPullRequestUpdated func(PullRequestUpdatedEvent)
+	OnPullRequestUpdated func(UpdatedEvent)
 	InspectResolver      func(context.Context, string) (git.InspectResult, error)
 }
 
@@ -119,7 +119,7 @@ func (t *Tracker) EnsureTracked(worktreePath string, refreshImmediately bool) {
 	t.mu.Unlock()
 
 	if refreshImmediately {
-		go t.RefreshWorkspaceByPath(worktreePath)
+		go t.RefreshByPath(worktreePath)
 	}
 }
 
@@ -142,9 +142,9 @@ func (t *Tracker) Stop() {
 	}
 }
 
-// RefreshWorkspaceByPath refreshes one tracked workspace's pull request
+// RefreshByPath refreshes one tracked workspace's pull request
 // outside the poll interval (e.g. on file-change watcher events).
-func (t *Tracker) RefreshWorkspaceByPath(worktreePath string) {
+func (t *Tracker) RefreshByPath(worktreePath string) {
 	ws, ok := t.instances.GetByPath(worktreePath)
 	if !ok {
 		log.Warn().Str("path", worktreePath).Msg("workspace PR refresh skipped because workspace path is not open")

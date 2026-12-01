@@ -135,12 +135,12 @@ func newTestServiceWithAgentAndInspectResolver(
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,
 		Gits:      gitService,
-		OnPullRequestUpdated: func(event workspaceprtracker.PullRequestUpdatedEvent) {
+		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
 			PublishPullRequestUpdated(events, event)
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := NewWatchers(events, prTracker.RefreshWorkspaceByPath)
+	watchers := NewWatchers(events, prTracker.RefreshByPath)
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)

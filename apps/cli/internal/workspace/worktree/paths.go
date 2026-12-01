@@ -9,9 +9,9 @@ import (
 	"yishan/apps/cli/internal/platform/config"
 )
 
-// DefaultWorktreePath returns the local path for a worktree of a repo key and
+// DefaultPath returns the local path for a worktree of a repo key and
 // workspace name (branch-like names are sanitized by ResolveCreatePaths).
-func DefaultWorktreePath(repoKey string, workspaceName string) (string, error) {
+func DefaultPath(repoKey string, workspaceName string) (string, error) {
 	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return "", err

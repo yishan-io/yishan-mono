@@ -12,7 +12,7 @@ import (
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
-// ResolveContextIdentity returns the directory name that owns a project's
+// ResolveIdentity returns the directory name that owns a project's
 // shared personal context. The identity is derived from local disk state, so a
 // project that gains a Git remote keeps the context directory it already used:
 //
@@ -26,7 +26,7 @@ import (
 // Candidate paths are evaluated in lexical order so the result never depends on
 // caller iteration order. Nothing here is stored remotely: the personal context
 // stays a local concern.
-func ResolveContextIdentity(repoKey string, projectID string, candidateWorktreePaths []string) (string, error) {
+func ResolveIdentity(repoKey string, projectID string, candidateWorktreePaths []string) (string, error) {
 	basePath, err := contextBasePath()
 	if err != nil {
 		return "", err

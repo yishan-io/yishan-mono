@@ -80,7 +80,7 @@ func TestGitServiceBranchDiffSummaryDivergedBranch(t *testing.T) {
 
 	worktreePath := filepath.Join(t.TempDir(), "wt-feature")
 	svc := New()
-	if err := worktree.CreateWorktree(context.Background(), repo, "feature", worktreePath, true, "HEAD"); err != nil {
+	if err := worktree.Add(context.Background(), repo, "feature", worktreePath, true, "HEAD"); err != nil {
 		t.Fatalf("create worktree: %v", err)
 	}
 
@@ -141,7 +141,7 @@ func TestGitServiceListCommitsToTargetFallsBackWhenOriginRefMissing(t *testing.T
 
 	worktreePath := filepath.Join(t.TempDir(), "wt-feature")
 	svc := New()
-	if err := worktree.CreateWorktree(context.Background(), repo, "feature", worktreePath, true, "HEAD"); err != nil {
+	if err := worktree.Add(context.Background(), repo, "feature", worktreePath, true, "HEAD"); err != nil {
 		t.Fatalf("create worktree: %v", err)
 	}
 

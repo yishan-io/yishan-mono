@@ -170,7 +170,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	app := bootstrapTaskContextApp(t, database)
 
 	repoKey := "review/create-refresh"
-	contextRoot, err := contextlink.DefaultContextPath(repoKey)
+	contextRoot, err := contextlink.DefaultPath(repoKey)
 	if err != nil {
 		t.Fatal(err)
 	}

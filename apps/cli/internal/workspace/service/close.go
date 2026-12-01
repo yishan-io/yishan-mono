@@ -90,7 +90,7 @@ func removeClosePath(
 	if err != nil {
 		return result, err
 	}
-	if err := worktree.RemovePreparedWorktree(ctx, removal, plan); err != nil {
+	if err := worktree.RemovePrepared(ctx, removal, plan); err != nil {
 		return result, err
 	}
 	result.WorktreeRemoved = true
@@ -98,7 +98,7 @@ func removeClosePath(
 }
 
 func runPostCloseHook(ctx context.Context, req workspace.ClosePathRequest, result *workspace.CloseResult) {
-	hookResult, hookErr := hooks.RunHook(ctx, hooks.HookRequest{
+	hookResult, hookErr := hooks.Run(ctx, hooks.Request{
 		Command: req.PostHook, WorkspaceID: req.WorkspaceID, WorkspacePath: req.Path, HookName: "post",
 	})
 	if hookErr != nil {

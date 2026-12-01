@@ -98,7 +98,7 @@ func TestPublishWorkspacePullRequestUpdatedEvent(t *testing.T) {
 	subscriptionID, events := hub.Subscribe()
 	defer hub.Unsubscribe(subscriptionID)
 
-	nodeworkspace.PublishPullRequestUpdated(hub, workspaceprtracker.PullRequestUpdatedEvent{
+	nodeworkspace.PublishPullRequestUpdated(hub, workspaceprtracker.UpdatedEvent{
 		WorkspaceID:           "ws-1",
 		WorkspaceWorktreePath: "/tmp/ws-1",
 		PullRequest:           &workspace.PullRequest{Number: 42, Status: "open"},
@@ -275,11 +275,11 @@ func newWatchTestApp(t *testing.T, store *workspacestore.Workspaces) *App {
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,
 		Gits:      gitService,
-		OnPullRequestUpdated: func(event workspaceprtracker.PullRequestUpdatedEvent) {
+		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
 			nodeworkspace.PublishPullRequestUpdated(events, event)
 		},
 	})
-	watchers := nodeworkspace.NewWatchers(events, prTracker.RefreshWorkspaceByPath)
+	watchers := nodeworkspace.NewWatchers(events, prTracker.RefreshByPath)
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)

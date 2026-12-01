@@ -57,7 +57,7 @@ func newWatchersForEventHub(events *eventbus.Hub, onGitChanged func(worktreePath
 }
 
 // PublishPullRequestUpdated emits the pull-request-updated frontend event.
-func PublishPullRequestUpdated(events *eventbus.Hub, event workspaceprtracker.PullRequestUpdatedEvent) {
+func PublishPullRequestUpdated(events *eventbus.Hub, event workspaceprtracker.UpdatedEvent) {
 	if events == nil {
 		return
 	}

@@ -11,8 +11,8 @@ import (
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
-func TestRunHook_SkipsEmptyCommand(t *testing.T) {
-	result, err := RunHook(context.Background(), HookRequest{
+func TestRun_SkipsEmptyCommand(t *testing.T) {
+	result, err := Run(context.Background(), Request{
 		Command:       "",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: t.TempDir(),
@@ -29,8 +29,8 @@ func TestRunHook_SkipsEmptyCommand(t *testing.T) {
 	}
 }
 
-func TestRunHook_SkipsWhitespaceOnlyCommand(t *testing.T) {
-	result, err := RunHook(context.Background(), HookRequest{
+func TestRun_SkipsWhitespaceOnlyCommand(t *testing.T) {
+	result, err := Run(context.Background(), Request{
 		Command:       "   \t  ",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: t.TempDir(),
@@ -44,9 +44,9 @@ func TestRunHook_SkipsWhitespaceOnlyCommand(t *testing.T) {
 	}
 }
 
-func TestRunHook_SuccessfulExecution(t *testing.T) {
+func TestRun_SuccessfulExecution(t *testing.T) {
 	dir := t.TempDir()
-	result, err := RunHook(context.Background(), HookRequest{
+	result, err := Run(context.Background(), Request{
 		Command:       "echo hello",
 		WorkspaceID:   "ws-42",
 		WorkspacePath: dir,
@@ -69,9 +69,9 @@ func TestRunHook_SuccessfulExecution(t *testing.T) {
 	}
 }
 
-func TestRunHook_CapturesStderr(t *testing.T) {
+func TestRun_CapturesStderr(t *testing.T) {
 	dir := t.TempDir()
-	result, err := RunHook(context.Background(), HookRequest{
+	result, err := Run(context.Background(), Request{
 		Command:       "echo oops >&2",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: dir,
@@ -85,9 +85,9 @@ func TestRunHook_CapturesStderr(t *testing.T) {
 	}
 }
 
-func TestRunHook_NonZeroExitCode(t *testing.T) {
+func TestRun_NonZeroExitCode(t *testing.T) {
 	dir := t.TempDir()
-	result, err := RunHook(context.Background(), HookRequest{
+	result, err := Run(context.Background(), Request{
 		Command:       "exit 7",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: dir,
@@ -107,9 +107,9 @@ func TestRunHook_NonZeroExitCode(t *testing.T) {
 	}
 }
 
-func TestRunHook_Timeout(t *testing.T) {
+func TestRun_Timeout(t *testing.T) {
 	dir := t.TempDir()
-	result, err := RunHook(context.Background(), HookRequest{
+	result, err := Run(context.Background(), Request{
 		Command:       "sleep 60",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: dir,
@@ -127,9 +127,9 @@ func TestRunHook_Timeout(t *testing.T) {
 	}
 }
 
-func TestRunHook_InjectsEnvironmentVariables(t *testing.T) {
+func TestRun_InjectsEnvironmentVariables(t *testing.T) {
 	dir := t.TempDir()
-	result, err := RunHook(context.Background(), HookRequest{
+	result, err := Run(context.Background(), Request{
 		Command:       "echo $YISHAN_WORKSPACE_ID $YISHAN_WORKSPACE_PATH $YISHAN_HOOK_NAME",
 		WorkspaceID:   "ws-env-test",
 		WorkspacePath: dir,
@@ -145,9 +145,9 @@ func TestRunHook_InjectsEnvironmentVariables(t *testing.T) {
 	}
 }
 
-func TestRunHook_UsesWorkspacePathAsWorkingDirectory(t *testing.T) {
+func TestRun_UsesWorkspacePathAsWorkingDirectory(t *testing.T) {
 	dir := t.TempDir()
-	result, err := RunHook(context.Background(), HookRequest{
+	result, err := Run(context.Background(), Request{
 		Command:       "pwd",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: dir,
@@ -165,11 +165,11 @@ func TestRunHook_UsesWorkspacePathAsWorkingDirectory(t *testing.T) {
 	}
 }
 
-func TestRunHook_ScriptCreatesFile(t *testing.T) {
+func TestRun_ScriptCreatesFile(t *testing.T) {
 	dir := t.TempDir()
 	sentinel := filepath.Join(dir, "hook-ran.txt")
 
-	result, err := RunHook(context.Background(), HookRequest{
+	result, err := Run(context.Background(), Request{
 		Command:       "echo done > hook-ran.txt",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: dir,
@@ -191,12 +191,12 @@ func TestRunHook_ScriptCreatesFile(t *testing.T) {
 	}
 }
 
-func TestRunHook_RespectsContextCancellation(t *testing.T) {
+func TestRun_RespectsContextCancellation(t *testing.T) {
 	dir := t.TempDir()
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // Cancel immediately
 
-	result, err := RunHook(ctx, HookRequest{
+	result, err := Run(ctx, Request{
 		Command:       "sleep 60",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: dir,
@@ -210,8 +210,8 @@ func TestRunHook_RespectsContextCancellation(t *testing.T) {
 	}
 }
 
-func TestRunHook_InvalidWorkspacePath(t *testing.T) {
-	result, err := RunHook(context.Background(), HookRequest{
+func TestRun_InvalidWorkspacePath(t *testing.T) {
+	result, err := Run(context.Background(), Request{
 		Command:       "echo should not run",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: "/nonexistent/path/that/does/not/exist",
@@ -227,17 +227,17 @@ func TestRunHook_InvalidWorkspacePath(t *testing.T) {
 	}
 }
 
-func TestRunHook_DefaultTimeout(t *testing.T) {
+func TestRun_DefaultTimeout(t *testing.T) {
 	// Verify that defaultHookTimeout is reasonable (not zero).
-	if defaultHookTimeout <= 0 {
-		t.Fatalf("defaultHookTimeout must be positive, got %s", defaultHookTimeout)
+	if defaultTimeout <= 0 {
+		t.Fatalf("defaultHookTimeout must be positive, got %s", defaultTimeout)
 	}
-	if defaultHookTimeout < 10*time.Second {
-		t.Fatalf("defaultHookTimeout seems too short: %s", defaultHookTimeout)
+	if defaultTimeout < 10*time.Second {
+		t.Fatalf("defaultHookTimeout seems too short: %s", defaultTimeout)
 	}
 }
 
-func TestResolveHookUserShell_FallsBackToKnownShells(t *testing.T) {
+func TestResolveUserShell_FallsBackToKnownShells(t *testing.T) {
 	// When SHELL is set, it should be returned.
 	original := os.Getenv("SHELL")
 	defer func() {
@@ -249,14 +249,14 @@ func TestResolveHookUserShell_FallsBackToKnownShells(t *testing.T) {
 	}()
 
 	os.Setenv("SHELL", "/usr/local/bin/fish")
-	shell := resolveHookUserShell()
+	shell := resolveUserShell()
 	if shell != "/usr/local/bin/fish" {
 		t.Fatalf("expected /usr/local/bin/fish, got %q", shell)
 	}
 
 	// When SHELL is unset, should fall back to a known shell.
 	os.Unsetenv("SHELL")
-	shell = resolveHookUserShell()
+	shell = resolveUserShell()
 	if shell == "" {
 		t.Fatalf("expected a fallback shell, got empty string")
 	}
@@ -266,8 +266,8 @@ func TestResolveHookUserShell_FallsBackToKnownShells(t *testing.T) {
 	}
 }
 
-func TestResolveHookShell_UsesLoginInteractiveFlags(t *testing.T) {
-	shell, args := resolveHookShell("echo hello")
+func TestResolveShell_UsesLoginInteractiveFlags(t *testing.T) {
+	shell, args := resolveShell("echo hello")
 	if shell == "" {
 		t.Fatalf("shell should not be empty")
 	}
@@ -282,9 +282,9 @@ func TestResolveHookShell_UsesLoginInteractiveFlags(t *testing.T) {
 	}
 }
 
-func TestResolveHookEnv_InjectsHookVariables(t *testing.T) {
+func TestResolveEnv_InjectsHookVariables(t *testing.T) {
 	baseEnv := []string{"HOME=/Users/test", "PATH=/usr/bin"}
-	env := resolveHookEnv(baseEnv, "ws-123", "/tmp/workspace", "setup")
+	env := resolveEnv(baseEnv, "ws-123", "/tmp/workspace", "setup")
 
 	found := make(map[string]bool)
 	for _, entry := range env {
@@ -310,10 +310,10 @@ func TestResolveHookEnv_InjectsHookVariables(t *testing.T) {
 	}
 }
 
-func TestResolveHookEnv_DoesNotMutateBaseEnv(t *testing.T) {
+func TestResolveEnv_DoesNotMutateBaseEnv(t *testing.T) {
 	baseEnv := []string{"HOME=/Users/test", "PATH=/usr/bin"}
 	originalLen := len(baseEnv)
-	_ = resolveHookEnv(baseEnv, "ws-1", "/tmp", "setup")
+	_ = resolveEnv(baseEnv, "ws-1", "/tmp", "setup")
 	if len(baseEnv) != originalLen {
 		t.Fatalf("resolveHookEnv mutated the base environment slice")
 	}
@@ -347,12 +347,12 @@ func TestEnsureCommonPathDirectories_SkipsDuplicates(t *testing.T) {
 	}
 }
 
-func TestRunHook_UsesLoginShell(t *testing.T) {
+func TestRun_UsesLoginShell(t *testing.T) {
 	// Verify that a hook can access the user's shell profile by checking
 	// that the hook runs with a login shell. We do this by verifying that
 	// the shell used is not bare /bin/sh.
 	dir := t.TempDir()
-	result, err := RunHook(context.Background(), HookRequest{
+	result, err := Run(context.Background(), Request{
 		Command:       "echo $0",
 		WorkspaceID:   "ws-1",
 		WorkspacePath: dir,

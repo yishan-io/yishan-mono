@@ -64,7 +64,7 @@ func (s *Service) RefreshPullRequest(
 
 	if ws.Kind != workspace.KindFolder {
 		s.deps.PRTracker.EnsureTracked(ws.Path, false)
-		s.deps.PRTracker.RefreshWorkspaceByPath(ws.Path)
+		s.deps.PRTracker.RefreshByPath(ws.Path)
 	}
 
 	return s.GetWorkspace(ws.ID)

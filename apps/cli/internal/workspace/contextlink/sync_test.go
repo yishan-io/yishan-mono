@@ -8,14 +8,14 @@ import (
 	"testing"
 )
 
-func TestSyncContextLink_RequiresRepoKey(t *testing.T) {
-	if _, err := SyncContextLink(SyncContextLinkRequest{RepoKey: "", Enabled: true}); err == nil {
+func TestSync_RequiresRepoKey(t *testing.T) {
+	if _, err := Sync(SyncRequest{RepoKey: "", Enabled: true}); err == nil {
 		t.Fatalf("expected error for empty repoKey")
 	}
 }
 
-func TestSyncContextLink_RejectsAbsoluteRepoKey(t *testing.T) {
-	if _, err := SyncContextLink(SyncContextLinkRequest{RepoKey: "/etc", Enabled: true}); err == nil {
+func TestSync_RejectsAbsoluteRepoKey(t *testing.T) {
+	if _, err := Sync(SyncRequest{RepoKey: "/etc", Enabled: true}); err == nil {
 		t.Fatalf("expected error for absolute repoKey")
 	}
 }
@@ -25,10 +25,10 @@ func TestSyncContextLink_RejectsAbsoluteRepoKey(t *testing.T) {
 // /tmp-ish paths, validating that the call returns a result and the per-path
 // outcomes line up with input shape (empty input, dedup).
 
-func TestSyncContextLink_ResultShape(t *testing.T) {
+func TestSync_ResultShape(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 
-	res, err := SyncContextLink(SyncContextLinkRequest{
+	res, err := Sync(SyncRequest{
 		RepoKey:       "repo_abc",
 		Enabled:       true,
 		WorktreePaths: []string{},
@@ -41,11 +41,11 @@ func TestSyncContextLink_ResultShape(t *testing.T) {
 	}
 }
 
-func TestSyncContextLink_RejectsEmptyAndRelativePaths(t *testing.T) {
+func TestSync_RejectsEmptyAndRelativePaths(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	res, err := SyncContextLink(SyncContextLinkRequest{
+	res, err := Sync(SyncRequest{
 		RepoKey:       "repo_abc",
 		Enabled:       true,
 		WorktreePaths: []string{"", "   ", "relative/path", "./also-relative"},
@@ -66,7 +66,7 @@ func TestSyncContextLink_RejectsEmptyAndRelativePaths(t *testing.T) {
 	}
 }
 
-func TestSyncContextLink_AcceptsTildePaths(t *testing.T) {
+func TestSync_AcceptsTildePaths(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -75,7 +75,7 @@ func TestSyncContextLink_AcceptsTildePaths(t *testing.T) {
 		t.Fatalf("setup worktree: %v", err)
 	}
 
-	res, err := SyncContextLink(SyncContextLinkRequest{
+	res, err := Sync(SyncRequest{
 		RepoKey:       "repo_abc",
 		Enabled:       true,
 		WorktreePaths: []string{"~/wt"},
@@ -91,7 +91,7 @@ func TestSyncContextLink_AcceptsTildePaths(t *testing.T) {
 	}
 }
 
-func TestSyncContextLink_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T) {
+func TestSync_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -104,7 +104,7 @@ func TestSyncContextLink_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T)
 		}
 	}
 
-	enableRes, err := SyncContextLink(SyncContextLinkRequest{
+	enableRes, err := Sync(SyncRequest{
 		RepoKey:       repoKey,
 		Enabled:       true,
 		WorktreePaths: []string{worktreeA, worktreeB, worktreeA},
@@ -127,7 +127,7 @@ func TestSyncContextLink_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T)
 		}
 	}
 
-	disableRes, err := SyncContextLink(SyncContextLinkRequest{
+	disableRes, err := Sync(SyncRequest{
 		RepoKey:       repoKey,
 		Enabled:       false,
 		WorktreePaths: []string{worktreeA, worktreeB},
@@ -146,7 +146,7 @@ func TestSyncContextLink_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T)
 	}
 }
 
-func TestSyncContextLink_NonGitEnabledCreatesMarkedRealDir(t *testing.T) {
+func TestSync_NonGitEnabledCreatesMarkedRealDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -155,7 +155,7 @@ func TestSyncContextLink_NonGitEnabledCreatesMarkedRealDir(t *testing.T) {
 		t.Fatalf("setup worktree: %v", err)
 	}
 
-	result, err := SyncContextLink(SyncContextLinkRequest{
+	result, err := Sync(SyncRequest{
 		RepoKey:       "",
 		NonGit:        true,
 		Enabled:       true,
@@ -189,7 +189,7 @@ func TestSyncContextLink_NonGitEnabledCreatesMarkedRealDir(t *testing.T) {
 	}
 }
 
-func TestSyncContextLink_NonGitEnabledIsIdempotent(t *testing.T) {
+func TestSync_NonGitEnabledIsIdempotent(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -199,7 +199,7 @@ func TestSyncContextLink_NonGitEnabledIsIdempotent(t *testing.T) {
 	}
 
 	for i := 0; i < 2; i++ {
-		result, err := SyncContextLink(SyncContextLinkRequest{
+		result, err := Sync(SyncRequest{
 			RepoKey:       "",
 			NonGit:        true,
 			Enabled:       true,
@@ -220,7 +220,7 @@ func TestSyncContextLink_NonGitEnabledIsIdempotent(t *testing.T) {
 	}
 }
 
-func TestSyncContextLink_NonGitDisabledRemovesOnlyMarkedDir(t *testing.T) {
+func TestSync_NonGitDisabledRemovesOnlyMarkedDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -245,7 +245,7 @@ func TestSyncContextLink_NonGitDisabledRemovesOnlyMarkedDir(t *testing.T) {
 		t.Fatalf("write user notes: %v", err)
 	}
 
-	result, err := SyncContextLink(SyncContextLinkRequest{
+	result, err := Sync(SyncRequest{
 		RepoKey:       "",
 		NonGit:        true,
 		Enabled:       false,
@@ -266,7 +266,7 @@ func TestSyncContextLink_NonGitDisabledRemovesOnlyMarkedDir(t *testing.T) {
 	}
 }
 
-func TestSyncContextLink_NonGitLeavesExistingSymlinkAlone(t *testing.T) {
+func TestSync_NonGitLeavesExistingSymlinkAlone(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -284,7 +284,7 @@ func TestSyncContextLink_NonGitLeavesExistingSymlinkAlone(t *testing.T) {
 	}
 
 	// Disabling for a non-git project must not remove a git-project symlink.
-	result, err := SyncContextLink(SyncContextLinkRequest{
+	result, err := Sync(SyncRequest{
 		RepoKey:       "",
 		NonGit:        true,
 		Enabled:       false,
@@ -301,7 +301,7 @@ func TestSyncContextLink_NonGitLeavesExistingSymlinkAlone(t *testing.T) {
 	}
 }
 
-func TestSyncContextLink_NonGitEnableLeavesStaleSymlinkAlone(t *testing.T) {
+func TestSync_NonGitEnableLeavesStaleSymlinkAlone(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -320,7 +320,7 @@ func TestSyncContextLink_NonGitEnableLeavesStaleSymlinkAlone(t *testing.T) {
 
 	// Enabling for a non-git project must not follow the stale symlink and
 	// write the marker into the old repo's shared context dir.
-	result, err := SyncContextLink(SyncContextLinkRequest{
+	result, err := Sync(SyncRequest{
 		RepoKey:       "",
 		NonGit:        true,
 		Enabled:       true,

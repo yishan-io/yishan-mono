@@ -31,7 +31,7 @@ import (
 )
 
 func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service, *piauth.Store) {
-	filesService := files.New(contextlink.MergeContextLinkEntries)
+	filesService := files.New(contextlink.MergeEntries)
 	a.files = filesService
 	a.registry = instance.NewRegistry(filesService)
 	store := workspacestore.NewWorkspaces(cfg.Database)
@@ -106,11 +106,11 @@ func (a *App) wireWorkspaceObservers(pullRequests *workspacestore.PullRequests) 
 		ResolvePR: func(ctx context.Context, workspaceID string, prNumber int) error {
 			return pullRequests.ResolvePR(ctx, workspaceID, fmt.Sprintf("%d", prNumber))
 		},
-		OnPullRequestUpdated: func(event workspaceprtracker.PullRequestUpdatedEvent) {
+		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
 			nodeworkspace.PublishPullRequestUpdated(a.events, event)
 		},
 	})
-	watchers := nodeworkspace.NewWatchers(a.events, prTracker.RefreshWorkspaceByPath)
+	watchers := nodeworkspace.NewWatchers(a.events, prTracker.RefreshByPath)
 	// Watcher and PR tracker cleanup follows instance removal, including replacement.
 	a.registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)

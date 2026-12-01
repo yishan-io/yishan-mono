@@ -130,7 +130,7 @@ func (t *Tracker) setRefreshedWorkspacePullRequest(
 	}
 
 	if prMeaningfullyChanged(previousPullRequest, pr) && t.onPullRequestUpdated != nil {
-		t.onPullRequestUpdated(PullRequestUpdatedEvent{
+		t.onPullRequestUpdated(UpdatedEvent{
 			WorkspaceID:           ws.ID,
 			WorkspaceWorktreePath: ws.Path,
 			PullRequest:           pr,
@@ -190,7 +190,7 @@ func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.
 		return
 	}
 	if prMeaningfullyChanged(previousPullRequest, pr) && t.onPullRequestUpdated != nil {
-		t.onPullRequestUpdated(PullRequestUpdatedEvent{
+		t.onPullRequestUpdated(UpdatedEvent{
 			WorkspaceID:           ws.ID,
 			WorkspaceWorktreePath: ws.Path,
 			PullRequest:           pr,

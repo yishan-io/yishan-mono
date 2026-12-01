@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestEnsureContextLink_CreatesSymlinkAndContextDir(t *testing.T) {
+func TestEnsureLink_CreatesSymlinkAndContextDir(t *testing.T) {
 	root := t.TempDir()
 	contextPath := filepath.Join(root, "contexts", "repo_abc")
 	worktreePath := filepath.Join(root, "worktrees", "repo_abc", "feature-x")
@@ -17,7 +17,7 @@ func TestEnsureContextLink_CreatesSymlinkAndContextDir(t *testing.T) {
 		t.Fatalf("setup worktree: %v", err)
 	}
 
-	if err := EnsureContextLink(contextPath, worktreePath); err != nil {
+	if err := EnsureLink(contextPath, worktreePath); err != nil {
 		t.Fatalf("EnsureContextLink: %v", err)
 	}
 
@@ -47,7 +47,7 @@ func TestEnsureContextLink_CreatesSymlinkAndContextDir(t *testing.T) {
 	}
 }
 
-func TestEnsureContextLink_IsIdempotent(t *testing.T) {
+func TestEnsureLink_IsIdempotent(t *testing.T) {
 	root := t.TempDir()
 	contextPath := filepath.Join(root, "contexts", "repo_abc")
 	worktreePath := filepath.Join(root, "worktrees", "repo_abc", "feature-x")
@@ -56,10 +56,10 @@ func TestEnsureContextLink_IsIdempotent(t *testing.T) {
 		t.Fatalf("setup worktree: %v", err)
 	}
 
-	if err := EnsureContextLink(contextPath, worktreePath); err != nil {
+	if err := EnsureLink(contextPath, worktreePath); err != nil {
 		t.Fatalf("first call: %v", err)
 	}
-	if err := EnsureContextLink(contextPath, worktreePath); err != nil {
+	if err := EnsureLink(contextPath, worktreePath); err != nil {
 		t.Fatalf("second call: %v", err)
 	}
 
@@ -72,7 +72,7 @@ func TestEnsureContextLink_IsIdempotent(t *testing.T) {
 	}
 }
 
-func TestEnsureContextLink_ReplacesStaleSymlink(t *testing.T) {
+func TestEnsureLink_ReplacesStaleSymlink(t *testing.T) {
 	root := t.TempDir()
 	contextPath := filepath.Join(root, "contexts", "repo_abc")
 	staleTarget := filepath.Join(root, "old-context")
@@ -89,7 +89,7 @@ func TestEnsureContextLink_ReplacesStaleSymlink(t *testing.T) {
 		t.Fatalf("setup stale symlink: %v", err)
 	}
 
-	if err := EnsureContextLink(contextPath, worktreePath); err != nil {
+	if err := EnsureLink(contextPath, worktreePath); err != nil {
 		t.Fatalf("EnsureContextLink: %v", err)
 	}
 
@@ -102,7 +102,7 @@ func TestEnsureContextLink_ReplacesStaleSymlink(t *testing.T) {
 	}
 }
 
-func TestEnsureContextLink_PreservesExistingDirectory(t *testing.T) {
+func TestEnsureLink_PreservesExistingDirectory(t *testing.T) {
 	root := t.TempDir()
 	contextPath := filepath.Join(root, "contexts", "repo_abc")
 	worktreePath := filepath.Join(root, "worktrees", "repo_abc", "feature-x")
@@ -116,7 +116,7 @@ func TestEnsureContextLink_PreservesExistingDirectory(t *testing.T) {
 		t.Fatalf("write sentinel: %v", err)
 	}
 
-	if err := EnsureContextLink(contextPath, worktreePath); err != nil {
+	if err := EnsureLink(contextPath, worktreePath); err != nil {
 		t.Fatalf("EnsureContextLink: %v", err)
 	}
 
@@ -140,7 +140,7 @@ func TestRemoveContextLink_RemovesOwnedSymlink(t *testing.T) {
 	if err := os.MkdirAll(worktreePath, 0o755); err != nil {
 		t.Fatalf("setup worktree: %v", err)
 	}
-	if err := EnsureContextLink(contextPath, worktreePath); err != nil {
+	if err := EnsureLink(contextPath, worktreePath); err != nil {
 		t.Fatalf("seed link: %v", err)
 	}
 

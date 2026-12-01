@@ -48,7 +48,7 @@ func ResolveCreatePaths(req CreateRequest) (CreatePaths, error) {
 	if workspaceName == "" {
 		return CreatePaths{}, apperror.New(apperror.InvalidParams, "workspaceName is empty after sanitization")
 	}
-	worktreePath, err := DefaultWorktreePath(repoKey, workspaceName)
+	worktreePath, err := DefaultPath(repoKey, workspaceName)
 	if err != nil {
 		return CreatePaths{}, err
 	}
@@ -69,7 +69,7 @@ func Create(ctx context.Context, req CreateRequest, paths CreatePaths) (string, 
 		// object name" errors (stale packed-ref divergence or a local branch
 		// with the same slash-delimited name as the remote ref).
 		resolved := resolveRef(ctx, paths.SourcePath, sourceBranch)
-		if err := CreateWorktree(
+		if err := Add(
 			ctx,
 			paths.SourcePath,
 			req.TargetBranch,
@@ -90,16 +90,16 @@ func Create(ctx context.Context, req CreateRequest, paths CreatePaths) (string, 
 	// Re-resolve after fetch in case the ref is now available as a full
 	// remote-tracking ref (e.g. refs/remotes/origin/main).
 	resolved := resolveRef(ctx, paths.SourcePath, sourceBranch)
-	if err := CreateWorktree(ctx, paths.SourcePath, req.TargetBranch, paths.WorktreePath, true, resolved); err != nil {
+	if err := Add(ctx, paths.SourcePath, req.TargetBranch, paths.WorktreePath, true, resolved); err != nil {
 		return "", err
 	}
 	return paths.WorktreePath, nil
 }
 
-// CreateWorktree adds a git worktree at the given path. With createBranch it
+// Add adds a git worktree at the given path. With createBranch it
 // creates the branch from fromRef (default HEAD); otherwise it checks out the
 // existing branch.
-func CreateWorktree(
+func Add(
 	ctx context.Context,
 	root string,
 	branch string,

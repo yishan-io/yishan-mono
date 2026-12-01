@@ -9,7 +9,7 @@ import (
 
 // A promoted project's worktree still links to its original UUID directory, so
 // link derivation must win over the new Git repo key.
-func TestResolveContextIdentity_PrefersExistingLinkTarget(t *testing.T) {
+func TestResolveIdentity_PrefersExistingLinkTarget(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -26,7 +26,7 @@ func TestResolveContextIdentity_PrefersExistingLinkTarget(t *testing.T) {
 		t.Fatalf("setup link: %v", err)
 	}
 
-	got, err := ResolveContextIdentity("owner/repo", "project-1", []string{worktreePath})
+	got, err := ResolveIdentity("owner/repo", "project-1", []string{worktreePath})
 	if err != nil {
 		t.Fatalf("ResolveContextIdentity: %v", err)
 	}
@@ -37,7 +37,7 @@ func TestResolveContextIdentity_PrefersExistingLinkTarget(t *testing.T) {
 
 // When context was disabled before promotion the link is gone, but the old UUID
 // directory may still hold personal data, so the project id wins over repoKey.
-func TestResolveContextIdentity_UsesExistingProjectDirectoryWhenNoLink(t *testing.T) {
+func TestResolveIdentity_UsesExistingProjectDirectoryWhenNoLink(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -50,7 +50,7 @@ func TestResolveContextIdentity_UsesExistingProjectDirectoryWhenNoLink(t *testin
 		t.Fatalf("setup worktree: %v", err)
 	}
 
-	got, err := ResolveContextIdentity("owner/repo", projectID, []string{worktreePath})
+	got, err := ResolveIdentity("owner/repo", projectID, []string{worktreePath})
 	if err != nil {
 		t.Fatalf("ResolveContextIdentity: %v", err)
 	}
@@ -59,30 +59,30 @@ func TestResolveContextIdentity_UsesExistingProjectDirectoryWhenNoLink(t *testin
 	}
 }
 
-func TestResolveContextIdentity_FallsBackToRepoKeyThenProjectID(t *testing.T) {
+func TestResolveIdentity_FallsBackToRepoKeyThenProjectID(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	if got, err := ResolveContextIdentity("owner/repo", "project-1", nil); err != nil {
+	if got, err := ResolveIdentity("owner/repo", "project-1", nil); err != nil {
 		t.Fatalf("repoKey fallback: %v", err)
 	} else if got != "owner/repo" {
 		t.Fatalf("identity = %q, want repoKey fallback", got)
 	}
 
-	if got, err := ResolveContextIdentity("", "project-1", nil); err != nil {
+	if got, err := ResolveIdentity("", "project-1", nil); err != nil {
 		t.Fatalf("projectId fallback: %v", err)
 	} else if got != "project-1" {
 		t.Fatalf("identity = %q, want projectId fallback", got)
 	}
 
-	if _, err := ResolveContextIdentity("", "", nil); err == nil {
+	if _, err := ResolveIdentity("", "", nil); err == nil {
 		t.Fatal("expected an error when no identity is available")
 	}
 }
 
 // A user-created symlink that does not point into the yishan context store must
 // not be adopted as the project context identity.
-func TestResolveContextIdentity_IgnoresForeignSymlink(t *testing.T) {
+func TestResolveIdentity_IgnoresForeignSymlink(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -98,7 +98,7 @@ func TestResolveContextIdentity_IgnoresForeignSymlink(t *testing.T) {
 		t.Fatalf("setup foreign link: %v", err)
 	}
 
-	got, err := ResolveContextIdentity("owner/repo", "project-1", []string{worktreePath})
+	got, err := ResolveIdentity("owner/repo", "project-1", []string{worktreePath})
 	if err != nil {
 		t.Fatalf("ResolveContextIdentity: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestResolveContextIdentity_IgnoresForeignSymlink(t *testing.T) {
 
 // Link sync must follow the existing link target rather than the current repo
 // key, otherwise a promoted project would be re-pointed to a new directory.
-func TestSyncContextLink_KeepsPromotedProjectContextDirectory(t *testing.T) {
+func TestSync_KeepsPromotedProjectContextDirectory(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
@@ -129,7 +129,7 @@ func TestSyncContextLink_KeepsPromotedProjectContextDirectory(t *testing.T) {
 		t.Fatalf("setup primary link: %v", err)
 	}
 
-	result, err := SyncContextLink(SyncContextLinkRequest{
+	result, err := Sync(SyncRequest{
 		RepoKey:       "owner/repo",
 		ProjectID:     "project-1",
 		Enabled:       true,

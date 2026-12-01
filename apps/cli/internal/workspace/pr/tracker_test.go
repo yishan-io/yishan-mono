@@ -36,7 +36,7 @@ func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 		}, nil
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -73,7 +73,7 @@ func TestWorkspacePRTracker_StopsTrackingMergedPullRequest(t *testing.T) {
 		}, nil
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -101,7 +101,7 @@ func TestWorkspacePRTracker_ClearsMissingPullRequest(t *testing.T) {
 		return git.BranchPullRequestStatus{Found: false}, nil
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -133,7 +133,7 @@ func TestWorkspacePRTracker_DisablesTrackingForNonGitHubRepository(t *testing.T)
 		)
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -154,7 +154,7 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 	tracker := New(TrackerDeps{
 		Instances: manager,
 		Gits:      git.New(),
-		OnPullRequestUpdated: func(PullRequestUpdatedEvent) {
+		OnPullRequestUpdated: func(UpdatedEvent) {
 			eventWrites.Add(1)
 		},
 		PersistPR: func(context.Context, string, *workspace.PullRequest) error {
@@ -178,7 +178,7 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 
 	refreshDone := make(chan struct{})
 	go func() {
-		tracker.RefreshWorkspaceByPath(ws.Path)
+		tracker.RefreshByPath(ws.Path)
 		close(refreshDone)
 	}()
 	<-refreshStarted
@@ -228,14 +228,14 @@ func TestWorkspacePRTracker_SkipsOverlappingRefreshes(t *testing.T) {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		tracker.RefreshWorkspaceByPath(ws.Path)
+		tracker.RefreshByPath(ws.Path)
 	}()
 	<-started // goroutine 1 holds the in-flight lock
 
 	// Goroutine 2 must see the in-flight guard and skip without calling detailResolver.
 	done := make(chan struct{})
 	go func() {
-		tracker.RefreshWorkspaceByPath(ws.Path)
+		tracker.RefreshByPath(ws.Path)
 		close(done)
 	}()
 	<-done // goroutine 2 returns immediately (skipped)
@@ -261,7 +261,7 @@ func TestWorkspacePRTracker_ClearsPullRequestWhenHeadCannotBeResolved(t *testing
 		return "", errors.New("fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree")
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -321,12 +321,12 @@ func TestWorkspacePRTracker_EnsureTrackedSkipsWorkspaceWithoutRemote(t *testing.
 
 func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	published := make(chan PullRequestUpdatedEvent, 1)
+	published := make(chan UpdatedEvent, 1)
 	tracker := New(
 		TrackerDeps{
 			Instances: manager,
 			Gits:      git.New(),
-			OnPullRequestUpdated: func(event PullRequestUpdatedEvent) {
+			OnPullRequestUpdated: func(event UpdatedEvent) {
 				published <- event
 			},
 		},
@@ -347,7 +347,7 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 		}, nil
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	select {
 	case event := <-published:

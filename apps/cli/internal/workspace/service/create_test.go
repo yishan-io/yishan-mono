@@ -33,7 +33,7 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
-	worktreePath, err := worktree.DefaultWorktreePath("owner/repo", "feature-seq")
+	worktreePath, err := worktree.DefaultPath("owner/repo", "feature-seq")
 	if err != nil {
 		t.Fatalf("DefaultWorktreePath: %v", err)
 	}
@@ -208,7 +208,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 
 	// Block the context dir path with a regular file so ensureContextLink's
 	// MkdirAll fails deterministically. Cleaned up after the test.
-	blockedContextPath, err := contextlink.DefaultContextPath("owner/ctxfail")
+	blockedContextPath, err := contextlink.DefaultPath("owner/ctxfail")
 	if err != nil {
 		t.Fatalf("DefaultContextPath: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Remove(blockedContextPath) })
 
-	worktreePath, err := worktree.DefaultWorktreePath("owner/ctxfail", "feature-ctxfail")
+	worktreePath, err := worktree.DefaultPath("owner/ctxfail", "feature-ctxfail")
 	if err != nil {
 		t.Fatalf("DefaultWorktreePath: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
-	worktreePath, err := worktree.DefaultWorktreePath("owner/warnrepo", "feature-warn")
+	worktreePath, err := worktree.DefaultPath("owner/warnrepo", "feature-warn")
 	if err != nil {
 		t.Fatalf("DefaultWorktreePath: %v", err)
 	}
@@ -339,7 +339,7 @@ func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 	subscriptionID, eventCh := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
 
-	worktreePath, err := worktree.DefaultWorktreePath("owner/unreachable", "feature-unreachable")
+	worktreePath, err := worktree.DefaultPath("owner/unreachable", "feature-unreachable")
 	if err != nil {
 		t.Fatalf("DefaultWorktreePath: %v", err)
 	}
