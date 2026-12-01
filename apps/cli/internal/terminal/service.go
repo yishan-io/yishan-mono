@@ -24,14 +24,14 @@ type Service struct {
 // lifecycle events into the frontend event hub.
 func NewService(deps Deps) *Service {
 	service := &Service{deps: deps}
-	WireTerminalListeners(deps.Terminals, deps.Events)
+	WireListeners(deps.Terminals, deps.Events)
 	return service
 }
 
-// WireTerminalListeners forwards terminal lifecycle events into the frontend
+// WireListeners forwards terminal lifecycle events into the frontend
 // event hub. Exported so test harnesses that construct services directly can
 // wire the same glue the composition root wires.
-func WireTerminalListeners(terminals *Manager, events *eventbus.Hub) {
+func WireListeners(terminals *Manager, events *eventbus.Hub) {
 	if terminals == nil || events == nil {
 		return
 	}

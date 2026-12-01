@@ -40,7 +40,7 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 	t.Helper()
 	events := eventbus.NewHub()
 	terminals := term.NewManager()
-	term.WireTerminalListeners(terminals, events)
+	term.WireListeners(terminals, events)
 	agentLifecycleCtx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 
