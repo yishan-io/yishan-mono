@@ -13,7 +13,7 @@ import (
 
 // Create accepts a workspace create; the worktree arrives with the
 // create-completed event.
-func (s *Service) Create(ctx context.Context, req rpc.WorkspaceCreateParams) (rpc.WorkspaceCreateResult, error) {
+func (s *Service) Create(ctx context.Context, req workspace.CreateCommand) (rpc.WorkspaceCreateResult, error) {
 	result, err := s.create(ctx, req)
 	if err != nil {
 		return rpc.WorkspaceCreateResult{}, err
@@ -24,7 +24,7 @@ func (s *Service) Create(ctx context.Context, req rpc.WorkspaceCreateParams) (rp
 }
 
 // Close closes a workspace.
-func (s *Service) Close(ctx context.Context, req rpc.WorkspaceCloseParams) (rpc.WorkspaceCloseResult, error) {
+func (s *Service) Close(ctx context.Context, req workspace.CloseCommand) (rpc.WorkspaceCloseResult, error) {
 	result, err := s.closeCommand(ctx, req)
 	if err != nil {
 		return rpc.WorkspaceCloseResult{}, err

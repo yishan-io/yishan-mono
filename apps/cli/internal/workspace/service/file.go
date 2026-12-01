@@ -59,12 +59,19 @@ func (s *Service) readFileDiff(ctx context.Context, root string, req rpc.FileRea
 	return s.deps.Files.ReadDiff(ctx, root, req.Path)
 }
 
+// FileListResult contains the directory entries and optional freshness.
+// IsFresh is set only when the request asks for freshness.
+type FileListResult struct {
+	Files   []files.FileEntry `json:"files"`
+	IsFresh *bool             `json:"isFresh,omitempty"`
+}
+
 // List lists a directory of a workspace. The listing is cancelled when the
 // daemon shuts down, not only when the caller goes away.
-func (s *Service) List(ctx context.Context, req rpc.FileListParams) (rpc.FileListResult, error) {
+func (s *Service) List(ctx context.Context, req rpc.FileListParams) (FileListResult, error) {
 	ws, err := s.GetWorkspace(req.WorkspaceID)
 	if err != nil {
-		return rpc.FileListResult{}, err
+		return FileListResult{}, err
 	}
 	listCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -75,8 +82,8 @@ func (s *Service) List(ctx context.Context, req rpc.FileListParams) (rpc.FileLis
 	}
 	if req.IncludeFreshness {
 		snapshot, err := s.deps.Files.ListSnapshot(listCtx, ws.Path, req.Path, req.Recursive)
-		return rpc.FileListResult{Files: snapshot.Files, IsFresh: &snapshot.IsFresh}, err
+		return FileListResult{Files: snapshot.Files, IsFresh: &snapshot.IsFresh}, err
 	}
 	entries, err := s.deps.Files.List(listCtx, ws.Path, req.Path, req.Recursive)
-	return rpc.FileListResult{Files: entries}, err
+	return FileListResult{Files: entries}, err
 }

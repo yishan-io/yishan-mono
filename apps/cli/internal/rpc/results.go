@@ -1,9 +1,5 @@
 package rpc
 
-import (
-	"yishan/apps/cli/internal/files"
-)
-
 // Small acknowledgement results. Each is the exact JSON object the method
 // returned before it had a typed result.
 
@@ -123,14 +119,4 @@ type FileMoveResult struct {
 // FileMkdirResult is the result of file.mkdir.
 type FileMkdirResult struct {
 	Created bool `json:"created"`
-}
-
-// FileListResult is the result of file.list. IsFresh is filled only when the
-// request asked for freshness (includeFreshness): the listing then joins the
-// running scan without waiting for a quiet tree and reports whether it is
-// current. Without it the daemon waits for a settled listing, so freshness is
-// not a fact worth reporting.
-type FileListResult struct {
-	Files   []files.FileEntry `json:"files"`
-	IsFresh *bool             `json:"isFresh,omitempty"`
 }

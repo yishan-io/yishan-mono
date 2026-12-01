@@ -17,7 +17,6 @@ import (
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/contextlink"
 )
@@ -180,7 +179,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	planPath := writeTaskPlan(t, taskRoot)
 	sourcePath := t.TempDir()
 	initTaskContextGitRepository(t, sourcePath)
-	if _, err := app.workspaceSvc.Create(context.Background(), rpc.WorkspaceCreateParams{
+	if _, err := app.workspaceSvc.Create(context.Background(), workspace.CreateCommand{
 		ID: "workspace-created", ProjectID: "project-1", RepoKey: repoKey,
 		WorkspaceName: "review-create-refresh", SourcePath: sourcePath,
 		TargetBranch: "review-create-refresh", SourceBranch: "main", ContextEnabled: true,
