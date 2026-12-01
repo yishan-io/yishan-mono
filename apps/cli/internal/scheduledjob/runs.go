@@ -120,7 +120,7 @@ func (s *Service) Execute(ctx context.Context, claim Claim) {
 }
 
 func (s *Service) runAgent(ctx context.Context, claim Claim) Result {
-	if strings.TrimSpace(claim.ProjectPath) == "" {
+	if claim.ProjectPath == "" {
 		return failure(errorCodePathMissing, "scheduled job project path is missing")
 	}
 	if _, err := os.Stat(claim.ProjectPath); errors.Is(err, os.ErrNotExist) {

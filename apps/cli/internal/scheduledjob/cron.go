@@ -76,10 +76,10 @@ func parseCronField(input string, label string, minValue int, maxValue int) (cro
 	}
 	values := make(map[int]bool)
 	for _, token := range strings.Split(input, ",") {
-		if strings.TrimSpace(token) == "" {
+		if token == "" {
 			return cronField{}, fmt.Errorf("%s: empty value in list", label)
 		}
-		expanded, err := expandCronToken(strings.TrimSpace(token), minValue, maxValue, label)
+		expanded, err := expandCronToken(token, minValue, maxValue, label)
 		if err != nil {
 			return cronField{}, err
 		}
@@ -165,13 +165,12 @@ func cronRange(from int, to int) []int {
 
 // LoadTimezone validates an IANA time zone name.
 func LoadTimezone(timezone string) (*time.Location, error) {
-	trimmed := strings.TrimSpace(timezone)
-	if trimmed == "" {
+	if timezone == "" {
 		return nil, fmt.Errorf("timezone must not be empty")
 	}
-	location, err := time.LoadLocation(trimmed)
+	location, err := time.LoadLocation(timezone)
 	if err != nil {
-		return nil, fmt.Errorf("unsupported timezone: %s", trimmed)
+		return nil, fmt.Errorf("unsupported timezone: %s", timezone)
 	}
 	return location, nil
 }

@@ -137,7 +137,6 @@ func (definition Definition) Normalize() (Definition, error) {
 	definition.Prompt = strings.TrimSpace(definition.Prompt)
 	definition.CronExpression = strings.TrimSpace(definition.CronExpression)
 	definition.Timezone = strings.TrimSpace(definition.Timezone)
-	definition.AgentKind = strings.TrimSpace(definition.AgentKind)
 	definition.Model, definition.Command = trimOptional(definition.Model), trimOptional(definition.Command)
 	if definition.Timezone == "" {
 		definition.Timezone = "UTC"

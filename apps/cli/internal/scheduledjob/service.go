@@ -9,7 +9,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/rpc"
@@ -95,10 +94,10 @@ func (s *Service) scheduleChanged() {
 
 // List returns an organization's jobs.
 func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]Job, error) {
-	if strings.TrimSpace(req.OrganizationID) == "" {
+	if req.OrganizationID == "" {
 		return nil, invalidParams("organizationId is required")
 	}
-	return s.deps.Store.ListJobs(ctx, req.OrganizationID, strings.TrimSpace(req.ProjectID))
+	return s.deps.Store.ListJobs(ctx, req.OrganizationID, req.ProjectID)
 }
 
 // Create adds a job for a project of this node and schedules its first run.
@@ -245,14 +244,14 @@ func mergeDefinition(job Job, req rpc.ScheduledJobUpdateParams) Definition {
 }
 
 func (s *Service) requireLocalNode(nodeID string) error {
-	if trimmed := strings.TrimSpace(nodeID); trimmed != "" && trimmed != s.deps.NodeID {
+	if nodeID != "" && nodeID != s.deps.NodeID {
 		return invalidParams("scheduled jobs run on the machine that owns them; nodeId must be this daemon's node")
 	}
 	return nil
 }
 
 func (s *Service) requireProject(ctx context.Context, organizationID string, projectID string) error {
-	if strings.TrimSpace(organizationID) == "" || strings.TrimSpace(projectID) == "" {
+	if organizationID == "" || projectID == "" {
 		return invalidParams("organizationId and projectId are required")
 	}
 	owner, found, err := s.deps.ProjectOrganization(ctx, projectID)
@@ -264,11 +263,11 @@ func (s *Service) requireProject(ctx context.Context, organizationID string, pro
 
 // ownedJob loads a job and checks it belongs to organizationID.
 func (s *Service) ownedJob(ctx context.Context, organizationID string, jobID string) (Job, error) {
-	job, err := s.deps.Store.GetJob(ctx, strings.TrimSpace(jobID))
+	job, err := s.deps.Store.GetJob(ctx, jobID)
 	if err != nil {
 		return Job{}, toRPCError(err, jobID)
 	}
-	if strings.TrimSpace(organizationID) != "" && job.OrganizationID != organizationID {
+	if organizationID != "" && job.OrganizationID != organizationID {
 		return Job{}, toRPCError(ErrJobNotFound, jobID)
 	}
 	return job, nil
