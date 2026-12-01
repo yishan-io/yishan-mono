@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"yishan/apps/cli/internal/files/watch"
+	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
@@ -317,5 +319,47 @@ func TestHydrate_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 	}
 	if ws.State != workspace.StateActive || ws.Health != "" || ws.Kind != workspace.KindWorktree {
 		t.Fatalf("hydrated workspace = %#v, want state active health empty", ws)
+	}
+}
+
+// TestWatchActive_WatchesHydratedWorkspaces checks that hydration alone does
+// not register watchers and that WatchActive, the next startup step, does.
+func TestWatchActive_WatchesHydratedWorkspaces(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	database, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+	workspaceStore := workspacestore.NewWorkspaces(database)
+	if err := workspaceStore.Create(context.Background(), &workspace.Record{
+		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
+	}); err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName})
+	t.Cleanup(watchers.Close)
+	svc := New(Deps{WorkspaceStore: workspaceStore, Registry: instance.NewRegistry(), Watchers: watchers})
+
+	if err := svc.Hydrate(context.Background()); err != nil {
+		t.Fatalf("hydrate workspaces: %v", err)
+	}
+	hydrated, ok := svc.deps.Registry.Get("workspace-1")
+	if !ok {
+		t.Fatal("hydrated workspace not found")
+	}
+	if watchers.IsWatching(hydrated.Path) {
+		t.Fatal("hydration alone registered a watcher")
+	}
+	svc.WatchActive()
+	if !watchers.IsWatching(hydrated.Path) {
+		t.Fatalf("expected a watcher for hydrated workspace path %q", hydrated.Path)
 	}
 }

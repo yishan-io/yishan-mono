@@ -189,35 +189,42 @@ func TestRefreshHealth_FolderWorkspaceSkipsGitCheck(t *testing.T) {
 	}
 }
 
-func TestRefreshHealth_RecoveryReRegistersWatcher(t *testing.T) {
-	root := t.TempDir()
-	gitRepo := filepath.Join(root, "repo")
+// TestRefreshHealth_DropsAndRestoresWatcher checks that a workspace whose path
+// disappears loses its watcher, and gets it back when the path returns.
+func TestRefreshHealth_DropsAndRestoresWatcher(t *testing.T) {
+	gitRepo := filepath.Join(t.TempDir(), "repo")
 	initTestGitRepoWithCommit(t, gitRepo)
-
 	s := newBehaviorHandler(t, nil, "node-1", nil)
 	openLocalWorkspace(t, s, "ws-recover", gitRepo)
-	if err := s.deps.Registry.SetState("ws-recover", workspace.StateError, workspace.HealthPathMissing); err != nil {
-		t.Fatalf("SetState: %v", err)
-	}
-	if s.deps.Watchers.IsWatching(gitRepo) {
-		t.Fatal("watcher must not be registered before health recovery")
+	s.WatchActive()
+	// The watcher keys on the canonical path the registry stores.
+	ws, ok := s.deps.Registry.Get("ws-recover")
+	if !ok || !s.deps.Watchers.IsWatching(ws.Path) {
+		t.Fatal("expected a watcher for the active workspace")
 	}
 
+	moved := filepath.Join(t.TempDir(), "moved")
+	if err := os.Rename(gitRepo, moved); err != nil {
+		t.Fatalf("move workspace path: %v", err)
+	}
+	if _, _, _, err := s.RefreshHealth(context.Background(), "ws-recover"); err != nil {
+		t.Fatalf("refresh health (error transition): %v", err)
+	}
+	if s.deps.Watchers.IsWatching(ws.Path) {
+		t.Fatal("expected the watcher dropped after the path disappeared")
+	}
+
+	if err := os.Rename(moved, gitRepo); err != nil {
+		t.Fatalf("restore workspace path: %v", err)
+	}
 	state, health, _, err := s.RefreshHealth(context.Background(), "ws-recover")
 	if err != nil {
-		t.Fatalf("refreshWorkspaceHealth: %v", err)
+		t.Fatalf("refresh health (recovery): %v", err)
 	}
 	if state != string(workspace.StateActive) || health != "" {
 		t.Fatalf("recovered health = state %q health %q, want active/''", state, health)
 	}
-	// The watcher is registered under the canonicalized path (EvalSymlinks
-	// resolves /var → /private/var on macOS), so assert against the manager's
-	// resolved path, not the raw test path.
-	ws, ok := s.deps.Registry.Get("ws-recover")
-	if !ok {
-		t.Fatal("get workspace: not found")
-	}
 	if !s.deps.Watchers.IsWatching(ws.Path) {
-		t.Fatal("watcher must be re-registered after recovery from error")
+		t.Fatal("expected the watcher registered again after recovery")
 	}
 }

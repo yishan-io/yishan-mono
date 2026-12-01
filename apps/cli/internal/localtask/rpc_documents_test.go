@@ -1,4 +1,4 @@
-package daemon
+package localtask_test
 
 import (
 	"context"
@@ -30,7 +30,7 @@ func (registry routerTestRegistry) Get(workspaceID string) (workspace.Workspace,
 
 func (registry routerTestRegistry) List() []workspace.Workspace { return registry.workspaces }
 
-func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
+func TestRegister_WritesTaskContextDocuments(t *testing.T) {
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
