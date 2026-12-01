@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
-	clitoolinstall "yishan/apps/cli/internal/agent/catalog/install"
+	clidetector "yishan/apps/cli/internal/clitools/detect"
+	clitoolinstall "yishan/apps/cli/internal/clitools/install"
 	"yishan/apps/cli/internal/rpc"
 )
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
+	clidetector "yishan/apps/cli/internal/clitools/detect"
 	"yishan/apps/cli/internal/rpc"
 )
 

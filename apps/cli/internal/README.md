@@ -60,7 +60,7 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
 | `account`, `account/login` | Login and session state, token storage and refresh, authentication RPCs, and browser OAuth |
-| `clitools`, `selfupdate` | CLI tool management and CLI binary updates |
+| `clitools`, `selfupdate` | CLI tool management (`detect` finds agent CLIs and `gh`, `install` installs pi and yishan) and CLI binary updates |
 
 ## Agents, capabilities, and platform
 
@@ -68,7 +68,7 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 |---|---|
 | `agent/pi/chat` | Pi chat RPCs and workspace task runs. `process` runs Pi subprocesses and reads session history. `session` tracks live sessions |
 | `agent/pi/home` | Managed Pi paths, credentials, skills, agent definitions, extensions, and tool catalog. Registers provider, `skill.*`, and `customize.*` RPCs |
-| `agent/catalog` | Model lists. `detect` and `install` find and install agent CLIs |
+| `agent/catalog` | Agent model lists |
 | `agent/command`, `agent/env`, `agent/kind` | Agent command construction, managed child environments, and shared agent kind constants |
 | `agent/run`, `agent/transcript` | Single-prompt execution and local transcript readers |
 | `agent/setup`, `agent/setup/hooks`, `agent/hook` | Managed integrations, hook rules, and daemon HTTP hook ingress |

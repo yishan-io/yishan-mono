@@ -7,10 +7,10 @@ import (
 	"slices"
 	"sync"
 
-	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
-	clitoolinstall "yishan/apps/cli/internal/agent/catalog/install"
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/agent/pi/home"
+	clidetector "yishan/apps/cli/internal/clitools/detect"
+	clitoolinstall "yishan/apps/cli/internal/clitools/install"
 	"yishan/apps/cli/internal/rpc"
 )
 
