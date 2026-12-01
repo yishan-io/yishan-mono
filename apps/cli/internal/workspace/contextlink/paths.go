@@ -1,4 +1,4 @@
-package workspace
+package contextlink
 
 import (
 	"path/filepath"

@@ -1,7 +1,8 @@
-package workspace
+package contextlink
 
 import (
 	"os"
+	"yishan/apps/cli/internal/workspace"
 
 	"path/filepath"
 	"testing"
@@ -28,7 +29,7 @@ func TestEnsureContextLink_CreatesSymlinkAndContextDir(t *testing.T) {
 		t.Fatalf("context path is not a directory")
 	}
 
-	linkPath := filepath.Join(worktreePath, ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
 	linkInfo, err := os.Lstat(linkPath)
 	if err != nil {
 		t.Fatalf("context link not created: %v", err)
@@ -62,7 +63,7 @@ func TestEnsureContextLink_IsIdempotent(t *testing.T) {
 		t.Fatalf("second call: %v", err)
 	}
 
-	target, err := os.Readlink(filepath.Join(worktreePath, ContextLinkName))
+	target, err := os.Readlink(filepath.Join(worktreePath, workspace.ContextLinkName))
 	if err != nil {
 		t.Fatalf("readlink: %v", err)
 	}
@@ -83,7 +84,7 @@ func TestEnsureContextLink_ReplacesStaleSymlink(t *testing.T) {
 	if err := os.MkdirAll(staleTarget, 0o755); err != nil {
 		t.Fatalf("setup stale target: %v", err)
 	}
-	linkPath := filepath.Join(worktreePath, ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
 	if err := os.Symlink(staleTarget, linkPath); err != nil {
 		t.Fatalf("setup stale symlink: %v", err)
 	}
@@ -105,7 +106,7 @@ func TestEnsureContextLink_PreservesExistingDirectory(t *testing.T) {
 	root := t.TempDir()
 	contextPath := filepath.Join(root, "contexts", "repo_abc")
 	worktreePath := filepath.Join(root, "worktrees", "repo_abc", "feature-x")
-	existingContextDir := filepath.Join(worktreePath, ContextLinkName)
+	existingContextDir := filepath.Join(worktreePath, workspace.ContextLinkName)
 
 	if err := os.MkdirAll(existingContextDir, 0o755); err != nil {
 		t.Fatalf("setup existing dir: %v", err)
@@ -147,7 +148,7 @@ func TestRemoveContextLink_RemovesOwnedSymlink(t *testing.T) {
 		t.Fatalf("removeContextLink: %v", err)
 	}
 
-	if _, err := os.Lstat(filepath.Join(worktreePath, ContextLinkName)); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(worktreePath, workspace.ContextLinkName)); !os.IsNotExist(err) {
 		t.Fatalf("expected link removed, got err=%v", err)
 	}
 }
@@ -156,7 +157,7 @@ func TestRemoveContextLink_LeavesNonSymlinkAlone(t *testing.T) {
 	root := t.TempDir()
 	contextPath := filepath.Join(root, "contexts", "repo_abc")
 	worktreePath := filepath.Join(root, "worktrees", "repo_abc", "feature-x")
-	userDir := filepath.Join(worktreePath, ContextLinkName)
+	userDir := filepath.Join(worktreePath, workspace.ContextLinkName)
 
 	if err := os.MkdirAll(userDir, 0o755); err != nil {
 		t.Fatalf("setup user dir: %v", err)
@@ -187,7 +188,7 @@ func TestRemoveContextLink_LeavesUnrelatedSymlinkAlone(t *testing.T) {
 	if err := os.MkdirAll(otherTarget, 0o755); err != nil {
 		t.Fatalf("setup other target: %v", err)
 	}
-	linkPath := filepath.Join(worktreePath, ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
 	if err := os.Symlink(otherTarget, linkPath); err != nil {
 		t.Fatalf("setup unrelated symlink: %v", err)
 	}

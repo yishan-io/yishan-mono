@@ -1,4 +1,4 @@
-package workspace
+package contextlink
 
 import (
 	"context"
@@ -9,10 +9,14 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"yishan/apps/cli/internal/workspace"
 
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
+
+// contextMarkerName identifies daemon-owned context directories in non-git workspaces.
+const contextMarkerName = ".yishan-context"
 
 // SyncContextLinkRequest applies the project-level `contextEnabled` flag to a
 // set of existing workspace worktree paths. For git projects (`NonGit: false`)
@@ -134,7 +138,7 @@ func SyncContextLink(req SyncContextLinkRequest) (syncContextLinkResult, error) 
 // symlink (folder was a git project before) is left alone so the marker can
 // never land inside the old project's shared context dir.
 func ensureNonGitContextDir(worktreePath string) error {
-	dir := filepath.Join(worktreePath, ContextLinkName)
+	dir := filepath.Join(worktreePath, workspace.ContextLinkName)
 	if info, err := os.Lstat(dir); err == nil {
 		if info.Mode()&os.ModeSymlink != 0 {
 			// Symlink owned by the git-project path; leave alone.
@@ -169,7 +173,7 @@ func ensureNonGitContextDir(worktreePath string) error {
 // previous git-project setup) and unmarked user directories are left untouched.
 // Returns nil when there is nothing to remove.
 func removeNonGitContextDir(worktreePath string) error {
-	dir := filepath.Join(worktreePath, ContextLinkName)
+	dir := filepath.Join(worktreePath, workspace.ContextLinkName)
 	info, err := os.Lstat(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -204,9 +208,9 @@ func EnsureContextLink(contextPath string, worktreePath string) error {
 		return fmt.Errorf("ensure context dir: %w", err)
 	}
 
-	EnsureGitExclude(worktreePath, ContextLinkName)
+	EnsureGitExclude(worktreePath, workspace.ContextLinkName)
 
-	linkPath := filepath.Join(worktreePath, ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
 	info, err := os.Lstat(linkPath)
 	if err == nil {
 		if info.Mode()&os.ModeSymlink == 0 {
@@ -305,7 +309,7 @@ func appendExcludePattern(excludePath string, pattern string) {
 // other targets are left untouched to avoid clobbering user data. Returns nil
 // when there is nothing to remove.
 func removeContextLink(contextPath string, worktreePath string) error {
-	linkPath := filepath.Join(worktreePath, ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
 	info, err := os.Lstat(linkPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -374,7 +378,8 @@ func listContextLinkEntries(ctx context.Context, root string, path string) ([]fi
 	if cleanPath == "." {
 		cleanPath = ""
 	}
-	if cleanPath != "" && cleanPath != ContextLinkName && !strings.HasPrefix(cleanPath, ContextLinkName+"/") {
+	if cleanPath != "" && cleanPath != workspace.ContextLinkName &&
+		!strings.HasPrefix(cleanPath, workspace.ContextLinkName+"/") {
 		return nil, nil
 	}
 	contextRoot, entries, err := resolveListingContext(ctx, root, cleanPath)
@@ -397,7 +402,7 @@ func listContextLinkEntries(ctx context.Context, root string, path string) ([]fi
 }
 
 func resolveListingContext(ctx context.Context, root, cleanPath string) (string, []files.FileEntry, error) {
-	linkPath := filepath.Join(root, ContextLinkName)
+	linkPath := filepath.Join(root, workspace.ContextLinkName)
 	contextInfo, err := os.Stat(linkPath)
 	if ctx.Err() != nil {
 		return "", nil, ctx.Err()
@@ -413,10 +418,10 @@ func resolveListingContext(ctx context.Context, root, cleanPath string) (string,
 		return "", contextLinkFallbackEntry(linkPath, cleanPath), ctx.Err()
 	}
 	entries := []files.FileEntry{}
-	if cleanPath == "" || cleanPath == ContextLinkName {
+	if cleanPath == "" || cleanPath == workspace.ContextLinkName {
 		entries = append(entries, files.FileEntry{
-			Path:       ContextLinkName,
-			Name:       ContextLinkName,
+			Path:       workspace.ContextLinkName,
+			Name:       workspace.ContextLinkName,
 			IsDir:      true,
 			Size:       contextInfo.Size(),
 			Mode:       uint32(contextInfo.Mode()),
@@ -452,7 +457,7 @@ func appendContextEntry(
 	if err != nil {
 		return err
 	}
-	relPath := filepath.ToSlash(filepath.Join(ContextLinkName, relFromContext))
+	relPath := filepath.ToSlash(filepath.Join(workspace.ContextLinkName, relFromContext))
 	if cleanPath != "" && relPath != cleanPath && !strings.HasPrefix(relPath, cleanPath+"/") {
 		if entry.IsDir() {
 			return filepath.SkipDir
@@ -469,7 +474,7 @@ func appendContextEntry(
 }
 
 func contextLinkFallbackEntry(linkPath string, cleanPath string) []files.FileEntry {
-	if cleanPath != "" && cleanPath != ContextLinkName {
+	if cleanPath != "" && cleanPath != workspace.ContextLinkName {
 		return nil
 	}
 
@@ -478,8 +483,8 @@ func contextLinkFallbackEntry(linkPath string, cleanPath string) []files.FileEnt
 		return nil
 	}
 	return []files.FileEntry{{
-		Path:       ContextLinkName,
-		Name:       ContextLinkName,
+		Path:       workspace.ContextLinkName,
+		Name:       workspace.ContextLinkName,
 		IsDir:      false,
 		Size:       info.Size(),
 		Mode:       uint32(info.Mode()),

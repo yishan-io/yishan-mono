@@ -1,7 +1,8 @@
-package workspace
+package contextlink
 
 import (
 	"os"
+	"yishan/apps/cli/internal/workspace"
 
 	"path/filepath"
 	"testing"
@@ -85,7 +86,7 @@ func TestSyncContextLink_AcceptsTildePaths(t *testing.T) {
 	if len(res.Updated) != 1 {
 		t.Fatalf("expected 1 updated for ~ path, got %+v", res)
 	}
-	if _, err := os.Lstat(filepath.Join(worktreeDir, ContextLinkName)); err != nil {
+	if _, err := os.Lstat(filepath.Join(worktreeDir, workspace.ContextLinkName)); err != nil {
 		t.Fatalf("expected symlink at %s, got %v", worktreeDir, err)
 	}
 }
@@ -116,7 +117,7 @@ func TestSyncContextLink_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T)
 	}
 
 	for _, p := range []string{worktreeA, worktreeB} {
-		linkPath := filepath.Join(p, ContextLinkName)
+		linkPath := filepath.Join(p, workspace.ContextLinkName)
 		info, err := os.Lstat(linkPath)
 		if err != nil {
 			t.Fatalf("expected link at %s: %v", linkPath, err)
@@ -139,7 +140,7 @@ func TestSyncContextLink_AppliesEnabledThenDisabledAcrossWorktrees(t *testing.T)
 	}
 
 	for _, p := range []string{worktreeA, worktreeB} {
-		if _, err := os.Lstat(filepath.Join(p, ContextLinkName)); !os.IsNotExist(err) {
+		if _, err := os.Lstat(filepath.Join(p, workspace.ContextLinkName)); !os.IsNotExist(err) {
 			t.Fatalf("expected link removed at %s, got err=%v", p, err)
 		}
 	}
@@ -167,7 +168,7 @@ func TestSyncContextLink_NonGitEnabledCreatesMarkedRealDir(t *testing.T) {
 		t.Fatalf("expected 1 updated, got %+v", result)
 	}
 
-	dir := filepath.Join(worktree, ContextLinkName)
+	dir := filepath.Join(worktree, workspace.ContextLinkName)
 	info, err := os.Lstat(dir)
 	if err != nil {
 		t.Fatalf("expected context dir at %s: %v", dir, err)
@@ -213,7 +214,7 @@ func TestSyncContextLink_NonGitEnabledIsIdempotent(t *testing.T) {
 	}
 
 	// A user file inside the dir survives a re-run.
-	sentinel := filepath.Join(worktree, ContextLinkName, "MEMORY.md")
+	sentinel := filepath.Join(worktree, workspace.ContextLinkName, "MEMORY.md")
 	if err := os.WriteFile(sentinel, []byte("keep"), 0o644); err != nil {
 		t.Fatalf("write sentinel: %v", err)
 	}
@@ -236,7 +237,7 @@ func TestSyncContextLink_NonGitDisabledRemovesOnlyMarkedDir(t *testing.T) {
 		t.Fatalf("ensure marked dir: %v", err)
 	}
 	// Unmarked user dir with content.
-	userDir := filepath.Join(userWorktree, ContextLinkName)
+	userDir := filepath.Join(userWorktree, workspace.ContextLinkName)
 	if err := os.MkdirAll(userDir, 0o755); err != nil {
 		t.Fatalf("setup user dir: %v", err)
 	}
@@ -257,7 +258,7 @@ func TestSyncContextLink_NonGitDisabledRemovesOnlyMarkedDir(t *testing.T) {
 		t.Fatalf("expected both paths processed, got %+v", result)
 	}
 
-	if _, err := os.Lstat(filepath.Join(markedWorktree, ContextLinkName)); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(markedWorktree, workspace.ContextLinkName)); !os.IsNotExist(err) {
 		t.Fatalf("expected marked dir removed, got err=%v", err)
 	}
 	if _, err := os.Stat(filepath.Join(userDir, "notes.md")); err != nil {
@@ -277,7 +278,7 @@ func TestSyncContextLink_NonGitLeavesExistingSymlinkAlone(t *testing.T) {
 	if err := os.MkdirAll(target, 0o755); err != nil {
 		t.Fatalf("setup target: %v", err)
 	}
-	linkPath := filepath.Join(worktree, ContextLinkName)
+	linkPath := filepath.Join(worktree, workspace.ContextLinkName)
 	if err := os.Symlink(target, linkPath); err != nil {
 		t.Fatalf("setup symlink: %v", err)
 	}
@@ -312,7 +313,7 @@ func TestSyncContextLink_NonGitEnableLeavesStaleSymlinkAlone(t *testing.T) {
 	if err := os.MkdirAll(target, 0o755); err != nil {
 		t.Fatalf("setup target: %v", err)
 	}
-	linkPath := filepath.Join(worktree, ContextLinkName)
+	linkPath := filepath.Join(worktree, workspace.ContextLinkName)
 	if err := os.Symlink(target, linkPath); err != nil {
 		t.Fatalf("setup symlink: %v", err)
 	}

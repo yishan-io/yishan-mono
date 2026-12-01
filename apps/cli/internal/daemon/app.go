@@ -44,6 +44,7 @@ import (
 	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	usagestore "yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/contextlink"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
@@ -150,7 +151,7 @@ func resolveLocalTaskKeyAllocator(cfg Config, projects localtask.TaskPrefixes) l
 // context store → token usage → memory → hydrate →
 // watch → background tasks → rpc layer.
 func Bootstrap(cfg Config) (*App, error) {
-	filesService := files.NewFileServiceWithListingHook(workspace.MergeContextLinkEntries)
+	filesService := files.NewFileServiceWithListingHook(contextlink.MergeContextLinkEntries)
 	registry := instance.NewRegistry(filesService)
 	store := workspacestore.NewWorkspaceStore(cfg.Database)
 	pullRequests := workspacestore.NewPullRequests(cfg.Database)

@@ -1,4 +1,4 @@
-package workspace
+package contextlink
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/workspace"
 
 	"yishan/apps/cli/internal/files"
 	gitexec "yishan/apps/cli/internal/git/exec"
@@ -117,7 +118,7 @@ func TestFileServiceMarksContextDescendantsIgnoredForChildOnlyPattern(t *testing
 	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".my-context/*\n"), 0o644); err != nil {
 		t.Fatalf("write gitignore: %v", err)
 	}
-	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName)); err != nil {
+	if err := os.Symlink(contextDir, filepath.Join(root, workspace.ContextLinkName)); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
@@ -126,7 +127,7 @@ func TestFileServiceMarksContextDescendantsIgnoredForChildOnlyPattern(t *testing
 		t.Fatalf("recursive list: %v", err)
 	}
 	for _, entry := range entries {
-		if entry.Path != ContextLinkName && !strings.HasPrefix(entry.Path, ContextLinkName+"/") {
+		if entry.Path != workspace.ContextLinkName && !strings.HasPrefix(entry.Path, workspace.ContextLinkName+"/") {
 			continue
 		}
 		if !entry.IsIgnored {
@@ -205,7 +206,7 @@ func TestFileServiceRecursiveListHidesContextGitFile(t *testing.T) {
 func TestFileServiceList_ContextMetadataIsNotWorkspaceRepository(t *testing.T) {
 	root, target := t.TempDir(), t.TempDir()
 	initContextListingRepo(t, root)
-	if err := os.Symlink(target, filepath.Join(root, ContextLinkName)); err != nil {
+	if err := os.Symlink(target, filepath.Join(root, workspace.ContextLinkName)); err != nil {
 		t.Fatal(err)
 	}
 	for name, content := range map[string]string{".git": "gitdir: missing\n", "notes.md": "notes"} {
@@ -214,7 +215,7 @@ func TestFileServiceList_ContextMetadataIsNotWorkspaceRepository(t *testing.T) {
 		}
 	}
 	entries, err := files.NewFileServiceWithListingHook(MergeContextLinkEntries).
-		List(context.Background(), root, ContextLinkName, true)
+		List(context.Background(), root, workspace.ContextLinkName, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,7 +288,7 @@ func TestFileServiceSearch_IncludesContextFiles(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".my-context\n"), 0o644); err != nil {
 		t.Fatalf("write gitignore: %v", err)
 	}
-	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName)); err != nil {
+	if err := os.Symlink(contextDir, filepath.Join(root, workspace.ContextLinkName)); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "main.go"), nil, 0o644); err != nil {

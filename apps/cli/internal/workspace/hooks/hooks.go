@@ -1,4 +1,4 @@
-package workspace
+package hooks
 
 import (
 	"bytes"
@@ -12,6 +12,7 @@ import (
 
 	agentenv "yishan/apps/cli/internal/agent/env"
 	"yishan/apps/cli/internal/platform/shellenv"
+	"yishan/apps/cli/internal/workspace"
 )
 
 // defaultHookTimeout is the maximum duration a lifecycle hook is allowed to
@@ -42,25 +43,6 @@ type HookRequest struct {
 	Timeout time.Duration
 }
 
-// HookResult captures the outcome of a lifecycle hook execution.
-type HookResult struct {
-	// Skipped is true when no command was configured and the hook was not run.
-	Skipped bool `json:"skipped"`
-
-	// ExitCode is the process exit code. Zero indicates success.
-	ExitCode int `json:"exitCode"`
-
-	// Stdout captured from the hook process.
-	Stdout string `json:"stdout"`
-
-	// Stderr captured from the hook process.
-	Stderr string `json:"stderr"`
-
-	// Error is a human-readable description of any failure (timeout, exec
-	// error, non-zero exit). Empty on success or skip.
-	Error string `json:"error,omitempty"`
-}
-
 // RunHook executes a lifecycle hook command in a shell, scoped to the
 // workspace directory with relevant environment variables. It enforces a
 // timeout so hooks cannot hang workspace lifecycle indefinitely.
@@ -75,10 +57,10 @@ type HookResult struct {
 // Hook failures are captured in HookResult rather than returned as errors;
 // only unexpected system-level problems (e.g. cannot start shell) are returned
 // as errors.
-func RunHook(ctx context.Context, req HookRequest) (HookResult, error) {
+func RunHook(ctx context.Context, req HookRequest) (workspace.HookResult, error) {
 	command := strings.TrimSpace(req.Command)
 	if command == "" {
-		return HookResult{Skipped: true}, nil
+		return workspace.HookResult{Skipped: true}, nil
 	}
 
 	timeout := req.Timeout
@@ -106,7 +88,7 @@ func RunHook(ctx context.Context, req HookRequest) (HookResult, error) {
 
 	err := cmd.Run()
 
-	result := HookResult{
+	result := workspace.HookResult{
 		Stdout:   stdout.String(),
 		Stderr:   stderr.String(),
 		ExitCode: -1, // Safe default if process never started.

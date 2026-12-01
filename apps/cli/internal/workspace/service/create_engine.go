@@ -8,6 +8,8 @@ import (
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/contextlink"
+	"yishan/apps/cli/internal/workspace/hooks"
 	"yishan/apps/cli/internal/workspace/instance"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
@@ -132,7 +134,7 @@ func makeContextStep(req workspace.CreateRequest, paths worktree.CreatePaths) cr
 				return workspace.CreateProgressSkipped, "Context link disabled", nil
 			}
 
-			identity, err := workspace.ResolveContextIdentity(req.RepoKey, req.ProjectID, []string{req.SourcePath})
+			identity, err := contextlink.ResolveContextIdentity(req.RepoKey, req.ProjectID, []string{req.SourcePath})
 			if err != nil {
 				return workspace.CreateProgressFailed, err.Error(), err
 			}
@@ -140,11 +142,11 @@ func makeContextStep(req workspace.CreateRequest, paths worktree.CreatePaths) cr
 			if err != nil {
 				return workspace.CreateProgressFailed, err.Error(), err
 			}
-			contextPath, err := workspace.DefaultContextPath(contextKey)
+			contextPath, err := contextlink.DefaultContextPath(contextKey)
 			if err != nil {
 				return workspace.CreateProgressFailed, err.Error(), err
 			}
-			if err := workspace.EnsureContextLink(contextPath, paths.WorktreePath); err != nil {
+			if err := contextlink.EnsureContextLink(contextPath, paths.WorktreePath); err != nil {
 				wrappedErr := fmt.Errorf("create context link: %w", err)
 				return workspace.CreateProgressFailed, err.Error(), wrappedErr
 			}
@@ -161,7 +163,7 @@ func makeSetupHookStep(req workspace.CreateRequest, ws *workspace.Workspace) cre
 		Label:   "Run setup script",
 		Timeout: defaultCreateStepTimeouts["setup"],
 		Run: func(stepCtx context.Context) (workspace.CreateProgressStatus, string, error) {
-			hookResult, hookErr := workspace.RunHook(stepCtx, workspace.HookRequest{
+			hookResult, hookErr := hooks.RunHook(stepCtx, hooks.HookRequest{
 				Command:       req.SetupHook,
 				WorkspaceID:   ws.ID,
 				WorkspacePath: ws.Path,

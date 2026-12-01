@@ -1,10 +1,11 @@
-package workspace
+package contextlink
 
 import (
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"yishan/apps/cli/internal/workspace"
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace/worktree"
@@ -62,7 +63,7 @@ func contextIdentityFromLink(basePath string, worktreePath string) (string, bool
 	if trimmedPath == "" {
 		return "", false
 	}
-	linkPath := filepath.Join(trimmedPath, ContextLinkName)
+	linkPath := filepath.Join(trimmedPath, workspace.ContextLinkName)
 	linkInfo, err := os.Lstat(linkPath)
 	if err != nil || linkInfo.Mode()&os.ModeSymlink == 0 {
 		return "", false

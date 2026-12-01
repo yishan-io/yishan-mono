@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/contextlink"
 )
 
 // HydrateFromDB restores locally active workspaces from durable storage.
@@ -211,7 +212,7 @@ func (s *Service) registerOpenWorkspace(req workspace.OpenRequest, absPath strin
 
 // registerOpenWorkspaceState registers without invoking availability callbacks.
 func (s *Service) registerOpenWorkspaceState(req workspace.OpenRequest, absPath string) workspace.Workspace {
-	workspace.EnsureGitExclude(absPath, workspace.ContextLinkName)
+	contextlink.EnsureGitExclude(absPath, workspace.ContextLinkName)
 	return s.deps.Registry.Open(workspace.Workspace{
 		ID: req.ID, Path: absPath, OrgID: req.OrgID, ProjectID: req.ProjectID,
 		Kind: openWorkspaceKind(req.Kind), State: workspace.StateActive,

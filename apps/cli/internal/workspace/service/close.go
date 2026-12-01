@@ -7,6 +7,7 @@ import (
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/hooks"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
@@ -97,7 +98,7 @@ func removeClosePath(
 }
 
 func runPostCloseHook(ctx context.Context, req workspace.ClosePathRequest, result *workspace.CloseResult) {
-	hookResult, hookErr := workspace.RunHook(ctx, workspace.HookRequest{
+	hookResult, hookErr := hooks.RunHook(ctx, hooks.HookRequest{
 		Command: req.PostHook, WorkspaceID: req.WorkspaceID, WorkspacePath: req.Path, HookName: "post",
 	})
 	if hookErr != nil {

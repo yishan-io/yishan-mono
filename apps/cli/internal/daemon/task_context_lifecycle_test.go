@@ -19,6 +19,7 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/contextlink"
 )
 
 func TestBootstrap_RegistersPersistedTaskContextsAfterWorkspaceHydration(t *testing.T) {
@@ -171,7 +172,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	app := bootstrapTaskContextApp(t, database)
 
 	repoKey := "review/create-refresh"
-	contextRoot, err := workspace.DefaultContextPath(repoKey)
+	contextRoot, err := contextlink.DefaultContextPath(repoKey)
 	if err != nil {
 		t.Fatal(err)
 	}

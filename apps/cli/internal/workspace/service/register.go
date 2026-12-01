@@ -6,6 +6,7 @@ import (
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/contextlink"
 )
 
 // Register registers the list, workspace.*, file.* and git.* methods.
@@ -41,7 +42,7 @@ func (s *Service) registerWorkspace(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodWorkspaceListPullRequests, s.ListPullRequests)
 	rpc.Register(router, rpc.MethodWorkspaceSetActive, onTerminals(s, (*term.Manager).SetActiveWorkspace))
 	rpc.Register(router, rpc.MethodWorkspaceRename, s.Rename)
-	rpc.Register(router, rpc.MethodWorkspaceSyncContextLink, rpc.WithoutContext(workspace.SyncContextLink))
+	rpc.Register(router, rpc.MethodWorkspaceSyncContextLink, rpc.WithoutContext(contextlink.SyncContextLink))
 	rpc.Register(router, rpc.MethodWorkspaceHealth, s.Health)
 	rpc.Register(router, rpc.MethodWorkspaceOpenProject, s.OpenProject)
 	rpc.Register(router, rpc.MethodWorkspaceCloseProject, s.CloseProject)

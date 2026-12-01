@@ -15,6 +15,7 @@ import (
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/contextlink"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
@@ -207,7 +208,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 
 	// Block the context dir path with a regular file so ensureContextLink's
 	// MkdirAll fails deterministically. Cleaned up after the test.
-	blockedContextPath, err := workspace.DefaultContextPath("owner/ctxfail")
+	blockedContextPath, err := contextlink.DefaultContextPath("owner/ctxfail")
 	if err != nil {
 		t.Fatalf("DefaultContextPath: %v", err)
 	}

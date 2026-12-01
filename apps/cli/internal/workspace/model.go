@@ -57,6 +57,25 @@ type Workspace struct {
 	PullRequest     *WorkspacePullRequest `json:"pullRequest,omitempty"`
 }
 
+// HookResult captures the outcome of a lifecycle hook execution.
+type HookResult struct {
+	// Skipped is true when no command was configured and the hook was not run.
+	Skipped bool `json:"skipped"`
+
+	// ExitCode is the process exit code. Zero indicates success.
+	ExitCode int `json:"exitCode"`
+
+	// Stdout captured from the hook process.
+	Stdout string `json:"stdout"`
+
+	// Stderr captured from the hook process.
+	Stderr string `json:"stderr"`
+
+	// Error is a human-readable description of any failure (timeout, exec
+	// error, non-zero exit). Empty on success or skip.
+	Error string `json:"error,omitempty"`
+}
+
 type WorkspacePullRequest struct {
 	Number         int                            `json:"number"`
 	Title          string                         `json:"title,omitempty"`
