@@ -10,7 +10,6 @@ import (
 	"database/sql"
 	"sync"
 
-	"yishan/apps/cli/internal/agent/hook"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -27,6 +26,12 @@ import (
 
 	"yishan/apps/cli/internal/platform/sqlite"
 )
+
+// AgentUsage lists and clears agents recorded for a workspace.
+type AgentUsage interface {
+	List(workspaceID string) []string
+	Clear(workspaceID string)
+}
 
 // Deps are the explicit dependencies of the workspace application service.
 type Deps struct {
@@ -52,9 +57,8 @@ type Deps struct {
 	// chat tab or pi CLI terminal) and publishes the create-completed event;
 	// wired by the composition root to the agent application service.
 	CreateCompleted func(plan application.CreatePlan, created workspace.Workspace, warnings []any)
-	// Usage tracks which agents ran per workspace (close-time summarization);
-	// owned by the hook package.
-	Usage *hook.UsageTracker
+	// Usage tracks which agents ran per workspace for close-time summarization.
+	Usage AgentUsage
 
 	// WorkspaceAvailabilityChanged refreshes consumers whose roots depend on
 	// the set of resolvable local workspaces.

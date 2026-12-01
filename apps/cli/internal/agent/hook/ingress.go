@@ -12,8 +12,6 @@ import (
 	"sync"
 
 	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/memory"
-	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
@@ -25,16 +23,30 @@ const AgentHookIngestPath = "/v1/agent-hook/ingest"
 // frontend event hub, and the workspace registry for path/project resolution.
 type IngressDeps struct {
 	Events     *eventbus.Hub
-	TokenUsage tokenusage.Service
-	Memory     *memory.Service
+	TokenUsage UsageTrigger
+	Memory     MemorySummarizer
 	Registry   *instance.Registry
-	// Usage tracks which agents ran in each workspace (for close-time
-	// summarization); owned here so the ingress never reaches into the
-	// node.Service.
-	Usage *UsageTracker
+	// Usage records which agents ran in each workspace for close-time summarization.
+	Usage UsageRecorder
 	// Terminals records the agent running in a terminal tab, so terminal
 	// session listings report it. Optional.
 	Terminals TerminalAgentRecorder
+}
+
+// UsageTrigger requests a token usage scan.
+type UsageTrigger interface {
+	Trigger(agentKind, source string)
+}
+
+// MemorySummarizer handles summaries after a session stops.
+type MemorySummarizer interface {
+	SummarizeSession(agent, worktreePath, projectID string)
+	MaybeRunDailyPersonaBatch(agent string)
+}
+
+// UsageRecorder records agent activity for a workspace.
+type UsageRecorder interface {
+	Record(workspaceID, agent string)
 }
 
 // TerminalAgentRecorder is the part of the terminal manager the ingress uses.
@@ -45,10 +57,10 @@ type TerminalAgentRecorder interface {
 // Ingress is the agent hook HTTP handler.
 type Ingress struct {
 	events     *eventbus.Hub
-	tokenUsage tokenusage.Service
-	memory     *memory.Service
+	tokenUsage UsageTrigger
+	memory     MemorySummarizer
 	registry   *instance.Registry
-	usage      *UsageTracker
+	usage      UsageRecorder
 	terminals  TerminalAgentRecorder
 
 	// waiting records sessions last seen in wait_input. A per-tool event

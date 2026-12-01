@@ -230,7 +230,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	templateStore := localtaskstore.NewTemplateStore(cfg.DataDir)
 	memorySvc := initMemoryService(cfg.DataDir, cfg.MemorySummarizer, cfg.DaemonWSEndpoint)
 
-	usage := hook.NewUsageTracker()
+	usage := usageservice.NewUsageTracker()
 
 	// Build the rpc service layer and the transport server, then the relay
 	// client (it needs the rpc server and the service as its message handler).
@@ -333,10 +333,14 @@ func Bootstrap(cfg Config) (*App, error) {
 		NodeID:    cfg.NodeID,
 	})
 
+	var hookMemory hook.MemorySummarizer
+	if memorySvc != nil {
+		hookMemory = memorySvc
+	}
 	hookIngress := hook.NewIngress(hook.IngressDeps{
 		Events:     events,
 		TokenUsage: tokenUsage,
-		Memory:     memorySvc,
+		Memory:     hookMemory,
 		Registry:   registry,
 		Usage:      usage,
 		Terminals:  terminals,

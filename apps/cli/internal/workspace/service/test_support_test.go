@@ -34,7 +34,6 @@ import (
 	"time"
 	"yishan/apps/cli/internal/account"
 	modellist "yishan/apps/cli/internal/agent/catalog"
-	"yishan/apps/cli/internal/agent/hook"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
@@ -43,6 +42,7 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
+	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"
 	"yishan/apps/cli/internal/workspace/instance"
@@ -162,7 +162,7 @@ func newTestServiceWithAgentAndInspectResolver(
 		CreateCompleted: func(plan application.CreatePlan, created workspace.Workspace, warnings []any) {
 			agentSvc.PublishWorkspaceCreateCompleted(plan, created, warnings)
 		},
-		Usage: hook.NewUsageTracker(),
+		Usage: usageservice.NewUsageTracker(),
 	})
 	agentSvc = nodeagent.NewService(nodeagent.Deps{
 		Workspace:         svc,

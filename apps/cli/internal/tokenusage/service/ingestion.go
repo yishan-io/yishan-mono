@@ -7,7 +7,6 @@ import (
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/instance"
 )
 
 // worktreeRefsFromRegistry derives the scan's worktree refs from the open
@@ -31,7 +30,7 @@ func worktreeRefsFromRegistry(workspaces []workspace.Workspace) []tokenusage.Wor
 // buildScanInput assembles the scanner input for one agent scan: the registry
 // worktree refs, the scan window, and the pricing catalog.
 func buildScanInput(
-	registry *instance.Registry,
+	registry WorkspaceLister,
 	runID string,
 	scanSinceUnixMilli int64,
 	ingestedAt int64,

@@ -53,7 +53,7 @@ layout, `depguard` will check imports against the new rules.
 | `clitools` | Application | `cliTools.*`: detects, installs, and uninstalls CLI tools |
 | `preferences` | Application | `preferences.*`: reads and writes JSON preferences |
 | `preferences/store` | Storage | SQLite preferences |
-| `agent/hook` | Application | Agent hook HTTP ingress (pi notify bridge), usage tracker |
+| `agent/hook` | Application | Agent hook HTTP ingress (pi notify bridge) |
 | `desktopcontext` | Application | `context.*`: active project, workspace, file, and organization |
 | `workspace` | Domain | Workspace types and rules; `application/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
 | `agent` | Domain | `command/`, `setup/` (managed environment and hooks), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
@@ -69,7 +69,7 @@ layout, `depguard` will check imports against the new rules.
 | `localtask/store` | Storage | SQLite task records and key counters, plus the task template file |
 | `scheduledjob` | Feature | Cron schedules, scheduler, job and run lifecycle, and `scheduledJob.*` RPC methods |
 | `scheduledjob/store` | Storage | SQLite scheduled jobs and their runs |
-| `tokenusage` | Domain | Hourly usage types and collector contract; `service/` runs scans and syncs usage, and `store/` persists hourly rows |
+| `tokenusage` | Domain | Hourly usage types and collector contract; `service/` runs scans, syncs usage, and tracks agents per workspace; `store/` persists hourly rows |
 | `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |
 | `events` | Infrastructure | Event hub (package name `eventbus`) for frontend events |
 | `account` | Feature | Login state, token storage and refresh, user ID backfill, and authentication RPC |

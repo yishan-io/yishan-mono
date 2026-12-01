@@ -16,10 +16,9 @@ type recordingTokenUsage struct {
 	triggers []string
 }
 
-func (r *recordingTokenUsage) StartStartupScan()                {}
-func (r *recordingTokenUsage) SyncNow(string)                   {}
-func (r *recordingTokenUsage) RequestRecentRecoveryScan(string) {}
-func (r *recordingTokenUsage) Close()                           {}
+type stubUsageRecorder struct{}
+
+func (stubUsageRecorder) Record(string, string) {}
 
 func (r *recordingTokenUsage) Trigger(agentKind string, source string) {
 	r.triggers = append(r.triggers, agentKind+":"+source)
@@ -27,7 +26,7 @@ func (r *recordingTokenUsage) Trigger(agentKind string, source string) {
 
 func TestServeAgentHookTriggersTokenUsageOnlyOnStop(t *testing.T) {
 	tokenUsage := &recordingTokenUsage{}
-	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), TokenUsage: tokenUsage, Usage: NewUsageTracker()})
+	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), TokenUsage: tokenUsage, Usage: stubUsageRecorder{}})
 
 	for _, event := range []string{"Start", "PostToolUse", "Stop"} {
 		response := postHookPayload(t, ingress, map[string]any{
@@ -431,7 +430,7 @@ func TestServeAgentHookLaunchedPublishesTerminalAgentChangedButNoNotification(t 
 func newIngressForTest(events *eventbus.Hub) *Ingress {
 	return NewIngress(IngressDeps{
 		Events: events,
-		Usage:  NewUsageTracker(),
+		Usage:  stubUsageRecorder{},
 	})
 }
 
@@ -482,7 +481,7 @@ func (f *fakeTerminalAgentRecorder) SetAgentKindForTab(tabID, agentKind string) 
 
 func TestServeAgentHookRecordsTheTerminalAgentOnStartAndStop(t *testing.T) {
 	terminals := &fakeTerminalAgentRecorder{}
-	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), Usage: NewUsageTracker(), Terminals: terminals})
+	ingress := NewIngress(IngressDeps{Events: eventbus.NewHub(), Usage: stubUsageRecorder{}, Terminals: terminals})
 
 	for _, event := range []string{"Start", "Stop"} {
 		response := postHookPayload(t, ingress, map[string]any{

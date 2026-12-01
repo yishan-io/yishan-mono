@@ -9,7 +9,7 @@ import (
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 	"yishan/apps/cli/internal/tokenusage/store"
-	"yishan/apps/cli/internal/workspace/instance"
+	"yishan/apps/cli/internal/workspace"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 )
@@ -22,12 +22,17 @@ type UsageUploader interface {
 	UploadHourlyUsage(orgID string, rows []cloudapi.TokenUsageHourlyRowInput) error
 }
 
+// WorkspaceLister provides open workspaces for usage attribution.
+type WorkspaceLister interface {
+	List() []workspace.Workspace
+}
+
 // Collector owns the token-usage collection lifecycle: it starts the
 // background loops, accepts scan triggers, and shuts every loop down in
 // Close. Scan, sync, backfill, and schedule behavior live in their own files.
 type Collector struct {
 	mu                   sync.Mutex
-	registry             *instance.Registry
+	registry             WorkspaceLister
 	runtime              UsageUploader
 	repo                 store.HourlyUsageRepository
 	pricingCatalog       pricing.Catalog
@@ -46,7 +51,7 @@ type Collector struct {
 // tokenusage facade wires the disk-cached default catalog) and the scanner
 // registry that maps agent kinds to their providers.
 func NewCollector(
-	registry *instance.Registry,
+	registry WorkspaceLister,
 	runtime UsageUploader,
 	repo store.HourlyUsageRepository,
 	pricingCatalog pricing.Catalog,

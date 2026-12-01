@@ -7,7 +7,6 @@ import (
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 	"yishan/apps/cli/internal/tokenusage/store"
-	"yishan/apps/cli/internal/workspace/instance"
 )
 
 // modelPricingCacheFileName is the disk cache file for the remote model
@@ -18,7 +17,7 @@ const modelPricingCacheFileName = "token-usage-model-pricing.json"
 // catalog (remote fetch + local cache under profileDir), the hourly repository
 // (SQLite-backed), and the registry of open workspaces for attribution.
 func NewCollectorWithRepository(
-	registry *instance.Registry,
+	registry WorkspaceLister,
 	runtime UsageUploader,
 	repo store.HourlyUsageRepository,
 	profileDir string,
