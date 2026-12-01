@@ -16,6 +16,7 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	domain "yishan/apps/cli/internal/scheduledjob"
+	jobstore "yishan/apps/cli/internal/scheduledjob/store"
 
 	"github.com/google/uuid"
 )
@@ -70,8 +71,8 @@ func (s *Service) SetRuntime(scheduleChanged func(), launchRun func(Claim)) {
 	s.deps.ScheduleChanged, s.deps.LaunchRun = scheduleChanged, launchRun
 }
 
-func (s *Service) store() *sqlite.ScheduledJobStore {
-	return sqlite.NewScheduledJobStore(s.deps.Database)
+func (s *Service) store() *jobstore.ScheduledJobStore {
+	return jobstore.NewScheduledJobStore(s.deps.Database)
 }
 
 func (s *Service) now() time.Time {

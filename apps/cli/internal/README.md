@@ -66,6 +66,7 @@ layout, `depguard` will check imports against the new rules.
 | `localtask` | Feature | Local task lifecycle, key allocation rules, and `localTask.*` RPC methods |
 | `localtask/store` | Storage | SQLite task records and key counters, plus the task template file |
 | `scheduledjob` | Domain | Cron schedules, job and run records |
+| `scheduledjob/store` | Storage | SQLite scheduled jobs and their runs |
 | `tokenusage` | Domain | Facade; `record/`, `scanner/`, `ingestion/`, `attribution/`, `pricing/`, `repository/`, `collection/` |
 | `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |
 | `events` | Infrastructure | Event hub (package name `eventbus`) for frontend events |

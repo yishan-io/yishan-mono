@@ -14,6 +14,7 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	domain "yishan/apps/cli/internal/scheduledjob"
+	jobstore "yishan/apps/cli/internal/scheduledjob/store"
 )
 
 type testClock struct{ now time.Time }
@@ -331,7 +332,7 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 		run.Trigger != domain.TriggerManual {
 		t.Fatalf("unexpected run: %#v", run)
 	}
-	stored, _ := sqlite.NewScheduledJobStore(h.database).GetJob(context.Background(), job.ID)
+	stored, _ := jobstore.NewScheduledJobStore(h.database).GetJob(context.Background(), job.ID)
 	if stored.LastRunStatus == nil || *stored.LastRunStatus != domain.RunFailed {
 		t.Fatalf("job last-run summary not recorded: %#v", stored)
 	}
@@ -340,12 +341,12 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
 	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
-	run := sqlite.NewPendingRun(job, "run-1", job.NextRunAt, domain.TriggerManual, h.clock.now)
-	if err := sqlite.NewScheduledJobStore(h.database).CreateRun(context.Background(), run); err != nil {
+	run := jobstore.NewPendingRun(job, "run-1", job.NextRunAt, domain.TriggerManual, h.clock.now)
+	if err := jobstore.NewScheduledJobStore(h.database).CreateRun(context.Background(), run); err != nil {
 		t.Fatalf("seed run: %v", err)
 	}
 	h.svc.Execute(context.Background(), Claim{JobID: job.ID, RunID: "run-1", Prompt: "p", AgentKind: "pi"})
-	runs, _ := sqlite.NewScheduledJobStore(h.database).ListRuns(context.Background(), job.ID, 5)
+	runs, _ := jobstore.NewScheduledJobStore(h.database).ListRuns(context.Background(), job.ID, 5)
 	if runs[0].Status != domain.RunFailed || *runs[0].ErrorCode != errorCodePathMissing || len(h.agentRuns) != 0 {
 		t.Fatalf("expected a path failure without running the agent: %#v", runs[0])
 	}
@@ -354,11 +355,11 @@ func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
 func TestRecover_FailsUnfinishedRuns(t *testing.T) {
 	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
-	store := sqlite.NewScheduledJobStore(h.database)
+	store := jobstore.NewScheduledJobStore(h.database)
 	for _, runID := range []string{"pending", "running"} {
 		if err := store.CreateRun(
 			context.Background(),
-			sqlite.NewPendingRun(job, runID, domain.FormatTime(h.clock.now)+runID, domain.TriggerManual, h.clock.now),
+			jobstore.NewPendingRun(job, runID, domain.FormatTime(h.clock.now)+runID, domain.TriggerManual, h.clock.now),
 		); err != nil {
 			t.Fatalf("seed: %v", err)
 		}

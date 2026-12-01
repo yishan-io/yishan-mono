@@ -10,6 +10,7 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	domain "yishan/apps/cli/internal/scheduledjob"
+	jobstore "yishan/apps/cli/internal/scheduledjob/store"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -68,7 +69,7 @@ func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (Ru
 		return RunNowResult{}, rpc.NewRPCError(rpc.CodeServerError, "the scheduled job runner is not available")
 	}
 	now := s.now()
-	run := sqlite.NewPendingRun(
+	run := jobstore.NewPendingRun(
 		job,
 		uuid.Must(uuid.NewV7()).String(),
 		domain.FormatTime(now),
