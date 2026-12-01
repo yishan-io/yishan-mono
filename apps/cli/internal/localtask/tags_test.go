@@ -161,10 +161,6 @@ func TestValidateTaskAndUpdate_RejectMixedAndInvalidTagReferences(t *testing.T) 
 	if err := ValidateTaskUpdate(TaskUpdate{Tags: &legacy, TagRefs: &refs}); !errors.Is(err, ErrInvalidTag) {
 		t.Fatalf("mixed update references error = %v, want invalid tag", err)
 	}
-	duplicates := []TagRef{{ID: "tag-1"}, {ID: "tag-1"}}
-	if err := ValidateTaskUpdate(TaskUpdate{TagRefs: &duplicates}); !errors.Is(err, ErrInvalidTag) {
-		t.Fatalf("duplicate references error = %v, want invalid tag", err)
-	}
 	tooMany := make([]TagRef, MaxTagsPerTask+1)
 	for index := range tooMany {
 		tooMany[index] = TagRef{ID: string(rune('a' + index))}

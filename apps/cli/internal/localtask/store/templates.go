@@ -136,9 +136,8 @@ func validateTemplates(templates localtask.TemplatesData) error {
 	if customCount > maxTemplates {
 		return localtask.ErrInvalidTemplates
 	}
-	seenIDs := make(map[string]struct{}, customCount)
 	for _, template := range templates.Templates[1:] {
-		if !isValidCustomTemplate(template, seenIDs) {
+		if !isValidCustomTemplate(template) {
 			return localtask.ErrInvalidTemplates
 		}
 	}
@@ -148,7 +147,7 @@ func validateTemplates(templates localtask.TemplatesData) error {
 	return nil
 }
 
-func isValidCustomTemplate(template localtask.Template, seenIDs map[string]struct{}) bool {
+func isValidCustomTemplate(template localtask.Template) bool {
 	if template.ID == "" || template.ID == builtInTemplateID || template.Name == "" || template.Content == "" {
 		return false
 	}
@@ -156,10 +155,6 @@ func isValidCustomTemplate(template localtask.Template, seenIDs map[string]struc
 		utf8.RuneCountInString(template.Content) > maxTemplateContentLength {
 		return false
 	}
-	if _, exists := seenIDs[template.ID]; exists {
-		return false
-	}
-	seenIDs[template.ID] = struct{}{}
 	return true
 }
 

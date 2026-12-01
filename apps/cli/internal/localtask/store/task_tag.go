@@ -36,7 +36,8 @@ func insertTaskTagRefs(ctx context.Context, q queryer, taskID string, refs []loc
 	for pos, ref := range refs {
 		if _, err := q.ExecContext(
 			ctx,
-			`INSERT INTO local_task_tags (local_task_id,tag_id,position,created_at) VALUES (?,?,?,datetime('now'))`,
+			`INSERT INTO local_task_tags (local_task_id,tag_id,position,created_at) VALUES (?,?,?,datetime('now')) `+
+				`ON CONFLICT(local_task_id,tag_id) DO NOTHING`,
 			taskID,
 			ref.ID,
 			pos,

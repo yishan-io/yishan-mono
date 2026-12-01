@@ -38,17 +38,10 @@ func TestService_ListFiltersAndRejectsInvalidStatus(t *testing.T) {
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("List invalid status error = %v", err)
 	}
-	for _, statuses := range [][]domain.Status{{}, {"new", "progressing", "done", "cancelled", "blocked"}} {
-		if _, err := service.List(context.Background(), domain.ListParams{Status: statuses}); !errors.Is(
-			err, domain.ErrInvalidTask,
-		) {
-			t.Fatalf("List %d statuses error = %v, want invalid", len(statuses), err)
-		}
-	}
 	repeated := []domain.Status{status, status, status, status, status}
 	if listed, err := service.List(context.Background(), domain.ListParams{Status: repeated}); err != nil ||
 		len(listed) != 1 {
-		t.Fatalf("List repeated status = %#v, %v; want duplicates collapsed", listed, err)
+		t.Fatalf("List repeated status = %#v, %v; want one task", listed, err)
 	}
 }
 

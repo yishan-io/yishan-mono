@@ -398,7 +398,7 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 	if !slices.Equal(created.TagRefs, []domain.TagRef{{ID: first.ID, Name: "First"}}) {
 		t.Fatalf("created refs = %#v", created.TagRefs)
 	}
-	updatedRefs := []domain.TagRef{{ID: second.ID}}
+	updatedRefs := []domain.TagRef{{ID: second.ID}, {ID: second.ID}}
 	updatedValue, err := service.Update(
 		context.Background(),
 		domain.UpdateParams{ID: created.ID, TagRefs: &updatedRefs},

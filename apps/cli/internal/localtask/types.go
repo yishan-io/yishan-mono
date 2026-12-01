@@ -248,16 +248,6 @@ func validateTaskTagAssociations(tags []string, refs []TagRef) error {
 	if len(refs) > MaxTagsPerTask {
 		return ErrInvalidTag
 	}
-	seen := make(map[string]struct{}, len(refs))
-	for _, ref := range refs {
-		if ref.ID == "" {
-			return ErrInvalidTag
-		}
-		if _, ok := seen[ref.ID]; ok {
-			return ErrInvalidTag
-		}
-		seen[ref.ID] = struct{}{}
-	}
 	return nil
 }
 

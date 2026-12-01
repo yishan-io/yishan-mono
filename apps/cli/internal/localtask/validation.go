@@ -3,7 +3,6 @@ package localtask
 import (
 	"context"
 	"fmt"
-	"slices"
 )
 
 func requireIdentifier(identifier string, field string) (string, error) {
@@ -13,31 +12,14 @@ func requireIdentifier(identifier string, field string) (string, error) {
 	return identifier, nil
 }
 
-const maxStatusFilters = 4
-
 func taskFilter(req ListParams) TaskFilter {
-	filter := TaskFilter{ProjectID: req.ProjectID, Statuses: uniqueStatuses(req.Status), Priority: req.Priority}
+	filter := TaskFilter{ProjectID: req.ProjectID, Statuses: req.Status, Priority: req.Priority}
 	if req.WorkspaceID != nil {
 		filter.WorkspaceID = req.WorkspaceID
 	}
 	filter.Tags = req.Tags
 	filter.TagIDs = req.TagIDs
 	return filter
-}
-
-// uniqueStatuses drops repeated statuses; an empty (non-nil) list stays empty
-// so validation can reject it.
-func uniqueStatuses(statuses []Status) []Status {
-	if statuses == nil {
-		return nil
-	}
-	unique := make([]Status, 0, len(statuses))
-	for _, status := range statuses {
-		if !slices.Contains(unique, status) {
-			unique = append(unique, status)
-		}
-	}
-	return unique
 }
 
 // validateFilter validates a filter and rewrites its Tags into normalized tag keys.
@@ -57,9 +39,6 @@ func (s *Service) validateFilter(ctx context.Context, filter *TaskFilter) error 
 	filter.Tags = keys
 	if err := s.requireKnownTagIDs(ctx, filter.TagIDs); err != nil {
 		return err
-	}
-	if filter.Statuses != nil && (len(filter.Statuses) == 0 || len(filter.Statuses) > maxStatusFilters) {
-		return fmt.Errorf("status must list 1 to %d statuses: %w", maxStatusFilters, ErrInvalidTask)
 	}
 	for _, status := range filter.Statuses {
 		if !isValidStatus(status) {

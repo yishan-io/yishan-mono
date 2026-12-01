@@ -110,13 +110,6 @@ func TestTemplates_RejectsInvalidData(t *testing.T) {
 		data localtask.TemplatesData
 	}{
 		{
-			name: "duplicate IDs",
-			data: localtask.TemplatesData{
-				Templates:      []localtask.Template{valid, valid},
-				AgentDefaultID: "custom",
-			},
-		},
-		{
 			name: "missing ID",
 			data: localtask.TemplatesData{
 				Templates:      []localtask.Template{{Name: "Name", Content: "Content"}},
