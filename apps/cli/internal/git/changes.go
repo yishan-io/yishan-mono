@@ -48,7 +48,7 @@ func appendStatusChanges(sections *ChangesBySection, line string, unstagedStats,
 		return
 	}
 	indexStatus, worktreeStatus := line[0], line[1]
-	path := normalizeStatusPath(strings.TrimSpace(line[3:]))
+	path := normalizeStatusPath(line[3:])
 	if path == "" {
 		return
 	}
@@ -242,7 +242,7 @@ func (s *Service) CommitChanges(
 	amend bool,
 	signoff bool,
 ) (string, error) {
-	if strings.TrimSpace(message) == "" {
+	if message == "" {
 		return "", apperror.New(apperror.InvalidParams, "message is required")
 	}
 

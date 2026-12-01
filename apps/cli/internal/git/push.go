@@ -38,7 +38,7 @@ func (s *Service) PublishBranch(ctx context.Context, root string) (string, error
 }
 
 func (s *Service) RenameBranch(ctx context.Context, root string, nextBranch string) error {
-	if strings.TrimSpace(nextBranch) == "" {
+	if nextBranch == "" {
 		return apperror.New(apperror.InvalidParams, "nextBranch is required")
 	}
 	_, err := gitexec.CombinedOutput(ctx, root, "branch", "-m", nextBranch)
@@ -55,7 +55,7 @@ func (s *Service) FetchRefShallow(ctx context.Context, root string, ref string) 
 	}
 
 	args := []string{"fetch", remote, "--quiet", "--no-tags", "--depth=1", "--filter=blob:none"}
-	if strings.TrimSpace(ref) != "" && ref != "HEAD" {
+	if ref != "" && ref != "HEAD" {
 		args = append(args, ref)
 	}
 
@@ -73,7 +73,7 @@ func (s *Service) FetchRef(ctx context.Context, root string, ref string) error {
 	}
 
 	args := []string{"fetch", remote, "--quiet", "--no-tags", "--filter=blob:none"}
-	if strings.TrimSpace(ref) != "" && ref != "HEAD" {
+	if ref != "" && ref != "HEAD" {
 		args = append(args, ref)
 	}
 

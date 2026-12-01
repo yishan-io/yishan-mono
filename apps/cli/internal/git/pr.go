@@ -24,7 +24,7 @@ func (s *Service) getRepoNameWithOwner(ctx context.Context, root string) (string
 	if err := s.ghJSON(ctx, root, &repo, "api", "repos/{owner}/{repo}"); err != nil {
 		return "", err
 	}
-	return strings.TrimSpace(repo.NameWithOwner), nil
+	return repo.NameWithOwner, nil
 }
 
 func (s *Service) BranchPullRequestLite(
@@ -61,12 +61,11 @@ func (s *Service) branchPullRequest(
 	refresh bool,
 	includeDetails bool,
 ) (BranchPullRequestStatus, error) {
-	branchName := strings.TrimSpace(branch)
-	if branchName == "" {
+	if branch == "" {
 		return BranchPullRequestStatus{}, apperror.New(apperror.InvalidParams, "branch is required")
 	}
 
-	cacheKey := root + "\n" + branchName
+	cacheKey := root + "\n" + branch
 	if !refresh {
 		s.mu.RLock()
 		entry, ok := s.branchPullRequestCache[cacheKey]
@@ -84,7 +83,7 @@ func (s *Service) branchPullRequest(
 
 	out, err := s.ghCommand(ctx, root,
 		"pr", "list",
-		"--head", branchName,
+		"--head", branch,
 		"--state", "all",
 		"--limit", "1",
 		"--json", "number,title,url,state,reviewDecision,isDraft,mergedAt,headRefName,baseRefName,headRefOid",
@@ -112,7 +111,7 @@ func (s *Service) branchPullRequest(
 	}
 
 	if len(prs) == 0 {
-		status := BranchPullRequestStatus{Found: false, Branch: branchName}
+		status := BranchPullRequestStatus{Found: false, Branch: branch}
 		s.mu.Lock()
 		s.branchPullRequestCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
 		s.mu.Unlock()
@@ -128,7 +127,7 @@ func (s *Service) branchPullRequest(
 			log.Warn().
 				Err(err).
 				Str("root", root).
-				Str("branch", branchName).
+				Str("branch", branch).
 				Int("pr", pr.Number).
 				Msg("pr detail: failed to fetch checks, continuing without")
 			checks = []PullRequestCheck{}
@@ -138,7 +137,7 @@ func (s *Service) branchPullRequest(
 			log.Warn().
 				Err(err).
 				Str("root", root).
-				Str("branch", branchName).
+				Str("branch", branch).
 				Int("pr", pr.Number).
 				Msg("pr detail: failed to fetch deployments, continuing without")
 			deployments = []PullRequestDeployment{}
@@ -146,7 +145,7 @@ func (s *Service) branchPullRequest(
 	}
 	status := BranchPullRequestStatus{
 		Found:          true,
-		Branch:         branchName,
+		Branch:         branch,
 		Number:         pr.Number,
 		Title:          pr.Title,
 		URL:            pr.URL,
@@ -174,7 +173,7 @@ func (s *Service) getPullRequestChecks(
 ) ([]PullRequestCheck, error) {
 	// Use the GitHub REST API to get check runs with correct html_url links.
 	// gh pr checks --json only provides marketplace/app links, not check run URLs.
-	if strings.TrimSpace(headRefOID) != "" {
+	if headRefOID != "" {
 		type ghCheckRun struct {
 			Name       string `json:"name"`
 			Status     string `json:"status"`
@@ -246,7 +245,7 @@ func (s *Service) getPullRequestDeployments(
 	root string,
 	headRefOID string,
 ) ([]PullRequestDeployment, error) {
-	if strings.TrimSpace(headRefOID) == "" {
+	if headRefOID == "" {
 		return []PullRequestDeployment{}, nil
 	}
 
@@ -391,7 +390,7 @@ func (s *Service) getPullRequestHeadBranch(ctx context.Context, root string, prN
 	); err != nil {
 		return "", err
 	}
-	return strings.TrimSpace(pr.HeadRefName), nil
+	return pr.HeadRefName, nil
 }
 
 // deleteRemoteBranch deletes a branch on the remote repository via the GitHub API.

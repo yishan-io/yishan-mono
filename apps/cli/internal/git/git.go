@@ -46,11 +46,10 @@ func NewWithRunner(runner CommandRunner) *Service {
 }
 
 func (s *Service) Inspect(ctx context.Context, path string) (InspectResult, error) {
-	candidatePath := strings.TrimSpace(path)
-	if candidatePath == "" {
+	if path == "" {
 		return InspectResult{}, apperror.New(apperror.InvalidParams, "path is required")
 	}
-	absPath, err := filepath.Abs(candidatePath)
+	absPath, err := filepath.Abs(path)
 	if err != nil {
 		return InspectResult{}, err
 	}
@@ -59,10 +58,11 @@ func (s *Service) Inspect(ctx context.Context, path string) (InspectResult, erro
 		absPath = filepath.Dir(absPath)
 	}
 	topLevel, err := gitexec.Output(ctx, absPath, "rev-parse", "--show-toplevel")
-	if err != nil || strings.TrimSpace(topLevel) == "" {
+	topLevel = strings.TrimSpace(topLevel)
+	if err != nil || topLevel == "" {
 		return InspectResult{IsGitRepository: false}, nil
 	}
-	repoRoot, err := filepath.Abs(strings.TrimSpace(topLevel))
+	repoRoot, err := filepath.Abs(topLevel)
 	if err != nil {
 		return InspectResult{}, fmt.Errorf("resolve repository root: %w", err)
 	}

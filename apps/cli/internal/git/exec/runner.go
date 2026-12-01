@@ -29,7 +29,7 @@ func New(baseEnv []string, shell string) Runner {
 }
 
 func (r Runner) Available() bool {
-	return strings.TrimSpace(r.path) != ""
+	return r.path != ""
 }
 
 func (r Runner) Command(args ...string) (*exec.Cmd, bool) {

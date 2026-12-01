@@ -173,10 +173,10 @@ func (s *Service) ListCommitsToTarget(
 	root string,
 	targetBranch string,
 ) (CommitComparison, error) {
-	if strings.TrimSpace(targetBranch) == "" {
+	if targetBranch == "" {
 		return CommitComparison{}, apperror.New(apperror.InvalidParams, "targetBranch is required")
 	}
-	resolvedTargetBranch, err := resolveCommitComparisonTarget(ctx, root, strings.TrimSpace(targetBranch))
+	resolvedTargetBranch, err := resolveCommitComparisonTarget(ctx, root, targetBranch)
 	if err != nil {
 		return CommitComparison{}, err
 	}
@@ -308,7 +308,7 @@ func resolveCommitComparisonTarget(ctx context.Context, root string, targetBranc
 }
 
 func refExists(ctx context.Context, root string, ref string) bool {
-	if strings.TrimSpace(ref) == "" || ref == "HEAD" {
+	if ref == "" || ref == "HEAD" {
 		return false
 	}
 	_, err := gitexec.Output(ctx, root, "rev-parse", "--verify", ref)
@@ -320,7 +320,7 @@ func (s *Service) BranchDiffSummary(
 	root string,
 	targetBranch string,
 ) (BranchDiffSummary, error) {
-	if strings.TrimSpace(targetBranch) == "" {
+	if targetBranch == "" {
 		return BranchDiffSummary{}, apperror.New(apperror.InvalidParams, "targetBranch is required")
 	}
 
@@ -351,7 +351,7 @@ func (s *Service) ReadCommitDiff(
 	commitHash string,
 	path string,
 ) (DiffContent, error) {
-	if strings.TrimSpace(commitHash) == "" || strings.TrimSpace(path) == "" {
+	if commitHash == "" || path == "" {
 		return DiffContent{}, apperror.New(apperror.InvalidParams, "commitHash and path are required")
 	}
 	oldContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s^:%s", commitHash, path))
@@ -365,7 +365,7 @@ func (s *Service) ReadBranchComparisonDiff(
 	targetBranch string,
 	path string,
 ) (DiffContent, error) {
-	if strings.TrimSpace(targetBranch) == "" || strings.TrimSpace(path) == "" {
+	if targetBranch == "" || path == "" {
 		return DiffContent{}, apperror.New(apperror.InvalidParams, "targetBranch and path are required")
 	}
 	oldContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s:%s", targetBranch, path))

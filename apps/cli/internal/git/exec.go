@@ -58,7 +58,7 @@ func (s *Service) ghJSON(ctx context.Context, cwd string, target any, args ...st
 
 func parseNumstat(raw string) map[string][2]int {
 	out := map[string][2]int{}
-	for line := range strings.SplitSeq(strings.TrimSpace(raw), "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
@@ -76,18 +76,10 @@ func parseNumstat(raw string) map[string][2]int {
 }
 
 func normalizeStatusPath(path string) string {
-	trimmedPath := strings.TrimSpace(path)
-	if trimmedPath == "" {
-		return ""
+	if arrowIndex := strings.LastIndex(path, " -> "); arrowIndex > 0 {
+		path = path[arrowIndex+4:]
 	}
-
-	arrowIndex := strings.LastIndex(trimmedPath, " -> ")
-	if arrowIndex <= 0 {
-		return strings.Trim(trimmedPath, "\"")
-	}
-
-	renameDestinationPath := strings.TrimSpace(trimmedPath[arrowIndex+4:])
-	return strings.Trim(renameDestinationPath, "\"")
+	return strings.Trim(path, "\"")
 }
 
 func mapStatusToKind(status byte) string {
