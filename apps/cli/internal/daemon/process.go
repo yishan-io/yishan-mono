@@ -69,7 +69,7 @@ func Run(cfg RunConfig, statePath string, runtime *account.Session) error {
 	// Enforce a single daemon per profile: hold the exclusive profile lock for
 	// the lifetime of this process. If another live daemon holds it, refuse to
 	// start instead of stacking a duplicate on the same profile.
-	lock, err := daemonruntime.AcquireDaemonLock(daemonruntime.LockFilePathForState(statePath))
+	lock, err := daemonruntime.AcquireLock(daemonruntime.LockFilePathForState(statePath))
 	if err != nil {
 		return err
 	}

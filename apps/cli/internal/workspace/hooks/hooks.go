@@ -118,19 +118,11 @@ func Run(ctx context.Context, req Request) (workspace.HookResult, error) {
 // fallbacks) with -lic flags to ensure profile files are sourced and the full
 // user PATH is available.
 func resolveShell(command string) (string, []string) {
-	shell := resolveUserShell()
+	shell := shellenv.ResolveUserShell(os.Getenv("SHELL"))
 	// -l = login shell (sources .zprofile/.bash_profile)
 	// -i = interactive (sources .zshrc/.bashrc where nvm/bun/etc. add PATH)
 	// -c = execute the following command string
 	return shell, []string{"-lic", command}
-}
-
-// resolveUserShell returns the user's login shell path. It checks the
-// SHELL environment variable first, then falls back to well-known shell paths.
-// This fallback is essential when the daemon is launched from a packaged
-// Electron app which inherits a minimal environment without SHELL set.
-func resolveUserShell() string {
-	return shellenv.ResolveUserShell(os.Getenv("SHELL"))
 }
 
 // resolveEnv builds the environment variable slice for a hook process.

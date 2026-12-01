@@ -15,11 +15,11 @@ const MaxChars = 2000
 type section string
 
 const (
-	PersonaSectionCodeStyle       section = "## Code Style"
-	PersonaSectionWorkflowHabits  section = "## Workflow Habits"
-	PersonaSectionDomainExpertise section = "## Domain Expertise"
-	PersonaSectionToolPreferences section = "## Tool Preferences"
-	PersonaSectionCommunication   section = "## Communication Style"
+	sectionCodeStyle       section = "## Code Style"
+	sectionWorkflowHabits  section = "## Workflow Habits"
+	sectionDomainExpertise section = "## Domain Expertise"
+	sectionToolPreferences section = "## Tool Preferences"
+	sectionCommunication   section = "## Communication Style"
 )
 
 // extracted holds persona signals extracted from session transcripts by the LLM.
@@ -47,15 +47,15 @@ func parseSections(content string) sections {
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		switch {
-		case strings.HasPrefix(trimmed, string(PersonaSectionCodeStyle)):
+		case strings.HasPrefix(trimmed, string(sectionCodeStyle)):
 			current = "codeStyle"
-		case strings.HasPrefix(trimmed, string(PersonaSectionWorkflowHabits)):
+		case strings.HasPrefix(trimmed, string(sectionWorkflowHabits)):
 			current = "workflow"
-		case strings.HasPrefix(trimmed, string(PersonaSectionDomainExpertise)):
+		case strings.HasPrefix(trimmed, string(sectionDomainExpertise)):
 			current = "domain"
-		case strings.HasPrefix(trimmed, string(PersonaSectionToolPreferences)):
+		case strings.HasPrefix(trimmed, string(sectionToolPreferences)):
 			current = "tools"
-		case strings.HasPrefix(trimmed, string(PersonaSectionCommunication)):
+		case strings.HasPrefix(trimmed, string(sectionCommunication)):
 			current = "communication"
 		case strings.HasPrefix(trimmed, "## "):
 			current = ""
@@ -91,11 +91,11 @@ func buildMarkdown(s sections) string {
 		}
 		buf.WriteString("\n")
 	}
-	writeSection(PersonaSectionCodeStyle, s.CodeStyle)
-	writeSection(PersonaSectionWorkflowHabits, s.WorkflowHabits)
-	writeSection(PersonaSectionDomainExpertise, s.DomainExpertise)
-	writeSection(PersonaSectionToolPreferences, s.ToolPreferences)
-	writeSection(PersonaSectionCommunication, s.CommunicationStyle)
+	writeSection(sectionCodeStyle, s.CodeStyle)
+	writeSection(sectionWorkflowHabits, s.WorkflowHabits)
+	writeSection(sectionDomainExpertise, s.DomainExpertise)
+	writeSection(sectionToolPreferences, s.ToolPreferences)
+	writeSection(sectionCommunication, s.CommunicationStyle)
 	return buf.String()
 }
 

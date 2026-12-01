@@ -228,7 +228,7 @@ func TestResolveStopPIDPrefersLiveLockHolder(t *testing.T) {
 	statePath := dir + "/" + daemonruntime.StateFileName
 	lockPath := daemonruntime.LockFilePathForState(statePath)
 
-	lock, err := daemonruntime.AcquireDaemonLock(lockPath)
+	lock, err := daemonruntime.AcquireLock(lockPath)
 	if err != nil {
 		t.Fatalf("acquire lock: %v", err)
 	}

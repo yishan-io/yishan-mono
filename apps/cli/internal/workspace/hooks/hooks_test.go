@@ -249,14 +249,14 @@ func TestResolveUserShell_FallsBackToKnownShells(t *testing.T) {
 	}()
 
 	os.Setenv("SHELL", "/usr/local/bin/fish")
-	shell := resolveUserShell()
+	shell := shellenv.ResolveUserShell(os.Getenv("SHELL"))
 	if shell != "/usr/local/bin/fish" {
 		t.Fatalf("expected /usr/local/bin/fish, got %q", shell)
 	}
 
 	// When SHELL is unset, should fall back to a known shell.
 	os.Unsetenv("SHELL")
-	shell = resolveUserShell()
+	shell = shellenv.ResolveUserShell(os.Getenv("SHELL"))
 	if shell == "" {
 		t.Fatalf("expected a fallback shell, got empty string")
 	}

@@ -7,16 +7,16 @@ import (
 	"testing"
 )
 
-func TestAcquireDaemonLockExcludesSecondHolder(t *testing.T) {
+func TestAcquireLockExcludesSecondHolder(t *testing.T) {
 	path := filepath.Join(t.TempDir(), lockFileName)
 
-	lock, err := AcquireDaemonLock(path)
+	lock, err := AcquireLock(path)
 	if err != nil {
 		t.Fatalf("first acquire failed: %v", err)
 	}
 	defer lock.Release()
 
-	if _, err := AcquireDaemonLock(path); !errors.Is(err, errDaemonLocked) {
+	if _, err := AcquireLock(path); !errors.Is(err, errDaemonLocked) {
 		t.Fatalf("second acquire: got %v, want errDaemonLocked", err)
 	}
 }
@@ -24,14 +24,14 @@ func TestAcquireDaemonLockExcludesSecondHolder(t *testing.T) {
 func TestDaemonLockReleaseAllowsReacquire(t *testing.T) {
 	path := filepath.Join(t.TempDir(), lockFileName)
 
-	lock, err := AcquireDaemonLock(path)
+	lock, err := AcquireLock(path)
 	if err != nil {
 		t.Fatalf("acquire failed: %v", err)
 	}
 	lock.Release()
 	lock.Release() // double release is a no-op
 
-	lock, err = AcquireDaemonLock(path)
+	lock, err = AcquireLock(path)
 	if err != nil {
 		t.Fatalf("reacquire after release failed: %v", err)
 	}
@@ -45,7 +45,7 @@ func TestDaemonLockRecordsHolderPID(t *testing.T) {
 		t.Fatalf("missing lock file: got holder pid %d, want 0", pid)
 	}
 
-	lock, err := AcquireDaemonLock(path)
+	lock, err := AcquireLock(path)
 	if err != nil {
 		t.Fatalf("acquire failed: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestIsLockHeld(t *testing.T) {
 		t.Fatal("IsLockHeld on free lock: want false")
 	}
 
-	lock, err := AcquireDaemonLock(path)
+	lock, err := AcquireLock(path)
 	if err != nil {
 		t.Fatalf("acquire failed: %v", err)
 	}

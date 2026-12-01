@@ -14,7 +14,7 @@ import (
 
 // EnsureManagedAgentRuntime materializes managed agent wrapper assets and hook configuration.
 func EnsureManagedAgentRuntime() {
-	managedRootDir, err := resolveManagedHookRootDir()
+	managedRootDir, err := config.HomeDir()
 	if err != nil {
 		log.Warn().Err(err).Msg("failed to resolve agent hook root")
 		return
@@ -56,8 +56,4 @@ func RemoveManagedAgentRuntime() error {
 		removeErr = err
 	}
 	return removeErr
-}
-
-func resolveManagedHookRootDir() (string, error) {
-	return config.HomeDir()
 }

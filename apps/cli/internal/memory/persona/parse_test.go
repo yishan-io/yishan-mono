@@ -86,8 +86,8 @@ func TestBuildMarkdown_roundTrip(t *testing.T) {
 	}
 	// Empty sections should still be present as headings.
 	for _, heading := range []section{
-		PersonaSectionCodeStyle, PersonaSectionWorkflowHabits,
-		PersonaSectionDomainExpertise, PersonaSectionToolPreferences, PersonaSectionCommunication,
+		sectionCodeStyle, sectionWorkflowHabits,
+		sectionDomainExpertise, sectionToolPreferences, sectionCommunication,
 	} {
 		if !strings.Contains(markdown, string(heading)) {
 			t.Errorf("heading %q missing from markdown", heading)
@@ -98,8 +98,8 @@ func TestBuildMarkdown_roundTrip(t *testing.T) {
 func TestBuildMarkdown_allSectionsPresent_evenIfEmpty(t *testing.T) {
 	md := buildMarkdown(sections{})
 	for _, h := range []section{
-		PersonaSectionCodeStyle, PersonaSectionWorkflowHabits,
-		PersonaSectionDomainExpertise, PersonaSectionToolPreferences, PersonaSectionCommunication,
+		sectionCodeStyle, sectionWorkflowHabits,
+		sectionDomainExpertise, sectionToolPreferences, sectionCommunication,
 	} {
 		if !strings.Contains(md, string(h)) {
 			t.Errorf("empty persona markdown missing heading %q", h)

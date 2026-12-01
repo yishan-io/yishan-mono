@@ -37,10 +37,10 @@ type daemonLock struct {
 	file *os.File
 }
 
-// AcquireDaemonLock takes the profile lock, returning errDaemonLocked when
+// AcquireLock takes the profile lock, returning errDaemonLocked when
 // another live daemon holds it. The holder PID is written to the lock file
 // for diagnostics; it is best-effort and never relied on for correctness.
-func AcquireDaemonLock(path string) (*daemonLock, error) {
+func AcquireLock(path string) (*daemonLock, error) {
 	file, err := tryAcquireDaemonLock(path)
 	if err != nil {
 		return nil, err
