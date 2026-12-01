@@ -110,6 +110,7 @@ linters:
             - yishan/apps/cli/internal/agent/transcript$
             - yishan/apps/cli/internal/cloudapi$
             - yishan/apps/cli/internal/daemon$
+            - yishan/apps/cli/internal/daemon/app$
             - yishan/apps/cli/internal/daemon/runtime$
             - yishan/apps/cli/internal/events$
             - yishan/apps/cli/internal/localtask$
@@ -136,7 +137,7 @@ linters:
             - '!**/internal/**/store/*.go'
             - '!**/internal/**/store/**/*.go'
             # The composition root and the offline task command open databases.
-            - '!**/internal/daemon/process_bootstrap.go'
+            - '!**/internal/daemon/bootstrap.go'
             - '!**/cmd/task.go'
           deny:
             - pkg: yishan/apps/cli/internal/platform/sqlite$

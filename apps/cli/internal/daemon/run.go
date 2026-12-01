@@ -1,3 +1,6 @@
+// Package daemon hosts the CLI daemon process: it checks for a running
+// daemon, binds the listener, opens the account database, builds the
+// component graph with daemon/app, serves HTTP, and shuts down on signals.
 package daemon
 
 import (
@@ -8,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"yishan/apps/cli/internal/daemon/app"
 
 	"yishan/apps/cli/internal/account"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
@@ -40,7 +44,7 @@ type daemonRuntime struct {
 	listener    net.Listener
 	actualAddr  string
 	daemonID    string
-	app         *App
+	application *app.App
 	relayStatus *relay.Status
 	server      *http.Server
 	statePath   string

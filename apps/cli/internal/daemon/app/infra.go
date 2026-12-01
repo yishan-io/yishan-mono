@@ -1,4 +1,4 @@
-package daemon
+package app
 
 import (
 	agentenv "yishan/apps/cli/internal/agent/env"

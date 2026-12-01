@@ -1,5 +1,7 @@
-// Package daemon runs the CLI daemon and builds its account-scoped services.
-package daemon
+// Package app builds the component graph for one account (stores, infra,
+// state, services, transport) and owns its start and stop order. The daemon
+// package hosts it in a process.
+package app
 
 import (
 	"context"

@@ -2,7 +2,8 @@
 
 The CLI lives in `apps/cli/cmd`. The daemon and its services live in
 `apps/cli/internal`. Feature packages own their application logic and storage.
-`daemon` builds the services, connects them, and runs them.
+`daemon` hosts the process and `daemon/app` builds the services, connects them,
+and runs them.
 
 ## Dependency rules
 
@@ -31,7 +32,7 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 
 ## Composition layers
 
-`daemon` builds the component graph in five layers. Each layer depends only on
+`daemon/app` builds the component graph in five layers. Each layer depends only on
 the layers above it in this table. Directories stay organized by feature; a
 feature's subpackages fall into different layers.
 
@@ -57,7 +58,8 @@ restored; stop runs in reverse build order, and the database closes last.
 | Package | Owns |
 |---|---|
 | `cmd`, `cmd/output` | Cobra commands, output formatting, and exit codes |
-| `daemon` | Layered composition (`stores.go`, `infra.go`, `state.go`, `services.go`, `transport.go`), the lifecycle that starts and stops components, HTTP serving, `daemon.ping`, and `events.frontendStream` |
+| `daemon` | The daemon process: running-daemon check, listener, node ID, account database, account log switch, HTTP serving, and signal shutdown (`run.go`, `bootstrap.go`, `serve.go`) |
+| `daemon/app` | Layered composition (`stores.go`, `infra.go`, `state.go`, `services.go`, `transport.go`), the lifecycle that starts and stops components, `MethodTable`, the RPC handler, `daemon.ping`, and `events.frontendStream` |
 | `daemon/runtime` | State file format, profile lock, and default log paths |
 | `daemonctl` | Background daemon control and discovery through the state file and health checks |
 | `daemonclient` | JSON-RPC calls and notifications over WebSocket |

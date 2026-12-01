@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
+	"yishan/apps/cli/internal/daemon/app"
 
 	"yishan/apps/cli/internal/account"
 	hook "yishan/apps/cli/internal/agent/hook"
@@ -47,20 +48,26 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) 
 		return nil, fmt.Errorf("switch daemon runtime log file: %w", err)
 	}
 
-	app, relayStatus, err := buildHandler(cfg, statePath, runtime, daemonID, resolveDaemonWSEndpoint(listener.Addr()))
+	application, relayStatus, err := buildHandler(
+		cfg,
+		statePath,
+		runtime,
+		daemonID,
+		resolveDaemonWSEndpoint(listener.Addr()),
+	)
 	if err != nil {
 		_ = listener.Close() // listener is not owned by a daemon runtime yet
 		return nil, err
 	}
 
-	server := buildHTTPServer(app, daemonID, relayStatus)
+	server := buildHTTPServer(application, daemonID, relayStatus)
 
 	return &daemonRuntime{
 		listener:    listener,
 		actualAddr:  actualAddr,
 		actualPort:  actualPort,
 		daemonID:    daemonID,
-		app:         app,
+		application: application,
 		relayStatus: relayStatus,
 		server:      server,
 		statePath:   statePath,
@@ -102,7 +109,7 @@ func resolveDaemonID(statePath string) (string, error) {
 }
 
 // buildHandler composes the account-scoped service graph (Bootstrap) and
-// returns the composed app. envDir stays env-root scoped (e.g. the token-usage
+// returns the composed application. envDir stays env-root scoped (e.g. the token-usage
 // pricing cache); dataDir is the per-account data dir.
 func buildHandler(
 	cfg RunConfig,
@@ -110,7 +117,7 @@ func buildHandler(
 	runtime *account.Session,
 	daemonID string,
 	daemonWSEndpoint string,
-) (*App, *relay.Status, error) {
+) (*app.App, *relay.Status, error) {
 	envDir := filepath.Dir(statePath)
 	credentialPath := filepath.Join(envDir, "credential.yaml")
 	dataDir, err := config.ResolveAccountDataDir(credentialPath)
@@ -123,7 +130,7 @@ func buildHandler(
 		return nil, nil, err
 	}
 
-	app, err := Bootstrap(Config{
+	application, err := app.Bootstrap(app.Config{
 		Session:      runtime,
 		NodeID:       daemonID,
 		WSEndpoint:   daemonWSEndpoint,
@@ -141,7 +148,7 @@ func buildHandler(
 		return nil, nil, err
 	}
 
-	return app, app.Relay().Status(), nil
+	return application, application.Relay().Status(), nil
 }
 
 func initLocalDatabase(dataDir string) (*sql.DB, error) {
@@ -156,10 +163,10 @@ func initLocalDatabase(dataDir string) (*sql.DB, error) {
 	return database, nil
 }
 
-func buildHTTPServer(app *App, daemonID string, relayStatus *relay.Status) *http.Server {
+func buildHTTPServer(application *app.App, daemonID string, relayStatus *relay.Status) *http.Server {
 	mux := http.NewServeMux()
-	mux.Handle("/ws", app.RPCServer())
-	mux.HandleFunc(hook.IngestPath, app.ServeAgentHook)
+	mux.Handle("/ws", application.RPCServer())
+	mux.HandleFunc(hook.IngestPath, application.ServeAgentHook)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)

@@ -1,4 +1,4 @@
-package daemon
+package app
 
 import (
 	"yishan/apps/cli/internal/agent/hook"

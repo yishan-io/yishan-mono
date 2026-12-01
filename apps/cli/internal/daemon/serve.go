@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	"yishan/apps/cli/internal/daemon/app"
 
 	agentenv "yishan/apps/cli/internal/agent/env"
 	hook "yishan/apps/cli/internal/agent/hook"
@@ -51,10 +52,10 @@ func startServing(cfg RunConfig, dr *daemonRuntime) (*shutdownContext, error) {
 	shutdownCtx, cancelShutdown := context.WithCancel(context.Background())
 
 	if cfg.RelayEnabled && cfg.RelayURL != "" {
-		go dr.app.Relay().Run(shutdownCtx)
+		go dr.application.Relay().Run(shutdownCtx)
 	}
 
-	go handleShutdownSignal(stop, cancelShutdown, dr.app, dr.server)
+	go handleShutdownSignal(stop, cancelShutdown, dr.application, dr.server)
 
 	startLog := log.Info()
 	if os.Getenv(daemonruntime.DetachedEnvKey) == "1" {
@@ -65,10 +66,15 @@ func startServing(cfg RunConfig, dr *daemonRuntime) (*shutdownContext, error) {
 	return &shutdownContext{ctx: shutdownCtx, cancel: cancelShutdown, stop: stop, serverErr: serverErr}, nil
 }
 
-func handleShutdownSignal(stop chan os.Signal, cancelShutdown context.CancelFunc, app *App, server *http.Server) {
+func handleShutdownSignal(
+	stop chan os.Signal,
+	cancelShutdown context.CancelFunc,
+	application *app.App,
+	server *http.Server,
+) {
 	<-stop
 	cancelShutdown()
-	app.Close()
+	application.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := server.Shutdown(ctx); err != nil {
