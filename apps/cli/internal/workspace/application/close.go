@@ -24,7 +24,7 @@ type CloseResult struct {
 
 // Close handles a workspace.close request: validates the input and closes
 // the workspace on this machine, which owns every workspace it lists.
-func (s *Service) Close(ctx context.Context, command CloseCommand) (CloseResult, error) {
+func (s *Service) Close(ctx context.Context, command workspace.CloseCommand) (CloseResult, error) {
 	if strings.TrimSpace(command.ProjectID) == "" {
 		return CloseResult{}, apperror.New(apperror.InvalidParams, "projectId is required")
 	}
@@ -33,7 +33,7 @@ func (s *Service) Close(ctx context.Context, command CloseCommand) (CloseResult,
 
 // CloseLocal runs the local close pipeline. Until CloseWorkspace reports a
 // removed worktree every failure restores runtime before reopening admission.
-func (s *Service) CloseLocal(ctx context.Context, command CloseCommand) (CloseResult, error) {
+func (s *Service) CloseLocal(ctx context.Context, command workspace.CloseCommand) (CloseResult, error) {
 	closeReq := closeRequest(command)
 	ws, wsErr, err := s.prepareClose(ctx, command, closeReq)
 	if err != nil {
@@ -57,7 +57,7 @@ func (s *Service) CloseLocal(ctx context.Context, command CloseCommand) (CloseRe
 
 func (s *Service) abortAfterRestore(
 	ctx context.Context,
-	command CloseCommand,
+	command workspace.CloseCommand,
 	ws workspace.Workspace,
 	wsErr error,
 	handle any,
@@ -74,7 +74,7 @@ func (s *Service) abortAfterRestore(
 	return CloseResult{TerminalCleanupErrors: terminalErrors}, errors.Join(closeErr, markErr)
 }
 
-func closeRequest(command CloseCommand) workspace.CloseRequest {
+func closeRequest(command workspace.CloseCommand) workspace.CloseRequest {
 	return workspace.CloseRequest{
 		WorkspaceID: command.WorkspaceID, Branch: command.Branch, RemoveBranch: command.RemoveBranch,
 		ForceWorktree: command.ForceWorktree, ForceBranch: command.ForceBranch, PostHook: command.PostHook,
@@ -83,7 +83,7 @@ func closeRequest(command CloseCommand) workspace.CloseRequest {
 
 func (s *Service) prepareClose(
 	ctx context.Context,
-	command CloseCommand,
+	command workspace.CloseCommand,
 	closeReq workspace.CloseRequest,
 ) (workspace.Workspace, error, error) {
 	if err := s.deps.Instances.SetState(command.WorkspaceID, instance.StateClosing, instance.HealthOK); err != nil {
@@ -107,7 +107,7 @@ func (s *Service) prepareClose(
 
 func (s *Service) finishClose(
 	ctx context.Context,
-	command CloseCommand,
+	command workspace.CloseCommand,
 	closeReq workspace.CloseRequest,
 	handle any,
 	teardown workspace.CloseResult,
@@ -193,7 +193,7 @@ func (s *Service) commitAgentCleanup(handle any) {
 
 func (s *Service) restoreCloseFailure(
 	ctx context.Context,
-	command CloseCommand,
+	command workspace.CloseCommand,
 	ws workspace.Workspace,
 	wsErr error,
 ) error {

@@ -25,33 +25,7 @@ type CreatePlan struct {
 	ProjectID      string
 	StartedEvent   StartedEvent
 	LocalCreate    *workspace.CreateRequest
-	Registration   *Registration
-}
-
-// Registration is the workspace record registration persisted as the local
-// row. Kind is the typed domain value.
-type Registration struct {
-	ID             string
-	NodeID         string
-	OrganizationID string
-	ProjectID      string
-	Kind           workspace.Kind
-	Branch         string
-	SourceBranch   string
-	LocalPath      string
-}
-
-// CloseCommand is the decoded workspace.close JSON-RPC request.
-type CloseCommand struct {
-	WorkspaceID    string `json:"workspaceId"`
-	OrganizationID string `json:"organizationId,omitempty"`
-	ProjectID      string `json:"projectId,omitempty"`
-	Branch         string `json:"branch,omitempty"`
-	WorktreePath   string `json:"worktreePath,omitempty"`
-	RemoveBranch   bool   `json:"removeBranch,omitempty"`
-	ForceWorktree  bool   `json:"forceWorktree,omitempty"`
-	ForceBranch    bool   `json:"forceBranch,omitempty"`
-	PostHook       string `json:"postHook,omitempty"`
+	Registration   *workspace.Registration
 }
 
 // CleanupRequest mirrors workspace.ClosePathRequest for the daemon's pending

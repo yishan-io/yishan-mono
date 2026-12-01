@@ -12,6 +12,37 @@ type TaskRunConfig struct {
 	Model     string `json:"model,omitempty"`
 }
 
+// CreateCommand is the decoded workspace.create JSON-RPC request.
+type CreateCommand struct {
+	ID             string         `json:"id,omitempty"`
+	LocalTaskID    string         `json:"localTaskId,omitempty"`
+	OrganizationID string         `json:"organizationId,omitempty"`
+	NodeID         string         `json:"nodeId,omitempty"`
+	ProjectID      string         `json:"projectId,omitempty"`
+	RepoKey        string         `json:"repoKey,omitempty"`
+	WorkspaceName  string         `json:"workspaceName,omitempty"`
+	SourcePath     string         `json:"sourcePath,omitempty"`
+	TargetBranch   string         `json:"targetBranch,omitempty"`
+	SourceBranch   string         `json:"sourceBranch,omitempty"`
+	ContextEnabled bool           `json:"contextEnabled,omitempty"`
+	SetupHook      string         `json:"setupHook,omitempty"`
+	TaskRun        *TaskRunConfig `json:"taskRun,omitempty"`
+	Kind           string         `json:"kind,omitempty"`
+	Branch         string         `json:"branch,omitempty"`
+}
+
+// Registration describes the local workspace row to persist during creation.
+type Registration struct {
+	ID             string
+	NodeID         string
+	OrganizationID string
+	ProjectID      string
+	Kind           Kind
+	Branch         string
+	SourceBranch   string
+	LocalPath      string
+}
+
 // CreateRequest is the domain-shaped workspace create command consumed by the
 // provision engine.
 type CreateRequest struct {

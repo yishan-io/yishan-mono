@@ -16,7 +16,7 @@ import (
 // create (explicit source path) or a project worktree create. Workspaces are
 // always created on this daemon's node. The resulting plan is the single
 // input to execute.
-func (s *Service) prepare(ctx context.Context, command CreateCommand) (CreatePlan, error) {
+func (s *Service) prepare(ctx context.Context, command workspace.CreateCommand) (CreatePlan, error) {
 	normalized := normalizeCreateCommand(command)
 	if normalized.ID == "" {
 		normalized.ID = generateWorkspaceID()
@@ -47,7 +47,7 @@ func (s *Service) prepare(ctx context.Context, command CreateCommand) (CreatePla
 	return s.reserveAvailableCreate(ctx, prepared)
 }
 
-func normalizeCreateCommand(command CreateCommand) CreateCommand {
+func normalizeCreateCommand(command workspace.CreateCommand) workspace.CreateCommand {
 	command.ID = strings.TrimSpace(command.ID)
 	command.LocalTaskID = strings.TrimSpace(command.LocalTaskID)
 	command.OrganizationID = strings.TrimSpace(command.OrganizationID)
@@ -82,7 +82,7 @@ func validateTaskRun(taskRun *workspace.TaskRunConfig) error {
 	return fmt.Errorf("unsupported task-run agent kind %q; only %q is supported", taskRun.AgentKind, agentkind.Pi)
 }
 
-func fallbackWorkspaceName(command CreateCommand) string {
+func fallbackWorkspaceName(command workspace.CreateCommand) string {
 	for _, value := range []string{command.Branch, command.TargetBranch, command.ID} {
 		if value = strings.TrimSpace(value); value != "" {
 			return value
@@ -91,11 +91,11 @@ func fallbackWorkspaceName(command CreateCommand) string {
 	return ""
 }
 
-func isDirectCreate(command CreateCommand) bool {
+func isDirectCreate(command workspace.CreateCommand) bool {
 	return command.SourcePath != "" || command.RepoKey != "" || command.TargetBranch != ""
 }
 
-func prepareDirectCreate(command CreateCommand) CreatePlan {
+func prepareDirectCreate(command workspace.CreateCommand) CreatePlan {
 	createReq := workspace.CreateRequest{
 		ID:             command.ID,
 		OrganizationID: command.OrganizationID,
@@ -110,9 +110,9 @@ func prepareDirectCreate(command CreateCommand) CreatePlan {
 		SetupHook:      command.SetupHook,
 		TaskRun:        command.TaskRun,
 	}
-	var registration *Registration
+	var registration *workspace.Registration
 	if command.OrganizationID != "" && command.ProjectID != "" && command.NodeID != "" {
-		registration = &Registration{
+		registration = &workspace.Registration{
 			ID:             command.ID,
 			NodeID:         command.NodeID,
 			OrganizationID: command.OrganizationID,
@@ -133,7 +133,7 @@ func prepareDirectCreate(command CreateCommand) CreatePlan {
 	}
 }
 
-func (s *Service) prepareWorktreeCreate(ctx context.Context, command CreateCommand) (CreatePlan, error) {
+func (s *Service) prepareWorktreeCreate(ctx context.Context, command workspace.CreateCommand) (CreatePlan, error) {
 	if command.OrganizationID == "" || command.ProjectID == "" {
 		return CreatePlan{}, fmt.Errorf("organizationId and projectId are required")
 	}
@@ -170,7 +170,7 @@ func (s *Service) prepareWorktreeCreate(ctx context.Context, command CreateComma
 		SetupHook:      project.SetupScript,
 		TaskRun:        command.TaskRun,
 	}
-	registration := Registration{
+	registration := workspace.Registration{
 		ID:             command.ID,
 		NodeID:         nodeID,
 		OrganizationID: command.OrganizationID,
@@ -190,7 +190,7 @@ func (s *Service) prepareWorktreeCreate(ctx context.Context, command CreateComma
 	}, nil
 }
 
-func buildStartedEvent(command CreateCommand, nodeID string, branch string) StartedEvent {
+func buildStartedEvent(command workspace.CreateCommand, nodeID string, branch string) StartedEvent {
 	return StartedEvent{
 		WorkspaceID:    command.ID,
 		OrganizationID: command.OrganizationID,

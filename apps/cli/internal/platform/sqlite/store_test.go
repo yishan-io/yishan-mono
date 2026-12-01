@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 func openTestDB(t *testing.T) *WorkspaceStore {
@@ -104,7 +103,7 @@ func TestStore_UpdatePersistsState(t *testing.T) {
 }
 
 func TestProvisioningRow_NilBranchWhenEmpty(t *testing.T) {
-	row := ProvisioningRow(application.Registration{
+	row := ProvisioningRow(workspace.Registration{
 		ID: "ws-1", NodeID: "node-1", OrganizationID: "org-1", ProjectID: "project-1",
 		Kind: workspace.KindWorktree, Branch: "", SourceBranch: "main",
 	})

@@ -15,7 +15,7 @@ import (
 // application close wrapper uses closeWorkspace after it has installed its
 // own admission barrier, so a direct call can never remove a live Pi CWD.
 func (s *Service) CloseLocal(ctx context.Context, req workspace.CloseRequest) (workspace.CloseResult, error) {
-	result, err := s.app.CloseLocal(ctx, application.CloseCommand{
+	result, err := s.app.CloseLocal(ctx, workspace.CloseCommand{
 		WorkspaceID: req.WorkspaceID, Branch: req.Branch, RemoveBranch: req.RemoveBranch,
 		ForceWorktree: req.ForceWorktree, ForceBranch: req.ForceBranch, PostHook: req.PostHook,
 	})

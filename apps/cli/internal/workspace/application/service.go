@@ -6,6 +6,8 @@ import (
 	"sync"
 
 	"github.com/rs/zerolog/log"
+
+	"yishan/apps/cli/internal/workspace"
 )
 
 // Service is the single owner of workspace create/close orchestration. The
@@ -31,7 +33,7 @@ func New(deps Dependencies) *Service {
 // → created events → async execution.
 // The synchronous part mirrors today's handleWorkspaceCreate; the goroutine
 // mirrors executeWorkspaceCreate.
-func (s *Service) Create(ctx context.Context, command CreateCommand) (CreateResult, error) {
+func (s *Service) Create(ctx context.Context, command workspace.CreateCommand) (CreateResult, error) {
 	prepared, err := s.prepare(ctx, command)
 	if err != nil {
 		return CreateResult{}, err

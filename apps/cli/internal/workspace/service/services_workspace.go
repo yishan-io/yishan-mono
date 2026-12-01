@@ -9,13 +9,12 @@ import (
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 // Create accepts a workspace create; the worktree arrives with the
 // create-completed event.
 func (s *Service) Create(ctx context.Context, req rpc.WorkspaceCreateParams) (rpc.WorkspaceCreateResult, error) {
-	result, err := s.app.Create(ctx, application.CreateCommand(req))
+	result, err := s.app.Create(ctx, req)
 	if err != nil {
 		return rpc.WorkspaceCreateResult{}, err
 	}
@@ -26,7 +25,7 @@ func (s *Service) Create(ctx context.Context, req rpc.WorkspaceCreateParams) (rp
 
 // Close closes a workspace.
 func (s *Service) Close(ctx context.Context, req rpc.WorkspaceCloseParams) (rpc.WorkspaceCloseResult, error) {
-	result, err := s.app.Close(ctx, application.CloseCommand(req))
+	result, err := s.app.Close(ctx, req)
 	if err != nil {
 		return rpc.WorkspaceCloseResult{}, err
 	}

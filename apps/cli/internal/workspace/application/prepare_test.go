@@ -58,7 +58,7 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			service := newPrepareTestService(nil)
-			plan, err := service.prepare(context.Background(), CreateCommand{
+			plan, err := service.prepare(context.Background(), workspace.CreateCommand{
 				OrganizationID: "org-1",
 				ProjectID:      "proj-1",
 				SourcePath:     "/tmp/primary-repo",
@@ -88,7 +88,7 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 
 func TestPrepare_RejectsPrimaryWorkspaceCreate(t *testing.T) {
 	service := newPrepareTestService(nil)
-	_, err := service.prepare(context.Background(), CreateCommand{
+	_, err := service.prepare(context.Background(), workspace.CreateCommand{
 		OrganizationID: "org-1",
 		ProjectID:      "proj-1",
 		Kind:           string(workspace.KindPrimary),
@@ -111,7 +111,7 @@ func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
 		}},
 	}
 	service := newPrepareTestService(env)
-	plan, err := service.prepare(context.Background(), CreateCommand{
+	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
 		OrganizationID: "org-1",
 		ProjectID:      "proj-1",
 		Kind:           string(workspace.KindWorktree),
@@ -137,7 +137,7 @@ func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
 
 func TestPrepare_DirectCreateSetsRegistrationWithFallbackNodeID(t *testing.T) {
 	service := newPrepareTestService(nil)
-	plan, err := service.prepare(context.Background(), CreateCommand{
+	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
 		OrganizationID: "org-1",
 		ProjectID:      "proj-1",
 		// direct path: sourcePath + repoKey + targetBranch all present
@@ -169,7 +169,7 @@ func TestPrepare_DirectCreateSetsRegistrationWithFallbackNodeID(t *testing.T) {
 
 func TestPrepare_DirectCreateSkipsRegistrationWhenOrgMissing(t *testing.T) {
 	service := newPrepareTestService(nil)
-	plan, err := service.prepare(context.Background(), CreateCommand{
+	plan, err := service.prepare(context.Background(), workspace.CreateCommand{
 		// no organizationId — registration should be nil (offline/unauthenticated use)
 		SourcePath:   "/tmp/primary-repo",
 		RepoKey:      "acme/repo",
@@ -189,7 +189,7 @@ func TestPrepare_DirectCreateSkipsRegistrationWhenOrgMissing(t *testing.T) {
 
 func TestPrepare_RejectsCreateOnAnotherNode(t *testing.T) {
 	service := newPrepareTestService(nil)
-	for _, command := range []CreateCommand{
+	for _, command := range []workspace.CreateCommand{
 		{
 			OrganizationID: "org-1",
 			ProjectID:      "proj-1",

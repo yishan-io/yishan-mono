@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 // Row builders for the workspace record operations. The daemon's records port
@@ -11,7 +10,7 @@ import (
 
 // ProvisioningRow builds the local row written before a local create starts
 // (status provisioning, empty path, active runtime state).
-func ProvisioningRow(registration application.Registration) Workspace {
+func ProvisioningRow(registration workspace.Registration) Workspace {
 	return Workspace{
 		ID:             registration.ID,
 		OrganizationID: registration.OrganizationID,
