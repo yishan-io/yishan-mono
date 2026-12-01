@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
+	eventbus "yishan/apps/cli/internal/events"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/platform/config"
@@ -20,12 +21,10 @@ import (
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
-// ============================= create, local node =============================
-
 func TestCreateLocalNode_EventSequence(t *testing.T) {
 	root := t.TempDir()
 	sourceRepo := filepath.Join(root, "src-repo")
-	initDispatchWorkspaceTestGitRepoWithCommit(t, sourceRepo)
+	initTestGitRepoWithCommit(t, sourceRepo)
 
 	var recorder apiCallRecorder
 	apiServer := newWorkspaceAPIStub(t, &recorder)
@@ -127,10 +126,6 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 	}
 }
 
-// ============================= create, remote node =============================
-
-// ============================= create rollback =============================
-
 // TestCreateLocalNode_WorktreeStepFailureRollsBack covers the earliest
 // rollback: the worktree step fails (source dir is not a git repo), the local
 // provisioning row and the cloud record must be closed, and a failed event is
@@ -197,7 +192,7 @@ func TestCreateLocalNode_WorktreeStepFailureRollsBack(t *testing.T) {
 func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	root := t.TempDir()
 	sourceRepo := filepath.Join(root, "src-repo")
-	initDispatchWorkspaceTestGitRepoWithCommit(t, sourceRepo)
+	initTestGitRepoWithCommit(t, sourceRepo)
 
 	var recorder apiCallRecorder
 	apiServer := newWorkspaceAPIStub(t, &recorder)
@@ -275,7 +270,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 	root := t.TempDir()
 	sourceRepo := filepath.Join(root, "src-repo")
-	initDispatchWorkspaceTestGitRepoWithCommit(t, sourceRepo)
+	initTestGitRepoWithCommit(t, sourceRepo)
 
 	database := openMigratedTestDB(t)
 	s := newBehaviorHandler(t, nil, "node-1", database)
@@ -329,7 +324,7 @@ func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 	root := t.TempDir()
 	sourceRepo := filepath.Join(root, "src-repo")
-	initDispatchWorkspaceTestGitRepoWithCommit(t, sourceRepo)
+	initTestGitRepoWithCommit(t, sourceRepo)
 
 	database := openMigratedTestDB(t)
 	unreachableRuntime := account.New(
@@ -376,7 +371,7 @@ func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 func TestCreateLocalTask_LinksBeforeCreateAcceptance(t *testing.T) {
 	root := t.TempDir()
 	sourceRepo := filepath.Join(root, "src-repo")
-	initDispatchWorkspaceTestGitRepoWithCommit(t, sourceRepo)
+	initTestGitRepoWithCommit(t, sourceRepo)
 
 	var linkedTaskID, linkedWorkspaceID string
 	s := newBehaviorHandler(t, nil, "node-1", openMigratedTestDB(t))
@@ -438,4 +433,51 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	if failedTask.HasActiveWorkspace {
 		t.Fatal("failed provisioning retained an active Local Task workspace association")
 	}
+}
+
+func TestCreateCompleted_TaskRunFields(t *testing.T) {
+	cases := []struct {
+		name     string
+		followUp CreateFollowUp
+		fields   map[string]any
+	}{
+		{name: "no follow-up"},
+		{name: "no task run", followUp: completedTaskRun{}},
+		{
+			name:     "failed",
+			followUp: completedTaskRun{Status: "failed"},
+			fields:   map[string]any{"taskRunStatus": "failed"},
+		},
+		{
+			name:     "started",
+			followUp: completedTaskRun{Status: "started", SessionID: "task-ws", Title: "Task: investigate"},
+			fields: map[string]any{
+				"taskRunStatus": "started", "taskRunSessionId": "task-ws", "taskRunTitle": "Task: investigate",
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			hub := eventbus.NewHub()
+			id, events := hub.Subscribe()
+			defer hub.Unsubscribe(id)
+			svc := New(Deps{Events: hub, CreateFollowUp: tc.followUp})
+			plan := workspace.CreatePlan{LocalCreate: &workspace.CreateRequest{}}
+			svc.publishCreateCompleted(plan, workspace.Workspace{ID: "ws", Path: "/worktree"})
+			got := collectUntil(t, events, eventbus.TopicWorkspaceCreateCompleted, time.Second)[0]
+			want := map[string]any{"workspaceId": "ws", "worktreePath": "/worktree", "lifecycleScriptWarnings": []any{}}
+			for key, value := range tc.fields {
+				want[key] = value
+			}
+			if !reflect.DeepEqual(got.Payload, want) {
+				t.Fatalf("completion payload = %#v, want %#v", got.Payload, want)
+			}
+		})
+	}
+}
+
+type completedTaskRun workspace.TaskRunResult
+
+func (result completedTaskRun) AfterCreate(workspace.CreatePlan, workspace.Workspace) workspace.TaskRunResult {
+	return workspace.TaskRunResult(result)
 }

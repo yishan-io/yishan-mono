@@ -129,65 +129,6 @@ func TestOpen_ReplacesExistingWorkspaceForSamePath(t *testing.T) {
 	}
 }
 
-func TestCloseWorkspace_ReplacedPathWithFileSucceeds(t *testing.T) {
-	svc := New(Deps{Registry: instance.NewRegistry(), Terminals: terminal.NewManager()})
-	workspacePath := t.TempDir()
-	if _, err := svc.Open(workspace.OpenRequest{ID: "ws-1", Path: workspacePath}); err != nil {
-		t.Fatalf("open workspace: %v", err)
-	}
-	if err := os.RemoveAll(workspacePath); err != nil {
-		t.Fatalf("remove workspace path: %v", err)
-	}
-	if err := os.WriteFile(workspacePath, []byte("x"), 0o600); err != nil {
-		t.Fatalf("replace path with file: %v", err)
-	}
-
-	if _, err := svc.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: "ws-1"}); err != nil {
-		t.Fatalf("close workspace with replaced path: %v", err)
-	}
-	if _, ok := svc.deps.Registry.Get("ws-1"); ok {
-		t.Fatal("expected workspace removed from memory after close")
-	}
-}
-
-func TestCloseWorkspace_NotGitRepositorySucceeds(t *testing.T) {
-	svc := New(Deps{Registry: instance.NewRegistry(), Terminals: terminal.NewManager()})
-	workspacePath := t.TempDir()
-	if _, err := svc.Open(workspace.OpenRequest{ID: "ws-1", Path: workspacePath}); err != nil {
-		t.Fatalf("open workspace: %v", err)
-	}
-
-	if _, err := svc.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: "ws-1"}); err != nil {
-		t.Fatalf("close workspace with non-git path: %v", err)
-	}
-	if _, ok := svc.deps.Registry.Get("ws-1"); ok {
-		t.Fatal("expected workspace removed from memory after close")
-	}
-	if _, err := os.Stat(workspacePath); err != nil {
-		t.Fatalf("expected leftover directory to remain after close: %v", err)
-	}
-}
-
-func openTestManagerStore(t *testing.T) (*Service, *workspacestore.Workspaces) {
-	t.Helper()
-	database, err := sqlite.Open(t.TempDir())
-	if err != nil {
-		t.Fatalf("open database: %v", err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
-	if err := sqlite.Migrate(database); err != nil {
-		t.Fatalf("migrate database: %v", err)
-	}
-	store := workspacestore.NewWorkspaces(database)
-	return New(
-		Deps{
-			WorkspaceStore: store,
-			Registry:       instance.NewRegistry(),
-			Terminals:      terminal.NewManager(),
-		},
-	), store
-}
-
 func TestHydrate_MissingWorktreeMarkedError(t *testing.T) {
 	svc, store := openTestManagerStore(t)
 	missingPath := filepath.Join(t.TempDir(), "deleted-worktree")
@@ -328,5 +269,53 @@ func TestHydrate_RestoresPlainDirectoryAsActive(t *testing.T) {
 	}
 	if ws.State != workspace.StateActive || ws.Health != workspace.HealthOK {
 		t.Fatalf("expected active, got state=%q health=%q", ws.State, ws.Health)
+	}
+}
+
+func TestHydrate_SkipsClosingStatusRow(t *testing.T) {
+	database := openMigratedTestDB(t)
+	store := workspacestore.NewWorkspaces(database)
+	path := t.TempDir() // exists: proves the row is not opened
+	if err := store.Create(context.Background(), &workspace.Record{
+		ID: "ws-closing", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		Kind: workspace.KindWorktree, Status: "closing", LocalPath: path,
+		State: workspace.StateClosing,
+	}); err != nil {
+		t.Fatalf("create persisted workspace: %v", err)
+	}
+
+	svc := New(Deps{WorkspaceStore: store, Registry: instance.NewRegistry()})
+	if err := svc.Hydrate(context.Background()); err != nil {
+		t.Fatalf("HydrateFromDB: %v", err)
+	}
+	// A closing row is a tombstone-for-listing: it must not be restored, and
+	// it must not be promoted to error (which would resurrect it as closable).
+	if len(svc.deps.Registry.List()) != 0 {
+		t.Fatalf("expected closing row skipped, got %v", svc.deps.Registry.List())
+	}
+}
+
+func TestHydrate_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
+	database := openMigratedTestDB(t)
+	store := workspacestore.NewWorkspaces(database)
+	path := t.TempDir() // exists, so the row can be opened
+	if err := store.Create(context.Background(), &workspace.Record{
+		ID: "ws-recovered", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
+	}); err != nil {
+		t.Fatalf("create persisted workspace: %v", err)
+	}
+
+	svc := New(Deps{WorkspaceStore: store, Registry: instance.NewRegistry()})
+	if err := svc.Hydrate(context.Background()); err != nil {
+		t.Fatalf("HydrateFromDB: %v", err)
+	}
+
+	ws, ok := svc.deps.Registry.Get("ws-recovered")
+	if !ok {
+		t.Fatalf("get hydrated workspace: not found")
+	}
+	if ws.State != workspace.StateActive || ws.Health != "" || ws.Kind != workspace.KindWorktree {
+		t.Fatalf("hydrated workspace = %#v, want state active health empty", ws)
 	}
 }

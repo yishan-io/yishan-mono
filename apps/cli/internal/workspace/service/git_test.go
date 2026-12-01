@@ -3,10 +3,11 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"os/exec"
 	"testing"
-
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
@@ -47,7 +48,7 @@ func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
 	}
 }
 
-func TestGitBranchStatusUsesWorkspacePath(t *testing.T) {
+func TestGitBranchStatus_UsesWorkspacePath(t *testing.T) {
 	svc := newTestService(t, nil, "node-1")
 	root := t.TempDir()
 	initTestGitRepoWithCommit(t, root)
@@ -78,26 +79,39 @@ func TestGitMethods_UnknownWorkspaceIsNotFound(t *testing.T) {
 	}
 }
 
-func TestRegister_RegistersListWorkspaceAndFileMethods(t *testing.T) {
-	router := rpc.NewRouter()
-	(*Service)(nil).Register(router)
-	registered := map[string]bool{}
-	for _, info := range router.Methods() {
-		registered[info.Name] = true
-	}
-	want := []string{
-		rpc.MethodList,
-		rpc.MethodWorkspaceCreate, rpc.MethodWorkspaceClose, rpc.MethodWorkspaceRefreshPullRequest,
-		rpc.MethodWorkspaceListPullRequests, rpc.MethodWorkspaceSetActive, rpc.MethodWorkspaceRename,
-		rpc.MethodWorkspaceSyncContextLink, rpc.MethodWorkspaceHealth, rpc.MethodWorkspaceOpenProject,
-		rpc.MethodWorkspaceCloseProject, rpc.MethodWorkspaceImportLocalPath, rpc.MethodWorkspaceListLocalFolders,
-		rpc.MethodWorkspaceAdoptLocalFolders, rpc.MethodWorkspaceDeleteLocalFolder,
-		rpc.MethodFileRead, rpc.MethodFileList, rpc.MethodFileSearch, rpc.MethodFileWrite,
-		rpc.MethodFileDelete, rpc.MethodFileMove, rpc.MethodFileMkdir, rpc.MethodFileDiff,
-	}
-	for _, name := range want {
-		if !registered[name] {
-			t.Errorf("%s is not registered", name)
+func TestRenameBranch_RecordsTheNewBranchOnTheRow(t *testing.T) {
+	ctx := context.Background()
+	svc, store := openRenameTestService(t)
+	repo := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "-b", "old-branch", repo},
+		{"-C", repo, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "--allow-empty", "-m", "init"},
+	} {
+		if output, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, output)
 		}
+	}
+	branch := "old-branch"
+	if err := store.Create(ctx, &workspace.Record{ID: "ws", OrganizationID: "org", ProjectID: "project", NodeID: "node",
+		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: repo}); err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+	if _, err := svc.Open(workspace.OpenRequest{ID: "ws", Path: repo, Kind: workspace.KindWorktree}); err != nil {
+		t.Fatalf("open workspace: %v", err)
+	}
+
+	if _, err := svc.RenameBranch(
+		ctx,
+		rpc.GitRenameBranchParams{WorkspaceID: "ws", NextBranch: "new-branch"},
+	); err != nil {
+		t.Fatalf("rename branch: %v", err)
+	}
+
+	row, err := store.Get(ctx, "ws")
+	if err != nil {
+		t.Fatalf("get workspace: %v", err)
+	}
+	if row.Branch == nil || *row.Branch != "new-branch" {
+		t.Fatalf("branch = %v, want new-branch", row.Branch)
 	}
 }

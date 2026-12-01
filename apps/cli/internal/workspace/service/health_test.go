@@ -2,10 +2,14 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
@@ -101,5 +105,119 @@ func TestCheckWorkspaceHealth_PersistsErrorState(t *testing.T) {
 	ws, ok := s.deps.Registry.Get("ws-1")
 	if !ok || ws.State != workspace.StateError || ws.Health != workspace.HealthPathMissing {
 		t.Fatalf("expected error/path-missing, got %#v", ws)
+	}
+}
+
+func TestRefreshHealth_NotWorktree(t *testing.T) {
+	database := openMigratedTestDB(t)
+	s := newBehaviorHandler(t, nil, "node-1", database)
+	subscriptionID, eventCh := s.deps.Events.Subscribe()
+	defer s.deps.Events.Unsubscribe(subscriptionID)
+
+	// A path whose .git entry is a regular file is not a worktree: the health
+	// check must mark it error/not-worktree (not path-missing).
+	path := t.TempDir()
+	if err := os.WriteFile(filepath.Join(path, ".git"), []byte("not a git dir"), 0o644); err != nil {
+		t.Fatalf("write .git file: %v", err)
+	}
+	openLocalWorkspace(t, s, "ws-h1", path)
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
+		ID: "ws-h1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
+	}); err != nil {
+		t.Fatalf("create persisted workspace: %v", err)
+	}
+
+	raw, err := json.Marshal(map[string]any{"workspaceId": "ws-h1"})
+	if err != nil {
+		t.Fatalf("marshal health params: %v", err)
+	}
+	result, err := s.callRPCForTest(context.Background(), rpc.MethodWorkspaceHealth, raw)
+	if err != nil {
+		t.Fatalf("handleWorkspaceHealth: %v", err)
+	}
+	healthResult, ok := result.(rpc.WorkspaceHealthResult)
+	if !ok {
+		t.Fatalf("health result = %T, want rpc.WorkspaceHealthResult", result)
+	}
+	if healthResult.State != string(workspace.StateError) ||
+		healthResult.Health != string(workspace.HealthNotWorktree) {
+		t.Fatalf("health result = %#v, want state error health not-worktree", healthResult)
+	}
+
+	// State change is applied to the instance and published.
+	if ws, ok := s.deps.Registry.Get("ws-h1"); !ok || ws.State != workspace.StateError ||
+		ws.Health != workspace.HealthNotWorktree {
+		t.Fatalf("instance = %#v, want error/not-worktree", ws)
+	}
+	stateEvents := []eventbus.Event{}
+	for _, event := range collectFor(t, eventCh, 200*time.Millisecond) {
+		if event.Topic == eventbus.TopicWorkspaceStateChanged {
+			stateEvents = append(stateEvents, event)
+		}
+	}
+	if len(stateEvents) != 1 {
+		t.Fatalf("expected one workspaceStateChanged event, got %v", eventTopicNames(stateEvents))
+	}
+	payload := stateEvents[0].Payload.(map[string]any)
+	if payload["state"] != string(workspace.StateError) || payload["health"] != string(workspace.HealthNotWorktree) {
+		t.Fatalf("workspaceStateChanged payload = %#v", payload)
+	}
+}
+
+func TestRefreshHealth_FolderWorkspaceSkipsGitCheck(t *testing.T) {
+	database := openMigratedTestDB(t)
+	s := newBehaviorHandler(t, nil, "node-1", database)
+
+	// A folder workspace is a plain directory (no git) but must stay healthy.
+	path := t.TempDir()
+	openFolderWorkspace(t, s, "ws-folder", path)
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
+		ID: "ws-folder", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		Kind: workspace.KindFolder, Status: "active", LocalPath: path,
+		State: workspace.StateActive,
+	}); err != nil {
+		t.Fatalf("create persisted workspace: %v", err)
+	}
+
+	state, health, healthErr, err := s.RefreshHealth(context.Background(), "ws-folder")
+	if err != nil {
+		t.Fatalf("refreshWorkspaceHealth: %v", err)
+	}
+	if state != string(workspace.StateActive) || health != "" || healthErr != "" {
+		t.Fatalf("folder health = state %q health %q err %q, want active/''/''", state, health, healthErr)
+	}
+}
+
+func TestRefreshHealth_RecoveryReRegistersWatcher(t *testing.T) {
+	root := t.TempDir()
+	gitRepo := filepath.Join(root, "repo")
+	initTestGitRepoWithCommit(t, gitRepo)
+
+	s := newBehaviorHandler(t, nil, "node-1", nil)
+	openLocalWorkspace(t, s, "ws-recover", gitRepo)
+	if err := s.deps.Registry.SetState("ws-recover", workspace.StateError, workspace.HealthPathMissing); err != nil {
+		t.Fatalf("SetState: %v", err)
+	}
+	if s.deps.Watchers.IsWatching(gitRepo) {
+		t.Fatal("watcher must not be registered before health recovery")
+	}
+
+	state, health, _, err := s.RefreshHealth(context.Background(), "ws-recover")
+	if err != nil {
+		t.Fatalf("refreshWorkspaceHealth: %v", err)
+	}
+	if state != string(workspace.StateActive) || health != "" {
+		t.Fatalf("recovered health = state %q health %q, want active/''", state, health)
+	}
+	// The watcher is registered under the canonicalized path (EvalSymlinks
+	// resolves /var → /private/var on macOS), so assert against the manager's
+	// resolved path, not the raw test path.
+	ws, ok := s.deps.Registry.Get("ws-recover")
+	if !ok {
+		t.Fatal("get workspace: not found")
+	}
+	if !s.deps.Watchers.IsWatching(ws.Path) {
+		t.Fatal("watcher must be re-registered after recovery from error")
 	}
 }
