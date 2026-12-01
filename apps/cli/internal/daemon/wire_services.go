@@ -27,7 +27,7 @@ import (
 )
 
 func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service, *piauth.Store) {
-	a.stores = newStores(cfg.Database, cfg.DataDir)
+	a.stores = newStores(cfg.Database)
 	filesService := files.New(contextlink.MergeEntries)
 	a.files = filesService
 	a.registry = instance.NewRegistry(filesService)
@@ -51,7 +51,7 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	projectSvc := nodeproject.NewService(nodeproject.Deps{
 		Store: a.stores.Projects, ListWorkspaces: a.listProjectWorkspaces, NodeID: cfg.NodeID,
 	})
-	a.wireLocalTasks(projectSvc)
+	a.wireLocalTasks(cfg, projectSvc)
 	a.wireWorkspace(cfg, usage)
 	a.wireWorkspaceAgent(cfg, agentCtx, cancelAgent)
 	terminalSvc := a.newTerminalService()
@@ -111,7 +111,7 @@ func (a *App) wireTokenUsage(cfg Config) {
 	}
 }
 
-func (a *App) wireLocalTasks(projectSvc *nodeproject.Service) {
+func (a *App) wireLocalTasks(cfg Config, projectSvc *nodeproject.Service) {
 	var taskContexts memory.TaskContextSource
 	a.localTaskSvc = localtask.NewService(localtask.Deps{
 		TaskStore:       a.stores.Tasks,
@@ -120,7 +120,7 @@ func (a *App) wireLocalTasks(projectSvc *nodeproject.Service) {
 		ProjectResolver: projectSvc,
 		TaskPrefixes:    projectSvc,
 		Events:          a.events,
-		TemplateStore:   a.stores.Templates,
+		DataDir:         cfg.DataDir,
 		TaskContextsChanged: func() {
 			a.memory.RefreshTaskContexts(context.Background(), taskContexts)
 		},

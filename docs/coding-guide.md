@@ -400,6 +400,10 @@ allowed imports and existing exceptions.
     `scheduledjobstore`, `tokenusagestore`).
   - The daemon builds every store once in `newStores` (`internal/daemon/stores.go`)
     and passes them to services; a service never builds its own store.
+  - `store/` is for SQLite. A small JSON file owned by one service (for example
+    `localtask/templates.go` and `task-templates.json`) stays in that service and
+    takes its directory from `Deps`. Built-in content ships as files embedded with
+    `go:embed`, not as Go string literals.
 
 ### Terminology consistency
 These concepts have one canonical name in this codebase. Use only the listed name:
