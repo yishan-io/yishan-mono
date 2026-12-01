@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -283,5 +284,30 @@ func TestClient_BranchDiffSummaryFallsBackToLocalBranch(t *testing.T) {
 	}
 	if summary.FileCount != 1 || summary.Files[0] != "b.txt" {
 		t.Fatalf("expected diff against local main, got %+v", summary)
+	}
+}
+
+func TestClient_CurrentBranchReportsBranchOrErrNotOnBranch(t *testing.T) {
+	client := NewClient()
+	onBranch := t.TempDir()
+	initGitRepo(t, onBranch)
+	runGit(t, onBranch, "commit", "--allow-empty", "-m", "first")
+	runGit(t, onBranch, "checkout", "-b", "feature")
+	if branch, err := client.CurrentBranch(context.Background(), onBranch); err != nil || branch != "feature" {
+		t.Fatalf("on branch = %q, %v; want feature", branch, err)
+	}
+
+	detached := t.TempDir()
+	initGitRepo(t, detached)
+	runGit(t, detached, "commit", "--allow-empty", "-m", "first")
+	runGit(t, detached, "checkout", "--detach", "HEAD")
+	if _, err := client.CurrentBranch(context.Background(), detached); !errors.Is(err, ErrNotOnBranch) {
+		t.Fatalf("detached HEAD error = %v, want ErrNotOnBranch", err)
+	}
+
+	unborn := t.TempDir()
+	initGitRepo(t, unborn)
+	if _, err := client.CurrentBranch(context.Background(), unborn); !errors.Is(err, ErrNotOnBranch) {
+		t.Fatalf("repository without commits error = %v, want ErrNotOnBranch", err)
 	}
 }

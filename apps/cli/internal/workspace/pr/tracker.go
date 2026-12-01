@@ -16,9 +16,6 @@ import (
 
 const workspacePullRequestPollInterval = 5 * time.Minute
 
-const ghUnknownGitHubHostErrorFragment = "none of the git remotes configured for this repository point to a known " +
-	"github host"
-
 // Tracker owns the pull-request polling lifecycle: the poll loop, the
 // active-tracking set, and refresh coordination (one in-flight refresh per
 // workspace). Git queries go through the resolver hooks wired in New (git

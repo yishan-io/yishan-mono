@@ -2,7 +2,7 @@ package pr
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -127,10 +127,7 @@ func TestWorkspacePRTracker_DisablesTrackingForNonGitHubRepository(t *testing.T)
 		return "feature/test", nil
 	}
 	tracker.detailResolver = func(context.Context, string, string) (github.BranchPullRequestStatus, error) {
-		return github.BranchPullRequestStatus{}, errors.New(
-			"none of the git remotes configured for this repository point to a known GitHub host. To tell gh about a " +
-				"new GitHub host, please use `gh auth login`",
-		)
+		return github.BranchPullRequestStatus{}, fmt.Errorf("%w: no git remotes found", github.ErrUnsupportedRepository)
 	}
 
 	tracker.RefreshByPath(ws.Path)
@@ -258,7 +255,7 @@ func TestWorkspacePRTracker_ClearsPullRequestWhenHeadCannotBeResolved(t *testing
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
 	tracker.active[ws.ID] = ws
 	tracker.branchResolver = func(context.Context, string) (string, error) {
-		return "", errors.New("fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree")
+		return "", git.ErrNotOnBranch
 	}
 
 	tracker.RefreshByPath(ws.Path)

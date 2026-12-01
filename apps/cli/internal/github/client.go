@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -56,7 +57,11 @@ func (c *Client) ghCommand(ctx context.Context, cwd string, args ...string) (str
 		if errors.Is(err, exec.ErrNotFound) {
 			return "", apperror.New(apperror.ToolUnavailable, "GitHub CLI (gh) is not installed")
 		}
-		return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(out)))
+		message := strings.TrimSpace(string(out))
+		if isUnsupportedRepositoryOutput(message) {
+			return "", fmt.Errorf("%w: %s", ErrUnsupportedRepository, message)
+		}
+		return "", apperror.New(apperror.ToolUnavailable, message)
 	}
 	return string(out), nil
 }

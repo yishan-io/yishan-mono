@@ -40,15 +40,31 @@ func (c *Client) BranchStatus(ctx context.Context, root string) (BranchStatus, e
 	return BranchStatus{HasUpstream: hasUpstream, AheadCount: ahead}, nil
 }
 
+// ErrNotOnBranch reports a working tree whose HEAD names no branch: a
+// detached HEAD, or a repository without commits.
+var ErrNotOnBranch = apperror.NewSentinel(apperror.ToolUnavailable, "workspace is not on a branch")
+
+// CurrentBranch returns the checked-out branch, or ErrNotOnBranch.
 func (c *Client) CurrentBranch(ctx context.Context, root string) (string, error) {
 	branch, err := c.HeadName(ctx, root)
 	if err != nil {
+		if isUnbornHeadError(err) {
+			return "", fmt.Errorf("%w: %s", ErrNotOnBranch, err.Error())
+		}
 		return "", err
 	}
 	if branch == "" || branch == "HEAD" {
-		return "", apperror.New(apperror.ToolUnavailable, "workspace is not on a branch")
+		return "", ErrNotOnBranch
 	}
 	return branch, nil
+}
+
+// isUnbornHeadError reports the rev-parse failure for HEAD in a repository
+// that has no commits yet.
+func isUnbornHeadError(err error) bool {
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "ambiguous argument 'head'") ||
+		strings.Contains(message, "unknown revision or path not in the working tree")
 }
 
 // HeadName returns the branch name or literal HEAD for a detached checkout.

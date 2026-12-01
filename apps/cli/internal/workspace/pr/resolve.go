@@ -2,9 +2,11 @@ package pr
 
 import (
 	"context"
-	"strings"
+	"errors"
 	"time"
 
+	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/workspace"
 
 	"github.com/rs/zerolog/log"
@@ -27,7 +29,7 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 
 	branch, err := t.branchResolver(ctx, ws.Path)
 	if err != nil {
-		if shouldDisableTrackingForBranchError(err) {
+		if errors.Is(err, git.ErrNotOnBranch) {
 			t.setRefreshedWorkspacePullRequest(ws, nil, false)
 			log.Debug().
 				Err(err).
@@ -59,7 +61,7 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 
 	pr, err := t.detailResolver(ctx, ws.Path, branch)
 	if err != nil {
-		if shouldErrDisableTracking(err) {
+		if errors.Is(err, github.ErrUnsupportedRepository) {
 			t.setRefreshedWorkspacePullRequest(ws, nil, false)
 			log.Debug().
 				Err(err).
@@ -214,30 +216,4 @@ func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.
 	if pr == nil && previousPullRequest != nil {
 		go t.resolvePullRequest(ws.ID, previousPullRequest.Number)
 	}
-}
-
-// shouldErrDisableTracking reports whether a PR-resolution error means the
-// repository has no PR support (unknown host, no remote), in which case
-// tracking is disabled rather than retried.
-func shouldErrDisableTracking(err error) bool {
-	if err == nil {
-		return false
-	}
-	message := strings.ToLower(err.Error())
-	return strings.Contains(message, ghUnknownGitHubHostErrorFragment) ||
-		strings.Contains(message, "no git remote") ||
-		strings.Contains(message, "no remotes")
-}
-
-// shouldDisableTrackingForBranchError reports whether a branch-resolution
-// error means the workspace cannot be on a tracked branch (detached/unknown
-// HEAD), in which case tracking is disabled rather than retried.
-func shouldDisableTrackingForBranchError(err error) bool {
-	if err == nil {
-		return false
-	}
-	message := strings.ToLower(err.Error())
-	return strings.Contains(message, "workspace is not on a branch") ||
-		strings.Contains(message, "ambiguous argument 'head'") ||
-		strings.Contains(message, "unknown revision or path not in the working tree")
 }
