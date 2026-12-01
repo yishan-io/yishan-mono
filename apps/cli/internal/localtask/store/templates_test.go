@@ -1,6 +1,7 @@
-package localtask
+package store
 
 import (
+	"yishan/apps/cli/internal/localtask"
 	"errors"
 	"os"
 	"path/filepath"
@@ -39,9 +40,9 @@ func TestTemplateStore_LoadDefaultsForMissingAndCorruptFiles(t *testing.T) {
 func TestTemplateStore_LoadFallsBackToBuiltInAgentDefault(t *testing.T) {
 	directory := t.TempDir()
 	store := NewTemplateStore(directory)
-	custom := Template{ID: "custom", Name: "Custom", Content: "Content"}
+	custom := localtask.Template{ID: "custom", Name: "Custom", Content: "Content"}
 	if err := store.Save(
-		TemplatesData{Templates: []Template{custom}, AgentDefaultID: custom.ID},
+		localtask.TemplatesData{Templates: []localtask.Template{custom}, AgentDefaultID: custom.ID},
 	); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
@@ -64,9 +65,9 @@ func TestTemplateStore_LoadFallsBackToBuiltInAgentDefault(t *testing.T) {
 
 func TestTemplateStore_SaveAndLoadCRUD(t *testing.T) {
 	store := NewTemplateStore(t.TempDir())
-	custom := Template{ID: "custom", Name: "Custom", Content: "Describe work"}
+	custom := localtask.Template{ID: "custom", Name: "Custom", Content: "Describe work"}
 	if err := store.Save(
-		TemplatesData{Templates: []Template{custom}, AgentDefaultID: "custom"},
+		localtask.TemplatesData{Templates: []localtask.Template{custom}, AgentDefaultID: "custom"},
 	); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
@@ -78,7 +79,7 @@ func TestTemplateStore_SaveAndLoadCRUD(t *testing.T) {
 		t.Fatalf("loaded templates = %#v", loaded)
 	}
 	if err := store.Save(
-		TemplatesData{Templates: []Template{builtInTemplate, custom}, AgentDefaultID: "default"},
+		localtask.TemplatesData{Templates: []localtask.Template{builtInTemplate, custom}, AgentDefaultID: "default"},
 	); err != nil {
 		t.Fatalf("Save with built-in: %v", err)
 	}
@@ -86,10 +87,10 @@ func TestTemplateStore_SaveAndLoadCRUD(t *testing.T) {
 
 func TestTemplateStore_SaveProtectsBuiltInTemplate(t *testing.T) {
 	store := NewTemplateStore(t.TempDir())
-	custom := Template{ID: "custom", Name: "Custom", Content: "Content"}
-	replaced := Template{ID: "default", Name: "Changed", Content: "Changed"}
+	custom := localtask.Template{ID: "custom", Name: "Custom", Content: "Content"}
+	replaced := localtask.Template{ID: "default", Name: "Changed", Content: "Changed"}
 	if err := store.Save(
-		TemplatesData{Templates: []Template{replaced, custom}, AgentDefaultID: "default"},
+		localtask.TemplatesData{Templates: []localtask.Template{replaced, custom}, AgentDefaultID: "default"},
 	); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
@@ -103,29 +104,29 @@ func TestTemplateStore_SaveProtectsBuiltInTemplate(t *testing.T) {
 }
 
 func TestTemplateStore_RejectsInvalidData(t *testing.T) {
-	valid := Template{ID: "custom", Name: "Custom", Content: "Content"}
+	valid := localtask.Template{ID: "custom", Name: "Custom", Content: "Content"}
 	for _, test := range []struct {
 		name string
-		data TemplatesData
+		data localtask.TemplatesData
 	}{
 		{
 			name: "duplicate IDs",
-			data: TemplatesData{
-				Templates:      []Template{valid, valid},
+			data: localtask.TemplatesData{
+				Templates:      []localtask.Template{valid, valid},
 				AgentDefaultID: "custom",
 			},
 		},
 		{
 			name: "missing ID",
-			data: TemplatesData{
-				Templates:      []Template{{Name: "Name", Content: "Content"}},
+			data: localtask.TemplatesData{
+				Templates:      []localtask.Template{{Name: "Name", Content: "Content"}},
 				AgentDefaultID: "default",
 			},
 		},
 		{
 			name: "long name",
-			data: TemplatesData{
-				Templates: []Template{
+			data: localtask.TemplatesData{
+				Templates: []localtask.Template{
 					{ID: "custom", Name: strings.Repeat("x", maxTemplateNameLength+1), Content: "Content"},
 				},
 				AgentDefaultID: "custom",
@@ -133,8 +134,8 @@ func TestTemplateStore_RejectsInvalidData(t *testing.T) {
 		},
 		{
 			name: "long content",
-			data: TemplatesData{
-				Templates: []Template{
+			data: localtask.TemplatesData{
+				Templates: []localtask.Template{
 					{ID: "custom", Name: "Name", Content: strings.Repeat("x", maxTemplateContentLength+1)},
 				},
 				AgentDefaultID: "custom",
@@ -142,12 +143,12 @@ func TestTemplateStore_RejectsInvalidData(t *testing.T) {
 		},
 		{
 			name: "invalid agent default",
-			data: TemplatesData{Templates: []Template{valid}, AgentDefaultID: "missing"},
+			data: localtask.TemplatesData{Templates: []localtask.Template{valid}, AgentDefaultID: "missing"},
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			err := NewTemplateStore(t.TempDir()).Save(test.data)
-			if !errors.Is(err, ErrInvalidTemplates) {
+			if !errors.Is(err, localtask.ErrInvalidTemplates) {
 				t.Fatalf("Save error = %v, want invalid templates", err)
 			}
 		})
@@ -156,7 +157,7 @@ func TestTemplateStore_RejectsInvalidData(t *testing.T) {
 
 func TestTemplateStore_SaveAllowsOnlyBuiltInTemplate(t *testing.T) {
 	store := NewTemplateStore(t.TempDir())
-	if err := store.Save(TemplatesData{AgentDefaultID: builtInTemplateID}); err != nil {
+	if err := store.Save(localtask.TemplatesData{AgentDefaultID: builtInTemplateID}); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 	loaded, err := store.Load()
@@ -169,8 +170,8 @@ func TestTemplateStore_SaveAllowsOnlyBuiltInTemplate(t *testing.T) {
 func TestTemplateStore_SaveIsAtomic(t *testing.T) {
 	directory := t.TempDir()
 	store := NewTemplateStore(directory)
-	first := TemplatesData{
-		Templates:      []Template{{ID: "one", Name: "One", Content: "First"}},
+	first := localtask.TemplatesData{
+		Templates:      []localtask.Template{{ID: "one", Name: "One", Content: "First"}},
 		AgentDefaultID: "one",
 	}
 	if err := store.Save(first); err != nil {
@@ -180,7 +181,7 @@ func TestTemplateStore_SaveIsAtomic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read initial file: %v", err)
 	}
-	if err := store.Save(TemplatesData{AgentDefaultID: "missing"}); !errors.Is(err, ErrInvalidTemplates) {
+	if err := store.Save(localtask.TemplatesData{AgentDefaultID: "missing"}); !errors.Is(err, localtask.ErrInvalidTemplates) {
 		t.Fatalf("invalid Save error = %v, want invalid templates", err)
 	}
 	after, err := os.ReadFile(filepath.Join(directory, templatesFileName))
@@ -192,7 +193,7 @@ func TestTemplateStore_SaveIsAtomic(t *testing.T) {
 	}
 }
 
-func assertDefaultTemplates(t *testing.T, templates TemplatesData) {
+func assertDefaultTemplates(t *testing.T, templates localtask.TemplatesData) {
 	t.Helper()
 	if templates.Version != templatesVersion || templates.AgentDefaultID != builtInTemplateID ||
 		len(templates.Templates) != 1 ||

@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"database/sql"
@@ -8,6 +8,8 @@ import (
 
 	"yishan/apps/cli/internal/localtask"
 )
+
+func stringPointer(value string) *string { return &value }
 
 func buildLocalTaskListQuery(filter localtask.TaskFilter) (string, []any) {
 	query := `SELECT ` + localTaskSelectColumns("local_tasks") + ` FROM local_tasks`

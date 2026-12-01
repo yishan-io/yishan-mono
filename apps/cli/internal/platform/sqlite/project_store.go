@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"yishan/apps/cli/internal/localtask"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -141,7 +142,7 @@ func (store *ProjectStore) Delete(ctx context.Context, projectID string) error {
 		if _, err := tx.ExecContext(
 			ctx,
 			`DELETE FROM task_key_counters WHERE scope = ?`,
-			ProjectTaskKeyScope(projectID),
+			localtask.ProjectTaskKeyScope(projectID),
 		); err != nil {
 			return fmt.Errorf("delete task key counter: %w", err)
 		}

@@ -2,6 +2,7 @@
 package daemon
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"io"
 	"net/http"
@@ -130,11 +131,11 @@ type App struct {
 	fileCacheSubID uint64
 }
 
-func resolveLocalTaskKeyAllocator(cfg Config, projects taskPrefixes) localtask.KeyAllocator {
+func resolveLocalTaskKeyAllocator(cfg Config, projects localtask.TaskPrefixes) localtask.KeyAllocator {
 	if cfg.LocalTaskKeyAllocator != nil {
 		return cfg.LocalTaskKeyAllocator
 	}
-	return newLocalKeyAllocator(projects, sqlite.NewTaskKeyStore(cfg.Database))
+	return localtask.NewLocalKeyAllocator(projects, localtaskstore.NewTaskKeyStore(cfg.Database))
 }
 
 // Bootstrap composes the daemon's service graph for one account. It mirrors
@@ -217,7 +218,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	agentMgr := agentmanager.NewManagerWithStderr(cfg.AgentStderr)
 	piAuth := nodeagent.NewManagedPiAuthStore()
 	contextStore := contextstore.NewStore(cfg.SettingsPath)
-	templateStore := localtask.NewTemplateStore(cfg.DataDir)
+	templateStore := localtaskstore.NewTemplateStore(cfg.DataDir)
 	memorySvc := initMemoryService(cfg.DataDir, cfg.MemorySummarizer, cfg.DaemonWSEndpoint)
 
 	usage := hook.NewUsageTracker()
@@ -230,9 +231,9 @@ func Bootstrap(cfg Config) (*App, error) {
 	})
 	var localTaskSvc *localtask.Service
 	localTaskSvc = localtask.NewService(localtask.Deps{
-		Repository:      sqlite.NewLocalTaskStore(cfg.Database),
+		Repository:      localtaskstore.NewLocalTaskStore(cfg.Database),
 		Registry:        registry,
-		WorkspaceStore:  store,
+		WorkspaceLookup:  store,
 		ProjectResolver: projectSvc,
 		KeyAllocator:    resolveLocalTaskKeyAllocator(cfg, projectSvc),
 		Events:          events,

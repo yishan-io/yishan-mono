@@ -91,7 +91,7 @@ func runWorkspaceScopeCase(
 		deps.Registry = contextTestRegistry{
 			workspaces: []workspace.Workspace{{ID: "w", ProjectID: workspaceProject, OrgID: workspaceOrg}},
 		}
-		deps.WorkspaceStore = nil
+		deps.WorkspaceLookup = nil
 	}
 	task, err := repository.Create(
 		context.Background(),

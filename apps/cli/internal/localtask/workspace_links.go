@@ -139,10 +139,10 @@ func (s *Service) resolveLocalWorkspace(ctx context.Context, workspaceID string)
 			}, nil
 		}
 	}
-	if s.deps.WorkspaceStore == nil {
+	if s.deps.WorkspaceLookup == nil {
 		return workspace.StoredWorkspace{}, apperror.New(apperror.NotFound, "workspace not found")
 	}
-	workspaces, err := s.deps.WorkspaceStore.List(ctx)
+	workspaces, err := s.deps.WorkspaceLookup.List(ctx)
 	if err != nil {
 		return workspace.StoredWorkspace{}, fmt.Errorf("list local workspaces: %w", err)
 	}

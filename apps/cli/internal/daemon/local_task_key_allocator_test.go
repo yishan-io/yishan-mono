@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"testing"
 
@@ -23,9 +24,9 @@ func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {
 		}, nil); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
-	allocator := newLocalKeyAllocator(
+	allocator := localtask.NewLocalKeyAllocator(
 		nodeproject.NewService(nodeproject.Deps{Database: database}),
-		sqlite.NewTaskKeyStore(database),
+		localtaskstore.NewTaskKeyStore(database),
 	)
 	projectID, missingID, folderID := "project-1", "deleted-project", "folder-1"
 	folderKind := localtask.ProjectKindFolder

@@ -1,6 +1,7 @@
 package service
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -401,14 +402,14 @@ func TestCreateLocalTask_LinksBeforeCreateAcceptance(t *testing.T) {
 
 func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	database := openMigratedTestDB(t)
-	taskRepository := sqlite.NewLocalTaskStore(database)
+	taskRepository := localtaskstore.NewLocalTaskStore(database)
 	if _, err := taskRepository.Create(context.Background(), domainlocaltask.Task{
 		ID: "task-1", Title: "Task", Status: domainlocaltask.StatusNew, Priority: domainlocaltask.PriorityMedium,
 	}); err != nil {
 		t.Fatalf("create local task: %v", err)
 	}
 	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{
-		Repository: taskRepository, WorkspaceStore: sqlite.NewStore(sqlite.NewWorkspaceStore(database)),
+		Repository: taskRepository, WorkspaceLookup: sqlite.NewStore(sqlite.NewWorkspaceStore(database)),
 	})
 	s := newBehaviorHandler(t, nil, "node-1", database)
 	s.deps.LinkLocalTaskWorkspace = func(ctx context.Context, taskID string, workspaceID string) error {

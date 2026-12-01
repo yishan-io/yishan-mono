@@ -1,6 +1,7 @@
-package sqlite
+package store
 
 import (
+	"yishan/apps/cli/internal/platform/sqlite"
 	"context"
 	"errors"
 	"testing"
@@ -258,17 +259,17 @@ func TestLocalTaskStore_ValidatesTasksAndLinks(t *testing.T) {
 	}
 }
 
-func openTestLocalTaskStore(t *testing.T) (*LocalTaskStore, *WorkspaceStore) {
+func openTestLocalTaskStore(t *testing.T) (*LocalTaskStore, *sqlite.WorkspaceStore) {
 	t.Helper()
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	return NewLocalTaskStore(database), NewWorkspaceStore(database)
+	return NewLocalTaskStore(database), sqlite.NewWorkspaceStore(database)
 }
 
 func createTestLocalTask(t *testing.T, store *LocalTaskStore, title string) localtask.Task {
@@ -283,11 +284,11 @@ func createTestLocalTask(t *testing.T, store *LocalTaskStore, title string) loca
 	return task
 }
 
-func createLocalTaskWorkspace(t *testing.T, workspaceStore *WorkspaceStore, workspaceID string) {
+func createLocalTaskWorkspace(t *testing.T, workspaceStore *sqlite.WorkspaceStore, workspaceID string) {
 	t.Helper()
 	err := workspaceStore.Create(
 		context.Background(),
-		&Workspace{
+		&sqlite.Workspace{
 			ID:        workspaceID,
 			Kind:      "folder",
 			Status:    "active",

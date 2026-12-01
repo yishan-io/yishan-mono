@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"errors"
 	"fmt"
@@ -148,7 +149,7 @@ func readProfileMemorySources() ([]memory.WorkspaceRef, []memory.TaskContextRef,
 	if err != nil {
 		return nil, nil, err
 	}
-	tasks, err := sqlite.NewLocalTaskStore(database).List(ctx, localtask.TaskFilter{})
+	tasks, err := localtaskstore.NewLocalTaskStore(database).List(ctx, localtask.TaskFilter{})
 	if err != nil {
 		return nil, nil, err
 	}

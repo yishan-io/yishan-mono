@@ -1,6 +1,7 @@
 package service
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -99,7 +100,7 @@ func assertSuccessfulCloseUnlinksLocalTaskWorkspace(t *testing.T, closeWorkspace
 	t.Helper()
 	database := openMigratedTestDB(t)
 	workspaceID := "ws-task-close"
-	taskRepository := sqlite.NewLocalTaskStore(database)
+	taskRepository := localtaskstore.NewLocalTaskStore(database)
 	createLinkedCloseTask(t, taskRepository, database, workspaceID)
 	s := newBehaviorHandler(t, nil, "node-1", database)
 	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{Repository: taskRepository})
@@ -118,7 +119,7 @@ func assertSuccessfulCloseUnlinksLocalTaskWorkspace(t *testing.T, closeWorkspace
 	}
 }
 
-func createLinkedCloseTask(t *testing.T, taskRepository *sqlite.LocalTaskStore, database *sql.DB, workspaceID string) {
+func createLinkedCloseTask(t *testing.T, taskRepository *localtaskstore.LocalTaskStore, database *sql.DB, workspaceID string) {
 	t.Helper()
 	if _, err := taskRepository.Create(
 		context.Background(),

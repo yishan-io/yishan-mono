@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"database/sql"
 	"fmt"
@@ -303,7 +304,7 @@ func writeTaskPlan(t *testing.T, taskRoot string) string {
 func seedProjectTask(t *testing.T, database *sql.DB, taskID string) {
 	t.Helper()
 	projectID := "project-1"
-	_, err := sqlite.NewLocalTaskStore(database).Create(context.Background(), localtask.Task{
+	_, err := localtaskstore.NewLocalTaskStore(database).Create(context.Background(), localtask.Task{
 		ID:        taskID,
 		ProjectID: &projectID,
 		Title:     "Project task",

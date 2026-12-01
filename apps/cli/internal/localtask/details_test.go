@@ -147,7 +147,7 @@ func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testi
 func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
 	createWorkspace(t, workspaceStore, "deleted-workspace")
-	deps.WorkspaceStore = emptyDetailWorkspaceStore{}
+	deps.WorkspaceLookup = emptyDetailWorkspaceLookup{}
 	resolver := &detailProjectResolver{isFound: true}
 	deps.ProjectResolver = resolver
 	task := createServiceTask(t, repository, "Historical details")
@@ -176,22 +176,11 @@ func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
 
 func testStringPointer(value string) *string { return &value }
 
-type emptyDetailWorkspaceStore struct{}
+type emptyDetailWorkspaceLookup struct{}
 
-func (emptyDetailWorkspaceStore) List(context.Context) ([]workspace.StoredWorkspace, error) {
+func (emptyDetailWorkspaceLookup) List(context.Context) ([]workspace.StoredWorkspace, error) {
 	return []workspace.StoredWorkspace{}, nil
 }
-func (emptyDetailWorkspaceStore) Update(context.Context, string, workspace.StoredWorkspaceUpdate) error {
-	return nil
-}
-func (emptyDetailWorkspaceStore) ListPRsByWorkspace(context.Context, string) ([]workspace.StoredPullRequest, error) {
-	return nil, nil
-}
-func (emptyDetailWorkspaceStore) UpsertPR(context.Context, *workspace.StoredPullRequest) error {
-	return nil
-}
-func (emptyDetailWorkspaceStore) ResolvePR(context.Context, string, string) error { return nil }
-
 func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
 	if err := workspaceStore.Create(context.Background(), &sqlite.Workspace{

@@ -14,6 +14,17 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
+// WorkspaceLookup reads persisted workspaces for task links and project details.
+type WorkspaceLookup interface {
+	List(context.Context) ([]workspace.StoredWorkspace, error)
+}
+
+// TemplateStore reads and writes task templates.
+type TemplateStore interface {
+	Load() (TemplatesData, error)
+	Save(TemplatesData) error
+}
+
 // WorkspaceRegistry exposes open local workspaces on this node.
 type WorkspaceRegistry interface {
 	Get(workspaceID string) (workspace.Workspace, bool)
@@ -24,13 +35,13 @@ type WorkspaceRegistry interface {
 type Deps struct {
 	Repository          Repository
 	Registry            WorkspaceRegistry
-	WorkspaceStore      workspace.WorkspaceStore
+	WorkspaceLookup     WorkspaceLookup
 	ProjectResolver     ProjectResolver
 	KeyAllocator        KeyAllocator
 	Events              *eventbus.Hub
 	TaskContextsChanged func()
 	TaskTitleChanged    func(context.Context, string, string)
-	TemplateStore       *TemplateStore
+	TemplateStore       TemplateStore
 }
 
 // Service validates and orchestrates Local Task lifecycle operations.
@@ -94,7 +105,8 @@ func (s *Service) publishTaskChanged() {
 // GetTaskTemplates returns the current template collection and agent default.
 func (s *Service) GetTaskTemplates(ctx context.Context, _ struct{}) (LocalTaskTemplatesResult, error) {
 	if s.deps.TemplateStore == nil {
-		return LocalTaskTemplatesResult{Templates: defaultTemplateList(), AgentDefaultID: builtInTemplateID}, nil
+		standard := BuiltInTemplate()
+		return LocalTaskTemplatesResult{Templates: []Template{standard}, AgentDefaultID: standard.ID}, nil
 	}
 	templates, err := s.deps.TemplateStore.Load()
 	if err != nil {

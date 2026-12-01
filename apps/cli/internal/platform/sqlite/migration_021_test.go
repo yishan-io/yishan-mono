@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"database/sql"
 	"testing"
@@ -39,7 +40,7 @@ func TestMigrate_021BackfillsOnlyLocalFolderTaskMetadataAndSurvivesWorkspaceRemo
 	if err := Migrate(reopened); err != nil {
 		t.Fatalf("migrate reopened database: %v", err)
 	}
-	store := NewLocalTaskStore(reopened)
+	store := localtaskstore.NewLocalTaskStore(reopened)
 	assert021TaskRetainedFolderMetadata(t, store)
 }
 
@@ -102,7 +103,7 @@ func assert021ProjectScopedFolderTaskIsNotClassified(t *testing.T, database *sql
 	}
 }
 
-func assert021TaskRetainedFolderMetadata(t *testing.T, store *LocalTaskStore) {
+func assert021TaskRetainedFolderMetadata(t *testing.T, store *localtaskstore.LocalTaskStore) {
 	t.Helper()
 	ctx := context.Background()
 	for _, operation := range []struct {

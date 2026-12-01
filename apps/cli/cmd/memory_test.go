@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"database/sql"
 	"os"
@@ -265,7 +266,7 @@ func seedProfileTaskContext(t *testing.T, profileDir string, worktree string) {
 		t.Fatal(err)
 	}
 	projectID := "project-1"
-	_, err = sqlite.NewLocalTaskStore(database).Create(context.Background(), localtask.Task{
+	_, err = localtaskstore.NewLocalTaskStore(database).Create(context.Background(), localtask.Task{
 		ID: "task-1", ProjectID: &projectID, Title: "CLI reconcile",
 		Status: localtask.StatusNew, Priority: localtask.PriorityMedium,
 	})

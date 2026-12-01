@@ -1,18 +1,10 @@
-package sqlite
+package store
 
 import (
 	"context"
 	"database/sql"
 	"fmt"
 )
-
-// PersonalTaskKeyScope is the counter scope of personal (PERS-n) task keys.
-const PersonalTaskKeyScope = "personal"
-
-// ProjectTaskKeyScope is the counter scope of one project's task keys.
-func ProjectTaskKeyScope(projectID string) string {
-	return "project:" + projectID
-}
 
 // TaskKeyStore allocates Local Task display keys from local counters.
 type TaskKeyStore struct {

@@ -57,8 +57,8 @@ func (s *Service) resolveDetails(
 
 func (s *Service) resolveLinkedWorkspaces(ctx context.Context) (map[string]resolvedWorkspace, error) {
 	resolved := make(map[string]resolvedWorkspace)
-	if s.deps.WorkspaceStore != nil {
-		stored, err := s.deps.WorkspaceStore.List(ctx)
+	if s.deps.WorkspaceLookup != nil {
+		stored, err := s.deps.WorkspaceLookup.List(ctx)
 		if err != nil {
 			return nil, err
 		}

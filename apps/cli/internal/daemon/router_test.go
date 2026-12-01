@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"encoding/json"
 	"errors"
@@ -40,10 +41,10 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 	localTaskService := domain.NewService(domain.Deps{
-		Repository: sqlite.NewLocalTaskStore(
+		Repository: localtaskstore.NewLocalTaskStore(
 			database,
 		),
-		WorkspaceStore: sqlite.NewStore(workspaceStore),
+		WorkspaceLookup: sqlite.NewStore(workspaceStore),
 		KeyAllocator:   routerTestKeyAllocator{},
 	})
 	router := rpc.NewRouter()
@@ -145,7 +146,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	if catalog = catalogValue.([]domain.Tag); len(catalog) != 1 || catalog[0].Color != nil {
 		t.Fatalf("cleared tag catalog = %#v", catalog)
 	}
-	if _, err := sqlite.NewLocalTaskStore(database).
+	if _, err := localtaskstore.NewLocalTaskStore(database).
 		Get(context.Background(), "../../caller-id"); !errors.Is(
 		err,
 		domain.ErrTaskNotFound,
@@ -222,7 +223,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	if err != nil || deletedTagValue.(domain.LocalTaskDeleteTagResult).DeletedTagID != catalog[0].ID {
 		t.Fatalf("delete stable tag response = %#v, %v", deletedTagValue, err)
 	}
-	history, err := sqlite.NewLocalTaskStore(database).ListTaskLinks(context.Background(), created.ID)
+	history, err := localtaskstore.NewLocalTaskStore(database).ListTaskLinks(context.Background(), created.ID)
 	if err != nil || len(history) != 1 || history[0].Status != domain.StatusCancelled || history[0].UnlinkedAt == nil {
 		t.Fatalf("unlinked repository history = %#v, %v", history, err)
 	}

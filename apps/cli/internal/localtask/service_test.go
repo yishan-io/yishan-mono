@@ -1,6 +1,7 @@
 package localtask_test
 
 import (
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"errors"
 	"fmt"
@@ -157,7 +158,7 @@ func TestService_LinkWorkspaceRequiresPersistedLocalWorkspace(t *testing.T) {
 	}
 }
 
-func testServiceDeps(t *testing.T) (domain.Deps, *sqlite.WorkspaceStore, *sqlite.LocalTaskStore) {
+func testServiceDeps(t *testing.T) (domain.Deps, *sqlite.WorkspaceStore, *localtaskstore.LocalTaskStore) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -168,10 +169,10 @@ func testServiceDeps(t *testing.T) (domain.Deps, *sqlite.WorkspaceStore, *sqlite
 		t.Fatalf("migrate database: %v", err)
 	}
 	workspaceStore := sqlite.NewWorkspaceStore(database)
-	repository := sqlite.NewLocalTaskStore(database)
+	repository := localtaskstore.NewLocalTaskStore(database)
 	deps := domain.Deps{
 		Repository:     repository,
-		WorkspaceStore: sqlite.NewStore(workspaceStore),
+		WorkspaceLookup: sqlite.NewStore(workspaceStore),
 		KeyAllocator:   testKeyAllocator{},
 	}
 	return deps, workspaceStore, repository

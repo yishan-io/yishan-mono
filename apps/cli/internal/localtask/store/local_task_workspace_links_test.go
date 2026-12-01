@@ -1,6 +1,7 @@
-package sqlite
+package store
 
 import (
+	"yishan/apps/cli/internal/platform/sqlite"
 	"context"
 	"sync"
 	"testing"
@@ -88,7 +89,7 @@ func TestLocalTaskStore_LinksRemainManyToMany(t *testing.T) {
 	for _, workspaceID := range []string{"workspace-1", "workspace-2"} {
 		if err := workspaceStore.Create(
 			context.Background(),
-			&Workspace{
+			&sqlite.Workspace{
 				ID:        workspaceID,
 				ProjectID: workspaceID,
 				Kind:      "folder",

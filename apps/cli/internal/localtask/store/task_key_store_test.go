@@ -1,6 +1,7 @@
-package sqlite
+package store
 
 import (
+	"yishan/apps/cli/internal/localtask"
 	"context"
 	"testing"
 )
@@ -16,15 +17,15 @@ func TestTaskKeyStoreContinuesAfterExistingKeys(t *testing.T) {
 	}
 	store := NewTaskKeyStore(database)
 	for _, want := range []string{"PROJ-8", "PROJ-9"} {
-		key, err := store.Allocate(ctx, ProjectTaskKeyScope("p1"), "PROJ")
+		key, err := store.Allocate(ctx, localtask.ProjectTaskKeyScope("p1"), "PROJ")
 		if err != nil || key != want {
 			t.Fatalf("allocate: got %q err=%v, want %q", key, err, want)
 		}
 	}
-	if key, _ := store.Allocate(ctx, PersonalTaskKeyScope, "PERS"); key != "PERS-3" {
+	if key, _ := store.Allocate(ctx, localtask.PersonalTaskKeyScope, "PERS"); key != "PERS-3" {
 		t.Fatalf("expected PERS-3, got %q", key)
 	}
-	if key, _ := store.Allocate(ctx, ProjectTaskKeyScope("p2"), "NEW"); key != "NEW-1" {
+	if key, _ := store.Allocate(ctx, localtask.ProjectTaskKeyScope("p2"), "NEW"); key != "NEW-1" {
 		t.Fatalf("expected NEW-1 for a fresh prefix, got %q", key)
 	}
 }

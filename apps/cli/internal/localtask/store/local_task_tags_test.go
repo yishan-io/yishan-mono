@@ -1,6 +1,7 @@
-package sqlite
+package store
 
 import (
+	"yishan/apps/cli/internal/platform/sqlite"
 	"context"
 	"errors"
 	"reflect"
@@ -346,11 +347,11 @@ func TestLocalTaskStore_RollsBackCatalogAndAssignmentWritesTogether(t *testing.T
 func TestLocalTaskStore_PreservesCatalogIdentityAndColorAfterRestart(t *testing.T) {
 	ctx := context.Background()
 	profileDir := t.TempDir()
-	database, err := Open(profileDir)
+	database, err := sqlite.Open(profileDir)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	store := NewLocalTaskStore(database)
@@ -364,12 +365,12 @@ func TestLocalTaskStore_PreservesCatalogIdentityAndColorAfterRestart(t *testing.
 		t.Fatalf("close database: %v", err)
 	}
 
-	database, err = Open(profileDir)
+	database, err = sqlite.Open(profileDir)
 	if err != nil {
 		t.Fatalf("reopen database: %v", err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("rerun migration: %v", err)
 	}
 	catalog, err := NewLocalTaskStore(database).ListTags(ctx)
@@ -414,11 +415,11 @@ func TestLocalTaskStore_ColorRejectsInvalidHexAndClears(t *testing.T) {
 
 func TestLocalTaskStore_TagColorSurvivesDatabaseRestart(t *testing.T) {
 	profileDir := t.TempDir()
-	database, err := Open(profileDir)
+	database, err := sqlite.Open(profileDir)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	store := NewLocalTaskStore(database)
@@ -439,12 +440,12 @@ func TestLocalTaskStore_TagColorSurvivesDatabaseRestart(t *testing.T) {
 
 func assertRestartedTagColor(t *testing.T, profileDir string, want string) {
 	t.Helper()
-	database, err := Open(profileDir)
+	database, err := sqlite.Open(profileDir)
 	if err != nil {
 		t.Fatalf("reopen database: %v", err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("remigrate database: %v", err)
 	}
 	catalog, err := NewLocalTaskStore(database).ListTags(context.Background())
