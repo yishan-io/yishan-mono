@@ -46,11 +46,7 @@ func (s *Service) retryPendingCleanups(ctx context.Context) {
 }
 
 func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.PendingWorkspaceCleanup) {
-	cleanupErr := s.RetryClose(ctx, CleanupRequest{
-		WorkspaceID: item.WorkspaceID, Path: item.Path, Branch: item.Branch, RemoveBranch: item.RemoveBranch,
-		ForceWorktree: item.ForceWorktree, ForceBranch: item.ForceBranch, PostHook: item.PostHook,
-		AgentSummaryDone: item.AgentSummaryDone,
-	})
+	cleanupErr := s.RetryClose(ctx, item)
 	if cleanupErr != nil {
 		s.recordRetryFailure(item, cleanupErr)
 		return

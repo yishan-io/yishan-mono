@@ -6,11 +6,12 @@ import (
 	"fmt"
 
 	"yishan/apps/cli/internal/workspace"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 // RetryClose completes a persisted close retry through the same agent cleanup,
 // summarization, usage cleanup, and persistence finalization as CloseLocal.
-func (s *Service) RetryClose(ctx context.Context, cleanup CleanupRequest) error {
+func (s *Service) RetryClose(ctx context.Context, cleanup workspacestore.PendingWorkspaceCleanup) error {
 	ws, isRuntimeOpen := s.prepareRetryRuntime(cleanup)
 	terminalErrors := s.stopWorkspaceTerminals(cleanup.WorkspaceID)
 	handle, err := s.beginAgentCleanup(ctx, cleanup.WorkspaceID)
@@ -31,7 +32,7 @@ func (s *Service) RetryClose(ctx context.Context, cleanup CleanupRequest) error 
 	return s.finishRetry(ctx, cleanup, err)
 }
 
-func (s *Service) prepareRetryRuntime(cleanup CleanupRequest) (workspace.Workspace, bool) {
+func (s *Service) prepareRetryRuntime(cleanup workspacestore.PendingWorkspaceCleanup) (workspace.Workspace, bool) {
 	ws, err := s.lookupCloseWorkspace(cleanup.WorkspaceID)
 	if err != nil {
 		return workspace.Workspace{}, false
@@ -43,7 +44,7 @@ func (s *Service) prepareRetryRuntime(cleanup CleanupRequest) (workspace.Workspa
 }
 
 func (s *Service) abortRetry(
-	cleanup CleanupRequest,
+	cleanup workspacestore.PendingWorkspaceCleanup,
 	ws workspace.Workspace,
 	isRuntimeOpen bool,
 	handle AgentCleanup,
@@ -78,7 +79,11 @@ func (s *Service) restoreRetryRuntime(ws workspace.Workspace, isRuntimeOpen bool
 	return nil
 }
 
-func (s *Service) finishRetry(ctx context.Context, cleanup CleanupRequest, closeErr error) error {
+func (s *Service) finishRetry(
+	ctx context.Context,
+	cleanup workspacestore.PendingWorkspaceCleanup,
+	closeErr error,
+) error {
 	persistErr := s.MarkClosed(ctx, cleanup.WorkspaceID)
 	s.clearAgentUsage(cleanup.WorkspaceID)
 	if err := s.removeCleanup(cleanup.WorkspaceID); err != nil {
@@ -87,7 +92,7 @@ func (s *Service) finishRetry(ctx context.Context, cleanup CleanupRequest, close
 	return errors.Join(closeErr, persistErr)
 }
 
-func retryCloseRequest(cleanup CleanupRequest) workspace.CloseCommand {
+func retryCloseRequest(cleanup workspacestore.PendingWorkspaceCleanup) workspace.CloseCommand {
 	return workspace.CloseCommand{
 		WorkspaceID:   cleanup.WorkspaceID,
 		Branch:        cleanup.Branch,
@@ -98,7 +103,7 @@ func retryCloseRequest(cleanup CleanupRequest) workspace.CloseCommand {
 	}
 }
 
-func retryClosePathRequest(cleanup CleanupRequest) workspace.ClosePathRequest {
+func retryClosePathRequest(cleanup workspacestore.PendingWorkspaceCleanup) workspace.ClosePathRequest {
 	return workspace.ClosePathRequest{
 		WorkspaceID:   cleanup.WorkspaceID,
 		Path:          cleanup.Path,

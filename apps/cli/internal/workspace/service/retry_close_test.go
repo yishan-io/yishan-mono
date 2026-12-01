@@ -17,12 +17,15 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-func newRetryFixture(t *testing.T, path string) (*Service, *workspacestore.WorkspaceStore, CleanupRequest) {
+func newRetryFixture(
+	t *testing.T,
+	path string,
+) (*Service, *workspacestore.WorkspaceStore, workspacestore.PendingWorkspaceCleanup) {
 	t.Helper()
 	db := openMigratedTestDB(t)
 	store := workspacestore.NewWorkspaceStore(db)
 	ctx := context.Background()
-	request := CleanupRequest{WorkspaceID: "ws", Path: path}
+	request := workspacestore.PendingWorkspaceCleanup{WorkspaceID: "ws", Path: path}
 	if err := store.Create(ctx, &workspace.Record{
 		ID:        request.WorkspaceID,
 		LocalPath: path,
@@ -41,7 +44,7 @@ func newRetryFixture(t *testing.T, path string) (*Service, *workspacestore.Works
 	svc := NewService(Deps{Database: db, CleanupStore: workspacestore.NewWorkspaceCleanupStore(db),
 		Registry: registry, Watchers: watchers, Memory: &memory.Service{}, Usage: &retryAgentUsage{},
 	})
-	if err := svc.registerCleanup(request); err != nil {
+	if err := svc.deps.CleanupStore.Add(request); err != nil {
 		t.Fatal(err)
 	}
 	return svc, store, request
@@ -123,7 +126,13 @@ func assertRetryPending(t *testing.T, svc *Service) {
 	}
 }
 
-func assertRetryRuntime(t *testing.T, svc *Service, request CleanupRequest, state workspace.State, watching bool) {
+func assertRetryRuntime(
+	t *testing.T,
+	svc *Service,
+	request workspacestore.PendingWorkspaceCleanup,
+	state workspace.State,
+	watching bool,
+) {
 	t.Helper()
 	ws, found := svc.deps.Registry.Get(request.WorkspaceID)
 	if !found || ws.State != state || svc.deps.Watchers.IsWatching(request.Path) != watching {

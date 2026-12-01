@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
-	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/events"
@@ -87,7 +86,7 @@ func TestWorkspaceRetryClose_PurgesFinalProjectTaskContext(t *testing.T) {
 		t.Fatalf("index Task Context: %v", err)
 	}
 
-	if err := app.workspaceSvc.RetryClose(context.Background(), nodeworkspace.CleanupRequest{
+	if err := app.workspaceSvc.RetryClose(context.Background(), workspacestore.PendingWorkspaceCleanup{
 		WorkspaceID: "workspace-retry", Path: worktree,
 	}); err != nil {
 		t.Fatalf("retry close workspace: %v", err)

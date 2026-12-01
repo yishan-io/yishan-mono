@@ -107,15 +107,9 @@ func (s *Service) rollbackCreateFailure(
 // runtime record, wiring the daemon's side-effect hooks into createflow.
 func (s *Service) cleanupCreateFailure(ctx context.Context, closeReq workspace.ClosePathRequest) {
 	CleanupLocalWorkspaceCreateFailure(ctx, CleanupDependencies{
-		Unwatch:      s.unwatch,
-		StopTracking: s.stopTracking,
-		RegisterCleanup: func(req workspace.ClosePathRequest) error {
-			return s.registerCleanup(CleanupRequest{
-				WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
-				RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
-				ForceBranch: req.ForceBranch, PostHook: req.PostHook,
-			})
-		},
+		Unwatch:         s.unwatch,
+		StopTracking:    s.stopTracking,
+		RegisterCleanup: s.registerCleanup,
 		CloseWorkspacePath: func(ctx context.Context, req workspace.ClosePathRequest) error {
 			_, err := s.ClosePath(ctx, req)
 			return err

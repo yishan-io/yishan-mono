@@ -153,19 +153,6 @@ type CreateResult struct {
 	Branch        string
 }
 
-// CleanupRequest mirrors workspace.ClosePathRequest for the daemon's pending
-// cleanup store (create rollback / close retry).
-type CleanupRequest struct {
-	WorkspaceID      string
-	Path             string
-	Branch           string
-	RemoveBranch     bool
-	ForceWorktree    bool
-	ForceBranch      bool
-	PostHook         string
-	AgentSummaryDone bool
-}
-
 // AgentCleanup finishes the admission barrier for a workspace close.
 type AgentCleanup interface {
 	Abort()

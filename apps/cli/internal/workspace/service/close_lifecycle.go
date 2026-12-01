@@ -168,7 +168,7 @@ func (s *Service) restoreCloseFailure(ws workspace.Workspace, wsErr error) error
 }
 
 func (s *Service) registerCloseCleanup(closeReq workspace.CloseCommand, ws workspace.Workspace) error {
-	return s.registerCleanup(CleanupRequest{
+	return s.registerCleanup(workspace.ClosePathRequest{
 		WorkspaceID: closeReq.WorkspaceID, Path: ws.Path, Branch: closeReq.Branch,
 		RemoveBranch: closeReq.RemoveBranch, ForceWorktree: closeReq.ForceWorktree,
 		ForceBranch: closeReq.ForceBranch, PostHook: closeReq.PostHook,

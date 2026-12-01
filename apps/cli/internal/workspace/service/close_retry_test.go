@@ -23,7 +23,7 @@ func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 
 	// Startup retries can run before this persisted workspace is hydrated.
 	svc.deps.Registry = nil
-	if err := svc.RetryClose(context.Background(), CleanupRequest{
+	if err := svc.RetryClose(context.Background(), workspacestore.PendingWorkspaceCleanup{
 		WorkspaceID: workspaceID,
 		Path:        path,
 	}); err != nil {

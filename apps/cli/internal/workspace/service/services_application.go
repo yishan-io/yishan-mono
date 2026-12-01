@@ -123,14 +123,14 @@ func hookResultToWarning(
 	}
 }
 
-func (s *Service) registerCleanup(req CleanupRequest) error {
+func (s *Service) registerCleanup(req workspace.ClosePathRequest) error {
 	if s.deps.CleanupStore == nil {
 		return nil
 	}
 	return s.deps.CleanupStore.Add(workspacestore.PendingWorkspaceCleanup{
 		WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
 		RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
-		ForceBranch: req.ForceBranch, PostHook: req.PostHook, AgentSummaryDone: req.AgentSummaryDone,
+		ForceBranch: req.ForceBranch, PostHook: req.PostHook,
 	})
 }
 
