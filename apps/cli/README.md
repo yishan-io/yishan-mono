@@ -78,44 +78,9 @@ Daemon endpoints:
 - WebSocket JSON-RPC: `/ws`
 - Health check: `/healthz`
 
-Supported JSON-RPC methods:
-
-- `daemon.ping`
-- `workspace.open`
-- `workspace.list`
-- `workspace.file.list`
-- `workspace.file.stat`
-- `workspace.file.read`
-- `workspace.file.write`
-- `workspace.file.delete`
-- `workspace.file.move`
-- `workspace.file.mkdir`
-- `workspace.file.diff`
-- `workspace.git.status`
-- `workspace.git.listChanges`
-- `workspace.git.track`
-- `workspace.git.unstage`
-- `workspace.git.revert`
-- `workspace.git.commit`
-- `workspace.git.branchStatus`
-- `workspace.git.commitsToTarget`
-- `workspace.git.commitDiff`
-- `workspace.git.branchDiff`
-- `workspace.git.branches`
-- `workspace.git.push`
-- `workspace.git.publish`
-- `workspace.git.renameBranch`
-- `workspace.git.removeBranch`
-- `workspace.git.worktree.create`
-- `workspace.git.worktree.remove`
-- `workspace.git.authorName`
-- `workspace.terminal.start`
-- `workspace.terminal.send`
-- `workspace.terminal.read`
-- `workspace.terminal.resize`
-- `workspace.terminal.stop`
-- `workspace.terminal.subscribe`
-- `workspace.terminal.unsubscribe`
+The JSON-RPC methods are listed in the daemon method table (`internal/daemon` `MethodTable`);
+`go generate ./tools/tsgen` writes their TypeScript contract to
+`apps/desktop/src/shared/contracts/generated/daemon.ts`.
 
 API-backed subcommands:
 

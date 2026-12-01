@@ -233,27 +233,6 @@ export type GitBranchList = {
   worktreeBranches?: string[];
 };
 
-export type GitBranchPullRequestParams = {
-  workspaceId: string;
-  branch: string;
-};
-
-export type GitBranchPullRequestStatus = {
-  found: boolean;
-  branch: string;
-  number?: number;
-  title?: string;
-  url?: string;
-  state?: string;
-  reviewDecision?: string;
-  isDraft?: boolean;
-  mergedAt?: string;
-  headRefName?: string;
-  baseRefName?: string;
-  checks?: GitPullRequestCheck[];
-  deployments?: GitPullRequestDeployment[];
-};
-
 export type GitBranchStatus = {
   hasUpstream: boolean;
   aheadCount: number;
@@ -305,14 +284,6 @@ export type GitCommitParams = {
   message: string;
   amend?: boolean;
   signoff?: boolean;
-};
-
-export type GitCreateWorktreeParams = {
-  workspaceId: string;
-  branch: string;
-  worktreePath: string;
-  createBranch?: boolean;
-  fromRef?: string;
 };
 
 export type GitDiffContent = {
@@ -376,22 +347,6 @@ export type GitPullRequestDeployment = {
   originalPayload?: string;
 };
 
-export type GitRemoveBranchParams = {
-  workspaceId: string;
-  branch: string;
-  force?: boolean;
-};
-
-export type GitRemoveWorktreeParams = {
-  workspaceId: string;
-  worktreePath: string;
-  force?: boolean;
-};
-
-export type GitRemovedResult = {
-  removed: boolean;
-};
-
 export type GitRenameBranchParams = {
   workspaceId: string;
   nextBranch: string;
@@ -409,12 +364,6 @@ export type GitStatusParams = {
   workspaceId: string;
 };
 
-export type GitStatusResponse = {
-  branch: string;
-  files: string[];
-  raw: string;
-};
-
 export type GitTargetBranchParams = {
   workspaceId: string;
   targetBranch: string;
@@ -426,10 +375,6 @@ export type GitTrackResult = {
 
 export type GitUnstageResult = {
   unstaged: boolean;
-};
-
-export type GitWorktreeCreateResult = {
-  created: boolean;
 };
 
 export type HookResult = {
@@ -1542,12 +1487,10 @@ export type DaemonMethods = {
   "file.move": { params: FileMoveParams; result: FileMoveResult };
   "file.read": { params: FileReadParams; result: FileReadResult };
   "file.search": { params: FileSearchParams; result: FileSearchResult[] };
-  "file.stat": { params: FileReadParams; result: FileEntry };
   "file.write": { params: FileWriteParams; result: number };
   "git.authorName": { params: GitStatusParams; result: string };
   "git.branchDiff": { params: GitBranchDiffParams; result: GitDiffContent };
   "git.branchDiffSummary": { params: GitTargetBranchParams; result: GitBranchDiffSummary };
-  "git.branchPullRequest": { params: GitBranchPullRequestParams; result: GitBranchPullRequestStatus };
   "git.branchStatus": { params: GitStatusParams; result: GitBranchStatus };
   "git.branches": { params: GitStatusParams; result: GitBranchList };
   "git.commit": { params: GitCommitParams; result: string };
@@ -1560,14 +1503,10 @@ export type DaemonMethods = {
   "git.prMerge": { params: GitPrMergeParams; result: GitOutputResult };
   "git.publish": { params: GitStatusParams; result: string };
   "git.push": { params: GitStatusParams; result: string };
-  "git.removeBranch": { params: GitRemoveBranchParams; result: GitRemovedResult };
   "git.renameBranch": { params: GitRenameBranchParams; result: GitRenameBranchResult };
   "git.revert": { params: GitPathsParams; result: GitRevertResult };
-  "git.status": { params: GitStatusParams; result: GitStatusResponse };
   "git.track": { params: GitPathsParams; result: GitTrackResult };
   "git.unstage": { params: GitPathsParams; result: GitUnstageResult };
-  "git.worktree.create": { params: GitCreateWorktreeParams; result: GitWorktreeCreateResult };
-  "git.worktree.remove": { params: GitRemoveWorktreeParams; result: GitRemovedResult };
   "list": { params: undefined; result: Workspace[] };
   "localTask.appendNote": { params: LocalTaskAppendNoteParams; result: LocalTaskDocumentWriteResult };
   "localTask.create": { params: LocalTaskCreateParams; result: Task };

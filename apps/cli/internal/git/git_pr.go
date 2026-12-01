@@ -26,14 +26,6 @@ func (s *GitService) getRepoNameWithOwner(ctx context.Context, root string) (str
 	return strings.TrimSpace(repo.NameWithOwner), nil
 }
 
-func (s *GitService) BranchPullRequest(
-	ctx context.Context,
-	root string,
-	branch string,
-) (GitBranchPullRequestStatus, error) {
-	return s.branchPullRequest(ctx, root, branch, false, true)
-}
-
 func (s *GitService) BranchPullRequestLite(
 	ctx context.Context,
 	root string,

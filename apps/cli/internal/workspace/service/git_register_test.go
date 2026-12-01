@@ -17,7 +17,6 @@ func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
 		registered[info.Name] = true
 	}
 	want := []string{
-		rpc.MethodGitStatus,
 		rpc.MethodGitInspect,
 		rpc.MethodGitInspectPath,
 		rpc.MethodGitListChanges,
@@ -26,7 +25,6 @@ func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
 		rpc.MethodGitRevert,
 		rpc.MethodGitCommit,
 		rpc.MethodGitBranchStatus,
-		rpc.MethodGitBranchPullRequest,
 		rpc.MethodGitCommitsToTarget,
 		rpc.MethodGitBranchDiffSummary,
 		rpc.MethodGitCommitDiff,
@@ -35,11 +33,8 @@ func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
 		rpc.MethodGitPush,
 		rpc.MethodGitPublish,
 		rpc.MethodGitRenameBranch,
-		rpc.MethodGitRemoveBranch,
 		rpc.MethodGitPrMerge,
 		rpc.MethodGitPrClose,
-		rpc.MethodGitWorktreeCreate,
-		rpc.MethodGitWorktreeRemove,
 		rpc.MethodGitAuthorName,
 	}
 	if len(registered) != len(want) {
@@ -52,26 +47,26 @@ func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
 	}
 }
 
-func TestGitStatusUsesWorkspacePath(t *testing.T) {
+func TestGitBranchStatusUsesWorkspacePath(t *testing.T) {
 	svc := newTestService(t, nil, "node-1")
 	root := t.TempDir()
 	initTestGitRepoWithCommit(t, root)
 	openLocalWorkspace(t, svc, "ws-1", root)
 	result, err := svc.callRPCForTest(
 		context.Background(),
-		rpc.MethodGitStatus,
+		rpc.MethodGitBranchStatus,
 		json.RawMessage(`{"workspaceId":"ws-1"}`),
 	)
-	status, ok := result.(git.GitStatusResponse)
-	if err != nil || !ok || status.Branch != "main" {
-		t.Fatalf("git.status = %+v, %v; want branch main", result, err)
+	status, ok := result.(git.GitBranchStatus)
+	if err != nil || !ok || status.HasUpstream {
+		t.Fatalf("git.branchStatus = %+v, %v; want no upstream", result, err)
 	}
 }
 
 func TestGitMethods_UnknownWorkspaceIsNotFound(t *testing.T) {
 	svc := newTestHandler(t)
 	for _, method := range []string{
-		rpc.MethodGitStatus,
+		rpc.MethodGitBranchStatus,
 		rpc.MethodGitTrack,
 		rpc.MethodGitPrMerge,
 		rpc.MethodGitRenameBranch,
@@ -97,9 +92,8 @@ func TestRegister_RegistersListWorkspaceAndFileMethods(t *testing.T) {
 		rpc.MethodWorkspaceSyncContextLink, rpc.MethodWorkspaceHealth, rpc.MethodWorkspaceOpenProject,
 		rpc.MethodWorkspaceCloseProject, rpc.MethodWorkspaceImportLocalPath, rpc.MethodWorkspaceListLocalFolders,
 		rpc.MethodWorkspaceAdoptLocalFolders, rpc.MethodWorkspaceDeleteLocalFolder,
-		rpc.MethodFileRead, rpc.MethodFileList, rpc.MethodFileSearch, rpc.MethodFileStat, rpc.MethodFileWrite,
+		rpc.MethodFileRead, rpc.MethodFileList, rpc.MethodFileSearch, rpc.MethodFileWrite,
 		rpc.MethodFileDelete, rpc.MethodFileMove, rpc.MethodFileMkdir, rpc.MethodFileDiff,
-		rpc.MethodGitStatus,
 	}
 	for _, name := range want {
 		if !registered[name] {

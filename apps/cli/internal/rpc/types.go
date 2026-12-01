@@ -88,11 +88,6 @@ type GitTargetBranchParams struct {
 	TargetBranch string `json:"targetBranch"`
 }
 
-type GitBranchPullRequestParams struct {
-	WorkspaceID string `json:"workspaceId"`
-	Branch      string `json:"branch"`
-}
-
 type GitCommitDiffParams struct {
 	WorkspaceID string `json:"workspaceId"`
 	CommitHash  string `json:"commitHash"`
@@ -110,12 +105,6 @@ type GitRenameBranchParams struct {
 	NextBranch  string `json:"nextBranch"`
 }
 
-type GitRemoveBranchParams struct {
-	WorkspaceID string `json:"workspaceId"`
-	Branch      string `json:"branch"`
-	Force       bool   `json:"force,omitempty"`
-}
-
 type GitPrMergeParams struct {
 	WorkspaceID  string `json:"workspaceId"`
 	PrNumber     int    `json:"prNumber"`
@@ -128,35 +117,17 @@ type GitPrCloseParams struct {
 	PrNumber    int    `json:"prNumber"`
 }
 
-type GitCreateWorktreeParams struct {
-	WorkspaceID  string `json:"workspaceId"`
-	Branch       string `json:"branch"`
-	WorktreePath string `json:"worktreePath"`
-	CreateBranch bool   `json:"createBranch,omitempty"`
-	FromRef      string `json:"fromRef,omitempty"`
-}
-
-type GitRemoveWorktreeParams struct {
-	WorkspaceID  string `json:"workspaceId"`
-	WorktreePath string `json:"worktreePath"`
-	Force        bool   `json:"force,omitempty"`
-}
-
 // WorkspaceKey implements WorkspaceScoped for the workspace-scoped git params.
-func (p GitStatusParams) WorkspaceKey() string            { return p.WorkspaceID }
-func (p GitInspectParams) WorkspaceKey() string           { return p.WorkspaceID }
-func (p GitPathsParams) WorkspaceKey() string             { return p.WorkspaceID }
-func (p GitCommitParams) WorkspaceKey() string            { return p.WorkspaceID }
-func (p GitTargetBranchParams) WorkspaceKey() string      { return p.WorkspaceID }
-func (p GitBranchPullRequestParams) WorkspaceKey() string { return p.WorkspaceID }
-func (p GitCommitDiffParams) WorkspaceKey() string        { return p.WorkspaceID }
-func (p GitBranchDiffParams) WorkspaceKey() string        { return p.WorkspaceID }
-func (p GitRenameBranchParams) WorkspaceKey() string      { return p.WorkspaceID }
-func (p GitRemoveBranchParams) WorkspaceKey() string      { return p.WorkspaceID }
-func (p GitPrMergeParams) WorkspaceKey() string           { return p.WorkspaceID }
-func (p GitPrCloseParams) WorkspaceKey() string           { return p.WorkspaceID }
-func (p GitCreateWorktreeParams) WorkspaceKey() string    { return p.WorkspaceID }
-func (p GitRemoveWorktreeParams) WorkspaceKey() string    { return p.WorkspaceID }
+func (p GitStatusParams) WorkspaceKey() string       { return p.WorkspaceID }
+func (p GitInspectParams) WorkspaceKey() string      { return p.WorkspaceID }
+func (p GitPathsParams) WorkspaceKey() string        { return p.WorkspaceID }
+func (p GitCommitParams) WorkspaceKey() string       { return p.WorkspaceID }
+func (p GitTargetBranchParams) WorkspaceKey() string { return p.WorkspaceID }
+func (p GitCommitDiffParams) WorkspaceKey() string   { return p.WorkspaceID }
+func (p GitBranchDiffParams) WorkspaceKey() string   { return p.WorkspaceID }
+func (p GitRenameBranchParams) WorkspaceKey() string { return p.WorkspaceID }
+func (p GitPrMergeParams) WorkspaceKey() string      { return p.WorkspaceID }
+func (p GitPrCloseParams) WorkspaceKey() string      { return p.WorkspaceID }
 
 // WorkspaceScoped is implemented by params that name the workspace they act on.
 type WorkspaceScoped interface{ WorkspaceKey() string }

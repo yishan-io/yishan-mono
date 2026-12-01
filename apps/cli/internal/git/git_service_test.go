@@ -25,12 +25,12 @@ func TestGitServiceStatusTrackUnstageRevert(t *testing.T) {
 		t.Fatalf("write file: %v", err)
 	}
 
-	status, err := svc.Status(context.Background(), root)
+	changes, err := svc.ListChanges(context.Background(), root)
 	if err != nil {
-		t.Fatalf("status: %v", err)
+		t.Fatalf("list changes: %v", err)
 	}
-	if len(status.Files) == 0 {
-		t.Fatalf("expected changed files, got %+v", status)
+	if len(changes.Unstaged) == 0 {
+		t.Fatalf("expected changed files, got %+v", changes)
 	}
 
 	if err := svc.TrackChanges(context.Background(), root, []string{"a.txt"}); err != nil {
@@ -56,12 +56,12 @@ func TestGitServiceStatusTrackUnstageRevert(t *testing.T) {
 		t.Fatalf("expected untracked file to be removed, err=%v", err)
 	}
 
-	status, err = svc.Status(context.Background(), root)
+	changes, err = svc.ListChanges(context.Background(), root)
 	if err != nil {
-		t.Fatalf("status after revert: %v", err)
+		t.Fatalf("list changes after revert: %v", err)
 	}
-	if len(status.Files) != 0 {
-		t.Fatalf("expected clean working tree, got %+v", status)
+	if len(changes.Unstaged)+len(changes.Staged)+len(changes.Untracked) != 0 {
+		t.Fatalf("expected clean working tree, got %+v", changes)
 	}
 }
 

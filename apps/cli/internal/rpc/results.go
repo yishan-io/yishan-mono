@@ -63,16 +63,6 @@ type GitRenameBranchResult struct {
 	Renamed bool `json:"renamed"`
 }
 
-// GitRemovedResult is the result of git.removeBranch and git.worktree.remove.
-type GitRemovedResult struct {
-	Removed bool `json:"removed"`
-}
-
-// GitWorktreeCreateResult is the result of git.worktree.create.
-type GitWorktreeCreateResult struct {
-	Created bool `json:"created"`
-}
-
 // WorkspaceCreateResult is the result of workspace.create: the request was
 // accepted; the worktree arrives with the create-completed event.
 type WorkspaceCreateResult struct {

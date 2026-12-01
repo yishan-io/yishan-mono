@@ -52,14 +52,6 @@ func NewGitServiceWithRunner(runner CommandRunner) *GitService {
 	return s
 }
 
-func (s *GitService) Status(ctx context.Context, root string) (GitStatusResponse, error) {
-	out, err := gitCommand(ctx, root, "status", "--porcelain", "--branch")
-	if err != nil {
-		return GitStatusResponse{}, err
-	}
-	return parseStatusOutput(out), nil
-}
-
 func (s *GitService) Inspect(ctx context.Context, path string) (GitInspectResult, error) {
 	candidatePath := strings.TrimSpace(path)
 	if candidatePath == "" {

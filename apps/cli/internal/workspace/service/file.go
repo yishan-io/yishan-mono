@@ -13,7 +13,6 @@ func (s *Service) registerFile(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodFileRead, onWorkspaceWith(s, s.readFile))
 	rpc.Register(router, rpc.MethodFileList, s.List)
 	rpc.Register(router, rpc.MethodFileSearch, onWorkspaceWith(s, s.searchFiles))
-	rpc.Register(router, rpc.MethodFileStat, onWorkspaceWith(s, s.statFile))
 	rpc.Register(router, rpc.MethodFileWrite, onWorkspaceWith(s, s.writeFile))
 	rpc.Register(router, rpc.MethodFileDelete, onWorkspaceWith(s, s.deleteFile))
 	rpc.Register(router, rpc.MethodFileMove, onWorkspaceWith(s, s.moveFile))
@@ -32,10 +31,6 @@ func (s *Service) searchFiles(
 	req rpc.FileSearchParams,
 ) ([]files.FileSearchResult, error) {
 	return s.deps.Files.Search(root, req.Query, req.Limit, req.IncludeDirectories)
-}
-
-func (s *Service) statFile(_ context.Context, root string, req rpc.FileReadParams) (files.FileEntry, error) {
-	return s.deps.Files.Stat(root, req.Path)
 }
 
 // writeFile answers the number of bytes written.

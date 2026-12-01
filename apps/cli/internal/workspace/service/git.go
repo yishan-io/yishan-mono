@@ -7,7 +7,6 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/worktree"
 )
 
 // onWorkspace adapts Git methods that only need the workspace path.
@@ -44,7 +43,6 @@ func (s *Service) registerGit(router *rpc.Router) {
 }
 
 func (s *Service) registerGitReads(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodGitStatus, onWorkspace[rpc.GitStatusParams](s, (*git.GitService).Status))
 	rpc.Register(router, rpc.MethodGitInspect, onWorkspace[rpc.GitInspectParams](s, (*git.GitService).Inspect))
 	rpc.Register(
 		router,
@@ -61,18 +59,6 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 	)
 	rpc.Register(router, rpc.MethodGitBranches, onWorkspace[rpc.GitStatusParams](s, (*git.GitService).ListBranches))
 	rpc.Register(router, rpc.MethodGitAuthorName, onWorkspace[rpc.GitStatusParams](s, (*git.GitService).AuthorName))
-	rpc.Register(
-		router,
-		rpc.MethodGitBranchPullRequest,
-		onWorkspaceWith(
-			s,
-			func(
-				ctx context.Context, root string, req rpc.GitBranchPullRequestParams,
-			) (git.GitBranchPullRequestStatus, error) {
-				return s.deps.Git.BranchPullRequest(ctx, root, req.Branch)
-			},
-		),
-	)
 	rpc.Register(
 		router,
 		rpc.MethodGitCommitsToTarget,
@@ -165,16 +151,6 @@ func (s *Service) registerGitBranches(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodGitRenameBranch, s.RenameBranch)
 	rpc.Register(
 		router,
-		rpc.MethodGitRemoveBranch,
-		onWorkspaceWith(
-			s,
-			func(ctx context.Context, root string, req rpc.GitRemoveBranchParams) (rpc.GitRemovedResult, error) {
-				return rpc.GitRemovedResult{Removed: true}, worktree.RemoveBranch(ctx, root, req.Branch, req.Force)
-			},
-		),
-	)
-	rpc.Register(
-		router,
 		rpc.MethodGitPrMerge,
 		onWorkspaceWith(
 			s,
@@ -192,32 +168,6 @@ func (s *Service) registerGitBranches(router *rpc.Router) {
 			func(ctx context.Context, root string, req rpc.GitPrCloseParams) (rpc.GitOutputResult, error) {
 				out, err := s.deps.Git.ClosePullRequest(ctx, root, req.PrNumber)
 				return rpc.GitOutputResult{Output: out}, err
-			},
-		),
-	)
-	rpc.Register(
-		router,
-		rpc.MethodGitWorktreeCreate,
-		onWorkspaceWith(
-			s,
-			func(
-				ctx context.Context, root string, req rpc.GitCreateWorktreeParams,
-			) (rpc.GitWorktreeCreateResult, error) {
-				err := worktree.CreateWorktree(ctx, root, req.Branch, req.WorktreePath, req.CreateBranch, req.FromRef)
-				return rpc.GitWorktreeCreateResult{Created: true}, err
-			},
-		),
-	)
-	rpc.Register(
-		router,
-		rpc.MethodGitWorktreeRemove,
-		onWorkspaceWith(
-			s,
-			func(
-				ctx context.Context, root string, req rpc.GitRemoveWorktreeParams,
-			) (rpc.GitRemovedResult, error) {
-				err := worktree.RemoveWorktree(ctx, root, req.WorktreePath, req.Force)
-				return rpc.GitRemovedResult{Removed: true}, err
 			},
 		),
 	)

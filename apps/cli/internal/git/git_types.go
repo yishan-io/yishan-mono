@@ -8,12 +8,6 @@ const fetchTimeout = 30 * time.Second
 const branchCacheTTL = 30 * time.Second
 const branchPullRequestCacheTTL = 30 * time.Second
 
-type GitStatusResponse struct {
-	Branch string   `json:"branch"`
-	Files  []string `json:"files"`
-	Raw    string   `json:"raw"`
-}
-
 type gitChange struct {
 	Path      string `json:"path"`
 	Kind      string `json:"kind"`

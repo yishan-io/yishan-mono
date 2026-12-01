@@ -84,38 +84,6 @@ func (s *GitService) ghJSON(ctx context.Context, cwd string, target any, args ..
 	return nil
 }
 
-func parseStatusOutput(raw string) GitStatusResponse {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return GitStatusResponse{Branch: "", Files: nil, Raw: ""}
-	}
-
-	lines := make([]string, 0)
-	for line := range strings.SplitSeq(raw, "\n") {
-		lines = append(lines, line)
-	}
-	resp := GitStatusResponse{Raw: raw}
-	if len(lines) > 0 && strings.HasPrefix(lines[0], "##") {
-		resp.Branch = strings.TrimSpace(strings.TrimPrefix(lines[0], "##"))
-		lines = lines[1:]
-	}
-
-	files := make([]string, 0, len(lines))
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
-		if len(line) > 3 {
-			files = append(files, strings.TrimSpace(line[3:]))
-		} else {
-			files = append(files, line)
-		}
-	}
-	resp.Files = files
-	return resp
-}
-
 func parseNumstat(raw string) map[string][2]int {
 	out := map[string][2]int{}
 	for line := range strings.SplitSeq(strings.TrimSpace(raw), "\n") {

@@ -35,17 +35,6 @@ func TestFileServiceCRUD(t *testing.T) {
 		t.Fatalf("unexpected content: %q", content)
 	}
 
-	entry, err := svc.Stat(root, "dir/sub/a.txt")
-	if err != nil {
-		t.Fatalf("stat: %v", err)
-	}
-	if entry.Name != "a.txt" || entry.IsDir {
-		t.Fatalf("unexpected stat entry: %+v", entry)
-	}
-	if entry.ModifiedAt == "" {
-		t.Fatalf("expected modifiedAt to be populated: %+v", entry)
-	}
-
 	entries, err := svc.List(context.Background(), root, "dir/sub", false)
 	if err != nil {
 		t.Fatalf("list: %v", err)
