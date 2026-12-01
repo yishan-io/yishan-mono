@@ -1,21 +1,21 @@
 package store
 
 import (
-	"yishan/apps/cli/internal/localtask"
 	"context"
 	"testing"
+	"yishan/apps/cli/internal/localtask"
 )
 
 func TestTaskKeyStoreContinuesAfterExistingKeys(t *testing.T) {
 	ctx := context.Background()
-	database, _ := openProjectTestStore(t)
-	if _, err := database.Exec(
+	tasks, _ := openTestLocalTaskStore(t)
+	if _, err := tasks.database.Exec(
 		`INSERT INTO local_tasks (id, title, status, priority, task_key) VALUES ('t1', 'one', 'new', 'medium', ` +
 			`'PROJ-7'), ('t2', 'two', 'new', 'medium', 'PROJX-40'), ('t3', 'three', 'new', 'medium', 'PERS-2')`,
 	); err != nil {
 		t.Fatalf("seed tasks: %v", err)
 	}
-	store := NewTaskKeyStore(database)
+	store := NewTaskKeyStore(tasks.database)
 	for _, want := range []string{"PROJ-8", "PROJ-9"} {
 		key, err := store.Allocate(ctx, localtask.ProjectTaskKeyScope("p1"), "PROJ")
 		if err != nil || key != want {

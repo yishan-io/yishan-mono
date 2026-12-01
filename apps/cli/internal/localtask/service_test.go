@@ -1,12 +1,12 @@
 package localtask_test
 
 import (
-	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
 	"testing"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 
 	"yishan/apps/cli/internal/apperror"
 	domain "yishan/apps/cli/internal/localtask"
@@ -171,9 +171,9 @@ func testServiceDeps(t *testing.T) (domain.Deps, *sqlite.WorkspaceStore, *localt
 	workspaceStore := sqlite.NewWorkspaceStore(database)
 	repository := localtaskstore.NewLocalTaskStore(database)
 	deps := domain.Deps{
-		Repository:     repository,
+		Repository:      repository,
 		WorkspaceLookup: sqlite.NewStore(workspaceStore),
-		KeyAllocator:   testKeyAllocator{},
+		KeyAllocator:    testKeyAllocator{},
 	}
 	return deps, workspaceStore, repository
 }

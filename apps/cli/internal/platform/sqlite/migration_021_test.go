@@ -1,10 +1,10 @@
 package sqlite
 
 import (
-	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"database/sql"
 	"testing"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 
 	"yishan/apps/cli/internal/localtask"
 )

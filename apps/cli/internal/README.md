@@ -63,7 +63,8 @@ layout, `depguard` will check imports against the new rules.
 | `agent/pi/chat/session` | Domain | Pi chat session registry |
 | `agent/pi/chat/process` | Domain | Pi chat subprocesses and session history |
 | `memory` | Domain | Memory file index, session summarizer, persona |
-| `localtask` | Feature | Local task lifecycle, persistence contract, and `localTask.*` RPC methods |
+| `localtask` | Feature | Local task lifecycle, key allocation rules, and `localTask.*` RPC methods |
+| `localtask/store` | Storage | SQLite task records and key counters, plus the task template file |
 | `scheduledjob` | Domain | Cron schedules, job and run records |
 | `tokenusage` | Domain | Facade; `record/`, `scanner/`, `ingestion/`, `attribution/`, `pricing/`, `repository/`, `collection/` |
 | `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |

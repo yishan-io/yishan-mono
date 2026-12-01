@@ -1,7 +1,6 @@
 package daemon
 
 import (
-	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"database/sql"
 	"fmt"
@@ -10,6 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"

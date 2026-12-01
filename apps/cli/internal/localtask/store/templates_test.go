@@ -1,12 +1,12 @@
 package store
 
 import (
-	"yishan/apps/cli/internal/localtask"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"yishan/apps/cli/internal/localtask"
 )
 
 func TestTemplateStore_LoadDefaultsForMissingAndCorruptFiles(t *testing.T) {
@@ -181,7 +181,12 @@ func TestTemplateStore_SaveIsAtomic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read initial file: %v", err)
 	}
-	if err := store.Save(localtask.TemplatesData{AgentDefaultID: "missing"}); !errors.Is(err, localtask.ErrInvalidTemplates) {
+	if err := store.Save(
+		localtask.TemplatesData{AgentDefaultID: "missing"},
+	); !errors.Is(
+		err,
+		localtask.ErrInvalidTemplates,
+	) {
 		t.Fatalf("invalid Save error = %v, want invalid templates", err)
 	}
 	after, err := os.ReadFile(filepath.Join(directory, templatesFileName))

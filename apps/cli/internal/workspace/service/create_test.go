@@ -1,7 +1,6 @@
 package service
 
 import (
-	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -12,6 +11,7 @@ import (
 	"time"
 	"yishan/apps/cli/internal/account"
 	domainlocaltask "yishan/apps/cli/internal/localtask"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"

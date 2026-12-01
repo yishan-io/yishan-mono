@@ -1,12 +1,12 @@
 package cmd
 
 import (
-	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 
 	"github.com/spf13/viper"
 

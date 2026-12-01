@@ -1,13 +1,13 @@
 package daemon
 
 import (
-	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
@@ -51,10 +51,10 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 		ID: "workspace-1", ProjectID: "project-1", Path: worktreePath,
 	}}}
 	localTaskService := domain.NewService(domain.Deps{
-		Repository:     localtaskstore.NewLocalTaskStore(database),
-		Registry:       registry,
+		Repository:      localtaskstore.NewLocalTaskStore(database),
+		Registry:        registry,
 		WorkspaceLookup: sqlite.NewStore(workspaceStore),
-		KeyAllocator:   routerTestKeyAllocator{},
+		KeyAllocator:    routerTestKeyAllocator{},
 	})
 	router := rpc.NewRouter()
 	localTaskService.Register(router)

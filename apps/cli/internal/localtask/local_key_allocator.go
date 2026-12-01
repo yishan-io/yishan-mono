@@ -3,7 +3,6 @@ package localtask
 import (
 	"context"
 	"fmt"
-
 )
 
 // PersonalTaskKeyScope is the counter scope of personal (PERS-n) task keys.
@@ -14,7 +13,7 @@ func ProjectTaskKeyScope(projectID string) string { return "project:" + projectI
 
 // TaskKeyCounter reserves the next key in a scope.
 type TaskKeyCounter interface {
- Allocate(ctx context.Context, scope, prefix string) (string, error)
+	Allocate(ctx context.Context, scope, prefix string) (string, error)
 }
 
 // personalTaskKeyPrefix is the prefix of keys for tasks without a project.

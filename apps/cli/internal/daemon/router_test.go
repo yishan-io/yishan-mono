@@ -1,7 +1,6 @@
 package daemon
 
 import (
-	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +10,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 
 	"github.com/google/uuid"
 
@@ -45,7 +45,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 			database,
 		),
 		WorkspaceLookup: sqlite.NewStore(workspaceStore),
-		KeyAllocator:   routerTestKeyAllocator{},
+		KeyAllocator:    routerTestKeyAllocator{},
 	})
 	router := rpc.NewRouter()
 	localTaskService.Register(router)

@@ -1,11 +1,11 @@
 package store
 
 import (
-	"yishan/apps/cli/internal/platform/sqlite"
 	"context"
 	"sync"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/platform/sqlite"
 
 	"yishan/apps/cli/internal/localtask"
 )

@@ -2,11 +2,11 @@
 package daemon
 
 import (
-	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"context"
 	"io"
 	"net/http"
 	"time"
+	localtaskstore "yishan/apps/cli/internal/localtask/store"
 
 	"database/sql"
 	"fmt"
@@ -233,7 +233,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	localTaskSvc = localtask.NewService(localtask.Deps{
 		Repository:      localtaskstore.NewLocalTaskStore(cfg.Database),
 		Registry:        registry,
-		WorkspaceLookup:  store,
+		WorkspaceLookup: store,
 		ProjectResolver: projectSvc,
 		KeyAllocator:    resolveLocalTaskKeyAllocator(cfg, projectSvc),
 		Events:          events,

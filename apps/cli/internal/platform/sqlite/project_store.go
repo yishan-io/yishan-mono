@@ -1,13 +1,13 @@
 package sqlite
 
 import (
-	"yishan/apps/cli/internal/localtask"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
+	"yishan/apps/cli/internal/localtask"
 )
 
 const projectColumns = `id, organization_id, name, source_type, repo_provider, repo_url, repo_key,
