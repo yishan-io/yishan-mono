@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
 // isSummarizeJobSession returns true when the session is a yishan background
@@ -33,9 +35,9 @@ func isSummarizeJobSession(session *Session) bool {
 // sessions from the previous day across all workspaces.
 func (r *Reader) ReadSessionsForDate(agent string, date time.Time) ([]*Session, error) {
 	switch strings.ToLower(agent) {
-	case "opencode":
+	case agentkind.OpenCode:
 		return r.readOpenCodeSessionsForDate(date)
-	case "claude":
+	case agentkind.Claude:
 		return r.readClaudeSessionsForDate(date)
 	default:
 		return nil, fmt.Errorf("agent %q does not support date-range session reading", agent)

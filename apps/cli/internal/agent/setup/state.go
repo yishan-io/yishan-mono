@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/config"
 )
@@ -94,32 +95,20 @@ func fillExtensionState(state *InstalledState) {
 }
 
 func fillMCPState(state *InstalledState, homeDir string) {
-	opencodePath := filepath.Join(homeDir, ".config", "opencode", "opencode.json")
-	if config, err := readJSONConfig(opencodePath); err == nil {
-		if mcpServers, ok := config["mcpServers"].(map[string]any); ok {
-			if _, ok := mcpServers[yishanMCPServerName]; ok {
-				state.MCP.Configured = true
-				state.MCP.Configs = append(state.MCP.Configs, opencodePath)
-			}
-		}
+	configPaths := []string{
+		filepath.Join(homeDir, ".config", "opencode", "opencode.json"),
+		filepath.Join(homeDir, ".claude", "claude_desktop_config.json"),
+		filepath.Join(homeDir, ".claude.json"),
 	}
-
-	claudePath := filepath.Join(homeDir, ".claude", "claude_desktop_config.json")
-	if config, err := readJSONConfig(claudePath); err == nil {
-		if mcpServers, ok := config["mcpServers"].(map[string]any); ok {
-			if _, ok := mcpServers[yishanMCPServerName]; ok {
-				state.MCP.Configured = true
-				state.MCP.Configs = append(state.MCP.Configs, claudePath)
-			}
+	for _, path := range configPaths {
+		config, err := readJSONConfig(path)
+		if err != nil {
+			continue
 		}
-	}
-
-	claudeCodePath := filepath.Join(homeDir, ".claude.json")
-	if config, err := readJSONConfig(claudeCodePath); err == nil {
 		if mcpServers, ok := config["mcpServers"].(map[string]any); ok {
 			if _, ok := mcpServers[yishanMCPServerName]; ok {
 				state.MCP.Configured = true
-				state.MCP.Configs = append(state.MCP.Configs, claudeCodePath)
+				state.MCP.Configs = append(state.MCP.Configs, path)
 			}
 		}
 	}
@@ -156,8 +145,7 @@ func fillHookState(state *InstalledState, homeDir string) {
 
 func fillAssetState(state *InstalledState, yishanHome string) {
 	binDir := filepath.Join(yishanHome, "bin")
-	expectedBinaries := []string{"claude", "codex", "opencode", "gemini", "pi", "copilot", "cursor"}
-	for _, bin := range expectedBinaries {
+	for _, bin := range agentkind.All {
 		if _, err := os.Stat(filepath.Join(binDir, bin)); err == nil {
 			state.Assets.Binaries = append(state.Assets.Binaries, bin)
 		}
