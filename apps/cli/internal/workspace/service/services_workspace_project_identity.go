@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
@@ -26,10 +25,10 @@ func (s *Service) reconcileOpenedProjectIdentity(ctx context.Context, req *works
 			return err
 		}
 	}
-	if s.deps.Database == nil {
+	if s.deps.Store == nil {
 		return nil
 	}
-	rows, err := workspacestore.NewWorkspaceStore(s.deps.Database).List(ctx)
+	rows, err := s.deps.Store.List(ctx)
 	if err != nil {
 		return fmt.Errorf("read opened workspace ownership: %w", err)
 	}

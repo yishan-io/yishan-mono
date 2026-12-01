@@ -265,7 +265,7 @@ func TestApp_HealthRecoveryRewatchesWorkspace(t *testing.T) {
 }
 
 // newWatchTestApp builds a minimal app for watcher/file-cache behavior tests.
-func newWatchTestApp(t *testing.T, store workspace.WorkspaceStore) *App {
+func newWatchTestApp(t *testing.T, store *workspacestore.WorkspaceStore) *App {
 	t.Helper()
 	events := eventbus.NewHub()
 	filesService := files.NewFileService()

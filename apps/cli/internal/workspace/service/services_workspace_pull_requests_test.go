@@ -12,7 +12,7 @@ import (
 
 func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.T) {
 	s, store := newFolderHandler(t)
-	pullRequests := workspacestore.NewPullRequests(s.deps.Database)
+	pullRequests := workspacestore.NewPullRequests(s.testDatabase())
 	s.deps.PullRequests = pullRequests
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
@@ -25,7 +25,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	const insertLegacy = `INSERT INTO workspace_pull_requests
 		(id, workspace_id, organization_id, pr_id, title, state, metadata, detected_at)
 		VALUES ('legacy', 'workspace-1', 'org-1', '7', 'Older PR', 'merged', ?, '2026-07-01T00:00:00Z')`
-	if _, err := s.deps.Database.ExecContext(ctx, insertLegacy, metadata); err != nil {
+	if _, err := s.testDatabase().ExecContext(ctx, insertLegacy, metadata); err != nil {
 		t.Fatalf("seed legacy pull request: %v", err)
 	}
 	if err := pullRequests.ResolvePR(ctx, "workspace-1", "7"); err != nil {
@@ -60,7 +60,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 
 func TestWorkspaceListPullRequests_EmptyHistoryIsAnEmptyList(t *testing.T) {
 	s, _ := newFolderHandler(t)
-	s.deps.PullRequests = workspacestore.NewPullRequests(s.deps.Database)
+	s.deps.PullRequests = workspacestore.NewPullRequests(s.testDatabase())
 	params, err := json.Marshal(rpc.WorkspaceListPullRequestsParams{WorkspaceID: "workspace-unknown"})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)

@@ -111,7 +111,7 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 	}
 
 	// Local record changes: SQLite row provisioning → active with localPath.
-	store := workspacestore.NewWorkspaceStore(s.deps.Database)
+	store := s.deps.Store
 	row, err := store.Get(context.Background(), "ws-seq-1")
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)

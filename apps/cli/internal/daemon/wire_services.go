@@ -163,7 +163,7 @@ func (a *App) wireWorkspace(
 		Registry: a.registry, Store: a.store, PullRequests: pullRequests,
 		Files: a.files, Git: a.git, Terminals: a.terminals, Memory: a.memory,
 		TokenUsage: a.tokenUsage, Events: a.events, Watchers: a.watchers, PRTracker: a.prTracker,
-		CleanupStore: cleanupStore, Database: cfg.Database, ListProjects: listProjects,
+		CleanupStore: cleanupStore, ListProjects: listProjects,
 		NodeID: cfg.NodeID, LogFilePath: cfg.LogFilePath, ServerCtx: context.Background(),
 		Usage: usage,
 		WorkspaceAvailabilityChanged: func() {

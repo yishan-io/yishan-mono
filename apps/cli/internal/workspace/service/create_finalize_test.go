@@ -25,7 +25,7 @@ func testFinalizeLocalCreate(t *testing.T, fail bool) {
 	db := openMigratedTestDB(t)
 	store := workspacestore.NewWorkspaceStore(db)
 	refreshes := 0
-	svc := NewService(Deps{Database: db, WorkspaceAvailabilityChanged: func() {
+	svc := NewService(Deps{Store: workspacestore.NewWorkspaceStore(db), WorkspaceAvailabilityChanged: func() {
 		row, err := store.Get(ctx, "workspace-1")
 		if err != nil || row.Status != "active" {
 			t.Fatalf("availability changed before persistence finalized: status %q, err %v", row.Status, err)

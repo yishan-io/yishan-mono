@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
@@ -44,6 +45,7 @@ import (
 	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func (r *apiCallRecorder) add(method string, path string, body string) {
@@ -188,9 +190,21 @@ func newTestHandlerWithInspectResolver(
 	return newTestServiceWithInspectResolver(t, nil, "node-1", inspectResolver)
 }
 
-// setTestDatabase attaches the local SQLite handle to the service.
+// testDatabases remembers the raw handle behind a test service's store, for
+// tests that seed or inspect tables the store does not expose.
+var testDatabases sync.Map
+
+// setTestDatabase attaches the local SQLite handle to the service by building
+// its workspace store on it.
 func (s *Service) setTestDatabase(database *sql.DB) {
-	s.deps.Database = database
+	s.deps.Store = workspacestore.NewWorkspaceStore(database)
+	testDatabases.Store(s, database)
+}
+
+// testDatabase returns the handle last attached with setTestDatabase.
+func (s *Service) testDatabase() *sql.DB {
+	database, _ := testDatabases.Load(s)
+	return database.(*sql.DB)
 }
 
 // callRPCForTest routes a method+params through the namespace router, the

@@ -7,7 +7,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"sync"
 
 	"yishan/apps/cli/internal/events"
@@ -39,8 +38,9 @@ type CreateFollowUp interface {
 
 // Deps are the explicit dependencies of the workspace application service.
 type Deps struct {
-	Registry     *instance.Registry
-	Store        workspace.WorkspaceStore
+	Registry *instance.Registry
+	// Store is the workspace record store; nil disables local persistence.
+	Store        *workspacestore.WorkspaceStore
 	PullRequests interface {
 		ListPRsByWorkspace(context.Context, string) ([]workspace.PullRequestHistory, error)
 	}
@@ -55,7 +55,6 @@ type Deps struct {
 	Watchers     *workspacewatchers.Watchers
 	PRTracker    *workspaceprtracker.Tracker
 	CleanupStore *workspacestore.WorkspaceCleanupStore
-	Database     *sql.DB
 	ListProjects func(context.Context, string) ([]project.Project, error)
 	NodeID       string
 	LogFilePath  string

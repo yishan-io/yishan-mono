@@ -1,7 +1,6 @@
 package workspace
 
 import (
-	"context"
 	"errors"
 )
 
@@ -33,10 +32,4 @@ type PullRequestHistory struct {
 	Metadata       *string `json:"metadata"`
 	DetectedAt     string  `json:"detectedAt"`
 	ResolvedAt     *string `json:"resolvedAt"`
-}
-
-// WorkspaceStore is the record store used by workspace lifecycle operations.
-type WorkspaceStore interface {
-	List(ctx context.Context) ([]Record, error)
-	Update(ctx context.Context, workspaceID string, update RecordUpdate) error
 }

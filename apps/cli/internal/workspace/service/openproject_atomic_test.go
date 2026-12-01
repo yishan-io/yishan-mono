@@ -69,15 +69,15 @@ func pauseFirstRelinkWrite(t *testing.T, s *Service) (<-chan struct{}, func()) {
 	t.Helper()
 	var sequence int
 	var name, path string
-	if err := s.deps.Database.QueryRow("PRAGMA database_list").Scan(&sequence, &name, &path); err != nil {
+	if err := s.testDatabase().QueryRow("PRAGMA database_list").Scan(&sequence, &name, &path); err != nil {
 		t.Fatal(err)
 	}
-	connector := &pauseRelinkConnector{base: s.deps.Database.Driver(), path: path,
+	connector := &pauseRelinkConnector{base: s.testDatabase().Driver(), path: path,
 		reached: make(chan struct{}), release: make(chan struct{})}
 	database := sql.OpenDB(connector)
 	database.SetMaxOpenConns(2)
 	t.Cleanup(func() { _ = database.Close() })
-	s.deps.Database = database
+	s.setTestDatabase(database)
 	var once sync.Once
 	release := func() { once.Do(func() { close(connector.release) }) }
 	t.Cleanup(release)

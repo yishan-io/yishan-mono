@@ -23,10 +23,10 @@ import (
 	"yishan/apps/cli/internal/scheduledjob"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 
@@ -66,7 +66,7 @@ type Config struct {
 // App owns the daemon service graph, background tasks, and shutdown order.
 type App struct {
 	registry  *instance.Registry
-	store     workspace.WorkspaceStore
+	store     *workspacestore.WorkspaceStore
 	files     *files.FileService
 	git       *git.GitService
 	terminals *terminal.Manager
