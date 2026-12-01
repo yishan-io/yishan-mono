@@ -52,7 +52,7 @@ type ShellState struct {
 	ShellDir   string `json:"shellDir,omitempty"`
 }
 
-func GetInstalledState() (*InstalledState, error) {
+func Installed() (*InstalledState, error) {
 	state := &InstalledState{
 		Extension: ExtensionState{},
 		MCP:       MCPState{},

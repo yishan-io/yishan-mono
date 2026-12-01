@@ -6,7 +6,7 @@ import (
 	"yishan/apps/cli/internal/events"
 )
 
-func isBrowserURLEvent(payload hookIngressEvent) bool {
+func isBrowserURLEvent(payload ingressEvent) bool {
 	raw := strings.ToLower(strings.TrimSpace(payload.RawEventType))
 	if raw != "openbrowserurl" {
 		return false
@@ -18,7 +18,7 @@ func isBrowserURLEvent(payload hookIngressEvent) bool {
 	return strings.TrimSpace(urlVal) != ""
 }
 
-func (i *Ingress) handleBrowserURLEvent(w http.ResponseWriter, payload hookIngressEvent) {
+func (i *Ingress) handleBrowserURLEvent(w http.ResponseWriter, payload ingressEvent) {
 	workspaceID := strings.TrimSpace(payload.WorkspaceID)
 	tabID := strings.TrimSpace(payload.TabID)
 	paneID := strings.TrimSpace(payload.PaneID)

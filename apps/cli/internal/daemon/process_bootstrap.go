@@ -159,7 +159,7 @@ func initLocalDatabase(dataDir string) (*sql.DB, error) {
 func buildHTTPServer(app *App, daemonID string, relayStatus *relay.Status) *http.Server {
 	mux := http.NewServeMux()
 	mux.Handle("/ws", app.RPCServer())
-	mux.HandleFunc(hook.AgentHookIngestPath, app.ServeAgentHook)
+	mux.HandleFunc(hook.IngestPath, app.ServeAgentHook)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)

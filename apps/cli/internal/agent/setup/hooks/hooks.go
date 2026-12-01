@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-type AgentHookSetupConfig struct {
+type Config struct {
 	NotifyScriptPath string
 	HomeDir          string
 	XDGConfigHome    string
@@ -15,7 +15,7 @@ type AgentHookSetupConfig struct {
 	DisablePersona   bool
 }
 
-type hookSetupContext struct {
+type installContext struct {
 	notifyScriptPath string
 	homeDir          string
 	configHome       string
@@ -23,27 +23,27 @@ type hookSetupContext struct {
 	disablePersona   bool
 }
 
-type agentHookInstaller interface {
-	Install(ctx hookSetupContext) error
+type installer interface {
+	Install(ctx installContext) error
 }
 
-type agentHookRemover interface {
-	Remove(ctx hookSetupContext) error
+type remover interface {
+	Remove(ctx installContext) error
 }
 
-// EnsureAgentHookSetup installs managed Claude, Gemini, and OpenCode hook integrations.
-func EnsureAgentHookSetup(cfg AgentHookSetupConfig) error {
+// Ensure installs managed Claude, Gemini, and OpenCode hook integrations.
+func Ensure(cfg Config) error {
 	ctx, err := buildHookContext(cfg)
 	if err != nil {
 		return err
 	}
 
-	installers := []agentHookInstaller{
-		claudeHookInstaller{},
-		geminiHookInstaller{},
-		codexHookInstaller{},
-		openCodeHookInstaller{},
-		cursorHookInstaller{},
+	installers := []installer{
+		claudeInstaller{},
+		geminiInstaller{},
+		codexInstaller{},
+		openCodeInstaller{},
+		cursorInstaller{},
 	}
 
 	var setupErr error
@@ -60,19 +60,19 @@ func EnsureAgentHookSetup(cfg AgentHookSetupConfig) error {
 	return setupErr
 }
 
-// RemoveAgentHookSetup removes managed hook entries from all agent configs.
-func RemoveAgentHookSetup(cfg AgentHookSetupConfig) error {
+// Remove removes managed hook entries from all agent configs.
+func Remove(cfg Config) error {
 	ctx, err := buildHookContext(cfg)
 	if err != nil {
 		return err
 	}
 
-	removers := []agentHookRemover{
-		claudeHookInstaller{},
-		geminiHookInstaller{},
-		codexHookInstaller{},
-		openCodeHookInstaller{},
-		cursorHookInstaller{},
+	removers := []remover{
+		claudeInstaller{},
+		geminiInstaller{},
+		codexInstaller{},
+		openCodeInstaller{},
+		cursorInstaller{},
 	}
 
 	var removeErr error
@@ -89,12 +89,12 @@ func RemoveAgentHookSetup(cfg AgentHookSetupConfig) error {
 	return removeErr
 }
 
-func buildHookContext(cfg AgentHookSetupConfig) (hookSetupContext, error) {
+func buildHookContext(cfg Config) (installContext, error) {
 	notifyScriptPath := strings.TrimSpace(cfg.NotifyScriptPath)
 
 	homeDir, err := resolveHookHomeDir(cfg.HomeDir)
 	if err != nil {
-		return hookSetupContext{}, err
+		return installContext{}, err
 	}
 	configHome := resolveHookConfigHome(homeDir, cfg.XDGConfigHome)
 	goos := strings.TrimSpace(cfg.GOOS)
@@ -102,7 +102,7 @@ func buildHookContext(cfg AgentHookSetupConfig) (hookSetupContext, error) {
 		goos = runtime.GOOS
 	}
 
-	return hookSetupContext{
+	return installContext{
 		notifyScriptPath: notifyScriptPath,
 		homeDir:          homeDir,
 		configHome:       configHome,

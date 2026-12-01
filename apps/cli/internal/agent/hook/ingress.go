@@ -15,8 +15,8 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-// AgentHookIngestPath is the HTTP path the daemon serves the hook ingress on.
-const AgentHookIngestPath = "/v1/agent-hook/ingest"
+// IngestPath is the HTTP path the daemon serves the hook ingress on.
+const IngestPath = "/v1/agent-hook/ingest"
 
 // IngressDeps wires the hook ingress. It needs only the application services
 // the hook pipeline touches: token usage triggers, memory summarization, the
@@ -85,7 +85,7 @@ func NewIngress(deps IngressDeps) *Ingress {
 
 // trackWaitingState promotes a per-tool event to "start" when the session was
 // waiting for input, and keeps the waiting set in sync with lifecycle events.
-func (i *Ingress) trackWaitingState(event *normalizedHookEvent) {
+func (i *Ingress) trackWaitingState(event *normalizedEvent) {
 	i.waitingMu.Lock()
 	defer i.waitingMu.Unlock()
 	switch event.eventType {
@@ -101,7 +101,7 @@ func (i *Ingress) trackWaitingState(event *normalizedHookEvent) {
 	}
 }
 
-type hookIngressEvent struct {
+type ingressEvent struct {
 	Agent        string         `json:"agent"`
 	RawEventType string         `json:"rawEventType"`
 	Event        string         `json:"event"`
@@ -116,7 +116,7 @@ type hookIngressEvent struct {
 	PayloadRaw   string         `json:"payloadRaw"`
 }
 
-type normalizedHookEvent struct {
+type normalizedEvent struct {
 	agent        string
 	rawEventType string
 	eventType    string
@@ -133,13 +133,13 @@ func (i *Ingress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var payload hookIngressEvent
+	var payload ingressEvent
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 	if payload.PayloadRaw != "" {
-		var rawPayload hookIngressEvent
+		var rawPayload ingressEvent
 		if err := json.Unmarshal([]byte(payload.PayloadRaw), &rawPayload); err == nil {
 			payload = mergeHookIngressPayload(payload, rawPayload)
 		}

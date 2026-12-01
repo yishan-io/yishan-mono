@@ -8,10 +8,10 @@ import (
 	"yishan/apps/cli/internal/memory/persona"
 )
 
-// EnsurePersonaSetup writes the initial PERSONA.md template to
+// EnsurePersona writes the initial PERSONA.md template to
 // ~/.yishan/memory/PERSONA.md if the file does not already exist.
 // This is called during `yishan setup` so new users get a starter file.
-func EnsurePersonaSetup() error {
+func EnsurePersona() error {
 	personaPath, err := persona.FilePath()
 	if err != nil {
 		return fmt.Errorf("resolve persona path: %w", err)

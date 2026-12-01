@@ -7,7 +7,7 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
-func mergeHookIngressPayload(envelope hookIngressEvent, rawPayload hookIngressEvent) hookIngressEvent {
+func mergeHookIngressPayload(envelope ingressEvent, rawPayload ingressEvent) ingressEvent {
 	if envelope.Agent == "" {
 		envelope.Agent = rawPayload.Agent
 	}
@@ -36,12 +36,12 @@ func mergeHookIngressPayload(envelope hookIngressEvent, rawPayload hookIngressEv
 	return envelope
 }
 
-func normalizeHookIngressPayload(payload hookIngressEvent) (normalizedHookEvent, bool) {
+func normalizeHookIngressPayload(payload ingressEvent) (normalizedEvent, bool) {
 	workspaceID := strings.TrimSpace(payload.WorkspaceID)
 	tabID := strings.TrimSpace(payload.TabID)
 	paneID := strings.TrimSpace(payload.PaneID)
 	if workspaceID == "" || tabID == "" || paneID == "" {
-		return normalizedHookEvent{}, false
+		return normalizedEvent{}, false
 	}
 
 	rawEventType := firstNonEmpty(
@@ -56,7 +56,7 @@ func normalizeHookIngressPayload(payload hookIngressEvent) (normalizedHookEvent,
 		rawEventType = "unknown"
 	}
 
-	return normalizedHookEvent{
+	return normalizedEvent{
 		agent:        normalizeHookAgent(payload.Agent),
 		rawEventType: rawEventType,
 		eventType:    normalizeHookEventType(rawEventType),

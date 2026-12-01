@@ -227,14 +227,14 @@ func buildPiStartExtraEnv(
 	resolvedWorkspace workspace.Workspace,
 	daemonWSEndpoint string,
 ) ([]string, error) {
-	env, err := agentenv.ResolveSessionMetadataEnv(nil, agentenv.SessionContext{
+	env, err := agentenv.SessionMetadata(nil, agentenv.SessionContext{
 		WorkspaceID: req.WorkspaceID, ProjectID: resolvedWorkspace.ProjectID, OrgID: resolvedWorkspace.OrgID,
 		TabID: req.TabID, PaneID: resolvePiStartPaneID(req.TabID, req.PaneID),
 	})
 	if err != nil {
 		return nil, err
 	}
-	return agentenv.OverrideDaemonWSEndpointEnv(env, daemonWSEndpoint), nil
+	return agentenv.OverrideDaemonWSEndpoint(env, daemonWSEndpoint), nil
 }
 
 func resolvePiStartPaneID(tabID string, paneID string) string {

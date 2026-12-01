@@ -11,24 +11,24 @@ import (
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
-// ErrBinaryNotFound is returned by ResolveCommand/ResolveCommandWithEnv when
+// ErrBinaryNotFound is returned by Resolve when
 // the agent binary cannot be located on the system. Callers should treat this
 // as a configuration issue (agent not installed) and skip gracefully.
 var ErrBinaryNotFound = errors.New("agent binary not found in PATH")
 
-// Command holds a bare agent CLI invocation: the binary name, its arguments,
+// Spec holds a bare agent CLI invocation: the binary name, its arguments,
 // and any extra environment variables the agent needs for isolated execution.
-type Command struct {
+type Spec struct {
 	Binary   string
 	Args     []string
 	ExtraEnv []string
 }
 
-// ResolvedCommand extends Command with a fully resolved binary path and the
-// augmented environment required for exec. Always use ResolveCommand when
+// Resolved extends Spec with a fully resolved binary path and the
+// augmented environment required for exec. Always use Resolve when
 // executing agent CLIs — never exec the bare Binary field directly.
-type ResolvedCommand struct {
-	Command
+type Resolved struct {
+	Spec
 	// ResolvedBinary is the absolute path to the executable on disk.
 	ResolvedBinary string
 	// Env is the augmented environment (daemon env + login-shell PATH additions)
@@ -94,44 +94,41 @@ func openCodeEnv() []string {
 	return []string{"OPENCODE_DB=" + f.Name()}
 }
 
-func buildCommand(agentKind, prompt, model string) (Command, error) {
+func buildCommand(agentKind, prompt, model string) (Spec, error) {
 	spec, ok := agentSpecs[agentKind]
 	if !ok {
-		return Command{}, fmt.Errorf("unsupported agent kind: %s", agentKind)
+		return Spec{}, fmt.Errorf("unsupported agent kind: %s", agentKind)
 	}
-	cmd := Command{Binary: spec.binary, Args: spec.args(prompt, model)}
+	cmd := Spec{Binary: spec.binary, Args: spec.args(prompt, model)}
 	if spec.env != nil {
 		cmd.ExtraEnv = spec.env()
 	}
 	return cmd, nil
 }
 
-// ResolveCommand builds a non-interactive agent command and resolves the
-// binary to an absolute path using the user's full login-shell PATH. The
-// returned ResolvedCommand.Env must be set on exec.Cmd.Env.
-//
-// The environment merges the login shell's environment with the daemon's own
-// (daemon wins on conflicts) and then enriches PATH, so provider credentials
-// exported in shell profiles (e.g. AWS_* for Amazon Bedrock) reach agents even
-// when the daemon was launched from a GUI context with a minimal environment.
-func ResolveCommand(agentKind, prompt, model string) (ResolvedCommand, error) {
+// LoginEnv returns the environment agent binaries run with: the login shell's
+// environment merged with the daemon's own (daemon wins on conflicts), then
+// PATH-enriched, so provider credentials exported in shell profiles (e.g. AWS_*
+// for Amazon Bedrock) reach agents even when the daemon was launched from a GUI
+// context with a minimal environment.
+func LoginEnv() []string {
 	base := shellenv.MergeLoginShellEnv(os.Environ())
-	resolvedEnv := shellenv.ResolveEnvWithUserPath(base, os.Getenv("SHELL"))
-	return ResolveCommandWithEnv(agentKind, prompt, model, resolvedEnv)
+	return shellenv.ResolveEnvWithUserPath(base, os.Getenv("SHELL"))
 }
 
-// ResolveCommandWithEnv is ResolveCommand with a caller-provided environment,
-// so tests can set a controlled PATH without spawning a login shell.
-func ResolveCommandWithEnv(agentKind, prompt, model string, env []string) (ResolvedCommand, error) {
+// Resolve builds a non-interactive agent command and resolves the binary to an
+// absolute path using env (LoginEnv in production; tests pass a controlled
+// PATH). The returned Resolved.Env must be set on exec.Cmd.Env.
+func Resolve(agentKind, prompt, model string, env []string) (Resolved, error) {
 	cmd, err := buildCommand(agentKind, prompt, model)
 	if err != nil {
-		return ResolvedCommand{}, err
+		return Resolved{}, err
 	}
 
 	binaryPath := strings.TrimSpace(shellenv.ResolveExecutablePathFromEnv(cmd.Binary, env))
 	if !filepath.IsAbs(binaryPath) {
-		return ResolvedCommand{}, fmt.Errorf("%w: %s", ErrBinaryNotFound, cmd.Binary)
+		return Resolved{}, fmt.Errorf("%w: %s", ErrBinaryNotFound, cmd.Binary)
 	}
 
-	return ResolvedCommand{Command: cmd, ResolvedBinary: binaryPath, Env: env}, nil
+	return Resolved{Spec: cmd, ResolvedBinary: binaryPath, Env: env}, nil
 }

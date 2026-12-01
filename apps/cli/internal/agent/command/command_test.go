@@ -60,15 +60,15 @@ func TestBuildCommand_OpenCodeUsesThrowawayDB(t *testing.T) {
 	_ = os.Remove(path)
 }
 
-// ── ResolveCommandWithEnv ─────────────────────────────────────────────────────
+// ── Resolve ─────────────────────────────────────────────────────
 
-func TestResolveCommandWithEnv_BinaryNotFound_ReturnsError(t *testing.T) {
+func TestResolve_BinaryNotFound_ReturnsError(t *testing.T) {
 	// Provide an env with PATH pointing only to an empty directory so the
 	// binary cannot be found regardless of host configuration.
 	emptyDir := t.TempDir()
 	env := []string{"PATH=" + emptyDir}
 
-	_, err := ResolveCommandWithEnv("opencode", "prompt", "", env)
+	_, err := Resolve("opencode", "prompt", "", env)
 	if err == nil {
 		t.Fatal("expected error when binary not found in PATH")
 	}
@@ -77,7 +77,7 @@ func TestResolveCommandWithEnv_BinaryNotFound_ReturnsError(t *testing.T) {
 	}
 }
 
-func TestResolveCommandWithEnv_BinaryFound_ReturnsAbsolutePath(t *testing.T) {
+func TestResolve_BinaryFound_ReturnsAbsolutePath(t *testing.T) {
 	// Place a fake executable in a temp dir and expose it via the env PATH.
 	binDir := t.TempDir()
 	fakeExe := filepath.Join(binDir, "opencode")
@@ -86,7 +86,7 @@ func TestResolveCommandWithEnv_BinaryFound_ReturnsAbsolutePath(t *testing.T) {
 	}
 
 	env := []string{"PATH=" + binDir}
-	cmd, err := ResolveCommandWithEnv("opencode", "prompt", "", env)
+	cmd, err := Resolve("opencode", "prompt", "", env)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestResolveCommandWithEnv_BinaryFound_ReturnsAbsolutePath(t *testing.T) {
 	}
 }
 
-func TestResolveCommandWithEnv_EnvPassedThrough(t *testing.T) {
+func TestResolve_EnvPassedThrough(t *testing.T) {
 	binDir := t.TempDir()
 	fakeExe := filepath.Join(binDir, "opencode")
 	if err := os.WriteFile(fakeExe, []byte("#!/bin/sh\necho ok"), 0o755); err != nil {
@@ -106,7 +106,7 @@ func TestResolveCommandWithEnv_EnvPassedThrough(t *testing.T) {
 	}
 
 	env := []string{"PATH=" + binDir, "MY_VAR=hello"}
-	cmd, err := ResolveCommandWithEnv("opencode", "prompt", "", env)
+	cmd, err := Resolve("opencode", "prompt", "", env)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -121,13 +121,13 @@ func TestResolveCommandWithEnv_EnvPassedThrough(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Error("env entry MY_VAR=hello should be present in ResolvedCommand.Env")
+		t.Error("env entry MY_VAR=hello should be present in Resolved.Env")
 	}
 }
 
-func TestResolveCommandWithEnv_UnsupportedAgent_ReturnsError(t *testing.T) {
+func TestResolve_UnsupportedAgent_ReturnsError(t *testing.T) {
 	env := []string{"PATH=/usr/bin"}
-	_, err := ResolveCommandWithEnv("unknown-xyz", "prompt", "", env)
+	_, err := Resolve("unknown-xyz", "prompt", "", env)
 	if err == nil {
 		t.Fatal("expected error for unsupported agent kind")
 	}
@@ -136,7 +136,7 @@ func TestResolveCommandWithEnv_UnsupportedAgent_ReturnsError(t *testing.T) {
 	}
 }
 
-func TestResolveCommandWithEnv_ArgsPreserved(t *testing.T) {
+func TestResolve_ArgsPreserved(t *testing.T) {
 	binDir := t.TempDir()
 	fakeExe := filepath.Join(binDir, "opencode")
 	if err := os.WriteFile(fakeExe, []byte("#!/bin/sh\necho ok"), 0o755); err != nil {
@@ -144,7 +144,7 @@ func TestResolveCommandWithEnv_ArgsPreserved(t *testing.T) {
 	}
 
 	env := []string{"PATH=" + binDir}
-	cmd, err := ResolveCommandWithEnv("opencode", "my prompt", "gpt-4o", env)
+	cmd, err := Resolve("opencode", "my prompt", "gpt-4o", env)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

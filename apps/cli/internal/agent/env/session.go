@@ -38,35 +38,35 @@ type SessionContext struct {
 	PaneID      string
 }
 
-// TerminalSessionEnv keeps session identity even if the managed Pi path is unavailable.
-func TerminalSessionEnv(baseEnv []string, session SessionContext, endpoint string) []string {
-	env, err := ResolveSessionMetadataEnv(baseEnv, session)
+// TerminalSession keeps session identity even if the managed Pi path is unavailable.
+func TerminalSession(baseEnv []string, session SessionContext, endpoint string) []string {
+	env, err := SessionMetadata(baseEnv, session)
 	if err != nil {
 		env = resolveSessionIdentityEnv(baseEnv, session)
 	}
-	return OverrideDaemonWSEndpointEnv(env, endpoint)
+	return OverrideDaemonWSEndpoint(env, endpoint)
 }
 
-// ResolveSessionMetadataEnv injects identity and managed Pi-agent metadata for
+// SessionMetadata injects identity and managed Pi-agent metadata for
 // a daemon-owned session environment.
-func ResolveSessionMetadataEnv(baseEnv []string, req SessionContext) ([]string, error) {
+func SessionMetadata(baseEnv []string, req SessionContext) ([]string, error) {
 	env := resolveSessionIdentityEnv(baseEnv, req)
 	piAgentDir, err := home.ManagedPiAgentDir()
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
-	return shellenv.UpsertEnv(env, PiAgentDirEnvKey, piAgentDir), nil
+	return shellenv.UpsertEnv(env, home.PiAgentDirEnvKey, piAgentDir), nil
 }
 
 func resolveSessionIdentityEnv(baseEnv []string, req SessionContext) []string {
-	env := ResolveObserverSessionEnv(baseEnv, req.WorkspaceID, req.TabID, req.PaneID)
+	env := ObserverSession(baseEnv, req.WorkspaceID, req.TabID, req.PaneID)
 	env = shellenv.UpsertEnv(env, projectIDEnvKey, strings.TrimSpace(req.ProjectID))
 	return shellenv.UpsertEnv(env, orgIDEnvKey, strings.TrimSpace(req.OrgID))
 }
 
-// ResolveObserverSessionEnv injects the hook/notification session metadata used
+// ObserverSession injects the hook/notification session metadata used
 // by Yishan-managed agent runtimes.
-func ResolveObserverSessionEnv(baseEnv []string, workspaceID string, tabID string, paneID string) []string {
+func ObserverSession(baseEnv []string, workspaceID string, tabID string, paneID string) []string {
 	env := baseEnv
 	env = upsertSessionEnv(env, workspaceIDEnvKey, workspaceID)
 	env = upsertSessionEnv(env, tabIDEnvKey, tabID)
@@ -97,19 +97,19 @@ func resolveNotifyScriptPath() (string, error) {
 	return filepath.Join(yishanHome, notifyName), nil
 }
 
-// HookIngressURLEnvKey carries the agent hook HTTP endpoint.
-const HookIngressURLEnvKey = "YISHAN_HOOK_INGRESS_URL"
+// HookIngressURLKey carries the agent hook HTTP endpoint.
+const HookIngressURLKey = "YISHAN_HOOK_INGRESS_URL"
 
-// ScheduledJobEnv clears the hook context so scheduled jobs do not notify the desktop.
-func ScheduledJobEnv(baseEnv []string, endpoint string) []string {
-	return OverrideDaemonWSEndpointEnv(append(baseEnv,
+// ScheduledJob clears the hook context so scheduled jobs do not notify the desktop.
+func ScheduledJob(baseEnv []string, endpoint string) []string {
+	return OverrideDaemonWSEndpoint(append(baseEnv,
 		workspaceIDEnvKey+"=", tabIDEnvKey+"=", paneIDEnvKey+"=",
-		HookIngressURLEnvKey+"=", "YISHAN_OBSERVER_TOKEN=",
+		HookIngressURLKey+"=", "YISHAN_OBSERVER_TOKEN=",
 	), endpoint)
 }
 
-// WorkspaceHookEnv adds the context for a workspace setup or post hook.
-func WorkspaceHookEnv(baseEnv []string, workspaceID, workspacePath, hookName string) []string {
+// WorkspaceHook adds the context for a workspace setup or post hook.
+func WorkspaceHook(baseEnv []string, workspaceID, workspacePath, hookName string) []string {
 	return append(baseEnv, workspaceIDEnvKey+"="+workspaceID,
 		"YISHAN_WORKSPACE_PATH="+workspacePath, "YISHAN_HOOK_NAME="+hookName)
 }

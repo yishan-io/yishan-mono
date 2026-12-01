@@ -140,5 +140,5 @@ func resolveUserShell() string {
 func resolveEnv(baseEnv []string, workspaceID, workspacePath, hookName string) []string {
 	env := append([]string{}, baseEnv...)
 	env = shellenv.EnsurePathHasExistingDirectories(env, shellenv.CommonUserBinDirectories())
-	return agentenv.WorkspaceHookEnv(env, workspaceID, workspacePath, hookName)
+	return agentenv.WorkspaceHook(env, workspaceID, workspacePath, hookName)
 }

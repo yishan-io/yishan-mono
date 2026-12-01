@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func buildHookNotificationPayload(event normalizedHookEvent) map[string]any {
+func buildHookNotificationPayload(event normalizedEvent) map[string]any {
 	// Ignore explicit TaskComplete events from plugins — they are task-level
 	// notifications and should not be treated as session-level terminal events.
 	if strings.Contains(strings.ToLower(event.rawEventType), "taskcomplete") {
@@ -58,7 +58,7 @@ func buildHookNotificationPayload(event normalizedHookEvent) map[string]any {
 }
 
 func hookNotificationPayload(
-	event normalizedHookEvent,
+	event normalizedEvent,
 	title string,
 	body string,
 	tone string,

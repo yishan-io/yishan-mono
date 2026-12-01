@@ -87,7 +87,7 @@ func (a *App) listProjectWorkspaces(
 func newTerminalManager(endpoint string) *terminal.Manager {
 	terminals := terminal.NewManager()
 	terminals.ConfigureSession(func(base []string, req terminal.StartRequest) []string {
-		return agentenv.TerminalSessionEnv(base, agentenv.SessionContext{
+		return agentenv.TerminalSession(base, agentenv.SessionContext{
 			WorkspaceID: req.WorkspaceID, ProjectID: req.ProjectID, OrgID: req.OrgID,
 			TabID: req.TabID, PaneID: req.PaneID,
 		}, endpoint)

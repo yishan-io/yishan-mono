@@ -11,16 +11,16 @@ import (
 )
 
 //go:embed assets/cursor-hook.sh.tmpl
-var cursorHookScriptTemplate string
+var cursorScriptTemplate string
 
 const (
 	cursorManagedCommandMarker = "YISHAN_MANAGED_HOOK=cursor"
 	cursorHookScriptFileName   = "cursor-hook.sh"
 )
 
-type cursorHookInstaller struct{}
+type cursorInstaller struct{}
 
-func (cursorHookInstaller) Install(ctx hookSetupContext) error {
+func (cursorInstaller) Install(ctx installContext) error {
 	cursorHookScriptPath, err := ensureCursorHookScript(ctx.notifyScriptPath, ctx.goos)
 	if err != nil {
 		return err
@@ -40,7 +40,7 @@ func ensureCursorHookScript(notifyScriptPath string, goos string) (string, error
 	}
 
 	var rendered bytes.Buffer
-	tmpl := template.Must(template.New("cursor-hook").Parse(cursorHookScriptTemplate))
+	tmpl := template.Must(template.New("cursor-hook").Parse(cursorScriptTemplate))
 	if err := tmpl.Execute(&rendered, map[string]string{
 		"NotifyForwardCommand": notifyForwardCommand,
 	}); err != nil {
@@ -117,7 +117,7 @@ func buildCursorManagedCommand(cursorHookScriptPath string, goos string, eventNa
 	return cursorManagedCommandMarker + " bash " + quoteShellPath(cursorHookScriptPath) + " " + eventName
 }
 
-func (cursorHookInstaller) Remove(ctx hookSetupContext) error {
+func (cursorInstaller) Remove(ctx installContext) error {
 	settingsPath := filepath.Join(ctx.homeDir, ".cursor", "hooks.json")
 	settings, err := readJSONObject(settingsPath)
 	if err != nil {

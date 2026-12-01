@@ -26,7 +26,7 @@ func saveDaemonState(cfg RunConfig, dr *daemonRuntime) error {
 	}); err != nil {
 		return fmt.Errorf("save daemon state: %w", err)
 	}
-	_ = os.Setenv(agentenv.HookIngressURLEnvKey, "http://"+dr.actualAddr+hook.AgentHookIngestPath)
+	_ = os.Setenv(agentenv.HookIngressURLKey, "http://"+dr.actualAddr+hook.IngestPath)
 	agentsetup.EnsureManagedAgentRuntime()
 	return nil
 }

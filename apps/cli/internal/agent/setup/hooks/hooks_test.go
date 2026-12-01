@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing.T) {
+func TestEnsure_MergesClaudeGeminiHooksAndOpenCodePlugin(t *testing.T) {
 	homeDir := t.TempDir()
 	configHome := filepath.Join(t.TempDir(), "config")
 	notifyPath := filepath.Join(t.TempDir(), "notify's.sh")
@@ -65,7 +65,7 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
 		t.Fatalf("write cursor hooks: %v", err)
 	}
 
-	if err := EnsureAgentHookSetup(AgentHookSetupConfig{
+	if err := Ensure(Config{
 		NotifyScriptPath: notifyPath,
 		HomeDir:          homeDir,
 		XDGConfigHome:    configHome,
@@ -260,7 +260,7 @@ func TestEnsureAgentHookSetupMergesClaudeGeminiHooksAndOpenCodePlugin(t *testing
 	}
 }
 
-func TestEnsureAgentHookSetupUsesPowerShellCommandsOnWindows(t *testing.T) {
+func TestEnsure_UsesPowerShellCommandsOnWindows(t *testing.T) {
 	homeDir := t.TempDir()
 	configHome := filepath.Join(t.TempDir(), "config")
 	// Use a temp dir for the notify script path so that filepath.Dir resolves
@@ -269,7 +269,7 @@ func TestEnsureAgentHookSetupUsesPowerShellCommandsOnWindows(t *testing.T) {
 	notifyDir := t.TempDir()
 	notifyPath := filepath.Join(notifyDir, "notify.ps1")
 
-	if err := EnsureAgentHookSetup(AgentHookSetupConfig{
+	if err := Ensure(Config{
 		NotifyScriptPath: notifyPath,
 		HomeDir:          homeDir,
 		XDGConfigHome:    configHome,

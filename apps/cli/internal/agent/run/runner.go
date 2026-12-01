@@ -28,7 +28,7 @@ type Runner struct {
 }
 
 func (r Runner) Run(ctx context.Context, agentKind, model, prompt, workDir string) (string, error) {
-	cmd, err := agentcmd.ResolveCommand(agentKind, prompt, model)
+	cmd, err := agentcmd.Resolve(agentKind, prompt, model, agentcmd.LoginEnv())
 	if err != nil {
 		if r.Scheduled {
 			return "", err
@@ -41,8 +41,8 @@ func (r Runner) Run(ctx context.Context, agentKind, model, prompt, workDir strin
 	return r.runResolved(ctx, cmd, workDir)
 }
 
-func (r Runner) runResolved(ctx context.Context, cmd agentcmd.ResolvedCommand, workDir string) (string, error) {
-	env, err := agentenv.BuildAgentSubprocessEnv(cmd.Env, r.DaemonWSEndpoint)
+func (r Runner) runResolved(ctx context.Context, cmd agentcmd.Resolved, workDir string) (string, error) {
+	env, err := agentenv.Subprocess(cmd.Env, r.DaemonWSEndpoint)
 	if err != nil {
 		return "", err
 	}
@@ -55,9 +55,9 @@ func (r Runner) runResolved(ctx context.Context, cmd agentcmd.ResolvedCommand, w
 	proc := exec.CommandContext(ctx, cmd.ResolvedBinary, cmd.Args...)
 	proc.Dir = workDir
 	if r.Scheduled {
-		proc.Env = agentenv.ScheduledJobEnv(env, r.DaemonWSEndpoint)
+		proc.Env = agentenv.ScheduledJob(env, r.DaemonWSEndpoint)
 	} else {
-		proc.Env = agentenv.OverrideDaemonWSEndpointEnv(append(env, cmd.ExtraEnv...), r.DaemonWSEndpoint)
+		proc.Env = agentenv.OverrideDaemonWSEndpoint(append(env, cmd.ExtraEnv...), r.DaemonWSEndpoint)
 	}
 	var stdout, stderr bytes.Buffer
 	proc.Stdout, proc.Stderr = &stdout, &stderr

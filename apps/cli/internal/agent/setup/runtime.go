@@ -34,7 +34,7 @@ func EnsureManagedAgentRuntime() {
 		notifyScriptPath = assets.notifyPowerShellScriptPath
 	}
 
-	if err := hooksetup.EnsureAgentHookSetup(hooksetup.AgentHookSetupConfig{
+	if err := hooksetup.Ensure(hooksetup.Config{
 		NotifyScriptPath: notifyScriptPath,
 		XDGConfigHome:    managedOpenCodeConfigHome,
 	}); err != nil {
@@ -50,7 +50,7 @@ func RemoveManagedAgentRuntime() error {
 		return fmt.Errorf("resolve home dir: %w", err)
 	}
 	var removeErr error
-	if err := hooksetup.RemoveAgentHookSetup(hooksetup.AgentHookSetupConfig{
+	if err := hooksetup.Remove(hooksetup.Config{
 		HomeDir: homeDir,
 	}); err != nil {
 		removeErr = err

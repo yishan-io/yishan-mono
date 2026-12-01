@@ -90,9 +90,9 @@ func TestRunnerOutputAndHookContext(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell script test is unix-only")
 	}
-	cmd := agentcmd.ResolvedCommand{
+	cmd := agentcmd.Resolved{
 		ResolvedBinary: "/bin/sh",
-		Command: agentcmd.Command{
+		Spec: agentcmd.Spec{
 			Args:     []string{"-c", `printf '%s' "$YISHAN_WORKSPACE_ID"; printf 'diagnostic' >&2`},
 			ExtraEnv: []string{"YISHAN_WORKSPACE_ID=extra"},
 		},
