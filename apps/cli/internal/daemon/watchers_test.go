@@ -101,7 +101,7 @@ func TestPublishWorkspacePullRequestUpdatedEvent(t *testing.T) {
 	nodeworkspace.PublishPullRequestUpdated(hub, workspaceprtracker.PullRequestUpdatedEvent{
 		WorkspaceID:           "ws-1",
 		WorkspaceWorktreePath: "/tmp/ws-1",
-		PullRequest:           &workspace.WorkspacePullRequest{Number: 42, Status: "open"},
+		PullRequest:           &workspace.PullRequest{Number: 42, Status: "open"},
 	})
 
 	event := expectEventTopic(t, events, "workspace.pullRequest.updated")
@@ -112,7 +112,7 @@ func TestPublishWorkspacePullRequestUpdatedEvent(t *testing.T) {
 	if payload["workspaceId"] != "ws-1" || payload["workspaceWorktreePath"] != "/tmp/ws-1" {
 		t.Fatalf("unexpected payload: %#v", payload)
 	}
-	pullRequest, ok := payload["pullRequest"].(*workspace.WorkspacePullRequest)
+	pullRequest, ok := payload["pullRequest"].(*workspace.PullRequest)
 	if !ok || pullRequest == nil || pullRequest.Number != 42 || pullRequest.Status != "open" {
 		t.Fatalf("unexpected pull request payload: %#v", payload["pullRequest"])
 	}

@@ -29,6 +29,8 @@ func propertyName(name string) string {
 var tsNames = map[string]string{
 	"yishan/apps/cli/internal/workspace.Record":    "WorkspaceRecord", // the stored record
 	"yishan/apps/cli/internal/workspace.Workspace": "Workspace",       // the runtime workspace
+	// workspace: types renamed to drop the Workspace prefix keep their TS names.
+	"yishan/apps/cli/internal/workspace.PullRequest": "WorkspacePullRequest",
 	// Distinguish the pi chat summary from the terminal session summary.
 	"yishan/apps/cli/internal/agent/pi/chat/process.SessionSummary": "PiSessionSummary",
 	// localtask: params and results renamed to drop the LocalTask prefix.

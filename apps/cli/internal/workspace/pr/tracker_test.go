@@ -89,7 +89,7 @@ func TestWorkspacePRTracker_StopsTrackingMergedPullRequest(t *testing.T) {
 
 func TestWorkspacePRTracker_ClearsMissingPullRequest(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	if err := manager.SetPullRequest(ws.ID, &workspace.WorkspacePullRequest{Number: 1, Status: "open"}); err != nil {
+	if err := manager.SetPullRequest(ws.ID, &workspace.PullRequest{Number: 1, Status: "open"}); err != nil {
 		t.Fatalf("SetPullRequest: %v", err)
 	}
 	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
@@ -118,7 +118,7 @@ func TestWorkspacePRTracker_ClearsMissingPullRequest(t *testing.T) {
 
 func TestWorkspacePRTracker_DisablesTrackingForNonGitHubRepository(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	if err := manager.SetPullRequest(ws.ID, &workspace.WorkspacePullRequest{Number: 1, Status: "open"}); err != nil {
+	if err := manager.SetPullRequest(ws.ID, &workspace.PullRequest{Number: 1, Status: "open"}); err != nil {
 		t.Fatalf("SetPullRequest: %v", err)
 	}
 	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
@@ -157,7 +157,7 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 		OnPullRequestUpdated: func(PullRequestUpdatedEvent) {
 			eventWrites.Add(1)
 		},
-		PersistPR: func(context.Context, string, *workspace.WorkspacePullRequest) error {
+		PersistPR: func(context.Context, string, *workspace.PullRequest) error {
 			persistWrites.Add(1)
 			return nil
 		},
@@ -251,7 +251,7 @@ func TestWorkspacePRTracker_SkipsOverlappingRefreshes(t *testing.T) {
 
 func TestWorkspacePRTracker_ClearsPullRequestWhenHeadCannotBeResolved(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	if err := manager.SetPullRequest(ws.ID, &workspace.WorkspacePullRequest{Number: 1, Status: "open"}); err != nil {
+	if err := manager.SetPullRequest(ws.ID, &workspace.PullRequest{Number: 1, Status: "open"}); err != nil {
 		t.Fatalf("SetPullRequest: %v", err)
 	}
 

@@ -53,7 +53,7 @@ func (s *Service) Finalize(ctx context.Context, prepared workspace.CreatePlan, c
 	}
 	err := s.deps.Store.
 		Update(ctx, created.ID, workspacestore.ActiveUpdate(created))
-	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
+	if err != nil && !errors.Is(err, workspace.ErrNotFound) {
 		return err
 	}
 	return nil
@@ -66,7 +66,7 @@ func (s *Service) MarkClosed(ctx context.Context, workspaceID string) error {
 	}
 	err := s.deps.Store.
 		Update(ctx, workspaceID, workspacestore.StatusUpdate(workspace.StatusClosed))
-	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
+	if err != nil && !errors.Is(err, workspace.ErrNotFound) {
 		return err
 	}
 	return nil
@@ -80,7 +80,7 @@ func (s *Service) persistOpenedProjectPath(ctx context.Context, workspaceID, pat
 	}
 	err := s.deps.Store.
 		Update(ctx, workspaceID, workspace.RecordUpdate{LocalPath: &path})
-	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
+	if err != nil && !errors.Is(err, workspace.ErrNotFound) {
 		return fmt.Errorf("persist opened workspace path: %w", err)
 	}
 	return nil

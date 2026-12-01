@@ -88,7 +88,7 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 	}
 
 	status := normalizeWorkspacePullRequestStatus(pr)
-	bound := &workspace.WorkspacePullRequest{
+	bound := &workspace.PullRequest{
 		Number:         pr.Number,
 		Title:          pr.Title,
 		URL:            pr.URL,
@@ -121,7 +121,7 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 // active-tracking set, and hands persistence to the background hooks.
 func (t *Tracker) setRefreshedWorkspacePullRequest(
 	ws workspace.Workspace,
-	pr *workspace.WorkspacePullRequest,
+	pr *workspace.PullRequest,
 	keepActive bool,
 ) {
 	previousPullRequest, didApply := t.applyRefreshedPullRequest(ws, pr, keepActive)
@@ -148,9 +148,9 @@ func (t *Tracker) setRefreshedWorkspacePullRequest(
 
 func (t *Tracker) applyRefreshedPullRequest(
 	ws workspace.Workspace,
-	pr *workspace.WorkspacePullRequest,
+	pr *workspace.PullRequest,
 	keepActive bool,
-) (*workspace.WorkspacePullRequest, bool) {
+) (*workspace.PullRequest, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
@@ -184,7 +184,7 @@ func isTrackedRefreshWorkspace(
 // setWorkspacePullRequest clears state for an ineligible workspace before it
 // enters the active tracking set. Unlike a refresh result, this transition
 // does not require active tracking.
-func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.WorkspacePullRequest, keepActive bool) {
+func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.PullRequest, keepActive bool) {
 	previousPullRequest := ws.PullRequest
 	if err := t.instances.SetPullRequest(ws.ID, pr); err != nil {
 		return

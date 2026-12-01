@@ -158,7 +158,7 @@ func (r *Registry) SetOrgID(workspaceID string, orgID string) bool {
 	return true
 }
 
-func (r *Registry) SetPullRequest(workspaceID string, pr *workspace.WorkspacePullRequest) error {
+func (r *Registry) SetPullRequest(workspaceID string, pr *workspace.PullRequest) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ws, ok := r.instances[workspaceID]

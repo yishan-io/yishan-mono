@@ -8,5 +8,5 @@ import "yishan/apps/cli/internal/workspace"
 type PullRequestUpdatedEvent struct {
 	WorkspaceID           string
 	WorkspaceWorktreePath string
-	PullRequest           *workspace.WorkspacePullRequest
+	PullRequest           *workspace.PullRequest
 }

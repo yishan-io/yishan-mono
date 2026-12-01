@@ -172,8 +172,8 @@ func (store *WorkspaceStore) Update(ctx context.Context, workspaceID string, upd
 		return fmt.Errorf("update workspace %q: %w", workspaceID, err)
 	}
 	err = requireWorkspaceUpdated(workspaceID, result)
-	if errors.Is(err, workspace.ErrWorkspaceNotFound) {
-		return workspace.ErrWorkspaceNotFound
+	if errors.Is(err, workspace.ErrNotFound) {
+		return workspace.ErrNotFound
 	}
 	return err
 }
@@ -230,7 +230,7 @@ func scanWorkspace(scanner interface{ Scan(...any) error }) (workspace.Record, e
 
 func handleWorkspaceGet(identifier string, record workspace.Record, err error) (workspace.Record, error) {
 	if errors.Is(err, sql.ErrNoRows) {
-		return workspace.Record{}, fmt.Errorf("get workspace %q: %w", identifier, workspace.ErrWorkspaceNotFound)
+		return workspace.Record{}, fmt.Errorf("get workspace %q: %w", identifier, workspace.ErrNotFound)
 	}
 	if err != nil {
 		return workspace.Record{}, fmt.Errorf("get workspace %q: %w", identifier, err)
@@ -272,7 +272,7 @@ func requireWorkspaceUpdated(workspaceID string, result sql.Result) error {
 		return fmt.Errorf("read affected workspace rows: %w", err)
 	}
 	if updated == 0 {
-		return fmt.Errorf("workspace %q: %w", workspaceID, workspace.ErrWorkspaceNotFound)
+		return fmt.Errorf("workspace %q: %w", workspaceID, workspace.ErrNotFound)
 	}
 	return nil
 }

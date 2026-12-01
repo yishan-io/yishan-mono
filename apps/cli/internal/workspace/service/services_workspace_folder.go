@@ -48,7 +48,7 @@ func (s *Service) ImportLocalPath(
 	store := s.deps.Store
 	if _, err := store.GetByPath(ctx, resolvedPath); err == nil {
 		return rpc.WorkspaceImportLocalPathResult{}, pathExistsError(resolvedPath)
-	} else if !errors.Is(err, workspace.ErrWorkspaceNotFound) {
+	} else if !errors.Is(err, workspace.ErrNotFound) {
 		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
 	created, err := store.CreateFolder(ctx, workspacestore.FolderWorkspaceInput{

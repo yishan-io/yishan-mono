@@ -121,8 +121,8 @@ func (s *Service) hydratePullRequest(ctx context.Context, workspaceID string) er
 
 func parsePersistedPullRequest(
 	persistedPullRequest workspace.PullRequestHistory,
-) (*workspace.WorkspacePullRequest, error) {
-	pullRequest := &workspace.WorkspacePullRequest{}
+) (*workspace.PullRequest, error) {
+	pullRequest := &workspace.PullRequest{}
 	if persistedPullRequest.Metadata != nil {
 		if err := json.Unmarshal([]byte(*persistedPullRequest.Metadata), pullRequest); err != nil {
 			return nil, fmt.Errorf("parse persisted pull request metadata: %w", err)

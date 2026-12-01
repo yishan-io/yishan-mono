@@ -71,7 +71,7 @@ func importAndOpenRenamedFolderForTest(t *testing.T, s *Service, folderPath stri
 func assertRenamedFolderUnregistered(t *testing.T, s *Service, store *workspacestore.WorkspaceStore, folderID string) {
 	t.Helper()
 	ctx := context.Background()
-	if _, err := store.Get(ctx, folderID); !errors.Is(err, workspace.ErrWorkspaceNotFound) {
+	if _, err := store.Get(ctx, folderID); !errors.Is(err, workspace.ErrNotFound) {
 		t.Fatalf("stored folder lookup error = %v, want workspace not found", err)
 	}
 	if _, err := s.GetWorkspace(folderID); err == nil {

@@ -31,7 +31,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 	if err := pullRequests.ResolvePR(ctx, "workspace-1", "7"); err != nil {
 		t.Fatalf("resolve pull request: %v", err)
 	}
-	newer := &workspace.WorkspacePullRequest{Number: 9, Status: "review", UpdatedAt: "2026-07-03T00:00:00Z"}
+	newer := &workspace.PullRequest{Number: 9, Status: "review", UpdatedAt: "2026-07-03T00:00:00Z"}
 	if err := pullRequests.UpsertPR(ctx, "workspace-1", "org-1", newer); err != nil {
 		t.Fatalf("insert new pull request: %v", err)
 	}

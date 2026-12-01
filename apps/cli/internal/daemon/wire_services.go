@@ -99,7 +99,7 @@ func (a *App) wireWorkspaceObservers(pullRequests *workspacestore.PullRequests) 
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: a.registry,
 		Gits:      a.git,
-		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.WorkspacePullRequest) error {
+		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.PullRequest) error {
 			ws, _ := a.registry.Get(workspaceID)
 			return pullRequests.UpsertPR(ctx, workspaceID, ws.OrgID, pr)
 		},

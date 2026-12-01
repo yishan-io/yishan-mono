@@ -55,8 +55,8 @@ func TestStore_UpdateReturnsNotFoundSentinel(t *testing.T) {
 	store := openTestWorkspaceStore(t)
 	status := workspace.StatusClosed
 	err := store.Update(context.Background(), "missing", workspace.RecordUpdate{Status: &status})
-	if !errors.Is(err, workspace.ErrWorkspaceNotFound) {
-		t.Fatalf("err = %v, want workspace.ErrWorkspaceNotFound", err)
+	if !errors.Is(err, workspace.ErrNotFound) {
+		t.Fatalf("err = %v, want workspace.ErrNotFound", err)
 	}
 }
 

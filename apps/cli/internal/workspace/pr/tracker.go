@@ -36,7 +36,7 @@ type Tracker struct {
 	started              bool
 	done                 chan struct{}
 	onPullRequestUpdated func(PullRequestUpdatedEvent)
-	persistPR            func(context.Context, string, *workspace.WorkspacePullRequest) error
+	persistPR            func(context.Context, string, *workspace.PullRequest) error
 	resolvePR            func(context.Context, string, int) error
 	inspectResolver      func(context.Context, string) (git.InspectResult, error)
 	branchResolver       func(context.Context, string) (string, error)
@@ -49,7 +49,7 @@ type Tracker struct {
 type TrackerDeps struct {
 	Instances            *instance.Registry
 	Gits                 *git.Service
-	PersistPR            func(context.Context, string, *workspace.WorkspacePullRequest) error
+	PersistPR            func(context.Context, string, *workspace.PullRequest) error
 	ResolvePR            func(context.Context, string, int) error
 	OnPullRequestUpdated func(PullRequestUpdatedEvent)
 	InspectResolver      func(context.Context, string) (git.InspectResult, error)

@@ -31,7 +31,7 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 	pullRequests := workspacestore.NewPullRequests(database)
-	pr := &workspace.WorkspacePullRequest{Number: 42, Status: "open", UpdatedAt: "2026-07-29T00:00:00Z"}
+	pr := &workspace.PullRequest{Number: 42, Status: "open", UpdatedAt: "2026-07-29T00:00:00Z"}
 	if err := pullRequests.UpsertPR(context.Background(), "workspace-1", "org-1", pr); err != nil {
 		t.Fatalf("create pull request: %v", err)
 	}

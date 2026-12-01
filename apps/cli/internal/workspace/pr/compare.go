@@ -13,7 +13,7 @@ import (
 
 // prMeaningfullyChanged returns true when the PR fields that matter for
 // persistence have changed, ignoring UpdatedAt which is always refreshed.
-func prMeaningfullyChanged(prev, next *workspace.WorkspacePullRequest) bool {
+func prMeaningfullyChanged(prev, next *workspace.PullRequest) bool {
 	if prev == nil && next == nil {
 		return false
 	}

@@ -52,7 +52,7 @@ func TestWorkspaceStore_CreateListUpdateAndDelete(t *testing.T) {
 		t.Fatalf("delete workspace: %v", err)
 	}
 	_, err = workspaceStore.Get(ctx, record.ID)
-	if !errors.Is(err, workspace.ErrWorkspaceNotFound) {
+	if !errors.Is(err, workspace.ErrNotFound) {
 		t.Fatalf("expected not found after delete, got %v", err)
 	}
 }

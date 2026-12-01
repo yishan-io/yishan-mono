@@ -308,7 +308,7 @@ func TestWorkspaceOpenProject_FolderReplacesKindlessTrackedRuntimeEntry(t *testi
 	if err != nil {
 		t.Fatalf("pre-open kindless workspace: %v", err)
 	}
-	if err := s.deps.Registry.SetPullRequest(legacy.ID, &workspace.WorkspacePullRequest{Number: 42}); err != nil {
+	if err := s.deps.Registry.SetPullRequest(legacy.ID, &workspace.PullRequest{Number: 42}); err != nil {
 		t.Fatalf("set legacy pull request: %v", err)
 	}
 	s.WatchAndTrack(legacy)

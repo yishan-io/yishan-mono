@@ -14,20 +14,20 @@ func TestPrMeaningfullyChanged_NilBoth(t *testing.T) {
 }
 
 func TestPrMeaningfullyChanged_NilToValue(t *testing.T) {
-	if !prMeaningfullyChanged(nil, &workspace.WorkspacePullRequest{Number: 1}) {
+	if !prMeaningfullyChanged(nil, &workspace.PullRequest{Number: 1}) {
 		t.Fatal("expected change from nil to a PR")
 	}
 }
 
 func TestPrMeaningfullyChanged_ValueToNil(t *testing.T) {
-	if !prMeaningfullyChanged(&workspace.WorkspacePullRequest{Number: 1}, nil) {
+	if !prMeaningfullyChanged(&workspace.PullRequest{Number: 1}, nil) {
 		t.Fatal("expected change from a PR to nil")
 	}
 }
 
 func TestPrMeaningfullyChanged_IgnoresUpdatedAt(t *testing.T) {
-	prev := &workspace.WorkspacePullRequest{Number: 1, Status: "open", UpdatedAt: "2026-01-01T00:00:00Z"}
-	next := &workspace.WorkspacePullRequest{Number: 1, Status: "open", UpdatedAt: "2026-02-01T00:00:00Z"}
+	prev := &workspace.PullRequest{Number: 1, Status: "open", UpdatedAt: "2026-01-01T00:00:00Z"}
+	next := &workspace.PullRequest{Number: 1, Status: "open", UpdatedAt: "2026-02-01T00:00:00Z"}
 	if prMeaningfullyChanged(prev, next) {
 		t.Fatal("expected UpdatedAt-only difference to be ignored")
 	}
@@ -36,28 +36,28 @@ func TestPrMeaningfullyChanged_IgnoresUpdatedAt(t *testing.T) {
 func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
 	cases := []struct {
 		name   string
-		prev   *workspace.WorkspacePullRequest
-		next   *workspace.WorkspacePullRequest
+		prev   *workspace.PullRequest
+		next   *workspace.PullRequest
 		change bool
 	}{
-		{"number", &workspace.WorkspacePullRequest{Number: 1}, &workspace.WorkspacePullRequest{Number: 2}, true},
-		{"title", &workspace.WorkspacePullRequest{Title: "a"}, &workspace.WorkspacePullRequest{Title: "b"}, true},
+		{"number", &workspace.PullRequest{Number: 1}, &workspace.PullRequest{Number: 2}, true},
+		{"title", &workspace.PullRequest{Title: "a"}, &workspace.PullRequest{Title: "b"}, true},
 		{
 			"status",
-			&workspace.WorkspacePullRequest{Status: "open"},
-			&workspace.WorkspacePullRequest{Status: "merged"},
+			&workspace.PullRequest{Status: "open"},
+			&workspace.PullRequest{Status: "merged"},
 			true,
 		},
 		{
 			"checks",
-			&workspace.WorkspacePullRequest{Checks: []git.PullRequestCheck{{Name: "ci"}}},
-			&workspace.WorkspacePullRequest{Checks: []git.PullRequestCheck{{Name: "other"}}},
+			&workspace.PullRequest{Checks: []git.PullRequestCheck{{Name: "ci"}}},
+			&workspace.PullRequest{Checks: []git.PullRequestCheck{{Name: "other"}}},
 			true,
 		},
 		{
 			"deployments",
-			&workspace.WorkspacePullRequest{Deployments: []git.PullRequestDeployment{{ID: 1}}},
-			&workspace.WorkspacePullRequest{Deployments: []git.PullRequestDeployment{{ID: 2}}},
+			&workspace.PullRequest{Deployments: []git.PullRequestDeployment{{ID: 1}}},
+			&workspace.PullRequest{Deployments: []git.PullRequestDeployment{{ID: 2}}},
 			true,
 		},
 	}

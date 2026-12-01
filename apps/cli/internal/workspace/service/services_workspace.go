@@ -80,7 +80,7 @@ func (s *Service) Rename(ctx context.Context, req rpc.WorkspaceRenameParams) (rp
 		return rpc.WorkspaceRenameResult{}, notFound()
 	}
 	if err := s.deps.Store.Update(ctx, req.WorkspaceID, workspace.RecordUpdate{Name: &name}); err != nil {
-		if errors.Is(err, workspace.ErrWorkspaceNotFound) {
+		if errors.Is(err, workspace.ErrNotFound) {
 			return rpc.WorkspaceRenameResult{}, notFound()
 		}
 		return rpc.WorkspaceRenameResult{}, fmt.Errorf("rename workspace: %w", err)
