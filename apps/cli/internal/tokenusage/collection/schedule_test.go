@@ -54,26 +54,19 @@ func TestStartupScanIsOwnedByCollector(t *testing.T) {
 	collector := newTestCollector(&stubHourlyUsageRepository{})
 	collector.StartStartupScan()
 
-	state := collector.DebugState()
-	found := false
-	for key := range state.KnownTimers {
-		if key == "startup" {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("expected startup timer registered, got %#v", state.KnownTimers)
+	collector.mu.Lock()
+	startupTimer := collector.timers["startup"]
+	collector.mu.Unlock()
+	if startupTimer == nil {
+		t.Fatal("expected startup timer registered")
 	}
 
 	collector.Close()
-	state = collector.DebugState()
-	if state.Closed != true {
+	if !collector.closed {
 		t.Fatal("expected collector closed after Close")
 	}
-	for key := range state.KnownTimers {
-		if key == "startup" {
-			t.Fatal("expected startup timer stopped by Close")
-		}
+	if _, exists := collector.timers["startup"]; exists {
+		t.Fatal("expected startup timer stopped by Close")
 	}
 }
 
@@ -84,8 +77,7 @@ func TestStartupScanAfterCloseStopsTimer(t *testing.T) {
 	collector.Close()
 	collector.StartStartupScan()
 
-	state := collector.DebugState()
-	for key := range state.KnownTimers {
-		t.Fatalf("expected no timers after Close, got %q", key)
+	if len(collector.timers) != 0 || collector.syncTimer != nil || collector.hourTimer != nil {
+		t.Fatal("expected no timers after Close")
 	}
 }

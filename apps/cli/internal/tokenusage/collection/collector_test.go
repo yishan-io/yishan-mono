@@ -7,8 +7,7 @@ import (
 )
 
 // TestCloseStopsTimersAndRejectsNewWork covers the shutdown exit criterion:
-// after Close, no new timers are scheduled, pending state is frozen, and the
-// collector reports closed in DebugState.
+// after Close, the collector stops its timers and rejects new work.
 func TestCloseStopsTimersAndRejectsNewWork(t *testing.T) {
 	collector := newTestCollector(&stubHourlyUsageRepository{})
 	collector.Trigger(testAgentKind, "test")
@@ -18,12 +17,11 @@ func TestCloseStopsTimersAndRejectsNewWork(t *testing.T) {
 
 	collector.Close()
 
-	state := collector.DebugState()
-	if !state.Closed {
-		t.Fatal("expected DebugState to report closed")
+	if !collector.closed {
+		t.Fatal("expected collector to be closed")
 	}
-	if len(state.KnownTimers) != 0 {
-		t.Fatalf("expected all timers stopped, got %#v", state.KnownTimers)
+	if len(collector.timers) != 0 || collector.syncTimer != nil || collector.hourTimer != nil {
+		t.Fatal("expected all timers stopped")
 	}
 
 	// Triggers after Close are no-ops and must not resurrect timers.

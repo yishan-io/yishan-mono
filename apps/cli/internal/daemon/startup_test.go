@@ -11,7 +11,6 @@ import (
 	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/tokenusage/collection"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -46,9 +45,6 @@ func (r *recordingTokenUsage) Close() {
 func (r *recordingTokenUsage) SyncNow(string)                   {}
 func (r *recordingTokenUsage) Trigger(string, string)           {}
 func (r *recordingTokenUsage) RequestRecentRecoveryScan(string) {}
-func (r *recordingTokenUsage) DebugState() collection.DebugState {
-	return collection.DebugState{}
-}
 
 func openTestDB(t *testing.T) *sql.DB {
 	t.Helper()

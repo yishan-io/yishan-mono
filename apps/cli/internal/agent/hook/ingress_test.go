@@ -10,18 +10,16 @@ import (
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/tokenusage/collection"
 )
 
 type recordingTokenUsage struct {
 	triggers []string
 }
 
-func (r *recordingTokenUsage) StartStartupScan()                 {}
-func (r *recordingTokenUsage) SyncNow(string)                    {}
-func (r *recordingTokenUsage) RequestRecentRecoveryScan(string)  {}
-func (r *recordingTokenUsage) DebugState() collection.DebugState { return collection.DebugState{} }
-func (r *recordingTokenUsage) Close()                            {}
+func (r *recordingTokenUsage) StartStartupScan()                {}
+func (r *recordingTokenUsage) SyncNow(string)                   {}
+func (r *recordingTokenUsage) RequestRecentRecoveryScan(string) {}
+func (r *recordingTokenUsage) Close()                           {}
 
 func (r *recordingTokenUsage) Trigger(agentKind string, source string) {
 	r.triggers = append(r.triggers, agentKind+":"+source)

@@ -18,13 +18,12 @@ import (
 )
 
 // Service is the token-usage collector contract the composition root and RPC
-// layer use: startup scan, sync triggers, recovery scans, debug state, close.
+// layer use: startup scan, sync triggers, recovery scans, and close.
 type Service interface {
 	StartStartupScan()
 	SyncNow(source string)
 	Trigger(agentKind string, source string)
 	RequestRecentRecoveryScan(source string)
-	DebugState() collection.DebugState
 	Close()
 }
 
