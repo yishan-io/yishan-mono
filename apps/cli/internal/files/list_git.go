@@ -58,14 +58,14 @@ func (s *Service) runGitListing(ctx context.Context, root, path string, ignored 
 	args := []string{"-C", root, "ls-files", "--others", "--exclude-standard"}
 	if ignored {
 		args = append(args, "--ignored")
-		if strings.TrimSpace(path) == "" {
+		if path == "" {
 			args = append(args, "--directory", "--no-empty-directory")
 		}
 	} else {
 		args = append(args, "--cached")
 	}
 	args = append(args, "-z", "--")
-	if strings.TrimSpace(path) != "" {
+	if path != "" {
 		args = append(args, filepath.ToSlash(path))
 	}
 	cmd, available := s.listingCommand(ctx, args...)

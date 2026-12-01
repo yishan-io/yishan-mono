@@ -103,7 +103,7 @@ func (s *cacheStore) invalidatePaths(root string, paths []string) {
 }
 
 func normalizeCachePath(path string) string {
-	return strings.Trim(strings.ReplaceAll(strings.TrimSpace(path), "\\", "/"), "/")
+	return strings.Trim(strings.ReplaceAll(path, "\\", "/"), "/")
 }
 
 func parentCachePath(path string) string {

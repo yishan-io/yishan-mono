@@ -174,7 +174,7 @@ func usesContextLinkPath(path string) bool {
 }
 
 func safeJoinOptional(root string, p string, allowMissingLeaf bool) (string, error) {
-	if strings.TrimSpace(p) == "" {
+	if p == "" {
 		return filepath.Clean(root), nil
 	}
 	return safeJoin(root, p, allowMissingLeaf)
