@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/overview"
+	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/platform/sqlite"
 )
 
-func openOverviewTestDB(t *testing.T) *sql.DB {
+func openAnalyticsTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -23,7 +23,7 @@ func openOverviewTestDB(t *testing.T) *sql.DB {
 	return database
 }
 
-var overviewTestNow = time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
+var analyticsTestNow = time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
 
 type usageSeed struct {
 	project, workspace, path, org, agent, model string
@@ -69,31 +69,31 @@ func insertWorkspace(t *testing.T, database *sql.DB, seed workspaceSeed) {
 	}
 }
 
-func overviewFilter(days int) overview.OverviewFilter {
-	return overview.OverviewFilter{Since: overviewTestNow.AddDate(0, 0, -days), Until: overviewTestNow}
+func analyticsFilter(days int) analytics.OverviewFilter {
+	return analytics.OverviewFilter{Since: analyticsTestNow.AddDate(0, 0, -days), Until: analyticsTestNow}
 }
 
-func TestOverviewStore_EmptyDatabaseReturnsEmptyCollections(t *testing.T) {
-	store := NewOverviewStore(openOverviewTestDB(t))
+func TestAnalyticsStore_EmptyDatabaseReturnsEmptyCollections(t *testing.T) {
+	store := NewAnalyticsStore(openAnalyticsTestDB(t))
 	ctx := context.Background()
-	usage, err := store.GetTokenUsageSeries(ctx, overviewFilter(7), overview.OverviewGranularityDay)
+	usage, err := store.GetTokenUsageSeries(ctx, analyticsFilter(7), analytics.OverviewGranularityDay)
 	if err != nil || usage.Series == nil || len(usage.Series) != 0 || usage.GrandTotal != 0 {
 		t.Fatalf("usage = %+v, %v", usage, err)
 	}
-	models, err := store.GetModelBreakdown(ctx, overviewFilter(7))
+	models, err := store.GetModelBreakdown(ctx, analyticsFilter(7))
 	if err != nil || models.Models == nil || len(models.Models) != 0 {
 		t.Fatalf("models = %+v, %v", models, err)
 	}
-	insights, err := store.GetWorkspaceInsights(ctx, overviewFilter(7))
+	insights, err := store.GetWorkspaceInsights(ctx, analyticsFilter(7))
 	if err != nil || insights.LastClosedWorkspaces == nil || insights.TopPrimaryWorkspaces == nil ||
 		insights.AverageLifetimeHours != nil || insights.ClosedWorkspaceCount != 0 {
 		t.Fatalf("insights = %+v, %v", insights, err)
 	}
 }
 
-func TestOverviewStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
-	database := openOverviewTestDB(t)
-	day := overviewTestNow.Add(-24 * time.Hour).Truncate(24 * time.Hour)
+func TestAnalyticsStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
+	database := openAnalyticsTestDB(t)
+	day := analyticsTestNow.Add(-24 * time.Hour).Truncate(24 * time.Hour)
 	insertUsage(t, database, usageSeed{
 		project:   "p1",
 		workspace: "w1",
@@ -117,10 +117,14 @@ func TestOverviewStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
 	insertUsage(t, database, usageSeed{project: "p2", workspace: "w2", org: "o2", agent: "claude", model: "opus",
 		at: day.Add(5 * time.Hour), total: 7, input: 7})
 	insertUsage(t, database, usageSeed{project: "p1", workspace: "w1", org: "o1", agent: "claude", model: "opus",
-		at: overviewTestNow.AddDate(0, 0, -10), total: 1000})
-	store := NewOverviewStore(database)
+		at: analyticsTestNow.AddDate(0, 0, -10), total: 1000})
+	store := NewAnalyticsStore(database)
 
-	hourly, err := store.GetTokenUsageSeries(context.Background(), overviewFilter(7), overview.OverviewGranularityHour)
+	hourly, err := store.GetTokenUsageSeries(
+		context.Background(),
+		analyticsFilter(7),
+		analytics.OverviewGranularityHour,
+	)
 	if err != nil || len(hourly.Series) != 2 || hourly.GrandTotal != 157 {
 		t.Fatalf("hourly = %+v, %v", hourly, err)
 	}
@@ -128,9 +132,9 @@ func TestOverviewStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
 		t.Fatalf("first bucket = %s", hourly.Series[0].BucketStartUtc)
 	}
 
-	filter := overviewFilter(7)
+	filter := analyticsFilter(7)
 	filter.ProjectID, filter.OrganizationID = "p1", "o1"
-	daily, err := store.GetTokenUsageSeries(context.Background(), filter, overview.OverviewGranularityDay)
+	daily, err := store.GetTokenUsageSeries(context.Background(), filter, analytics.OverviewGranularityDay)
 	if err != nil || len(daily.Series) != 1 {
 		t.Fatalf("daily = %+v, %v", daily, err)
 	}
@@ -142,9 +146,9 @@ func TestOverviewStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
 	}
 }
 
-func TestOverviewStore_ModelBreakdownPercentagesAndOrder(t *testing.T) {
-	database := openOverviewTestDB(t)
-	at := overviewTestNow.Add(-time.Hour)
+func TestAnalyticsStore_ModelBreakdownPercentagesAndOrder(t *testing.T) {
+	database := openAnalyticsTestDB(t)
+	at := analyticsTestNow.Add(-time.Hour)
 	insertUsage(
 		t,
 		database,
@@ -171,7 +175,7 @@ func TestOverviewStore_ModelBreakdownPercentagesAndOrder(t *testing.T) {
 		usageSeed{project: "p1", workspace: "w1", agent: "claude", model: "opus", at: at.Add(-time.Hour), total: 33},
 	)
 
-	result, err := NewOverviewStore(database).GetModelBreakdown(context.Background(), overviewFilter(7))
+	result, err := NewAnalyticsStore(database).GetModelBreakdown(context.Background(), analyticsFilter(7))
 	if err != nil || len(result.Models) != 2 {
 		t.Fatalf("models = %+v, %v", result, err)
 	}
@@ -185,24 +189,24 @@ func TestOverviewStore_ModelBreakdownPercentagesAndOrder(t *testing.T) {
 	}
 }
 
-func TestOverviewStore_ClosedWorkspaceInsightsAreRangeBounded(t *testing.T) {
-	database := openOverviewTestDB(t)
+func TestAnalyticsStore_ClosedWorkspaceInsightsAreRangeBounded(t *testing.T) {
+	database := openAnalyticsTestDB(t)
 	insertWorkspace(
 		t,
 		database,
 		workspaceSeed{id: "c1", org: "o1", project: "p1", kind: "worktree", status: "closed", branch: "feat",
-			created: overviewTestNow.Add(-50 * time.Hour), updated: overviewTestNow.Add(-2 * time.Hour)},
+			created: analyticsTestNow.Add(-50 * time.Hour), updated: analyticsTestNow.Add(-2 * time.Hour)},
 	)
 	insertWorkspace(t, database, workspaceSeed{id: "c2", org: "o1", project: "p1", kind: "worktree", status: "closed",
-		created: overviewTestNow.Add(-5 * time.Hour), updated: overviewTestNow.Add(-1 * time.Hour)})
+		created: analyticsTestNow.Add(-5 * time.Hour), updated: analyticsTestNow.Add(-1 * time.Hour)})
 	insertWorkspace(t, database, workspaceSeed{id: "old", org: "o1", project: "p1", kind: "worktree", status: "closed",
-		created: overviewTestNow.AddDate(0, 0, -20), updated: overviewTestNow.AddDate(0, 0, -10)})
+		created: analyticsTestNow.AddDate(0, 0, -20), updated: analyticsTestNow.AddDate(0, 0, -10)})
 	insertWorkspace(t, database, workspaceSeed{id: "live", org: "o1", project: "p1", kind: "worktree", status: "active",
-		created: overviewTestNow.Add(-5 * time.Hour), updated: overviewTestNow.Add(-1 * time.Hour)})
+		created: analyticsTestNow.Add(-5 * time.Hour), updated: analyticsTestNow.Add(-1 * time.Hour)})
 	insertUsage(t, database, usageSeed{project: "p1", workspace: "c1", agent: "claude", model: "opus",
-		at: overviewTestNow.AddDate(0, 0, -30), total: 400, costMicros: 250_000})
+		at: analyticsTestNow.AddDate(0, 0, -30), total: 400, costMicros: 250_000})
 
-	result, err := NewOverviewStore(database).GetWorkspaceInsights(context.Background(), overviewFilter(7))
+	result, err := NewAnalyticsStore(database).GetWorkspaceInsights(context.Background(), analyticsFilter(7))
 	if err != nil || result.ClosedWorkspaceCount != 2 || result.AverageLifetimeHours == nil ||
 		*result.AverageLifetimeHours != 26 {
 		t.Fatalf("closed summary = %+v, %v", result, err)
@@ -214,7 +218,7 @@ func TestOverviewStore_ClosedWorkspaceInsightsAreRangeBounded(t *testing.T) {
 	if c1.LifetimeHours != 48 || c1.TotalTokens != 400 || c1.TotalCostUSD != 0.25 || c1.Branch == nil ||
 		*c1.Branch != "feat" ||
 		c1.ProjectName != "p1" ||
-		c1.ClosedAt != overviewTestNow.Add(-2*time.Hour).Format(time.RFC3339) {
+		c1.ClosedAt != analyticsTestNow.Add(-2*time.Hour).Format(time.RFC3339) {
 		t.Fatalf("c1 = %+v", c1)
 	}
 	if result.LastClosedWorkspaces[0].Branch != nil {
@@ -222,15 +226,15 @@ func TestOverviewStore_ClosedWorkspaceInsightsAreRangeBounded(t *testing.T) {
 	}
 }
 
-func TestOverviewStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
-	database := openOverviewTestDB(t)
-	hourAgo := overviewTestNow.Add(-time.Hour)
+func TestAnalyticsStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
+	database := openAnalyticsTestDB(t)
+	hourAgo := analyticsTestNow.Add(-time.Hour)
 	// Remote-only primaries (no local row); "a-old" and "a-new" share a path.
 	insertUsage(
 		t,
 		database,
 		usageSeed{project: "pa", workspace: "a-old", path: "/a", org: "o1", agent: "claude", model: "opus",
-			at: overviewTestNow.AddDate(0, 0, -3), total: 10},
+			at: analyticsTestNow.AddDate(0, 0, -3), total: 10},
 	)
 	insertUsage(
 		t,
@@ -249,30 +253,30 @@ func TestOverviewStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
 		t,
 		database,
 		workspaceSeed{id: "b", org: "o1", project: "pb", kind: "primary", status: "active", path: "/b",
-			branch: "main", created: overviewTestNow, updated: overviewTestNow},
+			branch: "main", created: analyticsTestNow, updated: analyticsTestNow},
 	)
 	// Excluded: local worktree/folder rows, unattributed usage, other org, out of range.
 	insertWorkspace(
 		t,
 		database,
 		workspaceSeed{id: "wt", org: "o1", project: "pa", kind: "worktree", status: "active", path: "/a-wt",
-			created: overviewTestNow, updated: overviewTestNow},
+			created: analyticsTestNow, updated: analyticsTestNow},
 	)
 	insertWorkspace(t, database, workspaceSeed{id: "folder", org: "o1", kind: "folder", status: "active", path: "/f",
-		created: overviewTestNow, updated: overviewTestNow})
+		created: analyticsTestNow, updated: analyticsTestNow})
 	for _, seed := range []usageSeed{
 		{project: "pa", workspace: "wt", path: "/a-wt", org: "o1", at: hourAgo, total: 1000},
 		{project: "unknown", workspace: "folder", path: "/f", org: "o1", at: hourAgo, total: 1000},
 		{project: "pc", workspace: "c", path: "/c", org: "o2", at: hourAgo, total: 1000},
-		{project: "pd", workspace: "d", path: "/d", org: "o1", at: overviewTestNow.AddDate(0, 0, -20), total: 1000},
+		{project: "pd", workspace: "d", path: "/d", org: "o1", at: analyticsTestNow.AddDate(0, 0, -20), total: 1000},
 	} {
 		seed.agent, seed.model = "claude", "opus"
 		insertUsage(t, database, seed)
 	}
 
-	filter := overviewFilter(7)
+	filter := analyticsFilter(7)
 	filter.OrganizationID = "o1"
-	result, err := NewOverviewStore(database).GetWorkspaceInsights(context.Background(), filter)
+	result, err := NewAnalyticsStore(database).GetWorkspaceInsights(context.Background(), filter)
 	if err != nil || result.PrimaryWorkspaceCount != 2 || result.PrimaryWorkspaceTokens != 115 {
 		t.Fatalf("primary summary = %+v, %v", result, err)
 	}
@@ -283,22 +287,22 @@ func TestOverviewStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
 	}
 	a := top[1]
 	if a.ID != "a-new" || a.ProjectID != "pa" || a.TotalTokens != 25 || a.Branch != nil ||
-		a.CreatedAt != overviewTestNow.AddDate(0, 0, -3).Truncate(time.Hour).Format(time.RFC3339) {
+		a.CreatedAt != analyticsTestNow.AddDate(0, 0, -3).Truncate(time.Hour).Format(time.RFC3339) {
 		t.Fatalf("top[1] = %+v", a)
 	}
 }
 
-func TestOverviewStore_PrimaryWorkspacesTieBreakByID(t *testing.T) {
-	database := openOverviewTestDB(t)
+func TestAnalyticsStore_PrimaryWorkspacesTieBreakByID(t *testing.T) {
+	database := openAnalyticsTestDB(t)
 	for _, id := range []string{"z", "m", "a"} {
 		insertUsage(
 			t,
 			database,
 			usageSeed{project: "p-" + id, workspace: id, path: "/" + id, agent: "claude", model: "opus",
-				at: overviewTestNow.Add(-time.Hour), total: 5},
+				at: analyticsTestNow.Add(-time.Hour), total: 5},
 		)
 	}
-	result, err := NewOverviewStore(database).GetWorkspaceInsights(context.Background(), overviewFilter(7))
+	result, err := NewAnalyticsStore(database).GetWorkspaceInsights(context.Background(), analyticsFilter(7))
 	if err != nil || len(result.TopPrimaryWorkspaces) != 3 {
 		t.Fatalf("result = %+v, %v", result, err)
 	}

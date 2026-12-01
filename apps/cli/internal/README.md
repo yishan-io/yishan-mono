@@ -49,7 +49,7 @@ layout, `depguard` will check imports against the new rules.
 | `agent/pi/chat` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |
 | `node/terminal` | Application | `terminal.*` and binary terminal frames |
 | `project` | Application | `project.*` |
-| `overview` | Application | `overview.*`: per-device usage analytics |
+| `analytics` | Application | `overview.*`: per-device usage analytics |
 | `node/system` | Application | `system.*`, `memory.*`, `context.*`, token usage; memory summarizer runner |
 | `agent/hook` | Application | Agent hook HTTP ingress (pi notify bridge), usage tracker |
 | `desktopcontext` | Application | Desktop context store (active project, workspace, file, org) |

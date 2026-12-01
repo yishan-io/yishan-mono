@@ -1,4 +1,4 @@
-package overview
+package analytics
 
 import "time"
 

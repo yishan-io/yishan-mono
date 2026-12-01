@@ -3,10 +3,10 @@ package daemon
 import (
 	"yishan/apps/cli/internal/account"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
+	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/localtask"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
-	nodeoverview "yishan/apps/cli/internal/overview"
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/scheduledjob"
@@ -24,7 +24,7 @@ func MethodTable() []rpc.MethodInfo {
 	(*nodeterminal.Service)(nil).Register(router)
 	(*nodeproject.Service)(nil).Register(router)
 	(*localtask.Service)(nil).Register(router)
-	(*nodeoverview.Service)(nil).Register(router)
+	(*analytics.Service)(nil).Register(router)
 	(*scheduledjob.Service)(nil).Register(router)
 	(*nodeagent.Service)(nil).Register(router)
 	return router.Methods()

@@ -1,7 +1,7 @@
-// Package overview is the Node application service for the overview.* RPC
+// Package analytics is the Node application service for the overview.* RPC
 // namespace: per-device usage analytics read from the daemon's local SQLite.
 // It validates request scope and delegates aggregation to the store.
-package overview
+package analytics
 
 import (
 	"context"

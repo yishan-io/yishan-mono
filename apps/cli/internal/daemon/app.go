@@ -20,6 +20,8 @@ import (
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	piauth "yishan/apps/cli/internal/agent/pi/home"
 	agentrun "yishan/apps/cli/internal/agent/run"
+	"yishan/apps/cli/internal/analytics"
+	analyticsstore "yishan/apps/cli/internal/analytics/store"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
@@ -28,8 +30,6 @@ import (
 	"yishan/apps/cli/internal/memory"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
-	nodeoverview "yishan/apps/cli/internal/overview"
-	overviewstore "yishan/apps/cli/internal/overview/store"
 	"yishan/apps/cli/internal/platform/sqlite"
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
@@ -385,7 +385,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		ContextStore: contextStore,
 		SettingsPath: cfg.SettingsPath,
 	})
-	overviewSvc := nodeoverview.NewService(nodeoverview.Deps{Store: overviewstore.NewOverviewStore(cfg.Database)})
+	analyticsSvc := analytics.NewService(analytics.Deps{Store: analyticsstore.NewAnalyticsStore(cfg.Database)})
 	app.router = rpc.NewRouter()
 	workspaceSvc.Register(app.router)
 	systemSvc.Register(app.router)
@@ -393,7 +393,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	terminalSvc.Register(app.router)
 	projectSvc.Register(app.router)
 	localTaskSvc.Register(app.router)
-	overviewSvc.Register(app.router)
+	analyticsSvc.Register(app.router)
 	agentSvc.Register(app.router)
 	app.rpcServer = rpc.NewServer(appHandler{router: app.router, agent: agentSvc})
 	app.rpcServer.BinaryFrameHandler = terminalSvc

@@ -8,41 +8,41 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/overview"
+	"yishan/apps/cli/internal/analytics"
 )
 
 const (
-	overviewInsightListLimit = 10
-	sqliteDateTimeLayout     = "2006-01-02 15:04:05"
+	insightListLimit     = 10
+	sqliteDateTimeLayout = "2006-01-02 15:04:05"
 )
 
 // GetWorkspaceInsights returns closed-workspace statistics from local
 // workspace rows and primary-workspace statistics derived from local usage.
 // ProjectName carries the project ID; the caller owns resolving display names.
-func (s *OverviewStore) GetWorkspaceInsights(
+func (s *AnalyticsStore) GetWorkspaceInsights(
 	ctx context.Context,
-	filter overview.OverviewFilter,
-) (overview.OverviewWorkspaceInsightsResult, error) {
-	result := overview.OverviewWorkspaceInsightsResult{
-		LastClosedWorkspaces: []overview.OverviewClosedWorkspaceItem{},
-		TopPrimaryWorkspaces: []overview.OverviewPrimaryWorkspaceItem{},
+	filter analytics.OverviewFilter,
+) (analytics.OverviewWorkspaceInsightsResult, error) {
+	result := analytics.OverviewWorkspaceInsightsResult{
+		LastClosedWorkspaces: []analytics.OverviewClosedWorkspaceItem{},
+		TopPrimaryWorkspaces: []analytics.OverviewPrimaryWorkspaceItem{},
 	}
 	if err := s.loadClosedSummary(ctx, filter, &result); err != nil {
-		return overview.OverviewWorkspaceInsightsResult{}, err
+		return analytics.OverviewWorkspaceInsightsResult{}, err
 	}
 	closed, err := s.listLastClosed(ctx, filter)
 	if err != nil {
-		return overview.OverviewWorkspaceInsightsResult{}, err
+		return analytics.OverviewWorkspaceInsightsResult{}, err
 	}
 	result.LastClosedWorkspaces = closed
 	if err := s.loadPrimaryWorkspaces(ctx, filter, &result); err != nil {
-		return overview.OverviewWorkspaceInsightsResult{}, err
+		return analytics.OverviewWorkspaceInsightsResult{}, err
 	}
 	return result, nil
 }
 
 // workspaceScope builds the workspaces predicate for project/org scoping.
-func workspaceScope(filter overview.OverviewFilter, alias string) (string, []any) {
+func workspaceScope(filter analytics.OverviewFilter, alias string) (string, []any) {
 	clauses := []string{}
 	args := []any{}
 	if filter.ProjectID != "" {
@@ -61,17 +61,17 @@ func workspaceScope(filter overview.OverviewFilter, alias string) (string, []any
 
 // closedWhere selects closed workspaces whose close time (updated_at) falls in
 // the filter range.
-func closedWhere(filter overview.OverviewFilter, alias string) (string, []any) {
+func closedWhere(filter analytics.OverviewFilter, alias string) (string, []any) {
 	scope, scopeArgs := workspaceScope(filter, alias)
 	where := alias + "status = 'closed' AND " + alias + "updated_at >= ? AND " + alias + "updated_at <= ?" + scope
 	args := append([]any{formatSQLiteTime(filter.Since), formatSQLiteTime(filter.Until)}, scopeArgs...)
 	return where, args
 }
 
-func (s *OverviewStore) loadClosedSummary(
+func (s *AnalyticsStore) loadClosedSummary(
 	ctx context.Context,
-	filter overview.OverviewFilter,
-	result *overview.OverviewWorkspaceInsightsResult,
+	filter analytics.OverviewFilter,
+	result *analytics.OverviewWorkspaceInsightsResult,
 ) error {
 	where, args := closedWhere(filter, "")
 	var averageHours sql.NullFloat64
@@ -90,10 +90,10 @@ func (s *OverviewStore) loadClosedSummary(
 
 // listLastClosed returns the most recently closed workspaces with their
 // all-time usage totals.
-func (s *OverviewStore) listLastClosed(
+func (s *AnalyticsStore) listLastClosed(
 	ctx context.Context,
-	filter overview.OverviewFilter,
-) ([]overview.OverviewClosedWorkspaceItem, error) {
+	filter analytics.OverviewFilter,
+) ([]analytics.OverviewClosedWorkspaceItem, error) {
 	where, args := closedWhere(filter, "w.")
 	rows, err := s.database.QueryContext(
 		ctx,
@@ -101,12 +101,12 @@ func (s *OverviewStore) listLastClosed(
 		COALESCE(SUM(u.total_tokens), 0), COALESCE(SUM(u.total_cost_micros_usd), 0)
 		FROM workspaces w LEFT JOIN token_usage_hourly u ON u.workspace_id = w.id
 		WHERE `+where+` GROUP BY w.id ORDER BY w.updated_at DESC, w.id LIMIT ?`,
-		append(args, overviewInsightListLimit)...)
+		append(args, insightListLimit)...)
 	if err != nil {
 		return nil, fmt.Errorf("query closed workspaces: %w", err)
 	}
 	defer rows.Close()
-	items := []overview.OverviewClosedWorkspaceItem{}
+	items := []analytics.OverviewClosedWorkspaceItem{}
 	for rows.Next() {
 		item, err := scanClosedWorkspace(rows)
 		if err != nil {
@@ -120,8 +120,8 @@ func (s *OverviewStore) listLastClosed(
 	return items, nil
 }
 
-func scanClosedWorkspace(rows *sql.Rows) (overview.OverviewClosedWorkspaceItem, error) {
-	var item overview.OverviewClosedWorkspaceItem
+func scanClosedWorkspace(rows *sql.Rows) (analytics.OverviewClosedWorkspaceItem, error) {
+	var item analytics.OverviewClosedWorkspaceItem
 	var branch sql.NullString
 	var createdAt, closedAt string
 	var costMicros int64
@@ -171,10 +171,10 @@ SELECT g.workspace_id, g.project_id, w.branch, g.group_first_seen, g.group_token
 FROM grouped g LEFT JOIN workspaces w ON w.id = g.workspace_id
 WHERE g.rn = 1 ORDER BY g.group_tokens DESC, g.workspace_id`
 
-func (s *OverviewStore) loadPrimaryWorkspaces(
+func (s *AnalyticsStore) loadPrimaryWorkspaces(
 	ctx context.Context,
-	filter overview.OverviewFilter,
-	result *overview.OverviewWorkspaceInsightsResult,
+	filter analytics.OverviewFilter,
+	result *analytics.OverviewWorkspaceInsightsResult,
 ) error {
 	usage, usageArgs := usageWhere(filter, "u.")
 	rows, err := s.database.QueryContext(ctx, fmt.Sprintf(primaryWorkspacesQuery, usage), usageArgs...)
@@ -189,7 +189,7 @@ func (s *OverviewStore) loadPrimaryWorkspaces(
 		}
 		result.PrimaryWorkspaceCount++
 		result.PrimaryWorkspaceTokens += item.TotalTokens
-		if len(result.TopPrimaryWorkspaces) < overviewInsightListLimit {
+		if len(result.TopPrimaryWorkspaces) < insightListLimit {
 			result.TopPrimaryWorkspaces = append(result.TopPrimaryWorkspaces, item)
 		}
 	}
@@ -199,8 +199,8 @@ func (s *OverviewStore) loadPrimaryWorkspaces(
 	return nil
 }
 
-func scanPrimaryWorkspace(rows *sql.Rows) (overview.OverviewPrimaryWorkspaceItem, error) {
-	var item overview.OverviewPrimaryWorkspaceItem
+func scanPrimaryWorkspace(rows *sql.Rows) (analytics.OverviewPrimaryWorkspaceItem, error) {
+	var item analytics.OverviewPrimaryWorkspaceItem
 	var branch sql.NullString
 	var firstSeenMillis, costMicros int64
 	if err := rows.Scan(
