@@ -28,7 +28,7 @@ type WorkspaceLister interface {
 
 // Collector owns the token-usage collection lifecycle. One background loop
 // (see schedule.go) fires debounced per-agent scans and the periodic sync;
-// Close stops it and waits for it to exit. Scan, sync, backfill, and
+// Close stops it and waits for it and its in-flight scans. Scan, sync, backfill, and
 // scheduling behavior live in their own files.
 type Collector struct {
 	mu             sync.Mutex
@@ -44,6 +44,7 @@ type Collector struct {
 	wake           chan struct{}
 	done           chan struct{}
 	loopDone       sync.WaitGroup
+	scanWG         sync.WaitGroup // in-flight scans launched by the loop
 }
 
 // NewCollector builds the collector with an explicit pricing catalog (the
@@ -119,8 +120,8 @@ func (c *Collector) SyncNow(source string) {
 	}
 }
 
-// Close stops the scheduling loop, waits for it to exit, and flushes pending
-// rows. It is safe to call multiple times; later calls are no-ops.
+// Close stops the scheduling loop, waits for it and its in-flight scans to
+// finish, and flushes pending rows. It is safe to call multiple times; later calls are no-ops.
 func (c *Collector) Close() {
 	c.mu.Lock()
 	if c.closed {
@@ -132,5 +133,6 @@ func (c *Collector) Close() {
 
 	close(c.done)
 	c.loopDone.Wait()
+	c.scanWG.Wait()
 	c.syncPending("shutdown")
 }

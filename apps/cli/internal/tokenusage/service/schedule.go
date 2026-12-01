@@ -81,8 +81,8 @@ func normalizeTokenUsageAgentKind(agentKind string) string {
 	return ""
 }
 
-// loop is the collector's only background goroutine. It fires due per-agent
-// scans and the periodic sync, and exits when done is closed.
+// loop is the collector's only background goroutine. It launches due per-agent
+// scans and runs the periodic sync, and exits when done is closed.
 func (c *Collector) loop() {
 	defer c.loopDone.Done()
 	ticker := time.NewTicker(tokenUsageSyncInterval)
@@ -143,6 +143,10 @@ func (c *Collector) takeDueScans() []dueScan {
 	return due
 }
 
+// runDueScans launches each due scan in its own goroutine so scans for
+// different agent kinds run concurrently and never block the loop. Each
+// goroutine ends when its scan returns; Close waits for them. A finished scan
+// that schedules a rerun wakes the loop (see finishScan).
 func (c *Collector) runDueScans() {
 	for _, scan := range c.takeDueScans() {
 		select {
@@ -150,7 +154,11 @@ func (c *Collector) runDueScans() {
 			return
 		default:
 		}
-		c.runScan(scan.agentKind, scan.source)
+		c.scanWG.Add(1)
+		go func() {
+			defer c.scanWG.Done()
+			c.runScan(scan.agentKind, scan.source)
+		}()
 	}
 }
 

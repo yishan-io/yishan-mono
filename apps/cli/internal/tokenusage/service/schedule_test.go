@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 )
@@ -94,4 +95,44 @@ func TestStartupScanRunsAfterDelay(t *testing.T) {
 	collector.StartStartupScan()
 
 	waitForScans(t, scans, 1)
+}
+
+// TestScansForDifferentAgentsRunConcurrently covers parallel scans: two agent
+// kinds due together must both be scanning before either is released.
+func TestScansForDifferentAgentsRunConcurrently(t *testing.T) {
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	kinds := []string{agentkind.Pi, agentkind.Codex}
+	started := make(chan string, len(kinds))
+	release := make(chan struct{})
+	for _, kind := range kinds {
+		collector.scanners[kind] = func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+			started <- kind
+			<-release
+			return []tokenusage.HourlyUsageRow{}, nil
+		}
+	}
+	var released bool
+	releaseAll := func() {
+		if !released {
+			released = true
+			close(release)
+		}
+	}
+	t.Cleanup(releaseAll)
+
+	collector.mu.Lock()
+	for _, kind := range kinds {
+		collector.scheduleLocked(kind, time.Now(), "test")
+	}
+	collector.mu.Unlock()
+	collector.wakeLoop()
+
+	for range kinds {
+		select {
+		case <-started:
+		case <-time.After(testWait):
+			t.Fatal("expected both agent scans to be running at the same time")
+		}
+	}
+	releaseAll()
 }
