@@ -1,7 +1,7 @@
 import type { MenuItemConstructorOptions } from "electron";
 import { describe, expect, it, vi } from "vitest";
 import { ACTIONS } from "../../shared/contracts/actions";
-import { buildApplicationMenuTemplate, configureApplicationMenu, toElectronAccelerator } from "./menu";
+import { buildMenuTemplate, setAppMenu, toElectronAccelerator } from "./menu";
 
 const mocks = vi.hoisted(() => ({
   app: { name: "Yishan" },
@@ -30,10 +30,10 @@ describe("toElectronAccelerator", () => {
   });
 });
 
-describe("buildApplicationMenuTemplate", () => {
+describe("buildMenuTemplate", () => {
   it("dispatches renderer app actions from native menu items", () => {
     const dispatchAction = vi.fn();
-    const template = buildApplicationMenuTemplate({ dispatchAction, appName: "Yishan", locale: "en" });
+    const template = buildMenuTemplate({ dispatchAction, appName: "Yishan", locale: "en" });
     const appMenu = template[0]?.submenu;
     const editMenu = template[2]?.submenu;
     const viewMenu = template[3]?.submenu;
@@ -62,7 +62,7 @@ describe("buildApplicationMenuTemplate", () => {
   });
 
   it("does not assign a default accelerator to the right sidebar toggle", () => {
-    const template = buildApplicationMenuTemplate({ appName: "Yishan", locale: "en" });
+    const template = buildMenuTemplate({ appName: "Yishan", locale: "en" });
     const viewMenu = template[3]?.submenu;
 
     if (!Array.isArray(viewMenu)) {
@@ -78,7 +78,7 @@ describe("buildApplicationMenuTemplate", () => {
   });
 
   it("uses Chinese labels for Chinese locales", () => {
-    const template = buildApplicationMenuTemplate({ appName: "Yishan", locale: "zh-CN" });
+    const template = buildMenuTemplate({ appName: "Yishan", locale: "zh-CN" });
     const editMenu = template[2]?.submenu;
 
     if (!Array.isArray(editMenu)) {
@@ -89,8 +89,8 @@ describe("buildApplicationMenuTemplate", () => {
   });
 
   it("only includes the devtools menu item in dev mode", () => {
-    const productionTemplate = buildApplicationMenuTemplate({ appName: "Yishan", devMode: false });
-    const devTemplate = buildApplicationMenuTemplate({ appName: "Yishan", devMode: true });
+    const productionTemplate = buildMenuTemplate({ appName: "Yishan", devMode: false });
+    const devTemplate = buildMenuTemplate({ appName: "Yishan", devMode: true });
     const productionHelpMenu = productionTemplate[5]?.submenu;
     const devHelpMenu = devTemplate[5]?.submenu;
 
@@ -103,17 +103,17 @@ describe("buildApplicationMenuTemplate", () => {
   });
 });
 
-describe("configureApplicationMenu", () => {
+describe("setAppMenu", () => {
   it("applies the native menu only on macOS", () => {
     const menuApi = {
       buildFromTemplate: vi.fn((template) => ({ template })),
       setApplicationMenu: vi.fn(),
     };
 
-    configureApplicationMenu({ platform: "linux", menuApi });
+    setAppMenu({ platform: "linux", menuApi });
     expect(menuApi.setApplicationMenu).not.toHaveBeenCalled();
 
-    configureApplicationMenu({ platform: "darwin", menuApi });
+    setAppMenu({ platform: "darwin", menuApi });
     expect(menuApi.buildFromTemplate).toHaveBeenCalledTimes(1);
     expect(menuApi.setApplicationMenu).toHaveBeenCalledTimes(1);
   });

@@ -1,12 +1,12 @@
 import { app, clipboard, ipcMain } from "electron";
 import { desktopHostChannels } from "../shared/contracts/desktopBridge/channels";
 import type { DesktopHostBridge } from "../shared/contracts/desktopBridge/desktopBridge";
-import { appendBrowserHistoryEntry, loadBrowserHistoryGroups } from "./browser/history";
+import { appendHistory, loadHistory } from "./browser/history";
 import type { Daemon } from "./daemon/daemon";
 import { readDaemonLog } from "./daemon/logs";
 import type { createNotifications } from "./notifications/notifications";
 import { readClipboardFilePaths } from "./os/clipboard";
-import { listDetectedExternalAppIds, openExternalUrl, openWorkspaceEntry } from "./os/externalApps";
+import { listInstalledApps, openExternalUrl, openWorkspaceEntry } from "./os/externalApps";
 import { copyFiles, resolveRealPath, writeFileBase64 } from "./os/fileSystem";
 import type { MainWindow } from "./ui/window";
 import type { Updater } from "./updates/updater";
@@ -39,10 +39,6 @@ export function createHostApi({
     getDesktopAppVersion: () => app.getVersion(),
 
     openLocalFolderDialog: (input) => window.pickFolder(input),
-    toggleMainWindowMaximized: () => {
-      window.toggleMaximized();
-      return ok;
-    },
     getMainWindowFullscreenState: () => ({ isFullscreen: window.isFullscreen() }),
     focusMainWindow: () => {
       window.focus();
@@ -50,7 +46,7 @@ export function createHostApi({
     },
 
     openEntryInExternalApp: openWorkspaceEntry,
-    listDetectedExternalAppIds,
+    listDetectedExternalAppIds: listInstalledApps,
     openExternalUrl: ({ url }) => openExternalUrl(url),
     readExternalClipboardSourcePaths: readClipboardFilePaths,
     writeClipboardText: (text) => {
@@ -61,9 +57,9 @@ export function createHostApi({
     copyFiles,
     writeFileBase64,
 
-    loadBrowserHistory: loadBrowserHistoryGroups,
+    loadBrowserHistory: loadHistory,
     appendBrowserHistory: async ({ entry }) => {
-      await appendBrowserHistoryEntry(entry);
+      await appendHistory(entry);
       return ok;
     },
 

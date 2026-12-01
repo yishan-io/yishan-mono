@@ -19,7 +19,6 @@ vi.mock("electron", () => ({
 const hostCallArguments = {
   getDesktopAppVersion: [],
   openLocalFolderDialog: [{ startingFolder: "/tmp" }],
-  toggleMainWindowMaximized: [],
   getMainWindowFullscreenState: [],
   focusMainWindow: [],
   openEntryInExternalApp: [{ workspaceWorktreePath: "/tmp", appId: "vscode" }],
@@ -76,7 +75,6 @@ describe("preload bridge", () => {
       "desktop",
       expect.objectContaining({ platform: process.platform }),
     );
-    expect(Object.isFrozen(bridge)).toBe(true);
     desktop.getPathForFile("file" as unknown as File);
     expect(mocks.getPathForFile).toHaveBeenCalledWith("file");
   });

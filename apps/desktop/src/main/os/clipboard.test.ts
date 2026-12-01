@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readClipboardFilePaths } from "./clipboard";
 
 const mocks = vi.hoisted(() => ({
-  runCommandForStdout: vi.fn(),
+  readCommandOutput: vi.fn(),
   clipboardAvailableFormats: vi.fn(),
   clipboardReadText: vi.fn(),
 }));
 
 vi.mock("./process", () => ({
-  runCommandForStdout: mocks.runCommandForStdout,
+  readCommandOutput: mocks.readCommandOutput,
 }));
 
 vi.mock("electron", () => ({
@@ -29,7 +29,7 @@ describe("readClipboardFilePaths", () => {
   };
 
   beforeEach(() => {
-    mocks.runCommandForStdout.mockReset();
+    mocks.readCommandOutput.mockReset();
     mocks.clipboardAvailableFormats.mockReset();
     mocks.clipboardReadText.mockReset();
 
@@ -54,14 +54,14 @@ describe("readClipboardFilePaths", () => {
       clipboardFormats: ["public.utf8-plain-text"],
       strategy: "electron-clipboard-readText",
     });
-    expect(mocks.runCommandForStdout).not.toHaveBeenCalled();
+    expect(mocks.readCommandOutput).not.toHaveBeenCalled();
   });
 
   it("preserves macOS fallback extraction through osascript aliases", async () => {
     setPlatform("darwin");
     mocks.clipboardAvailableFormats.mockReturnValue(["public.file-url"]);
     mocks.clipboardReadText.mockReturnValue("");
-    mocks.runCommandForStdout.mockResolvedValue("/Users/test/Desktop/from-alias.txt\n");
+    mocks.readCommandOutput.mockResolvedValue("/Users/test/Desktop/from-alias.txt\n");
 
     const result = await readClipboardFilePaths();
 
@@ -71,14 +71,14 @@ describe("readClipboardFilePaths", () => {
       clipboardFormats: ["public.file-url"],
       strategy: "darwin-aliases",
     });
-    expect(mocks.runCommandForStdout).toHaveBeenCalledTimes(1);
+    expect(mocks.readCommandOutput).toHaveBeenCalledTimes(1);
   });
 
   it("preserves Windows fallback extraction through FileDropList", async () => {
     setPlatform("win32");
     mocks.clipboardAvailableFormats.mockReturnValue(["FileNameW"]);
     mocks.clipboardReadText.mockReturnValue("");
-    mocks.runCommandForStdout.mockResolvedValue("C:\\Users\\test\\Desktop\\from-windows.txt\n");
+    mocks.readCommandOutput.mockResolvedValue("C:\\Users\\test\\Desktop\\from-windows.txt\n");
 
     const result = await readClipboardFilePaths();
 
@@ -96,7 +96,7 @@ describe("readClipboardFilePaths", () => {
     mocks.clipboardReadText.mockImplementation(() => {
       throw new Error("Not allowed to read clipboard");
     });
-    mocks.runCommandForStdout.mockRejectedValue(new Error("Operation not permitted"));
+    mocks.readCommandOutput.mockRejectedValue(new Error("Operation not permitted"));
 
     const result = await readClipboardFilePaths();
 

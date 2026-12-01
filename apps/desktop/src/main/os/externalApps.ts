@@ -11,7 +11,7 @@ import {
   isExternalAppPresetSupportedOnPlatform,
   normalizeExternalAppPlatform,
 } from "../../shared/contracts/externalApps";
-import { runCommandForExitCode } from "./process";
+import { commandExitCode } from "./process";
 
 /** Builds platform-specific command candidates used to detect one installed external app preset. */
 function buildExternalAppDetectionCommandCandidates(appId: ExternalAppId): string[][] {
@@ -51,7 +51,7 @@ function buildExternalAppCommandCandidates(path: string, appId: ExternalAppId): 
 }
 
 /** Lists installed external-app ids that can be launched on the current host OS. */
-export async function listDetectedExternalAppIds(): Promise<ExternalAppId[]> {
+export async function listInstalledApps(): Promise<ExternalAppId[]> {
   if (!isExternalAppPlatformSupported(process.platform)) {
     return [];
   }
@@ -59,7 +59,7 @@ export async function listDetectedExternalAppIds(): Promise<ExternalAppId[]> {
   const detectionResults = await Promise.all(
     EXTERNAL_APP_PRESETS.map(async (appPreset) => {
       for (const command of buildExternalAppDetectionCommandCandidates(appPreset.id)) {
-        const exitCode = await runCommandForExitCode(command);
+        const exitCode = await commandExitCode(command);
         if (exitCode === 0) {
           return appPreset.id;
         }
@@ -73,14 +73,14 @@ export async function listDetectedExternalAppIds(): Promise<ExternalAppId[]> {
 }
 
 /** Opens one path in one selected external app preset using platform-specific launch commands. */
-export async function launchExternalApp(path: string, appId: ExternalAppId): Promise<void> {
+export async function openInApp(path: string, appId: ExternalAppId): Promise<void> {
   const appPreset = findExternalAppPreset(appId);
   if (!appPreset) {
     throw new Error("Unsupported external app");
   }
 
   for (const command of buildExternalAppCommandCandidates(path, appId)) {
-    const exitCode = await runCommandForExitCode(command);
+    const exitCode = await commandExitCode(command);
     if (exitCode === 0) {
       return;
     }
@@ -100,7 +100,7 @@ export async function openInFileManager(path: string, isDirectory: boolean): Pro
 }
 
 /** Opens one path with the host operating system's default application. */
-export async function openInDefaultApplication(path: string): Promise<void> {
+export async function openWithDefaultApp(path: string): Promise<void> {
   const error = await shell.openPath(path);
   if (error) throw new Error(error);
 }
@@ -137,7 +137,7 @@ export async function openWorkspaceEntry(input: {
     } catch {}
     await openInFileManager(path, isDirectory);
   } else if (input.appId === "system-default") {
-    await openInDefaultApplication(path);
-  } else await launchExternalApp(path, input.appId);
+    await openWithDefaultApp(path);
+  } else await openInApp(path, input.appId);
   return { ok: true as const };
 }

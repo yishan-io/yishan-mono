@@ -1,23 +1,20 @@
 import type { DaemonInfoResult } from "../../shared/contracts/desktopBridge/daemon";
-import { readPersistedDaemonId, resolveDaemonHealthUrl, resolveDaemonWebSocketUrl } from "./endpoint";
-export const DAEMON_HEALTH_RETRY_COUNT = 24;
-export const DAEMON_HEALTH_RETRY_DELAY_MS = 50;
-export const DAEMON_PRECHECK_HEALTH_RETRY_COUNT = 1;
-export const DAEMON_PRECHECK_HEALTH_RETRY_DELAY_MS = 20;
-export const DEV_DAEMON_HEALTH_RETRY_COUNT = 200;
+import { healthUrl, readDaemonId, webSocketUrl } from "./endpoint";
+const defaultRetryCount = 24;
+const defaultRetryDelayMs = 50;
 export type DaemonInfo = DaemonInfoResult;
 /** Polls daemon health until it responds successfully. */
-export async function waitForDaemonHealthy(
+export async function waitUntilHealthy(
   fetchFn: typeof fetch,
   delay: (ms: number) => Promise<void>,
   options?: { retryCount?: number; retryDelayMs?: number },
 ): Promise<void> {
-  const retryCount = Math.max(0, Math.floor(options?.retryCount ?? DAEMON_HEALTH_RETRY_COUNT));
-  const retryDelayMs = Math.max(0, Math.floor(options?.retryDelayMs ?? DAEMON_HEALTH_RETRY_DELAY_MS));
+  const retryCount = Math.max(0, Math.floor(options?.retryCount ?? defaultRetryCount));
+  const retryDelayMs = Math.max(0, Math.floor(options?.retryDelayMs ?? defaultRetryDelayMs));
   let lastError: Error | null = null;
   for (let attempt = 0; attempt <= retryCount; attempt += 1) {
     try {
-      const response = await fetchFn(await resolveDaemonHealthUrl(), {
+      const response = await fetchFn(await healthUrl(), {
         method: "GET",
         headers: { Accept: "application/json" },
       });
@@ -31,17 +28,17 @@ export async function waitForDaemonHealthy(
   throw lastError ?? new Error("daemon failed health checks after start");
 }
 /** Fetches and validates daemon information from health. */
-export async function fetchDaemonInfo(fetchFn: typeof fetch): Promise<DaemonInfo> {
-  const response = await fetchFn(await resolveDaemonHealthUrl(), {
+export async function fetchInfo(fetchFn: typeof fetch): Promise<DaemonInfo> {
+  const response = await fetchFn(await healthUrl(), {
     method: "GET",
     headers: { Accept: "application/json" },
   });
   if (!response.ok) throw new Error(`Failed to load daemon health: HTTP ${response.status}`);
   const body = (await response.json()) as { version?: unknown; daemonId?: unknown; relay?: unknown };
   const version = typeof body.version === "string" ? body.version.trim() : "";
-  const daemonId = (typeof body.daemonId === "string" ? body.daemonId.trim() : "") || (await readPersistedDaemonId());
+  const daemonId = (typeof body.daemonId === "string" ? body.daemonId.trim() : "") || (await readDaemonId());
   if (!version || !daemonId) throw new Error("daemon health response is invalid");
-  const result: DaemonInfo = { version, daemonId, wsUrl: await resolveDaemonWebSocketUrl() };
+  const result: DaemonInfo = { version, daemonId, wsUrl: await webSocketUrl() };
   if (body.relay && typeof body.relay === "object") {
     const relay = body.relay as Record<string, unknown>;
     result.relay = {

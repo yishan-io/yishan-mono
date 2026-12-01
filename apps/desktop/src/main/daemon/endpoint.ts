@@ -6,41 +6,35 @@ const stateFileName = "daemon.state.json";
 const idFileName = "daemon.id";
 const systemLogFileName = "system.log";
 const runtimeLogFileName = "runtime.log";
-const legacyDaemonLogFileName = "daemon.log";
 type DaemonState = { host: string; port: number };
 /** Resolves the CLI profile with development mode taking precedence over YISHAN_PROFILE. */
-export function resolveCliProfileName(): string {
+export function profileName(): string {
   return isDevMode() ? "dev" : process.env.YISHAN_PROFILE?.trim() || "default";
 }
 /** Resolves a file in the current CLI profile. */
-export function resolveDaemonProfilePath(...segments: string[]): string {
-  return resolve(homedir(), ".yishan", "profiles", resolveCliProfileName(), ...segments);
+export function profilePath(...segments: string[]): string {
+  return resolve(homedir(), ".yishan", "profiles", profileName(), ...segments);
 }
-export function resolveDaemonStateFilePath(): string {
-  return resolveDaemonProfilePath(stateFileName);
+export function stateFilePath(): string {
+  return profilePath(stateFileName);
 }
-export function resolveDaemonIdFilePath(): string {
-  return resolveDaemonProfilePath(idFileName);
+export function idFilePath(): string {
+  return profilePath(idFileName);
 }
-export function resolveDaemonLogFilePath(): string {
-  return resolveDaemonProfilePath("logs", systemLogFileName);
-}
-
-/** Resolves the legacy profile log path for read-only fallback support. */
-export function resolveLegacyDaemonLogFilePath(): string {
-  return resolveDaemonProfilePath("logs", legacyDaemonLogFileName);
+export function systemLogPath(): string {
+  return profilePath("logs", systemLogFileName);
 }
 
 /** Resolves an account-scoped daemon log path when the user id is a safe path segment. */
-export function resolveAccountDaemonLogFilePath(userId: string): string | null {
+export function accountLogPath(userId: string): string | null {
   if (!isSafeAccountUserId(userId)) return null;
-  return resolveDaemonProfilePath("accounts", userId, "logs", runtimeLogFileName);
+  return profilePath("accounts", userId, "logs", runtimeLogFileName);
 }
 
 /** Reads the active account id from the profile credential file without exposing credential contents. */
-export async function readActiveAccountUserId(): Promise<string | null> {
+export async function readActiveUserId(): Promise<string | null> {
   try {
-    return parseCredentialUserId(await readFile(resolveDaemonProfilePath("credential.yaml"), "utf8"));
+    return parseCredentialUserId(await readFile(profilePath("credential.yaml"), "utf8"));
   } catch {
     return null;
   }
@@ -75,15 +69,15 @@ function isSafeAccountUserId(userId: string): boolean {
   );
 }
 /** Reads the persisted daemon id, returning an empty value if unavailable. */
-export async function readPersistedDaemonId(): Promise<string> {
+export async function readDaemonId(): Promise<string> {
   try {
-    return (await readFile(resolveDaemonIdFilePath(), "utf8")).trim();
+    return (await readFile(idFilePath(), "utf8")).trim();
   } catch {
     return "";
   }
 }
 async function readState(): Promise<DaemonState> {
-  const path = resolveDaemonStateFilePath();
+  const path = stateFilePath();
   const raw = await readFile(path, "utf8");
   const parsed = JSON.parse(raw) as { host?: unknown; port?: unknown };
   const host = typeof parsed.host === "string" ? parsed.host.trim() : "";
@@ -92,7 +86,7 @@ async function readState(): Promise<DaemonState> {
   return { host, port };
 }
 /** Derives the WebSocket URL from a health URL, or returns empty for malformed input. */
-export function resolveDaemonWsUrlFromHealthUrl(healthUrl: string): string {
+export function webSocketUrlFromHealthUrl(healthUrl: string): string {
   try {
     const url = new URL(healthUrl);
     return `${url.protocol === "https:" ? "wss:" : "ws:"}//${url.host}/ws`;
@@ -101,7 +95,7 @@ export function resolveDaemonWsUrlFromHealthUrl(healthUrl: string): string {
   }
 }
 /** Resolves health URL from persisted state in development, otherwise explicit overrides then persisted state. */
-export async function resolveDaemonHealthUrl(): Promise<string> {
+export async function healthUrl(): Promise<string> {
   if (!isDevMode()) {
     const health = process.env.YISHAN_DAEMON_HEALTH_URL?.trim();
     if (health) return health;
@@ -116,13 +110,13 @@ export async function resolveDaemonHealthUrl(): Promise<string> {
   return `http://${state.host}:${state.port}/healthz`;
 }
 /** Resolves WebSocket URL from persisted state in development, otherwise explicit overrides then persisted state. */
-export async function resolveDaemonWebSocketUrl(): Promise<string> {
+export async function webSocketUrl(): Promise<string> {
   if (!isDevMode()) {
     const ws = process.env.YISHAN_DAEMON_WS_URL?.trim();
     if (ws) return ws;
     const health = process.env.YISHAN_DAEMON_HEALTH_URL?.trim();
     if (health) {
-      const inferred = resolveDaemonWsUrlFromHealthUrl(health);
+      const inferred = webSocketUrlFromHealthUrl(health);
       if (inferred) return inferred;
     }
   }

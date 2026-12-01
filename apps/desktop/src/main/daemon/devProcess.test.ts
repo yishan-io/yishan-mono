@@ -3,17 +3,17 @@ import { EventEmitter } from "node:events";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  resolveCliInvocation: vi.fn(() => ({ executablePath: "yishan", prefixArgs: [] })),
+  resolveCli: vi.fn(() => ({ executablePath: "yishan", prefixArgs: [] })),
   spawn: vi.fn(),
 }));
 
 vi.mock("node:child_process", () => ({ spawn: mocks.spawn }));
 vi.mock("./cli", () => ({
-  resolveCliInvocation: mocks.resolveCliInvocation,
-  buildProfileArgs: () => ["--profile", "dev"],
+  resolveCli: mocks.resolveCli,
+  profileArgs: () => ["--profile", "dev"],
 }));
 
-import { DaemonDevProcess } from "./devProcess";
+import { DevDaemon } from "./devProcess";
 
 type MockChild = EventEmitter & {
   exitCode: number | null;
@@ -44,11 +44,11 @@ function asChildProcess(child: MockChild): ChildProcess {
 
 afterEach(() => {
   mocks.spawn.mockReset();
-  mocks.resolveCliInvocation.mockClear();
+  mocks.resolveCli.mockClear();
   vi.useRealTimers();
 });
 
-describe("DaemonDevProcess", () => {
+describe("DevDaemon", () => {
   it("keeps an owned child when its health check succeeds", async () => {
     const child = createChild();
     const lifecycleEvents: string[] = [];
@@ -60,7 +60,7 @@ describe("DaemonDevProcess", () => {
     const stopProfileDaemon = vi.fn().mockImplementation(async () => {
       lifecycleEvents.push("stop-profile");
     });
-    const daemonProcess = new DaemonDevProcess();
+    const daemonProcess = new DevDaemon();
 
     await daemonProcess.start(waitForHealthy, stopProfileDaemon);
     await daemonProcess.start(waitForHealthy, stopProfileDaemon);
@@ -83,7 +83,7 @@ describe("DaemonDevProcess", () => {
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce(undefined);
     const stopProfileDaemon = vi.fn().mockResolvedValue(undefined);
-    const daemonProcess = new DaemonDevProcess();
+    const daemonProcess = new DevDaemon();
 
     await daemonProcess.start(waitForHealthy, stopProfileDaemon);
     await daemonProcess.start(waitForHealthy, stopProfileDaemon);
@@ -97,7 +97,7 @@ describe("DaemonDevProcess", () => {
     vi.useFakeTimers();
     const child = createChild(false);
     mocks.spawn.mockReturnValue(asChildProcess(child));
-    const daemonProcess = new DaemonDevProcess();
+    const daemonProcess = new DevDaemon();
     await daemonProcess.start(
       async () => undefined,
       async () => undefined,

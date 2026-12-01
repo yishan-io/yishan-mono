@@ -7,7 +7,6 @@ export const desktopHostEventChannels = {
 export const desktopHostChannels = {
   getDesktopAppVersion: "desktop:host/get-desktop-app-version",
   openLocalFolderDialog: "desktop:host/open-local-folder-dialog",
-  toggleMainWindowMaximized: "desktop:host/toggle-main-window-maximized",
   getMainWindowFullscreenState: "desktop:host/get-main-window-fullscreen-state",
   focusMainWindow: "desktop:host/focus-main-window",
   openEntryInExternalApp: "desktop:host/open-entry-in-external-app",

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isPermissionAllowed, registerPermissionPolicy } from "./permissions";
+import { applyPermissionPolicy, isPermissionAllowed } from "./permissions";
 
 type PermissionHandler = (
   webContents: { id: number } | undefined,
@@ -43,7 +43,7 @@ describe("permissionPolicy", () => {
   it("scopes clipboard grants to the main window webContents id", () => {
     const session = createMockSession();
     const isMainWindow = (id: number) => id === 100;
-    registerPermissionPolicy(session, isMainWindow);
+    applyPermissionPolicy(session, isMainWindow);
 
     const requestHandler = mocks.requestHandler!;
     const checkHandler = mocks.checkHandler!;

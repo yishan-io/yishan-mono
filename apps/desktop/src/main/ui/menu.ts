@@ -83,7 +83,7 @@ function resolveShortcutAccelerator(shortcutId: string, fallback: string): strin
 }
 
 /** Builds the macOS native menu template using shared renderer labels and shortcuts. */
-export function buildApplicationMenuTemplate(input: ConfigureApplicationMenuInput = {}): MenuItemConstructorOptions[] {
+export function buildMenuTemplate(input: ConfigureApplicationMenuInput = {}): MenuItemConstructorOptions[] {
   const locale = input.locale ?? process.env.LC_ALL ?? process.env.LC_MESSAGES ?? process.env.LANG ?? "en";
   const localeBundle = resolveMenuLocaleBundle(locale);
   const deleteSelectedFileMenuLabel = localeBundle.nativeMenu?.deleteSelectedFile ?? "Delete Selected File";
@@ -201,7 +201,7 @@ export function buildApplicationMenuTemplate(input: ConfigureApplicationMenuInpu
 }
 
 /** Applies the native macOS app menu while leaving other platforms unchanged. */
-export function configureApplicationMenu(input: ConfigureApplicationMenuInput = {}): void {
+export function setAppMenu(input: ConfigureApplicationMenuInput = {}): void {
   const platform = input.platform ?? process.platform;
   if (platform !== "darwin") {
     return;
@@ -213,5 +213,5 @@ export function configureApplicationMenu(input: ConfigureApplicationMenuInput = 
       Menu.setApplicationMenu(menu as ElectronMenu);
     },
   };
-  menuApi.setApplicationMenu(menuApi.buildFromTemplate(buildApplicationMenuTemplate(input)));
+  menuApi.setApplicationMenu(menuApi.buildFromTemplate(buildMenuTemplate(input)));
 }

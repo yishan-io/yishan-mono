@@ -12,7 +12,7 @@ type AutoUpdaterLike = {
   updateConfigPath?: string;
   allowDowngrade?: boolean;
   checkForUpdates: () => Promise<unknown>;
-  downloadUpdate: () => Promise<unknown>;
+  download: () => Promise<unknown>;
   on: (event: string, listener: (...args: unknown[]) => void) => unknown;
   once: (event: string, listener: (...args: unknown[]) => void) => unknown;
   removeListener: (event: string, listener: (...args: unknown[]) => void) => unknown;
@@ -85,7 +85,7 @@ function readUpdateVersion(input: unknown): string | undefined {
 }
 
 /** Starts packaged-app update checks without interrupting local development sessions. */
-export function startAutoUpdates({
+export function startPolling({
   app,
   updater: inputUpdater,
   devMode = isDevMode(),
@@ -158,7 +158,7 @@ function readDownloadProgress(input: unknown): Extract<DesktopUpdateEventPayload
   };
 }
 
-export async function downloadUpdate({
+export async function download({
   updater: inputUpdater,
 }: {
   updater?: AutoUpdaterLike;
@@ -166,7 +166,7 @@ export async function downloadUpdate({
   const updater = inputUpdater ?? (autoUpdater as unknown as AutoUpdaterLike);
 
   try {
-    await updater.downloadUpdate();
+    await updater.download();
     return { ok: true };
   } catch (error: unknown) {
     return { ok: false, error: getErrorMessage(error) };
@@ -188,7 +188,7 @@ type CheckForUpdatesManuallyInput = {
 };
 
 /** Performs a one-shot manual update check and returns the outcome. */
-export async function checkForUpdatesManually({
+export async function checkOnce({
   app,
   updater: inputUpdater,
   devMode = isDevMode(),

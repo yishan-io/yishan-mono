@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkForUpdatesManually, downloadUpdate, startAutoUpdates } from "./autoUpdate";
+import { checkOnce, download, startPolling } from "./autoUpdate";
 
 function createUpdater() {
   return {
@@ -9,18 +9,18 @@ function createUpdater() {
     updateConfigPath: undefined as string | undefined,
     allowDowngrade: false,
     checkForUpdates: vi.fn().mockResolvedValue(undefined),
-    downloadUpdate: vi.fn().mockResolvedValue(undefined),
+    download: vi.fn().mockResolvedValue(undefined),
     on: vi.fn(),
     once: vi.fn(),
     removeListener: vi.fn(),
   };
 }
 
-describe("startAutoUpdates", () => {
+describe("startPolling", () => {
   it("does not check for updates during development", () => {
     const updater = createUpdater();
 
-    const result = startAutoUpdates({
+    const result = startPolling({
       app: { isPackaged: true },
       updater,
       devMode: true,
@@ -33,7 +33,7 @@ describe("startAutoUpdates", () => {
   it("allows update checks during development when explicitly enabled", () => {
     const updater = createUpdater();
 
-    const result = startAutoUpdates({
+    const result = startPolling({
       app: { isPackaged: false },
       updater,
       devMode: true,
@@ -50,7 +50,7 @@ describe("startAutoUpdates", () => {
   it("does not check for updates from unpackaged builds", () => {
     const updater = createUpdater();
 
-    const result = startAutoUpdates({
+    const result = startPolling({
       app: { isPackaged: false },
       updater,
       devMode: false,
@@ -63,7 +63,7 @@ describe("startAutoUpdates", () => {
   it("enables background update checks for packaged production builds", () => {
     const updater = createUpdater();
 
-    const result = startAutoUpdates({
+    const result = startPolling({
       app: { isPackaged: true },
       updater,
       devMode: false,
@@ -80,7 +80,7 @@ describe("startAutoUpdates", () => {
     const updater = createUpdater();
     const notifyUpdateEvent = vi.fn();
 
-    startAutoUpdates({
+    startPolling({
       app: { isPackaged: true },
       updater,
       devMode: false,
@@ -98,7 +98,7 @@ describe("startAutoUpdates", () => {
     const updater = createUpdater();
     const notifyUpdateEvent = vi.fn();
 
-    startAutoUpdates({
+    startPolling({
       app: { isPackaged: true },
       updater,
       devMode: false,
@@ -125,20 +125,20 @@ describe("startAutoUpdates", () => {
   });
 });
 
-describe("downloadUpdate", () => {
+describe("download", () => {
   it("starts the update download on user request", async () => {
     const updater = createUpdater();
 
-    const result = await downloadUpdate({ updater });
+    const result = await download({ updater });
 
     expect(result).toEqual({ ok: true });
-    expect(updater.downloadUpdate).toHaveBeenCalledTimes(1);
+    expect(updater.download).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("checkForUpdatesManually", () => {
+describe("checkOnce", () => {
   it("returns not-available in development mode", async () => {
-    const result = await checkForUpdatesManually({
+    const result = await checkOnce({
       app: { isPackaged: true },
       devMode: true,
     });
@@ -154,7 +154,7 @@ describe("checkForUpdatesManually", () => {
       return Promise.resolve();
     });
 
-    const result = await checkForUpdatesManually({
+    const result = await checkOnce({
       app: { isPackaged: false },
       updater,
       devMode: true,
@@ -168,7 +168,7 @@ describe("checkForUpdatesManually", () => {
   });
 
   it("returns not-available for unpackaged builds", async () => {
-    const result = await checkForUpdatesManually({
+    const result = await checkOnce({
       app: { isPackaged: false },
       devMode: false,
     });
@@ -184,7 +184,7 @@ describe("checkForUpdatesManually", () => {
       return Promise.resolve();
     });
 
-    const result = await checkForUpdatesManually({
+    const result = await checkOnce({
       app: { isPackaged: true },
       updater,
       devMode: false,
@@ -201,7 +201,7 @@ describe("checkForUpdatesManually", () => {
       return Promise.resolve();
     });
 
-    const result = await checkForUpdatesManually({
+    const result = await checkOnce({
       app: { isPackaged: true },
       updater,
       devMode: false,
@@ -218,7 +218,7 @@ describe("checkForUpdatesManually", () => {
       return Promise.resolve();
     });
 
-    const result = await checkForUpdatesManually({
+    const result = await checkOnce({
       app: { isPackaged: true },
       updater,
       devMode: false,
@@ -231,7 +231,7 @@ describe("checkForUpdatesManually", () => {
     const updater = createUpdater();
     updater.checkForUpdates.mockRejectedValue(new Error("Connection timeout"));
 
-    const result = await checkForUpdatesManually({
+    const result = await checkOnce({
       app: { isPackaged: true },
       updater,
       devMode: false,
@@ -248,7 +248,7 @@ describe("checkForUpdatesManually", () => {
       return Promise.resolve();
     });
 
-    await checkForUpdatesManually({
+    await checkOnce({
       app: { isPackaged: true },
       updater,
       devMode: false,

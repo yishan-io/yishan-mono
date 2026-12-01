@@ -1,10 +1,7 @@
-import { existsSync } from "node:fs";
-import { appendFile, copyFile, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { app } from "electron";
 import type { BrowserHistoryEntry, BrowserHistoryGroup } from "../../shared/contracts/desktopBridge/browser";
-import { getErrorMessage } from "../../shared/errors/getErrorMessage";
-import { readActiveAccountUserId, resolveDaemonProfilePath } from "../daemon/endpoint";
+import { profilePath, readActiveUserId } from "../daemon/endpoint";
 import { isDevMode } from "../os/env";
 
 const MAX_ENTRIES = 500;
@@ -25,42 +22,12 @@ function historyFileName(): string {
  * restart — the file read is cheap and the path can never go stale.
  */
 async function resolveAccountDataDir(): Promise<string> {
-  const userId = await readActiveAccountUserId();
-  return userId ? resolveDaemonProfilePath("accounts", userId) : resolveDaemonProfilePath();
-}
-
-/**
- * One-time migration of pre-account browser history into the resolved target.
- * Legacy sources, in order: the Electron userData file (the pre-account
- * layout), then the profile-root file written while no account was known
- * (logged-out browsing). Each source is moved only when the target does not
- * exist yet, so the migration is idempotent per account and never overwrites
- * newer history with older data.
- */
-async function migrateLegacyHistoryFiles(target: string): Promise<void> {
-  if (existsSync(target)) {
-    return;
-  }
-  const legacySources = [join(app.getPath("userData"), historyFileName()), resolveDaemonProfilePath(historyFileName())];
-  for (const legacy of legacySources) {
-    if (legacy === target || !existsSync(legacy)) {
-      continue;
-    }
-    await mkdir(dirname(target), { recursive: true });
-    try {
-      await copyFile(legacy, target);
-      await unlink(legacy);
-      return;
-    } catch (error) {
-      console.warn("Failed to migrate legacy browser history:", getErrorMessage(error));
-    }
-  }
+  const userId = await readActiveUserId();
+  return userId ? profilePath("accounts", userId) : profilePath();
 }
 
 async function resolveHistoryFilePath(): Promise<string> {
-  const filePath = join(await resolveAccountDataDir(), historyFileName());
-  await migrateLegacyHistoryFiles(filePath);
-  return filePath;
+  return join(await resolveAccountDataDir(), historyFileName());
 }
 
 function extractHost(url: string): string {
@@ -123,7 +90,7 @@ async function runPruneCheck(filePath: string): Promise<void> {
   await pruneIfNeeded(entries, filePath);
 }
 
-export async function appendBrowserHistoryEntry(entry: BrowserHistoryEntry): Promise<void> {
+export async function appendHistory(entry: BrowserHistoryEntry): Promise<void> {
   const filePath = await resolveHistoryFilePath();
   await mkdir(dirname(filePath), { recursive: true });
   await appendFile(filePath, `${JSON.stringify(entry)}\n`, "utf8");
@@ -139,12 +106,12 @@ export async function appendBrowserHistoryEntry(entry: BrowserHistoryEntry): Pro
   await runPruneCheck(filePath);
 }
 
-export async function pruneBrowserHistory(): Promise<void> {
+export async function pruneHistory(): Promise<void> {
   appendCountSincePruneCheck = 0;
   await runPruneCheck(await resolveHistoryFilePath());
 }
 
-export async function loadBrowserHistoryGroups(): Promise<BrowserHistoryGroup[]> {
+export async function loadHistory(): Promise<BrowserHistoryGroup[]> {
   const filePath = await resolveHistoryFilePath();
   let raw: string;
   try {

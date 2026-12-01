@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExternalAppId } from "../../shared/contracts/externalApps";
 import {
-  launchExternalApp,
-  listDetectedExternalAppIds,
+  listInstalledApps,
   openExternalUrl,
-  openInDefaultApplication,
+  openInApp,
   openInFileManager,
+  openWithDefaultApp,
   openWorkspaceEntry,
 } from "./externalApps";
 
@@ -15,18 +15,18 @@ async function launchPath(
     | { kind: "external-app"; path: string; appId: ExternalAppId },
 ) {
   if (input.kind === "system-file-manager") return await openInFileManager(input.path, input.isDirectory);
-  return await launchExternalApp(input.path, input.appId);
+  return await openInApp(input.path, input.appId);
 }
 
 const mocks = vi.hoisted(() => ({
-  runCommandForExitCode: vi.fn(),
+  commandExitCode: vi.fn(),
   shellShowItemInFolder: vi.fn(),
   shellOpenPath: vi.fn(),
   shellOpenExternal: vi.fn(),
 }));
 
 vi.mock("./process", () => ({
-  runCommandForExitCode: mocks.runCommandForExitCode,
+  commandExitCode: mocks.commandExitCode,
 }));
 
 vi.mock("electron", () => ({
@@ -48,7 +48,7 @@ describe("launchPath", () => {
   };
 
   const resetMocks = () => {
-    mocks.runCommandForExitCode.mockReset();
+    mocks.commandExitCode.mockReset();
     mocks.shellShowItemInFolder.mockReset();
     mocks.shellOpenPath.mockReset();
     mocks.shellOpenExternal.mockReset();
@@ -75,7 +75,7 @@ describe("launchPath", () => {
     resetMocks();
     mocks.shellOpenPath.mockResolvedValue("");
 
-    await openInDefaultApplication("/contexts/task-1/plan.md");
+    await openWithDefaultApp("/contexts/task-1/plan.md");
 
     expect(mocks.shellOpenPath).toHaveBeenCalledWith("/contexts/task-1/plan.md");
     expect(mocks.shellShowItemInFolder).not.toHaveBeenCalled();
@@ -124,7 +124,7 @@ describe("launchPath", () => {
   it("detects installed macOS external apps without opening them", async () => {
     resetMocks();
     setPlatform("darwin");
-    mocks.runCommandForExitCode.mockImplementation(async (command: string[]) => {
+    mocks.commandExitCode.mockImplementation(async (command: string[]) => {
       if (command[0] !== "open" || command[1] !== "-Ra") {
         return 1;
       }
@@ -132,15 +132,15 @@ describe("launchPath", () => {
       return command[2] === "Cursor" || command[2] === "WebStorm" ? 0 : 1;
     });
 
-    await expect(listDetectedExternalAppIds()).resolves.toEqual(["cursor", "jetbrains-webstorm"]);
-    expect(mocks.runCommandForExitCode).toHaveBeenCalledWith(["open", "-Ra", "Cursor"]);
-    expect(mocks.runCommandForExitCode).toHaveBeenCalledWith(["open", "-Ra", "WebStorm"]);
+    await expect(listInstalledApps()).resolves.toEqual(["cursor", "jetbrains-webstorm"]);
+    expect(mocks.commandExitCode).toHaveBeenCalledWith(["open", "-Ra", "Cursor"]);
+    expect(mocks.commandExitCode).toHaveBeenCalledWith(["open", "-Ra", "WebStorm"]);
   });
 
   it("skips ambiguous Linux detections for apps that share one launcher command", async () => {
     resetMocks();
     setPlatform("linux");
-    mocks.runCommandForExitCode.mockImplementation(async (command: string[]) => {
+    mocks.commandExitCode.mockImplementation(async (command: string[]) => {
       if (command[0] !== "which") {
         return 1;
       }
@@ -148,14 +148,14 @@ describe("launchPath", () => {
       return command[1] === "idea" ? 0 : 1;
     });
 
-    await expect(listDetectedExternalAppIds()).resolves.toEqual([]);
-    expect(mocks.runCommandForExitCode).not.toHaveBeenCalledWith(["which", "idea"]);
+    await expect(listInstalledApps()).resolves.toEqual([]);
+    expect(mocks.commandExitCode).not.toHaveBeenCalledWith(["which", "idea"]);
   });
 
   it("does not detect macOS-only apps on Linux", async () => {
     resetMocks();
     setPlatform("linux");
-    mocks.runCommandForExitCode.mockImplementation(async (command: string[]) => {
+    mocks.commandExitCode.mockImplementation(async (command: string[]) => {
       if (command[0] !== "which") {
         return 1;
       }
@@ -163,14 +163,14 @@ describe("launchPath", () => {
       return command[1] === "xed" ? 0 : 1;
     });
 
-    await expect(listDetectedExternalAppIds()).resolves.toEqual([]);
-    expect(mocks.runCommandForExitCode).not.toHaveBeenCalledWith(["which", "xed"]);
+    await expect(listInstalledApps()).resolves.toEqual([]);
+    expect(mocks.commandExitCode).not.toHaveBeenCalledWith(["which", "xed"]);
   });
 
   it("launches a macOS external app with open -a", async () => {
     resetMocks();
     setPlatform("darwin");
-    mocks.runCommandForExitCode.mockResolvedValue(0);
+    mocks.commandExitCode.mockResolvedValue(0);
 
     await launchPath({
       kind: "external-app",
@@ -178,7 +178,7 @@ describe("launchPath", () => {
       appId: "cursor",
     });
 
-    expect(mocks.runCommandForExitCode).toHaveBeenCalledWith(["open", "-a", "Cursor", "/tmp/repo"]);
+    expect(mocks.commandExitCode).toHaveBeenCalledWith(["open", "-a", "Cursor", "/tmp/repo"]);
   });
 
   it("throws when external-app launch is requested on unsupported platform", async () => {
@@ -192,7 +192,7 @@ describe("launchPath", () => {
         appId: "cursor",
       }),
     ).rejects.toThrow("not supported on this platform yet");
-    expect(mocks.runCommandForExitCode).not.toHaveBeenCalled();
+    expect(mocks.commandExitCode).not.toHaveBeenCalled();
   });
 
   it("throws when external-app id is unsupported", async () => {
@@ -206,13 +206,13 @@ describe("launchPath", () => {
         appId: "unknown-app" as ExternalAppId,
       }),
     ).rejects.toThrow("Unsupported external app");
-    expect(mocks.runCommandForExitCode).not.toHaveBeenCalled();
+    expect(mocks.commandExitCode).not.toHaveBeenCalled();
   });
 
   it("throws when all external-app command candidates fail", async () => {
     resetMocks();
     setPlatform("linux");
-    mocks.runCommandForExitCode.mockResolvedValue(1);
+    mocks.commandExitCode.mockResolvedValue(1);
 
     await expect(
       launchPath({

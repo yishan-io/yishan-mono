@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { terminateChildProcess } from "../os/process";
-import { buildProfileArgs, resolveCliInvocation } from "./cli";
+import { profileArgs, resolveCli } from "./cli";
 
 const relayUrl = "http://127.0.0.1:8788";
 /** The dev daemon signs in against, and calls, the local api-service. */
@@ -8,7 +8,7 @@ const devApiBaseUrl = () => process.env.VITE_API_BASE_URL?.trim() || "http://loc
 const stopTimeoutMs = 5_000;
 
 /** Owns the foreground daemon child used only in desktop development mode. */
-export class DaemonDevProcess {
+export class DevDaemon {
   private child: ChildProcess | null = null;
 
   /** Starts a healthy foreground daemon, recycling an unhealthy owned child. */
@@ -23,7 +23,7 @@ export class DaemonDevProcess {
     }
 
     await stopProfileDaemon();
-    const invocation = resolveCliInvocation();
+    const invocation = resolveCli();
     const child = spawn(
       invocation.executablePath,
       [
@@ -34,7 +34,7 @@ export class DaemonDevProcess {
         relayUrl,
         "--api-base-url",
         devApiBaseUrl(),
-        ...buildProfileArgs(),
+        ...profileArgs(),
       ],
       { stdio: "ignore", env: process.env, cwd: invocation.cwd },
     );

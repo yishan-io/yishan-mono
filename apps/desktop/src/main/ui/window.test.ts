@@ -114,11 +114,9 @@ describe("MainWindow", () => {
     expect(windowMocks.instance.focus).toHaveBeenCalled();
   });
 
-  it("toggles maximized state and reports fullscreen", () => {
+  it("reports fullscreen", () => {
     const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
-    owner.toggleMaximized();
-    expect(windowMocks.instance.maximize).toHaveBeenCalled();
     expect(owner.isFullscreen()).toBe(false);
   });
 

@@ -6,14 +6,14 @@ const mocks = vi.hoisted(() => ({ existsSync: vi.fn<(path: string) => boolean>()
 vi.mock("node:fs", () => ({ existsSync: mocks.existsSync }));
 vi.mock("../os/env", () => ({ isDevMode: () => false }));
 
-import { resolveCliInvocation } from "./cli";
+import { resolveCli } from "./cli";
 
 const originalPath = process.env.PATH;
 const originalHome = process.env.HOME;
 const originalUserProfile = process.env.USERPROFILE;
 const originalResourcesPath = process.resourcesPath;
 
-describe("resolveCliInvocation", () => {
+describe("resolveCli", () => {
   beforeEach(() => {
     process.env.PATH = "/restricted/gui/path";
     process.env.HOME = "/test-home";
@@ -34,7 +34,7 @@ describe("resolveCliInvocation", () => {
       process.platform === "win32" ? resolve("/test-home", ".local", "bin", "yishan.exe") : "/opt/homebrew/bin/yishan";
     mocks.existsSync.mockImplementation((path) => path === commonPath);
 
-    expect(resolveCliInvocation()).toEqual({ executablePath: commonPath, prefixArgs: [] });
+    expect(resolveCli()).toEqual({ executablePath: commonPath, prefixArgs: [] });
   });
 
   it("prefers an executable found on PATH over common external locations", () => {
@@ -42,6 +42,6 @@ describe("resolveCliInvocation", () => {
     const pathCli = resolve("/restricted/gui/path", binary);
     mocks.existsSync.mockImplementation((path) => path === pathCli);
 
-    expect(resolveCliInvocation()).toEqual({ executablePath: pathCli, prefixArgs: [] });
+    expect(resolveCli()).toEqual({ executablePath: pathCli, prefixArgs: [] });
   });
 });

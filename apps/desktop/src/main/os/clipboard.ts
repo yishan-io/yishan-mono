@@ -2,7 +2,7 @@ import { clipboard } from "electron";
 import type { ExternalClipboardReadOutcome } from "../../shared/contracts/rpcRequestTypes";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
 import { extractPathsFromClipboardText } from "../../shared/fileClipboardPaths";
-import { runCommandForStdout } from "./process";
+import { readCommandOutput } from "./process";
 
 type ClipboardReadAttemptKind = "success" | "supported" | "empty" | "permission-denied" | "parse-failed";
 
@@ -101,7 +101,7 @@ function resolveFinalFailureAttempt(attempts: ClipboardReadAttempt[]): Clipboard
 
 /** Reads copied file paths from Finder clipboard payloads through AppleScript alias coercion. */
 async function readMacOsClipboardFilePathsViaAliases(): Promise<string[]> {
-  const scriptOutput = await runCommandForStdout([
+  const scriptOutput = await readCommandOutput([
     "osascript",
     "-e",
     "try",
@@ -138,7 +138,7 @@ async function readMacOsClipboardFilePathsViaAliases(): Promise<string[]> {
 
 /** Reads copied file paths from macOS pasteboard item string payloads through JXA AppKit APIs. */
 async function readMacOsClipboardFilePathsViaJxa(): Promise<string[]> {
-  const scriptOutput = await runCommandForStdout([
+  const scriptOutput = await readCommandOutput([
     "osascript",
     "-l",
     "JavaScript",
@@ -159,7 +159,7 @@ async function readMacOsClipboardFilePathsViaSwift(): Promise<string[]> {
     "}",
   ].join("\n");
 
-  const scriptOutput = await runCommandForStdout(["/usr/bin/swift", "-e", swiftScript]);
+  const scriptOutput = await readCommandOutput(["/usr/bin/swift", "-e", swiftScript]);
   return extractPathsFromClipboardText(scriptOutput);
 }
 
@@ -176,7 +176,7 @@ async function readMacOsClipboardAttemptChain(): Promise<ClipboardReadAttempt> {
     },
     {
       name: "darwin-pbpaste",
-      run: async () => extractPathsFromClipboardText(await runCommandForStdout(["pbpaste", "-Prefer", "txt"])),
+      run: async () => extractPathsFromClipboardText(await readCommandOutput(["pbpaste", "-Prefer", "txt"])),
     },
     {
       name: "darwin-swift",
@@ -212,7 +212,7 @@ async function readMacOsClipboardAttemptChain(): Promise<ClipboardReadAttempt> {
 /** Reads copied file paths from Windows FileDropList clipboard format via PowerShell. */
 async function readWindowsClipboardAttempt(): Promise<ClipboardReadAttempt> {
   try {
-    const scriptOutput = await runCommandForStdout([
+    const scriptOutput = await readCommandOutput([
       "powershell.exe",
       "-NoProfile",
       "-Command",

@@ -25,7 +25,6 @@ import type { MainWindowFullscreenState, OpenLocalFolderDialogInput } from "./wi
 export type DesktopHostBridge = {
   getDesktopAppVersion: () => Promise<string>;
   openLocalFolderDialog: (input?: OpenLocalFolderDialogInput) => Promise<string | null>;
-  toggleMainWindowMaximized: () => Promise<{ ok: true }>;
   getMainWindowFullscreenState: () => Promise<MainWindowFullscreenState>;
   focusMainWindow: () => Promise<{ ok: true }>;
   openEntryInExternalApp: (input: OpenEntryInExternalAppInput) => Promise<{ ok: true }>;

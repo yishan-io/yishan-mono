@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { delimiter, resolve } from "node:path";
 import { isDevMode } from "../os/env";
 import { type CommandResult, runCommand } from "../os/process";
-import { resolveCliProfileName } from "./endpoint";
+import { profileName } from "./endpoint";
 
 export type CliCommandResult = CommandResult;
 export type CliCommandRunner = (args: string[]) => Promise<CliCommandResult>;
@@ -11,7 +11,7 @@ type Invocation = { executablePath: string; prefixArgs: string[]; cwd?: string }
 const cliCommandTimeoutMs = 30_000;
 
 /** Returns the first existing candidate path. */
-export function firstExistingPath(candidates: Array<string | undefined>): string | undefined {
+function firstExistingPath(candidates: Array<string | undefined>): string | undefined {
   return candidates.find((candidate) => Boolean(candidate?.trim() && existsSync(candidate.trim())))?.trim();
 }
 
@@ -26,7 +26,7 @@ function resolveDevCliDir(): string | undefined {
 }
 
 /** Resolves the executable and arguments used to invoke the yishan CLI. */
-export function resolveCliInvocation(): Invocation {
+export function resolveCli(): Invocation {
   const explicit = process.env.YISHAN_CLI_PATH?.trim();
   if (explicit) return { executablePath: explicit, prefixArgs: [] };
   if (isDevMode()) return { executablePath: "go", prefixArgs: ["run", "."], cwd: resolveDevCliDir() };
@@ -50,13 +50,13 @@ export function resolveCliInvocation(): Invocation {
 }
 
 /** Global flags that select the active CLI profile. */
-export function buildProfileArgs(): string[] {
-  return ["--profile", resolveCliProfileName()];
+export function profileArgs(): string[] {
+  return ["--profile", profileName()];
 }
 
 /** Runs one CLI command and captures output, timing out safely. */
-export async function runCliCommand(args: string[]): Promise<CliCommandResult> {
-  const invocation = resolveCliInvocation();
+export async function runCli(args: string[]): Promise<CliCommandResult> {
+  const invocation = resolveCli();
   return await runCommand([invocation.executablePath, ...invocation.prefixArgs, ...args], {
     cwd: invocation.cwd,
     timeoutMs: cliCommandTimeoutMs,

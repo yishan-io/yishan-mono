@@ -14,7 +14,7 @@ export function isPermissionAllowed(permission: string): boolean {
  * grants are scoped to the main window only so arbitrary BrowserView <webview>
  * content never gets them.
  */
-export function registerPermissionPolicy(session: Session, isMainWindowWebContents: (id: number) => boolean): void {
+export function applyPermissionPolicy(session: Session, isMainWindowWebContents: (id: number) => boolean): void {
   session.setPermissionRequestHandler((_webContents, permission, callback) => {
     const isMainWindow = isMainWindowWebContents(_webContents?.id ?? -1);
     callback(isPermissionAllowed(permission) && (permission === "media" || isMainWindow));

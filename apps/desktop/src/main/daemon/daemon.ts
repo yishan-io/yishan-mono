@@ -2,22 +2,20 @@ import type { DaemonRestartResult } from "../../shared/contracts/desktopBridge/d
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
 import { isDevMode } from "../os/env";
 import { delay } from "../os/process";
-import { type CliCommandResult, type CliCommandRunner, buildProfileArgs, runCliCommand } from "./cli";
-import { DaemonDevProcess } from "./devProcess";
-import {
-  DAEMON_PRECHECK_HEALTH_RETRY_COUNT,
-  DAEMON_PRECHECK_HEALTH_RETRY_DELAY_MS,
-  DEV_DAEMON_HEALTH_RETRY_COUNT,
-  type DaemonInfo,
-  fetchDaemonInfo,
-  waitForDaemonHealthy,
-} from "./health";
+import { type CliCommandResult, type CliCommandRunner, profileArgs, runCli } from "./cli";
+import { DevDaemon } from "./devProcess";
+import { type DaemonInfo, fetchInfo, waitUntilHealthy } from "./health";
+/** Health checks before starting: is a daemon already running? */
+const precheckRetryCount = 1;
+const precheckRetryDelayMs = 20;
+/** `go run` compiles first in development, so the dev daemon gets far longer to come up. */
+const devStartRetryCount = 200;
 type Logger = Pick<Console, "warn">;
 type Options = {
   run?: CliCommandRunner;
   logger?: Logger;
   fetch?: typeof fetch;
-  devProcess?: DaemonDevProcess;
+  devProcess?: DevDaemon;
   preferCli?: boolean;
 };
 function formatFailure(action: "start" | "stop", result: CliCommandResult) {
@@ -34,21 +32,21 @@ export class Daemon {
   private readonly run: CliCommandRunner;
   private readonly logger: Logger;
   private readonly fetchFn: typeof fetch;
-  private readonly devProcess: DaemonDevProcess;
+  private readonly devProcess: DevDaemon;
   private readonly preferCli: boolean;
   private startInFlight: Promise<void> | null = null;
   constructor(options: Options = {}) {
-    this.run = options.run ?? runCliCommand;
+    this.run = options.run ?? runCli;
     this.logger = options.logger ?? console;
     this.fetchFn = options.fetch ?? fetch;
-    this.devProcess = options.devProcess ?? new DaemonDevProcess();
+    this.devProcess = options.devProcess ?? new DevDaemon();
     this.preferCli = options.preferCli ?? Boolean(options.run);
   }
   private async wait(options?: { retryCount?: number; retryDelayMs?: number }) {
-    await waitForDaemonHealthy(this.fetchFn, delay, options);
+    await waitUntilHealthy(this.fetchFn, delay, options);
   }
   private async stopProfileDaemon(): Promise<void> {
-    const result = await this.run(["daemon", "stop", ...buildProfileArgs()]);
+    const result = await this.run(["daemon", "stop", ...profileArgs()]);
     if (result.error) {
       this.logger.warn(`Failed to stop daemon: ${result.error}`);
       return;
@@ -68,19 +66,19 @@ export class Daemon {
   private async start(): Promise<void> {
     if (isDevMode() && !this.preferCli) {
       await this.devProcess.start(
-        () => this.wait({ retryCount: DEV_DAEMON_HEALTH_RETRY_COUNT }),
+        () => this.wait({ retryCount: devStartRetryCount }),
         () => this.stopProfileDaemon(),
       );
       return;
     }
     try {
       await this.wait({
-        retryCount: DAEMON_PRECHECK_HEALTH_RETRY_COUNT,
-        retryDelayMs: DAEMON_PRECHECK_HEALTH_RETRY_DELAY_MS,
+        retryCount: precheckRetryCount,
+        retryDelayMs: precheckRetryDelayMs,
       });
       return;
     } catch {}
-    const result = await this.run(["daemon", "start", ...buildProfileArgs()]);
+    const result = await this.run(["daemon", "start", ...profileArgs()]);
     if (result.error) throw new Error(`Failed to start daemon: ${result.error}`);
     if (result.exitCode !== 0) throw new Error(formatFailure("start", result));
     try {
@@ -110,12 +108,12 @@ export class Daemon {
   }
   async getInfo(): Promise<DaemonInfo> {
     try {
-      return await fetchDaemonInfo(this.fetchFn);
+      return await fetchInfo(this.fetchFn);
     } catch {
       await this.ensureStarted();
     }
     try {
-      return await fetchDaemonInfo(this.fetchFn);
+      return await fetchInfo(this.fetchFn);
     } catch (error: unknown) {
       const message = getErrorMessage(error);
       this.logger.warn(`Failed to load daemon info after recovery: ${message}`);

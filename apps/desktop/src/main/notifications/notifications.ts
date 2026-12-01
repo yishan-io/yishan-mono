@@ -6,7 +6,7 @@ import type {
   NotificationSoundPreviewResult,
   PlayNotificationSoundInput,
 } from "../../shared/contracts/desktopBridge/notifications";
-import { playNotificationSound } from "./sound";
+import * as sound from "./sound";
 
 /** Handles renderer notification, sound preview, and microphone permission requests. */
 export function createNotifications() {
@@ -26,7 +26,7 @@ export function createNotifications() {
 
     async playSound(input: PlayNotificationSoundInput): Promise<NotificationSoundPreviewResult> {
       try {
-        await playNotificationSound(input.soundId, input.volume);
+        await sound.playSound(input.soundId, input.volume);
         return { played: true };
       } catch {
         return { played: false, reason: "sound-player-unavailable" };

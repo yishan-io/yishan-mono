@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Daemon } from "./daemon";
-import type { DaemonDevProcess } from "./devProcess";
+import type { DevDaemon } from "./devProcess";
 
 const originalDaemonHealthUrl = process.env.YISHAN_DAEMON_HEALTH_URL;
 const originalNodeEnv = process.env.NODE_ENV;
@@ -27,7 +27,7 @@ describe("Daemon", () => {
     const start = vi.fn(async (_waitForHealthy: () => Promise<void>, stopProfileDaemon: () => Promise<void>) => {
       await stopProfileDaemon();
     });
-    const devProcess = { start, stop: vi.fn() } as unknown as DaemonDevProcess;
+    const devProcess = { start, stop: vi.fn() } as unknown as DevDaemon;
     const manager = new Daemon({ run, devProcess, preferCli: false });
 
     await manager.ensureStarted();

@@ -74,12 +74,12 @@ export function runCommand(
 }
 
 /** Returns stdout when the command exits with code 0, otherwise an empty string. */
-export async function runCommandForStdout(command: string[]): Promise<string> {
+export async function readCommandOutput(command: string[]): Promise<string> {
   const result = await runCommand(command);
   return result.exitCode === 0 ? result.stdout : "";
 }
 
 /** Returns the command's exit code, or null when it could not be launched. */
-export async function runCommandForExitCode(command: string[]): Promise<number | null> {
+export async function commandExitCode(command: string[]): Promise<number | null> {
   return (await runCommand(command)).exitCode;
 }

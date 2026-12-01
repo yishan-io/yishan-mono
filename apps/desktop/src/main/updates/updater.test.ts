@@ -6,13 +6,13 @@ const mocks = vi.hoisted(() => ({
   sendEvent: vi.fn(),
   focusWindow: vi.fn(),
   menuGetApplicationMenu: vi.fn(),
-  checkForUpdatesManually: vi.fn(),
-  downloadUpdate: vi.fn(),
-  startAutoUpdates: vi.fn(),
+  checkOnce: vi.fn(),
+  download: vi.fn(),
+  startPolling: vi.fn(),
   shutdown: vi.fn(),
   quitAndInstall: vi.fn(),
   shouldSuppress: vi.fn(() => false),
-  resolveLocalCalendarDate: vi.fn(() => "2026-06-29"),
+  today: vi.fn(() => "2026-06-29"),
 }));
 
 vi.mock("electron", () => ({
@@ -23,16 +23,16 @@ vi.mock("electron", () => ({
 }));
 
 vi.mock("./dismissal", () => ({
-  shouldSuppressAutoUpdateEvent: mocks.shouldSuppress,
-  resolveLocalCalendarDate: mocks.resolveLocalCalendarDate,
+  isDismissedToday: mocks.shouldSuppress,
+  today: mocks.today,
 }));
 
 vi.mock("electron-updater", () => ({ autoUpdater: { quitAndInstall: mocks.quitAndInstall } }));
 
 vi.mock("./autoUpdate", () => ({
-  startAutoUpdates: mocks.startAutoUpdates,
-  checkForUpdatesManually: mocks.checkForUpdatesManually,
-  downloadUpdate: mocks.downloadUpdate,
+  startPolling: mocks.startPolling,
+  checkOnce: mocks.checkOnce,
+  download: mocks.download,
 }));
 
 function createUpdater() {
@@ -68,7 +68,7 @@ describe("Updater", () => {
     const updater = createUpdater();
     mocks.sendEvent.mockClear();
     updater.checkForUpdates();
-    mocks.checkForUpdatesManually.mockResolvedValueOnce({ status: "update-available", version: "1.2.3" });
+    mocks.checkOnce.mockResolvedValueOnce({ status: "update-available", version: "1.2.3" });
     void updater.checkForUpdates();
   });
 
@@ -79,7 +79,7 @@ describe("Updater", () => {
     expect(updater.getPendingUpdate()).toBeNull();
 
     mocks.shouldSuppress.mockReturnValue(false);
-    mocks.checkForUpdatesManually.mockResolvedValueOnce({ status: "update-available", version: "1.2.3" });
+    mocks.checkOnce.mockResolvedValueOnce({ status: "update-available", version: "1.2.3" });
     void updater.checkForUpdates();
   });
 
@@ -88,13 +88,13 @@ describe("Updater", () => {
     mocks.shouldSuppress.mockReturnValue(false);
     // Simulate an auto availability dispatch through the poller notification path.
     updater.start();
-    const notify = mocks.startAutoUpdates.mock.calls[0]?.[0]?.notifyUpdateEvent as (p: unknown) => void;
+    const notify = mocks.startPolling.mock.calls[0]?.[0]?.notifyUpdateEvent as (p: unknown) => void;
     notify?.({ status: "available", source: "auto", version: "1.2.3" });
     expect(updater.getPendingUpdate()).toEqual({ status: "available", source: "auto", version: "1.2.3" });
 
     await updater.dismiss();
     expect(updater.getPendingUpdate()).toBeNull();
-    expect(mocks.resolveLocalCalendarDate).toHaveBeenCalled();
+    expect(mocks.today).toHaveBeenCalled();
   });
 
   it("updates the Check for Updates menu item label and enabled state", () => {
@@ -107,11 +107,11 @@ describe("Updater", () => {
 
   it("downloads the pending update and reports download errors", async () => {
     const updater = createUpdater();
-    mocks.downloadUpdate.mockResolvedValueOnce({ ok: true });
+    mocks.download.mockResolvedValueOnce({ ok: true });
     const ok = await updater.download();
     expect(ok.ok).toBe(true);
 
-    mocks.downloadUpdate.mockResolvedValueOnce({ ok: false, error: "boom" });
+    mocks.download.mockResolvedValueOnce({ ok: false, error: "boom" });
     const failed = await updater.download();
     expect(failed.ok).toBe(false);
     expect(mocks.sendEvent).toHaveBeenCalledWith(
@@ -139,7 +139,7 @@ describe("Updater", () => {
   it("starts the auto-update poller with event routing", () => {
     const updater = createUpdater();
     updater.start();
-    expect(mocks.startAutoUpdates).toHaveBeenCalledWith(
+    expect(mocks.startPolling).toHaveBeenCalledWith(
       expect.objectContaining({ app: mocks.app, notifyUpdateEvent: expect.any(Function) }),
     );
   });

@@ -30,4 +30,4 @@ contextBridge.exposeInMainWorld("desktop", {
   platform: process.platform,
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
 });
-contextBridge.exposeInMainWorld("__YISHAN__", Object.freeze(bridge));
+contextBridge.exposeInMainWorld("__YISHAN__", bridge);

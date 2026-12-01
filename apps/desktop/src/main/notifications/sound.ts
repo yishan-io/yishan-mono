@@ -17,7 +17,7 @@ const SOUND_FILES: Record<NotificationSoundId, string> = {
  * Resolves the notification sound directory. Packaged builds use the `app.asar.unpacked` copy
  * because external players (afplay, paplay, powershell) cannot read files inside an asar archive.
  */
-export function resolveSoundDirectory(): string {
+function resolveSoundDirectory(): string {
   const executableDirectory = dirname(process.execPath);
   const resourceDirectory =
     process.platform === "darwin"
@@ -62,7 +62,7 @@ export function buildSoundCommands(platform: NodeJS.Platform, filePath: string, 
 }
 
 /** Plays one notification sound; throws when the file is missing or every player fails. */
-export async function playNotificationSound(soundId: NotificationSoundId, volume: number): Promise<void> {
+export async function playSound(soundId: NotificationSoundId, volume: number): Promise<void> {
   const filePath = join(resolveSoundDirectory(), SOUND_FILES[soundId]);
   if (!existsSync(filePath)) throw new Error(`Notification sound file not found: ${filePath}`);
 

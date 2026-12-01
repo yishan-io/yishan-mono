@@ -232,19 +232,6 @@ export class MainWindow {
     }
   }
 
-  /** Toggles maximized state. */
-  toggleMaximized(): void {
-    const window = this.window;
-    if (!window) {
-      return;
-    }
-    if (window.isMaximized()) {
-      window.unmaximize();
-    } else {
-      window.maximize();
-    }
-  }
-
   /** Returns the fullscreen state, or false when no window exists. */
   isFullscreen(): boolean {
     return this.window?.isFullScreen() ?? false;

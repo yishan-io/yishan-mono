@@ -1,14 +1,14 @@
 import { app, dialog, session } from "electron";
 import { getErrorMessage } from "../shared/errors/getErrorMessage";
-import { pruneBrowserHistory } from "./browser/history";
-import { registerPermissionPolicy } from "./browser/permissions";
+import { pruneHistory } from "./browser/history";
+import { applyPermissionPolicy } from "./browser/permissions";
 import { registerWorkspaceFileProtocol } from "./browser/workspaceFileProtocol";
 import { Daemon } from "./daemon/daemon";
 import { readStopDaemonOnQuit, writeStopDaemonOnQuit } from "./daemon/settings";
 import { createHostApi, registerHostApi } from "./hostApi";
 import { createNotifications } from "./notifications/notifications";
 import { isDevMode } from "./os/env";
-import { configureApplicationMenu } from "./ui/menu";
+import { setAppMenu } from "./ui/menu";
 import { MainWindow } from "./ui/window";
 import { Updater } from "./updates/updater";
 
@@ -41,7 +41,7 @@ export class DesktopApp {
     // Show "Yishan" in native menus and dialogs instead of the package name.
     app.setName("Yishan");
     registerWorkspaceFileProtocol();
-    registerPermissionPolicy(session.defaultSession, (webContentsId) => webContentsId === this.window.webContentsId);
+    applyPermissionPolicy(session.defaultSession, (webContentsId) => webContentsId === this.window.webContentsId);
     this.stopDaemonOnQuit = await readStopDaemonOnQuit();
 
     registerHostApi(
@@ -60,7 +60,7 @@ export class DesktopApp {
       }),
     );
     this.window.show();
-    configureApplicationMenu({
+    setAppMenu({
       appName: "Yishan",
       devMode: isDevMode(),
       dispatchAction: (payload, options) => {
@@ -128,7 +128,7 @@ export class DesktopApp {
   /** Best-effort exit work shared by quit and update install; failures are logged, never thrown. */
   private async shutdown(): Promise<void> {
     this.quitting = true;
-    await pruneBrowserHistory().catch((error: unknown) => {
+    await pruneHistory().catch((error: unknown) => {
       console.warn("Failed to prune browser history during shutdown", getErrorMessage(error));
     });
     if (!isDevMode() && !this.stopDaemonOnQuit) return;

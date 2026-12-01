@@ -2,18 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   readFile: vi.fn(),
-  readActiveAccountUserId: vi.fn(),
-  resolveAccountDaemonLogFilePath: vi.fn(),
-  resolveDaemonLogFilePath: vi.fn(),
-  resolveLegacyDaemonLogFilePath: vi.fn(),
+  readActiveUserId: vi.fn(),
+  accountLogPath: vi.fn(),
+  systemLogPath: vi.fn(),
 }));
 
 vi.mock("node:fs/promises", () => ({ readFile: mocks.readFile }));
 vi.mock("./endpoint", () => ({
-  readActiveAccountUserId: mocks.readActiveAccountUserId,
-  resolveAccountDaemonLogFilePath: mocks.resolveAccountDaemonLogFilePath,
-  resolveDaemonLogFilePath: mocks.resolveDaemonLogFilePath,
-  resolveLegacyDaemonLogFilePath: mocks.resolveLegacyDaemonLogFilePath,
+  readActiveUserId: mocks.readActiveUserId,
+  accountLogPath: mocks.accountLogPath,
+  systemLogPath: mocks.systemLogPath,
 }));
 
 import { readDaemonLog } from "./logs";
@@ -21,10 +19,9 @@ import { readDaemonLog } from "./logs";
 describe("readDaemonLog", () => {
   beforeEach(() => {
     mocks.readFile.mockReset();
-    mocks.readActiveAccountUserId.mockReset();
-    mocks.resolveAccountDaemonLogFilePath.mockReset();
-    mocks.resolveDaemonLogFilePath.mockReset().mockReturnValue("/profile/logs/system.log");
-    mocks.resolveLegacyDaemonLogFilePath.mockReset().mockReturnValue("/profile/logs/daemon.log");
+    mocks.readActiveUserId.mockReset();
+    mocks.accountLogPath.mockReset();
+    mocks.systemLogPath.mockReset().mockReturnValue("/profile/logs/system.log");
   });
 
   it("reads the system log from the profile log path", async () => {
@@ -35,16 +32,15 @@ describe("readDaemonLog", () => {
     expect(mocks.readFile).toHaveBeenCalledTimes(1);
   });
 
-  it("falls back to the legacy profile log only when system.log is absent", async () => {
-    mocks.readFile.mockRejectedValueOnce({ code: "ENOENT" }).mockResolvedValueOnce("legacy log");
+  it("reads a missing system log as empty", async () => {
+    mocks.readFile.mockRejectedValueOnce({ code: "ENOENT" });
 
-    await expect(readDaemonLog("system")).resolves.toEqual({ ok: true, content: "legacy log" });
-    expect(mocks.readFile).toHaveBeenNthCalledWith(1, "/profile/logs/system.log", "utf8");
-    expect(mocks.readFile).toHaveBeenNthCalledWith(2, "/profile/logs/daemon.log", "utf8");
+    await expect(readDaemonLog("system")).resolves.toEqual({ ok: true, content: "" });
+    expect(mocks.readFile).toHaveBeenCalledTimes(1);
   });
 
   it("reports when no active account is available without reading a log", async () => {
-    mocks.readActiveAccountUserId.mockResolvedValue(null);
+    mocks.readActiveUserId.mockResolvedValue(null);
 
     await expect(readDaemonLog("account")).resolves.toEqual({
       ok: false,

@@ -4,8 +4,8 @@ import { autoUpdater } from "electron-updater";
 import type { DesktopUpdateEventPayload } from "../../shared/contracts/desktopBridge/updates";
 import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
-import { checkForUpdatesManually, downloadUpdate, startAutoUpdates } from "./autoUpdate";
-import { resolveLocalCalendarDate, shouldSuppressAutoUpdateEvent } from "./dismissal";
+import * as autoUpdate from "./autoUpdate";
+import { isDismissedToday, today } from "./dismissal";
 
 export type UpdaterOptions = {
   /** Sends one desktop-rpc event envelope to the renderer (main window webContents). */
@@ -32,7 +32,7 @@ export class Updater {
 
   /** Starts the auto-update poller; update events route through dispatchUpdateEvent. */
   start(): void {
-    startAutoUpdates({
+    autoUpdate.startPolling({
       app: this.app,
       notifyUpdateEvent: (payload) => this.dispatchUpdateEvent(payload),
     });
@@ -44,7 +44,7 @@ export class Updater {
   }
 
   private dispatchUpdateEvent(payload: DesktopUpdateEventPayload): void {
-    if (shouldSuppressAutoUpdateEvent(payload, this.dismissedAutoUpdateDate)) {
+    if (isDismissedToday(payload, this.dismissedAutoUpdateDate)) {
       this.pendingUpdateReady = null;
       return;
     }
@@ -62,7 +62,7 @@ export class Updater {
       return;
     }
 
-    this.dismissedAutoUpdateDate = resolveLocalCalendarDate();
+    this.dismissedAutoUpdateDate = today();
   }
 
   /** Handles a manual "Check for Updates" request from the native menu. */
@@ -73,7 +73,7 @@ export class Updater {
     this.dispatchUpdateEvent({ status: "checking", source: "manual" });
 
     try {
-      const result = await checkForUpdatesManually({ app: this.app });
+      const result = await autoUpdate.checkOnce({ app: this.app });
 
       this.setUpdateMenuItemEnabled(true);
 
@@ -108,7 +108,7 @@ export class Updater {
 
   /** Downloads the pending update; reports errors via dispatchUpdateEvent. */
   async download(): Promise<{ ok: true } | { ok: false; error: string }> {
-    const result = await downloadUpdate();
+    const result = await autoUpdate.download();
     if (!result.ok) {
       this.dispatchUpdateEvent({ status: "error", source: "download", message: result.error });
     }

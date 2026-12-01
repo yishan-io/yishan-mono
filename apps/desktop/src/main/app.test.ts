@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   daemon: { ensureStarted: vi.fn(), stop: vi.fn() },
   window: { show: vi.fn(), focus: vi.fn(), send: vi.fn(), showMessageBox: vi.fn(), webContentsId: 1 },
   readStopDaemonOnQuit: vi.fn(),
-  pruneBrowserHistory: vi.fn(),
+  pruneHistory: vi.fn(),
   isDevMode: vi.fn(() => false),
 }));
 
@@ -44,14 +44,14 @@ vi.mock("./hostApi", () => ({
   createHostApi: vi.fn(() => ({})),
   registerHostApi: vi.fn(() => mocks.calls.push("hostApi")),
 }));
-vi.mock("./ui/menu", () => ({ configureApplicationMenu: vi.fn() }));
-vi.mock("./browser/permissions", () => ({ registerPermissionPolicy: vi.fn() }));
+vi.mock("./ui/menu", () => ({ setAppMenu: vi.fn() }));
+vi.mock("./browser/permissions", () => ({ applyPermissionPolicy: vi.fn() }));
 vi.mock("./browser/workspaceFileProtocol", () => ({ registerWorkspaceFileProtocol: vi.fn() }));
 vi.mock("./daemon/settings", () => ({
   readStopDaemonOnQuit: mocks.readStopDaemonOnQuit,
   writeStopDaemonOnQuit: vi.fn(),
 }));
-vi.mock("./browser/history", () => ({ pruneBrowserHistory: mocks.pruneBrowserHistory }));
+vi.mock("./browser/history", () => ({ pruneHistory: mocks.pruneHistory }));
 vi.mock("./os/env", () => ({ isDevMode: mocks.isDevMode }));
 
 import { DesktopApp } from "./app";
@@ -82,7 +82,7 @@ describe("DesktopApp", () => {
     mocks.window.show.mockImplementation(() => mocks.calls.push("window"));
     mocks.window.showMessageBox.mockResolvedValue({ response: 1 });
     mocks.readStopDaemonOnQuit.mockResolvedValue(false);
-    mocks.pruneBrowserHistory.mockResolvedValue(undefined);
+    mocks.pruneHistory.mockResolvedValue(undefined);
     mocks.isDevMode.mockReturnValue(false);
   });
 
@@ -110,7 +110,7 @@ describe("DesktopApp", () => {
     await settle();
 
     expect(event.preventDefault).toHaveBeenCalled();
-    expect(mocks.pruneBrowserHistory).toHaveBeenCalled();
+    expect(mocks.pruneHistory).toHaveBeenCalled();
     expect(mocks.daemon.stop).not.toHaveBeenCalled();
     expect(mocks.app.quit).toHaveBeenCalledOnce();
   });
@@ -132,7 +132,7 @@ describe("DesktopApp", () => {
     fire("before-quit", { preventDefault: vi.fn() });
     await settle();
 
-    expect(mocks.pruneBrowserHistory).not.toHaveBeenCalled();
+    expect(mocks.pruneHistory).not.toHaveBeenCalled();
     expect(mocks.app.quit).not.toHaveBeenCalled();
   });
 
