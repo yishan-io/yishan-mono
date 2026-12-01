@@ -26,7 +26,6 @@ export const desktopHostChannels = {
   checkForUpdates: "desktop:host/check-for-updates",
   downloadUpdate: "desktop:host/download-update",
   installUpdate: "desktop:host/install-update",
-  getAuthStatus: "desktop:host/get-auth-status",
   login: "desktop:host/login",
   getDaemonInfo: "desktop:host/get-daemon-info",
   restartDaemon: "desktop:host/restart-daemon",

@@ -5,7 +5,6 @@ import { desktopHostEventChannels } from "../shared/contracts/desktopBridge/chan
 import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
 import { configureApplicationMenu } from "./app/menu";
 import { loginAndRestartDaemon } from "./auth/accountSwitch";
-import { getAuthStatus } from "./auth/cliAuth";
 import {
   appendBrowserHistoryEntry,
   flushBrowserHistoryPruneCheck,
@@ -211,7 +210,6 @@ export class DesktopApplication {
       },
       downloadUpdate: () => updateRuntime.download(),
       installUpdate: () => updateRuntime.install(),
-      getAuthStatus: () => getAuthStatus(),
       login: () => loginAndRestartDaemon(() => daemonHost.restartForAccountSwitch()),
       getDaemonInfo: () => daemonHost.getInfo(),
       restartDaemon: () => daemonHost.restart(),

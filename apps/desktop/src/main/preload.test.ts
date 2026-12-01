@@ -38,7 +38,6 @@ const hostCallArguments = {
   checkForUpdates: [],
   downloadUpdate: [],
   installUpdate: [],
-  getAuthStatus: [],
   login: [],
   getDaemonInfo: [],
   restartDaemon: [],
