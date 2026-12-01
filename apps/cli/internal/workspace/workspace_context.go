@@ -1,12 +1,16 @@
 package workspace
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
+	"time"
 
+	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
@@ -325,4 +329,160 @@ func removeContextLink(contextPath string, worktreePath string) error {
 		return fmt.Errorf("remove context link: %w", err)
 	}
 	return nil
+}
+
+// MergeContextLinkEntries adds shared context entries to the recursive listing.
+func MergeContextLinkEntries(
+	ctx context.Context, root, path string, entries []files.FileEntry,
+) ([]files.FileEntry, error) {
+	contextEntries, err := listContextLinkEntries(ctx, root, path)
+	if err != nil {
+		return nil, err
+	}
+	if len(contextEntries) == 0 {
+		return entries, nil
+	}
+	return mergeContextEntries(ctx, entries, contextEntries)
+}
+
+func mergeContextEntries(ctx context.Context, entries, contextEntries []files.FileEntry) ([]files.FileEntry, error) {
+	entryByPath := make(map[string]files.FileEntry, len(entries)+len(contextEntries))
+	for _, group := range [][]files.FileEntry{entries, contextEntries} {
+		for _, entry := range group {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			entryByPath[entry.Path] = entry
+		}
+	}
+	merged := make([]files.FileEntry, 0, len(entryByPath))
+	for _, entry := range entryByPath {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		merged = append(merged, entry)
+	}
+	sort.Slice(merged, func(left, right int) bool { return merged[left].Path < merged[right].Path })
+	return merged, ctx.Err()
+}
+
+func listContextLinkEntries(ctx context.Context, root string, path string) ([]files.FileEntry, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	cleanPath := filepath.ToSlash(filepath.Clean(path))
+	if cleanPath == "." {
+		cleanPath = ""
+	}
+	if cleanPath != "" && cleanPath != ContextLinkName && !strings.HasPrefix(cleanPath, ContextLinkName+"/") {
+		return nil, nil
+	}
+	contextRoot, entries, err := resolveListingContext(ctx, root, cleanPath)
+	if err != nil {
+		return nil, err
+	}
+	if contextRoot == "" {
+		return entries, nil
+	}
+	err = filepath.WalkDir(contextRoot, func(fullPath string, entry os.DirEntry, walkErr error) error {
+		return appendContextEntry(ctx, contextRoot, cleanPath, fullPath, entry, walkErr, &entries)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
+func resolveListingContext(ctx context.Context, root, cleanPath string) (string, []files.FileEntry, error) {
+	linkPath := filepath.Join(root, ContextLinkName)
+	contextInfo, err := os.Stat(linkPath)
+	if ctx.Err() != nil {
+		return "", nil, ctx.Err()
+	}
+	if err != nil || !contextInfo.IsDir() {
+		return "", contextLinkFallbackEntry(linkPath, cleanPath), ctx.Err()
+	}
+	contextRoot, err := filepath.EvalSymlinks(linkPath)
+	if ctx.Err() != nil {
+		return "", nil, ctx.Err()
+	}
+	if err != nil {
+		return "", contextLinkFallbackEntry(linkPath, cleanPath), ctx.Err()
+	}
+	entries := []files.FileEntry{}
+	if cleanPath == "" || cleanPath == ContextLinkName {
+		entries = append(entries, files.FileEntry{
+			Path:       ContextLinkName,
+			Name:       ContextLinkName,
+			IsDir:      true,
+			Size:       contextInfo.Size(),
+			Mode:       uint32(contextInfo.Mode()),
+			ModifiedAt: contextInfo.ModTime().UTC().Format(time.RFC3339),
+		})
+	}
+	return contextRoot, entries, ctx.Err()
+}
+
+func appendContextEntry(
+	ctx context.Context,
+	contextRoot, cleanPath, fullPath string,
+	entry os.DirEntry,
+	walkErr error,
+	entries *[]files.FileEntry,
+) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if walkErr != nil {
+		return walkErr
+	}
+	if fullPath == contextRoot {
+		return nil
+	}
+	if entry.Name() == ".git" {
+		if entry.IsDir() {
+			return filepath.SkipDir
+		}
+		return nil
+	}
+	relFromContext, err := filepath.Rel(contextRoot, fullPath)
+	if err != nil {
+		return err
+	}
+	relPath := filepath.ToSlash(filepath.Join(ContextLinkName, relFromContext))
+	if cleanPath != "" && relPath != cleanPath && !strings.HasPrefix(relPath, cleanPath+"/") {
+		if entry.IsDir() {
+			return filepath.SkipDir
+		}
+		return nil
+	}
+	info, err := entry.Info()
+	if err != nil {
+		return err
+	}
+	*entries = append(*entries, files.FileEntry{Path: relPath, Name: entry.Name(), IsDir: entry.IsDir(),
+		Size: info.Size(), Mode: uint32(info.Mode()), ModifiedAt: info.ModTime().UTC().Format(time.RFC3339)})
+	return ctx.Err()
+}
+
+func contextLinkFallbackEntry(linkPath string, cleanPath string) []files.FileEntry {
+	if cleanPath != "" && cleanPath != ContextLinkName {
+		return nil
+	}
+
+	info, err := os.Lstat(linkPath)
+	if err != nil {
+		return nil
+	}
+	return []files.FileEntry{{
+		Path:       ContextLinkName,
+		Name:       ContextLinkName,
+		IsDir:      false,
+		Size:       info.Size(),
+		Mode:       uint32(info.Mode()),
+		ModifiedAt: info.ModTime().UTC().Format(time.RFC3339),
+	}}
 }

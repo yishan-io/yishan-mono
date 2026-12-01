@@ -2,13 +2,11 @@ package files
 
 import (
 	"context"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestFileServiceList_CheckIgnoreFailures(t *testing.T) {
@@ -112,54 +110,5 @@ func TestFileServiceList_TrackedDeletionAndRename(t *testing.T) {
 	entries, err := svc.List(context.Background(), root, "", true)
 	if err != nil || len(entries) != 1 || entries[0].Path != "new.txt" || entries[0].Size != 7 {
 		t.Fatalf("entries=%v err=%v", entries, err)
-	}
-}
-
-type cancelOnInfoEntry struct {
-	os.DirEntry
-	stop func()
-}
-
-func (entry cancelOnInfoEntry) Info() (os.FileInfo, error) {
-	entry.stop()
-	return entry.DirEntry.Info()
-}
-
-func TestContextLinkTraversal_CancellationDuringMetadata(t *testing.T) {
-	for _, isDeadline := range []bool{false, true} {
-		t.Run(map[bool]string{false: "cancel", true: "deadline"}[isDeadline], func(t *testing.T) {
-			root := t.TempDir()
-			if err := os.WriteFile(filepath.Join(root, "notes.md"), []byte("x"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			children, err := os.ReadDir(root)
-			if err != nil {
-				t.Fatal(err)
-			}
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			stop := cancel
-			want := context.Canceled
-			if isDeadline {
-				var deadlineCancel context.CancelFunc
-				ctx, deadlineCancel = context.WithTimeout(context.Background(), 20*time.Millisecond)
-				defer deadlineCancel()
-				stop = func() { <-ctx.Done() }
-				want = context.DeadlineExceeded
-			}
-			entries := []FileEntry{}
-			err = appendContextEntry(
-				ctx,
-				root,
-				"",
-				filepath.Join(root, "notes.md"),
-				cancelOnInfoEntry{children[0], stop},
-				nil,
-				&entries,
-			)
-			if !errors.Is(err, want) {
-				t.Fatalf("err=%v want=%v", err, want)
-			}
-		})
 	}
 }

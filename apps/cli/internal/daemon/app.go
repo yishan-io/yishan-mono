@@ -149,7 +149,7 @@ func resolveLocalTaskKeyAllocator(cfg Config, projects localtask.TaskPrefixes) l
 // context store → token usage → memory → hydrate →
 // watch → background tasks → rpc layer.
 func Bootstrap(cfg Config) (*App, error) {
-	filesService := files.NewFileService()
+	filesService := files.NewFileServiceWithListingHook(workspace.MergeContextLinkEntries)
 	registry := instance.NewRegistry(filesService)
 	rawWorkspaceStore := sqlite.NewWorkspaceStore(cfg.Database)
 	store := sqlite.NewStore(rawWorkspaceStore)

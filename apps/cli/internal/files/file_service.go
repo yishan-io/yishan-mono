@@ -31,6 +31,7 @@ type FileEntry struct {
 }
 
 type FileService struct {
+	mergeListing          func(context.Context, string, string, []FileEntry) ([]FileEntry, error)
 	gitCommand            func(context.Context, ...string) (*exec.Cmd, bool)
 	walkDir               func(string, fs.WalkDirFunc) error
 	gitMarkerStat         func(string) (bool, error)
@@ -41,7 +42,16 @@ type FileService struct {
 }
 
 func NewFileService() *FileService {
+	return NewFileServiceWithListingHook(nil)
+}
+
+// NewFileServiceWithListingHook lets callers merge entries into recursive listings
+// before ignore marking and caching. A nil hook leaves entries unchanged.
+func NewFileServiceWithListingHook(
+	merge func(ctx context.Context, root, path string, entries []FileEntry) ([]FileEntry, error),
+) *FileService {
 	return &FileService{
+		mergeListing:          merge,
 		cache:                 newFileCacheStore(),
 		cacheGenerationByRoot: make(map[string]uint64),
 		recursiveScans:        make(map[recursiveScanKey]*recursiveScan),

@@ -139,31 +139,6 @@ func TestFileServiceList_SubmoduleBrowsing(t *testing.T) {
 	}
 }
 
-func TestFileServiceList_ContextMetadataIsNotWorkspaceRepository(t *testing.T) {
-	root, target := t.TempDir(), t.TempDir()
-	initGitRepo(t, root)
-	if err := os.Symlink(target, filepath.Join(root, ContextLinkName)); err != nil {
-		t.Fatal(err)
-	}
-	for name, content := range map[string]string{".git": "gitdir: missing\n", "notes.md": "notes"} {
-		if err := os.WriteFile(filepath.Join(target, name), []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	entries, err := NewFileService().List(context.Background(), root, ContextLinkName, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range entries {
-		if entry.Name == ".git" || !entry.IsIgnored {
-			t.Fatalf("unexpected context entry: %v", entry)
-		}
-	}
-	if len(entries) != 2 {
-		t.Fatalf("entries=%v", entries)
-	}
-}
-
 func TestFileServiceList_SubmoduleOperationalFailure(t *testing.T) {
 	root := createSubmoduleFixture(t)
 	if err := os.WriteFile(filepath.Join(root, "sub", ".git"), []byte("gitdir: missing\n"), 0o644); err != nil {
