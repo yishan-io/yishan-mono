@@ -1,96 +1,85 @@
-# internal — CLI daemon package map
+# CLI daemon package map
 
-Every package has one role. `node/` and `platform/` group packages and
-contain no Go files of their own.
+The CLI lives in `apps/cli/cmd`. The daemon and its services live in
+`apps/cli/internal`. Feature packages own their application logic and storage.
+`daemon` builds the services, connects them, and runs them.
 
-## Dependency contract
+## Dependency rules
 
-Higher layers may import lower ones, never the reverse:
+- CLI commands use `daemonctl` for process control and discovery. They use
+  `daemonclient` for RPC. The foreground daemon command calls `daemon.Run`.
+  Commands that already work without a daemon keep their direct imports.
+- Feature packages register their methods with `rpc`. The transport does not
+  import feature or capability packages. `tools/tsgen` uses the daemon's typed
+  method table to generate the Desktop contract.
+- `daemon` supplies stores, clients, and callbacks. A service that needs
+  another feature uses its types or a small interface rather than taking over
+  its application logic or storage.
+- `files`, `git`, and `terminal` provide local capabilities. Workspace code
+  supplies the context link listing hook and terminal workspace lookup.
+- Feature stores own their SQL. `analytics/store` can read across feature
+  tables for reports. `project/store` can update project and workspace rows in
+  one transaction. `platform/sqlite` opens databases and runs the shared
+  migrations.
 
-```text
-cmd            CLI commands; use daemonctl for control and daemon.Run for the foreground process
-daemonctl      daemon process control and discovery
-daemonclient   CLI JSON-RPC client
-daemon/runtime shared state, lock, and log paths
-daemon         process host and composition root
-services       RPC registration and application logic in feature packages
-node/*         services that have not moved yet
-rpc            JSON-RPC transport: protocol, server, router, handlers
-cloudapi       cloud HTTP API client
-domain owners  workspace, agent, memory, localtask, scheduledjob, tokenusage
-capabilities   files, git, terminal
-events         application event hub
-platform/*     config, shell environment, logging, version, lock files
-```
+The dependency rules are not yet enforced by the linter. The next step is to
+add `depguard` rules with explicit exceptions for existing imports.
 
-Rules on top of the layering:
+## Process and transport
 
-- Any package can import the shared agent kinds from `agent/kind`.
-- Adapters use domain vocabulary, never `workspace/service` orchestration.
-- `daemon` supplies stores, clients, and other dependencies to services.
-- Domain owners may use each other and capabilities (for example `tokenusage`
-  reads `workspace/instance`).
+| Package | Owns |
+|---|---|
+| `cmd`, `cmd/output` | Cobra commands, output formatting, and exit codes |
+| `daemon` | Service wiring in `wire_*.go`, ordered startup and shutdown, HTTP serving, `daemon.ping`, and `events.frontendStream` |
+| `daemon/runtime` | State file format, profile lock, and default log paths |
+| `daemonctl` | Background daemon control and discovery through the state file and health checks |
+| `daemonclient` | JSON-RPC calls and notifications over WebSocket |
+| `rpc` | JSON-RPC protocol, WebSocket server, typed method registration, binary frame transport, and wire error mapping |
+| `rpc/relay` | Relay client and envelope handling |
+| `events` | Event hub for frontend and internal subscribers |
+| `apperror` | Shared application error categories |
 
-During the CLI package moves, automated checks for package dependencies are
-paused. The other lint checks still run. After the packages reach their final
-layout, `depguard` will check imports against the new rules.
+## Features and storage
 
-## Packages
+| Package | Owns |
+|---|---|
+| `workspace` | Workspace types, records, and state rules |
+| `workspace/service` | `workspace.*`, `file.*`, and `git.*` RPCs. Workspace creation, closing, recovery, and health checks |
+| `workspace/store` | SQLite workspace records, PR history, and pending close retries |
+| `workspace/contextlink`, `workspace/hooks` | Context links, context identity, Git excludes, and setup and post-close scripts |
+| `workspace/instance`, `workspace/pr`, `workspace/watchers`, `workspace/worktree` | Open workspace registry, PR tracking, filesystem watching, and Git worktrees. `watchers/fswatch` provides the watcher backend |
+| `project`, `project/store` | Projects, primary workspace transactions, and SQLite project records |
+| `localtask`, `localtask/store` | Local task lifecycle, workspace links, SQLite records and key counters, and task templates |
+| `scheduledjob`, `scheduledjob/store` | Cron scheduling, job runs, and SQLite job and run records |
+| `memory` | Memory service and configuration RPCs. `file`, `index`, `summarize`, and `persona` handle file access, indexing, summaries, and persona extraction |
+| `tokenusage` | Hourly usage types. `pricing`, `scanner`, `service`, and `store` handle costs, transcript scans, collection and upload, and SQLite persistence |
+| `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
+| `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
+| `desktopcontext` | Active project, workspace, file, and organization |
+| `account`, `account/login` | Login and session state, token storage and refresh, authentication RPCs, and browser OAuth |
+| `clitools`, `selfupdate` | CLI tool management and CLI binary updates |
 
-| Package | Role | Owns |
-|---|---|---|
-| `cmd`, `cmd/output` | CLI | Cobra commands; output formatting and exit codes |
-| `daemon` | Host and composition | Service setup, process lifecycle, HTTP serving, `daemon.ping`, and `frontendEvents.stream` |
-| `daemon/runtime` | Shared | State file format, profile lock, and default log paths |
-| `daemonctl` | CLI | Background process control and discovery through state and health checks |
-| `daemonclient` | CLI | JSON-RPC calls and notifications over WebSocket |
-| `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes and `MapRPCError` |
-| `workspace/service` | Application | `workspace.*`, `file.*`, `git.*`: workspace lifecycle, health, hydrate, watchers |
-| `agent/pi/chat` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |
-| `project` | Application | `project.*` |
-| `analytics` | Application | `overview.*`: per-device usage analytics |
-| `clitools` | Application | `cliTools.*`: detects, installs, and uninstalls CLI tools |
-| `preferences` | Application | `preferences.*`: reads and writes JSON preferences |
-| `preferences/store` | Storage | SQLite preferences |
-| `agent/hook` | Application | Agent hook HTTP ingress (pi notify bridge) |
-| `desktopcontext` | Application | `context.*`: active project, workspace, file, and organization |
-| `workspace` | Domain | Workspace types and rules; `service/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
-| `agent` | Domain | `command/`, `setup/` (managed environment and hooks), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
-| `agent/catalog` | Application | `agent.listModels` and detection and installation of agent CLIs |
-| `agent/env` | Domain | Environment rules for managed child processes. The daemon supplies these rules to `terminal`. |
-| `agent/run` | Domain | Runs one agent prompt and captures output for jobs, memory, and persona |
-| `agent/transcript` | Domain | Reads local OpenCode, Claude, and Pi conversation text |
-| `agent/pi/home` | Domain | Managed pi paths and credentials |
-| `agent/pi/chat/session` | Domain | Pi chat session registry |
-| `agent/pi/chat/process` | Domain | Pi chat subprocesses and session history |
-| `memory` | Domain | Memory file index, session summarizer, persona, and `memory.*` configuration RPCs |
-| `localtask` | Feature | Local task lifecycle, key allocation rules, and `localTask.*` RPC methods |
-| `localtask/store` | Storage | SQLite task records and key counters, plus the task template file |
-| `scheduledjob` | Feature | Cron schedules, scheduler, job and run lifecycle, and `scheduledJob.*` RPC methods |
-| `scheduledjob/store` | Storage | SQLite scheduled jobs and their runs |
-| `tokenusage` | Domain | Hourly usage types and collector contract; `service/` runs scans, syncs usage, and tracks agents per workspace; `store/` persists hourly rows |
-| `files`, `git`, `terminal` | Capability | Local file and git operations; `terminal` owns `terminal.*`, PTY sessions, and binary I/O |
-| `events` | Infrastructure | Event hub (package name `eventbus`) for frontend events |
-| `account` | Feature | Login state, token storage and refresh, user ID backfill, and authentication RPC |
-| `account/login` | Feature | Browser OAuth flow |
-| `cloudapi` | Infrastructure | Cloud API client and DTOs |
-| `platform/sqlite` | Platform | `yishan.db` stores, embedded migrations, row conversion |
-| `rpc/relay` | Transport | Relay envelopes and relay client |
-| `platform/config` | Platform | Profiles, credential and settings files, account data dir |
-| `platform/shellenv` | Platform | Login shell environment and managed runtime env |
-| `platform/logging` | Platform | Log files |
-| `platform/version` | Platform | Build version |
-| `selfupdate` | Feature | CLI release lookup and binary replacement |
-| `platform/lockfile` | Platform | Advisory inter-process lock file |
+## Agents, capabilities, and platform
+
+| Package | Owns |
+|---|---|
+| `agent/pi/chat` | Pi chat RPCs and workspace task runs. `process` runs Pi subprocesses and reads session history. `session` tracks live sessions |
+| `agent/pi/home` | Managed Pi paths, credentials, skills, agent definitions, extensions, and tool catalog. Registers provider, `skill.*`, and `customize.*` RPCs |
+| `agent/catalog` | Model lists. `detect` and `install` find and install agent CLIs |
+| `agent/command`, `agent/env`, `agent/kind` | Agent command construction, managed child environments, and shared agent kind constants |
+| `agent/run`, `agent/transcript` | Single-prompt execution and local transcript readers |
+| `agent/setup`, `agent/setup/hooks`, `agent/hook` | Managed integrations, hook rules, and daemon HTTP hook ingress |
+| `files`, `git`, `git/exec` | Local file operations and Git commands |
+| `terminal` | `terminal.*`, PTY sessions, and terminal binary I/O |
+| `cloudapi` | Cloud HTTP API client and its data types |
+| `platform/sqlite` | Database opening and embedded migrations |
+| `platform/config`, `platform/lockfile`, `platform/logging`, `platform/shellenv`, `platform/version` | Profiles and paths, inter-process locks, log files, login shell environment, and build version |
 
 ## Errors
 
-- `apperror.Error` carries a category and a message without a transport code.
-- Local task sentinel errors retain their identity for `errors.Is` and keep
-  wrapper text in RPC responses.
-- `rpc.MapRPCError` maps application categories to JSON-RPC numeric codes.
-  Some handlers still build wire errors directly with `rpc.NewRPCError`.
-  `cmd/output` owns process exit codes.
+Use `apperror.Error` for application errors. `rpc.MapRPCError` maps application
+categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
+Use `errors.Is` for sentinel errors and `%w` to preserve them when adding context.
 
 ## Checks
 
@@ -102,12 +91,9 @@ go test ./...
 go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
 ```
 
-The linter only sees files built for the current GOOS. Before deleting code it
-reports as unused, also run it with `GOOS=linux` and `GOOS=windows` (and
-`CGO_ENABLED=0`): some helpers are only used by `!darwin` files.
+The linter checks files for the selected `GOOS`. Before deleting a helper that
+lint reports as unused, check Linux and Windows with `CGO_ENABLED=0` as well.
 
-## Tests
-
-- Unit test file = production file stem; use-case test = use-case name
-  (`create_test.go`); shared helpers = `test_support_test.go`.
-- No test file over 500 lines; split by behavior.
+Name unit tests after the production file. Name use-case tests after the use
+case, such as `create_test.go`. Put shared helpers in `test_support_test.go`.
+Split test files by behavior before they exceed 500 lines.

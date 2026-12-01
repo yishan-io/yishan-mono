@@ -283,31 +283,23 @@ db/schema.ts      Table definitions, type exports
 ### Package structure and dependency contract (cli)
 
 See `apps/cli/internal/README.md` for the package map and dependency rules.
-Automated checks for package dependencies are paused during the CLI package
-moves. The other lint checks still run. After the moves, `depguard` will check
-imports against the new rules.
+The linter does not yet enforce the package dependency rules. The other lint
+checks still run.
 
 ### Workspace lifecycle layering (cli daemon)
 - `internal/daemon` starts the daemon and builds its services. `daemon.Bootstrap`
-  builds node services, registers RPC methods, and connects the relay and agent
-  hook. `App.Close` owns the shutdown order.
+  builds services, registers RPC methods, and connects the relay and agent
+  hook. `App.Start` and `App.Close` run their configured steps in order.
 - `daemonctl` starts, stops, and finds the daemon from the CLI. It shares
   the state file format, profile lock, and log paths in `daemon/runtime`.
 - `daemonclient` sends RPC calls and receives notifications over WebSocket.
   The CLI supplies the address from `daemonctl`.
-- Each node service implements only its namespace's RPC service interfaces
-  (`rpc.WorkspaceService`, `PiService`, `TerminalService`, ...) and receives a
-  small explicit dependency struct. Cross-service dependencies are injected as
-  callbacks or interfaces (e.g. `agent.WorkspaceResolver`,
-  `workspace.Deps.CreateCompleted`) — services never import each other's
-  concrete types in a cycle.
-- The JSON-RPC transport lives in `internal/rpc`: `Server` (WebSocket read
-  loop, concurrency limits, binary terminal frames), `Connection`, `Router`,
-  protocol types, and one namespace handler per RPC namespace
-  (`WorkspaceHandler`, `FileHandler`, `GitHandler`, `TerminalHandler`,
-  `MemoryHandler`, `ContextHandler`, `ProjectHandler`,
-  `SystemHandler`, `AgentHandler`). Each handler decodes params and calls
-  exactly one typed method on a per-namespace service interface.
+- Feature packages register their RPC methods with typed functions. The daemon
+  supplies cross-feature dependencies as callbacks or small interfaces, such
+  as `terminal.Deps.Workspace` and `workspace/service.CreateFollowUp`.
+- `internal/rpc` owns the JSON-RPC protocol, WebSocket server, connection,
+  router, and binary frame transport. It does not import feature or capability
+  packages. Feature packages own their handlers and their application logic.
 - Use `apperror.Error` for application errors. `rpc.MapRPCError` maps its
   categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
 - Capability packages (`files`, `git`, `terminal`) stay
