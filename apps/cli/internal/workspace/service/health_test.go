@@ -80,7 +80,7 @@ func TestCheckWorkspaceHealth_PersistsErrorState(t *testing.T) {
 
 	workspacePath := t.TempDir()
 	branch := "feature/health"
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: workspacePath,

@@ -7,10 +7,10 @@ import (
 	"time"
 )
 
-// PendingWorkspaceCleanup is one entry in the pending workspace cleanup retry
+// PendingCleanup is one entry in the pending workspace cleanup retry
 // queue: a workspace whose close/removal was interrupted and will be retried
 // on the next cleanup tick or daemon restart.
-type PendingWorkspaceCleanup struct {
+type PendingCleanup struct {
 	WorkspaceID      string `json:"workspaceId"`
 	Path             string `json:"path"`
 	Branch           string `json:"branch,omitempty"`
@@ -25,21 +25,21 @@ type PendingWorkspaceCleanup struct {
 	LastError        string `json:"lastError,omitempty"`
 }
 
-// WorkspaceCleanupStore persists the pending workspace cleanup retry queue in
+// Cleanups persists the pending workspace cleanup retry queue in
 // the pending_workspace_cleanups SQLite table.
-type WorkspaceCleanupStore struct {
+type Cleanups struct {
 	mu sync.Mutex
 	db *sql.DB
 }
 
-// NewWorkspaceCleanupStore creates the workspace cleanup store.
-func NewWorkspaceCleanupStore(database *sql.DB) *WorkspaceCleanupStore {
-	return &WorkspaceCleanupStore{db: database}
+// NewCleanups creates the workspace cleanup store.
+func NewCleanups(database *sql.DB) *Cleanups {
+	return &Cleanups{db: database}
 }
 
 // Add upserts a pending cleanup, preserving the retry history of an existing
 // entry.
-func (s *WorkspaceCleanupStore) Add(item PendingWorkspaceCleanup) error {
+func (s *Cleanups) Add(item PendingCleanup) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -105,7 +105,7 @@ func (s *WorkspaceCleanupStore) Add(item PendingWorkspaceCleanup) error {
 
 // ClaimAgentSummary atomically records that this cleanup owns agent
 // summarization. Only the caller that changes the false marker may summarize.
-func (s *WorkspaceCleanupStore) ClaimAgentSummary(workspaceID string) (bool, error) {
+func (s *Cleanups) ClaimAgentSummary(workspaceID string) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -125,7 +125,7 @@ func (s *WorkspaceCleanupStore) ClaimAgentSummary(workspaceID string) (bool, err
 }
 
 // Remove drops a pending cleanup entry.
-func (s *WorkspaceCleanupStore) Remove(workspaceID string) error {
+func (s *Cleanups) Remove(workspaceID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -134,7 +134,7 @@ func (s *WorkspaceCleanupStore) Remove(workspaceID string) error {
 }
 
 // List returns all pending cleanups.
-func (s *WorkspaceCleanupStore) List() ([]PendingWorkspaceCleanup, error) {
+func (s *Cleanups) List() ([]PendingCleanup, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -148,9 +148,9 @@ func (s *WorkspaceCleanupStore) List() ([]PendingWorkspaceCleanup, error) {
 	}
 	defer rows.Close()
 
-	var items []PendingWorkspaceCleanup
+	var items []PendingCleanup
 	for rows.Next() {
-		var item PendingWorkspaceCleanup
+		var item PendingCleanup
 		var removeBranch, forceWorktree, forceBranch, agentSummaryDone int
 		var branch, postHook, lastError sql.NullString
 		if err := rows.Scan(
@@ -172,13 +172,13 @@ func (s *WorkspaceCleanupStore) List() ([]PendingWorkspaceCleanup, error) {
 		return nil, err
 	}
 	if items == nil {
-		items = []PendingWorkspaceCleanup{}
+		items = []PendingCleanup{}
 	}
 	return items, nil
 }
 
 // MarkFailure records one failed retry attempt.
-func (s *WorkspaceCleanupStore) MarkFailure(workspaceID string, cleanupErr error) error {
+func (s *Cleanups) MarkFailure(workspaceID string, cleanupErr error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

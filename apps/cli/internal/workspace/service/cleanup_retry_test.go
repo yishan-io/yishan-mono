@@ -11,9 +11,9 @@ import (
 
 func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 	database := openMigratedTestDB(t)
-	cleanupStore := workspacestore.NewWorkspaceCleanupStore(database)
+	cleanupStore := workspacestore.NewCleanups(database)
 	workspacePath := t.TempDir()
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: workspacePath,
@@ -21,14 +21,14 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 	if err := cleanupStore.Add(
-		workspacestore.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+		workspacestore.PendingCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
 
 	workspaceSvc := NewService(Deps{
 		CleanupStore: cleanupStore,
-		Store:        workspacestore.NewWorkspaceStore(database),
+		Store:        workspacestore.NewWorkspaces(database),
 		ServerCtx:    context.Background(),
 	})
 	workspaceSvc.retryPendingCleanups(context.Background())
@@ -51,9 +51,9 @@ func TestRetryPendingWorkspaceCleanups_MarksWorkspaceClosed(t *testing.T) {
 
 func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *testing.T) {
 	database := openMigratedTestDB(t)
-	cleanupStore := workspacestore.NewWorkspaceCleanupStore(database)
+	cleanupStore := workspacestore.NewCleanups(database)
 	workspacePath := t.TempDir()
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: workspacePath,
@@ -61,14 +61,14 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 		t.Fatalf("create workspace: %v", err)
 	}
 	if err := cleanupStore.Add(
-		workspacestore.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+		workspacestore.PendingCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
 	workspaceSvc := NewService(
 		Deps{
 			CleanupStore: cleanupStore,
-			Store:        workspacestore.NewWorkspaceStore(database),
+			Store:        workspacestore.NewWorkspaces(database),
 			ServerCtx:    context.Background(),
 		},
 	)
@@ -98,17 +98,17 @@ func TestRetryPendingWorkspaceCleanups_BeginFailurePreservesPendingCleanup(t *te
 
 func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.T) {
 	database := openMigratedTestDB(t)
-	cleanupStore := workspacestore.NewWorkspaceCleanupStore(database)
+	cleanupStore := workspacestore.NewCleanups(database)
 	workspacePath := createRetryWorktree(t)
 	if err := cleanupStore.Add(
-		workspacestore.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+		workspacestore.PendingCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
 	workspaceSvc := NewService(
 		Deps{
 			CleanupStore: cleanupStore,
-			Store:        workspacestore.NewWorkspaceStore(database),
+			Store:        workspacestore.NewWorkspaces(database),
 			ServerCtx:    context.Background(),
 		},
 	)
@@ -133,17 +133,17 @@ func TestRetryPendingWorkspaceCleanups_StopsAgentsBeforeRemovingPath(t *testing.
 
 func TestRetryPendingWorkspaceCleanups_FailureRetainsPathAndPendingEntry(t *testing.T) {
 	database := openMigratedTestDB(t)
-	cleanupStore := workspacestore.NewWorkspaceCleanupStore(database)
+	cleanupStore := workspacestore.NewCleanups(database)
 	workspacePath := t.TempDir()
 	if err := cleanupStore.Add(
-		workspacestore.PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
+		workspacestore.PendingCleanup{WorkspaceID: "workspace-1", Path: workspacePath},
 	); err != nil {
 		t.Fatalf("add pending cleanup: %v", err)
 	}
 	workspaceSvc := NewService(
 		Deps{
 			CleanupStore: cleanupStore,
-			Store:        workspacestore.NewWorkspaceStore(database),
+			Store:        workspacestore.NewWorkspaces(database),
 			ServerCtx:    context.Background(),
 		},
 	)

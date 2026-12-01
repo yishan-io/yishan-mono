@@ -21,11 +21,11 @@ func openCleanupStoreTestDB(t *testing.T) *sql.DB {
 	return database
 }
 
-func TestWorkspaceCleanupStore_AddListRemove(t *testing.T) {
+func TestCleanups_AddListRemove(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	store := NewWorkspaceCleanupStore(database)
+	store := NewCleanups(database)
 
-	item := PendingWorkspaceCleanup{
+	item := PendingCleanup{
 		WorkspaceID:   "workspace-1",
 		Path:          "/tmp/ws-1",
 		Branch:        "feat/x",
@@ -67,11 +67,11 @@ func TestWorkspaceCleanupStore_AddListRemove(t *testing.T) {
 	}
 }
 
-func TestWorkspaceCleanupStore_AddPreservesRetryHistory(t *testing.T) {
+func TestCleanups_AddPreservesRetryHistory(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	store := NewWorkspaceCleanupStore(database)
+	store := NewCleanups(database)
 
-	if err := store.Add(PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
+	if err := store.Add(PendingCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
 		t.Fatalf("first add: %v", err)
 	}
 	if err := store.MarkFailure("workspace-1", errors.New("boom")); err != nil {
@@ -80,7 +80,7 @@ func TestWorkspaceCleanupStore_AddPreservesRetryHistory(t *testing.T) {
 
 	// Re-adding the same workspace must preserve attempts and last_error.
 	if err := store.Add(
-		PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1", Branch: "feat/y"},
+		PendingCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1", Branch: "feat/y"},
 	); err != nil {
 		t.Fatalf("second add: %v", err)
 	}
@@ -99,11 +99,11 @@ func TestWorkspaceCleanupStore_AddPreservesRetryHistory(t *testing.T) {
 	}
 }
 
-func TestWorkspaceCleanupStore_MarkFailureIncrementsAttempts(t *testing.T) {
+func TestCleanups_MarkFailureIncrementsAttempts(t *testing.T) {
 	database := openCleanupStoreTestDB(t)
-	store := NewWorkspaceCleanupStore(database)
+	store := NewCleanups(database)
 
-	if err := store.Add(PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
+	if err := store.Add(PendingCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
 		t.Fatalf("add: %v", err)
 	}
 	if err := store.MarkFailure("workspace-1", errors.New("first")); err != nil {
@@ -121,7 +121,7 @@ func TestWorkspaceCleanupStore_MarkFailureIncrementsAttempts(t *testing.T) {
 	}
 }
 
-func TestWorkspaceCleanupStore_ClaimAgentSummaryIsAtomicAndPersistent(t *testing.T) {
+func TestCleanups_ClaimAgentSummaryIsAtomicAndPersistent(t *testing.T) {
 	profileDir := t.TempDir()
 	database, err := sqlite.Open(profileDir)
 	if err != nil {
@@ -130,16 +130,16 @@ func TestWorkspaceCleanupStore_ClaimAgentSummaryIsAtomicAndPersistent(t *testing
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store := NewWorkspaceCleanupStore(database)
-	if err := store.Add(PendingWorkspaceCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
+	store := NewCleanups(database)
+	if err := store.Add(PendingCleanup{WorkspaceID: "workspace-1", Path: "/tmp/ws-1"}); err != nil {
 		t.Fatalf("add: %v", err)
 	}
 
-	secondStore := NewWorkspaceCleanupStore(database)
+	secondStore := NewCleanups(database)
 	claims := make(chan bool, 2)
 	errs := make(chan error, 2)
-	for _, concurrentStore := range []*WorkspaceCleanupStore{store, secondStore} {
-		go func(candidate *WorkspaceCleanupStore) {
+	for _, concurrentStore := range []*Cleanups{store, secondStore} {
+		go func(candidate *Cleanups) {
 			claimed, claimErr := candidate.ClaimAgentSummary("workspace-1")
 			claims <- claimed
 			errs <- claimErr
@@ -166,7 +166,7 @@ func TestWorkspaceCleanupStore_ClaimAgentSummaryIsAtomicAndPersistent(t *testing
 		t.Fatalf("reopen database: %v", err)
 	}
 	defer reloadedDatabase.Close()
-	reloadedStore := NewWorkspaceCleanupStore(reloadedDatabase)
+	reloadedStore := NewCleanups(reloadedDatabase)
 	items, err := reloadedStore.List()
 	if err != nil {
 		t.Fatalf("list reloaded store: %v", err)

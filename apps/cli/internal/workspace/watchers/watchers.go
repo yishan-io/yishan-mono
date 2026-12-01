@@ -36,7 +36,7 @@ type GitChangedEvent struct {
 }
 
 // Sink callbacks must not synchronously call Watch, Unwatch, or Close on their
-// owning Watchers. Request lifecycle work asynchronously without waiting.
+// owning Manager. Request lifecycle work asynchronously without waiting.
 type Sink interface {
 	PublishWorkspaceFilesChanged(FilesChangedEvent)
 	PublishGitChanged(GitChangedEvent)
@@ -93,7 +93,7 @@ type contextWatchRegistration struct {
 	workspacePaths map[string]bool
 }
 
-type Watchers struct {
+type Manager struct {
 	mu           sync.Mutex
 	entries      map[string]*worktreeWatcher
 	contexts     map[string]*contextWatchRegistration
@@ -102,9 +102,9 @@ type Watchers struct {
 }
 
 // New registers sinks and a Git callback. Callbacks must not synchronously call
-// owning Watchers lifecycle methods; asynchronous requests must not wait.
-func New(sink Sink, onGitChanged func(worktreePath string)) *Watchers {
-	return &Watchers{
+// owning Manager lifecycle methods; asynchronous requests must not wait.
+func New(sink Sink, onGitChanged func(worktreePath string)) *Manager {
+	return &Manager{
 		entries:      make(map[string]*worktreeWatcher),
 		contexts:     make(map[string]*contextWatchRegistration),
 		sink:         sink,
@@ -114,7 +114,7 @@ func New(sink Sink, onGitChanged func(worktreePath string)) *Watchers {
 
 // IsWatching reports whether a watcher is currently registered for the given
 // worktree path.
-func (ws *Watchers) IsWatching(worktreePath string) bool {
+func (ws *Manager) IsWatching(worktreePath string) bool {
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
 	entry := ws.entries[worktreePath]
@@ -123,7 +123,7 @@ func (ws *Watchers) IsWatching(worktreePath string) bool {
 
 // Watch registers a workspace, waiting for any closing same-path entry first.
 // Owning callbacks must not call this synchronously.
-func (ws *Watchers) Watch(workspaceID string, worktreePath string) error {
+func (ws *Manager) Watch(workspaceID string, worktreePath string) error {
 	for {
 		ws.mu.Lock()
 		previous := ws.entries[worktreePath]
@@ -147,7 +147,7 @@ func (ws *Watchers) Watch(workspaceID string, worktreePath string) error {
 	}
 }
 
-func (ws *Watchers) newWorktreeWatcher(workspaceID string, worktreePath string) (*worktreeWatcher, error) {
+func (ws *Manager) newWorktreeWatcher(workspaceID string, worktreePath string) (*worktreeWatcher, error) {
 	gitEntry := filepath.Join(worktreePath, ".git")
 	if _, err := os.Stat(gitEntry); err != nil {
 		return nil, fmt.Errorf("inspect workspace git entry: %w", err)
@@ -168,7 +168,7 @@ func (ws *Watchers) newWorktreeWatcher(workspaceID string, worktreePath string) 
 	return entry, nil
 }
 
-func (ws *Watchers) buildWorktreeWatcher(workspaceID string, worktreePath string) *worktreeWatcher {
+func (ws *Manager) buildWorktreeWatcher(workspaceID string, worktreePath string) *worktreeWatcher {
 	gitContext, cancelGit := context.WithCancel(context.Background())
 	entry := &worktreeWatcher{
 		gitContext: gitContext, gitCancel: cancelGit,
@@ -186,7 +186,7 @@ func (ws *Watchers) buildWorktreeWatcher(workspaceID string, worktreePath string
 	return entry
 }
 
-func (ws *Watchers) registerContextWatcher(entry *worktreeWatcher) {
+func (ws *Manager) registerContextWatcher(entry *worktreeWatcher) {
 	if entry.contextDir == "" {
 		return
 	}
@@ -218,7 +218,7 @@ func (ws *Watchers) registerContextWatcher(entry *worktreeWatcher) {
 	}
 }
 
-func (ws *Watchers) handleSharedContextPathChanged(contextDir string, changedPath string) {
+func (ws *Manager) handleSharedContextPathChanged(contextDir string, changedPath string) {
 	ws.mu.Lock()
 	registration, ok := ws.contexts[contextDir]
 	if !ok {

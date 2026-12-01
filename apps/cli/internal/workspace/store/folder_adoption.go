@@ -14,7 +14,7 @@ import (
 // domain requires folder tasks to carry no organization (localtask.ValidateTask).
 // It runs in one transaction and returns the adopted folder IDs. Calling it
 // again is a no-op once no unowned folders remain.
-func (store *WorkspaceStore) AdoptUnownedFolders(ctx context.Context, organizationID string) ([]string, error) {
+func (store *Workspaces) AdoptUnownedFolders(ctx context.Context, organizationID string) ([]string, error) {
 	organizationID = strings.TrimSpace(organizationID)
 	if organizationID == "" {
 		return nil, fmt.Errorf("adopt unowned folders: organization id is required")

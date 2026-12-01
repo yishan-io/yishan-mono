@@ -261,7 +261,7 @@ func seedProfileTaskContext(t *testing.T, profileDir string, worktree string) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
-	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: worktree, State: "active",
 	}); err != nil {
@@ -295,7 +295,7 @@ func openTestWorkspaceDB(dir string) (*sql.DB, error) {
 		database.Close()
 		return nil, err
 	}
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: "/tmp/worktree-1", State: "active",

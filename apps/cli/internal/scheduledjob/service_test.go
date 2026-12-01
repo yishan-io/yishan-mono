@@ -58,7 +58,7 @@ func newHarness(t *testing.T) *testHarness {
 		t.Fatalf("seed project: %v", err)
 	}
 	projects := projectstore.NewProjects(database)
-	workspaces := workspacestore.NewWorkspaceStore(database)
+	workspaces := workspacestore.NewWorkspaces(database)
 	harness.svc = domain.NewService(domain.Deps{
 		Store: jobstore.NewJobs(database), NodeID: "node-1", Now: harness.clock.Now,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
@@ -69,7 +69,7 @@ func newHarness(t *testing.T) *testHarness {
 			return record.OrganizationID, err == nil, err
 		},
 		ProjectPath: func(ctx context.Context, projectID string) string {
-			primary, found, err := workspaces.PrimaryWorkspace(ctx, projectID, "node-1")
+			primary, found, err := workspaces.Primary(ctx, projectID, "node-1")
 			if err != nil || !found {
 				return ""
 			}

@@ -11,7 +11,7 @@ import (
 func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 	database := openMigratedTestDB(t)
 	svc := newBehaviorHandler(t, nil, "node-1", database)
-	store := workspacestore.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaces(database)
 	workspaceID := "persisted-only"
 	path := t.TempDir()
 	if err := store.Create(context.Background(), &workspace.Record{
@@ -23,7 +23,7 @@ func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 
 	// Startup retries can run before this persisted workspace is hydrated.
 	svc.deps.Registry = nil
-	if err := svc.RetryClose(context.Background(), workspacestore.PendingWorkspaceCleanup{
+	if err := svc.RetryClose(context.Background(), workspacestore.PendingCleanup{
 		WorkspaceID: workspaceID,
 		Path:        path,
 	}); err != nil {

@@ -127,7 +127,7 @@ func (s *Service) registerCleanup(req workspace.ClosePathRequest) error {
 	if s.deps.CleanupStore == nil {
 		return nil
 	}
-	return s.deps.CleanupStore.Add(workspacestore.PendingWorkspaceCleanup{
+	return s.deps.CleanupStore.Add(workspacestore.PendingCleanup{
 		WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
 		RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
 		ForceBranch: req.ForceBranch, PostHook: req.PostHook,

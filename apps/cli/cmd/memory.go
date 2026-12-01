@@ -146,7 +146,7 @@ func readProfileMemorySources() ([]index.WorkspaceRef, []index.TaskContextRef, e
 	}
 	defer database.Close()
 	ctx := context.Background()
-	workspaces, err := workspacestore.NewWorkspaceStore(database).List(ctx)
+	workspaces, err := workspacestore.NewWorkspaces(database).List(ctx)
 	if err != nil {
 		return nil, nil, err
 	}

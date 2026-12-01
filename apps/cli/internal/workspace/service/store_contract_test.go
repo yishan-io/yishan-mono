@@ -23,7 +23,7 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 		t.Fatalf("migrate database: %v", err)
 	}
 	workspacePath := t.TempDir()
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: workspacePath,
@@ -169,7 +169,7 @@ func TestCloseWorkspace_NotGitRepositorySucceeds(t *testing.T) {
 	}
 }
 
-func openTestManagerStore(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
+func openTestManagerStore(t *testing.T) (*Service, *workspacestore.Workspaces) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -179,7 +179,7 @@ func openTestManagerStore(t *testing.T) (*Service, *workspacestore.WorkspaceStor
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store := workspacestore.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaces(database)
 	return NewService(
 		Deps{
 			Store:     store,
@@ -285,7 +285,7 @@ func TestHydrate_SkipsClosedWorkspaces(t *testing.T) {
 func TestHydrate_OpensFolderWorkspaces(t *testing.T) {
 	svc, store := openTestManagerStore(t)
 	folderPath := t.TempDir()
-	folder, err := store.CreateFolder(context.Background(), workspacestore.FolderWorkspaceInput{
+	folder, err := store.CreateFolder(context.Background(), workspacestore.FolderInput{
 		LocalPath: folderPath, NodeID: "node-1",
 	})
 	if err != nil {

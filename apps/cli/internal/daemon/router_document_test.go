@@ -39,7 +39,7 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	worktreePath := t.TempDir()
 	contextRoot := filepath.Join(t.TempDir(), "canonical-context")
 	if err := os.MkdirAll(contextRoot, 0o755); err != nil {

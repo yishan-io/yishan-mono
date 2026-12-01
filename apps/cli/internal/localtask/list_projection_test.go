@@ -98,7 +98,7 @@ func createOrganizationProjectServiceTask(
 
 func createProjectionWorkspace(
 	t *testing.T,
-	store *workspacestore.WorkspaceStore,
+	store *workspacestore.Workspaces,
 	workspaceID, organizationID, projectID string,
 ) {
 	t.Helper()

@@ -86,7 +86,7 @@ func TestWorkspaceRetryClose_PurgesFinalProjectTaskContext(t *testing.T) {
 		t.Fatalf("index Task Context: %v", err)
 	}
 
-	if err := app.workspaceSvc.RetryClose(context.Background(), workspacestore.PendingWorkspaceCleanup{
+	if err := app.workspaceSvc.RetryClose(context.Background(), workspacestore.PendingCleanup{
 		WorkspaceID: "workspace-retry", Path: worktree,
 	}); err != nil {
 		t.Fatalf("retry close workspace: %v", err)
@@ -329,7 +329,7 @@ func seedProjectTask(t *testing.T, database *sql.DB, taskID string) {
 
 func seedProjectWorkspace(t *testing.T, database *sql.DB, worktree string) {
 	t.Helper()
-	err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "workspace-startup", ProjectID: "project-1", NodeID: "node-1", Kind: "worktree",
 		Status: "active", LocalPath: worktree, State: "active",
 	})

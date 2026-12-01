@@ -190,7 +190,7 @@ func TestApp_WatchActiveWorkspacesRegistersWatchersForHydratedWorkspaces(t *test
 	}
 
 	database := openTestDB(t)
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
@@ -265,7 +265,7 @@ func TestApp_HealthRecoveryRewatchesWorkspace(t *testing.T) {
 }
 
 // newWatchTestApp builds a minimal app for watcher/file-cache behavior tests.
-func newWatchTestApp(t *testing.T, store *workspacestore.WorkspaceStore) *App {
+func newWatchTestApp(t *testing.T, store *workspacestore.Workspaces) *App {
 	t.Helper()
 	events := eventbus.NewHub()
 	filesService := files.New(nil)

@@ -19,7 +19,7 @@ import (
 
 func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 	database := openMigratedTestDB(t)
-	store := workspacestore.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaces(database)
 	path := t.TempDir() // exists: proves the row is not opened
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-closing", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
@@ -42,7 +42,7 @@ func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 
 func TestHydrateFromDB_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 	database := openMigratedTestDB(t)
-	store := workspacestore.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaces(database)
 	path := t.TempDir() // exists, so the row can be opened
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-recovered", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
@@ -80,7 +80,7 @@ func TestHealthTransition_NotWorktree(t *testing.T) {
 		t.Fatalf("write .git file: %v", err)
 	}
 	openLocalWorkspace(t, s, "ws-h1", path)
-	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-h1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
 	}); err != nil {
@@ -131,7 +131,7 @@ func TestHealthTransition_FolderWorkspaceSkipsGitCheck(t *testing.T) {
 	// A folder workspace is a plain directory (no git) but must stay healthy.
 	path := t.TempDir()
 	openFolderWorkspace(t, s, "ws-folder", path)
-	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-folder", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindFolder, Status: "active", LocalPath: path,
 		State: workspace.StateActive,

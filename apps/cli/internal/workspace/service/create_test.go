@@ -178,7 +178,7 @@ func TestCreateLocalNode_WorktreeStepFailureRollsBack(t *testing.T) {
 	}
 
 	// Local row closed.
-	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-fail-1")
+	row, err := workspacestore.NewWorkspaces(database).Get(context.Background(), "ws-fail-1")
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
@@ -260,7 +260,7 @@ func TestCreateLocalNode_ContextStepFailureRollsBackWorktree(t *testing.T) {
 	if len(statuses) != 0 {
 		t.Fatalf("workspace records are local; expected no api-service close, got %v", statuses)
 	}
-	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-ctxfail")
+	row, err := workspacestore.NewWorkspaces(database).Get(context.Background(), "ws-ctxfail")
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
@@ -317,7 +317,7 @@ func TestCreateLocalNode_SetupHookWarningCompletes(t *testing.T) {
 	if _, statErr := os.Stat(worktreePath); statErr != nil {
 		t.Fatalf("worktree missing after warning create: %v", statErr)
 	}
-	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-warn")
+	row, err := workspacestore.NewWorkspaces(database).Get(context.Background(), "ws-warn")
 	if err != nil || row.Status != "active" {
 		t.Fatalf("persisted workspace = %#v, err %v; want status active", row, err)
 	}
@@ -364,7 +364,7 @@ func TestCreateLocalNode_CompletesWhenCloudUnavailable(t *testing.T) {
 	if _, statErr := os.Stat(worktreePath); statErr != nil {
 		t.Fatalf("worktree missing after create: %v", statErr)
 	}
-	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-unreachable")
+	row, err := workspacestore.NewWorkspaces(database).Get(context.Background(), "ws-unreachable")
 	if err != nil || row.Status != "active" {
 		t.Fatalf("persisted workspace = %#v, err %v; want status active", row, err)
 	}
@@ -410,7 +410,7 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 		t.Fatalf("create local task: %v", err)
 	}
 	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{
-		Repository: taskRepository, WorkspaceLookup: workspacestore.NewWorkspaceStore(database),
+		Repository: taskRepository, WorkspaceLookup: workspacestore.NewWorkspaces(database),
 	})
 	s := newBehaviorHandler(t, nil, "node-1", database)
 	s.deps.LinkLocalTaskWorkspace = func(ctx context.Context, taskID string, workspaceID string) error {

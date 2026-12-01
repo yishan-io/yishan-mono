@@ -38,7 +38,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", Kind: "folder", Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {

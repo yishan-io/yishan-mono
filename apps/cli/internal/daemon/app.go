@@ -66,7 +66,7 @@ type Config struct {
 // App owns the daemon service graph, background tasks, and shutdown order.
 type App struct {
 	registry  *instance.Registry
-	store     *workspacestore.WorkspaceStore
+	store     *workspacestore.Workspaces
 	files     *files.Service
 	git       *git.Service
 	terminals *terminal.Manager
@@ -76,7 +76,7 @@ type App struct {
 	agentMgr    *agentmanager.Manager
 	tokenUsage  tokenusage.Service
 	events      *eventbus.Hub
-	watchers    *workspacewatchers.Watchers
+	watchers    *workspacewatchers.Manager
 	prTracker   *workspaceprtracker.Tracker
 	database    *sql.DB
 	NodeID      string

@@ -20,12 +20,12 @@ import (
 func newRetryFixture(
 	t *testing.T,
 	path string,
-) (*Service, *workspacestore.WorkspaceStore, workspacestore.PendingWorkspaceCleanup) {
+) (*Service, *workspacestore.Workspaces, workspacestore.PendingCleanup) {
 	t.Helper()
 	db := openMigratedTestDB(t)
-	store := workspacestore.NewWorkspaceStore(db)
+	store := workspacestore.NewWorkspaces(db)
 	ctx := context.Background()
-	request := workspacestore.PendingWorkspaceCleanup{WorkspaceID: "ws", Path: path}
+	request := workspacestore.PendingCleanup{WorkspaceID: "ws", Path: path}
 	if err := store.Create(ctx, &workspace.Record{
 		ID:        request.WorkspaceID,
 		LocalPath: path,
@@ -42,7 +42,7 @@ func newRetryFixture(
 	watchers := NewWatchers(eventbus.NewHub(), nil)
 	t.Cleanup(watchers.Close)
 	svc := NewService(
-		Deps{Store: workspacestore.NewWorkspaceStore(db), CleanupStore: workspacestore.NewWorkspaceCleanupStore(db),
+		Deps{Store: workspacestore.NewWorkspaces(db), CleanupStore: workspacestore.NewCleanups(db),
 			Registry: registry, Watchers: watchers, Memory: &memory.Service{}, Usage: &retryAgentUsage{},
 		},
 	)
@@ -131,7 +131,7 @@ func assertRetryPending(t *testing.T, svc *Service) {
 func assertRetryRuntime(
 	t *testing.T,
 	svc *Service,
-	request workspacestore.PendingWorkspaceCleanup,
+	request workspacestore.PendingCleanup,
 	state workspace.State,
 	watching bool,
 ) {

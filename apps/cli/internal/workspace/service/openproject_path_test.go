@@ -13,7 +13,7 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-func newPathReconciliationFixture(t *testing.T) (*Service, *workspacestore.WorkspaceStore, workspace.Workspace) {
+func newPathReconciliationFixture(t *testing.T) (*Service, *workspacestore.Workspaces, workspace.Workspace) {
 	t.Helper()
 	s, store := newFolderHandler(t)
 	s.deps.Store = store
@@ -108,7 +108,7 @@ func TestWorkspaceOpenProject_InvalidChangedPathPreservesState(t *testing.T) {
 func assertReconciledPath(
 	t *testing.T,
 	s *Service,
-	store *workspacestore.WorkspaceStore,
+	store *workspacestore.Workspaces,
 	before workspace.Workspace,
 	oldRow workspace.Record,
 	newPath string,

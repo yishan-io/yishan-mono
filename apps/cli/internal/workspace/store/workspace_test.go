@@ -8,9 +8,9 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-func TestWorkspaceStore_CreateListUpdateAndDelete(t *testing.T) {
+func TestWorkspaces_CreateListUpdateAndDelete(t *testing.T) {
 	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
+	workspaceStore := openTestWorkspaces(t)
 	record := workspace.Record{
 		OrganizationID: "org-1",
 		ProjectID:      "project-1",
@@ -57,9 +57,9 @@ func TestWorkspaceStore_CreateListUpdateAndDelete(t *testing.T) {
 	}
 }
 
-func TestWorkspaceStore_Create_RejectsDuplicateActiveWorkspace(t *testing.T) {
+func TestWorkspaces_Create_RejectsDuplicateActiveWorkspace(t *testing.T) {
 	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
+	workspaceStore := openTestWorkspaces(t)
 	branch := stringPointer("feature/local-db")
 	firstWorkspace := workspace.Record{
 		OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
@@ -76,7 +76,7 @@ func TestWorkspaceStore_Create_RejectsDuplicateActiveWorkspace(t *testing.T) {
 	}
 }
 
-func openTestWorkspaceStore(t *testing.T) *WorkspaceStore {
+func openTestWorkspaces(t *testing.T) *Workspaces {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -86,14 +86,14 @@ func openTestWorkspaceStore(t *testing.T) *WorkspaceStore {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	return NewWorkspaceStore(database)
+	return NewWorkspaces(database)
 }
 
-func TestWorkspaceStore_CreateFolder_ListFoldersAndDelete(t *testing.T) {
+func TestWorkspaces_CreateFolder_ListFoldersAndDelete(t *testing.T) {
 	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
+	workspaceStore := openTestWorkspaces(t)
 
-	folder, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/folder-a", NodeID: "node-1"})
+	folder, err := workspaceStore.CreateFolder(ctx, FolderInput{LocalPath: "/tmp/folder-a", NodeID: "node-1"})
 	if err != nil {
 		t.Fatalf("create folder workspace: %v", err)
 	}
@@ -130,19 +130,19 @@ func TestWorkspaceStore_CreateFolder_ListFoldersAndDelete(t *testing.T) {
 	}
 }
 
-func TestWorkspaceStore_CreateFolder_MultipleFoldersSameNodeDoNotCollide(t *testing.T) {
+func TestWorkspaces_CreateFolder_MultipleFoldersSameNodeDoNotCollide(t *testing.T) {
 	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
+	workspaceStore := openTestWorkspaces(t)
 
 	if _, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderWorkspaceInput{LocalPath: "/tmp/folder-a", NodeID: "node-1"},
+		FolderInput{LocalPath: "/tmp/folder-a", NodeID: "node-1"},
 	); err != nil {
 		t.Fatalf("create first folder workspace: %v", err)
 	}
 	if _, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderWorkspaceInput{LocalPath: "/tmp/folder-b", NodeID: "node-1"},
+		FolderInput{LocalPath: "/tmp/folder-b", NodeID: "node-1"},
 	); err != nil {
 		t.Fatalf("create second folder workspace on same node should not collide with unique index: %v", err)
 	}
@@ -156,11 +156,11 @@ func TestWorkspaceStore_CreateFolder_MultipleFoldersSameNodeDoNotCollide(t *test
 	}
 }
 
-func TestWorkspaceStore_CreateFolder_PersistsName(t *testing.T) {
+func TestWorkspaces_CreateFolder_PersistsName(t *testing.T) {
 	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
+	workspaceStore := openTestWorkspaces(t)
 
-	folder, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{
+	folder, err := workspaceStore.CreateFolder(ctx, FolderInput{
 		LocalPath: "/tmp/folder-named",
 		NodeID:    "node-1",
 		Name:      "  My Folder  ",
@@ -181,13 +181,13 @@ func TestWorkspaceStore_CreateFolder_PersistsName(t *testing.T) {
 	}
 }
 
-func TestWorkspaceStore_CreateFolder_SamePathRejected(t *testing.T) {
+func TestWorkspaces_CreateFolder_SamePathRejected(t *testing.T) {
 	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
+	workspaceStore := openTestWorkspaces(t)
 
 	if _, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderWorkspaceInput{LocalPath: "/tmp/folder-dup", NodeID: "node-1"},
+		FolderInput{LocalPath: "/tmp/folder-dup", NodeID: "node-1"},
 	); err != nil {
 		t.Fatalf("create first folder workspace: %v", err)
 	}
@@ -196,8 +196,59 @@ func TestWorkspaceStore_CreateFolder_SamePathRejected(t *testing.T) {
 	// or name, closing the GetByPath TOCTOU window at the DB layer.
 	if _, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderWorkspaceInput{LocalPath: "/tmp/folder-dup", NodeID: "node-2"},
+		FolderInput{LocalPath: "/tmp/folder-dup", NodeID: "node-2"},
 	); err == nil {
 		t.Fatal("expected duplicate folder path to be rejected by unique index")
+	}
+}
+
+func TestStore_ListPreservesOptionalAndEmptyFields(t *testing.T) {
+	raw := openTestWorkspaces(t)
+	ctx := context.Background()
+
+	branch := "feature/x"
+	if err := raw.Create(ctx, &workspace.Record{
+		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
+		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: "/tmp/ws-1",
+	}); err != nil {
+		t.Fatalf("create ws-1: %v", err)
+	}
+	if err := raw.Create(ctx, &workspace.Record{
+		ID: "ws-2", Kind: "folder", Status: "closed", LocalPath: "/tmp/ws-2",
+	}); err != nil {
+		t.Fatalf("create ws-2: %v", err)
+	}
+
+	rows, err := raw.List(ctx)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("rows = %d, want 2", len(rows))
+	}
+
+	first := rows[0]
+	if first.Branch == nil || *first.Branch != "feature/x" {
+		t.Fatalf("row.Branch = %v, want feature/x", first.Branch)
+	}
+	if first.Kind != "worktree" || first.Status != "active" {
+		t.Fatalf("row = %#v", first)
+	}
+
+	second := rows[1]
+	if second.Branch != nil {
+		t.Fatalf("empty optional fields must stay nil, got %#v", second)
+	}
+	if second.Kind != "folder" || second.Status != "closed" {
+		t.Fatalf("row2 = %#v", second)
+	}
+}
+
+func TestStore_UpdateReturnsNotFoundSentinel(t *testing.T) {
+	store := openTestWorkspaces(t)
+	status := workspace.StatusClosed
+	err := store.Update(context.Background(), "missing", workspace.RecordUpdate{Status: &status})
+	if !errors.Is(err, workspace.ErrNotFound) {
+		t.Fatalf("err = %v, want workspace.ErrNotFound", err)
 	}
 }

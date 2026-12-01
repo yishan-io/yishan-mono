@@ -57,7 +57,7 @@ func (s eventHubWatcherSink) PublishGitChanged(event GitChangedEvent) {
 	s.events.Publish(frontendEvent{Topic: "git.changed", Payload: payload})
 }
 
-func newWorkspaceWatchersForEventHub(events *eventHub, onGitChanged func(worktreePath string)) *Watchers {
+func newWorkspaceWatchersForEventHub(events *eventHub, onGitChanged func(worktreePath string)) *Manager {
 	return New(eventHubWatcherSink{events: events}, onGitChanged)
 }
 

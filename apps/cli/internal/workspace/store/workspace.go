@@ -14,18 +14,18 @@ import (
 const workspaceColumns = `id, organization_id, project_id, node_id, kind, status, branch,
 	source_branch, local_path, name, created_at, updated_at`
 
-// WorkspaceStore provides workspace record persistence.
-type WorkspaceStore struct {
+// Workspaces provides workspace record persistence.
+type Workspaces struct {
 	database *sql.DB
 }
 
-// NewWorkspaceStore creates a workspace store backed by database.
-func NewWorkspaceStore(database *sql.DB) *WorkspaceStore {
-	return &WorkspaceStore{database: database}
+// NewWorkspaces creates a workspace store backed by database.
+func NewWorkspaces(database *sql.DB) *Workspaces {
+	return &Workspaces{database: database}
 }
 
 // Create inserts workspace and assigns an ID when one is not supplied.
-func (store *WorkspaceStore) Create(ctx context.Context, record *workspace.Record) error {
+func (store *Workspaces) Create(ctx context.Context, record *workspace.Record) error {
 	if record.ID == "" {
 		record.ID = uuid.NewString()
 	}
@@ -43,7 +43,7 @@ func (store *WorkspaceStore) Create(ctx context.Context, record *workspace.Recor
 // CreateFolder inserts a local-only folder workspace with NULL project_id. It
 // never exists remotely and is keyed purely by its local path and daemon node.
 // A non-empty OrganizationID scopes the folder to that organization.
-func (store *WorkspaceStore) CreateFolder(ctx context.Context, input FolderWorkspaceInput) (workspace.Record, error) {
+func (store *Workspaces) CreateFolder(ctx context.Context, input FolderInput) (workspace.Record, error) {
 	id := input.ID
 	if id == "" {
 		id = uuid.NewString()
@@ -76,14 +76,14 @@ func (store *WorkspaceStore) CreateFolder(ctx context.Context, input FolderWorks
 }
 
 // ListFolders returns all local-only folder workspaces in creation order.
-func (store *WorkspaceStore) ListFolders(ctx context.Context) ([]workspace.Record, error) {
+func (store *Workspaces) ListFolders(ctx context.Context) ([]workspace.Record, error) {
 	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces
 		WHERE project_id IS NULL AND kind = 'folder' ORDER BY `+sortOrderClause)
 }
 
 // ListFoldersByOrganization returns the folder workspaces scoped to
 // organizationID in creation order.
-func (store *WorkspaceStore) ListFoldersByOrganization(
+func (store *Workspaces) ListFoldersByOrganization(
 	ctx context.Context,
 	organizationID string,
 ) ([]workspace.Record, error) {
@@ -92,7 +92,7 @@ func (store *WorkspaceStore) ListFoldersByOrganization(
 }
 
 // List returns all local workspaces in creation order.
-func (store *WorkspaceStore) List(ctx context.Context) ([]workspace.Record, error) {
+func (store *Workspaces) List(ctx context.Context) ([]workspace.Record, error) {
 	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces ORDER BY created_at, id`)
 }
 
@@ -100,8 +100,8 @@ func (store *WorkspaceStore) List(ctx context.Context) ([]workspace.Record, erro
 // follow in creation order.
 const sortOrderClause = `sort_order IS NULL, sort_order, created_at, id`
 
-// PrimaryWorkspace returns the live primary workspace of projectID on nodeID.
-func (store *WorkspaceStore) PrimaryWorkspace(
+// Primary returns the live primary workspace of projectID on nodeID.
+func (store *Workspaces) Primary(
 	ctx context.Context,
 	projectID string,
 	nodeID string,
@@ -119,7 +119,7 @@ func (store *WorkspaceStore) PrimaryWorkspace(
 }
 
 // ListLiveByProject returns local workspaces for projectID with live statuses.
-func (store *WorkspaceStore) ListLiveByProject(ctx context.Context, projectID string) ([]workspace.Record, error) {
+func (store *Workspaces) ListLiveByProject(ctx context.Context, projectID string) ([]workspace.Record, error) {
 	return store.list(
 		ctx,
 		`SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? AND status IN ('active', 'provisioning') `+
@@ -129,7 +129,7 @@ func (store *WorkspaceStore) ListLiveByProject(ctx context.Context, projectID st
 }
 
 // ListByProject returns local workspaces for projectID.
-func (store *WorkspaceStore) ListByProject(ctx context.Context, projectID string) ([]workspace.Record, error) {
+func (store *Workspaces) ListByProject(ctx context.Context, projectID string) ([]workspace.Record, error) {
 	return store.list(
 		ctx,
 		`SELECT `+workspaceColumns+` FROM workspaces WHERE project_id = ? ORDER BY created_at, id`,
@@ -138,7 +138,7 @@ func (store *WorkspaceStore) ListByProject(ctx context.Context, projectID string
 }
 
 // ListByOrg returns local workspaces for organizationID.
-func (store *WorkspaceStore) ListByOrg(ctx context.Context, organizationID string) ([]workspace.Record, error) {
+func (store *Workspaces) ListByOrg(ctx context.Context, organizationID string) ([]workspace.Record, error) {
 	return store.list(
 		ctx,
 		`SELECT `+workspaceColumns+` FROM workspaces WHERE organization_id = ? ORDER BY created_at, id`,
@@ -147,21 +147,21 @@ func (store *WorkspaceStore) ListByOrg(ctx context.Context, organizationID strin
 }
 
 // Get returns a workspace by ID.
-func (store *WorkspaceStore) Get(ctx context.Context, workspaceID string) (workspace.Record, error) {
+func (store *Workspaces) Get(ctx context.Context, workspaceID string) (workspace.Record, error) {
 	record, err := scanWorkspace(store.database.QueryRowContext(ctx,
 		`SELECT `+workspaceColumns+` FROM workspaces WHERE id = ?`, workspaceID))
 	return handleWorkspaceGet(workspaceID, record, err)
 }
 
 // GetByPath returns a workspace by its local filesystem path.
-func (store *WorkspaceStore) GetByPath(ctx context.Context, localPath string) (workspace.Record, error) {
+func (store *Workspaces) GetByPath(ctx context.Context, localPath string) (workspace.Record, error) {
 	record, err := scanWorkspace(store.database.QueryRowContext(ctx,
 		`SELECT `+workspaceColumns+` FROM workspaces WHERE local_path = ?`, localPath))
 	return handleWorkspaceGet(localPath, record, err)
 }
 
 // Update applies supplied mutable fields to a workspace.
-func (store *WorkspaceStore) Update(ctx context.Context, workspaceID string, update workspace.RecordUpdate) error {
+func (store *Workspaces) Update(ctx context.Context, workspaceID string, update workspace.RecordUpdate) error {
 	query, arguments := buildWorkspaceUpdate(update)
 	if query == "" {
 		return nil
@@ -179,7 +179,7 @@ func (store *WorkspaceStore) Update(ctx context.Context, workspaceID string, upd
 }
 
 // Delete removes a local workspace and its persisted pull requests.
-func (store *WorkspaceStore) Delete(ctx context.Context, workspaceID string) error {
+func (store *Workspaces) Delete(ctx context.Context, workspaceID string) error {
 	result, err := store.database.ExecContext(ctx, `DELETE FROM workspaces WHERE id = ?`, workspaceID)
 	if err != nil {
 		return fmt.Errorf("delete workspace %q: %w", workspaceID, err)
@@ -187,7 +187,7 @@ func (store *WorkspaceStore) Delete(ctx context.Context, workspaceID string) err
 	return requireWorkspaceUpdated(workspaceID, result)
 }
 
-func (store *WorkspaceStore) list(ctx context.Context, query string, arguments ...any) ([]workspace.Record, error) {
+func (store *Workspaces) list(ctx context.Context, query string, arguments ...any) ([]workspace.Record, error) {
 	rows, err := store.database.QueryContext(ctx, query, arguments...)
 	if err != nil {
 		return nil, fmt.Errorf("list workspaces: %w", err)
@@ -290,11 +290,11 @@ func defaultWorkspaceStatus(status workspace.Status) workspace.Status {
 	return status
 }
 
-// FolderWorkspaceInput defines a local-only folder workspace that exists solely
+// FolderInput defines a local-only folder workspace that exists solely
 // in the daemon DB (project_id NULL). OrganizationID scopes the folder to one
 // organization; empty stores NULL (legacy callers), which AdoptUnownedFolders
 // later assigns.
-type FolderWorkspaceInput struct {
+type FolderInput struct {
 	ID             string
 	LocalPath      string
 	NodeID         string

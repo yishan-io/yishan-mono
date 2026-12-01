@@ -16,7 +16,7 @@ import (
 
 // newFolderHandler builds a Service wired to an in-memory(disk-backed)
 // migrated database so folder RPC handlers can persist rows.
-func newFolderHandler(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
+func newFolderHandler(t *testing.T) (*Service, *workspacestore.Workspaces) {
 	t.Helper()
 	s := newTestHandler(t)
 	database, err := sqlite.Open(t.TempDir())
@@ -28,7 +28,7 @@ func newFolderHandler(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
 		t.Fatalf("migrate database: %v", err)
 	}
 	s.setTestDatabase(database)
-	return s, workspacestore.NewWorkspaceStore(database)
+	return s, workspacestore.NewWorkspaces(database)
 }
 
 func TestWorkspaceImportLocalPath_HappyPath(t *testing.T) {
@@ -168,7 +168,7 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	s, store := newFolderHandler(t)
 	if _, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	); err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
@@ -200,7 +200,7 @@ func TestWorkspaceListLocalFolders_AppliesRuntimeState(t *testing.T) {
 	s, store := newFolderHandler(t)
 	folder, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
@@ -224,7 +224,7 @@ func TestWorkspaceDeleteLocalFolder_RemovesRow(t *testing.T) {
 	s, store := newFolderHandler(t)
 	created, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
@@ -250,7 +250,7 @@ func TestWorkspaceDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
 	folderPath := t.TempDir()
 	created, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: folderPath, NodeID: "node-1"},
+		workspacestore.FolderInput{LocalPath: folderPath, NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)

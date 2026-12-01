@@ -40,7 +40,7 @@ type CreateFollowUp interface {
 type Deps struct {
 	Registry *instance.Registry
 	// Store is the workspace record store; nil disables local persistence.
-	Store        *workspacestore.WorkspaceStore
+	Store        *workspacestore.Workspaces
 	PullRequests interface {
 		ListPRsByWorkspace(context.Context, string) ([]workspace.PullRequestHistory, error)
 	}
@@ -52,9 +52,9 @@ type Deps struct {
 	Memory       *memory.Service
 	TokenUsage   tokenusage.Service
 	Events       *eventbus.Hub
-	Watchers     *workspacewatchers.Watchers
+	Watchers     *workspacewatchers.Manager
 	PRTracker    *workspaceprtracker.Tracker
-	CleanupStore *workspacestore.WorkspaceCleanupStore
+	CleanupStore *workspacestore.Cleanups
 	ListProjects func(context.Context, string) ([]project.Project, error)
 	NodeID       string
 	LogFilePath  string

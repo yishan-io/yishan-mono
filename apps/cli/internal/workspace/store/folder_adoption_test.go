@@ -9,12 +9,12 @@ import (
 	usagestore "yishan/apps/cli/internal/tokenusage/store"
 )
 
-func TestWorkspaceStore_CreateFolderPersistsOrganizationAndListsByOrganization(t *testing.T) {
+func TestWorkspaces_CreateFolderPersistsOrganizationAndListsByOrganization(t *testing.T) {
 	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
+	workspaceStore := openTestWorkspaces(t)
 	orgFolder, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderWorkspaceInput{LocalPath: "/tmp/org-a", NodeID: "node-1", OrganizationID: " org-a "},
+		FolderInput{LocalPath: "/tmp/org-a", NodeID: "node-1", OrganizationID: " org-a "},
 	)
 	if err != nil {
 		t.Fatalf("create org folder: %v", err)
@@ -24,13 +24,13 @@ func TestWorkspaceStore_CreateFolderPersistsOrganizationAndListsByOrganization(t
 	}
 	if _, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderWorkspaceInput{LocalPath: "/tmp/org-b", NodeID: "node-1", OrganizationID: "org-b"},
+		FolderInput{LocalPath: "/tmp/org-b", NodeID: "node-1", OrganizationID: "org-b"},
 	); err != nil {
 		t.Fatalf("create other org folder: %v", err)
 	}
 	if _, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderWorkspaceInput{LocalPath: "/tmp/unowned", NodeID: "node-1"},
+		FolderInput{LocalPath: "/tmp/unowned", NodeID: "node-1"},
 	); err != nil {
 		t.Fatalf("create unowned folder: %v", err)
 	}
@@ -51,16 +51,16 @@ func TestWorkspaceStore_CreateFolderPersistsOrganizationAndListsByOrganization(t
 	}
 }
 
-func TestWorkspaceStore_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testing.T) {
+func TestWorkspaces_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testing.T) {
 	ctx := context.Background()
-	workspaceStore := openTestWorkspaceStore(t)
-	unowned, err := workspaceStore.CreateFolder(ctx, FolderWorkspaceInput{LocalPath: "/tmp/unowned", NodeID: "node-1"})
+	workspaceStore := openTestWorkspaces(t)
+	unowned, err := workspaceStore.CreateFolder(ctx, FolderInput{LocalPath: "/tmp/unowned", NodeID: "node-1"})
 	if err != nil {
 		t.Fatalf("create unowned folder: %v", err)
 	}
 	owned, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderWorkspaceInput{LocalPath: "/tmp/owned", NodeID: "node-1", OrganizationID: "org-b"},
+		FolderInput{LocalPath: "/tmp/owned", NodeID: "node-1", OrganizationID: "org-b"},
 	)
 	if err != nil {
 		t.Fatalf("create owned folder: %v", err)
@@ -104,14 +104,14 @@ func TestWorkspaceStore_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testin
 	assertFolderOrganization(t, workspaceStore, unowned.ID, "org-a")
 }
 
-func TestWorkspaceStore_AdoptUnownedFoldersRequiresOrganization(t *testing.T) {
-	workspaceStore := openTestWorkspaceStore(t)
+func TestWorkspaces_AdoptUnownedFoldersRequiresOrganization(t *testing.T) {
+	workspaceStore := openTestWorkspaces(t)
 	if _, err := workspaceStore.AdoptUnownedFolders(context.Background(), "  "); err == nil {
 		t.Fatal("expected an empty organization id to be rejected")
 	}
 }
 
-func assertFolderOrganization(t *testing.T, workspaceStore *WorkspaceStore, folderID string, want string) {
+func assertFolderOrganization(t *testing.T, workspaceStore *Workspaces, folderID string, want string) {
 	t.Helper()
 	folder, err := workspaceStore.Get(context.Background(), folderID)
 	if err != nil {

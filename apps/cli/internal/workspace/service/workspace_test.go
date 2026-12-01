@@ -50,7 +50,7 @@ func newCloseRoutingTestHandler(t *testing.T, workspaceNodeID string) *Service {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: workspaceNodeID,
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: "/tmp/ws",
 	}); err != nil {

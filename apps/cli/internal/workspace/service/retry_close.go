@@ -11,7 +11,7 @@ import (
 
 // RetryClose completes a persisted close retry through the same agent cleanup,
 // summarization, usage cleanup, and persistence finalization as CloseLocal.
-func (s *Service) RetryClose(ctx context.Context, cleanup workspacestore.PendingWorkspaceCleanup) error {
+func (s *Service) RetryClose(ctx context.Context, cleanup workspacestore.PendingCleanup) error {
 	ws, isRuntimeOpen := s.prepareRetryRuntime(cleanup)
 	terminalErrors := s.stopWorkspaceTerminals(cleanup.WorkspaceID)
 	handle, err := s.beginAgentCleanup(ctx, cleanup.WorkspaceID)
@@ -32,7 +32,7 @@ func (s *Service) RetryClose(ctx context.Context, cleanup workspacestore.Pending
 	return s.finishRetry(ctx, cleanup, err)
 }
 
-func (s *Service) prepareRetryRuntime(cleanup workspacestore.PendingWorkspaceCleanup) (workspace.Workspace, bool) {
+func (s *Service) prepareRetryRuntime(cleanup workspacestore.PendingCleanup) (workspace.Workspace, bool) {
 	ws, err := s.lookupCloseWorkspace(cleanup.WorkspaceID)
 	if err != nil {
 		return workspace.Workspace{}, false
@@ -44,7 +44,7 @@ func (s *Service) prepareRetryRuntime(cleanup workspacestore.PendingWorkspaceCle
 }
 
 func (s *Service) abortRetry(
-	cleanup workspacestore.PendingWorkspaceCleanup,
+	cleanup workspacestore.PendingCleanup,
 	ws workspace.Workspace,
 	isRuntimeOpen bool,
 	handle AgentCleanup,
@@ -81,7 +81,7 @@ func (s *Service) restoreRetryRuntime(ws workspace.Workspace, isRuntimeOpen bool
 
 func (s *Service) finishRetry(
 	ctx context.Context,
-	cleanup workspacestore.PendingWorkspaceCleanup,
+	cleanup workspacestore.PendingCleanup,
 	closeErr error,
 ) error {
 	persistErr := s.MarkClosed(ctx, cleanup.WorkspaceID)
@@ -92,7 +92,7 @@ func (s *Service) finishRetry(
 	return errors.Join(closeErr, persistErr)
 }
 
-func retryCloseRequest(cleanup workspacestore.PendingWorkspaceCleanup) workspace.CloseCommand {
+func retryCloseRequest(cleanup workspacestore.PendingCleanup) workspace.CloseCommand {
 	return workspace.CloseCommand{
 		WorkspaceID:   cleanup.WorkspaceID,
 		Branch:        cleanup.Branch,
@@ -103,7 +103,7 @@ func retryCloseRequest(cleanup workspacestore.PendingWorkspaceCleanup) workspace
 	}
 }
 
-func retryClosePathRequest(cleanup workspacestore.PendingWorkspaceCleanup) workspace.ClosePathRequest {
+func retryClosePathRequest(cleanup workspacestore.PendingCleanup) workspace.ClosePathRequest {
 	return workspace.ClosePathRequest{
 		WorkspaceID:   cleanup.WorkspaceID,
 		Path:          cleanup.Path,

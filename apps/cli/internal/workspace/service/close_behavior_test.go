@@ -26,7 +26,7 @@ func TestCloseLocalNode_RecordSequence(t *testing.T) {
 
 	path := t.TempDir() // plain dir: no git teardown needed, close succeeds fast
 	openLocalWorkspace(t, s, "ws-close-1", path)
-	store := workspacestore.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaces(database)
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-close-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
@@ -137,7 +137,7 @@ func createLinkedCloseTask(
 	); err != nil {
 		t.Fatalf("create Local Task: %v", err)
 	}
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	workspaceRow := &workspace.Record{
 		ID:     workspaceID,
 		NodeID: "node-1",

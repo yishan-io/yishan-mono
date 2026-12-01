@@ -87,7 +87,7 @@ func TestWorkspaceOpenProject_ChangedPathRejectsOccupiedDestination(t *testing.T
 func assertRejectedOpenPreservesPaths(
 	t *testing.T,
 	s *Service,
-	store *workspacestore.WorkspaceStore,
+	store *workspacestore.Workspaces,
 	entry rpc.WorkspaceOpenProjectEntry,
 ) {
 	t.Helper()

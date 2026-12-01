@@ -261,7 +261,7 @@ func TestTasks_ValidatesTasksAndLinks(t *testing.T) {
 	}
 }
 
-func openTestTasks(t *testing.T) (*Tasks, *workspacestore.WorkspaceStore) {
+func openTestTasks(t *testing.T) (*Tasks, *workspacestore.Workspaces) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -271,7 +271,7 @@ func openTestTasks(t *testing.T) (*Tasks, *workspacestore.WorkspaceStore) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	return NewTasks(database), workspacestore.NewWorkspaceStore(database)
+	return NewTasks(database), workspacestore.NewWorkspaces(database)
 }
 
 func createTestLocalTask(t *testing.T, store *Tasks, title string) localtask.Task {
@@ -286,7 +286,7 @@ func createTestLocalTask(t *testing.T, store *Tasks, title string) localtask.Tas
 	return task
 }
 
-func createLocalTaskWorkspace(t *testing.T, workspaceStore *workspacestore.WorkspaceStore, workspaceID string) {
+func createLocalTaskWorkspace(t *testing.T, workspaceStore *workspacestore.Workspaces, workspaceID string) {
 	t.Helper()
 	err := workspaceStore.Create(
 		context.Background(),

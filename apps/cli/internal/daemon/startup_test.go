@@ -71,7 +71,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	// A persisted active workspace row: hydration must restore it as an open
 	// instance and watch registration must attach a filesystem watcher to it.
 	database := openTestDB(t)
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
@@ -154,7 +154,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	database := openTestDB(t)
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",

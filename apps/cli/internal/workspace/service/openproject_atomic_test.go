@@ -113,7 +113,7 @@ func TestWorkspaceOpenProject_ConcurrentRelinksRejectSharedTarget(t *testing.T) 
 
 func newConcurrentRelinkFixture(
 	t *testing.T,
-) (*Service, *workspacestore.WorkspaceStore, []rpc.WorkspaceOpenProjectEntry) {
+) (*Service, *workspacestore.Workspaces, []rpc.WorkspaceOpenProjectEntry) {
 	t.Helper()
 	s, store := newFolderHandler(t)
 	target := evalSymlinks(t, t.TempDir())
@@ -152,7 +152,7 @@ func openRelinkAsync(s *Service, entry rpc.WorkspaceOpenProjectEntry) <-chan err
 	return completed
 }
 
-func assertSingleRelinkOwner(t *testing.T, s *Service, store *workspacestore.WorkspaceStore, target, ownerID string) {
+func assertSingleRelinkOwner(t *testing.T, s *Service, store *workspacestore.Workspaces, target, ownerID string) {
 	t.Helper()
 	rows, err := store.List(context.Background())
 	if err != nil {

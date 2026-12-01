@@ -45,7 +45,7 @@ func (s *Service) retryPendingCleanups(ctx context.Context) {
 	}
 }
 
-func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.PendingWorkspaceCleanup) {
+func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.PendingCleanup) {
 	cleanupErr := s.RetryClose(ctx, item)
 	if cleanupErr != nil {
 		s.recordRetryFailure(item, cleanupErr)
@@ -54,7 +54,7 @@ func (s *Service) retryPendingCleanup(ctx context.Context, item workspacestore.P
 	log.Info().Str("workspaceId", item.WorkspaceID).Str("path", item.Path).Msg("pending workspace cleanup completed")
 }
 
-func (s *Service) recordRetryFailure(item workspacestore.PendingWorkspaceCleanup, cleanupErr error) {
+func (s *Service) recordRetryFailure(item workspacestore.PendingCleanup, cleanupErr error) {
 	if markErr := s.deps.CleanupStore.MarkFailure(item.WorkspaceID, cleanupErr); markErr != nil {
 		log.Warn().
 			Err(markErr).

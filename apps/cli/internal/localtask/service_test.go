@@ -160,7 +160,7 @@ func TestService_LinkWorkspaceRequiresPersistedLocalWorkspace(t *testing.T) {
 	}
 }
 
-func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.WorkspaceStore, *localtaskstore.Tasks) {
+func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.Workspaces, *localtaskstore.Tasks) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -170,7 +170,7 @@ func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.WorkspaceStore,
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	repository := localtaskstore.NewTasks(database)
 	deps := domain.Deps{
 		Repository:      repository,
@@ -180,7 +180,7 @@ func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.WorkspaceStore,
 	return deps, workspaceStore, repository
 }
 
-func createWorkspace(t *testing.T, store *workspacestore.WorkspaceStore, workspaceID string) {
+func createWorkspace(t *testing.T, store *workspacestore.Workspaces, workspaceID string) {
 	t.Helper()
 	err := store.Create(context.Background(), &workspace.Record{
 		ID: workspaceID, Kind: "folder", Status: "active", LocalPath: "/tmp/" + workspaceID, State: "active",

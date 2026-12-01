@@ -34,12 +34,12 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	filesService := files.New(contextlink.MergeContextLinkEntries)
 	a.files = filesService
 	a.registry = instance.NewRegistry(filesService)
-	store := workspacestore.NewWorkspaceStore(cfg.Database)
+	store := workspacestore.NewWorkspaces(cfg.Database)
 	a.store = store
 	pullRequests := workspacestore.NewPullRequests(cfg.Database)
 	a.git = git.New()
 	a.terminals = newTerminalManager(cfg.DaemonWSEndpoint)
-	cleanupStore := workspacestore.NewWorkspaceCleanupStore(cfg.Database)
+	cleanupStore := workspacestore.NewCleanups(cfg.Database)
 	a.events = eventbus.NewHub()
 	a.wireWorkspaceObservers(pullRequests)
 	a.wireTokenUsage(cfg)
@@ -76,7 +76,7 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 // listProjectWorkspaces lists a project's live workspace rows with the runtime
 // state and health of their open instances applied.
 func (a *App) listProjectWorkspaces(
-	store *workspacestore.WorkspaceStore,
+	store *workspacestore.Workspaces,
 ) func(context.Context, string) ([]workspace.Record, error) {
 	return func(ctx context.Context, projectID string) ([]workspace.Record, error) {
 		records, err := store.ListLiveByProject(ctx, projectID)
@@ -156,7 +156,7 @@ func resolveLocalTaskKeyAllocator(cfg Config, projects localtask.TaskPrefixes) l
 }
 
 func (a *App) wireWorkspace(
-	cfg Config, pullRequests *workspacestore.PullRequests, cleanupStore *workspacestore.WorkspaceCleanupStore,
+	cfg Config, pullRequests *workspacestore.PullRequests, cleanupStore *workspacestore.Cleanups,
 	listProjects func(context.Context, string) ([]nodeproject.Project, error), usage *usageservice.UsageTracker,
 ) {
 	a.workspaceSvc = nodeworkspace.NewService(nodeworkspace.Deps{
