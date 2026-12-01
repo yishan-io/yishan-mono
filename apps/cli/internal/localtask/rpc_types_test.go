@@ -112,141 +112,16 @@ func TestLocalTaskTagParams_PreserveExplicitEmptyUpdate(t *testing.T) {
 	}
 }
 
-func TestLocalTaskListParams_DecodeMultipleStatuses(t *testing.T) {
-	var params LocalTaskListParams
-	if err := json.Unmarshal([]byte(`{"status":["new","done"]}`), &params); err != nil {
-		t.Fatalf("decode statuses: %v", err)
+func TestLocalTaskSearchParams_DecodesEmbeddedFilters(t *testing.T) {
+	var params LocalTaskSearchParams
+	payload := `{"query":"release","status":["new","done"],"projectId":"project-1","priority":"high",` +
+		`"workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`
+	if err := json.Unmarshal([]byte(payload), &params); err != nil {
+		t.Fatal(err)
 	}
-	if len(params.Statuses) != 2 || params.Statuses[0] != StatusNew ||
-		params.Statuses[1] != StatusDone {
-		t.Fatalf("statuses = %#v", params.Statuses)
-	}
-}
-
-func TestLocalTaskListParams_RejectsEmptyAndExcessiveStatusArrays(t *testing.T) {
-	tests := []struct {
-		name    string
-		payload string
-	}{
-		{name: "empty", payload: `{"status":[]}`},
-		{name: "excessive", payload: `{"status":["new","progressing","done","cancelled","new"]}`},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			var params LocalTaskListParams
-			if err := json.Unmarshal([]byte(test.payload), &params); err == nil {
-				t.Fatalf("decode %s status array succeeded", test.name)
-			}
-		})
+	if params.Query != "release" || len(params.Status) != 2 || params.Status[1] != StatusDone ||
+		params.ProjectID == nil || *params.ProjectID != "project-1" || params.Priority == nil ||
+		*params.Priority != PriorityHigh || len(params.TagIDs) != 1 {
+		t.Fatalf("params = %#v", params)
 	}
 }
-
-func TestLocalTaskListParams_NormalizesDuplicateStatuses(t *testing.T) {
-	var params LocalTaskListParams
-	if err := json.Unmarshal([]byte(`{"status":["new","done","new"]}`), &params); err != nil {
-		t.Fatalf("decode statuses: %v", err)
-	}
-	if got, want := params.Statuses, []Status{
-		StatusNew,
-		StatusDone,
-	}; len(got) != len(want) || got[0] != want[0] ||
-		got[1] != want[1] {
-		t.Fatalf("statuses = %#v, want %#v", got, want)
-	}
-}
-
-func TestLocalTaskSearchParams_DecodeStatusFilterForms(t *testing.T) {
-	tests := []struct {
-		name       string
-		payload    string
-		wantStatus *Status
-		wantMany   []Status
-	}{
-		{
-			name:     "array",
-			payload:  `{"query":"release","status":["new","done"],"projectId":"project-1","priority":"high","workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`,
-			wantMany: []Status{StatusNew, StatusDone},
-		},
-		{
-			name:       "legacy scalar",
-			payload:    `{"query":"release","status":"done","projectId":"project-1","priority":"high","workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`,
-			wantStatus: statusPointer(StatusDone),
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			var params LocalTaskSearchParams
-			if err := json.Unmarshal([]byte(test.payload), &params); err != nil {
-				t.Fatal(err)
-			}
-			assertDecodedTaskFilters(t, params.LocalTaskListParams, test.wantStatus, test.wantMany)
-			if params.Query != "release" {
-				t.Fatalf("query = %q", params.Query)
-			}
-		})
-	}
-}
-
-func TestLocalTaskListProjectionParams_DecodeStatusFilterForms(t *testing.T) {
-	tests := []struct {
-		name       string
-		payload    string
-		wantStatus *Status
-		wantMany   []Status
-	}{
-		{
-			name:     "array",
-			payload:  `{"query":"release","offset":20,"limit":10,"status":["new","done"],"projectId":"project-1","priority":"high","workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`,
-			wantMany: []Status{StatusNew, StatusDone},
-		},
-		{
-			name:       "legacy scalar",
-			payload:    `{"query":"release","offset":20,"limit":10,"status":"done","projectId":"project-1","priority":"high","workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`,
-			wantStatus: statusPointer(StatusDone),
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			var params LocalTaskListProjectionParams
-			if err := json.Unmarshal([]byte(test.payload), &params); err != nil {
-				t.Fatal(err)
-			}
-			assertDecodedTaskFilters(t, params.LocalTaskListParams, test.wantStatus, test.wantMany)
-			if params.Query != "release" || params.Offset != 20 || params.Limit != 10 {
-				t.Fatalf("projection = %#v", params)
-			}
-		})
-	}
-}
-
-func assertDecodedTaskFilters(
-	t *testing.T,
-	params LocalTaskListParams,
-	wantStatus *Status,
-	wantMany []Status,
-) {
-	t.Helper()
-	if params.ProjectID == nil || *params.ProjectID != "project-1" || params.Priority == nil ||
-		*params.Priority != PriorityHigh ||
-		params.WorkspaceID == nil ||
-		*params.WorkspaceID != "workspace-1" ||
-		len(params.Tags) != 1 ||
-		params.Tags[0] != "urgent" ||
-		len(params.TagIDs) != 1 ||
-		params.TagIDs[0] != "tag-1" {
-		t.Fatalf("filters = %#v", params)
-	}
-	if (params.Status == nil) != (wantStatus == nil) || params.Status != nil && *params.Status != *wantStatus {
-		t.Fatalf("status = %#v, want %#v", params.Status, wantStatus)
-	}
-	if len(params.Statuses) != len(wantMany) {
-		t.Fatalf("statuses = %#v, want %#v", params.Statuses, wantMany)
-	}
-	for index, status := range wantMany {
-		if params.Statuses[index] != status {
-			t.Fatalf("statuses = %#v, want %#v", params.Statuses, wantMany)
-		}
-	}
-}
-
-func statusPointer(status Status) *Status { return &status }

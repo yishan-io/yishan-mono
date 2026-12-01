@@ -29,14 +29,26 @@ func TestService_ListFiltersAndRejectsInvalidStatus(t *testing.T) {
 	createServiceTask(t, repository, "List task")
 	status := domain.StatusProgressing
 	service := domain.NewService(deps)
-	listedValue, err := service.List(context.Background(), domain.LocalTaskListParams{Status: &status})
+	listedValue, err := service.List(context.Background(), domain.LocalTaskListParams{Status: []domain.Status{status}})
 	if err != nil || len(listedValue) != 1 {
 		t.Fatalf("List = %#v, %v", listedValue, err)
 	}
 	invalid := domain.Status("unknown")
-	_, err = service.List(context.Background(), domain.LocalTaskListParams{Status: &invalid})
+	_, err = service.List(context.Background(), domain.LocalTaskListParams{Status: []domain.Status{invalid}})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("List invalid status error = %v", err)
+	}
+	for _, statuses := range [][]domain.Status{{}, {"new", "progressing", "done", "cancelled", "blocked"}} {
+		if _, err := service.List(context.Background(), domain.LocalTaskListParams{Status: statuses}); !errors.Is(
+			err, domain.ErrInvalidTask,
+		) {
+			t.Fatalf("List %d statuses error = %v, want invalid", len(statuses), err)
+		}
+	}
+	repeated := []domain.Status{status, status, status, status, status}
+	if listed, err := service.List(context.Background(), domain.LocalTaskListParams{Status: repeated}); err != nil ||
+		len(listed) != 1 {
+		t.Fatalf("List repeated status = %#v, %v; want duplicates collapsed", listed, err)
 	}
 }
 

@@ -99,7 +99,7 @@ func TestLocalTaskStore_FiltersAndSearchesWithAllFoldedTags(t *testing.T) {
 	}
 
 	filter := localtask.TaskFilter{
-		Status:      statusPointer(localtask.StatusProgressing),
+		Statuses:    []localtask.Status{localtask.StatusProgressing},
 		Tags:        []string{"ALPHA", "beta"},
 		WorkspaceID: stringPointer("workspace-tags"),
 	}
@@ -218,7 +218,6 @@ func createTaggedTask(t *testing.T, store *LocalTaskStore, title string, tags []
 	return task
 }
 
-func statusPointer(status localtask.Status) *localtask.Status { return &status }
 
 func TestLocalTaskStore_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
 	ctx := context.Background()

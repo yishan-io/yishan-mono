@@ -144,7 +144,6 @@ type WorkspaceLink struct {
 // TaskFilter limits Local Task list results.
 type TaskFilter struct {
 	ProjectID   *string
-	Status      *Status
 	Statuses    []Status
 	Priority    *Priority
 	WorkspaceID *string

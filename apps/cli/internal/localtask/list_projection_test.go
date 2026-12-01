@@ -259,7 +259,7 @@ func TestService_ListProjectionPreservesSearchAndFilters(t *testing.T) {
 
 	service := domain.NewService(deps)
 	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{
-		LocalTaskListParams: domain.LocalTaskListParams{Status: &completed}, Query: "daemon",
+		LocalTaskListParams: domain.LocalTaskListParams{Status: []domain.Status{completed}}, Query: "daemon",
 	})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)

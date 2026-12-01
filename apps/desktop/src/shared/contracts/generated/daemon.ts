@@ -501,7 +501,7 @@ export type LocalTaskLinkWorkspaceParams = {
 
 export type LocalTaskListParams = {
   projectId?: string;
-  status?: string | string[];
+  status?: string[];
   priority?: string;
   workspaceId?: string;
   tags?: string[];
@@ -510,7 +510,7 @@ export type LocalTaskListParams = {
 
 export type LocalTaskListProjectionParams = {
   projectId?: string;
-  status?: string | string[];
+  status?: string[];
   priority?: string;
   workspaceId?: string;
   tags?: string[];
@@ -538,7 +538,7 @@ export type LocalTaskRenameTagResult = {
 export type LocalTaskSearchParams = {
   query: string;
   projectId?: string;
-  status?: string | string[];
+  status?: string[];
   priority?: string;
   workspaceId?: string;
   tags?: string[];

@@ -56,8 +56,6 @@ func buildLocalTaskFilter(filter localtask.TaskFilter, table string) ([]string, 
 		for _, status := range filter.Statuses {
 			arguments = append(arguments, status)
 		}
-	} else if filter.Status != nil {
-		where, arguments = appendTaskFilter(where, arguments, table+".status = ?", *filter.Status)
 	}
 	if filter.Priority != nil {
 		where, arguments = appendTaskFilter(where, arguments, table+".priority = ?", *filter.Priority)
