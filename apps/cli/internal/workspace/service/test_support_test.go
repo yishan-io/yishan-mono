@@ -130,13 +130,13 @@ func newTestServiceWithAgentAndInspectResolver(
 	t.Helper()
 	root := t.TempDir()
 	events := eventbus.NewHub()
-	filesService := files.NewFS(nil)
+	fileSystem := files.NewFS(nil)
 	registry := instance.NewRegistry()
-	gitService := git.NewClient()
+	gitClient := git.NewClient()
 	terminals := term.NewManager()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,
-		Git:       gitService,
+		Git:       gitClient,
 		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
 			workspaceprtracker.PublishUpdated(events, event)
 		},
@@ -155,8 +155,8 @@ func newTestServiceWithAgentAndInspectResolver(
 	var agentSvc *nodeagent.Service
 	svc := New(Deps{
 		Registry:       registry,
-		Files:          filesService,
-		Git:            gitService,
+		Files:          fileSystem,
+		Git:            gitClient,
 		Terminals:      terminals,
 		Events:         events,
 		Watchers:       watchers,

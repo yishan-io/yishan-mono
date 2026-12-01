@@ -85,7 +85,7 @@ func (identity recursiveIdentity) matches(other recursiveIdentity) bool {
 // as interim progress. Callbacks run on the waiter, outside service locks; they
 // must return promptly. Only the final successful return is fresh. Nothing is
 // persisted in a recursive result cache. Each waiter has a bounded total lifetime.
-func (s *FS) ListWithProgress(
+func (f *FS) ListWithProgress(
 	ctx context.Context,
 	root, path string,
 	interim func([]Entry),
@@ -101,9 +101,9 @@ func (s *FS) ListWithProgress(
 		if err != nil {
 			return nil, err
 		}
-		scan := s.joinRecursiveScan(key, identity, previous)
+		scan := f.joinRecursiveScan(key, identity, previous)
 		publish := guardListingProgress(root, path, key, identity, interim)
-		entries, shouldRetry, err := s.waitRecursiveScan(ctx, key, scan, publish)
+		entries, shouldRetry, err := f.waitRecursiveScan(ctx, key, scan, publish)
 		if err != nil {
 			return nil, err
 		}
@@ -130,13 +130,13 @@ func changedListingLifecycle() error {
 
 // A followup is retained only by live callers of its predecessor, never by a
 // persistent cache. Even delayed waiters share its completed covering snapshot.
-func (s *FS) joinRecursiveScan(
+func (f *FS) joinRecursiveScan(
 	key recursiveScanKey,
 	identity recursiveIdentity,
 	previous *recursiveScan,
 ) *recursiveScan {
-	s.mu.Lock()
-	scan := s.recursiveScans[key]
+	f.mu.Lock()
+	scan := f.recursiveScans[key]
 	if previous != nil && previous.followup != nil {
 		scan = previous.followup
 	}
@@ -148,17 +148,17 @@ func (s *FS) joinRecursiveScan(
 			cancel:     cancel,
 			done:       make(chan struct{}),
 			identity:   identity,
-			generation: s.cacheGenerationByRoot[key.root],
+			generation: f.cacheGenerationByRoot[key.root],
 		}
-		s.recursiveScans[key] = scan
+		f.recursiveScans[key] = scan
 	}
 	if previous != nil {
 		previous.followup = scan
 	}
 	scan.waiters++
-	s.mu.Unlock()
+	f.mu.Unlock()
 	if shouldStart {
-		go s.executeRecursiveScan(key, scan)
+		go f.executeRecursiveScan(key, scan)
 	}
 	return scan
 }
@@ -180,34 +180,34 @@ func guardListingProgress(
 	}
 }
 
-func (s *FS) executeRecursiveScan(key recursiveScanKey, scan *recursiveScan) {
-	entries, err := s.listRecursiveFiles(scan.ctx, key.root, key.path, filepath.Join(key.root, key.path))
-	s.mu.Lock()
+func (f *FS) executeRecursiveScan(key recursiveScanKey, scan *recursiveScan) {
+	entries, err := f.listRecursiveFiles(scan.ctx, key.root, key.path, filepath.Join(key.root, key.path))
+	f.mu.Lock()
 	scan.entries, scan.err = entries, err
 	// Removal happens only after the executor returns, never on cancellation.
-	delete(s.recursiveScans, key)
+	delete(f.recursiveScans, key)
 	close(scan.done)
-	s.mu.Unlock()
+	f.mu.Unlock()
 	scan.cancel()
 }
 
-func (s *FS) leaveRecursiveScan(scan *recursiveScan) {
-	s.mu.Lock()
+func (f *FS) leaveRecursiveScan(scan *recursiveScan) {
+	f.mu.Lock()
 	scan.waiters--
 	isLast := scan.waiters == 0
-	s.mu.Unlock()
+	f.mu.Unlock()
 	if isLast {
 		scan.cancel()
 	}
 }
 
-func (s *FS) waitRecursiveScan(
+func (f *FS) waitRecursiveScan(
 	ctx context.Context,
 	key recursiveScanKey,
 	scan *recursiveScan,
 	interim func([]Entry),
 ) ([]Entry, bool, error) {
-	entries, isDirty, err := s.waitRecursiveSnapshot(ctx, key, scan)
+	entries, isDirty, err := f.waitRecursiveSnapshot(ctx, key, scan)
 	if ctx.Err() != nil {
 		return nil, false, ctx.Err()
 	}
@@ -223,12 +223,12 @@ func (s *FS) waitRecursiveScan(
 	return entries, false, err
 }
 
-func (s *FS) waitRecursiveSnapshot(
+func (f *FS) waitRecursiveSnapshot(
 	ctx context.Context,
 	key recursiveScanKey,
 	scan *recursiveScan,
 ) ([]Entry, bool, error) {
-	defer s.leaveRecursiveScan(scan)
+	defer f.leaveRecursiveScan(scan)
 	select {
 	case <-ctx.Done():
 		return nil, false, ctx.Err()
@@ -252,9 +252,9 @@ func (s *FS) waitRecursiveSnapshot(
 		}
 		return nil, false, scan.err
 	}
-	s.mu.Lock()
-	isDirty := s.cacheGenerationByRoot[key.root] != scan.generation
-	s.mu.Unlock()
+	f.mu.Lock()
+	isDirty := f.cacheGenerationByRoot[key.root] != scan.generation
+	f.mu.Unlock()
 	entries := slices.Clone(scan.entries)
 	return entries, isDirty, nil
 }

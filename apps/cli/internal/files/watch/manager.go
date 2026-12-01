@@ -160,7 +160,7 @@ func (m *Manager) buildRootWatcher(id string, root string) *rootWatcher {
 		id: id, linkName: m.linkName, path: root, layout: resolveLayout(root),
 		sink:    &m.listeners,
 		readyAt: time.Now().Add(watcherStartupLag), done: make(chan struct{}),
-		ignoredPaths: make(map[string]bool), gitService: m.git,
+		ignoredPaths: make(map[string]bool), gitClient: m.git,
 	}
 
 	if m.linkName == "" {

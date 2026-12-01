@@ -12,7 +12,7 @@ import (
 func TestClient_CreateAndRemoveWorktree(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewClient()
+	client := NewClient()
 
 	if err := os.WriteFile(filepath.Join(root, "seed.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed: %v", err)
@@ -36,7 +36,7 @@ func TestClient_CreateAndRemoveWorktree(t *testing.T) {
 	if branch != "feature/worktree" {
 		t.Fatalf("expected worktree branch feature/worktree, got %q", branch)
 	}
-	currentBranch, err := svc.CurrentBranch(context.Background(), worktreePath)
+	currentBranch, err := client.CurrentBranch(context.Background(), worktreePath)
 	if err != nil {
 		t.Fatalf("current branch: %v", err)
 	}

@@ -8,7 +8,7 @@ import (
 	"yishan/apps/cli/internal/apperror"
 )
 
-func (s *FS) Read(root string, path string) (string, error) {
+func (f *FS) Read(root string, path string) (string, error) {
 	fullPath, err := safeJoin(root, path, false)
 	if err != nil {
 		return "", err
@@ -30,7 +30,7 @@ func (s *FS) Read(root string, path string) (string, error) {
 	return string(b), nil
 }
 
-func (s *FS) Stat(root string, path string) (Entry, error) {
+func (f *FS) Stat(root string, path string) (Entry, error) {
 	fullPath, err := safeJoin(root, path, false)
 	if err != nil {
 		return Entry{}, err

@@ -16,15 +16,15 @@ type CommandRunner interface {
 	CommandContext(context.Context, ...string) (*exec.Cmd, bool)
 }
 
-func (s *Client) commandRunner() CommandRunner {
-	if s != nil && s.runner != nil {
-		return s.runner
+func (c *Client) commandRunner() CommandRunner {
+	if c != nil && c.runner != nil {
+		return c.runner
 	}
 	return gitexec.DefaultRunner()
 }
 
 // runReadCommand accepts exit 1 only for the native check-ignore protocol.
-func (s *Client) runReadCommand(
+func (c *Client) runReadCommand(
 	ctx context.Context,
 	root, stdin string,
 	allowNoMatch bool,
@@ -33,7 +33,7 @@ func (s *Client) runReadCommand(
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	cmd, isAvailable := s.commandRunner().CommandContext(ctx, append([]string{"-C", root}, args...)...)
+	cmd, isAvailable := c.commandRunner().CommandContext(ctx, append([]string{"-C", root}, args...)...)
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}

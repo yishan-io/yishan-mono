@@ -11,9 +11,9 @@ import (
 // may be a directory (ordinary repository), a file (submodule/worktree gitdir
 // pointer), or a symlink. It is injectable so tests can count repository
 // discovery syscalls.
-func (s *FS) statGitMarker(directory string) (bool, error) {
-	if s.gitMarkerStat != nil {
-		return s.gitMarkerStat(directory)
+func (f *FS) statGitMarker(directory string) (bool, error) {
+	if f.gitMarkerStat != nil {
+		return f.gitMarkerStat(directory)
 	}
 	_, err := os.Lstat(filepath.Join(directory, ".git"))
 	if err == nil {
@@ -28,13 +28,13 @@ func (s *FS) statGitMarker(directory string) (bool, error) {
 // findListingRepository returns the nearest directory that owns a Git marker,
 // respecting nested worktrees/submodules without treating Git command failures
 // as evidence that a repository boundary can be ignored.
-func (s *FS) findListingRepository(ctx context.Context, root, directory string) (string, error) {
+func (f *FS) findListingRepository(ctx context.Context, root, directory string) (string, error) {
 	root = filepath.Clean(root)
 	for directory != root {
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		exists, err := s.statGitMarker(directory)
+		exists, err := f.statGitMarker(directory)
 		if err != nil {
 			return "", err
 		}
@@ -54,7 +54,7 @@ func (s *FS) findListingRepository(ctx context.Context, root, directory string) 
 // memoizing every directory it inspects so sibling lookups within one listing
 // do not re-stat shared ancestors. The cache is scoped to a single listing and
 // only stores successful resolutions, never errors.
-func (s *FS) resolveCachedRepository(
+func (f *FS) resolveCachedRepository(
 	ctx context.Context,
 	root, directory string,
 	cache map[string]string,
@@ -70,7 +70,7 @@ func (s *FS) resolveCachedRepository(
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		exists, err := s.statGitMarker(current)
+		exists, err := f.statGitMarker(current)
 		if err != nil {
 			return "", err
 		}
@@ -105,7 +105,7 @@ func fillRepositoryCache(cache map[string]string, chain []string, repo string) {
 // groupListingIgnorePaths groups entries by the repository that owns them and
 // returns each repository's NUL-separated repo-relative path input for
 // `git check-ignore --stdin`.
-func (s *FS) groupListingIgnorePaths(
+func (f *FS) groupListingIgnorePaths(
 	ctx context.Context,
 	root string,
 	entries []Entry,
@@ -120,7 +120,7 @@ func (s *FS) groupListingIgnorePaths(
 			continue
 		}
 		fullPath := filepath.Join(root, filepath.FromSlash(entry.Path))
-		repository, err := s.resolveCachedRepository(ctx, root, filepath.Dir(fullPath), repositories)
+		repository, err := f.resolveCachedRepository(ctx, root, filepath.Dir(fullPath), repositories)
 		if err != nil {
 			return nil, err
 		}
@@ -156,11 +156,11 @@ func prefixRepositoryListing(ctx context.Context, root, repository string, outpu
 	return []byte(prefixed.String()), nil
 }
 
-func (s *FS) resolveListingRepository(ctx context.Context, root, path string) (string, string, error) {
+func (f *FS) resolveListingRepository(ctx context.Context, root, path string) (string, string, error) {
 	if usesContextLinkPath(path) {
 		return root, path, ctx.Err()
 	}
-	repository, err := s.findListingRepository(ctx, root, filepath.Join(root, filepath.FromSlash(path)))
+	repository, err := f.findListingRepository(ctx, root, filepath.Join(root, filepath.FromSlash(path)))
 	if err != nil {
 		return "", "", err
 	}

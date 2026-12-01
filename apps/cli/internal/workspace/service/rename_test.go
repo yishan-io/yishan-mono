@@ -26,11 +26,11 @@ func openRenameTestService(t *testing.T) (*Service, *workspacestore.Workspaces) 
 		t.Fatalf("migrate database: %v", err)
 	}
 	store := workspacestore.NewWorkspaces(database)
-	filesService := files.NewFS(nil)
+	fileSystem := files.NewFS(nil)
 	return New(Deps{
 		WorkspaceStore: store,
 		Registry:       instance.NewRegistry(),
-		Files:          filesService,
+		Files:          fileSystem,
 		Git:            git.NewClient(),
 		Terminals:      terminal.NewManager(),
 	}), store

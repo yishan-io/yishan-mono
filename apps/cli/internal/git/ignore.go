@@ -8,8 +8,8 @@ import (
 )
 
 // WorktreeReady checks that root is inside a Git working tree.
-func (s *Client) WorktreeReady(ctx context.Context, root string) error {
-	out, err := s.runReadCommand(ctx, root, "", false, "rev-parse", "--is-inside-work-tree")
+func (c *Client) WorktreeReady(ctx context.Context, root string) error {
+	out, err := c.runReadCommand(ctx, root, "", false, "rev-parse", "--is-inside-work-tree")
 	if err != nil {
 		return err
 	}
@@ -22,7 +22,7 @@ func (s *Client) WorktreeReady(ctx context.Context, root string) error {
 // CheckIgnoredPaths reports Git's ignore decision for each nonempty, workspace-relative
 // path. Keys are preserved exactly, duplicates are checked once, and tracked files
 // retain native Git semantics.
-func (s *Client) CheckIgnoredPaths(ctx context.Context, root string, paths []string) (map[string]bool, error) {
+func (c *Client) CheckIgnoredPaths(ctx context.Context, root string, paths []string) (map[string]bool, error) {
 	ignored := make(map[string]bool, len(paths))
 	var stdin strings.Builder
 	for _, path := range paths {
@@ -39,7 +39,7 @@ func (s *Client) CheckIgnoredPaths(ctx context.Context, root string, paths []str
 	if len(ignored) == 0 {
 		return ignored, nil
 	}
-	out, err := s.runReadCommand(ctx, root, stdin.String(), true, "check-ignore", "-z", "--stdin")
+	out, err := c.runReadCommand(ctx, root, stdin.String(), true, "check-ignore", "-z", "--stdin")
 	if err != nil {
 		return nil, err
 	}

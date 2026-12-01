@@ -70,7 +70,7 @@ func assertWorkloadClassification(t *testing.T, w *rootWatcher, paths []string) 
 func captureWorkloadBatches(t *testing.T, w *rootWatcher, checks *atomic.Int32) string {
 	t.Helper()
 	captures := t.TempDir()
-	counted := w.gitService.(*watcherTestGit).command
+	counted := w.gitClient.(*watcherTestGit).command
 	installGitCommand(w, func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		command, ok := counted(ctx, args...)
 		if !ok || args[2] != "check-ignore" {
@@ -153,7 +153,7 @@ func TestWorkload_RepeatedIngressRetainsArrivals(t *testing.T) {
 // Each classification owns a context canceled on return. Count live contexts at
 // every command boundary, including attempts to overlap the blocked first batch.
 func observeWorkloadClassifications(w *rootWatcher, readiness *atomic.Int32) *atomic.Int32 {
-	gated := w.gitService.(*watcherTestGit).command
+	gated := w.gitClient.(*watcherTestGit).command
 	var mu sync.Mutex
 	contexts := make(map[context.Context]bool)
 	peak := new(atomic.Int32)

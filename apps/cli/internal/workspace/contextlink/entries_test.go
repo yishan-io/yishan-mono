@@ -24,7 +24,7 @@ func splitLines(s string) []string {
 func TestFileServiceRecursiveListIncludesContextSymlinkContents(t *testing.T) {
 	root := t.TempDir()
 	initContextListingRepo(t, root)
-	svc := files.NewFS(MergeEntries)
+	fileSystem := files.NewFS(MergeEntries)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(contextDir, "docs"), 0o755); err != nil {
@@ -37,7 +37,7 @@ func TestFileServiceRecursiveListIncludesContextSymlinkContents(t *testing.T) {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
-	entries, err := svc.List(context.Background(), root, "", true)
+	entries, err := fileSystem.List(context.Background(), root, "", true)
 	if err != nil {
 		t.Fatalf("recursive list root: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestFileServiceRecursiveListIncludesContextSymlinkContents(t *testing.T) {
 func TestFileServiceMarksIgnoredContextDescendants(t *testing.T) {
 	root := t.TempDir()
 	initContextListingRepo(t, root)
-	svc := files.NewFS(MergeEntries)
+	fileSystem := files.NewFS(MergeEntries)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(contextDir, "docs"), 0o755); err != nil {
@@ -74,7 +74,7 @@ func TestFileServiceMarksIgnoredContextDescendants(t *testing.T) {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
-	entries, err := svc.List(context.Background(), root, "", true)
+	entries, err := fileSystem.List(context.Background(), root, "", true)
 	if err != nil {
 		t.Fatalf("recursive list root: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestFileServiceMarksIgnoredContextDescendants(t *testing.T) {
 		}
 	}
 
-	childEntries, err := svc.List(context.Background(), root, ".my-context", false)
+	childEntries, err := fileSystem.List(context.Background(), root, ".my-context", false)
 	if err != nil {
 		t.Fatalf("list ignored context directory: %v", err)
 	}
@@ -106,7 +106,7 @@ func TestFileServiceMarksIgnoredContextDescendants(t *testing.T) {
 func TestFileServiceMarksContextDescendantsIgnoredForChildOnlyPattern(t *testing.T) {
 	root := t.TempDir()
 	initContextListingRepo(t, root)
-	svc := files.NewFS(MergeEntries)
+	fileSystem := files.NewFS(MergeEntries)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(contextDir, "docs"), 0o755); err != nil {
@@ -122,7 +122,7 @@ func TestFileServiceMarksContextDescendantsIgnoredForChildOnlyPattern(t *testing
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
-	entries, err := svc.List(context.Background(), root, "", true)
+	entries, err := fileSystem.List(context.Background(), root, "", true)
 	if err != nil {
 		t.Fatalf("recursive list: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestFileServiceMarksContextDescendantsIgnoredForChildOnlyPattern(t *testing
 func TestFileServiceRecursiveListHidesContextGitMetadata(t *testing.T) {
 	root := t.TempDir()
 	initContextListingRepo(t, root)
-	svc := files.NewFS(MergeEntries)
+	fileSystem := files.NewFS(MergeEntries)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(contextDir, ".git"), 0o755); err != nil {
@@ -155,7 +155,7 @@ func TestFileServiceRecursiveListHidesContextGitMetadata(t *testing.T) {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
-	entries, err := svc.List(context.Background(), root, "", true)
+	entries, err := fileSystem.List(context.Background(), root, "", true)
 	if err != nil {
 		t.Fatalf("recursive list root: %v", err)
 	}
@@ -174,7 +174,7 @@ func TestFileServiceRecursiveListHidesContextGitMetadata(t *testing.T) {
 func TestFileServiceRecursiveListHidesContextGitFile(t *testing.T) {
 	root := t.TempDir()
 	initContextListingRepo(t, root)
-	svc := files.NewFS(MergeEntries)
+	fileSystem := files.NewFS(MergeEntries)
 
 	contextDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(contextDir, ".git"), []byte("gitdir: ../actual.git\n"), 0o644); err != nil {
@@ -187,7 +187,7 @@ func TestFileServiceRecursiveListHidesContextGitFile(t *testing.T) {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
-	entries, err := svc.List(context.Background(), root, "", true)
+	entries, err := fileSystem.List(context.Background(), root, "", true)
 	if err != nil {
 		t.Fatalf("recursive list root: %v", err)
 	}
@@ -281,7 +281,7 @@ func TestContextLinkTraversal_CancellationDuringMetadata(t *testing.T) {
 func TestFileServiceSearch_IncludesContextFiles(t *testing.T) {
 	root, contextDir := t.TempDir(), t.TempDir()
 	initContextListingRepo(t, root)
-	svc := files.NewFS(MergeEntries)
+	fileSystem := files.NewFS(MergeEntries)
 	if err := os.WriteFile(filepath.Join(contextDir, "MEMORY.md"), []byte("memory"), 0o644); err != nil {
 		t.Fatalf("write context file: %v", err)
 	}
@@ -295,7 +295,7 @@ func TestFileServiceSearch_IncludesContextFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	results, err := svc.Search(root, "memory", 10, false)
+	results, err := fileSystem.Search(root, "memory", 10, false)
 	if err != nil || len(results) != 1 || results[0].Path != ".my-context/MEMORY.md" {
 		t.Fatalf("search returned %+v, %v; want .my-context/MEMORY.md", results, err)
 	}

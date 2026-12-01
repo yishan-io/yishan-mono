@@ -15,18 +15,18 @@ import (
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-func (s *FS) listingCommand(ctx context.Context, args ...string) (*exec.Cmd, bool) {
-	if s.gitCommand != nil {
-		return s.gitCommand(ctx, args...)
+func (f *FS) listingCommand(ctx context.Context, args ...string) (*exec.Cmd, bool) {
+	if f.gitCommand != nil {
+		return f.gitCommand(ctx, args...)
 	}
 	return gitexec.DefaultRunner().CommandContext(ctx, args...)
 }
 
-func (s *FS) probeGit(ctx context.Context, root string) (bool, error) {
+func (f *FS) probeGit(ctx context.Context, root string) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	cmd, available := s.listingCommand(ctx, "-C", root, "rev-parse", "--is-inside-work-tree")
+	cmd, available := f.listingCommand(ctx, "-C", root, "rev-parse", "--is-inside-work-tree")
 	if !available {
 		return false, ctx.Err()
 	}
@@ -51,7 +51,7 @@ func (s *FS) probeGit(ctx context.Context, root string) (bool, error) {
 	return true, nil
 }
 
-func (s *FS) runGitListing(ctx context.Context, root, path string, ignored bool) ([]byte, error) {
+func (f *FS) runGitListing(ctx context.Context, root, path string, ignored bool) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func (s *FS) runGitListing(ctx context.Context, root, path string, ignored bool)
 	if path != "" {
 		args = append(args, filepath.ToSlash(path))
 	}
-	cmd, available := s.listingCommand(ctx, args...)
+	cmd, available := f.listingCommand(ctx, args...)
 	if !available {
 		return nil, apperror.New(apperror.NotFound, "git became unavailable during file listing")
 	}
@@ -82,20 +82,20 @@ func (s *FS) runGitListing(ctx context.Context, root, path string, ignored bool)
 	return output, nil
 }
 
-func (s *FS) listGitFiles(ctx context.Context, root, path string) ([]Entry, bool, error) {
-	repository, relative, err := s.resolveListingRepository(ctx, root, path)
+func (f *FS) listGitFiles(ctx context.Context, root, path string) ([]Entry, bool, error) {
+	repository, relative, err := f.resolveListingRepository(ctx, root, path)
 	if err != nil {
 		return nil, false, err
 	}
-	isGit, err := s.probeGit(ctx, repository)
+	isGit, err := f.probeGit(ctx, repository)
 	if err != nil || !isGit {
 		return nil, isGit, err
 	}
-	normal, err := s.runGitListing(ctx, repository, relative, false)
+	normal, err := f.runGitListing(ctx, repository, relative, false)
 	if err != nil {
 		return nil, true, err
 	}
-	ignored, err := s.runGitListing(ctx, repository, relative, true)
+	ignored, err := f.runGitListing(ctx, repository, relative, true)
 	if err != nil {
 		return nil, true, err
 	}
@@ -197,11 +197,11 @@ func isNonGitListingFailure(err error, output []byte) bool {
 		lines[1] == "Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set)."
 }
 
-func (s *FS) runCheckIgnore(ctx context.Context, input []byte, args ...string) ([]byte, bool, error) {
+func (f *FS) runCheckIgnore(ctx context.Context, input []byte, args ...string) ([]byte, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, false, err
 	}
-	cmd, available := s.listingCommand(ctx, args...)
+	cmd, available := f.listingCommand(ctx, args...)
 	if !available {
 		return nil, false, ctx.Err()
 	}

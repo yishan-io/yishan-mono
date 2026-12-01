@@ -46,7 +46,7 @@ type rootWatcher struct {
 	isOrdinaryActive        bool
 	hasOrdinaryOverflow     bool
 	gitContext              context.Context
-	gitService              Git
+	gitClient               Git
 	backend                 *fswatch.Watcher
 }
 

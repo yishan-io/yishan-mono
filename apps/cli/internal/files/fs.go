@@ -57,36 +57,36 @@ func NewFS(
 	}
 }
 
-func (s *FS) cachedDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
-	return s.cachedCanonicalDirectoryEntries(canonicalListingRoot(root), path)
+func (f *FS) cachedDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
+	return f.cachedCanonicalDirectoryEntries(canonicalListingRoot(root), path)
 }
 
-func (s *FS) cachedCanonicalDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	entries, isCached := s.cache.getDirectory(root, path)
-	return entries, isCached, s.cacheGenerationByRoot[root]
+func (f *FS) cachedCanonicalDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	entries, isCached := f.cache.getDirectory(root, path)
+	return entries, isCached, f.cacheGenerationByRoot[root]
 }
 
-func (s *FS) storeCachedDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
-	s.storeCanonicalDirectoryEntries(canonicalListingRoot(root), path, entries, generation)
+func (f *FS) storeCachedDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
+	f.storeCanonicalDirectoryEntries(canonicalListingRoot(root), path, entries, generation)
 }
 
-func (s *FS) storeCanonicalDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.cacheGenerationByRoot[root] != generation {
+func (f *FS) storeCanonicalDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.cacheGenerationByRoot[root] != generation {
 		return
 	}
-	s.cache.storeDirectory(root, path, entries)
+	f.cache.storeDirectory(root, path, entries)
 }
 
-func (s *FS) InvalidateWorkspacePaths(root string, paths []string) {
+func (f *FS) InvalidateWorkspacePaths(root string, paths []string) {
 	root = canonicalListingRoot(root)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.cacheGenerationByRoot[root]++
-	s.cache.invalidatePaths(root, paths)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.cacheGenerationByRoot[root]++
+	f.cache.invalidatePaths(root, paths)
 }
 
 func formatModifiedAt(info os.FileInfo) string {

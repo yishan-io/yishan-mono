@@ -8,12 +8,12 @@ import (
 
 // InvalidateWatched drops cached listings under the changed paths of a watch
 // event. An empty path list drops the whole root.
-func (s *FS) InvalidateWatched(event watch.FilesChanged) {
+func (f *FS) InvalidateWatched(event watch.FilesChanged) {
 	paths := event.Paths
 	if len(paths) == 0 {
 		paths = []string{""}
 	}
-	s.InvalidateWorkspacePaths(event.Root, paths)
+	f.InvalidateWorkspacePaths(event.Root, paths)
 }
 
 type workspaceFileCache struct {

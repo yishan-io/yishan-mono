@@ -28,12 +28,10 @@ func NewClient() *Client {
 // NewClientWithRunner injects command creation for worktree readiness,
 // ignore checks, and head names (including CurrentBranch). Nil uses the shared runner.
 func NewClientWithRunner(runner CommandRunner) *Client {
-	s := NewClient()
-	s.runner = runner
-	return s
+	return &Client{runner: runner}
 }
 
-func (s *Client) Inspect(ctx context.Context, path string) (InspectResult, error) {
+func (c *Client) Inspect(ctx context.Context, path string) (InspectResult, error) {
 	if path == "" {
 		return InspectResult{}, apperror.New(apperror.InvalidParams, "path is required")
 	}

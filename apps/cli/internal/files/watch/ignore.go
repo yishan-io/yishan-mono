@@ -43,7 +43,7 @@ func (w *rootWatcher) classifyGitIgnoredPaths(ctx context.Context, paths []strin
 		}
 		for start := 0; start < len(uncached); start += gitIgnoreBatchSize {
 			end := min(start+gitIgnoreBatchSize, len(uncached))
-			matches, err := w.gitService.CheckIgnoredPaths(ctx, w.path, uncached[start:end])
+			matches, err := w.gitClient.CheckIgnoredPaths(ctx, w.path, uncached[start:end])
 			if err != nil {
 				return nil, err
 			}
@@ -125,7 +125,7 @@ func (w *rootWatcher) isGitIgnoreUsable(ctx context.Context, generation uint64) 
 		pending := make(chan struct{})
 		w.ignoreProbeDone = pending
 		w.mu.Unlock()
-		err := w.gitService.WorktreeReady(ctx, w.path)
+		err := w.gitClient.WorktreeReady(ctx, w.path)
 		return w.completeIgnoreProbe(ctx, generation, pending, err)
 	}
 }

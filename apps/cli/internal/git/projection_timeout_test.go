@@ -9,10 +9,13 @@ import (
 	"time"
 )
 
-func projectionReadOperations(svc *Client) map[string]func(context.Context) error {
+func projectionReadOperations(client *Client) map[string]func(context.Context) error {
 	return map[string]func(context.Context) error{
-		"changes": func(ctx context.Context) error { _, err := svc.ListChanges(ctx, "root"); return err },
-		"summary": func(ctx context.Context) error { _, err := svc.BranchDiffSummary(ctx, "root", "main"); return err },
+		"changes": func(ctx context.Context) error { _, err := client.ListChanges(ctx, "root"); return err },
+		"summary": func(ctx context.Context) error {
+			_, err := client.BranchDiffSummary(ctx, "root", "main")
+			return err
+		},
 	}
 }
 
@@ -49,7 +52,7 @@ func assertProjectionDeadline(t *testing.T, ctx context.Context, name string, pa
 	started := time.Now()
 	calls := 0
 	var sharedDeadline time.Time
-	svc := NewClientWithRunner(
+	client := NewClientWithRunner(
 		commandContextFunc(func(commandCtx context.Context, args ...string) (*exec.Cmd, bool) {
 			deadline, hasDeadline := commandCtx.Deadline()
 			if !hasDeadline || deadline.Before(started) || deadline.After(time.Now().Add(budget)) {
@@ -74,7 +77,7 @@ func assertProjectionDeadline(t *testing.T, ctx context.Context, name string, pa
 			return cmd, true
 		}),
 	)
-	assertProjectionOutput(t, svc, ctx, name)
+	assertProjectionOutput(t, client, ctx, name)
 	if calls != len(outputs) {
 		t.Fatalf("calls=%d, want %d", calls, len(outputs))
 	}
@@ -107,7 +110,7 @@ func assertProjectionStops(t *testing.T, name string, stopAt int, isDeadline boo
 	}
 	defer cancel()
 	calls := 0
-	svc := NewClientWithRunner(commandContextFunc(func(commandCtx context.Context, _ ...string) (*exec.Cmd, bool) {
+	client := NewClientWithRunner(commandContextFunc(func(commandCtx context.Context, _ ...string) (*exec.Cmd, bool) {
 		calls++
 		output := ""
 		if calls == stopAt {
@@ -121,22 +124,22 @@ func assertProjectionStops(t *testing.T, name string, stopAt int, isDeadline boo
 		cmd.Env = append(cmd.Env, "GORACE=atexit_sleep_ms=0")
 		return cmd, true
 	}))
-	if err := projectionReadOperations(svc)[name](ctx); err != want {
+	if err := projectionReadOperations(client)[name](ctx); err != want {
 		t.Fatalf("got %v, want identical %v", err, want)
 	}
 	if calls != stopAt {
 		t.Fatalf("calls=%d, want %d", calls, stopAt)
 	}
 	calls = 0
-	if err := projectionReadOperations(svc)[name](ctx); err != want || calls != 0 {
+	if err := projectionReadOperations(client)[name](ctx); err != want || calls != 0 {
 		t.Fatalf("expired context: err=%v calls=%d", err, calls)
 	}
 }
 
-func assertProjectionOutput(t *testing.T, svc *Client, ctx context.Context, name string) {
+func assertProjectionOutput(t *testing.T, client *Client, ctx context.Context, name string) {
 	t.Helper()
 	if name == "changes" {
-		sections, err := svc.ListChanges(ctx, "root")
+		sections, err := client.ListChanges(ctx, "root")
 		if err != nil || len(sections.Unstaged) != 1 || len(sections.Staged) != 0 || len(sections.Untracked) != 0 {
 			t.Fatalf("sections=%+v err=%v", sections, err)
 		}
@@ -145,7 +148,7 @@ func assertProjectionOutput(t *testing.T, svc *Client, ctx context.Context, name
 		}
 		return
 	}
-	summary, err := svc.BranchDiffSummary(ctx, "root", "main")
+	summary, err := client.BranchDiffSummary(ctx, "root", "main")
 	if err != nil || summary.FileCount != 1 || summary.Additions != 2 || summary.Deletions != 1 ||
 		!reflect.DeepEqual(summary.Files, []string{"file.ts"}) {
 		t.Fatalf("summary=%+v err=%v", summary, err)

@@ -13,7 +13,7 @@ import (
 func TestClient_StatusTrackUnstageRevert(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewClient()
+	client := NewClient()
 
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed file: %v", err)
@@ -25,7 +25,7 @@ func TestClient_StatusTrackUnstageRevert(t *testing.T) {
 		t.Fatalf("write file: %v", err)
 	}
 
-	changes, err := svc.ListChanges(context.Background(), root)
+	changes, err := client.ListChanges(context.Background(), root)
 	if err != nil {
 		t.Fatalf("list changes: %v", err)
 	}
@@ -33,13 +33,13 @@ func TestClient_StatusTrackUnstageRevert(t *testing.T) {
 		t.Fatalf("expected changed files, got %+v", changes)
 	}
 
-	if err := svc.TrackChanges(context.Background(), root, []string{"a.txt"}); err != nil {
+	if err := client.TrackChanges(context.Background(), root, []string{"a.txt"}); err != nil {
 		t.Fatalf("track: %v", err)
 	}
-	if err := svc.UnstageChanges(context.Background(), root, []string{"a.txt"}); err != nil {
+	if err := client.UnstageChanges(context.Background(), root, []string{"a.txt"}); err != nil {
 		t.Fatalf("unstage: %v", err)
 	}
-	if err := svc.RevertChanges(context.Background(), root, []string{"a.txt"}); err != nil {
+	if err := client.RevertChanges(context.Background(), root, []string{"a.txt"}); err != nil {
 		t.Fatalf("revert: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "a.txt")); err != nil {
@@ -49,14 +49,14 @@ func TestClient_StatusTrackUnstageRevert(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "tmp.txt"), []byte("tmp\n"), 0o644); err != nil {
 		t.Fatalf("write untracked file: %v", err)
 	}
-	if err := svc.RevertChanges(context.Background(), root, []string{"tmp.txt"}); err != nil {
+	if err := client.RevertChanges(context.Background(), root, []string{"tmp.txt"}); err != nil {
 		t.Fatalf("revert untracked: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "tmp.txt")); !os.IsNotExist(err) {
 		t.Fatalf("expected untracked file to be removed, err=%v", err)
 	}
 
-	changes, err = svc.ListChanges(context.Background(), root)
+	changes, err = client.ListChanges(context.Background(), root)
 	if err != nil {
 		t.Fatalf("list changes after revert: %v", err)
 	}
@@ -68,15 +68,15 @@ func TestClient_StatusTrackUnstageRevert(t *testing.T) {
 func TestClient_CommitAndQueries(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewClient()
+	client := NewClient()
 
 	if err := os.WriteFile(filepath.Join(root, "note.txt"), []byte("v1\n"), 0o644); err != nil {
 		t.Fatalf("write file: %v", err)
 	}
-	if err := svc.TrackChanges(context.Background(), root, []string{"note.txt"}); err != nil {
+	if err := client.TrackChanges(context.Background(), root, []string{"note.txt"}); err != nil {
 		t.Fatalf("track: %v", err)
 	}
-	out, err := svc.CommitChanges(context.Background(), root, "first", false, false)
+	out, err := client.CommitChanges(context.Background(), root, "first", false, false)
 	if err != nil {
 		t.Fatalf("commit: %v", err)
 	}
@@ -89,14 +89,14 @@ func TestClient_CommitAndQueries(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "note.txt"), []byte("v2\n"), 0o644); err != nil {
 		t.Fatalf("update file: %v", err)
 	}
-	if err := svc.TrackChanges(context.Background(), root, []string{"note.txt"}); err != nil {
+	if err := client.TrackChanges(context.Background(), root, []string{"note.txt"}); err != nil {
 		t.Fatalf("track second: %v", err)
 	}
-	if _, err := svc.CommitChanges(context.Background(), root, "second", false, false); err != nil {
+	if _, err := client.CommitChanges(context.Background(), root, "second", false, false); err != nil {
 		t.Fatalf("second commit: %v", err)
 	}
 
-	branchStatus, err := svc.BranchStatus(context.Background(), root)
+	branchStatus, err := client.BranchStatus(context.Background(), root)
 	if err != nil {
 		t.Fatalf("branch status: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestClient_CommitAndQueries(t *testing.T) {
 		t.Fatalf("invalid ahead count: %+v", branchStatus)
 	}
 
-	comparison, err := svc.ListCommitsToTarget(context.Background(), root, "base")
+	comparison, err := client.ListCommitsToTarget(context.Background(), root, "base")
 	if err != nil {
 		t.Fatalf("commits to target: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestClient_CommitAndQueries(t *testing.T) {
 	}
 
 	head := strings.TrimSpace(runGit(t, root, "rev-parse", "HEAD"))
-	commitDiff, err := svc.ReadCommitDiff(context.Background(), root, head, "note.txt")
+	commitDiff, err := client.ReadCommitDiff(context.Background(), root, head, "note.txt")
 	if err != nil {
 		t.Fatalf("read commit diff: %v", err)
 	}
@@ -124,7 +124,7 @@ func TestClient_CommitAndQueries(t *testing.T) {
 		t.Fatalf("expected new content in commit diff: %+v", commitDiff)
 	}
 
-	branchDiff, err := svc.ReadBranchComparisonDiff(context.Background(), root, "base", "note.txt")
+	branchDiff, err := client.ReadBranchComparisonDiff(context.Background(), root, "base", "note.txt")
 	if err != nil {
 		t.Fatalf("read branch diff: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestClient_CommitAndQueries(t *testing.T) {
 		t.Fatalf("unexpected branch diff content: %+v", branchDiff)
 	}
 
-	branches, err := svc.ListBranches(context.Background(), root)
+	branches, err := client.ListBranches(context.Background(), root)
 	if err != nil {
 		t.Fatalf("list branches: %v", err)
 	}
@@ -143,7 +143,7 @@ func TestClient_CommitAndQueries(t *testing.T) {
 		t.Fatal("expected current branch")
 	}
 
-	changes, err := svc.ListChanges(context.Background(), root)
+	changes, err := client.ListChanges(context.Background(), root)
 	if err != nil {
 		t.Fatalf("list changes: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestClient_CommitAndQueries(t *testing.T) {
 		t.Fatalf("expected clean sections after commits, got %+v", changes)
 	}
 
-	author, err := svc.AuthorName(context.Background(), root)
+	author, err := client.AuthorName(context.Background(), root)
 	if err != nil {
 		t.Fatalf("author name: %v", err)
 	}
@@ -169,12 +169,12 @@ func TestClient_CommitAndQueries(t *testing.T) {
 func TestClient_Validation(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewClient()
+	client := NewClient()
 
-	if err := svc.TrackChanges(context.Background(), root, nil); err == nil {
+	if err := client.TrackChanges(context.Background(), root, nil); err == nil {
 		t.Fatal("expected error for empty paths")
 	}
-	if _, err := svc.CommitChanges(context.Background(), root, "", false, false); err == nil {
+	if _, err := client.CommitChanges(context.Background(), root, "", false, false); err == nil {
 		t.Fatal("expected error for empty commit message")
 	}
 }

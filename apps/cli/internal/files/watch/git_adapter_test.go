@@ -21,7 +21,7 @@ type watcherTestGit struct {
 }
 
 func installGitCommand(w *rootWatcher, command watcherCommandFunc) {
-	w.gitService = &watcherTestGit{Client: git.NewClientWithRunner(command), command: command}
+	w.gitClient = &watcherTestGit{Client: git.NewClientWithRunner(command), command: command}
 }
 
 func defaultGitCommand(ctx context.Context, args ...string) (*exec.Cmd, bool) {
@@ -38,13 +38,13 @@ func TestGitCommandAdapter_PreservesOriginalContext(t *testing.T) {
 		}
 		return defaultGitCommand(commandCtx, args...)
 	})
-	if err := w.gitService.WorktreeReady(ctx, w.path); err != nil {
+	if err := w.gitClient.WorktreeReady(ctx, w.path); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.gitService.CheckIgnoredPaths(ctx, w.path, []string{"visible"}); err != nil {
+	if _, err := w.gitClient.CheckIgnoredPaths(ctx, w.path, []string{"visible"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.gitService.HeadName(ctx, w.path); err == nil {
+	if _, err := w.gitClient.HeadName(ctx, w.path); err == nil {
 		t.Fatal("unborn branch should fail")
 	}
 }
