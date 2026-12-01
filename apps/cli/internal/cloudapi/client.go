@@ -106,12 +106,13 @@ func NewClient(
 	onTokenRefresh func(TokenUpdate) error,
 ) *Client {
 	trimmedBaseURL := strings.TrimRight(baseURL, "/")
+	// Tokens come from the config file or env vars, so trim them once here.
 	return &Client{
 		http:                  resty.New().SetBaseURL(trimmedBaseURL).SetTimeout(15 * time.Second),
 		accessToken:           strings.TrimSpace(token),
 		refreshToken:          strings.TrimSpace(refreshToken),
-		accessTokenExpiresAt:  strings.TrimSpace(accessTokenExpiresAt),
-		refreshTokenExpiresAt: strings.TrimSpace(refreshTokenExpiresAt),
+		accessTokenExpiresAt:  accessTokenExpiresAt,
+		refreshTokenExpiresAt: refreshTokenExpiresAt,
 		onTokenRefresh:        onTokenRefresh,
 	}
 }
@@ -130,7 +131,7 @@ var ErrNotLoggedIn = errors.New("not logged in: run `yishan login`")
 var publicPaths = map[string]bool{"/health": true, "/auth/refresh": true, "/auth/revoke": true}
 
 func (c *Client) requiresLogin(path string) bool {
-	return c.accessToken == "" && c.refreshToken == "" && !publicPaths[strings.TrimSpace(path)]
+	return c.accessToken == "" && c.refreshToken == "" && !publicPaths[path]
 }
 
 // DoRaw sends an authenticated request bound to ctx and returns the raw response body.
@@ -239,7 +240,7 @@ func (c *Client) DoDecode(ctx context.Context, method string, path string, body 
 }
 
 func isRefreshRequest(path string) bool {
-	return strings.TrimSpace(path) == "/auth/refresh"
+	return path == "/auth/refresh"
 }
 
 func (c *Client) doRaw(ctx context.Context, method string, path string, body any) ([]byte, error) {
@@ -285,7 +286,7 @@ func isRefreshTokenPermanentlyInvalid(err error) bool {
 	if json.Unmarshal(apiErr.Body, &response) != nil {
 		return false
 	}
-	return strings.EqualFold(strings.TrimSpace(response.Error), invalidRefreshTokenMessage)
+	return strings.EqualFold(response.Error, invalidRefreshTokenMessage)
 }
 
 func (c *Client) refreshAccessTokenContext(ctx context.Context) error {
@@ -300,7 +301,7 @@ func (c *Client) refreshAccessTokenContext(ctx context.Context) error {
 	if err := json.Unmarshal(responseBody, &update); err != nil {
 		return fmt.Errorf("parse refresh token response: %w", err)
 	}
-	if strings.TrimSpace(update.AccessToken) == "" || strings.TrimSpace(update.RefreshToken) == "" {
+	if update.AccessToken == "" || update.RefreshToken == "" {
 		return fmt.Errorf("invalid refresh token response")
 	}
 
@@ -309,10 +310,10 @@ func (c *Client) refreshAccessTokenContext(ctx context.Context) error {
 			return err
 		}
 	}
-	c.accessToken = strings.TrimSpace(update.AccessToken)
-	c.refreshToken = strings.TrimSpace(update.RefreshToken)
-	c.accessTokenExpiresAt = strings.TrimSpace(update.AccessTokenExpiresAt)
-	c.refreshTokenExpiresAt = strings.TrimSpace(update.RefreshTokenExpiresAt)
+	c.accessToken = update.AccessToken
+	c.refreshToken = update.RefreshToken
+	c.accessTokenExpiresAt = update.AccessTokenExpiresAt
+	c.refreshTokenExpiresAt = update.RefreshTokenExpiresAt
 
 	return nil
 }

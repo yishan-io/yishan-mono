@@ -239,11 +239,11 @@ func appendClientMetadata(endpoint string, nodeID string) string {
 		return endpoint
 	}
 	query := parsed.Query()
-	if trimmed := strings.TrimSpace(nodeID); trimmed != "" {
-		query.Set("nodeId", trimmed)
+	if nodeID != "" {
+		query.Set("nodeId", nodeID)
 	}
-	if version := strings.TrimSpace(version.Version); version != "" {
-		query.Set("version", version)
+	if version.Version != "" {
+		query.Set("version", version.Version)
 	}
 	parsed.RawQuery = query.Encode()
 	return parsed.String()

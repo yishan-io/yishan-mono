@@ -12,12 +12,11 @@ import (
 // resolution. Returns ("", false) when the token is not a 3-part JWT, the
 // payload is not valid base64url JSON, or the sub claim is empty.
 func ParseUserIDFromJWT(accessToken string) (string, bool) {
-	trimmed := strings.TrimSpace(accessToken)
-	if trimmed == "" {
+	if accessToken == "" {
 		return "", false
 	}
 
-	parts := strings.Split(trimmed, ".")
+	parts := strings.Split(accessToken, ".")
 	if len(parts) != 3 {
 		return "", false
 	}
@@ -34,9 +33,8 @@ func ParseUserIDFromJWT(accessToken string) (string, bool) {
 		return "", false
 	}
 
-	userID := strings.TrimSpace(claims.Sub)
-	if userID == "" {
+	if claims.Sub == "" {
 		return "", false
 	}
-	return userID, true
+	return claims.Sub, true
 }

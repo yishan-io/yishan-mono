@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/platform/config"
@@ -26,7 +25,7 @@ type State struct {
 }
 
 func ResolveStateFilePath(configPath string) (string, error) {
-	if strings.TrimSpace(configPath) != "" {
+	if configPath != "" {
 		return filepath.Join(filepath.Dir(configPath), StateFileName), nil
 	}
 
@@ -49,7 +48,7 @@ func LoadState(path string) (State, error) {
 		return State{}, fmt.Errorf("parse daemon state file %q: %w", path, err)
 	}
 
-	if state.PID <= 0 || strings.TrimSpace(state.Host) == "" || state.Port <= 0 {
+	if state.PID <= 0 || state.Host == "" || state.Port <= 0 {
 		return State{}, fmt.Errorf("invalid daemon state file %q", path)
 	}
 	if !IsProcessRunning(state.PID) {

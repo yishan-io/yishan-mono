@@ -1,8 +1,6 @@
 package account
 
 import (
-	"strings"
-
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
 	"yishan/apps/cli/internal/platform/config"
@@ -52,7 +50,7 @@ func resolveAndPersistUserID(runtime *Session, configPath string) {
 // environment) holds auth tokens. Env-var credentials never touch the file, so
 // a user_id with no stored tokens must be revalidated on every boot.
 func hasStoredFileTokens(configPath string) bool {
-	if strings.TrimSpace(configPath) == "" {
+	if configPath == "" {
 		return false
 	}
 	v := viper.New()
@@ -61,6 +59,5 @@ func hasStoredFileTokens(configPath string) bool {
 	if err := v.ReadInConfig(); err != nil {
 		return false
 	}
-	return strings.TrimSpace(v.GetString(config.KeyAPIToken)) != "" ||
-		strings.TrimSpace(v.GetString(config.KeyAPIRefreshToken)) != ""
+	return v.GetString(config.KeyAPIToken) != "" || v.GetString(config.KeyAPIRefreshToken) != ""
 }

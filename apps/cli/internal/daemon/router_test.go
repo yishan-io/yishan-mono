@@ -248,7 +248,7 @@ func TestAccountMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 	router := rpc.NewRouter()
 	service.Register(router)
 	expiry := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
-	payload, err := json.Marshal(cloudapi.TokenUpdate{AccessToken: " test-access ", AccessTokenExpiresAt: expiry})
+	payload, err := json.Marshal(cloudapi.TokenUpdate{AccessToken: "test-access", AccessTokenExpiresAt: expiry})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,9 +306,9 @@ func TestHostRPC_RejectMissingRequiredValues(t *testing.T) {
 	(*account.Session)(nil).Register(router)
 	for _, test := range []struct{ method, params string }{
 		{rpc.MethodAgentListModels, `{}`},
-		{rpc.MethodAgentListModels, `{"agentKind":" "}`},
+		{rpc.MethodAgentListModels, `{"agentKind":""}`},
 		{rpc.MethodCLIToolInstall, `{"toolId":""}`},
-		{rpc.MethodAppPersistAuthTokens, `{"accessToken":" "}`},
+		{rpc.MethodAppPersistAuthTokens, `{"accessToken":""}`},
 	} {
 		_, err := router.Call(context.Background(), nil, test.method, json.RawMessage(test.params))
 		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
