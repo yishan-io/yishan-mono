@@ -13,7 +13,6 @@ import (
 	"yishan/apps/cli/internal/agent/hook"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -76,17 +75,16 @@ type App struct {
 	git       *git.GitService
 	terminals *terminal.Manager
 
-	memory       *memory.Service
-	modelList    *modellist.Service
-	agentMgr     *agentmanager.Manager
-	tokenUsage   tokenusage.Service
-	events       *eventbus.Hub
-	watchers     *workspacewatchers.Watchers
-	prTracker    *workspaceprtracker.Tracker
-	contextStore *contextstore.Store
-	database     *sql.DB
-	NodeID       string
-	logFilePath  string
+	memory      *memory.Service
+	modelList   *modellist.Service
+	agentMgr    *agentmanager.Manager
+	tokenUsage  tokenusage.Service
+	events      *eventbus.Hub
+	watchers    *workspacewatchers.Watchers
+	prTracker   *workspaceprtracker.Tracker
+	database    *sql.DB
+	NodeID      string
+	logFilePath string
 
 	// serverCtx is the long-lived context RPC handlers use for server-side
 	// work (memory searches, relayed creates).

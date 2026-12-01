@@ -54,25 +54,6 @@ export type ContextFile = {
   path: string;
 };
 
-export type ContextSetActiveFileParams = {
-  filePath: string;
-};
-
-export type ContextSetActiveProjectParams = {
-  projectId: string;
-};
-
-export type ContextSetCurrentOrgParams = {
-  orgId: string;
-};
-
-export type ContextState = {
-  activeOrgId: string;
-  activeProjectId: string;
-  activeWorkspaceId: string;
-  activeFilePath: string;
-};
-
 export type CreateCommand = {
   id?: string;
   localTaskId?: string;
@@ -1541,10 +1522,6 @@ export type DaemonMethods = {
   "cliTools.install": { params: SystemCLIToolInstallParams; result: CLIToolMutationResult };
   "cliTools.listStatuses": { params: SystemRefreshParams; result: Status[] };
   "cliTools.uninstall": { params: SystemCLIToolUninstallParams; result: CLIToolMutationResult };
-  "context.getState": { params: undefined; result: ContextState };
-  "context.setActiveFile": { params: ContextSetActiveFileParams; result: OKResult };
-  "context.setActiveProject": { params: ContextSetActiveProjectParams; result: OKResult };
-  "context.setCurrentOrg": { params: ContextSetCurrentOrgParams; result: OKResult };
   "customize.agents.create": { params: CustomizeAgentCreateParams; result: CreatedResult };
   "customize.agents.detail": { params: CustomizeAgentNameParams; result: PiAgentDetail };
   "customize.agents.list": { params: undefined; result: PiAgentsListResult };

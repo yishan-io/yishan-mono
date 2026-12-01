@@ -8,7 +8,6 @@ import (
 	"time"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -306,7 +305,6 @@ func newWatchTestApp(t *testing.T, store workspace.WorkspaceStore) *App {
 		events:       events,
 		watchers:     watchers,
 		prTracker:    prTracker,
-		contextStore: contextstore.NewStore(""),
 		workspaceSvc: workspaceSvc,
 		NodeID:       "node-1",
 		logFilePath:  filepath.Join(t.TempDir(), "daemon.log"),

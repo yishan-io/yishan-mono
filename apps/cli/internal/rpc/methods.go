@@ -21,11 +21,6 @@ const (
 	MethodWorkspaceAdoptLocalFolders  = "workspace.adoptLocalFolders"
 	MethodWorkspaceDeleteLocalFolder  = "workspace.deleteLocalFolder"
 
-	MethodContextGetState         = "context.getState"
-	MethodContextSetCurrentOrg    = "context.setCurrentOrg"
-	MethodContextSetActiveProject = "context.setActiveProject"
-	MethodContextSetActiveFile    = "context.setActiveFile"
-
 	MethodProjectList             = "project.list"
 	MethodProjectListWithWkspaces = "project.listWithWorkspaces"
 	MethodProjectCreate           = "project.create"

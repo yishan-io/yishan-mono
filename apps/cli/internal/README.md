@@ -59,7 +59,6 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 | `tokenusage` | Hourly usage types. `pricing`, `scanner`, `service`, and `store` handle costs, transcript scans, collection and upload, and SQLite persistence |
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
-| `desktopcontext` | Active project, workspace, file, and organization |
 | `account`, `account/login` | Login and session state, token storage and refresh, authentication RPCs, and browser OAuth |
 | `clitools`, `selfupdate` | CLI tool management and CLI binary updates |
 

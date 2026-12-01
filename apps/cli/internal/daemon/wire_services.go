@@ -10,7 +10,6 @@ import (
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	piauth "yishan/apps/cli/internal/agent/pi/home"
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -49,7 +48,6 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	a.modelList = modellist.NewService()
 	a.agentMgr = agentmanager.NewManagerWithStderr(cfg.AgentStderr)
 	piAuth, _ := piauth.NewManagedStore() // A nil store reports unavailable through RPC.
-	a.contextStore = contextstore.NewStore(cfg.SettingsPath)
 	templateStore := localtaskstore.NewTemplateStore(cfg.DataDir)
 	a.memory = initMemoryService(cfg.DataDir, cfg.MemorySummarizer, cfg.DaemonWSEndpoint)
 	usage := usageservice.NewUsageTracker()

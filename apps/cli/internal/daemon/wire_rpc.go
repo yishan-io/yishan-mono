@@ -21,7 +21,6 @@ func (a *App) wireRPC(cfg Config, projects *nodeproject.Service, terminals *term
 	a.modelList.Register(a.router)
 	clitools.Register(a.router)
 	a.memory.RegisterConfigRPC(a.router, cfg.SettingsPath)
-	a.contextStore.Register(a.router)
 	preferences.NewService(preferences.Deps{Store: preferencestore.NewPreferenceStore(cfg.Database)}).
 		Register(a.router)
 	cfg.Session.Register(a.router)
@@ -32,7 +31,7 @@ func (a *App) wireRPC(cfg Config, projects *nodeproject.Service, terminals *term
 	a.agentSvc.Register(a.router)
 	piAuth.RegisterProviderRPC(a.router)
 	piauth.RegisterCustomizeRPC(a.router)
-	piauth.RegisterSkillRPC(a.router, a.activeSkillWorkspacePath)
+	piauth.RegisterSkillRPC(a.router, nil)
 	a.rpcServer = rpc.NewServer(appHandler{router: a.router, agent: a.agentSvc})
 	a.rpcServer.BinaryFrameHandler = terminals
 
@@ -43,16 +42,4 @@ func (a *App) wireRPC(cfg Config, projects *nodeproject.Service, terminals *term
 	a.relay = relay.NewClient(relay.ClientConfig{
 		Session: tokens, NodeID: cfg.NodeID, URL: cfg.RelayURL, StaticToken: cfg.RelayToken, Server: a.rpcServer,
 	})
-}
-
-func (a *App) activeSkillWorkspacePath() string {
-	id := a.contextStore.GetState().ActiveWorkspaceID
-	if id == "" {
-		return ""
-	}
-	ws, err := a.workspaceSvc.GetWorkspace(id)
-	if err != nil {
-		return ""
-	}
-	return ws.Path
 }

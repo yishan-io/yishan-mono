@@ -430,20 +430,6 @@ func (field *OptionalNullable) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ---- context namespace ----
-
-type ContextSetCurrentOrgParams struct {
-	OrgID string `json:"orgId"`
-}
-
-type ContextSetActiveProjectParams struct {
-	ProjectID string `json:"projectId"`
-}
-
-type ContextSetActiveFileParams struct {
-	FilePath string `json:"filePath"`
-}
-
 // ---- system namespace ----
 
 type SystemAgentListModelsParams struct {
