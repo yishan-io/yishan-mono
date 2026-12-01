@@ -216,14 +216,8 @@ func (s *Service) registerGitBranches(router *rpc.Router) {
 			func(
 				ctx context.Context, root string, req rpc.GitRemoveWorktreeParams,
 			) (rpc.GitRemovedResult, error) {
-				return rpc.GitRemovedResult{
-					Removed: true,
-				}, worktree.RemoveWorktree(
-					ctx,
-					root,
-					req.WorktreePath,
-					req.Force,
-				)
+				err := worktree.RemoveWorktree(ctx, root, req.WorktreePath, req.Force)
+				return rpc.GitRemovedResult{Removed: true}, err
 			},
 		),
 	)
