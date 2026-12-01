@@ -7,12 +7,12 @@ import (
 
 // updateMemoryMarkdown appends one entry at the end of its section, refreshing
 // the timestamp and migrating legacy headings in place.
-func updateMemoryMarkdown(content string, section MemorySection, entry string, date string) (string, error) {
-	heading := memorySectionHeadings[section]
+func updateMemoryMarkdown(content string, section Section, entry string, date string) (string, error) {
+	heading := sectionHeadings[section]
 	lines := strings.Split(normalizeMemoryMarkdown(content, date), "\n")
 	headingIndex := indexOfTrimmedLine(lines, heading)
 	if headingIndex < 0 {
-		return "", fmt.Errorf("%w: missing section heading %q", ErrInvalidMemoryEntry, heading)
+		return "", fmt.Errorf("%w: missing section heading %q", ErrInvalidEntry, heading)
 	}
 	formattedEntry := formatMemoryEntry(section, entry, date)
 	nextHeadingIndex := nextSectionHeadingIndex(lines, headingIndex+1)
@@ -74,8 +74,8 @@ func emptyMemoryMarkdown(date string) string {
 	}, "\n")
 }
 
-func formatMemoryEntry(section MemorySection, entry string, date string) string {
-	if section == MemorySectionDecisions {
+func formatMemoryEntry(section Section, entry string, date string) string {
+	if section == SectionDecisions {
 		return "- " + date + " - " + entry
 	}
 	return "- " + entry

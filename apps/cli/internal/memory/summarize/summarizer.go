@@ -81,7 +81,7 @@ type Summarizer struct {
 }
 
 // New creates a summarizer. If reader is nil, it reads local agent transcripts.
-func New(cfg SummarizerConfig, runAgent RunAgentFunc, reader SessionReader) *Summarizer {
+func New(cfg Config, runAgent RunAgentFunc, reader SessionReader) *Summarizer {
 	if reader == nil {
 		reader = transcript.NewReader()
 	}
@@ -97,7 +97,7 @@ func (s *Summarizer) Enabled() bool {
 	return s.enabled && s.runAgent != nil
 }
 
-func (s *Summarizer) UpdateConfig(cfg SummarizerConfig) {
+func (s *Summarizer) UpdateConfig(cfg Config) {
 	s.enabled = cfg.Enabled
 	s.model = cfg.Model
 }
@@ -275,7 +275,7 @@ func mergeAndWrite(
 	contextRoot string,
 ) ([]string, error) {
 	var writtenPaths []string
-	err := memoryfile.WithMemoryLock(memoryPath, func() error {
+	err := memoryfile.WithLock(memoryPath, func() error {
 		currentContent, err := readCurrentMemoryContent(memoryPath, existingContent)
 		if err != nil {
 			return err
@@ -341,7 +341,7 @@ func mergeContentAndWrite(
 		writtenPaths = append(writtenPaths, budget.OverflowPaths...)
 	}
 
-	if err := memoryfile.WriteMemoryFileAtomic(memoryPath, newContent); err != nil {
+	if err := memoryfile.WriteAtomic(memoryPath, newContent); err != nil {
 		return nil, err
 	}
 	writtenPaths = append(writtenPaths, memoryPath)

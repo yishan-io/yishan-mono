@@ -23,7 +23,7 @@ func TestResolveProjectRoot_RejectsContextRootAndYishanStores(t *testing.T) {
 	}
 	contextCases := []string{contextRoot, filepath.Join(homeDirectory, ".yishan", "contexts", "repo")}
 	for _, candidate := range contextCases {
-		if _, err := ResolveProjectRoot(candidate, ""); !errors.Is(err, ErrUnsafeMemoryPath) {
+		if _, err := ResolveProjectRoot(candidate, ""); !errors.Is(err, ErrUnsafePath) {
 			t.Fatalf("ResolveProjectRoot(%q) error = %v", candidate, err)
 		}
 	}
@@ -69,18 +69,18 @@ func TestResolveProjectMemoryRoot_FollowsProjectContextSymlink(t *testing.T) {
 	}
 }
 
-func TestStoreMemoryEntry_CreatesSectionsAndAppendsChronologically(t *testing.T) {
+func TestStoreEntry_CreatesSectionsAndAppendsChronologically(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 
-	memoryPath, err := StoreMemoryEntry(projectRoot, MemorySectionDecisions,
+	memoryPath, err := StoreEntry(projectRoot, SectionDecisions,
 		"Prefer the CLI first. Why: one shared implementation.", "2026-11-12")
 	if err != nil {
-		t.Fatalf("StoreMemoryEntry: %v", err)
+		t.Fatalf("StoreEntry: %v", err)
 	}
-	if _, err := StoreMemoryEntry(projectRoot, MemorySectionDiscoveries,
+	if _, err := StoreEntry(projectRoot, SectionDiscoveries,
 		"[Invariant] 2026-11-12 — documents live in the task context directory.", "2026-11-12"); err != nil {
-		t.Fatalf("StoreMemoryEntry discovery: %v", err)
+		t.Fatalf("StoreEntry discovery: %v", err)
 	}
 	content := readMemoryTestFile(t, memoryPath)
 	assertContains(t, content, "# Project Memory")
@@ -92,10 +92,10 @@ func TestStoreMemoryEntry_CreatesSectionsAndAppendsChronologically(t *testing.T)
 	}
 }
 
-func TestStoreMemoryEntry_MigratesLegacyHeadingsAndDedupes(t *testing.T) {
+func TestStoreEntry_MigratesLegacyHeadingsAndDedupes(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
-	memoryPath, err := StoreMemoryEntry(projectRoot, MemorySectionDecisions, "Keep this.", "2026-11-12")
+	memoryPath, err := StoreEntry(projectRoot, SectionDecisions, "Keep this.", "2026-11-12")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,8 +103,8 @@ func TestStoreMemoryEntry_MigratesLegacyHeadingsAndDedupes(t *testing.T) {
 	if err := os.WriteFile(memoryPath, []byte(legacy), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := StoreMemoryEntry(projectRoot, MemorySectionDecisions, "Keep this.", "2026-11-12"); err != nil {
-		t.Fatalf("StoreMemoryEntry duplicate: %v", err)
+	if _, err := StoreEntry(projectRoot, SectionDecisions, "Keep this.", "2026-11-12"); err != nil {
+		t.Fatalf("StoreEntry duplicate: %v", err)
 	}
 	content := readMemoryTestFile(t, memoryPath)
 	assertContains(t, content, "## Decisions")
@@ -117,60 +117,60 @@ func TestStoreMemoryEntry_MigratesLegacyHeadingsAndDedupes(t *testing.T) {
 	}
 }
 
-func TestStoreMemoryEntry_KeepsConsecutiveEntriesAdjacent(t *testing.T) {
+func TestStoreEntry_KeepsConsecutiveEntriesAdjacent(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 	for _, entry := range []string{"First decision.", "Second decision."} {
-		if _, err := StoreMemoryEntry(projectRoot, MemorySectionDecisions, entry, "2026-11-12"); err != nil {
-			t.Fatalf("StoreMemoryEntry: %v", err)
+		if _, err := StoreEntry(projectRoot, SectionDecisions, entry, "2026-11-12"); err != nil {
+			t.Fatalf("StoreEntry: %v", err)
 		}
 	}
 	content := readMemoryTestFile(t, filepath.Join(mustResolveMemoryRoot(t, projectRoot), memoryFileName))
 	assertContains(t, content, "- 2026-11-12 - First decision.\n- 2026-11-12 - Second decision.")
 }
 
-func TestStoreMemoryEntry_RejectsInvalidInput(t *testing.T) {
+func TestStoreEntry_RejectsInvalidInput(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 	cases := []struct {
 		name    string
-		section MemorySection
+		section Section
 		entry   string
 		date    string
 	}{
-		{"unknown section", MemorySection("open_questions"), "entry", "2026-11-12"},
-		{"empty entry", MemorySectionDecisions, "   ", "2026-11-12"},
-		{"malformed date", MemorySectionDecisions, "entry", "12/11/2026"},
+		{"unknown section", Section("open_questions"), "entry", "2026-11-12"},
+		{"empty entry", SectionDecisions, "   ", "2026-11-12"},
+		{"malformed date", SectionDecisions, "entry", "12/11/2026"},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			if _, err := StoreMemoryEntry(
+			if _, err := StoreEntry(
 				projectRoot,
 				test.section,
 				test.entry,
 				test.date,
 			); !errors.Is(
 				err,
-				ErrInvalidMemoryEntry,
+				ErrInvalidEntry,
 			) {
-				t.Fatalf("StoreMemoryEntry error = %v", err)
+				t.Fatalf("StoreEntry error = %v", err)
 			}
 		})
 	}
 }
 
-func TestStoreMemoryEntry_KeepsMultilineAndNonASCIIEntries(t *testing.T) {
+func TestStoreEntry_KeepsMultilineAndNonASCIIEntries(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 	entry := "[Workflow Trap] 2026-11-12 — 关闭标签页会停止 Pi 进程。\nWhy: 进程随标签页生命周期结束。"
-	memoryPath, err := StoreMemoryEntry(projectRoot, MemorySectionDiscoveries, entry, "2026-11-12")
+	memoryPath, err := StoreEntry(projectRoot, SectionDiscoveries, entry, "2026-11-12")
 	if err != nil {
-		t.Fatalf("StoreMemoryEntry: %v", err)
+		t.Fatalf("StoreEntry: %v", err)
 	}
 	assertContains(t, readMemoryTestFile(t, memoryPath), entry)
 }
 
-func TestStoreMemoryEntry_ConcurrentStoresKeepEveryEntry(t *testing.T) {
+func TestStoreEntry_ConcurrentStoresKeepEveryEntry(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 	const writers = 12
@@ -180,8 +180,8 @@ func TestStoreMemoryEntry_ConcurrentStoresKeepEveryEntry(t *testing.T) {
 		go func(index int) {
 			defer waitGroup.Done()
 			entry := fmt.Sprintf("decision-%02d", index)
-			if _, err := StoreMemoryEntry(projectRoot, MemorySectionDecisions, entry, "2026-11-12"); err != nil {
-				t.Errorf("StoreMemoryEntry: %v", err)
+			if _, err := StoreEntry(projectRoot, SectionDecisions, entry, "2026-11-12"); err != nil {
+				t.Errorf("StoreEntry: %v", err)
 			}
 		}(index)
 	}
@@ -193,13 +193,13 @@ func TestStoreMemoryEntry_ConcurrentStoresKeepEveryEntry(t *testing.T) {
 	}
 }
 
-func TestStoreMemoryEntry_CrossProcessStoresKeepEveryEntry(t *testing.T) {
+func TestStoreEntry_CrossProcessStoresKeepEveryEntry(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 	const writers = 6
 	commands := make([]*exec.Cmd, 0, writers)
 	for index := 0; index < writers; index++ {
-		command := exec.Command(os.Args[0], "-test.run=TestMemoryStoreProcessHelper")
+		command := exec.Command(os.Args[0], "-test.run=TestStoreProcessHelper")
 		command.Env = append(os.Environ(),
 			"YISHAN_MEMORY_HELPER_ROOT="+projectRoot,
 			fmt.Sprintf("YISHAN_MEMORY_HELPER_ENTRY=process-%02d", index),
@@ -223,25 +223,25 @@ func TestStoreMemoryEntry_CrossProcessStoresKeepEveryEntry(t *testing.T) {
 	}
 }
 
-// TestMemoryStoreProcessHelper is the child process of the cross-process store test.
-func TestMemoryStoreProcessHelper(t *testing.T) {
+// TestStoreProcessHelper is the child process of the cross-process store test.
+func TestStoreProcessHelper(t *testing.T) {
 	projectRoot := os.Getenv("YISHAN_MEMORY_HELPER_ROOT")
 	if projectRoot == "" {
 		t.Skip("helper process only")
 	}
 	entry := os.Getenv("YISHAN_MEMORY_HELPER_ENTRY")
-	if _, err := StoreMemoryEntry(projectRoot, MemorySectionDecisions, entry, "2026-11-12"); err != nil {
-		t.Fatalf("StoreMemoryEntry: %v", err)
+	if _, err := StoreEntry(projectRoot, SectionDecisions, entry, "2026-11-12"); err != nil {
+		t.Fatalf("StoreEntry: %v", err)
 	}
 }
 
-func TestReadMemoryFile_RejectsEscapeAndSymlinkedFile(t *testing.T) {
+func TestRead_RejectsEscapeAndSymlinkedFile(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 	memoryRoot := mustResolveMemoryRoot(t, projectRoot)
 	for _, relativePath := range []string{"../outside.md", filepath.Join("..", "outside.md"), "/etc/passwd"} {
-		if _, err := ReadMemoryFile(memoryRoot, relativePath); !errors.Is(err, ErrUnsafeMemoryPath) {
-			t.Fatalf("ReadMemoryFile(%q) error = %v", relativePath, err)
+		if _, err := Read(memoryRoot, relativePath); !errors.Is(err, ErrUnsafePath) {
+			t.Fatalf("Read(%q) error = %v", relativePath, err)
 		}
 	}
 	target := filepath.Join(t.TempDir(), "outside.md")
@@ -251,22 +251,22 @@ func TestReadMemoryFile_RejectsEscapeAndSymlinkedFile(t *testing.T) {
 	if err := os.Symlink(target, filepath.Join(memoryRoot, "LINKED.md")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ReadMemoryFile(memoryRoot, "LINKED.md"); !errors.Is(err, ErrUnsafeMemoryPath) {
-		t.Fatalf("ReadMemoryFile symlink error = %v", err)
+	if _, err := Read(memoryRoot, "LINKED.md"); !errors.Is(err, ErrUnsafePath) {
+		t.Fatalf("Read symlink error = %v", err)
 	}
 }
 
-func TestReadMemoryFile_ReportsMissingFile(t *testing.T) {
+func TestRead_ReportsMissingFile(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
-	if _, err := ReadMemoryFile(
+	if _, err := Read(
 		mustResolveMemoryRoot(t, projectRoot),
 		"MEMORY.md",
 	); !errors.Is(
 		err,
-		ErrMemoryFileNotFound,
+		ErrNotFound,
 	) {
-		t.Fatalf("ReadMemoryFile error = %v", err)
+		t.Fatalf("Read error = %v", err)
 	}
 }
 

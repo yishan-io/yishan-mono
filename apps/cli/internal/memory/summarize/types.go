@@ -11,11 +11,11 @@ import (
 // (agent not installed) and skip gracefully rather than reporting an error.
 var ErrAgentNotFound = agentrun.ErrAgentNotFound
 
-// SummarizerConfig controls the automatic post-session summarizer, which
+// Config controls the automatic post-session summarizer, which
 // always runs on the built-in Pi agent. Enabled switches workspace (project)
 // memory summaries only; the daily persona batch always runs. Model is
 // optional and shared by both; when empty Pi's default model is used.
-type SummarizerConfig struct {
+type Config struct {
 	Enabled bool
 	Model   string
 }

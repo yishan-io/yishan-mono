@@ -13,18 +13,18 @@ func TestMergeAndWrite_KeepsEntryStoredBeforeTheSummarizerLock(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 	memoryPath := filepath.Join(mustResolveMemoryRoot(t, projectRoot), "MEMORY.md")
-	if _, err := memoryfile.StoreMemoryEntry(
+	if _, err := memoryfile.StoreEntry(
 		projectRoot,
-		memoryfile.MemorySectionDecisions,
+		memoryfile.SectionDecisions,
 		"Initial decision.",
 		"2026-11-11",
 	); err != nil {
 		t.Fatal(err)
 	}
 	staleContent := readMemoryTestFile(t, memoryPath)
-	if _, err := memoryfile.StoreMemoryEntry(
+	if _, err := memoryfile.StoreEntry(
 		projectRoot,
-		memoryfile.MemorySectionDecisions,
+		memoryfile.SectionDecisions,
 		"Concurrent decision.",
 		"2026-11-12",
 	); err != nil {
@@ -44,13 +44,13 @@ func TestMergeAndWrite_PreservesMultilineStoredEntry(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
 	multiline := "[Workflow Trap] 2026-11-12 — Closing a tab stops the process.\nWhy: the process lives with the tab."
-	if _, err := memoryfile.StoreMemoryEntry(
+	if _, err := memoryfile.StoreEntry(
 		projectRoot,
-		memoryfile.MemorySectionDiscoveries,
+		memoryfile.SectionDiscoveries,
 		multiline,
 		"2026-11-12",
 	); err != nil {
-		t.Fatalf("StoreMemoryEntry: %v", err)
+		t.Fatalf("StoreEntry: %v", err)
 	}
 	memoryPath := filepath.Join(mustResolveMemoryRoot(t, projectRoot), "MEMORY.md")
 	currentContent := readMemoryTestFile(t, memoryPath)

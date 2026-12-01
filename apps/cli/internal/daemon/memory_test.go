@@ -19,7 +19,7 @@ func newMemoryConfigRouter(t *testing.T, store preferences.Store) (*memory.Servi
 	t.Helper()
 	mem, err := memory.NewService(
 		filepath.Join(t.TempDir(), "memory.db"),
-		summarize.SummarizerConfig{Model: "before"},
+		summarize.Config{Model: "before"},
 		nil,
 	)
 	if err != nil {
@@ -66,7 +66,7 @@ func TestMemoryConfigRPC_PreservesFullResponse(t *testing.T) {
 
 func TestMemoryConfigRPC_PersistsToPreferencesAndLoadsBack(t *testing.T) {
 	store := preferenceStore(openPreferenceDB(t))
-	if cfg := memory.LoadConfig(context.Background(), store); cfg != (summarize.SummarizerConfig{}) {
+	if cfg := memory.LoadConfig(context.Background(), store); cfg != (summarize.Config{}) {
 		t.Fatalf("default configuration = %+v, want zero", cfg)
 	}
 	mem, router := newMemoryConfigRouter(t, store)
@@ -75,8 +75,8 @@ func TestMemoryConfigRPC_PersistsToPreferencesAndLoadsBack(t *testing.T) {
 	if err != nil || response != (rpc.OKResult{OK: true}) {
 		t.Fatalf("update response = %#v, %v", response, err)
 	}
-	want := summarize.SummarizerConfig{Enabled: true, Model: "after"}
-	if cfg := mem.GetConfig(); cfg != want {
+	want := summarize.Config{Enabled: true, Model: "after"}
+	if cfg := mem.Config(); cfg != want {
 		t.Fatalf("updated configuration = %+v", cfg)
 	}
 	if cfg := memory.LoadConfig(context.Background(), store); cfg != want {
@@ -88,13 +88,13 @@ func TestMemoryConfigRPC_PersistenceFailureDoesNotChangeRuntime(t *testing.T) {
 	database := openPreferenceDB(t)
 	mem, router := newMemoryConfigRouter(t, preferenceStore(database))
 	_ = database.Close()
-	before := mem.GetConfig()
+	before := mem.Config()
 	_, err := router.Call(context.Background(), nil, rpc.MethodMemoryUpdateConfig,
 		json.RawMessage(`{"enabled":true,"model":"after"}`))
 	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeServerError {
 		t.Fatalf("persistence failure = %v", err)
 	}
-	if mem.GetConfig() != before {
+	if mem.Config() != before {
 		t.Fatal("failed persistence changed the runtime configuration")
 	}
 }
@@ -104,7 +104,7 @@ func TestInitMemory_NewPathOnly(t *testing.T) {
 	oldPath := filepath.Join(root, "memory.db")
 	newPath := filepath.Join(root, "memory", "memory.db")
 
-	_ = initMemoryService(root, summarize.SummarizerConfig{}, "")
+	_ = initMemoryService(root, summarize.Config{}, "")
 
 	if _, err := os.Stat(oldPath); !os.IsNotExist(err) {
 		t.Fatal("expected old memory.db to not exist")

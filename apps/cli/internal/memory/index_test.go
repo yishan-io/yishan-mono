@@ -28,14 +28,14 @@ func newMemoryTestProject(t *testing.T) string {
 	return projectRoot
 }
 
-func TestStoreMemoryEntry_IsSearchableAfterExplicitReconcile(t *testing.T) {
+func TestStoreEntry_IsSearchableAfterExplicitReconcile(t *testing.T) {
 	isolateMemoryTestHome(t)
 	projectRoot := newMemoryTestProject(t)
-	if _, err := memoryfile.StoreMemoryEntry(projectRoot, memoryfile.MemorySectionDecisions,
+	if _, err := memoryfile.StoreEntry(projectRoot, memoryfile.SectionDecisions,
 		"Deliver the CLI capabilities before MCP wrappers.", "2026-11-12"); err != nil {
-		t.Fatalf("StoreMemoryEntry: %v", err)
+		t.Fatalf("StoreEntry: %v", err)
 	}
-	db, err := index.OpenDB(filepath.Join(t.TempDir(), "memory.db"))
+	db, err := index.Open(filepath.Join(t.TempDir(), "memory.db"))
 	if err != nil {
 		t.Fatalf("index.OpenDB: %v", err)
 	}

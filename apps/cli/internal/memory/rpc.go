@@ -23,26 +23,26 @@ type storedConfig struct {
 
 // LoadConfig reads the stored summarizer settings. A missing store, a missing
 // entry or an unreadable value all mean the defaults (summarizer off).
-func LoadConfig(ctx context.Context, store preferences.Store) summarize.SummarizerConfig {
+func LoadConfig(ctx context.Context, store preferences.Store) summarize.Config {
 	if store == nil {
-		return summarize.SummarizerConfig{}
+		return summarize.Config{}
 	}
 	pref, err := store.Get(ctx, configPreferenceScope, configPreferenceKey)
 	if err != nil || !pref.Found {
 		if err != nil {
 			log.Warn().Err(err).Msg("read memory config; using defaults")
 		}
-		return summarize.SummarizerConfig{}
+		return summarize.Config{}
 	}
 	var stored storedConfig
 	if err := json.Unmarshal(pref.Value, &stored); err != nil {
 		log.Warn().Err(err).Msg("decode memory config; using defaults")
-		return summarize.SummarizerConfig{}
+		return summarize.Config{}
 	}
-	return summarize.SummarizerConfig{Enabled: stored.Enabled, Model: stored.Model}
+	return summarize.Config{Enabled: stored.Enabled, Model: stored.Model}
 }
 
-func saveConfig(ctx context.Context, store preferences.Store, cfg summarize.SummarizerConfig) error {
+func saveConfig(ctx context.Context, store preferences.Store, cfg summarize.Config) error {
 	raw, err := json.Marshal(storedConfig{Enabled: cfg.Enabled, Model: cfg.Model})
 	if err != nil {
 		return err
@@ -51,8 +51,8 @@ func saveConfig(ctx context.Context, store preferences.Store, cfg summarize.Summ
 	return err
 }
 
-// MemoryConfigResult is the memory configuration exposed to desktop clients.
-type MemoryConfigResult struct {
+// ConfigResult is the memory configuration exposed to desktop clients.
+type ConfigResult struct {
 	Enabled        bool `json:"enabled"`
 	PersonaEnabled bool `json:"personaEnabled"`
 	// AgentKind stays fixed until desktops that read it have been replaced.
@@ -69,16 +69,16 @@ func (s *Service) RegisterConfigRPC(router *rpc.Router, store preferences.Store)
 		})
 }
 
-func (s *Service) configRPC(context.Context) (MemoryConfigResult, error) {
+func (s *Service) configRPC(context.Context) (ConfigResult, error) {
 	if s == nil {
-		return MemoryConfigResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
+		return ConfigResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
 	}
-	cfg := s.GetConfig()
+	cfg := s.Config()
 	log.Debug().
 		Bool("enabled", cfg.Enabled).
 		Str("model", cfg.Model).
 		Msg("memory config requested")
-	return MemoryConfigResult{
+	return ConfigResult{
 		Enabled:        cfg.Enabled,
 		PersonaEnabled: s.PersonaEnabled(),
 		AgentKind:      "pi",
@@ -92,7 +92,7 @@ func (s *Service) setConfigRPC(
 	if s == nil {
 		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
 	}
-	cfg := s.GetConfig()
+	cfg := s.Config()
 	cfg.Enabled = req.Enabled
 	cfg.Model = req.Model
 	if store != nil {
@@ -100,7 +100,7 @@ func (s *Service) setConfigRPC(
 			return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "persist memory config: "+err.Error())
 		}
 	}
-	s.UpdateSummarizerConfig(cfg)
+	s.UpdateConfig(cfg)
 	log.Debug().
 		Bool("enabled", cfg.Enabled).
 		Str("model", cfg.Model).

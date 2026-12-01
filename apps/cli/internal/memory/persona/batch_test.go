@@ -30,7 +30,7 @@ func (s stubSessionReader) ReadSessionsForDate(agent string, date time.Time) ([]
 
 func TestMaybeRunBatch_DateGate(t *testing.T) {
 	ps := &Service{
-		summarizer:         &personaSummarizer{},
+		summarizer:         &summarizer{},
 		dbReader:           transcript.NewReader(),
 		lastExtractionDate: "2026-06-18",
 	}
@@ -49,7 +49,7 @@ func TestMaybeRunBatch_DateGate(t *testing.T) {
 
 func TestMaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
 	ps := &Service{
-		summarizer: &personaSummarizer{},
+		summarizer: &summarizer{},
 		dbReader:   transcript.NewReader(),
 	}
 	ps.MaybeRunBatch("opencode")
@@ -60,7 +60,7 @@ func TestMaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
 // panicked) and must not crash the caller.
 func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
 	ps := &Service{
-		summarizer: &personaSummarizer{
+		summarizer: &summarizer{
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				t.Fatal("summarizer should not run when the session read failed")
 				return "", nil
@@ -77,7 +77,7 @@ func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
 // panic.
 func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 	ps := &Service{
-		summarizer: &personaSummarizer{
+		summarizer: &summarizer{
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return "", errors.New("extraction failed")
 			},
@@ -94,7 +94,7 @@ func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 // branch: it must not panic and must not be reported as a warn.
 func TestPersonaBatchAgentNotFoundIsHandled(t *testing.T) {
 	ps := &Service{
-		summarizer: &personaSummarizer{
+		summarizer: &summarizer{
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return "", summarize.ErrAgentNotFound
 			},
@@ -114,7 +114,7 @@ func TestPersonaBatchWritesWhenExtractionSucceeds(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	ps := &Service{
-		summarizer: &personaSummarizer{
+		summarizer: &summarizer{
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return `{"codeStyle":["Prefers Go"],"workflowHabits":[],"domainExpertise":[],"toolPreferences":[],"communicationStyle":[]}`, nil
 			},

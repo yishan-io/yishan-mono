@@ -5,14 +5,14 @@ import (
 	"testing"
 )
 
-func TestParsePersonaSections_empty(t *testing.T) {
-	s := parsePersonaSections("")
+func TestParseSections_empty(t *testing.T) {
+	s := parseSections("")
 	if len(s.CodeStyle) != 0 || len(s.WorkflowHabits) != 0 {
 		t.Error("expected all empty sections for empty input")
 	}
 }
 
-func TestParsePersonaSections_allSections(t *testing.T) {
+func TestParseSections_allSections(t *testing.T) {
 	content := `# Developer Persona
 
 _Last updated: 2026-06-19_
@@ -37,7 +37,7 @@ _Last updated: 2026-06-19_
 
 - Prefers terse responses
 `
-	s := parsePersonaSections(content)
+	s := parseSections(content)
 	if len(s.CodeStyle) != 1 || s.CodeStyle[0] != "Prefers strict TypeScript" {
 		t.Errorf("CodeStyle: got %v", s.CodeStyle)
 	}
@@ -55,14 +55,14 @@ _Last updated: 2026-06-19_
 	}
 }
 
-func TestParsePersonaSections_multipleEntriesPerSection(t *testing.T) {
+func TestParseSections_multipleEntriesPerSection(t *testing.T) {
 	content := `## Code Style
 
 - Prefers strict TypeScript
 - No trailing semicolons
 - Uses Zod for validation
 `
-	s := parsePersonaSections(content)
+	s := parseSections(content)
 	if len(s.CodeStyle) != 3 {
 		t.Errorf("expected 3 CodeStyle entries, got %d: %v", len(s.CodeStyle), s.CodeStyle)
 	}
@@ -70,13 +70,13 @@ func TestParsePersonaSections_multipleEntriesPerSection(t *testing.T) {
 
 // ── buildPersonaMarkdown ─────────────────────────────────────────────────────
 
-func TestBuildPersonaMarkdown_roundTrip(t *testing.T) {
-	original := personaSections{
+func TestBuildMarkdown_roundTrip(t *testing.T) {
+	original := sections{
 		CodeStyle:      []string{"Prefers strict TypeScript"},
 		WorkflowHabits: []string{"Always runs typecheck before push"},
 	}
-	markdown := buildPersonaMarkdown(original)
-	parsed := parsePersonaSections(markdown)
+	markdown := buildMarkdown(original)
+	parsed := parseSections(markdown)
 
 	if len(parsed.CodeStyle) != 1 || parsed.CodeStyle[0] != original.CodeStyle[0] {
 		t.Errorf("CodeStyle round-trip failed: got %v", parsed.CodeStyle)
@@ -85,7 +85,7 @@ func TestBuildPersonaMarkdown_roundTrip(t *testing.T) {
 		t.Errorf("WorkflowHabits round-trip failed: got %v", parsed.WorkflowHabits)
 	}
 	// Empty sections should still be present as headings.
-	for _, heading := range []personaSection{
+	for _, heading := range []section{
 		PersonaSectionCodeStyle, PersonaSectionWorkflowHabits,
 		PersonaSectionDomainExpertise, PersonaSectionToolPreferences, PersonaSectionCommunication,
 	} {
@@ -95,9 +95,9 @@ func TestBuildPersonaMarkdown_roundTrip(t *testing.T) {
 	}
 }
 
-func TestBuildPersonaMarkdown_allSectionsPresent_evenIfEmpty(t *testing.T) {
-	md := buildPersonaMarkdown(personaSections{})
-	for _, h := range []personaSection{
+func TestBuildMarkdown_allSectionsPresent_evenIfEmpty(t *testing.T) {
+	md := buildMarkdown(sections{})
+	for _, h := range []section{
 		PersonaSectionCodeStyle, PersonaSectionWorkflowHabits,
 		PersonaSectionDomainExpertise, PersonaSectionToolPreferences, PersonaSectionCommunication,
 	} {
@@ -109,9 +109,9 @@ func TestBuildPersonaMarkdown_allSectionsPresent_evenIfEmpty(t *testing.T) {
 
 // ── mergePersonaSection ──────────────────────────────────────────────────────
 
-func TestParseExtractedPersona_valid(t *testing.T) {
+func TestParseExtracted_valid(t *testing.T) {
 	raw := `{"codeStyle":["Prefers strict TypeScript"],"workflowHabits":["Runs typecheck before push"],"domainExpertise":[],"toolPreferences":["Uses bun"],"communicationStyle":[]}`
-	p, err := parseExtractedPersona(raw)
+	p, err := parseExtracted(raw)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -126,9 +126,9 @@ func TestParseExtractedPersona_valid(t *testing.T) {
 	}
 }
 
-func TestParseExtractedPersona_withFences(t *testing.T) {
+func TestParseExtracted_withFences(t *testing.T) {
 	raw := "```json\n{\"codeStyle\":[\"Uses Zod\"]}\n```"
-	p, err := parseExtractedPersona(raw)
+	p, err := parseExtracted(raw)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -137,8 +137,8 @@ func TestParseExtractedPersona_withFences(t *testing.T) {
 	}
 }
 
-func TestParseExtractedPersona_invalid(t *testing.T) {
-	_, err := parseExtractedPersona("not json at all")
+func TestParseExtracted_invalid(t *testing.T) {
+	_, err := parseExtracted("not json at all")
 	if err == nil {
 		t.Error("expected error for invalid JSON")
 	}

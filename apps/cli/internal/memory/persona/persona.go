@@ -14,8 +14,8 @@ import (
 	"yishan/apps/cli/internal/platform/config"
 )
 
-// PersonaFilePath returns the canonical path to the user's global PERSONA.md file.
-func PersonaFilePath() (string, error) {
+// FilePath returns the canonical path to the user's global PERSONA.md file.
+func FilePath() (string, error) {
 	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return "", err
@@ -23,10 +23,10 @@ func PersonaFilePath() (string, error) {
 	return filepath.Join(yishanHome, "memory", "PERSONA.md"), nil
 }
 
-// BuildEmptyPersonaMarkdown returns an empty PERSONA.md with all five section headings.
+// BuildEmptyMarkdown returns an empty PERSONA.md with all five section headings.
 // Used by `yishan setup` to initialise the persona file.
-func BuildEmptyPersonaMarkdown() string {
-	return buildPersonaMarkdown(personaSections{})
+func BuildEmptyMarkdown() string {
+	return buildMarkdown(sections{})
 }
 
 // sessionDateReader reads the session transcripts for one calendar date; the
@@ -36,18 +36,18 @@ type sessionDateReader interface {
 }
 
 // Service manages the daily persona batch extraction state. The
-// LLM-backed extraction itself lives in personaSummarizer (persona_summarizer.go).
+// LLM-backed extraction itself lives in summarizer (summarizer.go).
 type Service struct {
-	summarizer         *personaSummarizer
+	summarizer         *summarizer
 	dbReader           sessionDateReader
 	mu                 sync.Mutex
 	lastExtractionDate string // "YYYY-MM-DD" UTC, empty = never run
 }
 
 // NewService creates the daily persona batch service.
-func NewService(cfg summarize.SummarizerConfig, runAgent summarize.RunAgentFunc) *Service {
+func NewService(cfg summarize.Config, runAgent summarize.RunAgentFunc) *Service {
 	return &Service{
-		summarizer: NewPersonaSummarizer(cfg, runAgent),
+		summarizer: newSummarizer(cfg, runAgent),
 		dbReader:   transcript.NewReader(),
 	}
 }
@@ -58,7 +58,7 @@ func (p *Service) Enabled() bool {
 }
 
 // UpdateConfig applies the current summarizer configuration.
-func (p *Service) UpdateConfig(cfg summarize.SummarizerConfig) {
+func (p *Service) UpdateConfig(cfg summarize.Config) {
 	p.summarizer.UpdateConfig(cfg)
 }
 
@@ -98,7 +98,7 @@ func (p *Service) runBatch(agent string, date time.Time) {
 		return
 	}
 
-	result, err := p.summarizer.SummarizeForPersona(agent, sessions)
+	result, err := p.summarizer.Summarize(agent, sessions)
 	if err != nil {
 		if errors.Is(err, summarize.ErrAgentNotFound) {
 			log.Debug().Err(err).Str("agent", agent).Msg("persona batch: agent binary not found, skipping")

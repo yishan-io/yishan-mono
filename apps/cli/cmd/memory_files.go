@@ -46,7 +46,7 @@ func runMemoryRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	content, err := memoryfile.ReadMemoryFile(memoryRoot, args[0])
+	content, err := memoryfile.Read(memoryRoot, args[0])
 	if err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func runMemoryStore(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	memoryPath, err := memoryfile.StoreMemoryEntry(projectRoot, section, entry, date)
+	memoryPath, err := memoryfile.StoreEntry(projectRoot, section, entry, date)
 	if err != nil {
 		return err
 	}
@@ -106,14 +106,14 @@ func resolveCommandMemoryRoot(command *cobra.Command) (string, error) {
 	return memoryfile.ResolveProjectMemoryRoot(projectRoot)
 }
 
-func readMemorySection(command *cobra.Command) (memoryfile.MemorySection, error) {
+func readMemorySection(command *cobra.Command) (memoryfile.Section, error) {
 	raw, err := command.Flags().GetString("section")
 	if err != nil {
 		return "", err
 	}
-	section := memoryfile.MemorySection(strings.TrimSpace(raw))
+	section := memoryfile.Section(strings.TrimSpace(raw))
 	switch section {
-	case memoryfile.MemorySectionDecisions, memoryfile.MemorySectionDiscoveries:
+	case memoryfile.SectionDecisions, memoryfile.SectionDiscoveries:
 		return section, nil
 	default:
 		return "", newUsageError("--section %q must be locked_decisions or durable_discoveries", raw)

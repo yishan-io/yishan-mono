@@ -13,23 +13,23 @@ import (
 	"yishan/apps/cli/internal/platform/lockfile"
 )
 
-// MemorySection identifies one MEMORY.md section that accepts stored entries.
-type MemorySection string
+// Section identifies one MEMORY.md section that accepts stored entries.
+type Section string
 
 const (
-	// MemorySectionDecisions is the dated decisions section.
-	MemorySectionDecisions MemorySection = "locked_decisions"
-	// MemorySectionDiscoveries is the durable discoveries section.
-	MemorySectionDiscoveries MemorySection = "durable_discoveries"
+	// SectionDecisions is the dated decisions section.
+	SectionDecisions Section = "locked_decisions"
+	// SectionDiscoveries is the durable discoveries section.
+	SectionDiscoveries Section = "durable_discoveries"
 )
 
 var (
-	// ErrUnsafeMemoryPath indicates a memory path cannot be trusted for filesystem access.
-	ErrUnsafeMemoryPath = errors.New("unsafe memory path")
-	// ErrMemoryFileNotFound indicates a requested memory file does not exist.
-	ErrMemoryFileNotFound = errors.New("memory file not found")
-	// ErrInvalidMemoryEntry indicates an empty entry, section, or malformed date.
-	ErrInvalidMemoryEntry = errors.New("invalid memory entry")
+	// ErrUnsafePath indicates a memory path cannot be trusted for filesystem access.
+	ErrUnsafePath = errors.New("unsafe memory path")
+	// ErrNotFound indicates a requested memory file does not exist.
+	ErrNotFound = errors.New("memory file not found")
+	// ErrInvalidEntry indicates an empty entry, section, or malformed date.
+	ErrInvalidEntry = errors.New("invalid memory entry")
 )
 
 const (
@@ -40,9 +40,9 @@ const (
 	memoryDirectoryMode  = 0o755
 )
 
-var memorySectionHeadings = map[MemorySection]string{
-	MemorySectionDecisions:   "## Decisions",
-	MemorySectionDiscoveries: "## Durable Discoveries",
+var sectionHeadings = map[Section]string{
+	SectionDecisions:   "## Decisions",
+	SectionDiscoveries: "## Durable Discoveries",
 }
 
 // ResolveProjectRoot resolves the project root a memory command operates on. An
@@ -52,7 +52,7 @@ func ResolveProjectRoot(projectRoot string, workingDirectory string) (string, er
 	root := strings.TrimSpace(projectRoot)
 	if root == "" {
 		if strings.TrimSpace(workingDirectory) == "" {
-			return "", fmt.Errorf("%w: project root is required", ErrUnsafeMemoryPath)
+			return "", fmt.Errorf("%w: project root is required", ErrUnsafePath)
 		}
 		root = findProjectRoot(workingDirectory)
 	}
@@ -62,10 +62,10 @@ func ResolveProjectRoot(projectRoot string, workingDirectory string) (string, er
 	}
 	if filepath.Base(absoluteRoot) == config.ContextDirName {
 		return "", fmt.Errorf("%w: project root must be the parent of %s, not the directory itself",
-			ErrUnsafeMemoryPath, config.ContextDirName)
+			ErrUnsafePath, config.ContextDirName)
 	}
 	if isUnderYishanStore(absoluteRoot) {
-		return "", fmt.Errorf("%w: project root must not be a Yishan context or memory directory", ErrUnsafeMemoryPath)
+		return "", fmt.Errorf("%w: project root must not be a Yishan context or memory directory", ErrUnsafePath)
 	}
 	return absoluteRoot, nil
 }
@@ -82,21 +82,21 @@ func ResolveProjectMemoryRoot(projectRoot string) (string, error) {
 		return "", fmt.Errorf("stat project memory root: %w", err)
 	}
 	if !info.IsDir() {
-		return "", fmt.Errorf("%w: project memory root is not a directory", ErrUnsafeMemoryPath)
+		return "", fmt.Errorf("%w: project memory root is not a directory", ErrUnsafePath)
 	}
 	return memoryRoot, nil
 }
 
-// ReadMemoryFile reads one file inside the resolved memory root. The relative
+// Read reads one file inside the resolved memory root. The relative
 // path must stay inside the root and must not resolve through a symlink.
-func ReadMemoryFile(memoryRoot string, relativePath string) (string, error) {
+func Read(memoryRoot string, relativePath string) (string, error) {
 	path, err := resolveMemoryPath(memoryRoot, relativePath)
 	if err != nil {
 		return "", err
 	}
 	content, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return "", fmt.Errorf("%s: %w", relativePath, ErrMemoryFileNotFound)
+		return "", fmt.Errorf("%s: %w", relativePath, ErrNotFound)
 	}
 	if err != nil {
 		return "", fmt.Errorf("read memory file: %w", err)
@@ -104,28 +104,28 @@ func ReadMemoryFile(memoryRoot string, relativePath string) (string, error) {
 	return string(content), nil
 }
 
-// StoreMemoryEntry appends one entry to MEMORY.md. The read-modify-write runs
+// StoreEntry appends one entry to MEMORY.md. The read-modify-write runs
 // inside the cross-process memory lock with a re-read, so a concurrent store or
 // summarizer run never loses the other writer's content.
-func StoreMemoryEntry(projectRoot string, section MemorySection, entry string, date string) (string, error) {
-	if _, ok := memorySectionHeadings[section]; !ok {
+func StoreEntry(projectRoot string, section Section, entry string, date string) (string, error) {
+	if _, ok := sectionHeadings[section]; !ok {
 		return "", fmt.Errorf("%w: section %q must be locked_decisions or durable_discoveries",
-			ErrInvalidMemoryEntry, section)
+			ErrInvalidEntry, section)
 	}
 	trimmedEntry := strings.TrimSpace(entry)
 	if trimmedEntry == "" {
-		return "", fmt.Errorf("%w: entry must not be empty", ErrInvalidMemoryEntry)
+		return "", fmt.Errorf("%w: entry must not be empty", ErrInvalidEntry)
 	}
 	trimmedDate := strings.TrimSpace(date)
 	if _, err := time.Parse("2006-01-02", trimmedDate); err != nil {
-		return "", fmt.Errorf("%w: date %q must be YYYY-MM-DD", ErrInvalidMemoryEntry, date)
+		return "", fmt.Errorf("%w: date %q must be YYYY-MM-DD", ErrInvalidEntry, date)
 	}
 	memoryRoot, err := ResolveProjectMemoryRoot(projectRoot)
 	if err != nil {
 		return "", err
 	}
 	memoryPath := filepath.Join(memoryRoot, memoryFileName)
-	if err := WithMemoryLock(memoryPath, func() error {
+	if err := WithLock(memoryPath, func() error {
 		return storeEntryLocked(memoryPath, section, trimmedEntry, trimmedDate)
 	}); err != nil {
 		return "", err
@@ -133,8 +133,8 @@ func StoreMemoryEntry(projectRoot string, section MemorySection, entry string, d
 	return memoryPath, nil
 }
 
-// WithMemoryLock runs one MEMORY.md mutation under the cross-process lock.
-func WithMemoryLock(memoryPath string, operation func() error) error {
+// WithLock runs one MEMORY.md mutation under the cross-process lock.
+func WithLock(memoryPath string, operation func() error) error {
 	if err := os.MkdirAll(filepath.Dir(memoryPath), memoryDirectoryMode); err != nil {
 		return fmt.Errorf("create memory directory: %w", err)
 	}
@@ -146,7 +146,7 @@ func WithMemoryLock(memoryPath string, operation func() error) error {
 	return operation()
 }
 
-func storeEntryLocked(memoryPath string, section MemorySection, entry string, date string) error {
+func storeEntryLocked(memoryPath string, section Section, entry string, date string) error {
 	existing, err := readMemoryFileIfPresent(memoryPath)
 	if err != nil {
 		return err
@@ -155,7 +155,7 @@ func storeEntryLocked(memoryPath string, section MemorySection, entry string, da
 	if err != nil {
 		return err
 	}
-	return WriteMemoryFileAtomic(memoryPath, content)
+	return WriteAtomic(memoryPath, content)
 }
 
 func readMemoryFileIfPresent(memoryPath string) (string, error) {
@@ -169,15 +169,15 @@ func readMemoryFileIfPresent(memoryPath string) (string, error) {
 	return string(content), nil
 }
 
-// WriteMemoryFileAtomic replaces the file without exposing a partial write.
+// WriteAtomic replaces the file without exposing a partial write.
 // Hold the memory lock across any read-modify-write operation.
-func WriteMemoryFileAtomic(memoryPath string, content string) error {
+func WriteAtomic(memoryPath string, content string) error {
 	directory := filepath.Dir(memoryPath)
 	if err := os.MkdirAll(directory, memoryDirectoryMode); err != nil {
 		return fmt.Errorf("create memory directory: %w", err)
 	}
 	if info, err := os.Lstat(memoryPath); err == nil && info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("%w: %s must not be a symbolic link", ErrUnsafeMemoryPath, memoryFileName)
+		return fmt.Errorf("%w: %s must not be a symbolic link", ErrUnsafePath, memoryFileName)
 	}
 	temporaryFile, err := os.CreateTemp(directory, ".MEMORY.md-*")
 	if err != nil {
@@ -218,14 +218,14 @@ func resolveMemoryPath(memoryRoot string, relativePath string) (string, error) {
 	if trimmedPath == "" || filepath.IsAbs(trimmedPath) || strings.ContainsRune(trimmedPath, 0) {
 		return "", fmt.Errorf(
 			"%w: memory path must be relative to %s",
-			ErrUnsafeMemoryPath,
+			ErrUnsafePath,
 			config.ContextDirName,
 		)
 	}
 	path := filepath.Join(memoryRoot, filepath.Clean(trimmedPath))
 	relative, err := filepath.Rel(memoryRoot, path)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("%w: memory path must stay inside %s", ErrUnsafeMemoryPath, config.ContextDirName)
+		return "", fmt.Errorf("%w: memory path must stay inside %s", ErrUnsafePath, config.ContextDirName)
 	}
 	if err := assertNoSymlinkAncestors(memoryRoot, path); err != nil {
 		return "", err
@@ -238,7 +238,7 @@ func resolveMemoryPath(memoryRoot string, relativePath string) (string, error) {
 func assertNoSymlinkAncestors(memoryRoot string, path string) error {
 	relative, err := filepath.Rel(memoryRoot, path)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrUnsafeMemoryPath, err)
+		return fmt.Errorf("%w: %v", ErrUnsafePath, err)
 	}
 	current := memoryRoot
 	for segment := range strings.SplitSeq(relative, string(filepath.Separator)) {
@@ -251,7 +251,7 @@ func assertNoSymlinkAncestors(memoryRoot string, path string) error {
 			return fmt.Errorf("inspect memory path: %w", statErr)
 		}
 		if info.Mode()&os.ModeSymlink != 0 {
-			return fmt.Errorf("%w: %s must not be a symbolic link", ErrUnsafeMemoryPath, current)
+			return fmt.Errorf("%w: %s must not be a symbolic link", ErrUnsafePath, current)
 		}
 	}
 	return nil

@@ -16,7 +16,7 @@ import (
 
 func TestSummarizeSession_SkipsWhenReaderFails(t *testing.T) {
 	summarizer := New(
-		SummarizerConfig{Enabled: true},
+		Config{Enabled: true},
 		func(context.Context, string, string, string, string) (string, error) {
 			t.Fatal("runAgent should not be called when reader fails")
 			return "", nil
@@ -43,7 +43,7 @@ func TestSummarizeSession_BuildsConversationAndWritesMemory(t *testing.T) {
 	var prompt string
 
 	summarizer := New(
-		SummarizerConfig{Enabled: true},
+		Config{Enabled: true},
 		func(_ context.Context, agentKind string, model string, gotPrompt string, workDir string) (string, error) {
 			prompt = gotPrompt
 			if agentKind != BuiltInAgentKind {
@@ -91,7 +91,7 @@ func TestSummarizeSession_UsesPiWhenNoAgentOverrideConfigured(t *testing.T) {
 	var gotAgentKind string
 
 	summarizer := New(
-		SummarizerConfig{Enabled: true},
+		Config{Enabled: true},
 		func(_ context.Context, agentKind string, model string, gotPrompt string, workDir string) (string, error) {
 			gotAgentKind = agentKind
 			return `{"lockedDecisions":["2026-08-03 — Summaries always run with Pi. Why: Pi is built in."],"durableDiscoveries":[],"openQuestions":[]}`,
@@ -137,7 +137,7 @@ func TestSummarizeSession_WorktreeGone(t *testing.T) {
 
 	var gotWorkDir string
 	summarizer := New(
-		SummarizerConfig{Enabled: true},
+		Config{Enabled: true},
 		func(_ context.Context, _ string, _ string, _ string, workDir string) (string, error) {
 			gotWorkDir = workDir
 			return `{"lockedDecisions":["2026-06-23 — Worktree gone. Why: test."],"durableDiscoveries":[],"openQuestions":[]}`, nil

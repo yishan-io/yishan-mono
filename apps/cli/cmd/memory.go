@@ -72,7 +72,7 @@ var memorySearchCmd = &cobra.Command{
 			return err
 		}
 		if results == nil {
-			results = []index.MemorySearchResult{}
+			results = []index.SearchResult{}
 		}
 		return output.PrintAny(results)
 	},
@@ -87,7 +87,7 @@ func openAndReconcileMemoryDB() (*index.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	db, err := index.OpenDB(dbPath)
+	db, err := index.Open(dbPath)
 	if err != nil {
 		return nil, err
 	}

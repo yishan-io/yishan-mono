@@ -8,22 +8,22 @@ import (
 	"yishan/apps/cli/internal/memory/summarize"
 )
 
-// MaxPersonaChars is the PERSONA.md size budget.
-const MaxPersonaChars = 2000
+// MaxChars is the PERSONA.md size budget.
+const MaxChars = 2000
 
-// personaSection identifies a section heading in PERSONA.md.
-type personaSection string
+// section identifies a section heading in PERSONA.md.
+type section string
 
 const (
-	PersonaSectionCodeStyle       personaSection = "## Code Style"
-	PersonaSectionWorkflowHabits  personaSection = "## Workflow Habits"
-	PersonaSectionDomainExpertise personaSection = "## Domain Expertise"
-	PersonaSectionToolPreferences personaSection = "## Tool Preferences"
-	PersonaSectionCommunication   personaSection = "## Communication Style"
+	PersonaSectionCodeStyle       section = "## Code Style"
+	PersonaSectionWorkflowHabits  section = "## Workflow Habits"
+	PersonaSectionDomainExpertise section = "## Domain Expertise"
+	PersonaSectionToolPreferences section = "## Tool Preferences"
+	PersonaSectionCommunication   section = "## Communication Style"
 )
 
-// extractedPersona holds persona signals extracted from session transcripts by the LLM.
-type extractedPersona struct {
+// extracted holds persona signals extracted from session transcripts by the LLM.
+type extracted struct {
 	CodeStyle          []string
 	WorkflowHabits     []string
 	DomainExpertise    []string
@@ -31,8 +31,8 @@ type extractedPersona struct {
 	CommunicationStyle []string
 }
 
-// personaSections holds the parsed contents of each section in PERSONA.md.
-type personaSections struct {
+// sections holds the parsed contents of each section in PERSONA.md.
+type sections struct {
 	CodeStyle          []string
 	WorkflowHabits     []string
 	DomainExpertise    []string
@@ -40,8 +40,8 @@ type personaSections struct {
 	CommunicationStyle []string
 }
 
-func parsePersonaSections(content string) personaSections {
-	sections := personaSections{}
+func parseSections(content string) sections {
+	sections := sections{}
 	lines := strings.Split(content, "\n")
 	var current string
 	for _, line := range lines {
@@ -79,12 +79,12 @@ func parsePersonaSections(content string) personaSections {
 	return sections
 }
 
-func buildPersonaMarkdown(s personaSections) string {
+func buildMarkdown(s sections) string {
 	var buf strings.Builder
 	buf.WriteString("# Developer Persona\n\n")
 	buf.WriteString("_Last updated: " + time.Now().UTC().Format("2006-01-02") + "_\n\n")
 
-	writeSection := func(heading personaSection, entries []string) {
+	writeSection := func(heading section, entries []string) {
 		buf.WriteString(string(heading) + "\n\n")
 		for _, e := range entries {
 			buf.WriteString("- " + e + "\n")
@@ -99,16 +99,16 @@ func buildPersonaMarkdown(s personaSections) string {
 	return buf.String()
 }
 
-func mergePersona(existing personaSections, extracted extractedPersona) personaSections {
-	existing.CodeStyle = mergePersonaSection(existing.CodeStyle, extracted.CodeStyle)
-	existing.WorkflowHabits = mergePersonaSection(existing.WorkflowHabits, extracted.WorkflowHabits)
-	existing.DomainExpertise = mergePersonaSection(existing.DomainExpertise, extracted.DomainExpertise)
-	existing.ToolPreferences = mergePersonaSection(existing.ToolPreferences, extracted.ToolPreferences)
-	existing.CommunicationStyle = mergePersonaSection(existing.CommunicationStyle, extracted.CommunicationStyle)
+func merge(existing sections, extracted extracted) sections {
+	existing.CodeStyle = mergeSection(existing.CodeStyle, extracted.CodeStyle)
+	existing.WorkflowHabits = mergeSection(existing.WorkflowHabits, extracted.WorkflowHabits)
+	existing.DomainExpertise = mergeSection(existing.DomainExpertise, extracted.DomainExpertise)
+	existing.ToolPreferences = mergeSection(existing.ToolPreferences, extracted.ToolPreferences)
+	existing.CommunicationStyle = mergeSection(existing.CommunicationStyle, extracted.CommunicationStyle)
 	return existing
 }
 
-func mergePersonaSection(existing []string, newEntries []string) []string {
+func mergeSection(existing []string, newEntries []string) []string {
 	result := make([]string, len(existing))
 	copy(result, existing)
 
@@ -158,11 +158,11 @@ func wordOverlapRatio(a, b map[string]struct{}) float64 {
 	return float64(intersection) / float64(smaller)
 }
 
-func trimPersonaToLimit(content string, maxChars int) string {
+func trimToLimit(content string, maxChars int) string {
 	if len(content) <= maxChars {
 		return content
 	}
-	s := parsePersonaSections(content)
+	s := parseSections(content)
 	priority := []*[]string{
 		&s.CommunicationStyle,
 		&s.ToolPreferences,
@@ -171,17 +171,17 @@ func trimPersonaToLimit(content string, maxChars int) string {
 		&s.CodeStyle,
 	}
 	for _, section := range priority {
-		for len(*section) > 0 && len(buildPersonaMarkdown(s)) > maxChars {
+		for len(*section) > 0 && len(buildMarkdown(s)) > maxChars {
 			*section = (*section)[:len(*section)-1]
 		}
-		if len(buildPersonaMarkdown(s)) <= maxChars {
+		if len(buildMarkdown(s)) <= maxChars {
 			break
 		}
 	}
-	return buildPersonaMarkdown(s)
+	return buildMarkdown(s)
 }
 
-func parseExtractedPersona(text string) (extractedPersona, error) {
+func parseExtracted(text string) (extracted, error) {
 	text = strings.TrimSpace(text)
 	if idx := strings.Index(text, "{"); idx >= 0 {
 		if end := strings.LastIndex(text, "}"); end > idx {
@@ -197,9 +197,9 @@ func parseExtractedPersona(text string) (extractedPersona, error) {
 		CommunicationStyle []string `json:"communicationStyle"`
 	}
 	if err := json.Unmarshal([]byte(text), &raw); err != nil {
-		return extractedPersona{}, fmt.Errorf("parse persona json: %w (%s)", err, summarize.Truncate(text, 200))
+		return extracted{}, fmt.Errorf("parse persona json: %w (%s)", err, summarize.Truncate(text, 200))
 	}
-	return extractedPersona{
+	return extracted{
 		CodeStyle:          raw.CodeStyle,
 		WorkflowHabits:     raw.WorkflowHabits,
 		DomainExpertise:    raw.DomainExpertise,

@@ -12,7 +12,7 @@ import (
 // ~/.yishan/memory/PERSONA.md if the file does not already exist.
 // This is called during `yishan setup` so new users get a starter file.
 func EnsurePersonaSetup() error {
-	personaPath, err := persona.PersonaFilePath()
+	personaPath, err := persona.FilePath()
 	if err != nil {
 		return fmt.Errorf("resolve persona path: %w", err)
 	}
@@ -24,7 +24,7 @@ func EnsurePersonaSetup() error {
 	if err := os.MkdirAll(filepath.Dir(personaPath), 0o755); err != nil {
 		return fmt.Errorf("create persona dir: %w", err)
 	}
-	content := persona.BuildEmptyPersonaMarkdown()
+	content := persona.BuildEmptyMarkdown()
 	if err := os.WriteFile(personaPath, []byte(content), 0o644); err != nil {
 		return fmt.Errorf("write persona template: %w", err)
 	}

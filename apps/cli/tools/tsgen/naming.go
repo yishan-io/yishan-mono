@@ -84,6 +84,8 @@ var tsNames = map[string]string{
 	// preferences: params renamed to drop the Preferences prefix keep their TS names.
 	"yishan/apps/cli/internal/preferences.GetParams": "PreferencesGetParams",
 	"yishan/apps/cli/internal/preferences.SetParams": "PreferencesSetParams",
+	// memory: the config result renamed to drop the Memory prefix keeps its TS name.
+	"yishan/apps/cli/internal/memory.ConfigResult": "MemoryConfigResult",
 }
 
 // goKey is the key of t in tsNames.

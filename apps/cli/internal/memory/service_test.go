@@ -186,7 +186,7 @@ func newTestSummarizer(runAgent summarize.RunAgentFunc) *summarize.Summarizer {
 	reader := fakeSessionReader2{session: &transcript.Session{
 		Messages: []transcript.Message{{Role: "user", Content: "hello"}},
 	}}
-	return summarize.New(summarize.SummarizerConfig{Enabled: true}, runAgent, reader)
+	return summarize.New(summarize.Config{Enabled: true}, runAgent, reader)
 }
 
 type fakeSessionReader2 struct {
@@ -208,7 +208,7 @@ func TestService_MaybeRunDailyPersonaBatch_NilPersona(t *testing.T) {
 }
 
 func TestService_PersonaIgnoresSummarizerSwitch(t *testing.T) {
-	off := summarize.SummarizerConfig{Enabled: false}
+	off := summarize.Config{Enabled: false}
 	runAgent := func(_ context.Context, _, _, _, _ string) (string, error) { return "", nil }
 	svc := &Service{
 		config:     off,
@@ -379,7 +379,7 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 
 func openTestDB(t *testing.T) *index.DB {
 	t.Helper()
-	db, err := index.OpenDB(filepath.Join(t.TempDir(), "memory.db"))
+	db, err := index.Open(filepath.Join(t.TempDir(), "memory.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

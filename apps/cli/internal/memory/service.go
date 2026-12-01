@@ -24,7 +24,7 @@ import (
 type Service struct {
 	db         *index.DB
 	summarizer *summarize.Summarizer
-	config     summarize.SummarizerConfig
+	config     summarize.Config
 
 	// summarizeQ serializes summarization per context root.
 	// key: canonical context root path  value: *summarize.Queue
@@ -39,10 +39,10 @@ type Service struct {
 
 func NewService(
 	dbPath string,
-	summarizerConfig summarize.SummarizerConfig,
+	summarizerConfig summarize.Config,
 	runAgent summarize.RunAgentFunc,
 ) (*Service, error) {
-	db, err := index.OpenDB(dbPath)
+	db, err := index.Open(dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("open memory db: %w", err)
 	}
@@ -69,11 +69,11 @@ func (s *Service) PersonaEnabled() bool {
 	return s.persona != nil && s.persona.Enabled()
 }
 
-func (s *Service) GetConfig() summarize.SummarizerConfig {
+func (s *Service) Config() summarize.Config {
 	return s.config
 }
 
-func (s *Service) UpdateSummarizerConfig(cfg summarize.SummarizerConfig) {
+func (s *Service) UpdateConfig(cfg summarize.Config) {
 	s.config = cfg
 	if s.summarizer != nil {
 		s.summarizer.UpdateConfig(cfg)
@@ -111,7 +111,7 @@ func (s *Service) Search(
 	projectID string,
 	scope string,
 	limit int,
-) ([]index.MemorySearchResult, error) {
+) ([]index.SearchResult, error) {
 	_ = ctx
 	return s.db.SearchMemory(index.SearchInput{
 		Query:     query,

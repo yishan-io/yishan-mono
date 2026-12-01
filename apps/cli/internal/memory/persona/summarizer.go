@@ -15,75 +15,75 @@ import (
 	"yishan/apps/cli/internal/memory/summarize"
 )
 
-// personaSummarizeResult is returned by personaSummarizer.SummarizeForPersona.
-type personaSummarizeResult struct {
+// summarizeResult is returned by personaSummarizer.SummarizeForPersona.
+type summarizeResult struct {
 	WrittenPath string
 	Skipped     bool
 }
 
-// personaSummarizer extracts and merges developer persona from session
+// summarizer extracts and merges developer persona from session
 // transcripts. It is the LLM-backed half of the persona workflow; the daily
 // batch orchestration (Service) lives in persona.go.
-type personaSummarizer struct {
+type summarizer struct {
 	model    string
 	runAgent summarize.RunAgentFunc
 }
 
-// NewPersonaSummarizer creates a personaSummarizer. Persona extraction always
+// newSummarizer creates a personaSummarizer. Persona extraction always
 // runs; it only shares the model choice with the project-memory summarizer,
 // whose on/off switch does not apply to it.
-func NewPersonaSummarizer(cfg summarize.SummarizerConfig, runAgent summarize.RunAgentFunc) *personaSummarizer {
-	return &personaSummarizer{
+func newSummarizer(cfg summarize.Config, runAgent summarize.RunAgentFunc) *summarizer {
+	return &summarizer{
 		model:    cfg.Model,
 		runAgent: runAgent,
 	}
 }
 
 // Enabled reports whether an agent runner is available.
-func (p *personaSummarizer) Enabled() bool {
+func (p *summarizer) Enabled() bool {
 	return p.runAgent != nil
 }
 
 // UpdateConfig picks up a changed model; the summarizer's Enabled flag is ignored.
-func (p *personaSummarizer) UpdateConfig(cfg summarize.SummarizerConfig) {
+func (p *summarizer) UpdateConfig(cfg summarize.Config) {
 	p.model = cfg.Model
 }
 
-// maxPersonaSessions is the maximum number of sessions fed into a single
+// maxSessions is the maximum number of sessions fed into a single
 // persona extraction LLM call. With 30 messages per session and typical
 // message lengths this keeps the prompt well within OS ARG_MAX and LLM
 // context limits. The most recent sessions are used (best signal).
-const maxPersonaSessions = 10
+const maxSessions = 10
 
-// SummarizeForPersona runs the persona extraction pipeline for the given source
+// Summarize runs the persona extraction pipeline for the given source
 // agent and set of session transcripts (typically all sessions from the previous day).
 // It reads the existing PERSONA.md, extracts signals via the built-in Pi agent,
 // merges them using replace-on-contradiction semantics, and writes the result back.
-func (p *personaSummarizer) SummarizeForPersona(
+func (p *summarizer) Summarize(
 	sourceAgent string,
 	sessions []*transcript.Session,
-) (personaSummarizeResult, error) {
+) (summarizeResult, error) {
 	if !p.Enabled() {
-		return personaSummarizeResult{Skipped: true}, nil
+		return summarizeResult{Skipped: true}, nil
 	}
 	if len(sessions) == 0 {
-		return personaSummarizeResult{Skipped: true}, nil
+		return summarizeResult{Skipped: true}, nil
 	}
 
 	// Cap to the most recent sessions — use the tail since ReadSessionsForDate
 	// returns sessions in ascending time order.
-	if len(sessions) > maxPersonaSessions {
-		sessions = sessions[len(sessions)-maxPersonaSessions:]
+	if len(sessions) > maxSessions {
+		sessions = sessions[len(sessions)-maxSessions:]
 	}
 
 	conversation := buildCombinedTranscript(sessions)
 	if conversation == "" {
-		return personaSummarizeResult{Skipped: true}, nil
+		return summarizeResult{Skipped: true}, nil
 	}
 
-	targetPath, err := PersonaFilePath()
+	targetPath, err := FilePath()
 	if err != nil {
-		return personaSummarizeResult{}, fmt.Errorf("resolve persona path: %w", err)
+		return summarizeResult{}, fmt.Errorf("resolve persona path: %w", err)
 	}
 
 	existingContent := ""
@@ -91,7 +91,7 @@ func (p *personaSummarizer) SummarizeForPersona(
 		existingContent = string(data)
 	}
 
-	promptTemplate := strings.TrimSuffix(strings.ReplaceAll(personaExtractionPrompt, "\r\n", "\n"), "\n")
+	promptTemplate := strings.TrimSuffix(strings.ReplaceAll(extractionPrompt, "\r\n", "\n"), "\n")
 	prompt := fmt.Sprintf(promptTemplate, existingContent, conversation)
 
 	log.Info().
@@ -105,36 +105,36 @@ func (p *personaSummarizer) SummarizeForPersona(
 
 	output, err := p.runAgent(ctx, summarize.BuiltInAgentKind, p.model, prompt, "")
 	if err != nil {
-		return personaSummarizeResult{}, fmt.Errorf(
+		return summarizeResult{}, fmt.Errorf(
 			"llm persona extraction via %s: %w",
 			summarize.BuiltInAgentKind,
 			err,
 		)
 	}
 
-	extracted, err := parseExtractedPersona(output)
+	extracted, err := parseExtracted(output)
 	if err != nil {
-		return personaSummarizeResult{}, fmt.Errorf("parse persona extraction output: %w", err)
+		return summarizeResult{}, fmt.Errorf("parse persona extraction output: %w", err)
 	}
 
-	existing := parsePersonaSections(existingContent)
-	merged := mergePersona(existing, extracted)
-	newContent := buildPersonaMarkdown(merged)
+	existing := parseSections(existingContent)
+	merged := merge(existing, extracted)
+	newContent := buildMarkdown(merged)
 
 	// Enforce budget: trim oldest entries if over limit.
-	if len(newContent) > MaxPersonaChars {
-		newContent = trimPersonaToLimit(newContent, MaxPersonaChars)
+	if len(newContent) > MaxChars {
+		newContent = trimToLimit(newContent, MaxChars)
 	}
 
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0o755); err != nil {
-		return personaSummarizeResult{}, fmt.Errorf("create persona dir: %w", err)
+		return summarizeResult{}, fmt.Errorf("create persona dir: %w", err)
 	}
 	if err := os.WriteFile(targetPath, []byte(newContent), 0o644); err != nil {
-		return personaSummarizeResult{}, fmt.Errorf("write persona file: %w", err)
+		return summarizeResult{}, fmt.Errorf("write persona file: %w", err)
 	}
 
 	log.Info().Str("path", targetPath).Msg("persona updated")
-	return personaSummarizeResult{WrittenPath: targetPath}, nil
+	return summarizeResult{WrittenPath: targetPath}, nil
 }
 
 // buildCombinedTranscript concatenates messages from multiple sessions.
@@ -224,11 +224,11 @@ func stripYishanInjectedContent(content string) string {
 	return content
 }
 
-// personaExtractionPrompt is the LLM prompt used to extract persona signals from
+// extractionPrompt is the LLM prompt used to extract persona signals from
 // session transcripts. It uses a high-confidence bar and explicitly excludes
 // project-specific knowledge and Yishan workflow noise.
 //
 // Format args: %s = existing persona content, %s = combined session transcript.
 //
 //go:embed extraction_prompt.md
-var personaExtractionPrompt string
+var extractionPrompt string
