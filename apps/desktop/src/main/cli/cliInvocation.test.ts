@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ existsSync: vi.fn<(path: string) => boolean>()
 vi.mock("node:fs", () => ({ existsSync: mocks.existsSync }));
 vi.mock("../runtime/environment", () => ({ isDevMode: () => false }));
 
-import { resolveCliInvocation } from "./daemonCliInvocation";
+import { resolveCliInvocation } from "./cliInvocation";
 
 const originalPath = process.env.PATH;
 const originalHome = process.env.HOME;

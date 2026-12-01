@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import type { App } from "electron";
 import { autoUpdater } from "electron-updater";
 import type { DesktopUpdateEventPayload } from "../../shared/contracts/desktopBridge/updates";
+import { getErrorMessage } from "../../shared/errors/getErrorMessage";
 import { isDevMode } from "../runtime/environment";
 
 type AutoUpdaterLike = {
@@ -48,8 +49,30 @@ function resolveAllowDevUpdates(input?: boolean): boolean {
   return readBooleanEnv(process.env.YISHAN_DESKTOP_ENABLE_UPDATES_IN_DEV);
 }
 
-function resolveDevUpdateConfigPath(): string {
-  return resolve(process.cwd(), "dev-app-update.yml");
+type UpdaterAvailability =
+  | { available: true; updater: AutoUpdaterLike }
+  | { available: false; reason: "development" | "unpackaged" };
+
+/**
+ * Decides whether update checks may run and returns the updater, pointed at the dev feed when dev
+ * updates are enabled. The real autoUpdater is only loaded once checks are allowed.
+ */
+function prepareUpdater(
+  inputUpdater: AutoUpdaterLike | undefined,
+  app: Pick<App, "isPackaged">,
+  devMode: boolean,
+  allowDevUpdates: boolean | undefined,
+): UpdaterAvailability {
+  const shouldAllowDevUpdates = resolveAllowDevUpdates(allowDevUpdates);
+  if (devMode && !shouldAllowDevUpdates) return { available: false, reason: "development" };
+  if (!app.isPackaged && !shouldAllowDevUpdates) return { available: false, reason: "unpackaged" };
+  const updater = inputUpdater ?? (autoUpdater as unknown as AutoUpdaterLike);
+  if (shouldAllowDevUpdates) {
+    updater.forceDevUpdateConfig = true;
+    updater.updateConfigPath = resolve(process.cwd(), "dev-app-update.yml");
+    updater.allowDowngrade = true;
+  }
+  return { available: true, updater };
 }
 
 function readUpdateVersion(input: unknown): string | undefined {
@@ -71,23 +94,10 @@ export function startAutoUpdates({
   notifyUpdateEvent,
   checkIntervalMs = DEFAULT_UPDATE_CHECK_INTERVAL_MS,
 }: StartAutoUpdatesInput): AutoUpdateStartResult {
-  const updater = inputUpdater ?? (autoUpdater as unknown as AutoUpdaterLike);
-  const shouldAllowDevUpdates = resolveAllowDevUpdates(allowDevUpdates);
+  const availability = prepareUpdater(inputUpdater, app, devMode, allowDevUpdates);
+  if (!availability.available) return { enabled: false, reason: availability.reason };
+  const { updater } = availability;
   let availableVersion: string | undefined;
-
-  if (devMode && !shouldAllowDevUpdates) {
-    return { enabled: false, reason: "development" };
-  }
-
-  if (!app.isPackaged && !shouldAllowDevUpdates) {
-    return { enabled: false, reason: "unpackaged" };
-  }
-
-  if (shouldAllowDevUpdates) {
-    updater.forceDevUpdateConfig = true;
-    updater.updateConfigPath = resolveDevUpdateConfigPath();
-    updater.allowDowngrade = true;
-  }
 
   updater.autoDownload = false;
   updater.autoInstallOnAppQuit = false;
@@ -159,7 +169,7 @@ export async function downloadUpdate({
     await updater.downloadUpdate();
     return { ok: true };
   } catch (error: unknown) {
-    return { ok: false, error: error instanceof Error ? error.message : "Failed to download update" };
+    return { ok: false, error: getErrorMessage(error) };
   }
 }
 
@@ -185,22 +195,9 @@ export async function checkForUpdatesManually({
   allowDevUpdates,
   logger = console,
 }: CheckForUpdatesManuallyInput): Promise<ManualUpdateCheckResult> {
-  const shouldAllowDevUpdates = resolveAllowDevUpdates(allowDevUpdates);
-
-  if (devMode && !shouldAllowDevUpdates) {
-    return { status: "not-available", reason: "development" };
-  }
-
-  if (!app.isPackaged && !shouldAllowDevUpdates) {
-    return { status: "not-available", reason: "unpackaged" };
-  }
-
-  const updater = inputUpdater ?? (autoUpdater as unknown as AutoUpdaterLike);
-  if (shouldAllowDevUpdates) {
-    updater.forceDevUpdateConfig = true;
-    updater.updateConfigPath = resolveDevUpdateConfigPath();
-    updater.allowDowngrade = true;
-  }
+  const availability = prepareUpdater(inputUpdater, app, devMode, allowDevUpdates);
+  if (!availability.available) return { status: "not-available", reason: availability.reason };
+  const { updater } = availability;
 
   return new Promise<ManualUpdateCheckResult>((resolve) => {
     let settled = false;
@@ -224,9 +221,8 @@ export async function checkForUpdatesManually({
     };
 
     const onError = (error: unknown) => {
-      const message = error instanceof Error ? error.message : "Update check failed";
       logger.warn("Manual update check failed", error);
-      settle({ status: "error", message });
+      settle({ status: "error", message: getErrorMessage(error) });
     };
 
     const cleanup = () => {
@@ -240,10 +236,7 @@ export async function checkForUpdatesManually({
     updater.once("error", onError);
 
     updater.checkForUpdates().catch((error: unknown) => {
-      settle({
-        status: "error",
-        message: error instanceof Error ? error.message : "Failed to check for updates",
-      });
+      settle({ status: "error", message: getErrorMessage(error) });
     });
   });
 }

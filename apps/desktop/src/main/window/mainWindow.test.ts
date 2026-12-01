@@ -53,7 +53,7 @@ describe("MainWindow", () => {
   });
 
   it("creates one BrowserWindow with the workspace web preferences", () => {
-    const owner = new MainWindow({ shouldAllowClose: () => false, onClosed: () => {} });
+    const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
     expect(BrowserWindow).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -70,25 +70,23 @@ describe("MainWindow", () => {
   });
 
   it("is idempotent while a window exists", () => {
-    const owner = new MainWindow({ shouldAllowClose: () => false, onClosed: () => {} });
+    const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
     owner.create();
     expect(BrowserWindow).toHaveBeenCalledTimes(1);
   });
 
-  it("clears the handle and fires onClosed when destroyed", () => {
-    const onClosed = vi.fn();
-    const owner = new MainWindow({ shouldAllowClose: () => false, onClosed });
+  it("clears the handle when destroyed", () => {
+    const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
     // invoke the closed handler
     const closedHandler = windowMocks.instance.on.mock.calls.find(([event]) => event === "closed")?.[1];
     closedHandler?.();
-    expect(onClosed).toHaveBeenCalled();
     expect(owner.webContentsId).toBeUndefined();
   });
 
   it("hides on macOS close when not quitting", () => {
-    const owner = new MainWindow({ shouldAllowClose: () => false, onClosed: () => {} });
+    const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
     const closeHandler = windowMocks.instance.on.mock.calls.find(([event]) => event === "close")?.[1];
     const event = { preventDefault: vi.fn() };
@@ -99,14 +97,14 @@ describe("MainWindow", () => {
 
   it("loads the bundled renderer when no dev URL is set", () => {
     vi.stubEnv("ELECTRON_RENDERER_URL", undefined);
-    const owner = new MainWindow({ shouldAllowClose: () => false, onClosed: () => {} });
+    const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
     owner.loadRenderer();
     expect(windowMocks.instance.loadFile).toHaveBeenCalled();
   });
 
   it("focuses and shows the window", () => {
-    const owner = new MainWindow({ shouldAllowClose: () => false, onClosed: () => {} });
+    const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
     owner.focus();
     expect(windowMocks.instance.show).toHaveBeenCalled();
@@ -114,7 +112,7 @@ describe("MainWindow", () => {
   });
 
   it("toggles maximized state and reports fullscreen", () => {
-    const owner = new MainWindow({ shouldAllowClose: () => false, onClosed: () => {} });
+    const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
     owner.toggleMaximized();
     expect(windowMocks.instance.maximize).toHaveBeenCalled();
@@ -122,7 +120,7 @@ describe("MainWindow", () => {
   });
 
   it("sends webview open-url events to the renderer", () => {
-    const owner = new MainWindow({ shouldAllowClose: () => false, onClosed: () => {} });
+    const owner = new MainWindow({ shouldAllowClose: () => false });
     owner.create();
     const attachHandler = windowMocks.instance.webContents.on.mock.calls.find(
       ([event]) => event === "did-attach-webview",

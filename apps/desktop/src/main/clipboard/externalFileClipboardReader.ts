@@ -2,7 +2,7 @@ import { clipboard } from "electron";
 import type { ExternalClipboardReadOutcome } from "../../shared/contracts/rpcRequestTypes";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
 import { extractPathsFromClipboardText } from "../../shared/fileClipboardPaths";
-import { runCommandForStdout } from "./process";
+import { runCommandForStdout } from "../runtime/process";
 
 type ClipboardReadAttemptKind = "success" | "supported" | "empty" | "permission-denied" | "parse-failed";
 
@@ -225,108 +225,59 @@ async function readWindowsClipboardAttempt(): Promise<ClipboardReadAttempt> {
   }
 }
 
+const defaultFailureMessages = {
+  "permission-denied": "Clipboard access was denied.",
+  "parse-failed": "Clipboard content could not be parsed.",
+} as const;
+
+function readClipboardFormats(): string[] {
+  try {
+    return clipboard
+      .availableFormats()
+      .map((value) => value.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function readElectronTextAttempt(): ClipboardReadAttempt {
+  try {
+    return resolveTextAttempt(clipboard.readText(), "electron-clipboard-readText");
+  } catch (error) {
+    return toClipboardErrorAttempt("electron-clipboard-readText", error);
+  }
+}
+
 /** Reads absolute file paths from system clipboard using native runtime APIs plus OS-specific fallbacks. */
 export async function readExternalClipboardSourcePathsFromSystem(): Promise<ExternalClipboardReadOutcome> {
-  const clipboardFormats = (() => {
-    try {
-      return clipboard
-        .availableFormats()
-        .map((value) => value.trim())
-        .filter(Boolean);
-    } catch {
-      return [];
-    }
-  })();
+  const clipboardFormats = readClipboardFormats();
+  const attempts = [readElectronTextAttempt()];
 
-  const attempts: ClipboardReadAttempt[] = [];
-
-  const textReadAttempt = (() => {
-    try {
-      return resolveTextAttempt(clipboard.readText(), "electron-clipboard-readText");
-    } catch (error) {
-      return toClipboardErrorAttempt("electron-clipboard-readText", error);
-    }
-  })();
-  attempts.push(textReadAttempt);
-  if (textReadAttempt.kind === "success") {
-    return {
-      kind: "success",
-      sourcePaths: textReadAttempt.sourcePaths,
-      clipboardFormats,
-      strategy: textReadAttempt.strategy,
-    };
-  }
-
-  if (process.platform === "darwin") {
-    const macOsAttempt = await readMacOsClipboardAttemptChain();
-    attempts.push(macOsAttempt);
-    if (macOsAttempt.kind === "success") {
+  if (attempts[0]?.kind !== "success") {
+    if (process.platform === "darwin") attempts.push(await readMacOsClipboardAttemptChain());
+    else if (process.platform === "win32") attempts.push(await readWindowsClipboardAttempt());
+    else {
       return {
-        kind: "success",
-        sourcePaths: macOsAttempt.sourcePaths,
+        kind: "unsupported",
+        sourcePaths: [],
         clipboardFormats,
-        strategy: macOsAttempt.strategy,
+        strategy: "platform-gate",
+        message: `Native external clipboard extraction is not supported on ${process.platform}.`,
       };
     }
   }
 
-  if (process.platform === "win32") {
-    const windowsAttempt = await readWindowsClipboardAttempt();
-    attempts.push(windowsAttempt);
-    if (windowsAttempt.kind === "success") {
-      return {
-        kind: "success",
-        sourcePaths: windowsAttempt.sourcePaths,
-        clipboardFormats,
-        strategy: windowsAttempt.strategy,
-      };
-    }
-  }
-
-  if (process.platform !== "darwin" && process.platform !== "win32") {
+  const attempt = attempts.find(({ kind }) => kind === "success") ?? resolveFinalFailureAttempt(attempts);
+  const { kind, sourcePaths, strategy } = attempt;
+  if (kind === "permission-denied" || kind === "parse-failed") {
     return {
-      kind: "unsupported",
+      kind,
       sourcePaths: [],
       clipboardFormats,
-      strategy: "platform-gate",
-      message: `Native external clipboard extraction is not supported on ${process.platform}.`,
+      strategy,
+      message: attempt.message ?? defaultFailureMessages[kind],
     };
   }
-
-  const finalAttempt = resolveFinalFailureAttempt(attempts);
-  if (finalAttempt.kind === "permission-denied") {
-    return {
-      kind: "permission-denied",
-      sourcePaths: [],
-      clipboardFormats,
-      strategy: finalAttempt.strategy,
-      message: finalAttempt.message ?? "Clipboard access was denied.",
-    };
-  }
-
-  if (finalAttempt.kind === "parse-failed") {
-    return {
-      kind: "parse-failed",
-      sourcePaths: [],
-      clipboardFormats,
-      strategy: finalAttempt.strategy,
-      message: finalAttempt.message ?? "Clipboard content could not be parsed.",
-    };
-  }
-
-  if (finalAttempt.kind === "supported") {
-    return {
-      kind: "supported",
-      sourcePaths: [],
-      clipboardFormats,
-      strategy: finalAttempt.strategy,
-    };
-  }
-
-  return {
-    kind: "empty",
-    sourcePaths: [],
-    clipboardFormats,
-    strategy: finalAttempt.strategy,
-  };
+  return { kind, sourcePaths: kind === "success" ? sourcePaths : [], clipboardFormats, strategy };
 }

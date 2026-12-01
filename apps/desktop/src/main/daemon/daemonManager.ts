@@ -1,12 +1,7 @@
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
+import { type CliCommandResult, type CliCommandRunner, buildProfileArgs, runCliCommand } from "../cli/cliInvocation";
 import { isDevMode } from "../runtime/environment";
-import {
-  type CliCommandResult,
-  type CliCommandRunner,
-  buildDaemonStartArgs,
-  buildDaemonStopArgs,
-  runCliCommand,
-} from "./daemonCliInvocation";
+import { delay } from "../runtime/process";
 import { DaemonDevProcess } from "./daemonDevProcess";
 import {
   DAEMON_PRECHECK_HEALTH_RETRY_COUNT,
@@ -24,9 +19,6 @@ type Options = {
   devProcess?: DaemonDevProcess;
   preferCli?: boolean;
 };
-function delay(ms: number) {
-  return new Promise<void>((resolveDelay) => setTimeout(resolveDelay, ms));
-}
 function formatFailure(action: "start" | "stop", result: CliCommandResult) {
   const details = [result.stderr, result.stdout].join("\n").trim();
   return details
@@ -52,7 +44,7 @@ export class DaemonManager {
     await waitForDaemonHealthy(this.fetchFn, delay, options);
   }
   private async stopProfileDaemon(): Promise<void> {
-    const result = await this.run(buildDaemonStopArgs());
+    const result = await this.run(["daemon", "stop", ...buildProfileArgs()]);
     if (result.error) {
       this.logger.warn(`Failed to stop daemon: ${result.error}`);
       return;
@@ -84,7 +76,7 @@ export class DaemonManager {
       });
       return;
     } catch {}
-    const result = await this.run(buildDaemonStartArgs());
+    const result = await this.run(["daemon", "start", ...buildProfileArgs()]);
     if (result.error) throw new Error(`Failed to start daemon: ${result.error}`);
     if (result.exitCode !== 0) throw new Error(formatFailure("start", result));
     try {

@@ -8,8 +8,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("node:child_process", () => ({ spawn: mocks.spawn }));
-vi.mock("./daemonCliInvocation", () => ({ resolveCliInvocation: mocks.resolveCliInvocation }));
-vi.mock("./daemonEndpoint", () => ({ resolveCliProfileName: () => "dev" }));
+vi.mock("../cli/cliInvocation", () => ({
+  resolveCliInvocation: mocks.resolveCliInvocation,
+  buildProfileArgs: () => ["--profile", "dev"],
+}));
 
 import { DaemonDevProcess } from "./daemonDevProcess";
 

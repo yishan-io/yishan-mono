@@ -1,23 +1,39 @@
-import { systemPreferences } from "electron";
-import type { PlayNotificationSoundInput } from "../../shared/contracts/desktopBridge/notifications";
-import { createDesktopNotificationHostAdapter } from "./service";
-/** Handles renderer notification and microphone capability operations. */
+import { generateId } from "@shared/ids/generateId";
+import { Notification, systemPreferences } from "electron";
+import type {
+  DispatchNotificationInput,
+  NotificationDispatchResult,
+  NotificationSoundPreviewResult,
+  PlayNotificationSoundInput,
+} from "../../shared/contracts/desktopBridge/notifications";
+import { playNotificationSound } from "./notificationSound";
+
+/** Handles renderer notification, sound preview, and microphone permission requests. */
 export function createNotificationHost() {
-  const adapter = createDesktopNotificationHostAdapter();
+  // Keep shown notifications referenced until closed; a collected Notification loses its OS handle.
+  const activeNotifications = new Set<Notification>();
+
   return {
-    async dispatch(input: { title: string; body: string; silent?: boolean }) {
-      const result = await adapter.driver.show(input);
-      return { sent: true, notificationId: result?.notificationId };
+    dispatch(input: DispatchNotificationInput): NotificationDispatchResult {
+      const notification = new Notification({ title: input.title, body: input.body, silent: input.silent });
+      activeNotifications.add(notification);
+      const release = () => activeNotifications.delete(notification);
+      notification.on("click", release);
+      notification.on("close", release);
+      notification.show();
+      return { sent: true, notificationId: generateId() };
     },
-    async playSound(input: PlayNotificationSoundInput) {
+
+    async playSound(input: PlayNotificationSoundInput): Promise<NotificationSoundPreviewResult> {
       try {
-        await adapter.playSound({ eventType: "run-finished", soundId: input.soundId, volume: input.volume });
-        return { played: true as const };
+        await playNotificationSound(input.soundId, input.volume);
+        return { played: true };
       } catch {
-        return { played: false as const, reason: "sound-player-unavailable" as const };
+        return { played: false, reason: "sound-player-unavailable" };
       }
     },
-    async requestMicrophoneAccess() {
+
+    async requestMicrophoneAccess(): Promise<{ granted: boolean }> {
       if (process.platform !== "darwin") return { granted: true };
       const status = systemPreferences.getMediaAccessStatus("microphone");
       return { granted: status === "granted" || (await systemPreferences.askForMediaAccess("microphone")) };

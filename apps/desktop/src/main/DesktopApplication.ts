@@ -1,27 +1,16 @@
-import { wireAppLifecycle } from "./lifecycle/appLifecycle";
-import { prepareForRestart } from "./lifecycle/restartPreparation";
-import { registerWorkspaceFileProtocol } from "./protocol/workspaceFileProtocol";
-import { registerPermissionPolicy } from "./security/permissionPolicy";
-import { UpdateRuntime } from "./updates/updateRuntime";
-import { MainWindow } from "./window/mainWindow";
-export { isPermissionAllowed } from "./security/permissionPolicy";
 import { resolve } from "node:path";
-import { app, dialog, session } from "electron";
+import { app, clipboard, dialog, session } from "electron";
 import type { AppActionPayload } from "../shared/contracts/actions";
 import { desktopHostEventChannels } from "../shared/contracts/desktopBridge/channels";
 import type { HostEventEnvelope } from "../shared/contracts/hostEvents";
-import { getErrorMessage } from "../shared/errors/getErrorMessage";
-import { getDesktopAppVersion } from "./app/desktopAppInfo";
 import { configureApplicationMenu } from "./app/menu";
 import { loginAndRestartDaemon } from "./auth/accountSwitch";
 import { getAuthStatus } from "./auth/cliAuth";
-import { registerDesktopHostIpc } from "./bridge/registerDesktopHostIpc";
 import {
   appendBrowserHistoryEntry,
   flushBrowserHistoryPruneCheck,
   loadBrowserHistoryGroups,
 } from "./browser/browserHistory";
-import { writeClipboardText } from "./clipboard/clipboardText";
 import { readExternalClipboardSourcePathsFromSystem } from "./clipboard/externalFileClipboardReader";
 import { getDaemonQuitOnExit, setDaemonQuitOnExit } from "./daemon/daemonExitPreference";
 import { DaemonHost } from "./daemon/daemonHost";
@@ -30,9 +19,16 @@ import { listDetectedExternalAppIds } from "./external-app/externalAppLauncher";
 import { openExternalUrl } from "./external-app/externalUrlLauncher";
 import { openWorkspaceEntry } from "./external-app/workspaceEntryLauncher";
 import { copyFiles, resolveRealPath, writeFileBase64 } from "./files/fileSystemOperations";
+import { type DesktopHostHandlers, registerHostIpc } from "./ipc/hostIpc";
+import { wireAppLifecycle } from "./lifecycle/appLifecycle";
+import { prepareForRestart } from "./lifecycle/restartPreparation";
 import { createNotificationHost } from "./notifications/notificationHost";
+import { registerWorkspaceFileProtocol } from "./protocol/workspaceFileProtocol";
 import { isDevMode } from "./runtime/environment";
+import { registerPermissionPolicy } from "./security/permissionPolicy";
+import { UpdateRuntime } from "./updates/updateRuntime";
 import { pickLocalFolder } from "./window/folderPicker";
+import { MainWindow } from "./window/mainWindow";
 
 type DispatchActionOptions = {
   focusApp?: boolean;
@@ -42,10 +38,7 @@ type DispatchActionOptions = {
  * Owns Electron desktop lifecycle and main window bootstrap.
  */
 export class DesktopApplication {
-  private readonly mainWindow = new MainWindow({
-    shouldAllowClose: () => this.isQuitting,
-    onClosed: () => {},
-  });
+  private readonly mainWindow = new MainWindow({ shouldAllowClose: () => this.isQuitting });
   private readonly updateRuntime = new UpdateRuntime(app, {
     sendEvent: (event) => this.sendHostEvent(event),
     focusApp: () => this.focusMainWindow(),
@@ -123,7 +116,7 @@ export class DesktopApplication {
     }
 
     await this.daemonManager.ensureStarted();
-    this.registerDesktopHostIpc();
+    registerHostIpc(this.createHostHandlers());
     this.mainWindow.create();
     this.mainWindow.loadRenderer();
     configureApplicationMenu({
@@ -140,7 +133,7 @@ export class DesktopApplication {
 
     wireAppLifecycle(app, {
       confirmQuit: () => this.confirmQuit(),
-      runBeforeQuitCleanup: () => this.runBeforeQuitCleanup(),
+      runBeforeQuitCleanup: () => this.prepareForRestart(false),
       onProtocolUrl: (callbackUrl) => this.handleProtocolCallbackUrl(callbackUrl),
       onActivate: () => {
         if (this.mainWindow.browserWindow && !this.mainWindow.browserWindow.isDestroyed()) {
@@ -180,34 +173,59 @@ export class DesktopApplication {
     this.focusMainWindow();
   }
 
-  private registerDesktopHostIpc(): void {
-    registerDesktopHostIpc({
-      app: { getVersion: getDesktopAppVersion },
-      auth: {
-        getStatus: getAuthStatus,
-        login: () => loginAndRestartDaemon(() => this.daemonHost.restartForAccountSwitch()),
+  /** Maps every renderer-facing host method to its main-process implementation. */
+  private createHostHandlers(): DesktopHostHandlers {
+    const { daemonHost, mainWindow, notificationHost, updateRuntime } = this;
+    const ok = { ok: true as const };
+    return {
+      getDesktopAppVersion: () => app.getVersion(),
+      openLocalFolderDialog: (input) => pickLocalFolder(mainWindow.browserWindow, input),
+      toggleMainWindowMaximized: () => {
+        mainWindow.toggleMaximized();
+        return ok;
       },
-      daemon: this.daemonHost,
-      window: {
-        pickFolder: (input) => pickLocalFolder(this.mainWindow.browserWindow, input),
-        toggleMaximized: () => this.mainWindow.toggleMaximized(),
-        isFullscreen: () => this.mainWindow.isFullscreen(),
+      getMainWindowFullscreenState: () => ({ isFullscreen: mainWindow.isFullscreen() }),
+      openEntryInExternalApp: openWorkspaceEntry,
+      listDetectedExternalAppIds,
+      openExternalUrl: ({ url }) => openExternalUrl(url),
+      readExternalClipboardSourcePaths: readExternalClipboardSourcePathsFromSystem,
+      resolveRealPath,
+      copyFiles,
+      writeFileBase64,
+      loadBrowserHistory: loadBrowserHistoryGroups,
+      appendBrowserHistory: async ({ entry }) => {
+        await appendBrowserHistoryEntry(entry);
+        return ok;
       },
-      updates: this.updateRuntime,
-      browser: { load: loadBrowserHistoryGroups, append: appendBrowserHistoryEntry },
-      notifications: this.notificationHost,
-      fileSystem: { resolveRealPath, copyFiles, writeFileBase64 },
-      externalApp: {
-        openEntry: openWorkspaceEntry,
-        list: listDetectedExternalAppIds,
-        openUrl: ({ url }) => openExternalUrl(url),
+      dispatchNotification: (input) => notificationHost.dispatch(input),
+      playNotificationSound: (input) => notificationHost.playSound(input),
+      requestMicrophoneAccess: () => notificationHost.requestMicrophoneAccess(),
+      getPendingUpdate: () => updateRuntime.getPendingUpdate(),
+      dismissUpdate: async () => {
+        await updateRuntime.dismissUpdate();
+        return ok;
       },
-      clipboard: { readExternalFiles: readExternalClipboardSourcePathsFromSystem, writeText: writeClipboardText },
-    });
-  }
-
-  private async runBeforeQuitCleanup(): Promise<void> {
-    await this.prepareForRestart(false);
+      checkForUpdates: async () => {
+        await updateRuntime.handleManualUpdateCheck();
+        return ok;
+      },
+      downloadUpdate: () => updateRuntime.download(),
+      installUpdate: () => updateRuntime.install(),
+      getAuthStatus: () => getAuthStatus(),
+      login: () => loginAndRestartDaemon(() => daemonHost.restartForAccountSwitch()),
+      getDaemonInfo: () => daemonHost.getInfo(),
+      restartDaemon: () => daemonHost.restart(),
+      readDaemonLog: (source) =>
+        source === "system" || source === "account"
+          ? daemonHost.readLog(source)
+          : { ok: false, error: "Unknown daemon log source." },
+      getDaemonQuitOnExit: () => daemonHost.getQuitOnExit(),
+      setDaemonQuitOnExit: (value) => daemonHost.setQuitOnExit(value),
+      writeClipboardText: (text) => {
+        clipboard.writeText(String(text ?? ""));
+        return ok;
+      },
+    };
   }
 
   private async prepareForRestart(markQuitIntent = true): Promise<void> {

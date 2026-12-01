@@ -1,19 +1,11 @@
+import type { DaemonInfoResult } from "../../shared/contracts/desktopBridge/daemon";
 import { readPersistedDaemonId, resolveDaemonHealthUrl, resolveDaemonWebSocketUrl } from "./daemonEndpoint";
-export { readPersistedDaemonId, resolveDaemonHealthUrl, resolveDaemonWebSocketUrl } from "./daemonEndpoint";
 export const DAEMON_HEALTH_RETRY_COUNT = 24;
 export const DAEMON_HEALTH_RETRY_DELAY_MS = 50;
 export const DAEMON_PRECHECK_HEALTH_RETRY_COUNT = 1;
 export const DAEMON_PRECHECK_HEALTH_RETRY_DELAY_MS = 20;
 export const DEV_DAEMON_HEALTH_RETRY_COUNT = 200;
-export type DaemonRelayInfo = {
-  enabled: boolean;
-  url: string;
-  connected: boolean;
-  connectedAt?: string;
-  lastError?: string;
-  lastErrorAt?: string;
-};
-export type DaemonInfo = { version: string; daemonId: string; wsUrl: string; relay?: DaemonRelayInfo };
+export type DaemonInfo = DaemonInfoResult;
 /** Polls daemon health until it responds successfully. */
 export async function waitForDaemonHealthy(
   fetchFn: typeof fetch,

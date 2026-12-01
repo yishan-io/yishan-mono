@@ -4,54 +4,18 @@ import { dirname, join } from "node:path";
 import { app } from "electron";
 import type { BrowserHistoryEntry, BrowserHistoryGroup } from "../../shared/contracts/desktopBridge/browser";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
-import { resolveDaemonProfilePath } from "../daemon/daemonEndpoint";
+import { readActiveAccountUserId, resolveDaemonProfilePath } from "../daemon/daemonEndpoint";
 import { isDevMode } from "../runtime/environment";
 
 const MAX_ENTRIES = 500;
 const PRUNE_THRESHOLD = 1000;
 const PRUNE_CHECK_APPEND_INTERVAL = 100;
 const PRUNE_CHECK_MIN_INTERVAL_MS = 2 * 60 * 1000;
-/** Per-account data layer under a profile, mirroring the CLI: profiles/<env>/accounts/<userId>/. */
-const ACCOUNT_DIR_NAME = "accounts";
-/** Active-account pointer recorded by the CLI in credential.yaml. */
-const USER_ID_KEY = "user_id";
 let appendCountSincePruneCheck = 0;
 let lastPruneCheckAtMs = 0;
 
 function historyFileName(): string {
   return isDevMode() ? "browser-history.dev.jsonl" : "browser-history.jsonl";
-}
-
-function resolveCliProfileDir(): string {
-  return resolveDaemonProfilePath();
-}
-
-/**
- * Reads the active user_id recorded by the CLI in credential.yaml, or ""
- * when it is absent or the file is unreadable (first login, env-var creds).
- */
-async function readUserIdFromCredential(): Promise<string> {
-  let raw: string;
-  try {
-    raw = await readFile(join(resolveCliProfileDir(), "credential.yaml"), "utf8");
-  } catch {
-    return "";
-  }
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith(`${USER_ID_KEY}:`)) {
-      continue;
-    }
-    const value = trimmed.slice(USER_ID_KEY.length + 1).trim();
-    if (!value) {
-      return "";
-    }
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      return value.slice(1, -1).trim();
-    }
-    return value;
-  }
-  return "";
 }
 
 /**
@@ -61,12 +25,8 @@ async function readUserIdFromCredential(): Promise<string> {
  * restart — the file read is cheap and the path can never go stale.
  */
 async function resolveAccountDataDir(): Promise<string> {
-  const profileDir = resolveCliProfileDir();
-  const userId = await readUserIdFromCredential();
-  if (!userId) {
-    return profileDir;
-  }
-  return join(profileDir, ACCOUNT_DIR_NAME, userId);
+  const userId = await readActiveAccountUserId();
+  return userId ? resolveDaemonProfilePath("accounts", userId) : resolveDaemonProfilePath();
 }
 
 /**
@@ -81,10 +41,7 @@ async function migrateLegacyHistoryFiles(target: string): Promise<void> {
   if (existsSync(target)) {
     return;
   }
-  const legacySources = [
-    join(app.getPath("userData"), historyFileName()),
-    join(resolveCliProfileDir(), historyFileName()),
-  ];
+  const legacySources = [join(app.getPath("userData"), historyFileName()), resolveDaemonProfilePath(historyFileName())];
   for (const legacy of legacySources) {
     if (legacy === target || !existsSync(legacy)) {
       continue;
@@ -168,10 +125,7 @@ async function runPruneCheck(filePath: string): Promise<void> {
 
 export async function appendBrowserHistoryEntry(entry: BrowserHistoryEntry): Promise<void> {
   const filePath = await resolveHistoryFilePath();
-  const dir = dirname(filePath);
-  if (!existsSync(dir)) {
-    await mkdir(dir, { recursive: true });
-  }
+  await mkdir(dirname(filePath), { recursive: true });
   await appendFile(filePath, `${JSON.stringify(entry)}\n`, "utf8");
   appendCountSincePruneCheck += 1;
   const shouldCheckByCount = appendCountSincePruneCheck >= PRUNE_CHECK_APPEND_INTERVAL;

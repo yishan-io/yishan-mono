@@ -6,9 +6,11 @@ import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
 export type MainWindowOptions = {
   /** Returns true when the app is in a quit flow (macOS close should destroy). */
   shouldAllowClose: () => boolean;
-  /** Invoked when the window is destroyed so the owner can drop its handle. */
-  onClosed: () => void;
 };
+
+/** App bindings using the primary modifier (Cmd/Ctrl) that a focused webview must not also handle. */
+const webviewReservedKeys = new Set(["/", "w", "y", "n", "t", "b", "l", "p", "o", "z", "backspace", "delete"]);
+const webviewReservedShiftKeys = new Set(["b", "r", "f", "g", "w"]);
 
 function isToggleDevToolsShortcut(input: Electron.Input): boolean {
   if (input.type !== "keyDown" && input.type !== "rawKeyDown") {
@@ -36,47 +38,14 @@ function isPrimaryShortcutModifierPressed(input: Electron.Input): boolean {
 }
 
 function isWebviewReservedShortcut(input: Electron.Input): boolean {
-  const normalizedKey = input.key.trim().toLowerCase();
-  const isPrimaryModifier = isPrimaryShortcutModifierPressed(input);
-  if (!isPrimaryModifier || input.alt) {
+  if (!isPrimaryShortcutModifierPressed(input) || input.alt) {
     return false;
   }
-
+  const normalizedKey = input.key.trim().toLowerCase();
   if (input.shift) {
-    return (
-      normalizedKey === "b" ||
-      normalizedKey === "r" ||
-      normalizedKey === "f" ||
-      normalizedKey === "g" ||
-      normalizedKey === "w"
-    );
+    return webviewReservedShiftKeys.has(normalizedKey);
   }
-
-  if (
-    normalizedKey === "/" ||
-    normalizedKey === "w" ||
-    normalizedKey === "y" ||
-    normalizedKey === "n" ||
-    normalizedKey === "t"
-  ) {
-    return true;
-  }
-
-  if (
-    normalizedKey === "b" ||
-    normalizedKey === "l" ||
-    normalizedKey === "p" ||
-    normalizedKey === "o" ||
-    normalizedKey === "z"
-  ) {
-    return true;
-  }
-
-  if (normalizedKey === "backspace" || normalizedKey === "delete") {
-    return true;
-  }
-
-  return /^[1-9]$/.test(normalizedKey);
+  return webviewReservedKeys.has(normalizedKey) || /^[1-9]$/.test(normalizedKey);
 }
 
 function isWorkspaceNavigationShortcut(input: Electron.Input): boolean {
@@ -126,7 +95,7 @@ export class MainWindow {
       return this.window;
     }
 
-    const { shouldAllowClose, onClosed } = this.options;
+    const { shouldAllowClose } = this.options;
     const mainWindow = new BrowserWindow({
       width: 1200,
       height: 800,
@@ -153,9 +122,6 @@ export class MainWindow {
       });
     }
 
-    // Intercept popup/new-window requests from <webview> guests (e.g. Cmd+Click,
-    // target="_blank", window.open) and forward the URL to the renderer so it can
-    // open the destination in a new in-app browser tab instead of a popup window.
     mainWindow.webContents.on("before-input-event", (inputEvent, input) => {
       if (isToggleDevToolsShortcut(input)) {
         mainWindow.webContents.toggleDevTools();
@@ -190,6 +156,8 @@ export class MainWindow {
         }
       });
 
+      // Forward popup/new-window requests from <webview> guests (Cmd+Click, target="_blank",
+      // window.open) to the renderer so they open as in-app browser tabs instead of popups.
       webviewContents.setWindowOpenHandler((details) => {
         mainWindow.webContents.send(desktopHostEventChannels.event, {
           name: "webview.url.open",
@@ -203,7 +171,6 @@ export class MainWindow {
       if (this.window === mainWindow) {
         this.window = null;
       }
-      onClosed();
     });
 
     this.window = mainWindow;

@@ -1,7 +1,6 @@
-import type { App, MenuItemConstructorOptions, WebContents } from "electron";
+import type { App, MenuItemConstructorOptions } from "electron";
 import { Menu } from "electron";
 import { autoUpdater } from "electron-updater";
-import { desktopHostEventChannels } from "../../shared/contracts/desktopBridge/channels";
 import type { DesktopUpdateEventPayload } from "../../shared/contracts/desktopBridge/updates";
 import type { HostEventEnvelope } from "../../shared/contracts/hostEvents";
 import { getErrorMessage } from "../../shared/errors/getErrorMessage";
@@ -108,7 +107,7 @@ export class UpdateRuntime {
   }
 
   /** Downloads the pending update; reports errors via dispatchUpdateEvent. */
-  async download(): Promise<{ ok: boolean; error?: string }> {
+  async download(): Promise<{ ok: true } | { ok: false; error: string }> {
     const result = await downloadUpdate();
     if (!result.ok) {
       this.dispatchUpdateEvent({ status: "error", source: "download", message: result.error });
@@ -139,9 +138,4 @@ export class UpdateRuntime {
       updateItem.label = label;
     }
   }
-}
-
-/** Convenience: send a desktop-rpc event envelope to one webContents. */
-export function sendDesktopRpcEvent(webContents: WebContents | null, payload: Record<string, unknown>): void {
-  webContents?.send(desktopHostEventChannels.event, payload);
 }

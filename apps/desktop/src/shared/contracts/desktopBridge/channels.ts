@@ -1,3 +1,5 @@
+import type { DesktopHostBridge } from "./desktopBridge";
+
 export const desktopHostEventChannels = {
   event: "desktop:rpc/event",
 } as const;
@@ -32,4 +34,4 @@ export const desktopHostChannels = {
   getDaemonQuitOnExit: "desktop:host/get-daemon-quit-on-exit",
   setDaemonQuitOnExit: "desktop:host/set-daemon-quit-on-exit",
   writeClipboardText: "desktop:host/write-clipboard-text",
-} as const;
+} as const satisfies Record<keyof DesktopHostBridge, string>;

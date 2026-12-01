@@ -1,14 +1,9 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { resolveCliInvocation } from "./daemonCliInvocation";
-import { resolveCliProfileName } from "./daemonEndpoint";
+import { buildProfileArgs, resolveCliInvocation } from "../cli/cliInvocation";
+import { terminateChildProcess } from "../runtime/process";
 
 const relayUrl = "http://127.0.0.1:8788";
 const stopTimeoutMs = 5_000;
-const forceKillWaitMs = 1_000;
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolveDelay) => setTimeout(resolveDelay, ms));
-}
 
 /** Owns the foreground daemon child used only in desktop development mode. */
 export class DaemonDevProcess {
@@ -29,7 +24,7 @@ export class DaemonDevProcess {
     const invocation = resolveCliInvocation();
     const child = spawn(
       invocation.executablePath,
-      [...invocation.prefixArgs, "daemon", "run", "--relay-url", relayUrl, "--profile", resolveCliProfileName()],
+      [...invocation.prefixArgs, "daemon", "run", "--relay-url", relayUrl, ...buildProfileArgs()],
       { stdio: "ignore", env: process.env, cwd: invocation.cwd },
     );
     this.child = child;
@@ -53,20 +48,7 @@ export class DaemonDevProcess {
     if (!child) return false;
     if (child.killed || child.exitCode !== null || child.signalCode !== null) return true;
 
-    const waitForExit = new Promise<void>((resolveExit) => {
-      child.once("exit", resolveExit);
-    });
-    const termSignal: NodeJS.Signals | undefined = process.platform === "win32" ? undefined : "SIGTERM";
-    child.kill(termSignal);
-    const didExitAfterTerminate = await Promise.race([
-      waitForExit.then(() => true),
-      delay(stopTimeoutMs).then(() => false),
-    ]);
-    if (didExitAfterTerminate) return true;
-
-    const killSignal: NodeJS.Signals | undefined = process.platform === "win32" ? undefined : "SIGKILL";
-    child.kill(killSignal);
-    await Promise.race([waitForExit, delay(forceKillWaitMs)]);
+    await terminateChildProcess(child, stopTimeoutMs);
     return true;
   }
 }
