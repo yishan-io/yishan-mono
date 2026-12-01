@@ -93,34 +93,36 @@ func (s *Service) publishTaskChanged() {
 }
 
 // GetTaskTemplates returns the current template collection and agent default.
-func (s *Service) GetTaskTemplates(ctx context.Context, _ struct{}) (rpc.LocalTaskTemplatesResult, error) {
+func (s *Service) GetTaskTemplates(ctx context.Context, _ struct{}) (domain.LocalTaskTemplatesResult, error) {
 	if s.deps.TemplateStore == nil {
-		return rpc.LocalTaskTemplatesResult{Templates: defaultTemplateList(), AgentDefaultID: builtInTemplateID}, nil
+		return domain.LocalTaskTemplatesResult{Templates: defaultTemplateList(), AgentDefaultID: builtInTemplateID}, nil
 	}
 	templates, err := s.deps.TemplateStore.Load()
 	if err != nil {
-		return rpc.LocalTaskTemplatesResult{}, err
+		return domain.LocalTaskTemplatesResult{}, err
 	}
-	return rpc.LocalTaskTemplatesResult{Templates: templates.Templates, AgentDefaultID: templates.AgentDefaultID}, nil
+	return domain.LocalTaskTemplatesResult{
+		Templates: templates.Templates, AgentDefaultID: templates.AgentDefaultID,
+	}, nil
 }
 
 // SetTaskTemplates replaces the full custom template collection.
 func (s *Service) SetTaskTemplates(
-	ctx context.Context, req rpc.LocalTaskSetTemplatesParams,
-) (rpc.LocalTaskTemplatesResult, error) {
+	ctx context.Context, req domain.LocalTaskSetTemplatesParams,
+) (domain.LocalTaskTemplatesResult, error) {
 	if s.deps.TemplateStore == nil {
-		return rpc.LocalTaskTemplatesResult{}, ErrInvalidTemplates
+		return domain.LocalTaskTemplatesResult{}, ErrInvalidTemplates
 	}
 	if err := s.deps.TemplateStore.Save(domain.TemplatesData{
 		Templates: req.Templates, AgentDefaultID: req.AgentDefaultID,
 	}); err != nil {
-		return rpc.LocalTaskTemplatesResult{}, err
+		return domain.LocalTaskTemplatesResult{}, err
 	}
 	return s.GetTaskTemplates(ctx, struct{}{})
 }
 
 // Create validates, reserves a key, and persists a new Local Task.
-func (s *Service) Create(ctx context.Context, req rpc.LocalTaskCreateParams) (domain.Task, error) {
+func (s *Service) Create(ctx context.Context, req domain.LocalTaskCreateParams) (domain.Task, error) {
 	task, err := buildNewTask(req)
 	if err != nil {
 		return domain.Task{}, err
@@ -147,7 +149,7 @@ func (s *Service) Create(ctx context.Context, req rpc.LocalTaskCreateParams) (do
 	return created, nil
 }
 
-func buildNewTask(req rpc.LocalTaskCreateParams) (domain.Task, error) {
+func buildNewTask(req domain.LocalTaskCreateParams) (domain.Task, error) {
 	taskID := uuid.NewString()
 	if _, err := uuid.Parse(req.ID); err == nil {
 		taskID = req.ID
@@ -179,7 +181,7 @@ func (s *Service) notifyTaskCreated() {
 }
 
 // Get loads one Local Task.
-func (s *Service) Get(ctx context.Context, req rpc.LocalTaskIDParams) (domain.Task, error) {
+func (s *Service) Get(ctx context.Context, req domain.LocalTaskIDParams) (domain.Task, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return domain.Task{}, err
@@ -189,7 +191,7 @@ func (s *Service) Get(ctx context.Context, req rpc.LocalTaskIDParams) (domain.Ta
 }
 
 // List loads Local Tasks matching optional filters.
-func (s *Service) List(ctx context.Context, req rpc.LocalTaskListParams) ([]domain.Task, error) {
+func (s *Service) List(ctx context.Context, req domain.LocalTaskListParams) ([]domain.Task, error) {
 	filter := taskFilter(req)
 	if err := s.validateFilter(ctx, filter); err != nil {
 		return nil, err
@@ -199,7 +201,7 @@ func (s *Service) List(ctx context.Context, req rpc.LocalTaskListParams) ([]doma
 }
 
 // Update validates and applies Local Task metadata and lifecycle changes.
-func (s *Service) Update(ctx context.Context, req rpc.LocalTaskUpdateParams) (domain.Task, error) {
+func (s *Service) Update(ctx context.Context, req domain.LocalTaskUpdateParams) (domain.Task, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return domain.Task{}, err
@@ -227,7 +229,7 @@ func (s *Service) Update(ctx context.Context, req rpc.LocalTaskUpdateParams) (do
 }
 
 // Search searches Local Task metadata with optional filters.
-func (s *Service) Search(ctx context.Context, req rpc.LocalTaskSearchParams) ([]domain.SearchResult, error) {
+func (s *Service) Search(ctx context.Context, req domain.LocalTaskSearchParams) ([]domain.SearchResult, error) {
 	query, err := requireIdentifier(req.Query, "query")
 	if err != nil {
 		return nil, err
@@ -250,7 +252,7 @@ func (s *Service) ListTags(ctx context.Context) ([]string, error) {
 }
 
 // UpdateTagColor validates and changes a global Local Task tag catalog color.
-func (s *Service) UpdateTagColor(ctx context.Context, req rpc.LocalTaskUpdateTagColorParams) (domain.Tag, error) {
+func (s *Service) UpdateTagColor(ctx context.Context, req domain.LocalTaskUpdateTagColorParams) (domain.Tag, error) {
 	if err := req.ValidateWire(); err != nil {
 		return domain.Tag{}, err
 	}
@@ -293,7 +295,7 @@ func (s *Service) UpdateTagColor(ctx context.Context, req rpc.LocalTaskUpdateTag
 }
 
 // CreateTag validates and creates one stable Local Task tag.
-func (s *Service) CreateTag(ctx context.Context, req rpc.LocalTaskCreateTagParams) (domain.Tag, error) {
+func (s *Service) CreateTag(ctx context.Context, req domain.LocalTaskCreateTagParams) (domain.Tag, error) {
 	name, err := domain.NormalizeTag(req.Name)
 	if err != nil {
 		return domain.Tag{}, err
@@ -304,21 +306,21 @@ func (s *Service) CreateTag(ctx context.Context, req rpc.LocalTaskCreateTagParam
 // RenameTag validates and renames one stable Local Task tag, reporting a merge when one occurs.
 func (s *Service) RenameTag(
 	ctx context.Context,
-	req rpc.LocalTaskRenameTagParams,
-) (rpc.LocalTaskRenameTagResult, error) {
+	req domain.LocalTaskRenameTagParams,
+) (domain.LocalTaskRenameTagResult, error) {
 	id := req.ID
 	if err := domain.ValidateTagID(id); err != nil {
-		return rpc.LocalTaskRenameTagResult{}, err
+		return domain.LocalTaskRenameTagResult{}, err
 	}
 	name, err := domain.NormalizeTag(req.Name)
 	if err != nil {
-		return rpc.LocalTaskRenameTagResult{}, err
+		return domain.LocalTaskRenameTagResult{}, err
 	}
 	tag, err := s.deps.Repository.RenameTag(ctx, id, name)
 	if err != nil {
-		return rpc.LocalTaskRenameTagResult{}, err
+		return domain.LocalTaskRenameTagResult{}, err
 	}
-	response := rpc.LocalTaskRenameTagResult{Tag: tag}
+	response := domain.LocalTaskRenameTagResult{Tag: tag}
 	if tag.ID != id {
 		response.RemovedTagID = &id
 	}
@@ -328,16 +330,16 @@ func (s *Service) RenameTag(
 // DeleteTag validates and deletes one stable Local Task tag.
 func (s *Service) DeleteTag(
 	ctx context.Context,
-	req rpc.LocalTaskDeleteTagParams,
-) (rpc.LocalTaskDeleteTagResult, error) {
+	req domain.LocalTaskDeleteTagParams,
+) (domain.LocalTaskDeleteTagResult, error) {
 	id := req.ID
 	if err := domain.ValidateTagID(id); err != nil {
-		return rpc.LocalTaskDeleteTagResult{}, err
+		return domain.LocalTaskDeleteTagResult{}, err
 	}
 	if err := s.deps.Repository.DeleteTag(ctx, id); err != nil {
-		return rpc.LocalTaskDeleteTagResult{}, err
+		return domain.LocalTaskDeleteTagResult{}, err
 	}
-	return rpc.LocalTaskDeleteTagResult{DeletedTagID: id}, nil
+	return domain.LocalTaskDeleteTagResult{DeletedTagID: id}, nil
 }
 
 func tagNames(tags []domain.Tag) []string {
@@ -349,7 +351,7 @@ func tagNames(tags []domain.Tag) []string {
 }
 
 // GetContextDetails derives approved v1 document paths for one Local Task.
-func (s *Service) GetContextDetails(ctx context.Context, req rpc.LocalTaskIDParams) (domain.ContextDetails, error) {
+func (s *Service) GetContextDetails(ctx context.Context, req domain.LocalTaskIDParams) (domain.ContextDetails, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return domain.ContextDetails{}, err

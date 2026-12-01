@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
 )
 
 func requireIdentifier(identifier string, field string) (string, error) {
@@ -17,7 +16,7 @@ func requireIdentifier(identifier string, field string) (string, error) {
 	return identifier, nil
 }
 
-func taskFilter(req rpc.LocalTaskListParams) domain.TaskFilter {
+func taskFilter(req domain.LocalTaskListParams) domain.TaskFilter {
 	filter := domain.TaskFilter{
 		ProjectID: req.ProjectID, Status: req.Status, Statuses: req.Statuses, Priority: req.Priority,
 	}

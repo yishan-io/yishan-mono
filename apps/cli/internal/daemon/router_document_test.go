@@ -77,7 +77,7 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read document: %v", err)
 	}
-	if readValue.(rpc.LocalTaskDocumentResult).Content != "first note\nsecond note\n" {
+	if readValue.(domain.LocalTaskDocumentResult).Content != "first note\nsecond note\n" {
 		t.Fatalf("read document = %#v", readValue)
 	}
 	finishRoutedTask(t, router, created.ID, contextDirectory)
@@ -90,7 +90,7 @@ func finishRoutedTask(t *testing.T, router *rpc.Router, taskID string, contextDi
 	if err != nil {
 		t.Fatalf("finish: %v", err)
 	}
-	if finishValue.(rpc.LocalTaskFinishResult).Status != domain.StatusDone {
+	if finishValue.(domain.LocalTaskFinishResult).Status != domain.StatusDone {
 		t.Fatalf("finish result = %#v", finishValue)
 	}
 	assertRoutedDocument(t, contextDirectory, "outcome.md", "Done.")

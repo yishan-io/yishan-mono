@@ -8,7 +8,6 @@ import (
 
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -56,7 +55,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 		t.Fatalf("link workspace: %v", err)
 	}
 
-	value, err := service.GetDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
@@ -84,7 +83,7 @@ func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 	service.deps.ProjectResolver = resolver
 	task := createProjectServiceTask(t, repository, "project-1")
 
-	value, err := service.GetDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
@@ -132,7 +131,7 @@ func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testi
 		t.Fatalf("link workspace: %v", err)
 	}
 
-	value, err := service.GetDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
@@ -155,7 +154,7 @@ func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
 		t.Fatalf("link workspace: %v", err)
 	}
 
-	value, err := service.GetDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
@@ -230,7 +229,7 @@ func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing
 		t.Fatalf("unlink workspace: %v", err)
 	}
 
-	value, err := service.GetDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}

@@ -7,7 +7,6 @@ import (
 
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
-	"yishan/apps/cli/internal/rpc"
 )
 
 type projectionProjectResolver struct {
@@ -47,7 +46,7 @@ func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T)
 	}}
 	service.deps.ProjectResolver = resolver
 
-	value, err := service.ListProjection(context.Background(), rpc.LocalTaskListProjectionParams{})
+	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
@@ -145,7 +144,7 @@ func TestService_ListProjectionMarksOnlyTasksWithUnlinkedWorkspaceAssociations(t
 		t.Fatalf("relink workspace: %v", err)
 	}
 
-	value, err := service.ListProjection(context.Background(), rpc.LocalTaskListProjectionParams{})
+	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
@@ -176,7 +175,9 @@ func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testin
 	}
 	service.deps.ProjectResolver = resolver
 
-	value, err := service.ListProjection(context.Background(), rpc.LocalTaskListProjectionParams{Offset: 0, Limit: 1})
+	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{
+		Offset: 0, Limit: 1,
+	})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
@@ -215,7 +216,7 @@ func TestService_ListProjectionResolvesProjectScopedTaskWithoutWorkspace(t *test
 	}
 	service.deps.ProjectResolver = resolver
 
-	value, err := service.ListProjection(context.Background(), rpc.LocalTaskListProjectionParams{})
+	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
@@ -251,8 +252,8 @@ func TestService_ListProjectionPreservesSearchAndFilters(t *testing.T) {
 	}
 	createServiceTask(t, repository, "Resolve desktop projection")
 
-	value, err := service.ListProjection(context.Background(), rpc.LocalTaskListProjectionParams{
-		LocalTaskListParams: rpc.LocalTaskListParams{Status: &completed}, Query: "daemon",
+	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{
+		LocalTaskListParams: domain.LocalTaskListParams{Status: &completed}, Query: "daemon",
 	})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)

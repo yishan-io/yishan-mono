@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -19,7 +18,7 @@ type resolvedWorkspace struct {
 }
 
 // GetDetails loads a Local Task with resolved display metadata for its links.
-func (s *Service) GetDetails(ctx context.Context, req rpc.LocalTaskIDParams) (domain.Details, error) {
+func (s *Service) GetDetails(ctx context.Context, req domain.LocalTaskIDParams) (domain.Details, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return domain.Details{}, err

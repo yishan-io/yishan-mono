@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
 )
 
 // FinishPartialError reports that the outcome document was persisted but the
@@ -28,91 +27,91 @@ func (err *FinishPartialError) Unwrap() error { return err.Cause }
 // ReadDocument returns the body of one approved Task Context document.
 func (s *Service) ReadDocument(
 	ctx context.Context,
-	req rpc.LocalTaskReadDocumentParams,
-) (rpc.LocalTaskDocumentResult, error) {
+	req domain.LocalTaskReadDocumentParams,
+) (domain.LocalTaskDocumentResult, error) {
 	task, directory, err := s.documentTarget(ctx, req.ID)
 	if err != nil {
-		return rpc.LocalTaskDocumentResult{}, err
+		return domain.LocalTaskDocumentResult{}, err
 	}
 	document, err := domain.ParseTaskDocument(req.Document)
 	if err != nil {
-		return rpc.LocalTaskDocumentResult{}, err
+		return domain.LocalTaskDocumentResult{}, err
 	}
 	content, err := domain.ReadDocument(directory, document)
 	if err != nil {
-		return rpc.LocalTaskDocumentResult{}, err
+		return domain.LocalTaskDocumentResult{}, err
 	}
-	return rpc.LocalTaskDocumentResult{ID: task.ID, Document: string(document), Content: content}, nil
+	return domain.LocalTaskDocumentResult{ID: task.ID, Document: string(document), Content: content}, nil
 }
 
 // WriteDocument replaces one approved Task Context document.
 func (s *Service) WriteDocument(
 	ctx context.Context,
-	req rpc.LocalTaskWriteDocumentParams,
-) (rpc.LocalTaskDocumentWriteResult, error) {
+	req domain.LocalTaskWriteDocumentParams,
+) (domain.LocalTaskDocumentWriteResult, error) {
 	task, directory, err := s.documentTarget(ctx, req.ID)
 	if err != nil {
-		return rpc.LocalTaskDocumentWriteResult{}, err
+		return domain.LocalTaskDocumentWriteResult{}, err
 	}
 	document, err := domain.ParseTaskDocument(req.Document)
 	if err != nil {
-		return rpc.LocalTaskDocumentWriteResult{}, err
+		return domain.LocalTaskDocumentWriteResult{}, err
 	}
 	if strings.TrimSpace(req.Content) == "" {
-		return rpc.LocalTaskDocumentWriteResult{}, fmt.Errorf("content is required: %w", domain.ErrInvalidTask)
+		return domain.LocalTaskDocumentWriteResult{}, fmt.Errorf("content is required: %w", domain.ErrInvalidTask)
 	}
 	if err := domain.WriteDocument(directory, document, req.Content); err != nil {
-		return rpc.LocalTaskDocumentWriteResult{}, err
+		return domain.LocalTaskDocumentWriteResult{}, err
 	}
-	return rpc.LocalTaskDocumentWriteResult{ID: task.ID, Document: string(document)}, nil
+	return domain.LocalTaskDocumentWriteResult{ID: task.ID, Document: string(document)}, nil
 }
 
 // AppendNote appends content to one task's notes document.
 func (s *Service) AppendNote(
 	ctx context.Context,
-	req rpc.LocalTaskAppendNoteParams,
-) (rpc.LocalTaskDocumentWriteResult, error) {
+	req domain.LocalTaskAppendNoteParams,
+) (domain.LocalTaskDocumentWriteResult, error) {
 	task, directory, err := s.documentTarget(ctx, req.ID)
 	if err != nil {
-		return rpc.LocalTaskDocumentWriteResult{}, err
+		return domain.LocalTaskDocumentWriteResult{}, err
 	}
 	if strings.TrimSpace(req.Content) == "" {
-		return rpc.LocalTaskDocumentWriteResult{}, fmt.Errorf("content is required: %w", domain.ErrInvalidTask)
+		return domain.LocalTaskDocumentWriteResult{}, fmt.Errorf("content is required: %w", domain.ErrInvalidTask)
 	}
 	if err := domain.AppendNote(directory, req.Content); err != nil {
-		return rpc.LocalTaskDocumentWriteResult{}, err
+		return domain.LocalTaskDocumentWriteResult{}, err
 	}
-	return rpc.LocalTaskDocumentWriteResult{ID: task.ID, Document: string(domain.DocumentNotes)}, nil
+	return domain.LocalTaskDocumentWriteResult{ID: task.ID, Document: string(domain.DocumentNotes)}, nil
 }
 
 // Finish stores the outcome, then marks the task done. The outcome is written
 // first so a failed status update is a recognizable, safely retryable partial
 // success instead of a lost outcome.
-func (s *Service) Finish(ctx context.Context, req rpc.LocalTaskFinishParams) (rpc.LocalTaskFinishResult, error) {
+func (s *Service) Finish(ctx context.Context, req domain.LocalTaskFinishParams) (domain.LocalTaskFinishResult, error) {
 	task, directory, err := s.documentTarget(ctx, req.ID)
 	if err != nil {
-		return rpc.LocalTaskFinishResult{}, err
+		return domain.LocalTaskFinishResult{}, err
 	}
 	if strings.TrimSpace(req.Outcome) == "" {
-		return rpc.LocalTaskFinishResult{}, fmt.Errorf("outcome is required: %w", domain.ErrInvalidTask)
+		return domain.LocalTaskFinishResult{}, fmt.Errorf("outcome is required: %w", domain.ErrInvalidTask)
 	}
 	if err := domain.WriteDocument(directory, domain.DocumentOutcome, req.Outcome); err != nil {
-		return rpc.LocalTaskFinishResult{}, err
+		return domain.LocalTaskFinishResult{}, err
 	}
 	if task.Status == domain.StatusDone {
-		return rpc.LocalTaskFinishResult{ID: task.ID, Status: task.Status}, nil
+		return domain.LocalTaskFinishResult{ID: task.ID, Status: task.Status}, nil
 	}
 	return s.markTaskDone(ctx, task.ID)
 }
 
-func (s *Service) markTaskDone(ctx context.Context, taskID string) (rpc.LocalTaskFinishResult, error) {
+func (s *Service) markTaskDone(ctx context.Context, taskID string) (domain.LocalTaskFinishResult, error) {
 	status := domain.StatusDone
 	updated, err := s.deps.Repository.Update(ctx, taskID, domain.TaskUpdate{Status: &status})
 	if err != nil {
-		return rpc.LocalTaskFinishResult{}, &FinishPartialError{TaskID: taskID, Cause: err}
+		return domain.LocalTaskFinishResult{}, &FinishPartialError{TaskID: taskID, Cause: err}
 	}
 	s.publishTaskChanged()
-	return rpc.LocalTaskFinishResult{ID: updated.ID, Status: updated.Status}, nil
+	return domain.LocalTaskFinishResult{ID: updated.ID, Status: updated.Status}, nil
 }
 
 // documentTarget resolves one task and its daemon-derived context directory.

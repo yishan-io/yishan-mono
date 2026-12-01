@@ -6,13 +6,12 @@ import (
 	"strings"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
 )
 
 // ListProjection returns Task Hub rows with project display metadata resolved in bulk.
 func (s *Service) ListProjection(
 	ctx context.Context,
-	req rpc.LocalTaskListProjectionParams,
+	req domain.LocalTaskListProjectionParams,
 ) (domain.ListProjection, error) {
 	filter := taskFilter(req.LocalTaskListParams)
 	if err := s.validateFilter(ctx, filter); err != nil {
@@ -70,7 +69,7 @@ func projectIDsByOrganization(tasks []domain.Task) map[string][]string {
 
 func (s *Service) listProjectionTasks(
 	ctx context.Context,
-	req rpc.LocalTaskListProjectionParams,
+	req domain.LocalTaskListProjectionParams,
 	filter domain.TaskFilter,
 ) ([]domain.Task, error) {
 	if strings.TrimSpace(req.Query) == "" {

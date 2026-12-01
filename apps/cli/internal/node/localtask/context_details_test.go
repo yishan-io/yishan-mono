@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -28,7 +27,7 @@ func (registry contextTestRegistry) List() []workspace.Workspace { return regist
 func TestService_GetContextDetailsReturnsGlobalV1DocumentPaths(t *testing.T) {
 	service, _, repository := newTestService(t)
 	task := createServiceTask(t, repository, "Global context")
-	contextValue, err := service.GetContextDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +55,7 @@ func TestService_GetContextDetailsResolvesMatchingOpenProjectWorkspace(t *testin
 		{ID: "other", ProjectID: "project-2", Path: t.TempDir()},
 		{ID: "matching", ProjectID: projectID, Path: worktreePath},
 	}}
-	contextValue, err := service.GetContextDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +78,7 @@ func TestService_GetContextDetailsRejectsUnresolvableProjectContext(t *testing.T
 	service.deps.Registry = contextTestRegistry{workspaces: []workspace.Workspace{{
 		ID: "matching", ProjectID: projectID, Path: t.TempDir(),
 	}}}
-	_, err := service.GetContextDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	_, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if !errors.Is(err, domain.ErrContextUnavailable) {
 		t.Fatalf("GetContextDetails error = %v", err)
 	}
@@ -116,7 +115,7 @@ func TestService_GetContextDetailsListsOnlyExistingDocuments(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	contextValue, err := service.GetContextDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +157,7 @@ func TestService_GetContextDetailsResolvesFolderTaskByWorkspaceID(t *testing.T) 
 		ID: folderID, ProjectID: "local-folder", Path: worktreePath,
 	}}}
 
-	contextValue, err := service.GetContextDetails(context.Background(), rpc.LocalTaskIDParams{ID: task.ID})
+	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

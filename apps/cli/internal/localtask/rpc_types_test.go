@@ -1,10 +1,8 @@
-package rpc
+package localtask
 
 import (
 	"encoding/json"
 	"testing"
-
-	"yishan/apps/cli/internal/localtask"
 )
 
 func TestLocalTaskUpdateLinkStatusParams_DecodeTypedStatus(t *testing.T) {
@@ -12,15 +10,15 @@ func TestLocalTaskUpdateLinkStatusParams_DecodeTypedStatus(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"linkId":"link-1","status":"cancelled"}`), &params); err != nil {
 		t.Fatal(err)
 	}
-	if params.LinkID != "link-1" || params.Status != localtask.StatusCancelled {
+	if params.LinkID != "link-1" || params.Status != StatusCancelled {
 		t.Fatalf("params = %#v", params)
 	}
 }
 
 func TestLocalTaskContextDetails_UsesExistingDocumentFields(t *testing.T) {
-	details := localtask.ContextDetails{
+	details := ContextDetails{
 		Directory: "/context/task-1",
-		Files:     []localtask.ContextFile{{Name: "plan.md", Path: "/context/task-1/plan.md"}},
+		Files:     []ContextFile{{Name: "plan.md", Path: "/context/task-1/plan.md"}},
 	}
 	encoded, err := json.Marshal(details)
 	if err != nil {
@@ -43,40 +41,40 @@ func TestLocalTaskWirePayloads_MatchDesktopContract(t *testing.T) {
 	}{
 		{
 			name: "task with tags",
-			value: localtask.Task{
+			value: Task{
 				ID:          "task-1",
 				ProjectID:   &projectID,
 				Title:       "Imported",
 				Description: "Legacy metadata",
-				Status:      localtask.StatusDone,
-				Priority:    localtask.PriorityMedium,
+				Status:      StatusDone,
+				Priority:    PriorityMedium,
 				CreatedAt:   "2026-08-24",
 				UpdatedAt:   "2026-08-26",
 				CompletedAt: &completedAt,
 				Tags:        []string{"first", "second"},
-				TagRefs:     []localtask.TagRef{},
+				TagRefs:     []TagRef{},
 			},
 			expected: `{"id":"task-1","projectId":"project-1","title":"Imported","description":"Legacy metadata","status":"done","priority":"medium","createdAt":"2026-08-24","updatedAt":"2026-08-26","completedAt":"2026-08-25","hasActiveWorkspace":false,"tags":["first","second"],"tagRefs":[]}`,
 		},
 		{
 			name: "task without tags",
-			value: localtask.Task{
+			value: Task{
 				ID:       "task-2",
 				Title:    "Empty",
-				Status:   localtask.StatusProgressing,
-				Priority: localtask.PriorityMedium,
+				Status:   StatusProgressing,
+				Priority: PriorityMedium,
 				Tags:     []string{},
-				TagRefs:  []localtask.TagRef{},
+				TagRefs:  []TagRef{},
 			},
 			expected: `{"id":"task-2","projectId":null,"title":"Empty","description":"","status":"progressing","priority":"medium","createdAt":"","updatedAt":"","completedAt":null,"hasActiveWorkspace":false,"tags":[],"tagRefs":[]}`,
 		},
 		{
 			name: "workspace link",
-			value: localtask.WorkspaceLink{
+			value: WorkspaceLink{
 				ID:          "link-1",
 				LocalTaskID: "task-1",
 				WorkspaceID: "workspace-1",
-				Status:      localtask.StatusDone,
+				Status:      StatusDone,
 				LinkedAt:    "2026-08-24",
 				UnlinkedAt:  &unlinkedAt,
 			},
@@ -119,8 +117,8 @@ func TestLocalTaskListParams_DecodeMultipleStatuses(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"status":["new","done"]}`), &params); err != nil {
 		t.Fatalf("decode statuses: %v", err)
 	}
-	if len(params.Statuses) != 2 || params.Statuses[0] != localtask.StatusNew ||
-		params.Statuses[1] != localtask.StatusDone {
+	if len(params.Statuses) != 2 || params.Statuses[0] != StatusNew ||
+		params.Statuses[1] != StatusDone {
 		t.Fatalf("statuses = %#v", params.Statuses)
 	}
 }
@@ -148,9 +146,9 @@ func TestLocalTaskListParams_NormalizesDuplicateStatuses(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"status":["new","done","new"]}`), &params); err != nil {
 		t.Fatalf("decode statuses: %v", err)
 	}
-	if got, want := params.Statuses, []localtask.Status{
-		localtask.StatusNew,
-		localtask.StatusDone,
+	if got, want := params.Statuses, []Status{
+		StatusNew,
+		StatusDone,
 	}; len(got) != len(want) || got[0] != want[0] ||
 		got[1] != want[1] {
 		t.Fatalf("statuses = %#v, want %#v", got, want)
@@ -161,18 +159,18 @@ func TestLocalTaskSearchParams_DecodeStatusFilterForms(t *testing.T) {
 	tests := []struct {
 		name       string
 		payload    string
-		wantStatus *localtask.Status
-		wantMany   []localtask.Status
+		wantStatus *Status
+		wantMany   []Status
 	}{
 		{
 			name:     "array",
 			payload:  `{"query":"release","status":["new","done"],"projectId":"project-1","priority":"high","workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`,
-			wantMany: []localtask.Status{localtask.StatusNew, localtask.StatusDone},
+			wantMany: []Status{StatusNew, StatusDone},
 		},
 		{
 			name:       "legacy scalar",
 			payload:    `{"query":"release","status":"done","projectId":"project-1","priority":"high","workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`,
-			wantStatus: statusPointer(localtask.StatusDone),
+			wantStatus: statusPointer(StatusDone),
 		},
 	}
 	for _, test := range tests {
@@ -193,18 +191,18 @@ func TestLocalTaskListProjectionParams_DecodeStatusFilterForms(t *testing.T) {
 	tests := []struct {
 		name       string
 		payload    string
-		wantStatus *localtask.Status
-		wantMany   []localtask.Status
+		wantStatus *Status
+		wantMany   []Status
 	}{
 		{
 			name:     "array",
 			payload:  `{"query":"release","offset":20,"limit":10,"status":["new","done"],"projectId":"project-1","priority":"high","workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`,
-			wantMany: []localtask.Status{localtask.StatusNew, localtask.StatusDone},
+			wantMany: []Status{StatusNew, StatusDone},
 		},
 		{
 			name:       "legacy scalar",
 			payload:    `{"query":"release","offset":20,"limit":10,"status":"done","projectId":"project-1","priority":"high","workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`,
-			wantStatus: statusPointer(localtask.StatusDone),
+			wantStatus: statusPointer(StatusDone),
 		},
 	}
 	for _, test := range tests {
@@ -224,12 +222,12 @@ func TestLocalTaskListProjectionParams_DecodeStatusFilterForms(t *testing.T) {
 func assertDecodedTaskFilters(
 	t *testing.T,
 	params LocalTaskListParams,
-	wantStatus *localtask.Status,
-	wantMany []localtask.Status,
+	wantStatus *Status,
+	wantMany []Status,
 ) {
 	t.Helper()
 	if params.ProjectID == nil || *params.ProjectID != "project-1" || params.Priority == nil ||
-		*params.Priority != localtask.PriorityHigh ||
+		*params.Priority != PriorityHigh ||
 		params.WorkspaceID == nil ||
 		*params.WorkspaceID != "workspace-1" ||
 		len(params.Tags) != 1 ||
@@ -251,4 +249,4 @@ func assertDecodedTaskFilters(
 	}
 }
 
-func statusPointer(status localtask.Status) *localtask.Status { return &status }
+func statusPointer(status Status) *Status { return &status }

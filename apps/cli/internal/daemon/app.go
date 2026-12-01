@@ -22,6 +22,7 @@ import (
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	nodelocaltask "yishan/apps/cli/internal/node/localtask"
 	nodescheduledjob "yishan/apps/cli/internal/node/scheduledjob"
@@ -271,7 +272,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
 			_, err := localTaskSvc.LinkWorkspace(
 				ctx,
-				rpc.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+				localtask.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
 			)
 			return err
 		},

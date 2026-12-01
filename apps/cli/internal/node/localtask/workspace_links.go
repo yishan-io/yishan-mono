@@ -8,14 +8,13 @@ import (
 
 	"yishan/apps/cli/internal/apperror"
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
 
 // LinkWorkspace reuses an active pair or creates a progressing workspace link.
 func (s *Service) LinkWorkspace(
 	ctx context.Context,
-	req rpc.LocalTaskLinkWorkspaceParams,
+	req domain.LocalTaskLinkWorkspaceParams,
 ) (domain.WorkspaceLink, error) {
 	taskID, workspaceID, err := s.validateTaskWorkspace(ctx, req.TaskID, req.WorkspaceID)
 	if err != nil {
@@ -36,7 +35,7 @@ func (s *Service) LinkWorkspace(
 }
 
 // UnlinkWorkspace removes a current association while preserving history.
-func (s *Service) UnlinkWorkspace(ctx context.Context, req rpc.LocalTaskLinkIDParams) (*struct{}, error) {
+func (s *Service) UnlinkWorkspace(ctx context.Context, req domain.LocalTaskLinkIDParams) (*struct{}, error) {
 	linkID, err := requireIdentifier(req.LinkID, "linkId")
 	if err != nil {
 		return nil, err
@@ -51,7 +50,7 @@ func (s *Service) UnlinkWorkspace(ctx context.Context, req rpc.LocalTaskLinkIDPa
 // UpdateWorkspaceLinkStatus changes a workspace link lifecycle status.
 func (s *Service) UpdateWorkspaceLinkStatus(
 	ctx context.Context,
-	req rpc.LocalTaskUpdateLinkStatusParams,
+	req domain.LocalTaskUpdateLinkStatusParams,
 ) (domain.WorkspaceLink, error) {
 	linkID, err := requireIdentifier(req.LinkID, "linkId")
 	if err != nil {
@@ -71,7 +70,7 @@ func (s *Service) UpdateWorkspaceLinkStatus(
 // ListWorkspaceLinks loads all historical task links for a local workspace.
 func (s *Service) ListWorkspaceLinks(
 	ctx context.Context,
-	req rpc.LocalTaskWorkspaceIDParams,
+	req domain.LocalTaskWorkspaceIDParams,
 ) ([]domain.WorkspaceLink, error) {
 	workspaceID, err := requireIdentifier(req.WorkspaceID, "workspaceId")
 	if err != nil {
@@ -85,7 +84,7 @@ func (s *Service) ListWorkspaceLinks(
 }
 
 // ListTaskLinks loads all historical workspace links for one Local Task.
-func (s *Service) ListTaskLinks(ctx context.Context, req rpc.LocalTaskIDParams) ([]domain.WorkspaceLink, error) {
+func (s *Service) ListTaskLinks(ctx context.Context, req domain.LocalTaskIDParams) ([]domain.WorkspaceLink, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return nil, err

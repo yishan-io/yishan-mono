@@ -415,7 +415,7 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	s.deps.LinkLocalTaskWorkspace = func(ctx context.Context, taskID string, workspaceID string) error {
 		_, err := localTaskSvc.LinkWorkspace(
 			ctx,
-			rpc.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+			domainlocaltask.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
 		)
 		return err
 	}

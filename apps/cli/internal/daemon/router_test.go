@@ -195,7 +195,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	if err != nil {
 		t.Fatalf("merge stable tags: %v", err)
 	}
-	renamedTag := renamedTagValue.(rpc.LocalTaskRenameTagResult)
+	renamedTag := renamedTagValue.(domain.LocalTaskRenameTagResult)
 	if renamedTag.Tag.ID != catalog[0].ID || renamedTag.RemovedTagID == nil ||
 		*renamedTag.RemovedTagID != createdTag.ID {
 		t.Fatalf("merge response = %#v", renamedTag)
@@ -220,7 +220,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	}
 	deletedTagValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskDeleteTag,
 		json.RawMessage(`{"id":"`+catalog[0].ID+`"}`))
-	if err != nil || deletedTagValue.(rpc.LocalTaskDeleteTagResult).DeletedTagID != catalog[0].ID {
+	if err != nil || deletedTagValue.(domain.LocalTaskDeleteTagResult).DeletedTagID != catalog[0].ID {
 		t.Fatalf("delete stable tag response = %#v, %v", deletedTagValue, err)
 	}
 	history, err := sqlite.NewLocalTaskStore(database).ListTaskLinks(context.Background(), created.ID)

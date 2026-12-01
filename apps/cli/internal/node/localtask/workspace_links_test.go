@@ -8,7 +8,6 @@ import (
 
 	domain "yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/platform/sqlite"
-	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -114,7 +113,7 @@ func assertWorkspaceLinkScope(
 	t.Helper()
 	_, err := service.LinkWorkspace(
 		context.Background(),
-		rpc.LocalTaskLinkWorkspaceParams{TaskID: task.ID, WorkspaceID: "w"},
+		domain.LocalTaskLinkWorkspaceParams{TaskID: task.ID, WorkspaceID: "w"},
 	)
 	if shouldReject {
 		if !errors.Is(err, domain.ErrInvalidLink) {

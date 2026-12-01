@@ -1,38 +1,38 @@
-package rpc
+package localtask
 
 import (
 	"bytes"
 	"encoding/json"
 	"fmt"
 
-	localtasktemplates "yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/apperror"
 )
 
 // LocalTaskTemplatesResult is the response payload for localTask.getTemplates.
 type LocalTaskTemplatesResult struct {
-	Templates      []localtasktemplates.Template `json:"templates"`
-	AgentDefaultID string                        `json:"agentDefaultId"`
+	Templates      []Template `json:"templates"`
+	AgentDefaultID string     `json:"agentDefaultId"`
 }
 
 // LocalTaskSetTemplatesParams replaces the full custom template collection.
 type LocalTaskSetTemplatesParams struct {
-	Templates      []localtasktemplates.Template `json:"templates"`
-	AgentDefaultID string                        `json:"agentDefaultId"`
+	Templates      []Template `json:"templates"`
+	AgentDefaultID string     `json:"agentDefaultId"`
 }
 
 // LocalTaskCreateParams contains Local Task creation metadata.
 type LocalTaskCreateParams struct {
 	// ID is a caller-generated idempotency key and the stable local task ID.
-	ID             string                          `json:"id,omitempty"`
-	ProjectID      *string                         `json:"projectId,omitempty"`
-	ProjectKind    *localtasktemplates.ProjectKind `json:"projectKind,omitempty"`
-	ProjectName    *string                         `json:"projectName,omitempty"`
-	OrganizationID *string                         `json:"organizationId,omitempty"`
-	Title          string                          `json:"title"`
-	Description    string                          `json:"description,omitempty"`
-	Priority       localtasktemplates.Priority     `json:"priority,omitempty"`
-	Tags           []string                        `json:"tags,omitempty"`
-	TagRefs        []localtasktemplates.TagRef     `json:"tagRefs,omitempty"`
+	ID             string       `json:"id,omitempty"`
+	ProjectID      *string      `json:"projectId,omitempty"`
+	ProjectKind    *ProjectKind `json:"projectKind,omitempty"`
+	ProjectName    *string      `json:"projectName,omitempty"`
+	OrganizationID *string      `json:"organizationId,omitempty"`
+	Title          string       `json:"title"`
+	Description    string       `json:"description,omitempty"`
+	Priority       Priority     `json:"priority,omitempty"`
+	Tags           []string     `json:"tags,omitempty"`
+	TagRefs        []TagRef     `json:"tagRefs,omitempty"`
 }
 
 // LocalTaskIDParams identifies one Local Task.
@@ -52,13 +52,13 @@ type LocalTaskListProjectionParams struct {
 type LocalTaskListParams struct {
 	ProjectID *string `json:"projectId,omitempty"`
 	// Status preserves scalar status filters from existing daemon clients.
-	Status *localtasktemplates.Status `json:"status,omitempty" ts:"string | string[]"`
+	Status *Status `json:"status,omitempty" ts:"string | string[]"`
 	// Statuses contains the status array accepted from Pi task tools.
-	Statuses    []localtasktemplates.Status  `json:"-"`
-	Priority    *localtasktemplates.Priority `json:"priority,omitempty"`
-	WorkspaceID *string                      `json:"workspaceId,omitempty"`
-	Tags        []string                     `json:"tags,omitempty"`
-	TagIDs      []string                     `json:"tagIds,omitempty"`
+	Statuses    []Status  `json:"-"`
+	Priority    *Priority `json:"priority,omitempty"`
+	WorkspaceID *string   `json:"workspaceId,omitempty"`
+	Tags        []string  `json:"tags,omitempty"`
+	TagIDs      []string  `json:"tagIds,omitempty"`
 }
 
 // LocalTaskUpdateTagColorParams changes a global Local Task tag catalog color.
@@ -114,13 +114,13 @@ func (params LocalTaskUpdateTagColorParams) ValidateWire() error {
 		return nil
 	}
 	if !params.wirePresence.color {
-		return NewRPCError(CodeInvalidParams, "missing color")
+		return apperror.New(apperror.InvalidParams, "missing color")
 	}
 	if params.wirePresence.selectors != 1 {
-		return NewRPCError(CodeInvalidParams, "exactly one tag selector is required")
+		return apperror.New(apperror.InvalidParams, "exactly one tag selector is required")
 	}
 	if params.wirePresence.customColor {
-		return NewRPCError(CodeInvalidParams, "customColor is not a valid parameter; use color")
+		return apperror.New(apperror.InvalidParams, "customColor is not a valid parameter; use color")
 	}
 	return nil
 }
@@ -143,8 +143,8 @@ type LocalTaskDeleteTagParams struct {
 
 // LocalTaskRenameTagResult reports the canonical tag and a source ID removed by a merge.
 type LocalTaskRenameTagResult struct {
-	Tag          localtasktemplates.Tag `json:"tag"`
-	RemovedTagID *string                `json:"removedTagId,omitempty"`
+	Tag          Tag     `json:"tag"`
+	RemovedTagID *string `json:"removedTagId,omitempty"`
 }
 
 // LocalTaskDeleteTagResult identifies the stable Local Task tag ID that was deleted.
@@ -154,13 +154,13 @@ type LocalTaskDeleteTagResult struct {
 
 // LocalTaskUpdateParams contains mutable Local Task metadata.
 type LocalTaskUpdateParams struct {
-	ID          string                       `json:"id"`
-	Title       *string                      `json:"title,omitempty"`
-	Description *string                      `json:"description,omitempty"`
-	Status      *localtasktemplates.Status   `json:"status,omitempty"`
-	Priority    *localtasktemplates.Priority `json:"priority,omitempty"`
-	Tags        *[]string                    `json:"tags,omitempty"`
-	TagRefs     *[]localtasktemplates.TagRef `json:"tagRefs,omitempty"`
+	ID          string    `json:"id"`
+	Title       *string   `json:"title,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	Status      *Status   `json:"status,omitempty"`
+	Priority    *Priority `json:"priority,omitempty"`
+	Tags        *[]string `json:"tags,omitempty"`
+	TagRefs     *[]TagRef `json:"tagRefs,omitempty"`
 }
 
 // LocalTaskSearchParams contains a metadata search and optional filters.
@@ -182,8 +182,8 @@ type LocalTaskLinkIDParams struct {
 
 // LocalTaskUpdateLinkStatusParams changes a workspace link lifecycle status.
 type LocalTaskUpdateLinkStatusParams struct {
-	LinkID string                    `json:"linkId"`
-	Status localtasktemplates.Status `json:"status"`
+	LinkID string `json:"linkId"`
+	Status Status `json:"status"`
 }
 
 // LocalTaskWorkspaceIDParams identifies one local workspace.
@@ -194,12 +194,12 @@ type LocalTaskWorkspaceIDParams struct {
 // UnmarshalJSON accepts the current status array and the legacy scalar status filter.
 func (params *LocalTaskListParams) UnmarshalJSON(payload []byte) error {
 	var wire struct {
-		ProjectID   *string                      `json:"projectId"`
-		Status      json.RawMessage              `json:"status"`
-		Priority    *localtasktemplates.Priority `json:"priority"`
-		WorkspaceID *string                      `json:"workspaceId"`
-		Tags        []string                     `json:"tags"`
-		TagIDs      []string                     `json:"tagIds"`
+		ProjectID   *string         `json:"projectId"`
+		Status      json.RawMessage `json:"status"`
+		Priority    *Priority       `json:"priority"`
+		WorkspaceID *string         `json:"workspaceId"`
+		Tags        []string        `json:"tags"`
+		TagIDs      []string        `json:"tagIds"`
 	}
 	if err := json.Unmarshal(payload, &wire); err != nil {
 		return err
@@ -222,8 +222,8 @@ func (params *LocalTaskListParams) UnmarshalJSON(payload []byte) error {
 
 const maxLocalTaskStatusFilters = 4
 
-func decodeLocalTaskStatuses(payload json.RawMessage) ([]localtasktemplates.Status, error) {
-	var statuses []localtasktemplates.Status
+func decodeLocalTaskStatuses(payload json.RawMessage) ([]Status, error) {
+	var statuses []Status
 	if err := json.Unmarshal(payload, &statuses); err != nil {
 		return nil, err
 	}
@@ -233,8 +233,8 @@ func decodeLocalTaskStatuses(payload json.RawMessage) ([]localtasktemplates.Stat
 	if len(statuses) > maxLocalTaskStatusFilters {
 		return nil, fmt.Errorf("status array must contain at most %d entries", maxLocalTaskStatusFilters)
 	}
-	uniqueStatuses := make([]localtasktemplates.Status, 0, len(statuses))
-	seenStatuses := make(map[localtasktemplates.Status]struct{}, len(statuses))
+	uniqueStatuses := make([]Status, 0, len(statuses))
+	seenStatuses := make(map[Status]struct{}, len(statuses))
 	for _, status := range statuses {
 		if _, exists := seenStatuses[status]; exists {
 			continue
@@ -317,6 +317,6 @@ type LocalTaskDocumentWriteResult struct {
 
 // LocalTaskFinishResult reports the task state persisted by a finish request.
 type LocalTaskFinishResult struct {
-	ID     string                    `json:"id"`
-	Status localtasktemplates.Status `json:"status"`
+	ID     string `json:"id"`
+	Status Status `json:"status"`
 }

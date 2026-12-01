@@ -65,7 +65,7 @@ func TestLocalTaskRPCContractFixture_PreservesOmittedAndEmptyUpdateTags(t *testi
 	fixture := readLocalTaskContractFixture(t)
 	for _, tagCase := range fixture.TagCases {
 		t.Run(tagCase.Name, func(t *testing.T) {
-			var update LocalTaskUpdateParams
+			var update localtask.LocalTaskUpdateParams
 			if err := json.Unmarshal(tagCase.Params, &update); err != nil {
 				t.Fatal(err)
 			}
@@ -84,27 +84,27 @@ func assertLocalTaskContractPayload(t *testing.T, method string, payload json.Ra
 	t.Helper()
 	switch method {
 	case MethodLocalTaskCreate:
-		assertExactJSON(t, payload, LocalTaskCreateParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskCreateParams{})
 	case MethodLocalTaskGet, MethodLocalTaskGetDetails, MethodLocalTaskGetContextDetails:
-		assertExactJSON(t, payload, LocalTaskIDParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskIDParams{})
 	case MethodLocalTaskList:
-		assertExactJSON(t, payload, LocalTaskListParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskListParams{})
 	case MethodLocalTaskListProjection:
-		assertExactJSON(t, payload, LocalTaskListProjectionParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskListProjectionParams{})
 	case MethodLocalTaskUpdate:
-		assertExactJSON(t, payload, LocalTaskUpdateParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskUpdateParams{})
 	case MethodLocalTaskSearch:
-		assertExactJSON(t, payload, LocalTaskSearchParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskSearchParams{})
 	case MethodLocalTaskListTagCatalog:
 		assertExactJSON(t, payload, struct{}{})
 	case MethodLocalTaskUpdateTagColor:
-		assertExactJSON(t, payload, LocalTaskUpdateTagColorParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskUpdateTagColorParams{})
 	case MethodLocalTaskCreateTag:
-		assertExactJSON(t, payload, LocalTaskCreateTagParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskCreateTagParams{})
 	case MethodLocalTaskRenameTag:
-		assertExactJSON(t, payload, LocalTaskRenameTagParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskRenameTagParams{})
 	case MethodLocalTaskDeleteTag:
-		assertExactJSON(t, payload, LocalTaskDeleteTagParams{})
+		assertExactJSON(t, payload, localtask.LocalTaskDeleteTagParams{})
 	default:
 		t.Fatalf("unsupported fixture method %q", method)
 	}
@@ -130,9 +130,9 @@ func assertLocalTaskContractResult(t *testing.T, method string, payload json.Raw
 	case MethodLocalTaskUpdateTagColor, MethodLocalTaskCreateTag:
 		assertExactJSON(t, payload, localtask.Tag{})
 	case MethodLocalTaskRenameTag:
-		assertExactJSON(t, payload, LocalTaskRenameTagResult{})
+		assertExactJSON(t, payload, localtask.LocalTaskRenameTagResult{})
 	case MethodLocalTaskDeleteTag:
-		assertExactJSON(t, payload, LocalTaskDeleteTagResult{})
+		assertExactJSON(t, payload, localtask.LocalTaskDeleteTagResult{})
 	default:
 		t.Fatalf("unsupported fixture method %q", method)
 	}
