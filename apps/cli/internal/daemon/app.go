@@ -367,6 +367,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	analyticsSvc.Register(app.router)
 	agentSvc.Register(app.router)
 	piAuth.RegisterProviderRPC(app.router)
+	piauth.RegisterCustomizeRPC(app.router)
 	piauth.RegisterSkillRPC(app.router, func() string {
 		id := contextStore.GetState().ActiveWorkspaceID
 		if id == "" {

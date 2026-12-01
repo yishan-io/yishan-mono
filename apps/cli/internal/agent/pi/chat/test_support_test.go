@@ -35,7 +35,7 @@ func defaultTestWorkspaceResolver(workspaceID string) (workspace.Workspace, erro
 }
 
 // newTestService builds an agent application service for tests with a router
-// wired for the pi/skill/customize namespaces.
+// wired for Pi chat methods.
 func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Service {
 	t.Helper()
 	events := eventbus.NewHub()
@@ -66,14 +66,7 @@ func newTestHandler(t *testing.T) *Service {
 	return newTestService(t, nil, "node-1")
 }
 
-// callRPCForTest routes a method+params through the namespace router, the
-// same path rpc.Server uses for live connections.
-func (s *Service) callRPCForTest(ctx context.Context, method string, params json.RawMessage) (any, error) {
-	return s.router.Call(ctx, &rpc.Connection{}, method, params)
-}
-
-// callAgentRPCForTest routes an agent-namespace method (pi./skill./customize.)
-// through the namespace router with an explicit connection.
+// callAgentRPCForTest routes a Pi chat method with an explicit connection.
 func (s *Service) callAgentRPCForTest(
 	ctx context.Context,
 	conn *rpc.Connection,

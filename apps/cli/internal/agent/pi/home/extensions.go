@@ -1,10 +1,9 @@
-package setup
+package home
 
 import (
 	"context"
 	"path/filepath"
 	"sort"
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // PiExtensionSourceLocalFile labels settings.json extensions array entries
@@ -40,7 +39,7 @@ type PiExtensionInfo struct {
 // are deterministic: official extensions first, then name order, deduplicated
 // by source spec (pi itself matches removals by source identity).
 func ListPiExtensions() ([]PiExtensionInfo, error) {
-	settings, err := home.LoadAgentSettings()
+	settings, err := LoadAgentSettings()
 	if err != nil {
 		return nil, err
 	}
@@ -176,10 +175,10 @@ func removePiExtensions(ctx context.Context, names []string) error {
 	return nil
 }
 
-// isManagedPiExtensionInstalled reports whether a default extension is
+// IsManagedPiExtensionInstalled reports whether a default extension is
 // installed, using the same rule as the catalog (the package.json presence in
 // the managed install dirs). The reconcile state reuses this single
 // installed-state rule instead of owning a second discovery check.
-func isManagedPiExtensionInstalled(name string) bool {
+func IsManagedPiExtensionInstalled(name string) bool {
 	return isExtensionPackageInstalled(name, piExtensionInstallSource(name))
 }

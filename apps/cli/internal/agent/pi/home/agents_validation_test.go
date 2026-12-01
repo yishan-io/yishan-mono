@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"errors"

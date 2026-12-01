@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"fmt"
@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode"
-
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // Agent file I/O: path resolution, existence checks, and read/write of pi
@@ -85,5 +83,5 @@ func validateAgentPathName(name string) error {
 
 // configManagedPiAgentsDir resolves the managed pi agents directory.
 func configManagedPiAgentsDir() (string, error) {
-	return home.ManagedPiAgentsDir()
+	return ManagedPiAgentsDir()
 }

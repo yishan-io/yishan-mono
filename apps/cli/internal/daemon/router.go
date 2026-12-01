@@ -39,5 +39,6 @@ func MethodTable() []rpc.MethodInfo {
 	(*nodeagent.Service)(nil).Register(router)
 	(*piauth.Store)(nil).RegisterProviderRPC(router)
 	piauth.RegisterSkillRPC(router, nil)
+	piauth.RegisterCustomizeRPC(router)
 	return router.Methods()
 }

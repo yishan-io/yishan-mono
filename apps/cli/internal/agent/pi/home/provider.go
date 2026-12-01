@@ -1,4 +1,4 @@
-package setup
+package home
 
 // Provider declarations: the pi providers Yishan manages and the source
 // specs their packages install from. These declarations describe the desired

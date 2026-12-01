@@ -44,7 +44,7 @@ type Deps struct {
 	DaemonWSEndpoint string
 }
 
-// Service implements Pi chat and customize.* RPC methods and
+// Service implements Pi chat RPC methods and
 // owns the pi session registry and the desktop-connection tracking used to
 // decide how task runs execute. Each method is named after the wire method
 // tail; the service type already carries the namespace.
@@ -101,7 +101,7 @@ func NewService(deps Deps) *Service {
 	}
 }
 
-// Register binds Pi chat and customization methods.
+// Register binds Pi chat methods.
 func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterConn(router, rpc.MethodPiStart, s.Start)
 	rpc.RegisterConn(router, rpc.MethodPiAttach, s.Attach)
@@ -111,17 +111,6 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodPiListActiveSessions, s.ListActiveSessions)
 	rpc.Register(router, rpc.MethodPiGetSessionFile, s.GetSessionFile)
 	rpc.Register(router, rpc.MethodPiRename, s.Rename)
-	rpc.RegisterNoParams(router, rpc.MethodCustomizeToolsList, s.ToolsList)
-	rpc.RegisterNoParams(router, rpc.MethodCustomizeExtensionsList, s.ExtensionsList)
-	rpc.Register(router, rpc.MethodCustomizeExtensionsInstall, s.ExtensionsInstall)
-	rpc.Register(router, rpc.MethodCustomizeExtensionsRemove, s.ExtensionsRemove)
-	rpc.Register(router, rpc.MethodCustomizeExtensionsUpdate, s.ExtensionsUpdate)
-	rpc.RegisterNoParams(router, rpc.MethodCustomizeAgentsList, s.AgentsList)
-	rpc.Register(router, rpc.MethodCustomizeAgentsDetail, s.AgentsDetail)
-	rpc.Register(router, rpc.MethodCustomizeAgentsCreate, s.AgentsCreate)
-	rpc.Register(router, rpc.MethodCustomizeAgentsUpdate, s.AgentsUpdate)
-	rpc.Register(router, rpc.MethodCustomizeAgentsRemove, s.AgentsRemove)
-	rpc.Register(router, rpc.MethodCustomizeAgentsRestore, s.AgentsRestore)
 }
 
 // Shutdown stops pi agent processes and marks the service as shutting down:

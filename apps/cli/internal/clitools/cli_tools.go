@@ -7,7 +7,7 @@ import (
 	clidetector "yishan/apps/cli/internal/agent/catalog/detect"
 	clitoolinstall "yishan/apps/cli/internal/agent/catalog/install"
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	agentsetup "yishan/apps/cli/internal/agent/setup"
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -24,7 +24,7 @@ var cliToolInstallerRegistry = clitoolinstall.NewRegistry(
 	clitoolinstall.YishanInstaller{},
 )
 
-var ensureDefaultPiExtensionSetup = agentsetup.EnsureDefaultPiExtensionSetupContext
+var ensureDefaultPiExtensionSetup = home.EnsureDefaultPiExtensionSetupContext
 var findCLIToolStatusAfterInstall = findCLIToolStatus
 
 func listCLIToolDetectionStatusesWithRefresh(forceRefresh bool) []clidetector.Status {

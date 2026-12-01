@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"bytes"
@@ -10,10 +10,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/rs/zerolog/log"
-
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 //go:embed assets/pi-agent/APPEND_SYSTEM.md
@@ -79,7 +78,7 @@ func RemoveDefaultPiExtensionSetupContext(ctx context.Context) error {
 }
 
 func ensureManagedPiAgents() error {
-	targetRootDir, err := home.ManagedPiAgentDir()
+	targetRootDir, err := ManagedPiAgentDir()
 	if err != nil {
 		return fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
@@ -91,7 +90,7 @@ func ensureManagedPiAgents() error {
 	if err != nil {
 		return err
 	}
-	targetDir, err := home.ManagedPiAgentsDir()
+	targetDir, err := ManagedPiAgentsDir()
 	if err != nil {
 		return fmt.Errorf("resolve managed pi agents dir: %w", err)
 	}
@@ -108,14 +107,14 @@ func syncManagedPiRootFiles(targetDir string) error {
 }
 
 func removeManagedPiSetupFiles() error {
-	targetRootDir, err := home.ManagedPiAgentDir()
+	targetRootDir, err := ManagedPiAgentDir()
 	if err != nil {
 		return fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
 	if err := removeManagedPiRootFiles(targetRootDir); err != nil {
 		return err
 	}
-	targetDir, err := home.ManagedPiAgentsDir()
+	targetDir, err := ManagedPiAgentsDir()
 	if err != nil {
 		return fmt.Errorf("resolve managed pi agents dir: %w", err)
 	}
@@ -253,7 +252,7 @@ func managedAgentNeedsWrite(targetDir string, fileName string, content []byte) (
 }
 
 func managedPiSubagentsAgentsDir() (string, error) {
-	piAgentDir, err := home.ManagedPiAgentDir()
+	piAgentDir, err := ManagedPiAgentDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
@@ -309,4 +308,47 @@ func fileSHA256(path string) string {
 func fileSHA256Bytes(content []byte) string {
 	sum := sha256.Sum256(content)
 	return hex.EncodeToString(sum[:])
+}
+
+// ManagedPiSetupFilesExist reports whether all managed Pi setup files exist.
+func ManagedPiSetupFilesExist() bool {
+	targetRootDir, err := ManagedPiAgentDir()
+	if err != nil {
+		return false
+	}
+	for _, file := range managedPiRootFiles {
+		if _, err := os.Stat(filepath.Join(targetRootDir, file.name)); err != nil {
+			return false
+		}
+	}
+	targetAgentsDir, err := ManagedPiAgentsDir()
+	if err != nil {
+		return false
+	}
+	for _, fileName := range managedPiAgentFileNames {
+		if _, err := os.Stat(filepath.Join(targetAgentsDir, fileName)); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+func writeTextFileIfChanged(path string, content string, mode os.FileMode) error {
+	existing, err := os.ReadFile(path)
+	if err == nil && string(existing) == content {
+		if runtime.GOOS != "windows" {
+			if chmodErr := os.Chmod(path, mode); chmodErr != nil {
+				return chmodErr
+			}
+		}
+		return nil
+	}
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(content), mode)
 }

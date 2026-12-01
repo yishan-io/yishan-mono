@@ -1,14 +1,10 @@
 package setup
 
 import (
-	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	agentenv "yishan/apps/cli/internal/agent/env"
 )
 
 func TestEnsureManagedHookAssetsWritesNotifyScripts(t *testing.T) {
@@ -110,79 +106,22 @@ func TestEnsureManagedShellSetupWritesShellWrappers(t *testing.T) {
 	}
 }
 
-func TestEnsureDefaultPiExtensionsUseManagedPiAgentDir(t *testing.T) {
-	homeDir := t.TempDir()
-	t.Setenv("HOME", homeDir)
-	fakePiPath := stubManagedPiEnvWithFakeBinary(t, "pi")
-
-	originalExecCommand := execCommandContext
-	defer func() {
-		execCommandContext = originalExecCommand
-	}()
-
-	type recordedCall struct {
-		name string
-		args []string
-		cmd  *exec.Cmd
-	}
-	calls := make([]recordedCall, 0, 5)
-	execCommandContext = func(_ context.Context, name string, args ...string) *exec.Cmd {
-		cmd := exec.Command("true")
-		calls = append(calls, recordedCall{name: name, args: append([]string{}, args...), cmd: cmd})
-		return cmd
-	}
-
-	if err := EnsureDefaultPiExtensions(); err != nil {
-		t.Fatalf("ensure default pi extensions: %v", err)
-	}
-	if len(calls) != len(defaultPiExtensionNames) {
-		t.Fatalf("expected %d pi extension install calls, got %d", len(defaultPiExtensionNames), len(calls))
-	}
-
-	expectedAgentDir := filepath.Join(homeDir, ".yishan", "pi", "agent")
-	expectedArgs := [][]string{
-		{"install", piExtensionInstallSource(piNotifyExtensionName)},
-		{"install", piExtensionInstallSource(piSubagentsExtensionName)},
-		{"install", piExtensionInstallSource(piMemoryExtensionName)},
-		{"install", piExtensionInstallSource(piTaskExtensionName)},
-		{"install", piExtensionInstallSource(piDevFlowExtensionName)},
-		{"install", piExtensionInstallSource(piWorkspaceExtensionName)},
-		{"install", piExtensionInstallSource(piAskExtensionName)},
-		{"install", piExtensionInstallSource(piLspExtensionName)},
-		{"install", "npm:@yishan-io/pi-codegraph"},
-	}
-	for index, call := range calls {
-		if call.name != fakePiPath {
-			t.Fatalf("expected pi command resolved to %q, got %q", fakePiPath, call.name)
-		}
-		if strings.Join(call.args, "|") != strings.Join(expectedArgs[index], "|") {
-			t.Fatalf("expected args %v, got %v", expectedArgs[index], call.args)
-		}
-		if !strings.Contains(strings.Join(call.cmd.Env, "\n"), agentenv.PiAgentDirEnvKey+"="+expectedAgentDir) {
-			t.Fatalf("expected managed pi env in %v", call.cmd.Env)
-		}
-	}
-}
-
 func TestRemoveManagedAgentRuntimeDoesNotRemovePiExtensions(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 
-	originalExecCommand := execCommandContext
-	defer func() {
-		execCommandContext = originalExecCommand
-	}()
-
-	wasCalled := false
-	execCommandContext = func(_ context.Context, name string, args ...string) *exec.Cmd {
-		wasCalled = true
-		return exec.Command("true")
+	marker := filepath.Join(homeDir, ".yishan", "pi", "agent", "settings.json")
+	if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
+		t.Fatal(err)
 	}
-
+	if err := os.WriteFile(marker, []byte(`{"packages":["npm:test"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := RemoveManagedAgentRuntime(); err != nil {
 		t.Fatalf("remove managed agent runtime: %v", err)
 	}
-	if wasCalled {
-		t.Fatal("expected removing managed hooks not to remove pi extensions")
+	data, err := os.ReadFile(marker)
+	if err != nil || string(data) != `{"packages":["npm:test"]}` {
+		t.Fatalf("pi settings changed: %q, %v", data, err)
 	}
 }

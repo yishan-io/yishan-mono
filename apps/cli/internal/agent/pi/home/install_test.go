@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"context"
@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	agentenv "yishan/apps/cli/internal/agent/env"
 )
 
 func TestPiExtensionOps_InvokePiWithManagedEnv(t *testing.T) {
@@ -62,11 +60,11 @@ func TestPiExtensionOps_InvokePiWithManagedEnv(t *testing.T) {
 		if strings.Join(call.args, "|") != strings.Join(wantArgs[index], "|") {
 			t.Fatalf("call %d: expected args %v, got %v", index, wantArgs[index], call.args)
 		}
-		if !strings.Contains(strings.Join(call.cmd.Env, "\n"), agentenv.PiAgentDirEnvKey+"="+expectedAgentDir) {
+		if !strings.Contains(strings.Join(call.cmd.Env, "\n"), PiAgentDirEnvKey+"="+expectedAgentDir) {
 			t.Fatalf(
 				"call %d: expected managed pi env %s in %v",
 				index,
-				agentenv.PiAgentDirEnvKey+"="+expectedAgentDir,
+				PiAgentDirEnvKey+"="+expectedAgentDir,
 				call.cmd.Env,
 			)
 		}
@@ -128,8 +126,8 @@ func TestNewPiCommand_ResolvesPiAgainstManagedEnvPath(t *testing.T) {
 		t.Fatalf("args = %q, want %q", got, "install npm:foo/bar")
 	}
 	expectedAgentDir := filepath.Join(os.Getenv("HOME"), ".yishan", "pi", "agent")
-	if !strings.Contains(strings.Join(cmd.Env, "\n"), agentenv.PiAgentDirEnvKey+"="+expectedAgentDir) {
-		t.Fatalf("expected managed pi env %s in %v", agentenv.PiAgentDirEnvKey+"="+expectedAgentDir, cmd.Env)
+	if !strings.Contains(strings.Join(cmd.Env, "\n"), PiAgentDirEnvKey+"="+expectedAgentDir) {
+		t.Fatalf("expected managed pi env %s in %v", PiAgentDirEnvKey+"="+expectedAgentDir, cmd.Env)
 	}
 }
 

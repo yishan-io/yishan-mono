@@ -1,8 +1,7 @@
-package setup
+package home
 
 import (
 	"strings"
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 // Agent frontmatter parsing: extract the subset of an agent definition's
@@ -65,13 +64,13 @@ func parseAgentFrontMatter(content []byte) agentFrontMatter {
 // and the index of the last consumed line.
 func decodeScalarValue(lines []string, value string, startIdx int) (string, int) {
 	wasDoubleQuoted := strings.HasPrefix(value, `"`) && strings.HasSuffix(value, `"`) && len(value) >= 2
-	if value == "" || home.IsYAMLBlockScalarIndicator(value) {
-		value, startIdx = home.CollectBlockScalar(lines, startIdx)
+	if value == "" || IsYAMLBlockScalarIndicator(value) {
+		value, startIdx = CollectBlockScalar(lines, startIdx)
 		wasDoubleQuoted = false
 	}
-	value = home.TrimQuotedValue(value)
+	value = TrimQuotedValue(value)
 	if wasDoubleQuoted {
-		value = home.UnescapeYAMLDoubleQuoted(value)
+		value = UnescapeYAMLDoubleQuoted(value)
 	}
 	return value, startIdx
 }

@@ -1,4 +1,4 @@
-package chat
+package home
 
 import (
 	"context"
@@ -10,8 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/agent/pi/home"
-	setup "yishan/apps/cli/internal/agent/setup"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -20,11 +18,11 @@ func TestAgentWire_EmptyCollectionsKeepTheirJSONShapes(t *testing.T) {
 		result any
 		want   string
 	}{
-		{home.SkillListResult{}, `"skills":[]`},
+		{SkillListResult{}, `"skills":[]`},
 		{PiExtensionsListResult{}, `"extensions":[]`},
 		{PiToolsListResult{}, `"tools":[]`},
-		{PiAgentsListResult{Agents: []setup.PiAgentInfo{{Name: "helper"}}}, `"tools":[]`},
-		{home.SkillDetail{}, `"files":{}`},
+		{PiAgentsListResult{Agents: []PiAgentInfo{{Name: "helper"}}}, `"tools":[]`},
+		{SkillDetail{}, `"files":{}`},
 	} {
 		encoded, err := rpc.EncodeResult(test.result)
 		if err != nil {
@@ -39,9 +37,7 @@ func TestAgentWire_EmptyCollectionsKeepTheirJSONShapes(t *testing.T) {
 
 func TestCustomizeExtensionsList_OnCleanHome(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
-
-	result, err := handler.ExtensionsList(context.Background())
+	result, err := extensionsList(context.Background())
 	if err != nil {
 		t.Fatalf("CustomizeExtensionsList: %v", err)
 	}
@@ -57,26 +53,24 @@ func TestCustomizeExtensionsList_OnCleanHome(t *testing.T) {
 }
 
 func TestCustomize_UnknownNamespace(t *testing.T) {
-	handler := newTestHandler(t)
-	_, err := handler.callRPCForTest(context.Background(), "customize.themes.list", nil)
+	router := customizeTestRouter()
+	_, err := router.Call(context.Background(), nil, "customize.themes.list", nil)
 	assertRPCErrorCode(t, err, rpc.CodeMethodNotFound)
 }
 
 func TestCustomizeExtensions_UnknownMethod(t *testing.T) {
-	handler := newTestHandler(t)
-	_, err := handler.callRPCForTest(context.Background(), "customize.extensions.frobnicate", nil)
+	router := customizeTestRouter()
+	_, err := router.Call(context.Background(), nil, "customize.extensions.frobnicate", nil)
 	assertRPCErrorCode(t, err, rpc.CodeMethodNotFound)
 }
 
 func TestCustomizeExtensionsInstall_MissingSource(t *testing.T) {
-	handler := newTestHandler(t)
-	_, err := handler.ExtensionsInstall(context.Background(), rpc.CustomizeExtensionSourceParams{})
+	_, err := extensionsInstall(context.Background(), rpc.CustomizeExtensionSourceParams{})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeExtensionsRemove_MissingSource(t *testing.T) {
-	handler := newTestHandler(t)
-	_, err := handler.ExtensionsRemove(context.Background(), rpc.CustomizeExtensionSourceParams{})
+	_, err := extensionsRemove(context.Background(), rpc.CustomizeExtensionSourceParams{})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
@@ -84,8 +78,7 @@ func TestCustomizeExtensionsRemove_OfficialRejected(t *testing.T) {
 	// Official extensions are rejected even on a clean home (they are listed
 	// as managed defaults by ListPiExtensions).
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
-	_, err := handler.ExtensionsRemove(
+	_, err := extensionsRemove(
 		context.Background(),
 		rpc.CustomizeExtensionSourceParams{Source: "npm:@yishan-io/pi-notify"},
 	)
@@ -96,6 +89,7 @@ func TestCustomizeToolsList_ReturnsToolsResponse(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell collector fixture is unix-only")
 	}
+	resetPiToolCatalogCache(t)
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 	agentDir := filepath.Join(homeDir, ".yishan", "pi", "agent")
@@ -110,8 +104,8 @@ func TestCustomizeToolsList_ReturnsToolsResponse(t *testing.T) {
 	}
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	handler := newTestHandler(t)
-	result, err := handler.callRPCForTest(context.Background(), rpc.MethodCustomizeToolsList, nil)
+	router := customizeTestRouter()
+	result, err := router.Call(context.Background(), nil, rpc.MethodCustomizeToolsList, nil)
 	if err != nil {
 		t.Fatalf("CustomizeToolsList: %v", err)
 	}
@@ -127,7 +121,7 @@ func TestCustomizeToolsList_ReturnsToolsResponse(t *testing.T) {
 
 func TestCustomize_RoutesExtensionsMethods(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
+	router := customizeTestRouter()
 
 	for _, method := range []string{
 		rpc.MethodCustomizeExtensionsList,
@@ -135,12 +129,18 @@ func TestCustomize_RoutesExtensionsMethods(t *testing.T) {
 		rpc.MethodCustomizeExtensionsRemove,
 		rpc.MethodCustomizeExtensionsUpdate,
 	} {
-		_, err := handler.callRPCForTest(context.Background(), method, mustMarshalJSON(t, map[string]any{}))
+		_, err := router.Call(context.Background(), nil, method, json.RawMessage(`{}`))
 		if err == nil {
 			continue // list succeeds on clean home; mutations fail on missing params
 		}
 		assertNotRPCErrorCode(t, err, rpc.CodeMethodNotFound, method)
 	}
+}
+
+func customizeTestRouter() *rpc.Router {
+	router := rpc.NewRouter()
+	RegisterCustomizeRPC(router)
+	return router
 }
 
 // assertNotRPCErrorCode fails when err is a method-not-found RPC error, used to
@@ -156,9 +156,7 @@ func assertNotRPCErrorCode(t *testing.T, err error, notWantCode int, method stri
 
 func TestCustomizeAgentsList_OnCleanHome(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
-
-	result, err := handler.AgentsList(context.Background())
+	result, err := agentsList(context.Background())
 	if err != nil {
 		t.Fatalf("CustomizeAgentsList: %v", err)
 	}
@@ -169,8 +167,7 @@ func TestCustomizeAgentsList_OnCleanHome(t *testing.T) {
 }
 
 func TestCustomizeAgentsCreate_MissingContent(t *testing.T) {
-	handler := newTestHandler(t)
-	_, err := handler.AgentsCreate(
+	_, err := agentsCreate(
 		context.Background(),
 		rpc.CustomizeAgentCreateParams{Name: "helper", Description: "d"},
 	)
@@ -178,8 +175,7 @@ func TestCustomizeAgentsCreate_MissingContent(t *testing.T) {
 }
 
 func TestCustomizeAgentsCreate_InvalidName(t *testing.T) {
-	handler := newTestHandler(t)
-	_, err := handler.AgentsCreate(
+	_, err := agentsCreate(
 		context.Background(),
 		rpc.CustomizeAgentCreateParams{Name: "My Agent", Description: "d", Content: "body"},
 	)
@@ -187,8 +183,7 @@ func TestCustomizeAgentsCreate_InvalidName(t *testing.T) {
 }
 
 func TestCustomizeAgentsCreate_ManagedNameRejected(t *testing.T) {
-	handler := newTestHandler(t)
-	_, err := handler.AgentsCreate(
+	_, err := agentsCreate(
 		context.Background(),
 		rpc.CustomizeAgentCreateParams{Name: "general", Description: "d", Content: "body"},
 	)
@@ -197,8 +192,7 @@ func TestCustomizeAgentsCreate_ManagedNameRejected(t *testing.T) {
 
 func TestCustomizeAgentsCreate_WritesToolsFrontmatter(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
-	result, err := handler.AgentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{
+	result, err := agentsCreate(context.Background(), rpc.CustomizeAgentCreateParams{
 		Name:        "tool-helper",
 		Description: "Helper",
 		Content:     "# body\n",
@@ -210,7 +204,7 @@ func TestCustomizeAgentsCreate_WritesToolsFrontmatter(t *testing.T) {
 	if !result.Created {
 		t.Fatalf("expected created response, got %#v", result)
 	}
-	detail, err := setup.GetPiAgentDetail("tool-helper")
+	detail, err := GetPiAgentDetail("tool-helper")
 	if err != nil {
 		t.Fatalf("GetPiAgentDetail: %v", err)
 	}
@@ -221,28 +215,25 @@ func TestCustomizeAgentsCreate_WritesToolsFrontmatter(t *testing.T) {
 
 func TestCustomizeAgentsRemove_OfficialRejected(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
-	_, err := handler.AgentsRemove(context.Background(), rpc.CustomizeAgentNameParams{Name: "general"})
+	_, err := agentsRemove(context.Background(), rpc.CustomizeAgentNameParams{Name: "general"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeAgentsRestore_UserAgentNotManaged(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
-	_, err := handler.AgentsRestore(context.Background(), rpc.CustomizeAgentNameParams{Name: "custom-helper"})
+	_, err := agentsRestore(context.Background(), rpc.CustomizeAgentNameParams{Name: "custom-helper"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomizeAgentsDetail_UnknownName(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
-	_, err := handler.AgentsDetail(context.Background(), rpc.CustomizeAgentNameParams{Name: "missing-agent"})
+	_, err := agentsDetail(context.Background(), rpc.CustomizeAgentNameParams{Name: "missing-agent"})
 	assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 }
 
 func TestCustomize_RoutesAgentsMethods(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
+	router := customizeTestRouter()
 	for _, method := range []string{
 		rpc.MethodCustomizeAgentsList,
 		rpc.MethodCustomizeAgentsDetail,
@@ -251,7 +242,7 @@ func TestCustomize_RoutesAgentsMethods(t *testing.T) {
 		rpc.MethodCustomizeAgentsRemove,
 		rpc.MethodCustomizeAgentsRestore,
 	} {
-		_, err := handler.callRPCForTest(context.Background(), method, mustMarshalJSON(t, map[string]any{}))
+		_, err := router.Call(context.Background(), nil, method, json.RawMessage(`{}`))
 		if err == nil {
 			continue
 		}
@@ -261,42 +252,42 @@ func TestCustomize_RoutesAgentsMethods(t *testing.T) {
 
 func TestCustomizeAgentsUpdate_RejectsStaleContent(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	handler := newTestHandler(t)
-	if err := setup.CreatePiAgent("helper", "Description", "original", "", "", nil); err != nil {
+	router := customizeTestRouter()
+	if err := CreatePiAgent("helper", "Description", "original", "", "", nil); err != nil {
 		t.Fatal(err)
 	}
-	original, err := setup.GetPiAgentDetail("helper")
+	original, err := GetPiAgentDetail("helper")
 	if err != nil {
 		t.Fatal(err)
 	}
 	corrected := "---\nname: helper\ndescription: corrected\n---\nCorrected\n"
-	if err := setup.UpdatePiAgent("helper", corrected); err != nil {
+	if err := UpdatePiAgent("helper", corrected); err != nil {
 		t.Fatal(err)
 	}
-	_, err = handler.callRPCForTest(
-		context.Background(),
+	_, err = router.Call(
+		context.Background(), nil,
 		rpc.MethodCustomizeAgentsUpdate,
-		mustMarshalJSON(
+		mustJSON(
 			t,
 			map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": original.Content},
 		),
 	)
 	var rpcErr *rpc.Error
 	if !errors.As(err, &rpcErr) || rpcErr.Code != rpc.CodeInvalidParams ||
-		rpcErr.Message != setup.ErrStaleAgentDefinition.Error() {
+		rpcErr.Message != ErrStaleAgentDefinition.Error() {
 		t.Fatalf("expected stale invalid-params error, got %v", err)
 	}
-	detail, err := setup.GetPiAgentDetail("helper")
+	detail, err := GetPiAgentDetail("helper")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if detail.Content != corrected {
 		t.Errorf("corrected content overwritten: %q", detail.Content)
 	}
-	result, err := handler.callRPCForTest(
-		context.Background(),
+	result, err := router.Call(
+		context.Background(), nil,
 		rpc.MethodCustomizeAgentsUpdate,
-		mustMarshalJSON(
+		mustJSON(
 			t,
 			map[string]any{"name": "helper", "content": original.Content, "expectedOriginalContent": corrected},
 		),
@@ -308,7 +299,7 @@ func TestCustomizeAgentsUpdate_RejectsStaleContent(t *testing.T) {
 	if !ok || !payload.Updated {
 		t.Fatalf("unexpected update result: %#v", result)
 	}
-	detail, err = setup.GetPiAgentDetail("helper")
+	detail, err = GetPiAgentDetail("helper")
 	if err != nil {
 		t.Fatal(err)
 	}

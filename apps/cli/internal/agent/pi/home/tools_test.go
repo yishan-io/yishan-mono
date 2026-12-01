@@ -1,4 +1,4 @@
-package setup
+package home
 
 import (
 	"context"
@@ -149,6 +149,7 @@ func resetPiToolCatalogCache(t *testing.T) {
 	piToolCatalogCache.generation = 0
 	piToolCatalogCache.loading = nil
 	piToolCatalogCache.Unlock()
+	t.Cleanup(InvalidatePiToolCatalog)
 }
 
 func writeCatalogPi(t *testing.T, binDir, argsPath, inputPath, collectorPath, workingDirPath, lifecyclePath string) {

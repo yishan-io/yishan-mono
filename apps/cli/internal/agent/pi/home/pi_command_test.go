@@ -1,11 +1,10 @@
-package setup
+package home
 
 import (
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 func TestResolveManagedWindowsBinaryInPath_UsesPathAndPATHEXTExtensionOrder(t *testing.T) {
@@ -15,7 +14,7 @@ func TestResolveManagedWindowsBinaryInPath_UsesPathAndPATHEXTExtensionOrder(t *t
 	if err := os.WriteFile(want, nil, 0o755); err != nil {
 		t.Fatalf("write managed shim: %v", err)
 	}
-	got := home.ResolveManagedWindowsBinaryInPath(
+	got := ResolveManagedWindowsBinaryInPath(
 		"pi",
 		strings.Join([]string{"", firstDir, secondDir}, ":"),
 		" .CMD; .EXE; ",
