@@ -243,7 +243,7 @@ func (s *Service) RenameBranch(ctx context.Context, req rpc.GitRenameBranchParam
 		if err := s.deps.Store.Update(
 			ctx,
 			req.WorkspaceID,
-			workspace.StoredWorkspaceUpdate{Branch: &req.NextBranch},
+			workspace.RecordUpdate{Branch: &req.NextBranch},
 		); err != nil {
 			return rpc.GitRenameBranchResult{}, fmt.Errorf("record renamed branch: %w", err)
 		}

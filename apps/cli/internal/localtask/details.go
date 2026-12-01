@@ -74,14 +74,14 @@ func (s *Service) resolveLinkedWorkspaces(ctx context.Context) (map[string]resol
 	return resolved, nil
 }
 
-func resolvedStoredWorkspace(stored workspace.StoredWorkspace) resolvedWorkspace {
+func resolvedStoredWorkspace(stored workspace.Record) resolvedWorkspace {
 	return resolvedWorkspace{
 		display: WorkspaceDisplay{
 			ID:        stored.ID,
 			ProjectID: stored.ProjectID,
 			Name:      workspaceName(stored.Name, stored.LocalPath),
-			Kind:      workspaceDisplayKind(stored.Kind),
-			Status:    workspaceDisplayStatus(stored.Status),
+			Kind:      workspaceDisplayKind(string(stored.Kind)),
+			Status:    workspaceDisplayStatus(string(stored.Status)),
 		},
 		organizationID:          stored.OrganizationID,
 		projectID:               stored.ProjectID,

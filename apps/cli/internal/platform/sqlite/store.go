@@ -8,7 +8,7 @@ import (
 )
 
 // Store implements workspace.WorkspaceStore over the raw SQLite store,
-// converting between the domain Stored* types and the sqlite rows. The
+// converting between domain records and the SQLite rows. The
 // workspace layer depends on this adapter through the interface, never on the
 // database package directly.
 type Store struct {
@@ -20,19 +20,19 @@ func NewStore(raw *WorkspaceStore) *Store {
 	return &Store{raw: raw}
 }
 
-func (s *Store) List(ctx context.Context) ([]workspace.StoredWorkspace, error) {
+func (s *Store) List(ctx context.Context) ([]workspace.Record, error) {
 	rows, err := s.raw.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]workspace.StoredWorkspace, 0, len(rows))
+	out := make([]workspace.Record, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, storedWorkspaceFromRow(row))
+		out = append(out, WorkspaceToDomain(row))
 	}
 	return out, nil
 }
 
-func (s *Store) Update(ctx context.Context, workspaceID string, update workspace.StoredWorkspaceUpdate) error {
+func (s *Store) Update(ctx context.Context, workspaceID string, update workspace.RecordUpdate) error {
 	err := s.raw.Update(ctx, workspaceID, storedUpdateFromDomain(update))
 	if errors.Is(err, ErrWorkspaceNotFound) {
 		return workspace.ErrWorkspaceNotFound
@@ -60,29 +60,11 @@ func (s *Store) ResolvePR(ctx context.Context, workspaceID string, pullRequestID
 	return s.raw.ResolvePR(ctx, workspaceID, pullRequestID)
 }
 
-// storedWorkspaceFromRow converts a raw SQLite row to the domain view.
-func storedWorkspaceFromRow(row Workspace) workspace.StoredWorkspace {
-	return workspace.StoredWorkspace{
-		ID:             row.ID,
-		OrganizationID: row.OrganizationID,
-		ProjectID:      row.ProjectID,
-		NodeID:         row.NodeID,
-		Kind:           row.Kind,
-		Status:         row.Status,
-		Branch:         row.Branch,
-		SourceBranch:   row.SourceBranch,
-		LocalPath:      row.LocalPath,
-		State:          row.State,
-		Health:         row.Health,
-		Name:           row.Name,
-	}
-}
-
 // storedUpdateFromDomain converts the domain update to the raw row update.
-func storedUpdateFromDomain(update workspace.StoredWorkspaceUpdate) WorkspaceUpdate {
+func storedUpdateFromDomain(update workspace.RecordUpdate) WorkspaceUpdate {
 	return WorkspaceUpdate{
-		Status:    update.Status,
-		State:     update.State,
+		Status:    (*string)(update.Status),
+		State:     (*string)(update.State),
 		Health:    update.Health,
 		LocalPath: update.LocalPath,
 		Branch:    update.Branch,

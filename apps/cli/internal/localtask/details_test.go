@@ -178,8 +178,8 @@ func testStringPointer(value string) *string { return &value }
 
 type emptyDetailWorkspaceLookup struct{}
 
-func (emptyDetailWorkspaceLookup) List(context.Context) ([]workspace.StoredWorkspace, error) {
-	return []workspace.StoredWorkspace{}, nil
+func (emptyDetailWorkspaceLookup) List(context.Context) ([]workspace.Record, error) {
+	return []workspace.Record{}, nil
 }
 func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)

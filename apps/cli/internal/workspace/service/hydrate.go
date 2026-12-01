@@ -35,7 +35,7 @@ func (s *Service) Hydrate(ctx context.Context) error {
 		// daemon stopped mid-create): a missing path is expected then, not an
 		// error. Skip it so it is never opened and marked error/path-missing;
 		// the create goroutine (or a later recovery pass) owns it.
-		if storedWorkspace.Status == string(workspace.StatusProvisioning) {
+		if storedWorkspace.Status == workspace.StatusProvisioning {
 			continue
 		}
 		if err := s.hydrate(storedWorkspace); err != nil {
@@ -43,20 +43,20 @@ func (s *Service) Hydrate(ctx context.Context) error {
 			// Any open failure (missing path, path replaced by a file,
 			// permissions, ...) leaves the workspace unusable: register it as
 			// error so the UI offers close-only and it stays closable.
-			s.persistState(ctx, storedWorkspace.ID, string(workspace.StateError), string(workspace.HealthPathMissing))
+			s.persistState(ctx, storedWorkspace.ID, workspace.StateError, string(workspace.HealthPathMissing))
 			s.registerErrorWorkspace(storedWorkspace, workspace.HealthPathMissing)
 			continue
 		}
 		if isPersistedNotWorktreeError(storedWorkspace) {
 			// Open succeeds for any directory, so a previously-detected
 			// not-worktree error must be preserved, not reset to active.
-			s.persistState(ctx, storedWorkspace.ID, string(workspace.StateError), string(workspace.HealthNotWorktree))
+			s.persistState(ctx, storedWorkspace.ID, workspace.StateError, string(workspace.HealthNotWorktree))
 			s.registerErrorWorkspace(storedWorkspace, workspace.HealthNotWorktree)
 			continue
 		}
-		if storedWorkspace.State != string(workspace.StateActive) ||
+		if storedWorkspace.State != workspace.StateActive ||
 			(storedWorkspace.Health != nil && *storedWorkspace.Health != "") {
-			s.persistState(ctx, storedWorkspace.ID, string(workspace.StateActive), "")
+			s.persistState(ctx, storedWorkspace.ID, workspace.StateActive, "")
 		}
 		if err := s.hydratePullRequest(ctx, storedWorkspace.ID); err != nil {
 			log.Warn().Err(err).Str("workspaceId", storedWorkspace.ID).Msg("skipping PR hydration for workspace")
@@ -67,11 +67,11 @@ func (s *Service) Hydrate(ctx context.Context) error {
 
 // persistWorkspaceLifecycleState best-effort persists a workspace lifecycle
 // state transition. Persistence failures are logged and never fail hydration.
-func (s *Service) persistState(ctx context.Context, workspaceID string, state string, health string) {
+func (s *Service) persistState(ctx context.Context, workspaceID string, state workspace.State, health string) {
 	if s.deps.Store == nil {
 		return
 	}
-	err := s.deps.Store.Update(ctx, workspaceID, workspace.StoredWorkspaceUpdate{State: &state, Health: &health})
+	err := s.deps.Store.Update(ctx, workspaceID, workspace.RecordUpdate{State: &state, Health: &health})
 	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		log.Warn().Err(err).Str("workspaceId", workspaceID).Msg("failed to persist workspace lifecycle state")
 	}
@@ -79,15 +79,15 @@ func (s *Service) persistState(ctx context.Context, workspaceID string, state st
 
 // isPersistedNotWorktreeError reports whether the stored row carries a
 // previously-detected not-worktree error that must survive rehydration.
-func isPersistedNotWorktreeError(storedWorkspace workspace.StoredWorkspace) bool {
-	return storedWorkspace.State == string(workspace.StateError) &&
+func isPersistedNotWorktreeError(storedWorkspace workspace.Record) bool {
+	return storedWorkspace.State == workspace.StateError &&
 		storedWorkspace.Health != nil && *storedWorkspace.Health == string(workspace.HealthNotWorktree)
 }
 
 // registerErrorWorkspace registers or updates an in-memory workspace as error
 // with the given health detail. Used when a persisted workspace cannot be
 // opened (missing path) or must stay error (not-worktree).
-func (s *Service) registerErrorWorkspace(storedWorkspace workspace.StoredWorkspace, health workspace.Health) {
+func (s *Service) registerErrorWorkspace(storedWorkspace workspace.Record, health workspace.Health) {
 	ws, ok := s.deps.Registry.Get(storedWorkspace.ID)
 	if !ok {
 		ws = workspace.Workspace{
@@ -95,7 +95,7 @@ func (s *Service) registerErrorWorkspace(storedWorkspace workspace.StoredWorkspa
 			Path:      canonicalizeWorkspacePath(storedWorkspace.LocalPath),
 			OrgID:     storedWorkspace.OrganizationID,
 			ProjectID: storedWorkspace.ProjectID,
-			Kind:      workspace.Kind(storedWorkspace.Kind),
+			Kind:      storedWorkspace.Kind,
 		}
 	}
 	ws.State = workspace.StateError
@@ -117,13 +117,13 @@ func canonicalizeWorkspacePath(path string) string {
 	return filepath.Clean(absolutePath)
 }
 
-func (s *Service) hydrate(storedWorkspace workspace.StoredWorkspace) error {
+func (s *Service) hydrate(storedWorkspace workspace.Record) error {
 	_, err := s.Open(workspace.OpenRequest{
 		ID:        storedWorkspace.ID,
 		Path:      storedWorkspace.LocalPath,
 		OrgID:     storedWorkspace.OrganizationID,
 		ProjectID: storedWorkspace.ProjectID,
-		Kind:      workspace.Kind(storedWorkspace.Kind),
+		Kind:      storedWorkspace.Kind,
 	})
 	if err != nil {
 		return fmt.Errorf("restore workspace %q: %w", storedWorkspace.ID, err)
@@ -167,8 +167,8 @@ func parsePersistedPullRequest(
 	return pullRequest, nil
 }
 
-func isLiveWorkspaceStatus(status string) bool {
-	return status == string(workspace.StatusActive) || status == string(workspace.StatusProvisioning)
+func isLiveWorkspaceStatus(status workspace.Status) bool {
+	return status == workspace.StatusActive || status == workspace.StatusProvisioning
 }
 
 // OpenWorkspace opens an instance in the registry: it canonicalizes the path,

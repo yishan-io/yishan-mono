@@ -2,17 +2,6 @@ package workspace
 
 import "yishan/apps/cli/internal/git"
 
-// Workspace domain model. These types are the vocabulary for workspace
-// lifecycle code written during the CLI/daemon refactor: new application code
-// must use them instead of lifecycle string literals. Transport structs
-// (JSON-RPC params, relay envelopes, API DTOs, SQLite rows) keep plain string
-// fields; conversion happens in named mapper functions (see
-// internal/apiclient and internal/dbconv) so the domain stays free of transport imports.
-
-// ID is the canonical workspace identifier shared across the local SQLite
-// record, the cloud API record, and relay payloads.
-type ID string
-
 // Kind distinguishes workspace record kinds. The values originate from the
 // api-service schema.
 type Kind string
@@ -38,20 +27,22 @@ const (
 	StatusClosed       Status = "closed"
 )
 
-// Record is the domain representation of a workspace record, independent of
-// the transport representations (cloud API workspace, local SQLite row).
-// It carries the lifecycle fields only; runtime state and health live in
-// instance.Runtime.
+// Record represents a persisted workspace, whether open or closed.
 type Record struct {
-	ID        ID
-	ProjectID string
-	NodeID    string
-	Kind      Kind
-	Status    Status
-	Branch    string
-	// LocalPath is the worktree path on the owning node (from the cloud
-	// record; empty when the workspace has not been provisioned yet).
-	LocalPath string
+	ID             string
+	OrganizationID string
+	ProjectID      string
+	NodeID         string
+	Kind           Kind
+	Status         Status
+	Branch         *string
+	SourceBranch   *string
+	LocalPath      string
+	State          State
+	Health         *string
+	Name           *string
+	CreatedAt      string
+	UpdatedAt      string
 }
 
 type Workspace struct {

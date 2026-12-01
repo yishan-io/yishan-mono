@@ -71,8 +71,8 @@ func TestStore_ListConvertsOptionalAndEmptyFields(t *testing.T) {
 
 func TestStore_UpdateMapsNotFoundSentinel(t *testing.T) {
 	store := NewStore(openTestDB(t))
-	state := "error"
-	err := store.Update(context.Background(), "missing", workspace.StoredWorkspaceUpdate{State: &state})
+	state := workspace.StateError
+	err := store.Update(context.Background(), "missing", workspace.RecordUpdate{State: &state})
 	if !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		t.Fatalf("err = %v, want workspace.ErrWorkspaceNotFound", err)
 	}
@@ -87,10 +87,10 @@ func TestStore_UpdatePersistsState(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 
-	state := "error"
+	state := workspace.StateError
 	health := "not-worktree"
 	store := NewStore(raw)
-	if err := store.Update(ctx, "ws-1", workspace.StoredWorkspaceUpdate{State: &state, Health: &health}); err != nil {
+	if err := store.Update(ctx, "ws-1", workspace.RecordUpdate{State: &state, Health: &health}); err != nil {
 		t.Fatalf("update: %v", err)
 	}
 	row, err := raw.Get(ctx, "ws-1")

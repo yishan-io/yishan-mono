@@ -16,7 +16,7 @@ import (
 
 // WorkspaceLookup reads persisted workspaces for task links and project details.
 type WorkspaceLookup interface {
-	List(context.Context) ([]workspace.StoredWorkspace, error)
+	List(context.Context) ([]workspace.Record, error)
 }
 
 // TemplateStore reads and writes task templates.

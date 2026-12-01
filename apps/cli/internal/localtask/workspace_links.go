@@ -131,27 +131,27 @@ func (s *Service) requireLocalWorkspace(ctx context.Context, workspaceID string)
 	return err
 }
 
-func (s *Service) resolveLocalWorkspace(ctx context.Context, workspaceID string) (workspace.StoredWorkspace, error) {
+func (s *Service) resolveLocalWorkspace(ctx context.Context, workspaceID string) (workspace.Record, error) {
 	if s.deps.Registry != nil {
 		if localWorkspace, ok := s.deps.Registry.Get(workspaceID); ok {
-			return workspace.StoredWorkspace{
+			return workspace.Record{
 				ID: localWorkspace.ID, ProjectID: localWorkspace.ProjectID, OrganizationID: localWorkspace.OrgID,
 			}, nil
 		}
 	}
 	if s.deps.WorkspaceLookup == nil {
-		return workspace.StoredWorkspace{}, apperror.New(apperror.NotFound, "workspace not found")
+		return workspace.Record{}, apperror.New(apperror.NotFound, "workspace not found")
 	}
 	workspaces, err := s.deps.WorkspaceLookup.List(ctx)
 	if err != nil {
-		return workspace.StoredWorkspace{}, fmt.Errorf("list local workspaces: %w", err)
+		return workspace.Record{}, fmt.Errorf("list local workspaces: %w", err)
 	}
 	for _, localWorkspace := range workspaces {
 		if localWorkspace.ID == workspaceID {
 			return localWorkspace, nil
 		}
 	}
-	return workspace.StoredWorkspace{}, apperror.New(apperror.NotFound, "workspace not found")
+	return workspace.Record{}, apperror.New(apperror.NotFound, "workspace not found")
 }
 
 // UnlinkWorkspaceAssociations removes every active Local Task association for

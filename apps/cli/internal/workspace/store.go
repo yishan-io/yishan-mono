@@ -11,28 +11,10 @@ import (
 // from the database package.
 var ErrWorkspaceNotFound = errors.New("workspace not found")
 
-// StoredWorkspace is the domain view of a persisted workspace row. The SQLite
-// adapter (internal/dbconv) converts between this and the raw row; the
-// workspace layer never imports the database package.
-type StoredWorkspace struct {
-	ID             string
-	OrganizationID string
-	ProjectID      string
-	NodeID         string
-	Kind           string
-	Status         string
-	Branch         *string
-	SourceBranch   *string
-	LocalPath      string
-	State          string
-	Health         *string
-	Name           *string
-}
-
-// StoredWorkspaceUpdate carries the mutable fields of a persisted workspace row.
-type StoredWorkspaceUpdate struct {
-	Status    *string
-	State     *string
+// RecordUpdate carries the mutable fields of a persisted workspace.
+type RecordUpdate struct {
+	Status    *Status
+	State     *State
 	Health    *string
 	LocalPath *string
 	Branch    *string
@@ -60,8 +42,8 @@ type StoredPullRequest struct {
 // rows and observed pull requests. The daemon injects the SQLite adapter
 // (internal/platform/sqlite.Store).
 type WorkspaceStore interface {
-	List(ctx context.Context) ([]StoredWorkspace, error)
-	Update(ctx context.Context, workspaceID string, update StoredWorkspaceUpdate) error
+	List(ctx context.Context) ([]Record, error)
+	Update(ctx context.Context, workspaceID string, update RecordUpdate) error
 	ListPRsByWorkspace(ctx context.Context, workspaceID string) ([]StoredPullRequest, error)
 	UpsertPR(ctx context.Context, pullRequest *StoredPullRequest) error
 	ResolvePR(ctx context.Context, workspaceID string, pullRequestID string) error
