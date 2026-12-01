@@ -13,7 +13,7 @@ const recursiveListTimeout = 30 * time.Second
 
 // List checks cancellation between filesystem operations. Recursive callers
 // share executor ownership, which survives canceled waiters until actual return.
-func (s *FileService) List(ctx context.Context, root string, path string, recursive bool) ([]FileEntry, error) {
+func (s *Service) List(ctx context.Context, root string, path string, recursive bool) ([]Entry, error) {
 	if recursive {
 		return s.ListWithProgress(ctx, root, path, nil)
 	}
@@ -29,7 +29,7 @@ func (s *FileService) List(ctx context.Context, root string, path string, recurs
 	return s.listDirectory(ctx, root, path)
 }
 
-func (s *FileService) listRecursiveFiles(ctx context.Context, root, path, dir string) ([]FileEntry, error) {
+func (s *Service) listRecursiveFiles(ctx context.Context, root, path, dir string) ([]Entry, error) {
 	entries, isGit, err := s.listGitFiles(ctx, root, path)
 	if err != nil {
 		return nil, err
@@ -56,7 +56,7 @@ func (s *FileService) listRecursiveFiles(ctx context.Context, root, path, dir st
 	return entries, nil
 }
 
-func (s *FileService) listDirectory(ctx context.Context, root, path string) ([]FileEntry, error) {
+func (s *Service) listDirectory(ctx context.Context, root, path string) ([]Entry, error) {
 	key, identity, err := identifyRecursiveScan(root, path)
 	if err != nil {
 		return nil, err
@@ -78,11 +78,11 @@ func (s *FileService) listDirectory(ctx context.Context, root, path string) ([]F
 	return s.listDirectorySnapshot(ctx, key.root, path, dir, validate)
 }
 
-func (s *FileService) listDirectorySnapshot(
+func (s *Service) listDirectorySnapshot(
 	ctx context.Context,
 	root, path, dir string,
 	validate func() error,
-) ([]FileEntry, error) {
+) ([]Entry, error) {
 	// .my-context is a symlink to a shared directory outside the workspace.
 	// Files copied there do not reliably produce a workspace watcher event, so
 	// serving a cached listing leaves the tree stale after a drop or refresh.
@@ -120,13 +120,13 @@ func (s *FileService) listDirectorySnapshot(
 	return out, nil
 }
 
-func readDirectoryEntries(ctx context.Context, root, dir string) ([]FileEntry, error) {
+func readDirectoryEntries(ctx context.Context, root, dir string) ([]Entry, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
 
-	out := make([]FileEntry, 0, len(entries))
+	out := make([]Entry, 0, len(entries))
 	for _, entry := range entries {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -144,21 +144,21 @@ func readDirectoryEntries(ctx context.Context, root, dir string) ([]FileEntry, e
 	return out, ctx.Err()
 }
 
-func directoryEntry(root, fullPath string, entry os.DirEntry) (FileEntry, error) {
+func directoryEntry(root, fullPath string, entry os.DirEntry) (Entry, error) {
 	info, isDir, err := fileInfoForDirectoryEntry(entry, fullPath)
 	if err != nil {
-		return FileEntry{}, err
+		return Entry{}, err
 	}
 	relPath, err := filepath.Rel(root, fullPath)
 	if err != nil {
-		return FileEntry{}, err
+		return Entry{}, err
 	}
-	return FileEntry{Path: filepath.ToSlash(relPath), Name: entry.Name(), IsDir: isDir,
+	return Entry{Path: filepath.ToSlash(relPath), Name: entry.Name(), IsDir: isDir,
 		Size: info.Size(), Mode: uint32(info.Mode()), ModifiedAt: formatModifiedAt(info)}, nil
 }
 
-func (s *FileService) walkFiles(ctx context.Context, root string, dir string) ([]FileEntry, error) {
-	out := []FileEntry{}
+func (s *Service) walkFiles(ctx context.Context, root string, dir string) ([]Entry, error) {
+	out := []Entry{}
 	walk := s.walkDir
 	if walk == nil {
 		walk = filepath.WalkDir
@@ -183,7 +183,7 @@ func appendWalkEntry(
 	root, dir, fullPath string,
 	entry os.DirEntry,
 	walkErr error,
-	out *[]FileEntry,
+	out *[]Entry,
 ) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -214,13 +214,13 @@ func appendWalkEntry(
 	return ctx.Err()
 }
 
-func (s *FileService) markIgnoredEntries(
+func (s *Service) markIgnoredEntries(
 	ctx context.Context,
 	root string,
 	listedPath string,
-	entries []FileEntry,
+	entries []Entry,
 	fileIgnoreResolved bool,
-) ([]FileEntry, error) {
+) ([]Entry, error) {
 	if len(entries) == 0 {
 		return entries, ctx.Err()
 	}
@@ -253,7 +253,7 @@ func (s *FileService) markIgnoredEntries(
 	), ctx.Err()
 }
 
-func markContextEntries(entries []FileEntry) {
+func markContextEntries(entries []Entry) {
 	// Git cannot evaluate child-only ignore patterns through the context symlink.
 	for index := range entries {
 		if usesContextLinkPath(entries[index].Path) {
@@ -266,8 +266,8 @@ func markContextEntries(entries []FileEntry) {
 // already marks file entries via `ls-files --ignored`; only directory entries
 // (parent directories of ignored descendants) still require Git classification.
 // This avoids re-running check-ignore and repository discovery once per file.
-func classifyDirectories(entries []FileEntry) []FileEntry {
-	directories := make([]FileEntry, 0, len(entries))
+func classifyDirectories(entries []Entry) []Entry {
+	directories := make([]Entry, 0, len(entries))
 	for _, entry := range entries {
 		if entry.IsDir {
 			directories = append(directories, entry)
@@ -278,7 +278,7 @@ func classifyDirectories(entries []FileEntry) []FileEntry {
 
 func collectIgnoredDirectories(
 	ctx context.Context,
-	entries []FileEntry,
+	entries []Entry,
 	ignoredPathSet map[string]bool,
 	ignoredDirectoryPaths []string,
 ) []string {
@@ -301,12 +301,12 @@ func collectIgnoredDirectories(
 
 func applyIgnoredPaths(
 	ctx context.Context,
-	entries []FileEntry,
+	entries []Entry,
 	ignoredPathSet map[string]bool,
 	ignoredDirectoryPaths []string,
 	ignoredListedPath string,
 	listedPathIsIgnored bool,
-) []FileEntry {
+) []Entry {
 
 	for index := range entries {
 		if ctx.Err() != nil {
@@ -335,7 +335,7 @@ func hasIgnoredAncestor(path string, ignoredDirectoryPaths []string) bool {
 	return false
 }
 
-func (s *FileService) isGitIgnoredPath(ctx context.Context, root string, path string) (bool, error) {
+func (s *Service) isGitIgnoredPath(ctx context.Context, root string, path string) (bool, error) {
 	normalizedPath := filepath.ToSlash(strings.TrimSuffix(path, "/"))
 	if usesContextLinkPath(normalizedPath) {
 		return true, ctx.Err()
@@ -368,10 +368,10 @@ func (s *FileService) isGitIgnoredPath(ctx context.Context, root string, path st
 	return isIgnored, err
 }
 
-func (s *FileService) gitIgnoredPathSet(
+func (s *Service) gitIgnoredPathSet(
 	ctx context.Context,
 	root string,
-	entries []FileEntry,
+	entries []Entry,
 ) (map[string]bool, error) {
 	groups, err := s.groupListingIgnorePaths(ctx, root, entries)
 	if err != nil {
@@ -420,7 +420,7 @@ func parentDirectoryPaths(path string) []string {
 	return directories
 }
 
-func fileEntryForRelativePath(root string, relPath string) (FileEntry, error) {
+func fileEntryForRelativePath(root string, relPath string) (Entry, error) {
 	fullPath := filepath.Join(root, filepath.FromSlash(relPath))
 	cleanRelPath := filepath.ToSlash(filepath.Clean(relPath))
 	var info os.FileInfo
@@ -433,10 +433,10 @@ func fileEntryForRelativePath(root string, relPath string) (FileEntry, error) {
 		isDir = err == nil && info.IsDir()
 	}
 	if err != nil {
-		return FileEntry{}, err
+		return Entry{}, err
 	}
 
-	return FileEntry{
+	return Entry{
 		Path:       filepath.ToSlash(relPath),
 		Name:       filepath.Base(relPath),
 		IsDir:      isDir,

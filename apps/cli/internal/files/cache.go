@@ -8,7 +8,7 @@ import (
 
 // SubscribeToWorkspaceChanges invalidates cached listings before calling onChanged.
 // The caller owns the subscription and must unsubscribe when it stops.
-func (s *FileService) SubscribeToWorkspaceChanges(
+func (s *Service) SubscribeToWorkspaceChanges(
 	hub *eventbus.Hub, onChanged func(worktreePath string, changedPaths []string),
 ) uint64 {
 	id, events := hub.Subscribe()
@@ -16,7 +16,7 @@ func (s *FileService) SubscribeToWorkspaceChanges(
 	return id
 }
 
-func (s *FileService) consumeWorkspaceChanges(
+func (s *Service) consumeWorkspaceChanges(
 	events <-chan eventbus.Event, onChanged func(worktreePath string, changedPaths []string),
 ) {
 	for event := range events {
@@ -44,18 +44,18 @@ func (s *FileService) consumeWorkspaceChanges(
 }
 
 type workspaceFileCache struct {
-	directories map[string][]FileEntry
+	directories map[string][]Entry
 }
 
-type fileCacheStore struct {
+type cacheStore struct {
 	workspaces map[string]workspaceFileCache
 }
 
-func newFileCacheStore() fileCacheStore {
-	return fileCacheStore{workspaces: make(map[string]workspaceFileCache)}
+func newCacheStore() cacheStore {
+	return cacheStore{workspaces: make(map[string]workspaceFileCache)}
 }
 
-func (s *fileCacheStore) getDirectory(root string, path string) ([]FileEntry, bool) {
+func (s *cacheStore) getDirectory(root string, path string) ([]Entry, bool) {
 	workspaceCache, ok := s.workspaces[root]
 	if !ok {
 		return nil, false
@@ -64,19 +64,19 @@ func (s *fileCacheStore) getDirectory(root string, path string) ([]FileEntry, bo
 	if !ok {
 		return nil, false
 	}
-	return cloneFileEntries(entries), true
+	return cloneEntries(entries), true
 }
 
-func (s *fileCacheStore) storeDirectory(root string, path string, entries []FileEntry) {
+func (s *cacheStore) storeDirectory(root string, path string, entries []Entry) {
 	workspaceCache := s.workspaces[root]
 	if workspaceCache.directories == nil {
-		workspaceCache.directories = make(map[string][]FileEntry)
+		workspaceCache.directories = make(map[string][]Entry)
 	}
-	workspaceCache.directories[normalizeCachePath(path)] = cloneFileEntries(entries)
+	workspaceCache.directories[normalizeCachePath(path)] = cloneEntries(entries)
 	s.workspaces[root] = workspaceCache
 }
 
-func (s *fileCacheStore) invalidatePaths(root string, paths []string) {
+func (s *cacheStore) invalidatePaths(root string, paths []string) {
 	workspaceCache, ok := s.workspaces[root]
 	if !ok {
 		return
@@ -115,6 +115,6 @@ func parentCachePath(path string) string {
 	return normalizedPath[:separatorIndex]
 }
 
-func cloneFileEntries(entries []FileEntry) []FileEntry {
-	return append([]FileEntry(nil), entries...)
+func cloneEntries(entries []Entry) []Entry {
+	return append([]Entry(nil), entries...)
 }

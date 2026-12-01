@@ -8,7 +8,7 @@ import (
 	"yishan/apps/cli/internal/apperror"
 )
 
-func (s *FileService) Read(root string, path string) (string, error) {
+func (s *Service) Read(root string, path string) (string, error) {
 	fullPath, err := safeJoin(root, path, false)
 	if err != nil {
 		return "", err
@@ -30,23 +30,23 @@ func (s *FileService) Read(root string, path string) (string, error) {
 	return string(b), nil
 }
 
-func (s *FileService) Stat(root string, path string) (FileEntry, error) {
+func (s *Service) Stat(root string, path string) (Entry, error) {
 	fullPath, err := safeJoin(root, path, false)
 	if err != nil {
-		return FileEntry{}, err
+		return Entry{}, err
 	}
 
 	info, err := os.Stat(fullPath)
 	if err != nil {
-		return FileEntry{}, err
+		return Entry{}, err
 	}
 
 	relPath, err := filepath.Rel(root, fullPath)
 	if err != nil {
-		return FileEntry{}, err
+		return Entry{}, err
 	}
 
-	return FileEntry{
+	return Entry{
 		Path:       filepath.ToSlash(relPath),
 		Name:       filepath.Base(fullPath),
 		IsDir:      info.IsDir(),

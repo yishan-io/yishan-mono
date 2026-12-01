@@ -268,7 +268,7 @@ func TestApp_HealthRecoveryRewatchesWorkspace(t *testing.T) {
 func newWatchTestApp(t *testing.T, store *workspacestore.WorkspaceStore) *App {
 	t.Helper()
 	events := eventbus.NewHub()
-	filesService := files.NewFileService()
+	filesService := files.New(nil)
 	registry := instance.NewRegistry(filesService)
 	gitService := git.New()
 	terminals := terminal.NewManager()

@@ -12,7 +12,7 @@ import (
 )
 
 type blockedListing struct {
-	service *FileService
+	service *Service
 	root    string
 	entered chan int
 	release chan error
@@ -24,7 +24,7 @@ type blockedListing struct {
 func newBlockedListing(t *testing.T) *blockedListing {
 	t.Helper()
 	b := &blockedListing{
-		service: NewFileService(),
+		service: New(nil),
 		root:    t.TempDir(),
 		entered: make(chan int, 32),
 		release: make(chan error, 32),
@@ -145,7 +145,7 @@ func TestRecursiveScan_InvalidationPublishesInterimAndCoalescesFollowup(t *testi
 		_, newer := b.join(t)
 		b.release <- nil
 		publications := 0
-		publish := func(entries []FileEntry) {
+		publish := func(entries []Entry) {
 			publications++
 			b.service.InvalidateWorkspacePaths(b.root, []string{"changed"})
 		}
@@ -209,7 +209,7 @@ func TestRecursiveScan_RelinkRejectsOldSnapshot(t *testing.T) {
 			context.Background(),
 			key,
 			joined,
-			func([]FileEntry) { t.Error("old lifecycle published") },
+			func([]Entry) { t.Error("old lifecycle published") },
 		)
 		if err == nil {
 			t.Fatal("accepted old lifecycle")
@@ -274,14 +274,14 @@ func TestRecursiveScan_ExpiredWorkerRetainsSlot(t *testing.T) {
 
 func TestRecursiveScan_PublicProgressAndFreshFollowup(t *testing.T) {
 	b := newBlockedListing(t)
-	progress := make(chan []FileEntry)
+	progress := make(chan []Entry)
 	completed := make(chan error, 1)
 	go func() {
 		_, err := b.service.ListWithProgress(
 			context.Background(),
 			b.root,
 			"",
-			func(entries []FileEntry) { progress <- entries },
+			func(entries []Entry) { progress <- entries },
 		)
 		completed <- err
 	}()
@@ -312,7 +312,7 @@ func TestRecursiveScan_RetargetedRootNeverPublishesOldInterim(t *testing.T) {
 	completed := make(chan error, 1)
 	var publications atomic.Int32
 	go func() {
-		_, err := b.service.ListWithProgress(context.Background(), alias, "", func([]FileEntry) { publications.Add(1) })
+		_, err := b.service.ListWithProgress(context.Background(), alias, "", func([]Entry) { publications.Add(1) })
 		completed <- err
 	}()
 	<-b.entered
@@ -351,7 +351,7 @@ func TestRecursiveScan_ReplacedRootRejectsOldSnapshot(t *testing.T) {
 			context.Background(),
 			key,
 			joined,
-			func([]FileEntry) { t.Error("old root published") },
+			func([]Entry) { t.Error("old root published") },
 		)
 		if err == nil {
 			t.Fatal("accepted replaced root")

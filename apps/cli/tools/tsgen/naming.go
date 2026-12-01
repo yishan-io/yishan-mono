@@ -70,6 +70,9 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/git.DiffContent":           "GitDiffContent",
 	"yishan/apps/cli/internal/git.BranchList":            "GitBranchList",
 	"yishan/apps/cli/internal/git.InspectResult":         "GitInspectResult",
+	// files: types renamed to drop the File prefix keep their TS names.
+	"yishan/apps/cli/internal/files.Entry":        "FileEntry",
+	"yishan/apps/cli/internal/files.SearchResult": "FileSearchResult",
 }
 
 // goKey is the key of t in tsNames.

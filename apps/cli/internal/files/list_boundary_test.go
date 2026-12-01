@@ -13,7 +13,7 @@ func TestFileServiceList_ContextPartition(t *testing.T) {
 	for _, ordinary := range []bool{false, true} {
 		for _, fail := range []bool{false, true} {
 			t.Run(fmtBoundaryCase(ordinary, fail), func(t *testing.T) {
-				svc := NewFileService()
+				svc := New(nil)
 				calls := 0
 				svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 					calls++
@@ -23,10 +23,10 @@ func TestFileServiceList_ContextPartition(t *testing.T) {
 					}
 					return exec.CommandContext(ctx, "/bin/sh", "-c", script), true
 				}
-				entries := []FileEntry{{Path: ".my-context/notes.md"}}
+				entries := []Entry{{Path: ".my-context/notes.md"}}
 				path := ".my-context"
 				if ordinary {
-					entries = append(entries, FileEntry{Path: "visible.txt", IsIgnored: true})
+					entries = append(entries, Entry{Path: "visible.txt", IsIgnored: true})
 					path = ""
 				}
 				got, err := svc.markIgnoredEntries(context.Background(), t.TempDir(), path, entries, false)
@@ -58,7 +58,7 @@ func fmtBoundaryCase(ordinary, fail bool) string {
 }
 
 func TestFileServiceList_QuietFailureAfterBulkSuccess(t *testing.T) {
-	svc := NewFileService()
+	svc := New(nil)
 	svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		script := "exit 0"
 		if strings.Contains(strings.Join(args, " "), "--quiet") {
@@ -70,7 +70,7 @@ func TestFileServiceList_QuietFailureAfterBulkSuccess(t *testing.T) {
 		context.Background(),
 		t.TempDir(),
 		"child",
-		[]FileEntry{{Path: "child/file"}},
+		[]Entry{{Path: "child/file"}},
 		false,
 	)
 	if err == nil || entries != nil {
@@ -114,11 +114,11 @@ func TestFileServiceList_SubmoduleBrowsing(t *testing.T) {
 	root := createSubmoduleFixture(t)
 	for _, recursive := range []bool{false, true} {
 		for _, path := range []string{"sub", "sub/nested"} {
-			entries, err := NewFileService().List(context.Background(), root, path, recursive)
+			entries, err := New(nil).List(context.Background(), root, path, recursive)
 			if err != nil {
 				t.Fatalf("path=%s recursive=%t: %v", path, recursive, err)
 			}
-			byPath := map[string]FileEntry{}
+			byPath := map[string]Entry{}
 			for _, entry := range entries {
 				byPath[entry.Path] = entry
 				if entry.Name == ".git" {
@@ -145,7 +145,7 @@ func TestFileServiceList_SubmoduleOperationalFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, recursive := range []bool{false, true} {
-		entries, err := NewFileService().List(context.Background(), root, "sub", recursive)
+		entries, err := New(nil).List(context.Background(), root, "sub", recursive)
 		if err == nil || entries != nil {
 			t.Fatalf("recursive=%t entries=%v err=%v", recursive, entries, err)
 		}

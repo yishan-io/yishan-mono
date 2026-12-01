@@ -11,7 +11,7 @@ import (
 func TestFileServiceRecursiveListUsesGitIgnore(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewFileService()
+	svc := New(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "cmd/app"), 0o755); err != nil {
 		t.Fatalf("mkdir cmd: %v", err)
@@ -57,7 +57,7 @@ func TestFileServiceRecursiveListUsesGitIgnore(t *testing.T) {
 func TestFileServiceRecursiveListInsideIgnoredPathIncludesDescendants(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewFileService()
+	svc := New(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, ".opencode", "agents"), 0o755); err != nil {
 		t.Fatalf("mkdir .opencode: %v", err)
@@ -102,7 +102,7 @@ func TestFileServiceRecursiveListInsideIgnoredPathIncludesDescendants(t *testing
 func TestFileServiceDirectListMarksGitIgnoredEntries(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewFileService()
+	svc := New(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "node_modules/pkg"), 0o755); err != nil {
 		t.Fatalf("mkdir ignored: %v", err)
@@ -139,7 +139,7 @@ func TestFileServiceDirectListMarksGitIgnoredEntries(t *testing.T) {
 
 func TestFileServiceListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(contextDir, 0o755); err != nil {
@@ -156,7 +156,7 @@ func TestFileServiceListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list root: %v", err)
 	}
-	entryByPath := map[string]FileEntry{}
+	entryByPath := map[string]Entry{}
 	for _, entry := range entries {
 		entryByPath[entry.Path] = entry
 	}
@@ -179,7 +179,7 @@ func TestFileServiceListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
 
 func TestFileServiceWalkTreatsDirectorySymlinkAsDirectoryEntry(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(contextDir, 0o755); err != nil {
@@ -201,7 +201,7 @@ func TestFileServiceWalkTreatsDirectorySymlinkAsDirectoryEntry(t *testing.T) {
 func TestFileServiceListRefreshesContextLinkAfterExternalChange(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewFileService()
+	svc := New(nil)
 
 	contextDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(contextDir, "first.md"), []byte("first"), 0o644); err != nil {
@@ -235,7 +235,7 @@ func TestFileServiceListRefreshesContextLinkAfterExternalChange(t *testing.T) {
 func TestFileServiceRecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewFileService()
+	svc := New(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "src", "app"), 0o755); err != nil {
 		t.Fatalf("mkdir src/app: %v", err)
@@ -287,7 +287,7 @@ func TestFileServiceRecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T
 func TestFileServiceListLeavesUnrelatedDirectorySymlinkFileLike(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewFileService()
+	svc := New(nil)
 
 	targetDir := t.TempDir()
 	if err := os.Symlink(targetDir, filepath.Join(root, "linked-dir")); err != nil {
@@ -306,7 +306,7 @@ func TestFileServiceListLeavesUnrelatedDirectorySymlinkFileLike(t *testing.T) {
 	if err != nil {
 		t.Fatalf("recursive list root: %v", err)
 	}
-	entryByPath := map[string]FileEntry{}
+	entryByPath := map[string]Entry{}
 	for _, entry := range recursiveEntries {
 		entryByPath[entry.Path] = entry
 	}

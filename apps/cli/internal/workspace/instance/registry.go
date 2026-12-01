@@ -16,13 +16,13 @@ import (
 type Registry struct {
 	mu        sync.RWMutex
 	instances map[string]workspace.Workspace
-	files     *files.FileService
+	files     *files.Service
 	onRemoved func(workspaceID string, path string)
 }
 
 // NewRegistry creates an instance registry backed by the given file service
 // (shared path-keyed file cache).
-func NewRegistry(files *files.FileService) *Registry {
+func NewRegistry(files *files.Service) *Registry {
 	return &Registry{
 		instances: make(map[string]workspace.Workspace),
 		files:     files,
@@ -189,7 +189,7 @@ func (r *Registry) InvalidateFileCache(worktreePath string, changedPaths []strin
 	r.files.InvalidateWorkspacePaths(worktreePath, changedPaths)
 }
 
-func (r *Registry) Files() *files.FileService {
+func (r *Registry) Files() *files.Service {
 	return r.files
 }
 

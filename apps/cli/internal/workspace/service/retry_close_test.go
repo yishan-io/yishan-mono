@@ -35,7 +35,7 @@ func newRetryFixture(
 	}); err != nil {
 		t.Fatal(err)
 	}
-	registry := instance.NewRegistry(files.NewFileService())
+	registry := instance.NewRegistry(files.New(nil))
 	registry.Open(workspace.Workspace{
 		ID: request.WorkspaceID, Path: path, State: workspace.StateActive, Kind: workspace.KindWorktree,
 	})

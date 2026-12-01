@@ -67,7 +67,7 @@ type Config struct {
 type App struct {
 	registry  *instance.Registry
 	store     *workspacestore.WorkspaceStore
-	files     *files.FileService
+	files     *files.Service
 	git       *git.Service
 	terminals *terminal.Manager
 

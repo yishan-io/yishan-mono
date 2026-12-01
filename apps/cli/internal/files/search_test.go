@@ -9,7 +9,7 @@ import (
 
 func TestFileServiceSearch_PrefersFilenameMatchesOverPathOnlyMatches(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	seedSearchFiles(t, root,
 		"packages/logger/src/file-search.ts",
 		"src/features/search/index.ts",
@@ -31,7 +31,7 @@ func TestFileServiceSearch_PrefersFilenameMatchesOverPathOnlyMatches(t *testing.
 
 func TestFileServiceSearch_SupportsFuzzySubsequenceMatching(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	seedSearchFiles(t, root, "src/components/FileManagerView.tsx", "src/views/TerminalView.tsx")
 
 	results, err := svc.Search(root, "fmv", 10, false)
@@ -48,7 +48,7 @@ func TestFileServiceSearch_SupportsFuzzySubsequenceMatching(t *testing.T) {
 
 func TestFileServiceSearch_MatchesPathSegmentsWhenFilenameDoesNotMatch(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	seedSearchFiles(t, root, "apps/desktop/src/renderer/views/workspace/RightPane/RightPaneView.tsx")
 
 	results, err := svc.Search(root, "rendr", 10, false)
@@ -66,7 +66,7 @@ func TestFileServiceSearch_MatchesPathSegmentsWhenFilenameDoesNotMatch(t *testin
 func TestFileServiceSearch_IgnoresIgnoredFiles(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewFileService()
+	svc := New(nil)
 	if err := writeSearchFile(root, ".gitignore", "ignored/\n"); err != nil {
 		t.Fatalf("write gitignore: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestFileServiceSearch_IgnoresIgnoredFiles(t *testing.T) {
 
 func TestFileServiceSearch_DoesNotReturnDirectories(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	if err := os.MkdirAll(filepath.Join(root, "cmd", "nested"), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestFileServiceSearch_DoesNotReturnDirectories(t *testing.T) {
 
 func TestFileServiceSearch_EmptyQueryOrdersByPathLengthThenAlphabetically(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	seedSearchFiles(t, root, "z.ts", "src/a.ts", "a.ts")
 
 	results, err := svc.Search(root, "  ", 10, false)
@@ -123,7 +123,7 @@ func TestFileServiceSearch_EmptyQueryOrdersByPathLengthThenAlphabetically(t *tes
 
 func TestFileServiceSearch_SpaceSeparatedQueryMatchesFullPath(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	seedSearchFiles(t, root,
 		"apps/desktop/src/renderer/views/workspace/RightPane/RightPaneView.tsx",
 		"src/views/TerminalView.tsx",
@@ -146,7 +146,7 @@ func TestFileServiceSearch_SpaceSeparatedQueryMatchesFullPath(t *testing.T) {
 
 func TestFileServiceSearch_RespectsLimit(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	seedSearchFiles(t, root, "a.ts", "b.ts", "c.ts")
 
 	results, err := svc.Search(root, "ts", 2, false)
@@ -160,7 +160,7 @@ func TestFileServiceSearch_RespectsLimit(t *testing.T) {
 
 func TestFileServiceSearch_ExcludesDirectoriesByDefault(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	seedSearchFiles(t, root, "src/main.go", "src/features/search/index.ts")
 
 	results, err := svc.Search(root, "src", 10, false)
@@ -179,7 +179,7 @@ func TestFileServiceSearch_ExcludesDirectoriesByDefault(t *testing.T) {
 
 func TestFileServiceSearch_IncludesDirectoriesWhenRequested(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 	seedSearchFiles(t, root, "src/main.go", "src/features/search/index.ts", "docs/guide.md")
 
 	results, err := svc.Search(root, "src", 10, true)
@@ -211,7 +211,7 @@ func TestFileServiceSearch_IncludesDirectoriesWhenRequested(t *testing.T) {
 func TestFileServiceSearch_ExcludesIgnoredDirectoriesWhenIncludingDirectories(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewFileService()
+	svc := New(nil)
 	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("node_modules\n"), 0o644); err != nil {
 		t.Fatalf("write gitignore: %v", err)
 	}

@@ -33,7 +33,7 @@ func assertCheckIgnoreResult(t *testing.T, script, path string) {
 	if err := os.WriteFile(filepath.Join(root, path, "visible.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	svc := NewFileService()
+	svc := New(nil)
 	svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		command := script
 		if script == "non-git" {
@@ -69,11 +69,11 @@ func TestFileServiceList_PreservesWhitespaceNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, recursive := range []bool{false, true} {
-		entries, err := NewFileService().List(context.Background(), root, "", recursive)
+		entries, err := New(nil).List(context.Background(), root, "", recursive)
 		if err != nil {
 			t.Fatal(err)
 		}
-		byPath := map[string]FileEntry{}
+		byPath := map[string]Entry{}
 		for _, entry := range entries {
 			byPath[entry.Path] = entry
 		}
@@ -97,7 +97,7 @@ func TestFileServiceList_TrackedDeletionAndRename(t *testing.T) {
 	if output, err := exec.Command("git", "-C", root, "add", ".").CombinedOutput(); err != nil {
 		t.Fatalf("%s: %v", output, err)
 	}
-	svc := NewFileService()
+	svc := New(nil)
 	if _, err := svc.List(context.Background(), root, "", true); err != nil {
 		t.Fatal(err)
 	}

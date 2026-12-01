@@ -20,7 +20,7 @@ const (
 	gitGutterDiffDebounce = 150
 )
 
-type FileEntry struct {
+type Entry struct {
 	Path       string `json:"path"`
 	Name       string `json:"name"`
 	IsDir      bool   `json:"isDir"`
@@ -30,50 +30,46 @@ type FileEntry struct {
 	ModifiedAt string `json:"modifiedAt"`
 }
 
-type FileService struct {
-	mergeListing          func(context.Context, string, string, []FileEntry) ([]FileEntry, error)
+type Service struct {
+	mergeListing          func(context.Context, string, string, []Entry) ([]Entry, error)
 	gitCommand            func(context.Context, ...string) (*exec.Cmd, bool)
 	walkDir               func(string, fs.WalkDirFunc) error
 	gitMarkerStat         func(string) (bool, error)
 	mu                    sync.Mutex
-	cache                 fileCacheStore
+	cache                 cacheStore
 	cacheGenerationByRoot map[string]uint64
 	recursiveScans        map[recursiveScanKey]*recursiveScan
 }
 
-func NewFileService() *FileService {
-	return NewFileServiceWithListingHook(nil)
-}
-
-// NewFileServiceWithListingHook lets callers merge entries into recursive listings
-// before ignore marking and caching. A nil hook leaves entries unchanged.
-func NewFileServiceWithListingHook(
-	merge func(ctx context.Context, root, path string, entries []FileEntry) ([]FileEntry, error),
-) *FileService {
-	return &FileService{
+// New returns a Service. merge, when not nil, merges entries into recursive
+// listings before ignore marking and caching.
+func New(
+	merge func(ctx context.Context, root, path string, entries []Entry) ([]Entry, error),
+) *Service {
+	return &Service{
 		mergeListing:          merge,
-		cache:                 newFileCacheStore(),
+		cache:                 newCacheStore(),
 		cacheGenerationByRoot: make(map[string]uint64),
 		recursiveScans:        make(map[recursiveScanKey]*recursiveScan),
 	}
 }
 
-func (s *FileService) cachedDirectoryEntries(root string, path string) ([]FileEntry, bool, uint64) {
+func (s *Service) cachedDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
 	return s.cachedCanonicalDirectoryEntries(canonicalListingRoot(root), path)
 }
 
-func (s *FileService) cachedCanonicalDirectoryEntries(root string, path string) ([]FileEntry, bool, uint64) {
+func (s *Service) cachedCanonicalDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entries, isCached := s.cache.getDirectory(root, path)
 	return entries, isCached, s.cacheGenerationByRoot[root]
 }
 
-func (s *FileService) storeCachedDirectoryEntries(root string, path string, entries []FileEntry, generation uint64) {
+func (s *Service) storeCachedDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
 	s.storeCanonicalDirectoryEntries(canonicalListingRoot(root), path, entries, generation)
 }
 
-func (s *FileService) storeCanonicalDirectoryEntries(root string, path string, entries []FileEntry, generation uint64) {
+func (s *Service) storeCanonicalDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.cacheGenerationByRoot[root] != generation {
@@ -82,7 +78,7 @@ func (s *FileService) storeCanonicalDirectoryEntries(root string, path string, e
 	s.cache.storeDirectory(root, path, entries)
 }
 
-func (s *FileService) InvalidateWorkspacePaths(root string, paths []string) {
+func (s *Service) InvalidateWorkspacePaths(root string, paths []string) {
 	root = canonicalListingRoot(root)
 	s.mu.Lock()
 	defer s.mu.Unlock()

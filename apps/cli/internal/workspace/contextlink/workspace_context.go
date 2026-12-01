@@ -337,8 +337,8 @@ func removeContextLink(contextPath string, worktreePath string) error {
 
 // MergeContextLinkEntries adds shared context entries to the recursive listing.
 func MergeContextLinkEntries(
-	ctx context.Context, root, path string, entries []files.FileEntry,
-) ([]files.FileEntry, error) {
+	ctx context.Context, root, path string, entries []files.Entry,
+) ([]files.Entry, error) {
 	contextEntries, err := listContextLinkEntries(ctx, root, path)
 	if err != nil {
 		return nil, err
@@ -349,9 +349,9 @@ func MergeContextLinkEntries(
 	return mergeContextEntries(ctx, entries, contextEntries)
 }
 
-func mergeContextEntries(ctx context.Context, entries, contextEntries []files.FileEntry) ([]files.FileEntry, error) {
-	entryByPath := make(map[string]files.FileEntry, len(entries)+len(contextEntries))
-	for _, group := range [][]files.FileEntry{entries, contextEntries} {
+func mergeContextEntries(ctx context.Context, entries, contextEntries []files.Entry) ([]files.Entry, error) {
+	entryByPath := make(map[string]files.Entry, len(entries)+len(contextEntries))
+	for _, group := range [][]files.Entry{entries, contextEntries} {
 		for _, entry := range group {
 			if err := ctx.Err(); err != nil {
 				return nil, err
@@ -359,7 +359,7 @@ func mergeContextEntries(ctx context.Context, entries, contextEntries []files.Fi
 			entryByPath[entry.Path] = entry
 		}
 	}
-	merged := make([]files.FileEntry, 0, len(entryByPath))
+	merged := make([]files.Entry, 0, len(entryByPath))
 	for _, entry := range entryByPath {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -370,7 +370,7 @@ func mergeContextEntries(ctx context.Context, entries, contextEntries []files.Fi
 	return merged, ctx.Err()
 }
 
-func listContextLinkEntries(ctx context.Context, root string, path string) ([]files.FileEntry, error) {
+func listContextLinkEntries(ctx context.Context, root string, path string) ([]files.Entry, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -401,7 +401,7 @@ func listContextLinkEntries(ctx context.Context, root string, path string) ([]fi
 	return entries, nil
 }
 
-func resolveListingContext(ctx context.Context, root, cleanPath string) (string, []files.FileEntry, error) {
+func resolveListingContext(ctx context.Context, root, cleanPath string) (string, []files.Entry, error) {
 	linkPath := filepath.Join(root, workspace.ContextLinkName)
 	contextInfo, err := os.Stat(linkPath)
 	if ctx.Err() != nil {
@@ -417,9 +417,9 @@ func resolveListingContext(ctx context.Context, root, cleanPath string) (string,
 	if err != nil {
 		return "", contextLinkFallbackEntry(linkPath, cleanPath), ctx.Err()
 	}
-	entries := []files.FileEntry{}
+	entries := []files.Entry{}
 	if cleanPath == "" || cleanPath == workspace.ContextLinkName {
-		entries = append(entries, files.FileEntry{
+		entries = append(entries, files.Entry{
 			Path:       workspace.ContextLinkName,
 			Name:       workspace.ContextLinkName,
 			IsDir:      true,
@@ -436,7 +436,7 @@ func appendContextEntry(
 	contextRoot, cleanPath, fullPath string,
 	entry os.DirEntry,
 	walkErr error,
-	entries *[]files.FileEntry,
+	entries *[]files.Entry,
 ) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -468,12 +468,12 @@ func appendContextEntry(
 	if err != nil {
 		return err
 	}
-	*entries = append(*entries, files.FileEntry{Path: relPath, Name: entry.Name(), IsDir: entry.IsDir(),
+	*entries = append(*entries, files.Entry{Path: relPath, Name: entry.Name(), IsDir: entry.IsDir(),
 		Size: info.Size(), Mode: uint32(info.Mode()), ModifiedAt: info.ModTime().UTC().Format(time.RFC3339)})
 	return ctx.Err()
 }
 
-func contextLinkFallbackEntry(linkPath string, cleanPath string) []files.FileEntry {
+func contextLinkFallbackEntry(linkPath string, cleanPath string) []files.Entry {
 	if cleanPath != "" && cleanPath != workspace.ContextLinkName {
 		return nil
 	}
@@ -482,7 +482,7 @@ func contextLinkFallbackEntry(linkPath string, cleanPath string) []files.FileEnt
 	if err != nil {
 		return nil
 	}
-	return []files.FileEntry{{
+	return []files.Entry{{
 		Path:       workspace.ContextLinkName,
 		Name:       workspace.ContextLinkName,
 		IsDir:      false,

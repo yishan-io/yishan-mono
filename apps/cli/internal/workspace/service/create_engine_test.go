@@ -176,7 +176,7 @@ func TestCreateWorkspaceWithProgress_SetsStateActive(t *testing.T) {
 		_ = os.RemoveAll(worktreePath)
 	})
 
-	registry := instance.NewRegistry(files.NewFileService())
+	registry := instance.NewRegistry(files.New(nil))
 	req := workspace.CreateRequest{
 		ID:             "ws-state-test",
 		RepoKey:        repoKey,

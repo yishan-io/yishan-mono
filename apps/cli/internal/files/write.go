@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 )
 
-func (s *FileService) Write(root string, path string, content string, mode uint32) (int, error) {
+func (s *Service) Write(root string, path string, content string, mode uint32) (int, error) {
 	fullPath, err := safeJoin(root, path, true)
 	if err != nil {
 		return 0, err
@@ -28,7 +28,7 @@ func (s *FileService) Write(root string, path string, content string, mode uint3
 	return len(content), nil
 }
 
-func (s *FileService) Delete(root string, path string, recursive bool) error {
+func (s *Service) Delete(root string, path string, recursive bool) error {
 	fullPath, err := safeJoin(root, path, true)
 	if err != nil {
 		return err
@@ -50,7 +50,7 @@ func (s *FileService) Delete(root string, path string, recursive bool) error {
 	return nil
 }
 
-func (s *FileService) Move(root string, fromPath string, toPath string) error {
+func (s *Service) Move(root string, fromPath string, toPath string) error {
 	fromFullPath, err := safeJoin(root, fromPath, false)
 	if err != nil {
 		return err
@@ -71,7 +71,7 @@ func (s *FileService) Move(root string, fromPath string, toPath string) error {
 	return nil
 }
 
-func (s *FileService) Mkdir(root string, path string, parents bool, mode uint32) error {
+func (s *Service) Mkdir(root string, path string, parents bool, mode uint32) error {
 	fullPath, err := safeJoin(root, path, true)
 	if err != nil {
 		return err

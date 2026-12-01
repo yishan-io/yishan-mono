@@ -128,7 +128,7 @@ func newTestServiceWithAgentAndInspectResolver(
 	t.Helper()
 	root := t.TempDir()
 	events := eventbus.NewHub()
-	filesService := files.NewFileService()
+	filesService := files.New(nil)
 	registry := instance.NewRegistry(filesService)
 	gitService := git.New()
 	terminals := term.NewManager()

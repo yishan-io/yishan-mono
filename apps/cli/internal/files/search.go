@@ -14,7 +14,7 @@ const (
 	defaultFileSearchLimit = 100
 )
 
-type FileSearchResult struct {
+type SearchResult struct {
 	Path                   string `json:"path"`
 	Score                  int    `json:"score"`
 	HighlightedPathIndexes []int  `json:"highlightedPathIndexes"`
@@ -26,12 +26,12 @@ type subsequenceMatch struct {
 	score   int
 }
 
-func (s *FileService) Search(
+func (s *Service) Search(
 	root string,
 	rawQuery string,
 	limit int,
 	includeDirectories bool,
-) ([]FileSearchResult, error) {
+) ([]SearchResult, error) {
 	if limit <= 0 {
 		limit = defaultFileSearchLimit
 	}
@@ -60,8 +60,8 @@ func (s *FileService) Search(
 	return results, nil
 }
 
-func collectSearchMatches(entries []FileEntry, query string, includeDirectories bool) []FileSearchResult {
-	results := make([]FileSearchResult, 0)
+func collectSearchMatches(entries []Entry, query string, includeDirectories bool) []SearchResult {
+	results := make([]SearchResult, 0)
 	for _, entry := range entries {
 		if entry.IsDir && !includeDirectories {
 			continue
@@ -79,9 +79,9 @@ func collectSearchMatches(entries []FileEntry, query string, includeDirectories 
 	return results
 }
 
-func resolveFilePathMatch(path string, query string) (FileSearchResult, bool) {
+func resolveFilePathMatch(path string, query string) (SearchResult, bool) {
 	if query == "" {
-		return FileSearchResult{Path: path, Score: -len(path), HighlightedPathIndexes: []int{}}, true
+		return SearchResult{Path: path, Score: -len(path), HighlightedPathIndexes: []int{}}, true
 	}
 
 	matchPath := strings.TrimRight(path, "/")
@@ -94,7 +94,7 @@ func resolveFilePathMatch(path string, query string) (FileSearchResult, bool) {
 		for _, index := range filenameMatch.indexes {
 			highlights = append(highlights, index+filenameStart)
 		}
-		return FileSearchResult{
+		return SearchResult{
 			Path:                   path,
 			Score:                  filenameMatchBaseScore + filenameMatch.score,
 			HighlightedPathIndexes: highlights,
@@ -104,9 +104,9 @@ func resolveFilePathMatch(path string, query string) (FileSearchResult, bool) {
 	pathQuery := compactPathQuery(query)
 	pathMatch, ok := resolveSubsequenceMatch(normalizedPath, pathQuery)
 	if !ok {
-		return FileSearchResult{}, false
+		return SearchResult{}, false
 	}
-	return FileSearchResult{
+	return SearchResult{
 		Path:                   path,
 		Score:                  pathMatchBaseScore + pathMatch.score,
 		HighlightedPathIndexes: pathMatch.indexes,

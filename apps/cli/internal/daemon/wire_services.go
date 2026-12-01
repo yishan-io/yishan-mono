@@ -31,7 +31,7 @@ import (
 )
 
 func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service, *piauth.Store) {
-	filesService := files.NewFileServiceWithListingHook(contextlink.MergeContextLinkEntries)
+	filesService := files.New(contextlink.MergeContextLinkEntries)
 	a.files = filesService
 	a.registry = instance.NewRegistry(filesService)
 	store := workspacestore.NewWorkspaceStore(cfg.Database)

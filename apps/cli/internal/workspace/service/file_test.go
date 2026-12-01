@@ -66,7 +66,7 @@ func TestFile_Search(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dispatch file.search: %v", err)
 	}
-	results, ok := result.([]files.FileSearchResult)
+	results, ok := result.([]files.SearchResult)
 	if !ok {
 		t.Fatalf("expected []files.FileSearchResult, got %T", result)
 	}
@@ -154,8 +154,8 @@ func checkSnapshotRPC(t *testing.T, handler *Service, id string, isFresh bool) e
 	}
 	wire, err := json.Marshal(response)
 	var snapshot struct {
-		Files   []files.FileEntry `json:"files"`
-		IsFresh *bool             `json:"isFresh"`
+		Files   []files.Entry `json:"files"`
+		IsFresh *bool         `json:"isFresh"`
 	}
 	if err != nil || json.Unmarshal(wire, &snapshot) != nil || snapshot.IsFresh == nil || *snapshot.IsFresh != isFresh {
 		t.Errorf("snapshot=%s err=%v", wire, err)

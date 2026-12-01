@@ -8,7 +8,7 @@ import (
 )
 
 func TestApplyRuntime_ReportsErrorInstancesOnly(t *testing.T) {
-	registry := NewRegistry(files.NewFileService())
+	registry := NewRegistry(files.New(nil))
 	registry.Open(workspace.Workspace{ID: "ok", Path: "/tmp/ok", State: workspace.StateActive})
 	registry.Open(workspace.Workspace{
 		ID: "broken", Path: "/tmp/broken", State: workspace.StateError, Health: workspace.HealthPathMissing,

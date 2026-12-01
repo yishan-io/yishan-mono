@@ -8,13 +8,13 @@ import (
 // ListSnapshot is a completed listing with explicit generation freshness.
 // A stale snapshot is usable interim data, never a promise of a quiet tree.
 type ListSnapshot struct {
-	Files   []FileEntry `json:"files"`
-	IsFresh bool        `json:"isFresh"`
+	Files   []Entry `json:"files"`
+	IsFresh bool    `json:"isFresh"`
 }
 
 // ListSnapshot joins one executor without waiting for a quiet generation.
 // Shallow listings retain their cache semantics and track concurrent invalidation.
-func (s *FileService) ListSnapshot(ctx context.Context, root, path string, recursive bool) (ListSnapshot, error) {
+func (s *Service) ListSnapshot(ctx context.Context, root, path string, recursive bool) (ListSnapshot, error) {
 	ctx, cancel := context.WithTimeout(ctx, recursiveListTimeout)
 	defer cancel()
 	if err := ctx.Err(); err != nil {
@@ -24,7 +24,7 @@ func (s *FileService) ListSnapshot(ctx context.Context, root, path string, recur
 	if err != nil {
 		return ListSnapshot{}, err
 	}
-	var entries []FileEntry
+	var entries []Entry
 	isDirty := false
 	if recursive {
 		entries, isDirty, err = s.recursiveSnapshot(ctx, key, identity)
@@ -38,7 +38,7 @@ func (s *FileService) ListSnapshot(ctx context.Context, root, path string, recur
 		return ListSnapshot{}, err
 	}
 	if entries == nil {
-		entries = []FileEntry{}
+		entries = []Entry{}
 	}
 	return ListSnapshot{Files: entries, IsFresh: !isDirty}, nil
 }
@@ -61,11 +61,11 @@ func validateSnapshotLifecycle(
 
 // Retry only failed workers, after actual termination, under the original deadline.
 // A successful dirty snapshot is returned immediately rather than retried.
-func (s *FileService) recursiveSnapshot(
+func (s *Service) recursiveSnapshot(
 	ctx context.Context,
 	key recursiveScanKey,
 	identity recursiveIdentity,
-) ([]FileEntry, bool, error) {
+) ([]Entry, bool, error) {
 	var previous *recursiveScan
 	for {
 		if err := ctx.Err(); err != nil {
@@ -83,11 +83,11 @@ func (s *FileService) recursiveSnapshot(
 	}
 }
 
-func (s *FileService) shallowSnapshot(
+func (s *Service) shallowSnapshot(
 	ctx context.Context,
 	root, path string,
 	key recursiveScanKey,
-) ([]FileEntry, bool, error) {
+) ([]Entry, bool, error) {
 	s.mu.Lock()
 	generation := s.cacheGenerationByRoot[key.root]
 	s.mu.Unlock()

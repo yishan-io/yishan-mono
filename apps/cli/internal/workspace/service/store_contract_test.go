@@ -38,7 +38,7 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 
 	svc := NewService(Deps{
 		Store: workspaceStore, PullRequests: pullRequests,
-		Registry: instance.NewRegistry(files.NewFileService()),
+		Registry: instance.NewRegistry(files.New(nil)),
 	})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("hydrate manager: %v", err)
@@ -70,7 +70,7 @@ func TestOpen_CanonicalizesSymlinkedWorkspacePath(t *testing.T) {
 		t.Skipf("symlink unavailable: %v", err)
 	}
 
-	svc := NewService(Deps{Registry: instance.NewRegistry(files.NewFileService()), Terminals: terminal.NewManager()})
+	svc := NewService(Deps{Registry: instance.NewRegistry(files.New(nil)), Terminals: terminal.NewManager()})
 	openedWorkspace, err := svc.Open(workspace.OpenRequest{ID: "ws-1", Path: symlinkPath})
 	if err != nil {
 		t.Fatalf("open workspace: %v", err)
@@ -92,7 +92,7 @@ func TestOpen_CanonicalizesSymlinkedWorkspacePath(t *testing.T) {
 
 func TestOpen_ReplacesExistingWorkspaceForSamePath(t *testing.T) {
 	root := t.TempDir()
-	svc := NewService(Deps{Registry: instance.NewRegistry(files.NewFileService()), Terminals: terminal.NewManager()})
+	svc := NewService(Deps{Registry: instance.NewRegistry(files.New(nil)), Terminals: terminal.NewManager()})
 
 	if _, err := svc.Open(workspace.OpenRequest{ID: "stale-id", Path: root}); err != nil {
 		t.Fatalf("open stale workspace: %v", err)
@@ -131,7 +131,7 @@ func TestOpen_ReplacesExistingWorkspaceForSamePath(t *testing.T) {
 }
 
 func TestCloseWorkspace_ReplacedPathWithFileSucceeds(t *testing.T) {
-	svc := NewService(Deps{Registry: instance.NewRegistry(files.NewFileService()), Terminals: terminal.NewManager()})
+	svc := NewService(Deps{Registry: instance.NewRegistry(files.New(nil)), Terminals: terminal.NewManager()})
 	workspacePath := t.TempDir()
 	if _, err := svc.Open(workspace.OpenRequest{ID: "ws-1", Path: workspacePath}); err != nil {
 		t.Fatalf("open workspace: %v", err)
@@ -152,7 +152,7 @@ func TestCloseWorkspace_ReplacedPathWithFileSucceeds(t *testing.T) {
 }
 
 func TestCloseWorkspace_NotGitRepositorySucceeds(t *testing.T) {
-	svc := NewService(Deps{Registry: instance.NewRegistry(files.NewFileService()), Terminals: terminal.NewManager()})
+	svc := NewService(Deps{Registry: instance.NewRegistry(files.New(nil)), Terminals: terminal.NewManager()})
 	workspacePath := t.TempDir()
 	if _, err := svc.Open(workspace.OpenRequest{ID: "ws-1", Path: workspacePath}); err != nil {
 		t.Fatalf("open workspace: %v", err)
@@ -183,7 +183,7 @@ func openTestManagerStore(t *testing.T) (*Service, *workspacestore.WorkspaceStor
 	return NewService(
 		Deps{
 			Store:     store,
-			Registry:  instance.NewRegistry(files.NewFileService()),
+			Registry:  instance.NewRegistry(files.New(nil)),
 			Terminals: terminal.NewManager(),
 		},
 	), store

@@ -9,7 +9,7 @@ import (
 
 func TestFileServiceListUsesCachedDirectoryEntriesUntilInvalidated(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("a"), 0o644); err != nil {
 		t.Fatalf("seed file: %v", err)
@@ -47,7 +47,7 @@ func TestFileServiceListUsesCachedDirectoryEntriesUntilInvalidated(t *testing.T)
 
 func TestFileService_DoesNotStoreDirectoryEntriesAfterInvalidation(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 
 	_, isCached, generation := svc.cachedDirectoryEntries(root, "")
 	if isCached {
@@ -55,7 +55,7 @@ func TestFileService_DoesNotStoreDirectoryEntriesAfterInvalidation(t *testing.T)
 	}
 
 	svc.InvalidateWorkspacePaths(root, []string{""})
-	svc.storeCachedDirectoryEntries(root, "", []FileEntry{{Path: "stale.txt"}}, generation)
+	svc.storeCachedDirectoryEntries(root, "", []Entry{{Path: "stale.txt"}}, generation)
 
 	_, isCached, _ = svc.cachedDirectoryEntries(root, "")
 	if isCached {
@@ -65,7 +65,7 @@ func TestFileService_DoesNotStoreDirectoryEntriesAfterInvalidation(t *testing.T)
 
 func TestFileServiceWriteInvalidatesParentDirectoryCache(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 
 	if err := svc.Mkdir(root, "dir", true, 0); err != nil {
 		t.Fatalf("mkdir: %v", err)
@@ -89,7 +89,7 @@ func TestFileServiceWriteInvalidatesParentDirectoryCache(t *testing.T) {
 
 func TestFileServiceMoveInvalidatesSourceAndDestinationCaches(t *testing.T) {
 	root := t.TempDir()
-	svc := NewFileService()
+	svc := New(nil)
 
 	if err := svc.Mkdir(root, "from", true, 0); err != nil {
 		t.Fatalf("mkdir from: %v", err)

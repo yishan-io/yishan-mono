@@ -15,14 +15,14 @@ import (
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-func (s *FileService) listingCommand(ctx context.Context, args ...string) (*exec.Cmd, bool) {
+func (s *Service) listingCommand(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 	if s.gitCommand != nil {
 		return s.gitCommand(ctx, args...)
 	}
 	return gitexec.DefaultRunner().CommandContext(ctx, args...)
 }
 
-func (s *FileService) probeGit(ctx context.Context, root string) (bool, error) {
+func (s *Service) probeGit(ctx context.Context, root string) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
@@ -51,7 +51,7 @@ func (s *FileService) probeGit(ctx context.Context, root string) (bool, error) {
 	return true, nil
 }
 
-func (s *FileService) runGitListing(ctx context.Context, root, path string, ignored bool) ([]byte, error) {
+func (s *Service) runGitListing(ctx context.Context, root, path string, ignored bool) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (s *FileService) runGitListing(ctx context.Context, root, path string, igno
 	return output, nil
 }
 
-func (s *FileService) listGitFiles(ctx context.Context, root, path string) ([]FileEntry, bool, error) {
+func (s *Service) listGitFiles(ctx context.Context, root, path string) ([]Entry, bool, error) {
 	repository, relative, err := s.resolveListingRepository(ctx, root, path)
 	if err != nil {
 		return nil, false, err
@@ -111,7 +111,7 @@ func (s *FileService) listGitFiles(ctx context.Context, root, path string) ([]Fi
 	return entries, true, err
 }
 
-func parseGitListing(ctx context.Context, root string, normal, ignored []byte) ([]FileEntry, error) {
+func parseGitListing(ctx context.Context, root string, normal, ignored []byte) ([]Entry, error) {
 	ignoredPaths := map[string]bool{}
 	for _, rawPath := range strings.Split(string(ignored), "\x00") {
 		if err := ctx.Err(); err != nil {
@@ -121,13 +121,12 @@ func parseGitListing(ctx context.Context, root string, normal, ignored []byte) (
 			ignoredPaths[path] = true
 		}
 	}
-	byPath := map[string]FileEntry{}
+	byPath := map[string]Entry{}
 	for _, output := range [][]byte{normal, ignored} {
-		for _, rawPath := range strings.Split(string(output), "\x00") {
+		for _, relPath := range strings.Split(string(output), "\x00") {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
-			relPath := rawPath
 			if normalizeListedPath(relPath) == "" {
 				continue
 			}
@@ -137,7 +136,7 @@ func parseGitListing(ctx context.Context, root string, normal, ignored []byte) (
 			}
 		}
 	}
-	entries := make([]FileEntry, 0, len(byPath))
+	entries := make([]Entry, 0, len(byPath))
 	for _, entry := range byPath {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -157,7 +156,7 @@ func appendGitEntries(
 	root string,
 	paths []string,
 	ignored map[string]bool,
-	entries map[string]FileEntry,
+	entries map[string]Entry,
 ) error {
 	for index, path := range paths {
 		if err := ctx.Err(); err != nil {
@@ -198,7 +197,7 @@ func isNonGitListingFailure(err error, output []byte) bool {
 		lines[1] == "Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set)."
 }
 
-func (s *FileService) runCheckIgnore(ctx context.Context, input []byte, args ...string) ([]byte, bool, error) {
+func (s *Service) runCheckIgnore(ctx context.Context, input []byte, args ...string) ([]byte, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, false, err
 	}

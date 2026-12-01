@@ -64,7 +64,7 @@ func newBlockingRecoveryCollector() (*usageservice.Collector, <-chan struct{}, f
 		},
 	}
 	collector := usageservice.NewCollector(
-		instance.NewRegistry(files.NewFileService()), recoveryScanRepository{}, nil, blockingScanner,
+		instance.NewRegistry(files.New(nil)), recoveryScanRepository{}, nil, blockingScanner,
 	)
 	var releaseOnce sync.Once
 	release := func() { releaseOnce.Do(func() { close(releaseScan) }) }

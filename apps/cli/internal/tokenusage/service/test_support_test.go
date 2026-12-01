@@ -114,7 +114,7 @@ func newTestCollector(t *testing.T, repo store.HourlyUsageRepository) *Collector
 			return []tokenusage.HourlyUsageRow{}, nil
 		},
 	}
-	c := NewCollector(instance.NewRegistry(files.NewFileService()), repo, nil, scanners)
+	c := NewCollector(instance.NewRegistry(files.New(nil)), repo, nil, scanners)
 	t.Cleanup(c.Close)
 	return c
 }

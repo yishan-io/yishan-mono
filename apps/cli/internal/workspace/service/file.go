@@ -29,7 +29,7 @@ func (s *Service) searchFiles(
 	_ context.Context,
 	root string,
 	req rpc.FileSearchParams,
-) ([]files.FileSearchResult, error) {
+) ([]files.SearchResult, error) {
 	return s.deps.Files.Search(root, req.Query, req.Limit, req.IncludeDirectories)
 }
 
@@ -57,8 +57,8 @@ func (s *Service) readFileDiff(ctx context.Context, root string, req rpc.FileRea
 // FileListResult contains the directory entries and optional freshness.
 // IsFresh is set only when the request asks for freshness.
 type FileListResult struct {
-	Files   []files.FileEntry `json:"files"`
-	IsFresh *bool             `json:"isFresh,omitempty"`
+	Files   []files.Entry `json:"files"`
+	IsFresh *bool         `json:"isFresh,omitempty"`
 }
 
 // List lists a directory of a workspace. The listing is cancelled when the
