@@ -39,6 +39,21 @@ type Config struct {
 	// database live here.
 	DataDir string
 
+	// AgentHome is the Yishan agent's home (~/.yishan/agent). Empty leaves the
+	// agent off, so compositions that do not set it touch no agent files.
+	AgentHome string
+	// AgentCredentialImport is the managed pi home's auth.json, whose API keys
+	// and sign-ins the agent copies, read-only, while it has no credentials of
+	// its own (its first start). Empty imports nothing.
+	AgentCredentialImport string
+	// AgentModelNetwork lets the agent refresh model catalogs over the network
+	// in the background after start-up.
+	AgentModelNetwork bool
+	// AgentCredentialKeyring keeps the agent's credential encryption key in the
+	// operating system's keyring. Off uses a key file in AgentHome only, so
+	// tests never touch the user's keyring.
+	AgentCredentialKeyring bool
+
 	// TokenUsage overrides the default token-usage collector. Tests inject a
 	// fake to record startup/shutdown calls. Nil builds the default collector.
 	TokenUsage tokenusage.Collector

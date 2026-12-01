@@ -14,7 +14,9 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	hook "yishan/apps/cli/internal/agent/hook"
+	pihome "yishan/apps/cli/internal/agent/pi/home"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
+	"yishan/apps/cli/internal/nativeagent"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/platform/version"
@@ -128,23 +130,31 @@ func buildHandler(
 		return nil, nil, err
 	}
 
+	agentHome, piAuthFile, err := nativeAgentPaths()
+	if err != nil {
+		return nil, nil, err
+	}
 	database, err := initLocalDatabase(dataDir)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	application, err := app.Bootstrap(app.Config{
-		Session:      runtime,
-		NodeID:       daemonID,
-		WSEndpoint:   daemonWSEndpoint,
-		LogFilePath:  cfg.LogFilePath,
-		AgentStderr:  cfg.LogFileWriter,
-		Database:     database,
-		EnvDir:       envDir,
-		DataDir:      dataDir,
-		RelayEnabled: cfg.RelayEnabled,
-		RelayURL:     cfg.RelayURL,
-		RelayToken:   cfg.RelayToken,
+		AgentHome:              agentHome,
+		AgentCredentialImport:  piAuthFile,
+		AgentModelNetwork:      true,
+		AgentCredentialKeyring: true,
+		Session:                runtime,
+		NodeID:                 daemonID,
+		WSEndpoint:             daemonWSEndpoint,
+		LogFilePath:            cfg.LogFilePath,
+		AgentStderr:            cfg.LogFileWriter,
+		Database:               database,
+		EnvDir:                 envDir,
+		DataDir:                dataDir,
+		RelayEnabled:           cfg.RelayEnabled,
+		RelayURL:               cfg.RelayURL,
+		RelayToken:             cfg.RelayToken,
 	})
 	if err != nil {
 		_ = database.Close() // cleanup after failed daemon bootstrap
@@ -152,6 +162,20 @@ func buildHandler(
 	}
 
 	return application, application.Relay().Status(), nil
+}
+
+// nativeAgentPaths returns the Yishan agent's home and the managed pi home's
+// auth.json, whose credentials the agent copies on its first start.
+func nativeAgentPaths() (string, string, error) {
+	agentHome, err := nativeagent.HomeDir()
+	if err != nil {
+		return "", "", err
+	}
+	piAgentDir, err := pihome.ManagedPiAgentDir()
+	if err != nil {
+		return "", "", err
+	}
+	return agentHome, filepath.Join(piAgentDir, "auth.json"), nil
 }
 
 func initLocalDatabase(dataDir string) (*sql.DB, error) {

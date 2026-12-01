@@ -34,4 +34,5 @@ func registerMethods(router *rpc.Router, svc *services, session *account.Session
 	svc.Jobs.Register(router)
 	svc.Agents.Register(router)
 	svc.PiAuth.Register(router)
+	svc.NativeAgent.Register(router)
 }
