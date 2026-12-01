@@ -130,6 +130,23 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	}
 }
 
+func TestAppLifecycle_RunsStepsInConfiguredOrder(t *testing.T) {
+	var calls []string
+	record := func(name string) func() { return func() { calls = append(calls, name) } }
+	app := &App{
+		startSteps: []func(){record("start first"), record("start second")},
+		closeSteps: []func(){record("close first"), record("close second")},
+	}
+	app.Start()
+	if err := app.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	want := []string{"start first", "start second", "close first", "close second"}
+	if !reflect.DeepEqual(calls, want) {
+		t.Fatalf("lifecycle calls = %v, want %v", calls, want)
+	}
+}
+
 // TestAppClose_ShutdownOrder characterizes the daemon shutdown order: the
 // event hub subscription, PR tracker, token usage, memory, agent manager, and
 // model list stop before the background tasks are canceled, and the local

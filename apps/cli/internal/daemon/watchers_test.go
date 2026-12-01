@@ -312,6 +312,7 @@ func newWatchTestApp(t *testing.T, store workspace.WorkspaceStore) *App {
 		logFilePath:  filepath.Join(t.TempDir(), "daemon.log"),
 		serverCtx:    context.Background(),
 	}
+	app.wireLifecycle()
 	t.Cleanup(func() { _ = app.Close() })
 	return app
 }

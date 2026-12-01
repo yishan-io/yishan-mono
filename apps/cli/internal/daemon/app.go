@@ -109,6 +109,8 @@ type App struct {
 	// scheduledJobs owns the scheduler and background runs.
 	scheduledJobs *scheduledjob.Runtime
 
+	startSteps     []func()
+	closeSteps     []func()
 	fileCacheSubID uint64
 }
 
@@ -129,6 +131,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		return nil, fmt.Errorf("register Local Task contexts: %w", err)
 	}
 	app.workspaceSvc.WatchActive()
+	app.wireLifecycle()
 	app.Start()
 	app.wireRPC(cfg, projects, terminalRPC, piAuth)
 
