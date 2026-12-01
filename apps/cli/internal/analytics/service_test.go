@@ -67,7 +67,7 @@ func TestOverview_FilterFromRangeAndScope(t *testing.T) {
 		t,
 		router,
 		rpc.MethodOverviewTokenUsage,
-		`{"range":"30d","projectId":" p1 ","organizationId":"o1","granularity":"hour"}`,
+		`{"range":"30d","projectId":"p1","organizationId":"o1","granularity":"hour"}`,
 	)
 	if err != nil {
 		t.Fatal(err)

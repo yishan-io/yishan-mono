@@ -5,7 +5,6 @@ package analytics
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/rpc"
@@ -90,8 +89,8 @@ func (s *Service) filter(request rpc.OverviewQueryParams) (OverviewFilter, error
 	return OverviewFilter{
 		Since:          now.Add(-time.Duration(days) * 24 * time.Hour),
 		Until:          now,
-		ProjectID:      strings.TrimSpace(request.ProjectID),
-		OrganizationID: strings.TrimSpace(request.OrganizationID),
+		ProjectID:      request.ProjectID,
+		OrganizationID: request.OrganizationID,
 	}, nil
 }
 
