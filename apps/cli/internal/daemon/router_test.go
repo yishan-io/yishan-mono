@@ -277,7 +277,7 @@ func TestAccountMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 
 func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
 	router := rpc.NewRouter()
-	(*memory.Service)(nil).RegisterConfigRPC(router, "")
+	(*memory.Service)(nil).RegisterConfigRPC(router, nil)
 	for _, test := range []struct {
 		method string
 		params json.RawMessage

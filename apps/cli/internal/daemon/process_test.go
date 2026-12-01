@@ -32,11 +32,3 @@ func TestInitLocalDatabase_CreatesMigratedProfileDatabase(t *testing.T) {
 		t.Fatalf("expected profile database: %v", err)
 	}
 }
-
-func TestBuildMemorySummarizerConfigCopiesRunConfig(t *testing.T) {
-	cfg := buildMemorySummarizerConfig(RunConfig{MemorySummarizer: true, MemorySummarizerModel: "m"})
-
-	if !cfg.Enabled || cfg.Model != "m" {
-		t.Fatalf("summarizer config = %+v", cfg)
-	}
-}

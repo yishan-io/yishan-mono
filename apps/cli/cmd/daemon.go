@@ -192,16 +192,14 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 // It is used by the foreground daemon run command.
 func buildRunConfig(logFilePath string, hasCustomLogFile bool) daemon.RunConfig {
 	return daemon.RunConfig{
-		Host:                  appConfig.Daemon.Host,
-		Port:                  appConfig.Daemon.Port,
-		RelayEnabled:          appConfig.Daemon.RelayEnabled,
-		RelayURL:              appConfig.Daemon.RelayURL,
-		RelayToken:            appConfig.Daemon.RelayToken,
-		MemorySummarizer:      appConfig.Memory.SummarizerEnabled,
-		MemorySummarizerModel: appConfig.Memory.SummarizerModel,
-		LogFilePath:           logFilePath,
-		HasCustomLogFile:      hasCustomLogFile,
-		LogFileWriter:         activeLogFileWriter,
+		Host:             appConfig.Daemon.Host,
+		Port:             appConfig.Daemon.Port,
+		RelayEnabled:     appConfig.Daemon.RelayEnabled,
+		RelayURL:         appConfig.Daemon.RelayURL,
+		RelayToken:       appConfig.Daemon.RelayToken,
+		LogFilePath:      logFilePath,
+		HasCustomLogFile: hasCustomLogFile,
+		LogFileWriter:    activeLogFileWriter,
 	}
 }
 

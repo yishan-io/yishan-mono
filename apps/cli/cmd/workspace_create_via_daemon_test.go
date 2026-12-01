@@ -100,11 +100,7 @@ func serveTestDaemonRPC(t *testing.T) string {
 }
 
 func TestBuildWorkspaceCreateRPCRequest(t *testing.T) {
-	originalConfig := appConfig
-	appConfig.DefaultOrgID = "org-default"
-	defer func() {
-		appConfig = originalConfig
-	}()
+	t.Setenv(orgIDEnvKey, "org-default")
 
 	cmd := newWorkspaceCreateTestCommand()
 	cmd.Flags().Set("project-id", "proj-1")

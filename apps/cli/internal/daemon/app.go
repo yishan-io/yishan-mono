@@ -18,7 +18,6 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/rpc/relay"
 	"yishan/apps/cli/internal/scheduledjob"
@@ -49,10 +48,7 @@ type Config struct {
 	EnvDir string
 	// DataDir is the per-account data dir: settings, memory, and the local
 	// database live here.
-	DataDir      string
-	SettingsPath string
-
-	MemorySummarizer summarize.SummarizerConfig
+	DataDir string
 
 	// TokenUsage overrides the default token-usage collector. Tests inject a
 	// fake to record startup/shutdown calls. Nil builds the default collector.

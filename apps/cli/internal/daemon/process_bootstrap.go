@@ -132,8 +132,6 @@ func buildHandler(
 		Database:         database,
 		EnvDir:           envDir,
 		DataDir:          dataDir,
-		SettingsPath:     config.SettingsFilePath(dataDir),
-		MemorySummarizer: buildMemorySummarizerConfig(cfg),
 		RelayEnabled:     cfg.RelayEnabled,
 		RelayURL:         cfg.RelayURL,
 		RelayToken:       cfg.RelayToken,

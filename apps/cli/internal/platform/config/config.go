@@ -63,29 +63,16 @@ type DaemonConfig struct {
 	RelayToken   string // static JWT for local dev; bypasses API token minting
 }
 
-type MemoryConfig struct {
-	SummarizerEnabled bool
-	SummarizerModel   string
-}
-
-type SettingsConfig struct {
-	DefaultOrgID string
-	Memory       MemoryConfig
-}
-
 type Config struct {
-	LogLevel     string
-	LogFormat    string
-	ConfigPath   string
-	SettingsPath string
-	DefaultOrgID string
+	LogLevel   string
+	LogFormat  string
+	ConfigPath string
 	// UserID mirrors the active account recorded in credential.yaml. It is
 	// informational: account data dir resolution reads the file directly, so
 	// ReloadAuthConfig intentionally does not refresh it.
 	UserID string
 	API    APIConfig
 	Daemon DaemonConfig
-	Memory MemoryConfig
 }
 
 func ResolveConfigPath(v *viper.Viper, explicitConfigPath string) (string, error) {
@@ -98,27 +85,11 @@ func Load(v *viper.Viper, explicitConfigPath string) (Config, error) {
 		return Config{}, err
 	}
 
-	// Settings move with the account: once credential.yaml records a user_id,
-	// user preferences are read from profiles/<env>/accounts/<userId>/ instead
-	// of the env root. profileDir stays the env root for env-scoped paths.
-	accountDataDir, err := ResolveAccountDataDir(configPath)
-	if err != nil {
-		return Config{}, err
-	}
-	settingsPath := SettingsFilePath(accountDataDir)
-
-	settingsCfg, err := LoadSettings(settingsPath)
-	if err != nil {
-		return Config{}, fmt.Errorf("load settings file: %w", err)
-	}
-
 	return Config{
-		LogLevel:     v.GetString("log_level"),
-		LogFormat:    v.GetString("log_format"),
-		ConfigPath:   configPath,
-		SettingsPath: settingsPath,
-		DefaultOrgID: settingsCfg.DefaultOrgID,
-		UserID:       v.GetString(KeyUserID),
+		LogLevel:   v.GetString("log_level"),
+		LogFormat:  v.GetString("log_format"),
+		ConfigPath: configPath,
+		UserID:     v.GetString(KeyUserID),
 		API: APIConfig{
 			BaseURL:               v.GetString(KeyAPIBaseURL),
 			Token:                 v.GetString(KeyAPIToken),
@@ -133,7 +104,6 @@ func Load(v *viper.Viper, explicitConfigPath string) (Config, error) {
 			RelayURL:     v.GetString("daemon_relay_url"),
 			RelayToken:   v.GetString("daemon_relay_token"),
 		},
-		Memory: settingsCfg.Memory,
 	}, nil
 }
 

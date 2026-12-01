@@ -9,7 +9,6 @@ import (
 	"testing"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -83,13 +82,11 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	dataDir := t.TempDir()
 	fake := newRecordingTokenUsage(database)
 	app, err := Bootstrap(Config{
-		NodeID:           "node-1",
-		Database:         database,
-		EnvDir:           t.TempDir(),
-		DataDir:          dataDir,
-		SettingsPath:     "",
-		MemorySummarizer: summarize.SummarizerConfig{},
-		TokenUsage:       fake,
+		NodeID:     "node-1",
+		Database:   database,
+		EnvDir:     t.TempDir(),
+		DataDir:    dataDir,
+		TokenUsage: fake,
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -167,13 +164,11 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 
 	fake := newRecordingTokenUsage(database)
 	app, err := Bootstrap(Config{
-		NodeID:           "node-1",
-		Database:         database,
-		EnvDir:           t.TempDir(),
-		DataDir:          t.TempDir(),
-		SettingsPath:     "",
-		MemorySummarizer: summarize.SummarizerConfig{},
-		TokenUsage:       fake,
+		NodeID:     "node-1",
+		Database:   database,
+		EnvDir:     t.TempDir(),
+		DataDir:    t.TempDir(),
+		TokenUsage: fake,
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -202,7 +197,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(), SettingsPath: "",
+		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -247,7 +242,7 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 func TestBootstrap_WiresCreateFollowUpToAgentService(t *testing.T) {
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(), SettingsPath: "",
+		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)

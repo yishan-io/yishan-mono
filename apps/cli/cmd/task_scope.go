@@ -52,7 +52,7 @@ func resolveTaskScope(projectFlag string, globalFlag bool, organizationFlag stri
 func resolveTaskOrganizationID(organizationFlag string) *string {
 	organizationID := strings.TrimSpace(organizationFlag)
 	if organizationID == "" {
-		organizationID = strings.TrimSpace(os.Getenv("YISHAN_ORG_ID"))
+		organizationID = strings.TrimSpace(os.Getenv(orgIDEnvKey))
 	}
 	if organizationID == "" {
 		return nil

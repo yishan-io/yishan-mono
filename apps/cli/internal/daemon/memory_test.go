@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -9,11 +10,12 @@ import (
 
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/summarize"
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/rpc"
 )
 
-func newMemoryConfigRouter(t *testing.T, settingsPath string) (*memory.Service, *rpc.Router) {
+func newMemoryConfigRouter(t *testing.T, store preferences.PreferenceStore) (*memory.Service, *rpc.Router) {
 	t.Helper()
 	mem, err := memory.NewService(
 		filepath.Join(t.TempDir(), "memory.db"),
@@ -25,12 +27,25 @@ func newMemoryConfigRouter(t *testing.T, settingsPath string) (*memory.Service, 
 	}
 	t.Cleanup(func() { _ = mem.Close() })
 	router := rpc.NewRouter()
-	mem.RegisterConfigRPC(router, settingsPath)
+	mem.RegisterConfigRPC(router, store)
 	return mem, router
 }
 
+func openPreferenceDB(t *testing.T) *sql.DB {
+	t.Helper()
+	database, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+	return database
+}
+
 func TestMemoryConfigRPC_PreservesFullResponse(t *testing.T) {
-	_, router := newMemoryConfigRouter(t, "")
+	_, router := newMemoryConfigRouter(t, nil)
 	response, err := router.Call(context.Background(), nil, rpc.MethodMemoryGetConfig, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -49,29 +64,30 @@ func TestMemoryConfigRPC_PreservesFullResponse(t *testing.T) {
 	}
 }
 
-func TestMemoryConfigRPC_PersistsEditableFieldsOnly(t *testing.T) {
-	settingsPath := filepath.Join(t.TempDir(), "settings.yaml")
-	mem, router := newMemoryConfigRouter(t, settingsPath)
+func TestMemoryConfigRPC_PersistsToPreferencesAndLoadsBack(t *testing.T) {
+	store := preferenceStore(openPreferenceDB(t))
+	if cfg := memory.LoadConfig(context.Background(), store); cfg != (summarize.SummarizerConfig{}) {
+		t.Fatalf("default configuration = %+v, want zero", cfg)
+	}
+	mem, router := newMemoryConfigRouter(t, store)
 	response, err := router.Call(context.Background(), nil, rpc.MethodMemoryUpdateConfig,
 		json.RawMessage(`{"enabled":true,"model":"after"}`))
 	if err != nil || response != (rpc.OKResult{OK: true}) {
 		t.Fatalf("update response = %#v, %v", response, err)
 	}
-	cfg := mem.GetConfig()
-	if !cfg.Enabled || cfg.Model != "after" {
+	want := summarize.SummarizerConfig{Enabled: true, Model: "after"}
+	if cfg := mem.GetConfig(); cfg != want {
 		t.Fatalf("updated configuration = %+v", cfg)
 	}
-	settings, err := config.LoadSettings(settingsPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !settings.Memory.SummarizerEnabled || settings.Memory.SummarizerModel != "after" {
-		t.Fatalf("persisted configuration = %+v", settings.Memory)
+	if cfg := memory.LoadConfig(context.Background(), store); cfg != want {
+		t.Fatalf("persisted configuration = %+v, want %+v", cfg, want)
 	}
 }
 
 func TestMemoryConfigRPC_PersistenceFailureDoesNotChangeRuntime(t *testing.T) {
-	mem, router := newMemoryConfigRouter(t, t.TempDir())
+	database := openPreferenceDB(t)
+	mem, router := newMemoryConfigRouter(t, preferenceStore(database))
+	_ = database.Close()
 	before := mem.GetConfig()
 	_, err := router.Call(context.Background(), nil, rpc.MethodMemoryUpdateConfig,
 		json.RawMessage(`{"enabled":true,"model":"after"}`))

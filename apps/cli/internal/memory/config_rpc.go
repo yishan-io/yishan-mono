@@ -2,12 +2,54 @@ package memory
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/rs/zerolog/log"
-	"github.com/spf13/viper"
-	"yishan/apps/cli/internal/platform/config"
+	"yishan/apps/cli/internal/memory/summarize"
+	"yishan/apps/cli/internal/preferences"
 	"yishan/apps/cli/internal/rpc"
 )
+
+// The summarizer settings live in the account's preferences table.
+const (
+	configPreferenceScope = "account"
+	configPreferenceKey   = "memory.summarizer"
+)
+
+type storedConfig struct {
+	Enabled bool   `json:"enabled"`
+	Model   string `json:"model"`
+}
+
+// LoadConfig reads the stored summarizer settings. A missing store, a missing
+// entry or an unreadable value all mean the defaults (summarizer off).
+func LoadConfig(ctx context.Context, store preferences.PreferenceStore) summarize.SummarizerConfig {
+	if store == nil {
+		return summarize.SummarizerConfig{}
+	}
+	pref, err := store.Get(ctx, configPreferenceScope, configPreferenceKey)
+	if err != nil || !pref.Found {
+		if err != nil {
+			log.Warn().Err(err).Msg("read memory config; using defaults")
+		}
+		return summarize.SummarizerConfig{}
+	}
+	var stored storedConfig
+	if err := json.Unmarshal(pref.Value, &stored); err != nil {
+		log.Warn().Err(err).Msg("decode memory config; using defaults")
+		return summarize.SummarizerConfig{}
+	}
+	return summarize.SummarizerConfig{Enabled: stored.Enabled, Model: stored.Model}
+}
+
+func saveConfig(ctx context.Context, store preferences.PreferenceStore, cfg summarize.SummarizerConfig) error {
+	raw, err := json.Marshal(storedConfig{Enabled: cfg.Enabled, Model: cfg.Model})
+	if err != nil {
+		return err
+	}
+	_, err = store.Set(ctx, configPreferenceScope, configPreferenceKey, raw, false)
+	return err
+}
 
 // MemoryConfigResult is the memory configuration exposed to desktop clients.
 type MemoryConfigResult struct {
@@ -19,11 +61,11 @@ type MemoryConfigResult struct {
 }
 
 // RegisterConfigRPC binds the memory configuration methods.
-func (s *Service) RegisterConfigRPC(router *rpc.Router, settingsPath string) {
+func (s *Service) RegisterConfigRPC(router *rpc.Router, store preferences.PreferenceStore) {
 	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.configRPC)
 	rpc.Register(router, rpc.MethodMemoryUpdateConfig,
 		func(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
-			return s.setConfigRPC(ctx, req, settingsPath)
+			return s.setConfigRPC(ctx, req, store)
 		})
 }
 
@@ -45,7 +87,7 @@ func (s *Service) configRPC(context.Context) (MemoryConfigResult, error) {
 }
 
 func (s *Service) setConfigRPC(
-	_ context.Context, req rpc.MemoryUpdateConfigParams, settingsPath string,
+	ctx context.Context, req rpc.MemoryUpdateConfigParams, store preferences.PreferenceStore,
 ) (rpc.OKResult, error) {
 	if s == nil {
 		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
@@ -53,11 +95,8 @@ func (s *Service) setConfigRPC(
 	cfg := s.GetConfig()
 	cfg.Enabled = req.Enabled
 	cfg.Model = req.Model
-	if settingsPath != "" {
-		if err := config.UpdateSettings(settingsPath, func(v *viper.Viper) {
-			v.Set("memory.summarizer.enabled", cfg.Enabled)
-			v.Set("memory.summarizer.model", cfg.Model)
-		}); err != nil {
+	if store != nil {
+		if err := saveConfig(ctx, store, cfg); err != nil {
 			return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "persist memory config: "+err.Error())
 		}
 	}

@@ -11,7 +11,6 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/logging"
 	"yishan/apps/cli/internal/rpc/relay"
 
@@ -19,13 +18,11 @@ import (
 )
 
 type RunConfig struct {
-	Host                  string
-	Port                  int
-	RelayEnabled          bool
-	RelayURL              string
-	RelayToken            string // static JWT for local dev; bypasses API token minting
-	MemorySummarizer      bool
-	MemorySummarizerModel string
+	Host         string
+	Port         int
+	RelayEnabled bool
+	RelayURL     string
+	RelayToken   string // static JWT for local dev; bypasses API token minting
 	// LogFilePath is the initial daemon log file path. Default log output starts
 	// at the profile path and switches to the account path after user_id resolves.
 	LogFilePath string
@@ -57,14 +54,6 @@ type shutdownContext struct {
 	cancel    context.CancelFunc
 	stop      chan os.Signal
 	serverErr <-chan error
-}
-
-func buildMemorySummarizerConfig(cfg RunConfig) summarize.SummarizerConfig {
-	memoryCfg := summarize.SummarizerConfig{
-		Enabled: cfg.MemorySummarizer,
-		Model:   cfg.MemorySummarizerModel,
-	}
-	return memoryCfg
 }
 
 func (sc *shutdownContext) cleanup() {

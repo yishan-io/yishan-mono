@@ -95,8 +95,7 @@ API-backed subcommands:
 
 Organization context:
 
-- The active org is the one last selected in the desktop app; the daemon saves it to `settings.yaml`.
-- Commands with `--org-id` fall back to the active org when the flag is omitted.
+- Commands with `--org-id` fall back to `$YISHAN_ORG_ID`, which Yishan terminals and agent sessions set.
 - `workspace create` runs on the local daemon.
 
 Workspace lifecycle examples:
@@ -133,7 +132,6 @@ profile root; account-scoped data lives under `accounts/<userId>/`:
   accounts/<userId>/         # per logged-in account
     yishan.db
     memory/memory.db
-    settings.yaml
 ```
 
 `user_id` comes from the JWT `sub` claim on browser login, from `WhoAmI` for

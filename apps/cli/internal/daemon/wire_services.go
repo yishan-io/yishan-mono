@@ -49,7 +49,11 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	a.agentMgr = agentmanager.NewManagerWithStderr(cfg.AgentStderr)
 	piAuth, _ := piauth.NewManagedStore() // A nil store reports unavailable through RPC.
 	templateStore := localtaskstore.NewTemplateStore(cfg.DataDir)
-	a.memory = initMemoryService(cfg.DataDir, cfg.MemorySummarizer, cfg.DaemonWSEndpoint)
+	a.memory = initMemoryService(
+		cfg.DataDir,
+		memory.LoadConfig(agentCtx, preferenceStore(cfg.Database)),
+		cfg.DaemonWSEndpoint,
+	)
 	usage := usageservice.NewUsageTracker()
 
 	var projects nodeproject.Store

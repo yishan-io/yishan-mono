@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"strings"
+
 	"yishan/apps/cli/internal/daemonclient"
 	eventbus "yishan/apps/cli/internal/events"
 
@@ -88,7 +91,7 @@ func runMCPServer(_ *cobra.Command, _ []string) error {
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "yishan", Version: "0.1.0"}, nil)
 
-	orgID := appConfig.DefaultOrgID
+	orgID := strings.TrimSpace(os.Getenv(orgIDEnvKey))
 
 	mcp.AddTool(
 		server,

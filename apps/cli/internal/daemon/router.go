@@ -26,7 +26,7 @@ func MethodTable() []rpc.MethodInfo {
 	registerHostRPC(router, nil)
 	(*catalog.Service)(nil).Register(router)
 	clitools.Register(router)
-	(*memory.Service)(nil).RegisterConfigRPC(router, "")
+	(*memory.Service)(nil).RegisterConfigRPC(router, nil)
 	(*preferences.Service)(nil).Register(router)
 	(*account.Session)(nil).Register(router)
 	(*terminal.Service)(nil).Register(router)
