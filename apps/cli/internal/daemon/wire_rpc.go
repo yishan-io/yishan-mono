@@ -15,7 +15,7 @@ import (
 )
 
 func (a *App) wireRPC(cfg Config, projects *nodeproject.Service, terminals *terminal.Service, piAuth *piauth.Store) {
-	analyticsSvc := analytics.NewService(analytics.Deps{Store: analyticsstore.NewAnalyticsStore(cfg.Database)})
+	analyticsSvc := analytics.NewService(analytics.Deps{Store: analyticsstore.NewOverview(cfg.Database)})
 	a.router = rpc.NewRouter()
 	a.workspaceSvc.Register(a.router)
 	registerHostRPC(a.router, a.events)

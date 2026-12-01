@@ -74,7 +74,7 @@ func analyticsFilter(days int) analytics.OverviewFilter {
 }
 
 func TestAnalyticsStore_EmptyDatabaseReturnsEmptyCollections(t *testing.T) {
-	store := NewAnalyticsStore(openAnalyticsTestDB(t))
+	store := NewOverview(openAnalyticsTestDB(t))
 	ctx := context.Background()
 	usage, err := store.GetTokenUsageSeries(ctx, analyticsFilter(7), analytics.OverviewGranularityDay)
 	if err != nil || usage.Series == nil || len(usage.Series) != 0 || usage.GrandTotal != 0 {
@@ -118,7 +118,7 @@ func TestAnalyticsStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
 		at: day.Add(5 * time.Hour), total: 7, input: 7})
 	insertUsage(t, database, usageSeed{project: "p1", workspace: "w1", org: "o1", agent: "claude", model: "opus",
 		at: analyticsTestNow.AddDate(0, 0, -10), total: 1000})
-	store := NewAnalyticsStore(database)
+	store := NewOverview(database)
 
 	hourly, err := store.GetTokenUsageSeries(
 		context.Background(),
@@ -175,7 +175,7 @@ func TestAnalyticsStore_ModelBreakdownPercentagesAndOrder(t *testing.T) {
 		usageSeed{project: "p1", workspace: "w1", agent: "claude", model: "opus", at: at.Add(-time.Hour), total: 33},
 	)
 
-	result, err := NewAnalyticsStore(database).GetModelBreakdown(context.Background(), analyticsFilter(7))
+	result, err := NewOverview(database).GetModelBreakdown(context.Background(), analyticsFilter(7))
 	if err != nil || len(result.Models) != 2 {
 		t.Fatalf("models = %+v, %v", result, err)
 	}
@@ -206,7 +206,7 @@ func TestAnalyticsStore_ClosedWorkspaceInsightsAreRangeBounded(t *testing.T) {
 	insertUsage(t, database, usageSeed{project: "p1", workspace: "c1", agent: "claude", model: "opus",
 		at: analyticsTestNow.AddDate(0, 0, -30), total: 400, costMicros: 250_000})
 
-	result, err := NewAnalyticsStore(database).GetWorkspaceInsights(context.Background(), analyticsFilter(7))
+	result, err := NewOverview(database).GetWorkspaceInsights(context.Background(), analyticsFilter(7))
 	if err != nil || result.ClosedWorkspaceCount != 2 || result.AverageLifetimeHours == nil ||
 		*result.AverageLifetimeHours != 26 {
 		t.Fatalf("closed summary = %+v, %v", result, err)
@@ -276,7 +276,7 @@ func TestAnalyticsStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
 
 	filter := analyticsFilter(7)
 	filter.OrganizationID = "o1"
-	result, err := NewAnalyticsStore(database).GetWorkspaceInsights(context.Background(), filter)
+	result, err := NewOverview(database).GetWorkspaceInsights(context.Background(), filter)
 	if err != nil || result.PrimaryWorkspaceCount != 2 || result.PrimaryWorkspaceTokens != 115 {
 		t.Fatalf("primary summary = %+v, %v", result, err)
 	}
@@ -302,7 +302,7 @@ func TestAnalyticsStore_PrimaryWorkspacesTieBreakByID(t *testing.T) {
 				at: analyticsTestNow.Add(-time.Hour), total: 5},
 		)
 	}
-	result, err := NewAnalyticsStore(database).GetWorkspaceInsights(context.Background(), analyticsFilter(7))
+	result, err := NewOverview(database).GetWorkspaceInsights(context.Background(), analyticsFilter(7))
 	if err != nil || len(result.TopPrimaryWorkspaces) != 3 {
 		t.Fatalf("result = %+v, %v", result, err)
 	}

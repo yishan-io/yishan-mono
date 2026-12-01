@@ -42,13 +42,6 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
-// Register binds the Overview methods to their typed implementations.
-func (s *Service) Register(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodOverviewTokenUsage, s.TokenUsage)
-	rpc.Register(router, rpc.MethodOverviewModelBreakdown, s.ModelBreakdown)
-	rpc.Register(router, rpc.MethodOverviewWorkspaceInsights, s.WorkspaceInsights)
-}
-
 var rangeDays = map[string]int{"7d": 7, "30d": 30, "90d": 90}
 
 // TokenUsage returns the usage series and totals for the requested scope.
