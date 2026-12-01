@@ -18,17 +18,17 @@ func TestService_DocumentsUseResolvedProjectContext(t *testing.T) {
 	directory := attachProjectContext(t, &deps, projectID, task.ID)
 
 	service := domain.NewService(deps)
-	if _, err := service.WriteDocument(context.Background(), domain.LocalTaskWriteDocumentParams{
+	if _, err := service.WriteDocument(context.Background(), domain.WriteDocumentParams{
 		ID: task.ID, Document: "plan", Content: "# Plan\n",
 	}); err != nil {
 		t.Fatalf("WriteDocument: %v", err)
 	}
-	if _, err := service.AppendNote(context.Background(), domain.LocalTaskAppendNoteParams{
+	if _, err := service.AppendNote(context.Background(), domain.AppendNoteParams{
 		ID: task.ID, Content: "first note\n",
 	}); err != nil {
 		t.Fatalf("AppendNote: %v", err)
 	}
-	if _, err := service.AppendNote(context.Background(), domain.LocalTaskAppendNoteParams{
+	if _, err := service.AppendNote(context.Background(), domain.AppendNoteParams{
 		ID: task.ID, Content: "second note\n",
 	}); err != nil {
 		t.Fatalf("AppendNote second: %v", err)
@@ -36,7 +36,7 @@ func TestService_DocumentsUseResolvedProjectContext(t *testing.T) {
 
 	assertDocumentContent(t, directory, "plan.md", "# Plan\n")
 	assertDocumentContent(t, directory, "notes.md", "first note\nsecond note\n")
-	readValue, err := service.ReadDocument(context.Background(), domain.LocalTaskReadDocumentParams{
+	readValue, err := service.ReadDocument(context.Background(), domain.ReadDocumentParams{
 		ID: task.ID, Document: "notes",
 	})
 	if err != nil {
@@ -53,13 +53,13 @@ func TestService_ReadDocumentReportsMissingDocumentAndUnknownName(t *testing.T) 
 	task := createServiceTask(t, repository, "Global documents")
 	isolateDocumentTestHome(t)
 	service := domain.NewService(deps)
-	_, err := service.ReadDocument(context.Background(), domain.LocalTaskReadDocumentParams{
+	_, err := service.ReadDocument(context.Background(), domain.ReadDocumentParams{
 		ID: task.ID, Document: "plan",
 	})
 	if !errors.Is(err, domain.ErrDocumentNotFound) {
 		t.Fatalf("ReadDocument missing error = %v", err)
 	}
-	_, err = service.ReadDocument(context.Background(), domain.LocalTaskReadDocumentParams{
+	_, err = service.ReadDocument(context.Background(), domain.ReadDocumentParams{
 		ID: task.ID, Document: "brief",
 	})
 	if !errors.Is(err, domain.ErrInvalidDocument) {
@@ -72,7 +72,7 @@ func TestService_WriteDocumentRejectsBlankContentAndUnknownTask(t *testing.T) {
 	task := createServiceTask(t, repository, "Documents")
 	isolateDocumentTestHome(t)
 	service := domain.NewService(deps)
-	_, err := service.WriteDocument(context.Background(), domain.LocalTaskWriteDocumentParams{
+	_, err := service.WriteDocument(context.Background(), domain.WriteDocumentParams{
 		ID: task.ID, Document: "notes", Content: "  ",
 	})
 	if !errors.Is(err, domain.ErrInvalidTask) {
@@ -80,7 +80,7 @@ func TestService_WriteDocumentRejectsBlankContentAndUnknownTask(t *testing.T) {
 	}
 	_, err = service.ReadDocument(
 		context.Background(),
-		domain.LocalTaskReadDocumentParams{ID: "missing", Document: "notes"},
+		domain.ReadDocumentParams{ID: "missing", Document: "notes"},
 	)
 	if !errors.Is(err, domain.ErrTaskNotFound) {
 		t.Fatalf("ReadDocument missing task error = %v", err)
@@ -95,7 +95,7 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 	service := domain.NewService(deps)
 	finishValue, err := service.Finish(
 		context.Background(),
-		domain.LocalTaskFinishParams{ID: task.ID, Outcome: "Done."},
+		domain.FinishParams{ID: task.ID, Outcome: "Done."},
 	)
 	if err != nil {
 		t.Fatalf("Finish: %v", err)
@@ -110,7 +110,7 @@ func TestService_FinishWritesOutcomeThenMarksDone(t *testing.T) {
 	assertDocumentContent(t, contextDirectory, "outcome.md", "Done.")
 	repeatValue, err := service.Finish(
 		context.Background(),
-		domain.LocalTaskFinishParams{ID: task.ID, Outcome: "Done."},
+		domain.FinishParams{ID: task.ID, Outcome: "Done."},
 	)
 	if err != nil || repeatValue.Status != domain.StatusDone {
 		t.Fatalf("repeat Finish = %#v, %v", repeatValue, err)
@@ -123,7 +123,7 @@ func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) 
 	service := domain.NewService(domain.Deps{Repository: failingUpdateRepository{Repository: repository}})
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	_, err := service.Finish(context.Background(), domain.LocalTaskFinishParams{ID: task.ID, Outcome: "Archived."})
+	_, err := service.Finish(context.Background(), domain.FinishParams{ID: task.ID, Outcome: "Archived."})
 	var partial *domain.FinishPartialError
 	if !errors.As(err, &partial) {
 		t.Fatalf("Finish error = %v, want partial success", err)
@@ -139,7 +139,7 @@ func TestService_FinishReportsPartialSuccessWhenStatusUpdateFails(t *testing.T) 
 	}
 
 	retryService := domain.NewService(domain.Deps{Repository: repository})
-	retryValue, retryErr := retryService.Finish(context.Background(), domain.LocalTaskFinishParams{
+	retryValue, retryErr := retryService.Finish(context.Background(), domain.FinishParams{
 		ID: task.ID, Outcome: "Archived.",
 	})
 	if retryErr != nil || retryValue.Status != domain.StatusDone {
@@ -156,7 +156,7 @@ func TestService_DocumentsRejectUnresolvableProjectContext(t *testing.T) {
 		ID: "matching", ProjectID: projectID, Path: t.TempDir(),
 	}}}
 	service := domain.NewService(deps)
-	_, err := service.WriteDocument(context.Background(), domain.LocalTaskWriteDocumentParams{
+	_, err := service.WriteDocument(context.Background(), domain.WriteDocumentParams{
 		ID: task.ID, Document: "notes", Content: "note",
 	})
 	if !errors.Is(err, domain.ErrContextUnavailable) {

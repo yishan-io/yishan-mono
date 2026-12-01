@@ -10,9 +10,9 @@ import (
 	"yishan/apps/cli/internal/localtask"
 )
 
-func TestLocalTaskStore_PersistsHydratesAndReplacesTagsAtomically(t *testing.T) {
+func TestTasks_PersistsHydratesAndReplacesTagsAtomically(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	task, err := store.Create(ctx, localtask.Task{Title: "Tagged task", Status: localtask.StatusProgressing,
 		Priority: localtask.PriorityMedium, Tags: []string{" Alpha ", "BETA", "alpha"}})
 	if err != nil {
@@ -41,9 +41,9 @@ func TestLocalTaskStore_PersistsHydratesAndReplacesTagsAtomically(t *testing.T) 
 	assertTaskTags(t, cleared, []string{})
 }
 
-func TestLocalTaskStore_RollsBackTagWritesWhenTriggerAborts(t *testing.T) {
+func TestTasks_RollsBackTagWritesWhenTriggerAborts(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	if _, err := store.database.Exec(`CREATE TRIGGER abort_bad_tag BEFORE INSERT ON local_task_tags
 		WHEN NEW.tag_id = (SELECT id FROM local_task_tag_catalog WHERE tag = 'abort') BEGIN SELECT RAISE(ABORT, 'tag ` +
 		`rejected'); END`); err != nil {
@@ -80,9 +80,9 @@ func TestLocalTaskStore_RollsBackTagWritesWhenTriggerAborts(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_FiltersAndSearchesWithAllFoldedTags(t *testing.T) {
+func TestTasks_FiltersAndSearchesWithAllFoldedTags(t *testing.T) {
 	ctx := context.Background()
-	store, workspaceStore := openTestLocalTaskStore(t)
+	store, workspaceStore := openTestTasks(t)
 	first := createTaggedTask(t, store, "searchable first", []string{"Alpha", "Beta"})
 	_ = createTaggedTask(t, store, "searchable second", []string{"alpha"})
 	createTaggedTask(t, store, "searchable third", []string{"BETA", "Gamma"})
@@ -123,9 +123,9 @@ func TestLocalTaskStore_FiltersAndSearchesWithAllFoldedTags(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_HydratesTagBatchesAndListsDeterministicSuggestions(t *testing.T) {
+func TestTasks_HydratesTagBatchesAndListsDeterministicSuggestions(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	emptyTags, err := store.ListTags(ctx)
 	if err != nil || !reflect.DeepEqual(emptyTags, []localtask.Tag{}) {
 		t.Fatalf("empty catalog = %#v, %v", emptyTags, err)
@@ -208,7 +208,7 @@ func assertTaskTags(t *testing.T, task localtask.Task, want []string) {
 	}
 }
 
-func createTaggedTask(t *testing.T, store *LocalTaskStore, title string, tags []string) localtask.Task {
+func createTaggedTask(t *testing.T, store *Tasks, title string, tags []string) localtask.Task {
 	t.Helper()
 	task, err := store.Create(context.Background(), localtask.Task{Title: title, Status: localtask.StatusProgressing,
 		Priority: localtask.PriorityMedium, Tags: tags})
@@ -218,9 +218,9 @@ func createTaggedTask(t *testing.T, store *LocalTaskStore, title string, tags []
 	return task
 }
 
-func TestLocalTaskStore_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
+func TestTasks_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	created := createTaggedTask(t, store, "Colored", []string{" Alpha "})
 	catalog, err := store.ListTags(ctx)
 	if err != nil ||
@@ -283,9 +283,9 @@ func TestLocalTaskStore_RetainsCatalogColorsAcrossAssignments(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_ListsEveryPersistedDisplayAliasForCatalogKey(t *testing.T) {
+func TestTasks_ListsEveryPersistedDisplayAliasForCatalogKey(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	_ = createTaggedTask(t, store, "First", []string{"Straße"})
 	_ = createTaggedTask(t, store, "Second", []string{"STRASSE"})
 
@@ -300,9 +300,9 @@ func TestLocalTaskStore_ListsEveryPersistedDisplayAliasForCatalogKey(t *testing.
 	}
 }
 
-func TestLocalTaskStore_RetainsEveryAliasAfterFinalAssignmentIsRemoved(t *testing.T) {
+func TestTasks_RetainsEveryAliasAfterFinalAssignmentIsRemoved(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	first := createTaggedTask(t, store, "First", []string{"Straße"})
 	second := createTaggedTask(t, store, "Second", []string{"STRASSE"})
 	clear := []string{}
@@ -324,9 +324,9 @@ func TestLocalTaskStore_RetainsEveryAliasAfterFinalAssignmentIsRemoved(t *testin
 	}
 }
 
-func TestLocalTaskStore_RollsBackCatalogAndAssignmentWritesTogether(t *testing.T) {
+func TestTasks_RollsBackCatalogAndAssignmentWritesTogether(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	if _, err := store.database.Exec(`CREATE TRIGGER abort_catalog BEFORE INSERT ON local_task_tags
 		WHEN NEW.tag_id = (SELECT id FROM local_task_tag_catalog WHERE tag = 'abort') BEGIN SELECT RAISE(ABORT, 'tag ` +
 		`rejected'); END`); err != nil {
@@ -342,7 +342,7 @@ func TestLocalTaskStore_RollsBackCatalogAndAssignmentWritesTogether(t *testing.T
 	}
 }
 
-func TestLocalTaskStore_PreservesCatalogIdentityAndColorAfterRestart(t *testing.T) {
+func TestTasks_PreservesCatalogIdentityAndColorAfterRestart(t *testing.T) {
 	ctx := context.Background()
 	profileDir := t.TempDir()
 	database, err := sqlite.Open(profileDir)
@@ -352,7 +352,7 @@ func TestLocalTaskStore_PreservesCatalogIdentityAndColorAfterRestart(t *testing.
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store := NewLocalTaskStore(database)
+	store := NewTasks(database)
 	_ = createTaggedTask(t, store, "First", []string{"Straße"})
 	color := "#A855F7"
 	if _, err := store.UpdateTagColor(ctx, "strasse", localtask.TagColorUpdate{Color: &color}); err != nil {
@@ -371,7 +371,7 @@ func TestLocalTaskStore_PreservesCatalogIdentityAndColorAfterRestart(t *testing.
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("rerun migration: %v", err)
 	}
-	catalog, err := NewLocalTaskStore(database).ListTags(ctx)
+	catalog, err := NewTasks(database).ListTags(ctx)
 	if err != nil || len(catalog) != 1 {
 		t.Fatalf("restarted catalog = %#v, %v", catalog, err)
 	}
@@ -383,9 +383,9 @@ func TestLocalTaskStore_PreservesCatalogIdentityAndColorAfterRestart(t *testing.
 	}
 }
 
-func TestLocalTaskStore_ColorRejectsInvalidHexAndClears(t *testing.T) {
+func TestTasks_ColorRejectsInvalidHexAndClears(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	createTaggedTask(t, store, "Colored", []string{"alpha"})
 	hex := "#3B82F6"
 	updated, err := store.UpdateTagColor(ctx, "alpha", localtask.TagColorUpdate{Color: &hex})
@@ -411,7 +411,7 @@ func TestLocalTaskStore_ColorRejectsInvalidHexAndClears(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_TagColorSurvivesDatabaseRestart(t *testing.T) {
+func TestTasks_TagColorSurvivesDatabaseRestart(t *testing.T) {
 	profileDir := t.TempDir()
 	database, err := sqlite.Open(profileDir)
 	if err != nil {
@@ -420,7 +420,7 @@ func TestLocalTaskStore_TagColorSurvivesDatabaseRestart(t *testing.T) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store := NewLocalTaskStore(database)
+	store := NewTasks(database)
 	createTaggedTask(t, store, "Colored", []string{"alpha"})
 	hex := "#123456"
 	if _, err := store.UpdateTagColor(
@@ -446,15 +446,15 @@ func assertRestartedTagColor(t *testing.T, profileDir string, want string) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("remigrate database: %v", err)
 	}
-	catalog, err := NewLocalTaskStore(database).ListTags(context.Background())
+	catalog, err := NewTasks(database).ListTags(context.Background())
 	if err != nil || len(catalog) != 1 || catalog[0].Color == nil || *catalog[0].Color != want {
 		t.Fatalf("restarted catalog = %#v, %v", catalog, err)
 	}
 }
 
-func TestLocalTaskStore_EnsuresCatalogEntryAndAliasesWhenColoringNewDisplayTag(t *testing.T) {
+func TestTasks_EnsuresCatalogEntryAndAliasesWhenColoringNewDisplayTag(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	hex := "#3B82F6"
 	first, err := store.UpdateTagColor(
 		ctx,
@@ -484,9 +484,9 @@ func TestLocalTaskStore_EnsuresCatalogEntryAndAliasesWhenColoringNewDisplayTag(t
 	}
 }
 
-func TestLocalTaskStore_UsesStableTagIDsForReferencesFiltersAndCatalogMutations(t *testing.T) {
+func TestTasks_UsesStableTagIDsForReferencesFiltersAndCatalogMutations(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	alpha, err := store.CreateTag(ctx, localtask.TagCreate{Name: "Alpha"})
 	if err != nil {
 		t.Fatalf("create alpha: %v", err)

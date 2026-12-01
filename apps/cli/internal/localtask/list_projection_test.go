@@ -48,7 +48,7 @@ func TestService_ListProjectionReturnsTasksAndBulkResolvedProjects(t *testing.T)
 	deps.ProjectResolver = resolver
 
 	service := domain.NewService(deps)
-	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
+	value, err := service.ListProjection(context.Background(), domain.ListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
@@ -147,7 +147,7 @@ func TestService_ListProjectionMarksOnlyTasksWithUnlinkedWorkspaceAssociations(t
 	}
 
 	service := domain.NewService(deps)
-	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
+	value, err := service.ListProjection(context.Background(), domain.ListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestService_ListProjectionResolvesAllFilteredProjectsBeforePaging(t *testin
 	deps.ProjectResolver = resolver
 
 	service := domain.NewService(deps)
-	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{
+	value, err := service.ListProjection(context.Background(), domain.ListProjectionParams{
 		Offset: 0, Limit: 1,
 	})
 	if err != nil {
@@ -221,7 +221,7 @@ func TestService_ListProjectionResolvesProjectScopedTaskWithoutWorkspace(t *test
 	deps.ProjectResolver = resolver
 
 	service := domain.NewService(deps)
-	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{})
+	value, err := service.ListProjection(context.Background(), domain.ListProjectionParams{})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)
 	}
@@ -258,8 +258,8 @@ func TestService_ListProjectionPreservesSearchAndFilters(t *testing.T) {
 	createServiceTask(t, repository, "Resolve desktop projection")
 
 	service := domain.NewService(deps)
-	value, err := service.ListProjection(context.Background(), domain.LocalTaskListProjectionParams{
-		LocalTaskListParams: domain.LocalTaskListParams{Status: []domain.Status{completed}}, Query: "daemon",
+	value, err := service.ListProjection(context.Background(), domain.ListProjectionParams{
+		ListParams: domain.ListParams{Status: []domain.Status{completed}}, Query: "daemon",
 	})
 	if err != nil {
 		t.Fatalf("ListProjection: %v", err)

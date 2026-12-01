@@ -9,9 +9,9 @@ import (
 	"yishan/apps/cli/internal/localtask"
 )
 
-func TestLocalTaskStore_RenameTagWithSameNormalizedKeyUpdatesCanonicalNameAndAlias(t *testing.T) {
+func TestTasks_RenameTagWithSameNormalizedKeyUpdatesCanonicalNameAndAlias(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	created, err := store.CreateTag(ctx, localtask.TagCreate{Name: "Alpha"})
 	if err != nil {
 		t.Fatalf("create tag: %v", err)
@@ -27,9 +27,9 @@ func TestLocalTaskStore_RenameTagWithSameNormalizedKeyUpdatesCanonicalNameAndAli
 	}
 }
 
-func TestLocalTaskStore_RenameTagMergeRetainsRequestedAliasColorsReferencesAndOrder(t *testing.T) {
+func TestTasks_RenameTagMergeRetainsRequestedAliasColorsReferencesAndOrder(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	target, err := store.CreateTag(ctx, localtask.TagCreate{Name: "Target"})
 	if err != nil {
 		t.Fatalf("create target: %v", err)
@@ -69,9 +69,9 @@ func TestLocalTaskStore_RenameTagMergeRetainsRequestedAliasColorsReferencesAndOr
 	}
 }
 
-func TestLocalTaskStore_UpdateTagColorRollsBackNewTagWhenColorUpdateFails(t *testing.T) {
+func TestTasks_UpdateTagColorRollsBackNewTagWhenColorUpdateFails(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	if _, err := store.database.Exec(
 		`CREATE TRIGGER abort_new_tag_color BEFORE UPDATE OF color ON local_task_tag_catalog
 		WHEN NEW.tag = 'Atomic' BEGIN SELECT RAISE(ABORT, 'color rejected'); END`,
@@ -93,9 +93,9 @@ func TestLocalTaskStore_UpdateTagColorRollsBackNewTagWhenColorUpdateFails(t *tes
 	}
 }
 
-func TestLocalTaskStore_MergeTagsTransfersSourceColorAndPreservesReferenceOrder(t *testing.T) {
+func TestTasks_MergeTagsTransfersSourceColorAndPreservesReferenceOrder(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	first, err := store.CreateTag(ctx, localtask.TagCreate{Name: "First"})
 	if err != nil {
 		t.Fatalf("create first: %v", err)
@@ -137,9 +137,9 @@ func TestLocalTaskStore_MergeTagsTransfersSourceColorAndPreservesReferenceOrder(
 	}
 }
 
-func TestLocalTaskStore_MergeTagsKeepsFirstSourceOrTargetOccurrence(t *testing.T) {
+func TestTasks_MergeTagsKeepsFirstSourceOrTargetOccurrence(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	source, err := store.CreateTag(ctx, localtask.TagCreate{Name: "Source"})
 	if err != nil {
 		t.Fatalf("create source: %v", err)
@@ -170,9 +170,9 @@ func TestLocalTaskStore_MergeTagsKeepsFirstSourceOrTargetOccurrence(t *testing.T
 	}
 }
 
-func TestLocalTaskStore_CreatesAndUpdatesTagReferencesWithTypedValidation(t *testing.T) {
+func TestTasks_CreatesAndUpdatesTagReferencesWithTypedValidation(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	first, err := store.CreateTag(ctx, localtask.TagCreate{Name: "First"})
 	if err != nil {
 		t.Fatalf("create first: %v", err)

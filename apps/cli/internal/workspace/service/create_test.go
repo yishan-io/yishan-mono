@@ -403,7 +403,7 @@ func TestCreateLocalTask_LinksBeforeCreateAcceptance(t *testing.T) {
 
 func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	database := openMigratedTestDB(t)
-	taskRepository := localtaskstore.NewLocalTaskStore(database)
+	taskRepository := localtaskstore.NewTasks(database)
 	if _, err := taskRepository.Create(context.Background(), domainlocaltask.Task{
 		ID: "task-1", Title: "Task", Status: domainlocaltask.StatusNew, Priority: domainlocaltask.PriorityMedium,
 	}); err != nil {
@@ -416,7 +416,7 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 	s.deps.LinkLocalTaskWorkspace = func(ctx context.Context, taskID string, workspaceID string) error {
 		_, err := localTaskSvc.LinkWorkspace(
 			ctx,
-			domainlocaltask.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+			domainlocaltask.LinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
 		)
 		return err
 	}

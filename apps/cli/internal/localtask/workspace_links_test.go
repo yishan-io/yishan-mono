@@ -113,7 +113,7 @@ func assertWorkspaceLinkScope(
 	t.Helper()
 	_, err := service.LinkWorkspace(
 		context.Background(),
-		domain.LocalTaskLinkWorkspaceParams{TaskID: task.ID, WorkspaceID: "w"},
+		domain.LinkWorkspaceParams{TaskID: task.ID, WorkspaceID: "w"},
 	)
 	if shouldReject {
 		if !errors.Is(err, domain.ErrInvalidLink) {

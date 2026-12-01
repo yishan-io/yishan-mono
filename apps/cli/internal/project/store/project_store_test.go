@@ -129,7 +129,7 @@ func TestProjectStoreDeleteRollsBackDependentCleanup(t *testing.T) {
 	if err := store.Create(ctx, testProject("p1", "PONE"), primary); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	scope := localtask.ProjectTaskKeyScope("p1")
+	scope := localtask.ProjectKeyScope("p1")
 	if _, err := database.ExecContext(ctx, `INSERT INTO task_key_counters VALUES (?, 1)`, scope); err != nil {
 		t.Fatalf("seed task key counter: %v", err)
 	}

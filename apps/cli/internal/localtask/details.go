@@ -17,7 +17,7 @@ type resolvedWorkspace struct {
 }
 
 // GetDetails loads a Local Task with resolved display metadata for its links.
-func (s *Service) GetDetails(ctx context.Context, req LocalTaskIDParams) (Details, error) {
+func (s *Service) GetDetails(ctx context.Context, req IDParams) (Details, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return Details{}, err

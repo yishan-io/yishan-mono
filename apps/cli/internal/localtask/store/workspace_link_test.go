@@ -10,8 +10,8 @@ import (
 	"yishan/apps/cli/internal/localtask"
 )
 
-func TestLocalTaskStore_ConcurrentLinksReuseOriginal(t *testing.T) {
-	store, workspaceStore := openTestLocalTaskStore(t)
+func TestTasks_ConcurrentLinksReuseOriginal(t *testing.T) {
+	store, workspaceStore := openTestTasks(t)
 	task := createTestLocalTask(t, store, "Concurrent pair")
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
 	ctx := context.Background()
@@ -46,7 +46,7 @@ func TestLocalTaskStore_ConcurrentLinksReuseOriginal(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_RepeatedLinksPreserveEveryStatus(t *testing.T) {
+func TestTasks_RepeatedLinksPreserveEveryStatus(t *testing.T) {
 	for _, status := range []localtask.Status{
 		localtask.StatusNew,
 		localtask.StatusProgressing,
@@ -54,7 +54,7 @@ func TestLocalTaskStore_RepeatedLinksPreserveEveryStatus(t *testing.T) {
 		localtask.StatusCancelled,
 	} {
 		t.Run(string(status), func(t *testing.T) {
-			store, workspaceStore := openTestLocalTaskStore(t)
+			store, workspaceStore := openTestTasks(t)
 			task := createTestLocalTask(t, store, "Preserve original")
 			createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
 			ctx := context.Background()
@@ -82,8 +82,8 @@ func TestLocalTaskStore_RepeatedLinksPreserveEveryStatus(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_LinksRemainManyToMany(t *testing.T) {
-	store, workspaceStore := openTestLocalTaskStore(t)
+func TestTasks_LinksRemainManyToMany(t *testing.T) {
+	store, workspaceStore := openTestTasks(t)
 	first := createTestLocalTask(t, store, "First")
 	second := createTestLocalTask(t, store, "Second")
 	for _, workspaceID := range []string{"workspace-1", "workspace-2"} {
@@ -126,8 +126,8 @@ func TestLocalTaskStore_LinksRemainManyToMany(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_LinkUnlinkInterleavingReturnsActiveSnapshot(t *testing.T) {
-	store, workspaceStore := openTestLocalTaskStore(t)
+func TestTasks_LinkUnlinkInterleavingReturnsActiveSnapshot(t *testing.T) {
+	store, workspaceStore := openTestTasks(t)
 	task := createTestLocalTask(t, store, "Interleaved pair")
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -167,7 +167,7 @@ func TestLocalTaskStore_LinkUnlinkInterleavingReturnsActiveSnapshot(t *testing.T
 func exerciseWorkspaceLinkInterleaving(
 	t *testing.T,
 	ctx context.Context,
-	store *LocalTaskStore,
+	store *Tasks,
 	request localtask.WorkspaceLink,
 	linkID string,
 	shouldUnlink bool,

@@ -6,20 +6,20 @@ import (
 	"fmt"
 )
 
-// TaskKeyStore allocates Local Task display keys from local counters.
-type TaskKeyStore struct {
+// TaskKeys allocates Local Task display keys from local counters.
+type TaskKeys struct {
 	database *sql.DB
 }
 
-// NewTaskKeyStore creates a task key store backed by database.
-func NewTaskKeyStore(database *sql.DB) *TaskKeyStore {
-	return &TaskKeyStore{database: database}
+// NewTaskKeys creates a task key store backed by database.
+func NewTaskKeys(database *sql.DB) *TaskKeys {
+	return &TaskKeys{database: database}
 }
 
 // Allocate returns the next "<prefix>-<n>" key for scope. The counter never
 // moves below the highest key already stored with that prefix, so keys that
 // api-service reserved before the counters moved local are never reissued.
-func (store *TaskKeyStore) Allocate(ctx context.Context, scope string, prefix string) (string, error) {
+func (store *TaskKeys) Allocate(ctx context.Context, scope string, prefix string) (string, error) {
 	tx, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
 		return "", fmt.Errorf("begin task key allocation: %w", err)

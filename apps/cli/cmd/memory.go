@@ -150,7 +150,7 @@ func readProfileMemorySources() ([]index.WorkspaceRef, []index.TaskContextRef, e
 	if err != nil {
 		return nil, nil, err
 	}
-	tasks, err := localtaskstore.NewLocalTaskStore(database).List(ctx, localtask.TaskFilter{})
+	tasks, err := localtaskstore.NewTasks(database).List(ctx, localtask.TaskFilter{})
 	if err != nil {
 		return nil, nil, err
 	}

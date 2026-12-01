@@ -131,7 +131,7 @@ func TestLocalTaskCreate_RegistersNewTaskContext(t *testing.T) {
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
-	created, err := app.localTaskSvc.Create(context.Background(), localtask.LocalTaskCreateParams{
+	created, err := app.localTaskSvc.Create(context.Background(), localtask.CreateParams{
 		Title: "Created task",
 	})
 	if err != nil {
@@ -213,7 +213,7 @@ func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) 
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
-	created, err := app.localTaskSvc.Create(context.Background(), localtask.LocalTaskCreateParams{Title: "Old title"})
+	created, err := app.localTaskSvc.Create(context.Background(), localtask.CreateParams{Title: "Old title"})
 	if err != nil {
 		t.Fatalf("create Local Task: %v", err)
 	}
@@ -229,7 +229,7 @@ func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) 
 	newTitle := "New title"
 	if _, err := app.localTaskSvc.Update(
 		context.Background(),
-		localtask.LocalTaskUpdateParams{ID: created.ID, Title: &newTitle},
+		localtask.UpdateParams{ID: created.ID, Title: &newTitle},
 	); err != nil {
 		t.Fatalf("update Local Task: %v", err)
 	}
@@ -315,7 +315,7 @@ func writeTaskPlan(t *testing.T, taskRoot string) string {
 func seedProjectTask(t *testing.T, database *sql.DB, taskID string) {
 	t.Helper()
 	projectID := "project-1"
-	_, err := localtaskstore.NewLocalTaskStore(database).Create(context.Background(), localtask.Task{
+	_, err := localtaskstore.NewTasks(database).Create(context.Background(), localtask.Task{
 		ID:        taskID,
 		ProjectID: &projectID,
 		Title:     "Project task",

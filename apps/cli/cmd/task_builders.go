@@ -12,7 +12,7 @@ import (
 
 // taskStartInput is the validated create request plus an optional workspace link.
 type taskStartInput struct {
-	create      localtask.LocalTaskCreateParams
+	create      localtask.CreateParams
 	workspaceID string
 }
 
@@ -48,7 +48,7 @@ func buildTaskStartInput(command *cobra.Command, scope taskScope) (taskStartInpu
 		return taskStartInput{}, err
 	}
 	return taskStartInput{
-		create: localtask.LocalTaskCreateParams{
+		create: localtask.CreateParams{
 			ProjectID:      scope.projectID,
 			OrganizationID: scope.organizationID,
 			Title:          strings.TrimSpace(title),
@@ -153,8 +153,8 @@ func buildTaskListRequest(command *cobra.Command, scope taskScope) (taskListRequ
 	}, nil
 }
 
-func buildTaskUpdateRequest(command *cobra.Command) (localtask.LocalTaskUpdateParams, error) {
-	update := localtask.LocalTaskUpdateParams{}
+func buildTaskUpdateRequest(command *cobra.Command) (localtask.UpdateParams, error) {
+	update := localtask.UpdateParams{}
 	hasChange := false
 	for _, apply := range taskUpdateApplyFunctions {
 		changed, err := apply(command, &update)
@@ -172,12 +172,12 @@ func buildTaskUpdateRequest(command *cobra.Command) (localtask.LocalTaskUpdatePa
 }
 
 // taskUpdateApplyFunctions lists the field appliers in flag order.
-var taskUpdateApplyFunctions = []func(*cobra.Command, *localtask.LocalTaskUpdateParams) (bool, error){
+var taskUpdateApplyFunctions = []func(*cobra.Command, *localtask.UpdateParams) (bool, error){
 	applyTaskTitleUpdate, applyTaskDescriptionUpdate, applyTaskStatusUpdate,
 	applyTaskPriorityUpdate, applyTaskTagsUpdate,
 }
 
-func applyTaskTitleUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskTitleUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("title") {
 		return false, nil
 	}
@@ -193,7 +193,7 @@ func applyTaskTitleUpdate(command *cobra.Command, update *localtask.LocalTaskUpd
 	return true, nil
 }
 
-func applyTaskDescriptionUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskDescriptionUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("description") {
 		return false, nil
 	}
@@ -205,7 +205,7 @@ func applyTaskDescriptionUpdate(command *cobra.Command, update *localtask.LocalT
 	return true, nil
 }
 
-func applyTaskStatusUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskStatusUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("status") {
 		return false, nil
 	}
@@ -217,7 +217,7 @@ func applyTaskStatusUpdate(command *cobra.Command, update *localtask.LocalTaskUp
 	return true, nil
 }
 
-func applyTaskPriorityUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskPriorityUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("priority") {
 		return false, nil
 	}
@@ -229,7 +229,7 @@ func applyTaskPriorityUpdate(command *cobra.Command, update *localtask.LocalTask
 	return true, nil
 }
 
-func applyTaskTagsUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskTagsUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("tag") {
 		return false, nil
 	}
@@ -296,7 +296,7 @@ func loadScopedTask(client persistentDaemonRPCClient, scope taskScope, identifie
 		return localtask.Task{}, newUsageError("task id must not be empty")
 	}
 	var task localtask.Task
-	err := client.Call(rpc.MethodLocalTaskGet, localtask.LocalTaskIDParams{ID: taskIdentifier}, &task)
+	err := client.Call(rpc.MethodLocalTaskGet, localtask.IDParams{ID: taskIdentifier}, &task)
 	if err == nil {
 		return assertTaskScope(task, scope)
 	}

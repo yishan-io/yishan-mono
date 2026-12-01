@@ -11,28 +11,28 @@ import (
 
 func stringPointer(value string) *string { return &value }
 
-func buildLocalTaskListQuery(filter localtask.TaskFilter) (string, []any) {
-	query := `SELECT ` + localTaskSelectColumns("local_tasks") + ` FROM local_tasks`
-	where, arguments := buildLocalTaskFilter(filter, "local_tasks")
+func buildListQuery(filter localtask.TaskFilter) (string, []any) {
+	query := `SELECT ` + taskSelectColumns("local_tasks") + ` FROM local_tasks`
+	where, arguments := buildFilter(filter, "local_tasks")
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
 	return query + " ORDER BY updated_at DESC, id", arguments
 }
 
-func buildLocalTaskSearchQuery(search string, filter localtask.TaskFilter) (string, []any) {
-	query := `SELECT ` + localTaskSelectColumns("local_tasks") + `, bm25(local_tasks_fts) FROM local_tasks_fts
+func buildSearchQuery(search string, filter localtask.TaskFilter) (string, []any) {
+	query := `SELECT ` + taskSelectColumns("local_tasks") + `, bm25(local_tasks_fts) FROM local_tasks_fts
 		JOIN local_tasks ON local_tasks.id = local_tasks_fts.local_task_id`
-	where, arguments := buildLocalTaskFilter(filter, "local_tasks")
+	where, arguments := buildFilter(filter, "local_tasks")
 	where = append([]string{"local_tasks_fts MATCH ?"}, where...)
-	arguments = append([]any{escapeLocalTaskFTS5(search)}, arguments...)
+	arguments = append([]any{escapeFTS5(search)}, arguments...)
 	return query + " WHERE " + strings.Join(
 		where,
 		" AND ",
 	) + " ORDER BY bm25(local_tasks_fts), local_tasks.id", arguments
 }
 
-func escapeLocalTaskFTS5(query string) string {
+func escapeFTS5(query string) string {
 	tokens := strings.Fields(query)
 	if len(tokens) == 0 {
 		return `""`
@@ -44,7 +44,7 @@ func escapeLocalTaskFTS5(query string) string {
 	return strings.Join(terms, " OR ")
 }
 
-func buildLocalTaskFilter(filter localtask.TaskFilter, table string) ([]string, []any) {
+func buildFilter(filter localtask.TaskFilter, table string) ([]string, []any) {
 	where := make([]string, 0, 4)
 	arguments := make([]any, 0, 4)
 	if filter.ProjectID != nil {
@@ -104,13 +104,13 @@ func appendTaskWorkspaceFilter(where []string, arguments []any, table string, wo
 	return append(where, condition), append(arguments, workspaceID)
 }
 
-func buildLocalTaskUpdate(update localtask.TaskUpdate) (string, []any) {
+func buildUpdate(update localtask.TaskUpdate) (string, []any) {
 	assignments := make([]string, 0, 5)
 	arguments := make([]any, 0, 5)
-	appendLocalTaskTextUpdate(&assignments, &arguments, "title", update.Title)
-	appendLocalTaskTextUpdate(&assignments, &arguments, "description", update.Description)
-	appendLocalTaskStatusUpdate(&assignments, &arguments, update.Status)
-	appendLocalTaskPriorityUpdate(&assignments, &arguments, update.Priority)
+	appendTextUpdate(&assignments, &arguments, "title", update.Title)
+	appendTextUpdate(&assignments, &arguments, "description", update.Description)
+	appendStatusUpdate(&assignments, &arguments, update.Status)
+	appendPriorityUpdate(&assignments, &arguments, update.Priority)
 	if len(assignments) == 0 {
 		return "", nil
 	}
@@ -118,7 +118,7 @@ func buildLocalTaskUpdate(update localtask.TaskUpdate) (string, []any) {
 	return `UPDATE local_tasks SET ` + strings.Join(assignments, ", ") + ` WHERE id = ?`, arguments
 }
 
-func appendLocalTaskTextUpdate(assignments *[]string, arguments *[]any, column string, value *string) {
+func appendTextUpdate(assignments *[]string, arguments *[]any, column string, value *string) {
 	if value == nil {
 		return
 	}
@@ -126,7 +126,7 @@ func appendLocalTaskTextUpdate(assignments *[]string, arguments *[]any, column s
 	*arguments = append(*arguments, *value)
 }
 
-func appendLocalTaskStatusUpdate(assignments *[]string, arguments *[]any, status *localtask.Status) {
+func appendStatusUpdate(assignments *[]string, arguments *[]any, status *localtask.Status) {
 	if status == nil {
 		return
 	}
@@ -136,7 +136,7 @@ func appendLocalTaskStatusUpdate(assignments *[]string, arguments *[]any, status
 	*arguments = append(*arguments, *status, *status, *status)
 }
 
-func appendLocalTaskPriorityUpdate(assignments *[]string, arguments *[]any, priority *localtask.Priority) {
+func appendPriorityUpdate(assignments *[]string, arguments *[]any, priority *localtask.Priority) {
 	if priority == nil {
 		return
 	}
@@ -144,10 +144,10 @@ func appendLocalTaskPriorityUpdate(assignments *[]string, arguments *[]any, prio
 	*arguments = append(*arguments, *priority)
 }
 
-func scanLocalTasks(rows *sql.Rows) ([]localtask.Task, error) {
+func scanTasks(rows *sql.Rows) ([]localtask.Task, error) {
 	tasks := make([]localtask.Task, 0)
 	for rows.Next() {
-		task, err := scanLocalTask(rows)
+		task, err := scanTask(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scan local task: %w", err)
 		}
@@ -159,7 +159,7 @@ func scanLocalTasks(rows *sql.Rows) ([]localtask.Task, error) {
 	return tasks, nil
 }
 
-func scanLocalTask(scanner interface{ Scan(...any) error }) (localtask.Task, error) {
+func scanTask(scanner interface{ Scan(...any) error }) (localtask.Task, error) {
 	task := localtask.Task{Tags: make([]string, 0)}
 	var taskKey, projectID, projectKind, projectName, organizationID, completedAt sql.NullString
 	err := scanner.Scan(
@@ -203,10 +203,10 @@ func scanLocalTask(scanner interface{ Scan(...any) error }) (localtask.Task, err
 	return task, nil
 }
 
-func scanLocalTaskSearchResults(rows *sql.Rows) ([]localtask.SearchResult, error) {
+func scanSearchResults(rows *sql.Rows) ([]localtask.SearchResult, error) {
 	results := make([]localtask.SearchResult, 0)
 	for rows.Next() {
-		result, err := scanLocalTaskSearchResult(rows)
+		result, err := scanSearchResult(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scan local task search result: %w", err)
 		}
@@ -218,7 +218,7 @@ func scanLocalTaskSearchResults(rows *sql.Rows) ([]localtask.SearchResult, error
 	return results, nil
 }
 
-func scanLocalTaskSearchResult(scanner interface{ Scan(...any) error }) (localtask.SearchResult, error) {
+func scanSearchResult(scanner interface{ Scan(...any) error }) (localtask.SearchResult, error) {
 	var result localtask.SearchResult
 	var taskKey, projectID, projectKind, projectName, organizationID, completedAt sql.NullString
 	err := scanner.Scan(
@@ -291,7 +291,7 @@ func scanWorkspaceLink(scanner interface{ Scan(...any) error }) (localtask.Works
 	return link, nil
 }
 
-func handleLocalTaskGet(taskID string, task localtask.Task, err error) (localtask.Task, error) {
+func handleTaskGet(taskID string, task localtask.Task, err error) (localtask.Task, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return localtask.Task{}, fmt.Errorf("get local task %q: %w", taskID, localtask.ErrTaskNotFound)
 	}
@@ -301,7 +301,7 @@ func handleLocalTaskGet(taskID string, task localtask.Task, err error) (localtas
 	return task, nil
 }
 
-func requireLocalTaskUpdated(result sql.Result) error {
+func requireTaskUpdated(result sql.Result) error {
 	updated, err := result.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("read affected local task rows: %w", err)

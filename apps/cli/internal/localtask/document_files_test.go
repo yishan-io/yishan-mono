@@ -13,7 +13,7 @@ import (
 
 func TestResolveDocumentPath_AllowsOnlyApprovedDocuments(t *testing.T) {
 	directory := filepath.Join(t.TempDir(), "context", "task-1")
-	for document, basename := range map[TaskContextDocument]string{
+	for document, basename := range map[ContextDocument]string{
 		DocumentNotes:   "notes.md",
 		DocumentPlan:    "plan.md",
 		DocumentOutcome: "outcome.md",
@@ -29,14 +29,14 @@ func TestResolveDocumentPath_RejectsUnsafeInput(t *testing.T) {
 	cases := []struct {
 		name      string
 		directory string
-		document  TaskContextDocument
+		document  ContextDocument
 		want      error
 	}{
 		{"relative directory", "context/task-1", DocumentNotes, ErrUnsafeContextPath},
 		{"unclean directory", "/tmp/context/../task-1", DocumentNotes, ErrUnsafeContextPath},
 		{"empty directory", "", DocumentNotes, ErrUnsafeContextPath},
-		{"unsupported document", "/tmp/context/task-1", TaskContextDocument("../../etc/passwd"), ErrInvalidDocument},
-		{"empty document", "/tmp/context/task-1", TaskContextDocument(""), ErrInvalidDocument},
+		{"unsupported document", "/tmp/context/task-1", ContextDocument("../../etc/passwd"), ErrInvalidDocument},
+		{"empty document", "/tmp/context/task-1", ContextDocument(""), ErrInvalidDocument},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {

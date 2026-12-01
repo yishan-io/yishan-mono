@@ -52,7 +52,7 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 		ID: "workspace-1", ProjectID: "project-1", Path: worktreePath,
 	}}}
 	localTaskService := domain.NewService(domain.Deps{
-		Repository:      localtaskstore.NewLocalTaskStore(database),
+		Repository:      localtaskstore.NewTasks(database),
 		Registry:        registry,
 		WorkspaceLookup: workspaceStore,
 		KeyAllocator:    routerTestKeyAllocator{},
@@ -78,7 +78,7 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read document: %v", err)
 	}
-	if readValue.(domain.LocalTaskDocumentResult).Content != "first note\nsecond note\n" {
+	if readValue.(domain.DocumentResult).Content != "first note\nsecond note\n" {
 		t.Fatalf("read document = %#v", readValue)
 	}
 	finishRoutedTask(t, router, created.ID, contextDirectory)
@@ -91,7 +91,7 @@ func finishRoutedTask(t *testing.T, router *rpc.Router, taskID string, contextDi
 	if err != nil {
 		t.Fatalf("finish: %v", err)
 	}
-	if finishValue.(domain.LocalTaskFinishResult).Status != domain.StatusDone {
+	if finishValue.(domain.FinishResult).Status != domain.StatusDone {
 		t.Fatalf("finish result = %#v", finishValue)
 	}
 	assertRoutedDocument(t, contextDirectory, "outcome.md", "Done.")

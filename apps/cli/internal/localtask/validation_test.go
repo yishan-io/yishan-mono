@@ -17,25 +17,25 @@ func TestService_RequiredIdentifiersReturnDomainValidationErrors(t *testing.T) {
 	}{
 		{
 			"get task",
-			func() error { _, err := service.Get(context.Background(), domain.LocalTaskIDParams{}); return err },
+			func() error { _, err := service.Get(context.Background(), domain.IDParams{}); return err },
 		},
 		{
 			"update task",
 			func() error {
-				_, err := service.Update(context.Background(), domain.LocalTaskUpdateParams{})
+				_, err := service.Update(context.Background(), domain.UpdateParams{})
 				return err
 			},
 		},
 		{"unlink workspace", func() error {
-			_, err := service.UnlinkWorkspace(context.Background(), domain.LocalTaskLinkIDParams{})
+			_, err := service.UnlinkWorkspace(context.Background(), domain.LinkIDParams{})
 			return err
 		}},
 		{"list workspace links", func() error {
-			_, err := service.ListWorkspaceLinks(context.Background(), domain.LocalTaskWorkspaceIDParams{})
+			_, err := service.ListWorkspaceLinks(context.Background(), domain.WorkspaceIDParams{})
 			return err
 		}},
 		{"list task links", func() error {
-			_, err := service.ListTaskLinks(context.Background(), domain.LocalTaskIDParams{})
+			_, err := service.ListTaskLinks(context.Background(), domain.IDParams{})
 			return err
 		}},
 	}
@@ -52,17 +52,17 @@ func TestService_ListRejectsInvalidPriorityAndWorkspaceFilters(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 	invalidPriority := domain.Priority("urgent")
 	service := domain.NewService(deps)
-	_, err := service.List(context.Background(), domain.LocalTaskListParams{Priority: &invalidPriority})
+	_, err := service.List(context.Background(), domain.ListParams{Priority: &invalidPriority})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("invalid priority error = %v", err)
 	}
 	blankWorkspaceID := "  "
-	_, err = service.List(context.Background(), domain.LocalTaskListParams{WorkspaceID: &blankWorkspaceID})
+	_, err = service.List(context.Background(), domain.ListParams{WorkspaceID: &blankWorkspaceID})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("blank workspace error = %v", err)
 	}
 	missingWorkspaceID := "missing"
-	_, err = service.List(context.Background(), domain.LocalTaskListParams{WorkspaceID: &missingWorkspaceID})
+	_, err = service.List(context.Background(), domain.ListParams{WorkspaceID: &missingWorkspaceID})
 	assertWorkspaceNotFound(t, err)
 }
 
@@ -72,15 +72,15 @@ func TestService_ListAndSearchRejectInvalidTagFilters(t *testing.T) {
 	service := domain.NewService(deps)
 	if _, err := service.List(
 		context.Background(),
-		domain.LocalTaskListParams{Tags: invalidTags},
+		domain.ListParams{Tags: invalidTags},
 	); !errors.Is(
 		err,
 		domain.ErrInvalidTask,
 	) {
 		t.Fatalf("List invalid tags error = %v", err)
 	}
-	if _, err := service.Search(context.Background(), domain.LocalTaskSearchParams{
-		Query: "task", LocalTaskListParams: domain.LocalTaskListParams{Tags: invalidTags},
+	if _, err := service.Search(context.Background(), domain.SearchParams{
+		Query: "task", ListParams: domain.ListParams{Tags: invalidTags},
 	}); !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("Search invalid tags error = %v", err)
 	}

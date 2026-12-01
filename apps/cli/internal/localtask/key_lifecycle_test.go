@@ -14,12 +14,12 @@ func TestService_CreateReservesPersonalAndProjectKeys(t *testing.T) {
 	allocator := &recordingKeyAllocator{}
 	deps.KeyAllocator = allocator
 	service := domain.NewService(deps)
-	personal := createTaskWithKey(t, service, domain.LocalTaskCreateParams{Title: "Personal"})
+	personal := createTaskWithKey(t, service, domain.CreateParams{Title: "Personal"})
 	projectID, organizationID := "project-1", "org-1"
 	project := createTaskWithKey(
 		t,
 		service,
-		domain.LocalTaskCreateParams{Title: "Project", ProjectID: &projectID, OrganizationID: &organizationID},
+		domain.CreateParams{Title: "Project", ProjectID: &projectID, OrganizationID: &organizationID},
 	)
 	if personal.TaskKey == nil || project.TaskKey == nil {
 		t.Fatalf("created keys = %#v, %#v", personal.TaskKey, project.TaskKey)
@@ -35,7 +35,7 @@ func TestService_CreateRetriesStableRemoteReservationAfterLocalWriteFailure(t *t
 	allocator := &recordingKeyAllocator{}
 	deps.KeyAllocator = allocator
 	deps.Repository = &failingCreateRepository{Repository: repository, failures: 1}
-	request := domain.LocalTaskCreateParams{ID: "d1f47ed0-8035-452e-9419-6bff5ea1c635", Title: "Retry me"}
+	request := domain.CreateParams{ID: "d1f47ed0-8035-452e-9419-6bff5ea1c635", Title: "Retry me"}
 
 	service := domain.NewService(deps)
 	if _, err := service.Create(context.Background(), request); err == nil {
@@ -60,7 +60,7 @@ func TestService_CreateReturnsExistingTaskForRetry(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 	allocator := &recordingKeyAllocator{}
 	deps.KeyAllocator = allocator
-	request := domain.LocalTaskCreateParams{ID: "d8a6e245-651a-4650-836e-c80bdf75e90a", Title: "Retry me"}
+	request := domain.CreateParams{ID: "d8a6e245-651a-4650-836e-c80bdf75e90a", Title: "Retry me"}
 
 	service := domain.NewService(deps)
 	firstValue, err := service.Create(context.Background(), request)
@@ -80,7 +80,7 @@ func TestService_CreateDoesNotPersistTaskWhenAllocationFails(t *testing.T) {
 	deps, _, repository := testServiceDeps(t)
 	deps.KeyAllocator = &recordingKeyAllocator{err: errors.New("offline")}
 	service := domain.NewService(deps)
-	_, err := service.Create(context.Background(), domain.LocalTaskCreateParams{Title: "Offline"})
+	_, err := service.Create(context.Background(), domain.CreateParams{Title: "Offline"})
 	var allocationErr *domain.KeyAllocationError
 	if !errors.As(err, &allocationErr) || !errors.Is(err, deps.KeyAllocator.(*recordingKeyAllocator).err) {
 		t.Fatalf("Create error = %v, want actionable allocation error", err)
@@ -107,7 +107,7 @@ func (allocator *recordingKeyAllocator) AllocateTaskKey(
 	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }
 
-func createTaskWithKey(t *testing.T, service *domain.Service, request domain.LocalTaskCreateParams) domain.Task {
+func createTaskWithKey(t *testing.T, service *domain.Service, request domain.CreateParams) domain.Task {
 	t.Helper()
 	created, err := service.Create(context.Background(), request)
 	if err != nil {
@@ -127,20 +127,20 @@ func assertTaskKey(t *testing.T, repository domain.Repository, taskID string, wa
 func TestService_KeySurvivesGetListSearchAndUpdate(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 	service := domain.NewService(deps)
-	created := createTaskWithKey(t, service, domain.LocalTaskCreateParams{Title: "Keyed searchable"})
+	created := createTaskWithKey(t, service, domain.CreateParams{Title: "Keyed searchable"})
 	newTitle := "Keyed updated"
 	updatedValue, err := service.Update(
 		context.Background(),
-		domain.LocalTaskUpdateParams{ID: created.ID, Title: &newTitle},
+		domain.UpdateParams{ID: created.ID, Title: &newTitle},
 	)
 	if err != nil {
 		t.Fatalf("update task: %v", err)
 	}
-	listedValue, err := service.List(context.Background(), domain.LocalTaskListParams{})
+	listedValue, err := service.List(context.Background(), domain.ListParams{})
 	if err != nil {
 		t.Fatalf("list tasks: %v", err)
 	}
-	searchedValue, err := service.Search(context.Background(), domain.LocalTaskSearchParams{Query: "updated"})
+	searchedValue, err := service.Search(context.Background(), domain.SearchParams{Query: "updated"})
 	if err != nil {
 		t.Fatalf("search tasks: %v", err)
 	}
@@ -173,7 +173,7 @@ func TestService_CreateReturnsExistingTaskWhenConcurrentCreatesShareID(t *testin
 	deps, _, _ := testServiceDeps(t)
 	allocator := &concurrentKeyAllocator{ready: make(chan struct{}), release: make(chan struct{})}
 	deps.KeyAllocator = allocator
-	request := domain.LocalTaskCreateParams{ID: "b51bcecd-87d0-4dea-a4dc-725ae5fe1d38", Title: "Concurrent"}
+	request := domain.CreateParams{ID: "b51bcecd-87d0-4dea-a4dc-725ae5fe1d38", Title: "Concurrent"}
 	results := make(chan domain.Task, 2)
 	errors := make(chan error, 2)
 	service := domain.NewService(deps)

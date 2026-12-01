@@ -48,7 +48,7 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	a.modelList = modellist.NewService()
 	a.agentMgr = agentmanager.NewManagerWithStderr(cfg.AgentStderr)
 	piAuth, _ := piauth.NewManagedStore() // A nil store reports unavailable through RPC.
-	templateStore := localtaskstore.NewTemplateStore(cfg.DataDir)
+	templateStore := localtaskstore.NewTemplates(cfg.DataDir)
 	a.memory = initMemoryService(
 		cfg.DataDir,
 		memory.LoadConfig(agentCtx, preferenceStore(cfg.Database)),
@@ -128,10 +128,10 @@ func (a *App) wireTokenUsage(cfg Config) {
 	}
 }
 
-func (a *App) wireLocalTasks(cfg Config, projectSvc *nodeproject.Service, templates *localtaskstore.TemplateStore) {
+func (a *App) wireLocalTasks(cfg Config, projectSvc *nodeproject.Service, templates *localtaskstore.Templates) {
 	var taskContexts memory.TaskContextSource
 	a.localTaskSvc = localtask.NewService(localtask.Deps{
-		Repository:      localtaskstore.NewLocalTaskStore(cfg.Database),
+		Repository:      localtaskstore.NewTasks(cfg.Database),
 		Registry:        a.registry,
 		WorkspaceLookup: a.store,
 		ProjectResolver: projectSvc,
@@ -152,7 +152,7 @@ func resolveLocalTaskKeyAllocator(cfg Config, projects localtask.TaskPrefixes) l
 	if cfg.LocalTaskKeyAllocator != nil {
 		return cfg.LocalTaskKeyAllocator
 	}
-	return localtask.NewLocalKeyAllocator(projects, localtaskstore.NewTaskKeyStore(cfg.Database))
+	return localtask.NewLocalKeyAllocator(projects, localtaskstore.NewTaskKeys(cfg.Database))
 }
 
 func (a *App) wireWorkspace(
@@ -171,7 +171,7 @@ func (a *App) wireWorkspace(
 		},
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
 			_, err := a.localTaskSvc.LinkWorkspace(
-				ctx, localtask.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+				ctx, localtask.LinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
 			)
 			return err
 		},

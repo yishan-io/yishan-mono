@@ -20,16 +20,16 @@ const (
 var builtInTemplate = localtask.BuiltInTemplate()
 var builtInTemplateID = builtInTemplate.ID
 
-// TemplateStore reads and atomically writes task-templates.json inside DataDir.
-type TemplateStore struct{ dataDir string }
+// Templates reads and atomically writes task-templates.json inside DataDir.
+type Templates struct{ dataDir string }
 
-// NewTemplateStore creates a profile/account-scoped task template store.
-func NewTemplateStore(dataDir string) *TemplateStore {
-	return &TemplateStore{dataDir: dataDir}
+// NewTemplates creates a profile/account-scoped task template store.
+func NewTemplates(dataDir string) *Templates {
+	return &Templates{dataDir: dataDir}
 }
 
 // Load returns current data, replacing missing or corrupt data with defaults.
-func (s *TemplateStore) Load() (localtask.TemplatesData, error) {
+func (s *Templates) Load() (localtask.TemplatesData, error) {
 	contents, err := os.ReadFile(s.path())
 	if err == nil {
 		if templates, isValid := parseLoadedTemplates(contents); isValid {
@@ -58,7 +58,7 @@ func parseLoadedTemplates(contents []byte) (localtask.TemplatesData, bool) {
 }
 
 // Save validates then atomically writes the data.
-func (s *TemplateStore) Save(templates localtask.TemplatesData) error {
+func (s *Templates) Save(templates localtask.TemplatesData) error {
 	templates = normalizeTemplates(templates)
 	if err := validateTemplates(templates); err != nil {
 		return err
@@ -66,11 +66,11 @@ func (s *TemplateStore) Save(templates localtask.TemplatesData) error {
 	return s.write(templates)
 }
 
-func (s *TemplateStore) path() string {
+func (s *Templates) path() string {
 	return filepath.Join(s.dataDir, templatesFileName)
 }
 
-func (s *TemplateStore) write(templates localtask.TemplatesData) error {
+func (s *Templates) write(templates localtask.TemplatesData) error {
 	contents, err := json.Marshal(templates)
 	if err != nil {
 		return fmt.Errorf("marshal task templates: %w", err)

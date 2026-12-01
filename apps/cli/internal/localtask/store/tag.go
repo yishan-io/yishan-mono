@@ -11,7 +11,7 @@ import (
 )
 
 // ListTags returns globally retained Local Task tag catalog entries by stable ID.
-func (store *LocalTaskStore) ListTags(ctx context.Context) ([]localtask.Tag, error) {
+func (store *Tasks) ListTags(ctx context.Context) ([]localtask.Tag, error) {
 	rows, err := store.database.QueryContext(
 		ctx,
 		`SELECT catalog.id,catalog.normalized_tag,catalog.tag,catalog.color,aliases.tag FROM local_task_tag_catalog `+
@@ -42,16 +42,13 @@ func (store *LocalTaskStore) ListTags(ctx context.Context) ([]localtask.Tag, err
 }
 
 // CreateTag creates one stable catalog tag.
-func (store *LocalTaskStore) CreateTag(ctx context.Context, create localtask.TagCreate) (localtask.Tag, error) {
-	return store.createTag(ctx, create.Name)
-}
-func (store *LocalTaskStore) createTag(ctx context.Context, name string) (localtask.Tag, error) {
+func (store *Tasks) CreateTag(ctx context.Context, create localtask.TagCreate) (localtask.Tag, error) {
 	tx, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
 		return localtask.Tag{}, fmt.Errorf("begin create local task tag: %w", err)
 	}
 	defer tx.Rollback()
-	tag, err := ensureTag(ctx, tx, name)
+	tag, err := ensureTag(ctx, tx, create.Name)
 	if err != nil {
 		return localtask.Tag{}, err
 	}
@@ -62,7 +59,7 @@ func (store *LocalTaskStore) createTag(ctx context.Context, name string) (localt
 }
 
 // RenameTag changes the display spelling and records it as an alias. A matching key merges into its existing target.
-func (store *LocalTaskStore) RenameTag(ctx context.Context, id, name string) (localtask.Tag, error) {
+func (store *Tasks) RenameTag(ctx context.Context, id, name string) (localtask.Tag, error) {
 	tx, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
 		return localtask.Tag{}, fmt.Errorf("begin rename local task tag: %w", err)
@@ -78,7 +75,7 @@ func (store *LocalTaskStore) RenameTag(ctx context.Context, id, name string) (lo
 	return store.getTagCatalogEntry(ctx, targetID)
 }
 
-func (store *LocalTaskStore) renameTag(ctx context.Context, tx *sql.Tx, id, name string) (string, error) {
+func (store *Tasks) renameTag(ctx context.Context, tx *sql.Tx, id, name string) (string, error) {
 	renamed, err := localtask.NormalizeTag(name)
 	if err != nil {
 		return "", err
@@ -91,7 +88,7 @@ func (store *LocalTaskStore) renameTag(ctx context.Context, tx *sql.Tx, id, name
 	err = tx.QueryRowContext(ctx, `SELECT id FROM local_task_tag_catalog WHERE normalized_tag=?`, key).Scan(&targetID)
 	switch {
 	case err == nil && targetID != id:
-		if err := addLocalTaskTagAlias(ctx, tx, targetID, renamed); err != nil {
+		if err := addTagAlias(ctx, tx, targetID, renamed); err != nil {
 			return "", err
 		}
 		if err := store.mergeTags(ctx, tx, targetID, id); err != nil {
@@ -99,7 +96,7 @@ func (store *LocalTaskStore) renameTag(ctx context.Context, tx *sql.Tx, id, name
 		}
 		return targetID, nil
 	case err == nil || errors.Is(err, sql.ErrNoRows):
-		if err := renameLocalTaskTag(ctx, tx, id, key, renamed); err != nil {
+		if err := renameTagRow(ctx, tx, id, key, renamed); err != nil {
 			return "", err
 		}
 		return id, nil
@@ -108,7 +105,7 @@ func (store *LocalTaskStore) renameTag(ctx context.Context, tx *sql.Tx, id, name
 	}
 }
 
-func renameLocalTaskTag(ctx context.Context, tx *sql.Tx, id, key, name string) error {
+func renameTagRow(ctx context.Context, tx *sql.Tx, id, key, name string) error {
 	result, err := tx.ExecContext(
 		ctx,
 		`UPDATE local_task_tag_catalog SET normalized_tag=?,tag=?,updated_at=datetime('now') WHERE id=?`,
@@ -122,10 +119,10 @@ func renameLocalTaskTag(ctx context.Context, tx *sql.Tx, id, key, name string) e
 	if err := requireTagUpdated(result); err != nil {
 		return err
 	}
-	return addLocalTaskTagAlias(ctx, tx, id, name)
+	return addTagAlias(ctx, tx, id, name)
 }
 
-func addLocalTaskTagAlias(ctx context.Context, q localTaskQueryer, id, name string) error {
+func addTagAlias(ctx context.Context, q queryer, id, name string) error {
 	if _, err := q.ExecContext(
 		ctx,
 		`INSERT INTO local_task_tag_catalog_aliases(tag_id,tag) VALUES (?,?) ON CONFLICT(tag_id,tag) DO NOTHING`,
@@ -138,7 +135,7 @@ func addLocalTaskTagAlias(ctx context.Context, q localTaskQueryer, id, name stri
 }
 
 // MergeTags moves source references and aliases into target, retaining target color when it is set.
-func (store *LocalTaskStore) MergeTags(ctx context.Context, targetID, sourceID string) (localtask.Tag, error) {
+func (store *Tasks) MergeTags(ctx context.Context, targetID, sourceID string) (localtask.Tag, error) {
 	if targetID == sourceID {
 		return store.getTagCatalogEntry(ctx, targetID)
 	}
@@ -155,7 +152,7 @@ func (store *LocalTaskStore) MergeTags(ctx context.Context, targetID, sourceID s
 	}
 	return store.getTagCatalogEntry(ctx, targetID)
 }
-func (store *LocalTaskStore) mergeTags(ctx context.Context, tx *sql.Tx, targetID, sourceID string) error {
+func (store *Tasks) mergeTags(ctx context.Context, tx *sql.Tx, targetID, sourceID string) error {
 	if err := preserveMergedTagColor(ctx, tx, targetID, sourceID); err != nil {
 		return err
 	}
@@ -260,7 +257,7 @@ func reindexMergedTagReferences(ctx context.Context, tx *sql.Tx) error {
 }
 
 // DeleteTag removes a catalog tag and all its task references.
-func (store *LocalTaskStore) DeleteTag(ctx context.Context, id string) error {
+func (store *Tasks) DeleteTag(ctx context.Context, id string) error {
 	result, err := store.database.ExecContext(ctx, `DELETE FROM local_task_tag_catalog WHERE id=?`, id)
 	if err != nil {
 		return fmt.Errorf("delete local task tag: %w", err)
@@ -269,7 +266,7 @@ func (store *LocalTaskStore) DeleteTag(ctx context.Context, id string) error {
 }
 
 // UpdateTagColor sets or clears a global Local Task tag catalog color by stable ID.
-func (store *LocalTaskStore) UpdateTagColor(
+func (store *Tasks) UpdateTagColor(
 	ctx context.Context,
 	id string,
 	update localtask.TagColorUpdate,
@@ -287,13 +284,13 @@ func (store *LocalTaskStore) UpdateTagColor(
 	if err != nil {
 		return localtask.Tag{}, err
 	}
-	if err := updateLocalTaskTagColor(ctx, store.database, id, update); err != nil {
+	if err := updateTagColorRow(ctx, store.database, id, update); err != nil {
 		return localtask.Tag{}, err
 	}
 	return store.getTagCatalogEntry(ctx, id)
 }
 
-func (store *LocalTaskStore) ensureAndUpdateTagColor(
+func (store *Tasks) ensureAndUpdateTagColor(
 	ctx context.Context,
 	name string,
 	update localtask.TagColorUpdate,
@@ -307,7 +304,7 @@ func (store *LocalTaskStore) ensureAndUpdateTagColor(
 	if err != nil {
 		return localtask.Tag{}, err
 	}
-	if err := updateLocalTaskTagColor(ctx, tx, tag.ID, update); err != nil {
+	if err := updateTagColorRow(ctx, tx, tag.ID, update); err != nil {
 		return localtask.Tag{}, err
 	}
 	if err := tx.Commit(); err != nil {
@@ -316,7 +313,7 @@ func (store *LocalTaskStore) ensureAndUpdateTagColor(
 	return store.getTagCatalogEntry(ctx, tag.ID)
 }
 
-func (store *LocalTaskStore) resolveTagID(ctx context.Context, id string) (string, error) {
+func (store *Tasks) resolveTagID(ctx context.Context, id string) (string, error) {
 	if _, err := store.getTagCatalogEntry(ctx, id); !errors.Is(err, localtask.ErrTagNotFound) {
 		return id, err
 	}
@@ -332,9 +329,9 @@ func (store *LocalTaskStore) resolveTagID(ctx context.Context, id string) (strin
 	return "", fmt.Errorf("resolve legacy local task tag key: %w", err)
 }
 
-func updateLocalTaskTagColor(
+func updateTagColorRow(
 	ctx context.Context,
-	q localTaskQueryer,
+	q queryer,
 	id string,
 	update localtask.TagColorUpdate,
 ) error {
@@ -350,7 +347,7 @@ func updateLocalTaskTagColor(
 	return requireTagUpdated(result)
 }
 
-func (store *LocalTaskStore) getTagCatalogEntry(ctx context.Context, id string) (localtask.Tag, error) {
+func (store *Tasks) getTagCatalogEntry(ctx context.Context, id string) (localtask.Tag, error) {
 	tags, err := store.ListTags(ctx)
 	if err != nil {
 		return localtask.Tag{}, err

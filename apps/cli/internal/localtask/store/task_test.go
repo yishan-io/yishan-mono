@@ -11,9 +11,9 @@ import (
 	"yishan/apps/cli/internal/localtask"
 )
 
-func TestLocalTaskStore_CreateUpdateAndSearch(t *testing.T) {
+func TestTasks_CreateUpdateAndSearch(t *testing.T) {
 	ctx := context.Background()
-	store, workspaceStore := openTestLocalTaskStore(t)
+	store, workspaceStore := openTestTasks(t)
 	projectID := "project-1"
 	task, err := store.Create(
 		ctx,
@@ -53,8 +53,8 @@ func TestLocalTaskStore_CreateUpdateAndSearch(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_PersistsFolderProjectMetadata(t *testing.T) {
-	store, _ := openTestLocalTaskStore(t)
+func TestTasks_PersistsFolderProjectMetadata(t *testing.T) {
+	store, _ := openTestTasks(t)
 	projectID := "folder-1"
 	projectKind := localtask.ProjectKindFolder
 	projectName := "My Folder"
@@ -73,8 +73,8 @@ func TestLocalTaskStore_PersistsFolderProjectMetadata(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_CreateDefaultsToNew(t *testing.T) {
-	store, _ := openTestLocalTaskStore(t)
+func TestTasks_CreateDefaultsToNew(t *testing.T) {
+	store, _ := openTestTasks(t)
 	task, err := store.Create(
 		context.Background(),
 		localtask.Task{Title: "Default lifecycle", Priority: localtask.PriorityMedium},
@@ -84,9 +84,9 @@ func TestLocalTaskStore_CreateDefaultsToNew(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_SearchMatchesTaskKeys(t *testing.T) {
+func TestTasks_SearchMatchesTaskKeys(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	keyed := "TASK-438"
 	created, err := store.Create(
 		ctx,
@@ -125,9 +125,9 @@ func TestLocalTaskStore_SearchMatchesTaskKeys(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_SearchEscapesFTS5Syntax(t *testing.T) {
+func TestTasks_SearchEscapesFTS5Syntax(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	created := createTestLocalTask(t, store, "Quotes OR operators")
 	for _, query := range []string{`"quotes`, `quotes OR`, `quotes - operators`, `NEAR(quotes`, `quotes*`, `quotes:`} {
 		results, err := store.Search(ctx, query, localtask.TaskFilter{})
@@ -142,9 +142,9 @@ func TestLocalTaskStore_SearchEscapesFTS5Syntax(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_UpdatePreservesCompletedAtAcrossLifecycle(t *testing.T) {
+func TestTasks_UpdatePreservesCompletedAtAcrossLifecycle(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	task := createTestLocalTask(t, store, "Lifecycle timestamp")
 	completed := localtask.StatusDone
 	if _, err := store.Update(ctx, task.ID, localtask.TaskUpdate{Status: &completed}); err != nil {
@@ -170,9 +170,9 @@ func TestLocalTaskStore_UpdatePreservesCompletedAtAcrossLifecycle(t *testing.T) 
 	}
 }
 
-func TestLocalTaskStore_UpdatesUniformLinkLifecycle(t *testing.T) {
+func TestTasks_UpdatesUniformLinkLifecycle(t *testing.T) {
 	ctx := context.Background()
-	store, workspaceStore := openTestLocalTaskStore(t)
+	store, workspaceStore := openTestTasks(t)
 	task := createTestLocalTask(t, store, "History task")
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
 	link, err := store.LinkWorkspace(
@@ -205,9 +205,9 @@ func TestLocalTaskStore_UpdatesUniformLinkLifecycle(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_ReusesActivePairAndPreservesHistory(t *testing.T) {
+func TestTasks_ReusesActivePairAndPreservesHistory(t *testing.T) {
 	ctx := context.Background()
-	store, workspaceStore := openTestLocalTaskStore(t)
+	store, workspaceStore := openTestTasks(t)
 	task := createTestLocalTask(t, store, "Pair task")
 	createLocalTaskWorkspace(t, workspaceStore, "workspace-1")
 	link, err := store.LinkWorkspace(
@@ -240,9 +240,9 @@ func TestLocalTaskStore_ReusesActivePairAndPreservesHistory(t *testing.T) {
 	}
 }
 
-func TestLocalTaskStore_ValidatesTasksAndLinks(t *testing.T) {
+func TestTasks_ValidatesTasksAndLinks(t *testing.T) {
 	ctx := context.Background()
-	store, workspaceStore := openTestLocalTaskStore(t)
+	store, workspaceStore := openTestTasks(t)
 	_, err := store.Create(
 		ctx,
 		localtask.Task{Title: "", Status: localtask.StatusProgressing, Priority: localtask.PriorityMedium},
@@ -261,7 +261,7 @@ func TestLocalTaskStore_ValidatesTasksAndLinks(t *testing.T) {
 	}
 }
 
-func openTestLocalTaskStore(t *testing.T) (*LocalTaskStore, *workspacestore.WorkspaceStore) {
+func openTestTasks(t *testing.T) (*Tasks, *workspacestore.WorkspaceStore) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -271,10 +271,10 @@ func openTestLocalTaskStore(t *testing.T) (*LocalTaskStore, *workspacestore.Work
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	return NewLocalTaskStore(database), workspacestore.NewWorkspaceStore(database)
+	return NewTasks(database), workspacestore.NewWorkspaceStore(database)
 }
 
-func createTestLocalTask(t *testing.T, store *LocalTaskStore, title string) localtask.Task {
+func createTestLocalTask(t *testing.T, store *Tasks, title string) localtask.Task {
 	t.Helper()
 	task, err := store.Create(
 		context.Background(),
@@ -312,9 +312,9 @@ func hasUnlinkedWorkspaceLink(links []localtask.WorkspaceLink) bool {
 	return false
 }
 
-func TestLocalTaskStore_ListAndSearchMatchAnyRequestedStatus(t *testing.T) {
+func TestTasks_ListAndSearchMatchAnyRequestedStatus(t *testing.T) {
 	ctx := context.Background()
-	store, _ := openTestLocalTaskStore(t)
+	store, _ := openTestTasks(t)
 	newTask, err := store.Create(
 		ctx,
 		localtask.Task{Title: "New matching task", Status: localtask.StatusNew, Priority: localtask.PriorityMedium},
@@ -346,7 +346,7 @@ func TestLocalTaskStore_ListAndSearchMatchAnyRequestedStatus(t *testing.T) {
 
 func mustListLocalTasks(
 	t *testing.T,
-	store *LocalTaskStore,
+	store *Tasks,
 	ctx context.Context,
 	filter localtask.TaskFilter,
 ) []localtask.Task {
@@ -360,7 +360,7 @@ func mustListLocalTasks(
 
 func mustSearchLocalTasks(
 	t *testing.T,
-	store *LocalTaskStore,
+	store *Tasks,
 	ctx context.Context,
 	query string,
 	filter localtask.TaskFilter,

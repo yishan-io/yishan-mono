@@ -15,9 +15,9 @@ func requireIdentifier(identifier string, field string) (string, error) {
 	return identifier, nil
 }
 
-const maxLocalTaskStatusFilters = 4
+const maxStatusFilters = 4
 
-func taskFilter(req LocalTaskListParams) TaskFilter {
+func taskFilter(req ListParams) TaskFilter {
 	filter := TaskFilter{ProjectID: req.ProjectID, Statuses: uniqueStatuses(req.Status), Priority: req.Priority}
 	if req.WorkspaceID != nil {
 		workspaceID := strings.TrimSpace(*req.WorkspaceID)
@@ -53,8 +53,8 @@ func (s *Service) validateFilter(ctx context.Context, filter TaskFilter) error {
 	if err := s.requireKnownTagIDs(ctx, filter.TagIDs); err != nil {
 		return err
 	}
-	if filter.Statuses != nil && (len(filter.Statuses) == 0 || len(filter.Statuses) > maxLocalTaskStatusFilters) {
-		return fmt.Errorf("status must list 1 to %d statuses: %w", maxLocalTaskStatusFilters, ErrInvalidTask)
+	if filter.Statuses != nil && (len(filter.Statuses) == 0 || len(filter.Statuses) > maxStatusFilters) {
+		return fmt.Errorf("status must list 1 to %d statuses: %w", maxStatusFilters, ErrInvalidTask)
 	}
 	for _, status := range filter.Statuses {
 		if !isValidStatus(status) {

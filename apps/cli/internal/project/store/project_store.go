@@ -151,7 +151,7 @@ func (store *ProjectStore) Delete(ctx context.Context, projectID string) error {
 		if _, err := tx.ExecContext(
 			ctx,
 			`DELETE FROM task_key_counters WHERE scope = ?`,
-			localtask.ProjectTaskKeyScope(projectID),
+			localtask.ProjectKeyScope(projectID),
 		); err != nil {
 			return fmt.Errorf("delete task key counter: %w", err)
 		}

@@ -6,7 +6,7 @@ import (
 )
 
 func TestLocalTaskUpdateLinkStatusParams_DecodeTypedStatus(t *testing.T) {
-	var params LocalTaskUpdateLinkStatusParams
+	var params UpdateLinkStatusParams
 	if err := json.Unmarshal([]byte(`{"linkId":"link-1","status":"cancelled"}`), &params); err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestLocalTaskWirePayloads_MatchDesktopContract(t *testing.T) {
 }
 
 func TestLocalTaskTagParams_PreserveExplicitEmptyUpdate(t *testing.T) {
-	var create LocalTaskCreateParams
+	var create CreateParams
 	if err := json.Unmarshal([]byte(`{"title":"Tagged","tags":["first"]}`), &create); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestLocalTaskTagParams_PreserveExplicitEmptyUpdate(t *testing.T) {
 		t.Fatalf("create tags = %#v", create.Tags)
 	}
 
-	var update LocalTaskUpdateParams
+	var update UpdateParams
 	if err := json.Unmarshal([]byte(`{"id":"task-1","tags":[],"tagRefs":[]}`), &update); err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestLocalTaskTagParams_PreserveExplicitEmptyUpdate(t *testing.T) {
 }
 
 func TestLocalTaskSearchParams_DecodesEmbeddedFilters(t *testing.T) {
-	var params LocalTaskSearchParams
+	var params SearchParams
 	payload := `{"query":"release","status":["new","done"],"projectId":"project-1","priority":"high",` +
 		`"workspaceId":"workspace-1","tags":["urgent"],"tagIds":["tag-1"]}`
 	if err := json.Unmarshal([]byte(payload), &params); err != nil {

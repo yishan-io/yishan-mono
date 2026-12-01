@@ -26,7 +26,7 @@ func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {
 	}
 	allocator := localtask.NewLocalKeyAllocator(
 		nodeproject.NewService(nodeproject.Deps{Store: projectstore.NewProjectStore(database)}),
-		localtaskstore.NewTaskKeyStore(database),
+		localtaskstore.NewTaskKeys(database),
 	)
 	projectID, missingID, folderID := "project-1", "deleted-project", "folder-1"
 	folderKind := localtask.ProjectKindFolder

@@ -12,13 +12,13 @@ import (
 
 const sqliteBindChunkSize = 900
 
-type localTaskQueryer interface {
+type queryer interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
-func insertLocalTaskTags(ctx context.Context, q localTaskQueryer, taskID string, tags []string) error {
+func insertTaskTags(ctx context.Context, q queryer, taskID string, tags []string) error {
 	refs := make([]localtask.TagRef, 0, len(tags))
 	for _, name := range tags {
 		tag, err := ensureTag(ctx, q, name)
@@ -27,10 +27,10 @@ func insertLocalTaskTags(ctx context.Context, q localTaskQueryer, taskID string,
 		}
 		refs = append(refs, localtask.TagRef{ID: tag.ID})
 	}
-	return insertLocalTaskTagRefs(ctx, q, taskID, refs)
+	return insertTaskTagRefs(ctx, q, taskID, refs)
 }
-func insertLocalTaskTagRefs(ctx context.Context, q localTaskQueryer, taskID string, refs []localtask.TagRef) error {
-	if err := requireLocalTaskTagRefs(ctx, q, refs); err != nil {
+func insertTaskTagRefs(ctx context.Context, q queryer, taskID string, refs []localtask.TagRef) error {
+	if err := requireTagRefs(ctx, q, refs); err != nil {
 		return err
 	}
 	for pos, ref := range refs {
@@ -47,7 +47,7 @@ func insertLocalTaskTagRefs(ctx context.Context, q localTaskQueryer, taskID stri
 	return nil
 }
 
-func requireLocalTaskTagRefs(ctx context.Context, q localTaskQueryer, refs []localtask.TagRef) error {
+func requireTagRefs(ctx context.Context, q queryer, refs []localtask.TagRef) error {
 	if len(refs) == 0 {
 		return nil
 	}
@@ -82,19 +82,19 @@ func requireLocalTaskTagRefs(ctx context.Context, q localTaskQueryer, refs []loc
 	}
 	return nil
 }
-func replaceLocalTaskTags(ctx context.Context, q localTaskQueryer, taskID string, tags []string) error {
+func replaceTaskTags(ctx context.Context, q queryer, taskID string, tags []string) error {
 	if _, err := q.ExecContext(ctx, `DELETE FROM local_task_tags WHERE local_task_id=?`, taskID); err != nil {
 		return fmt.Errorf("delete local task tags: %w", err)
 	}
-	return insertLocalTaskTags(ctx, q, taskID, tags)
+	return insertTaskTags(ctx, q, taskID, tags)
 }
-func replaceLocalTaskTagRefs(ctx context.Context, q localTaskQueryer, taskID string, refs []localtask.TagRef) error {
+func replaceTaskTagRefs(ctx context.Context, q queryer, taskID string, refs []localtask.TagRef) error {
 	if _, err := q.ExecContext(ctx, `DELETE FROM local_task_tags WHERE local_task_id=?`, taskID); err != nil {
 		return fmt.Errorf("delete local task tags: %w", err)
 	}
-	return insertLocalTaskTagRefs(ctx, q, taskID, refs)
+	return insertTaskTagRefs(ctx, q, taskID, refs)
 }
-func hydrateLocalTaskTags(ctx context.Context, q localTaskQueryer, tasks []*localtask.Task) error {
+func hydrateTaskTags(ctx context.Context, q queryer, tasks []*localtask.Task) error {
 	if len(tasks) == 0 {
 		return nil
 	}
@@ -110,16 +110,16 @@ func hydrateLocalTaskTags(ctx context.Context, q localTaskQueryer, tasks []*loca
 	}
 	for start := 0; start < len(ids); start += sqliteBindChunkSize {
 		end := min(start+sqliteBindChunkSize, len(ids))
-		if err := hydrateLocalTaskTagChunk(ctx, q, byID, ids[start:end]); err != nil {
+		if err := hydrateTagChunk(ctx, q, byID, ids[start:end]); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func hydrateLocalTaskTagChunk(
+func hydrateTagChunk(
 	ctx context.Context,
-	q localTaskQueryer,
+	q queryer,
 	byID map[string][]*localtask.Task,
 	ids []string,
 ) error {
@@ -153,19 +153,19 @@ func hydrateLocalTaskTagChunk(
 	}
 	return nil
 }
-func getLocalTask(ctx context.Context, q localTaskQueryer, taskID string) (localtask.Task, error) {
-	task, err := scanLocalTask(
-		q.QueryRowContext(ctx, `SELECT `+localTaskSelectColumns("local_tasks")+` FROM local_tasks WHERE id=?`, taskID),
+func getTask(ctx context.Context, q queryer, taskID string) (localtask.Task, error) {
+	task, err := scanTask(
+		q.QueryRowContext(ctx, `SELECT `+taskSelectColumns("local_tasks")+` FROM local_tasks WHERE id=?`, taskID),
 	)
 	if err != nil {
-		return handleLocalTaskGet(taskID, task, err)
+		return handleTaskGet(taskID, task, err)
 	}
-	if err := hydrateLocalTaskTags(ctx, q, []*localtask.Task{&task}); err != nil {
+	if err := hydrateTaskTags(ctx, q, []*localtask.Task{&task}); err != nil {
 		return localtask.Task{}, err
 	}
 	return task, nil
 }
-func ensureTag(ctx context.Context, q localTaskQueryer, name string) (localtask.Tag, error) {
+func ensureTag(ctx context.Context, q queryer, name string) (localtask.Tag, error) {
 	normalized, err := localtask.NormalizeTag(name)
 	if err != nil {
 		return localtask.Tag{}, err
