@@ -16,6 +16,7 @@ import (
 	memoryfile "yishan/apps/cli/internal/memory/file"
 
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 // BuiltInAgentKind is the fixed agent used for memory and persona summarization.
@@ -134,8 +135,8 @@ func (s *Summarizer) SummarizeSession(sessionAgent string, workspacePath string)
 	if contextRoot != "" {
 		memoryPath = filepath.Join(contextRoot, "MEMORY.md")
 	} else {
-		memoryPath = filepath.Join(workspacePath, index.ContextDirectoryName, "MEMORY.md")
-		contextRoot = filepath.Join(workspacePath, index.ContextDirectoryName)
+		memoryPath = filepath.Join(workspacePath, config.ContextDirName, "MEMORY.md")
+		contextRoot = filepath.Join(workspacePath, config.ContextDirName)
 	}
 
 	existingContent := ""

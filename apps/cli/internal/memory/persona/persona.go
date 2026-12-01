@@ -3,8 +3,6 @@ package persona
 
 import (
 	"errors"
-	"fmt"
-	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -13,15 +11,16 @@ import (
 
 	"yishan/apps/cli/internal/agent/transcript"
 	"yishan/apps/cli/internal/memory/summarize"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 // PersonaFilePath returns the canonical path to the user's global PERSONA.md file.
 func PersonaFilePath() (string, error) {
-	home, err := os.UserHomeDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
-		return "", fmt.Errorf("resolve home dir: %w", err)
+		return "", err
 	}
-	return filepath.Join(home, ".yishan", "memory", "PERSONA.md"), nil
+	return filepath.Join(yishanHome, "memory", "PERSONA.md"), nil
 }
 
 // BuildEmptyPersonaMarkdown returns an empty PERSONA.md with all five section headings.

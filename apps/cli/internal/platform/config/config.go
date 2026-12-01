@@ -15,6 +15,10 @@ import (
 const (
 	DirName = ".yishan"
 
+	// ContextDirName is the per-project context directory, linked into each
+	// worktree and stored under ~/.yishan/contexts.
+	ContextDirName = ".my-context"
+
 	// AccountDirName is the per-account layer under a profile (env sandbox).
 	// profiles/<env>/accounts/<userId>/ holds the account-scoped data files.
 	AccountDirName = "accounts"

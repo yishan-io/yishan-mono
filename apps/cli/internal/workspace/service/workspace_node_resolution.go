@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	gitexec "yishan/apps/cli/internal/git/exec"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 func ensureSharedRepoClone(ctx context.Context, repoKey string, repoURL string) (string, error) {
@@ -15,11 +16,11 @@ func ensureSharedRepoClone(ctx context.Context, repoKey string, repoURL string) 
 	if normalizedKey == "" {
 		return "", fmt.Errorf("repoKey is required to clone the project repository")
 	}
-	home, err := os.UserHomeDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
-		return "", fmt.Errorf("resolve home directory: %w", err)
+		return "", err
 	}
-	repoPath := filepath.Join(home, ".yishan", "repos", normalizedKey)
+	repoPath := filepath.Join(yishanHome, "repos", normalizedKey)
 	if err := os.MkdirAll(filepath.Dir(repoPath), 0o755); err != nil {
 		return "", fmt.Errorf("create shared repo directory: %w", err)
 	}

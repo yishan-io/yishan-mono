@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/lockfile"
 )
 
@@ -32,12 +33,11 @@ var (
 )
 
 const (
-	projectContextDirectoryName = ".my-context"
-	memoryFileName              = "MEMORY.md"
-	memoryLockFileSuffix        = ".lock"
-	memoryLockTimeout           = 10 * time.Second
-	memoryFileMode              = 0o644
-	memoryDirectoryMode         = 0o755
+	memoryFileName       = "MEMORY.md"
+	memoryLockFileSuffix = ".lock"
+	memoryLockTimeout    = 10 * time.Second
+	memoryFileMode       = 0o644
+	memoryDirectoryMode  = 0o755
 )
 
 var memorySectionHeadings = map[MemorySection]string{
@@ -60,9 +60,9 @@ func ResolveProjectRoot(projectRoot string, workingDirectory string) (string, er
 	if err != nil {
 		return "", fmt.Errorf("resolve project root: %w", err)
 	}
-	if filepath.Base(absoluteRoot) == projectContextDirectoryName {
+	if filepath.Base(absoluteRoot) == config.ContextDirName {
 		return "", fmt.Errorf("%w: project root must be the parent of %s, not the directory itself",
-			ErrUnsafeMemoryPath, projectContextDirectoryName)
+			ErrUnsafeMemoryPath, config.ContextDirName)
 	}
 	if isUnderYishanStore(absoluteRoot) {
 		return "", fmt.Errorf("%w: project root must not be a Yishan context or memory directory", ErrUnsafeMemoryPath)
@@ -73,9 +73,9 @@ func ResolveProjectRoot(projectRoot string, workingDirectory string) (string, er
 // ResolveProjectMemoryRoot resolves the canonical .my-context directory of a
 // project root, following the project's legitimate context symlink.
 func ResolveProjectMemoryRoot(projectRoot string) (string, error) {
-	memoryRoot, err := filepath.EvalSymlinks(filepath.Join(projectRoot, projectContextDirectoryName))
+	memoryRoot, err := filepath.EvalSymlinks(filepath.Join(projectRoot, config.ContextDirName))
 	if err != nil {
-		return "", fmt.Errorf("resolve %s: %w", projectContextDirectoryName, err)
+		return "", fmt.Errorf("resolve %s: %w", config.ContextDirName, err)
 	}
 	info, err := os.Stat(memoryRoot)
 	if err != nil {
@@ -219,13 +219,13 @@ func resolveMemoryPath(memoryRoot string, relativePath string) (string, error) {
 		return "", fmt.Errorf(
 			"%w: memory path must be relative to %s",
 			ErrUnsafeMemoryPath,
-			projectContextDirectoryName,
+			config.ContextDirName,
 		)
 	}
 	path := filepath.Join(memoryRoot, filepath.Clean(trimmedPath))
 	relative, err := filepath.Rel(memoryRoot, path)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("%w: memory path must stay inside %s", ErrUnsafeMemoryPath, projectContextDirectoryName)
+		return "", fmt.Errorf("%w: memory path must stay inside %s", ErrUnsafeMemoryPath, config.ContextDirName)
 	}
 	if err := assertNoSymlinkAncestors(memoryRoot, path); err != nil {
 		return "", err
@@ -263,7 +263,7 @@ func findProjectRoot(startDirectory string) string {
 		return startDirectory
 	}
 	for {
-		if pathExists(filepath.Join(current, projectContextDirectoryName)) ||
+		if pathExists(filepath.Join(current, config.ContextDirName)) ||
 			pathExists(filepath.Join(current, ".git")) {
 			return current
 		}
@@ -283,12 +283,12 @@ func pathExists(path string) bool {
 // isUnderYishanStore rejects the Yishan context and memory stores as project
 // roots; the real project root is the worktree that links its .my-context.
 func isUnderYishanStore(projectRoot string) bool {
-	homeDirectory, err := os.UserHomeDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return false
 	}
 	for _, subdirectory := range []string{"contexts", "memory"} {
-		storeRoot := filepath.Join(homeDirectory, ".yishan", subdirectory)
+		storeRoot := filepath.Join(yishanHome, subdirectory)
 		relative, relErr := filepath.Rel(storeRoot, projectRoot)
 		if relErr == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 			return true

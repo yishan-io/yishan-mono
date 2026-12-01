@@ -4,13 +4,15 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"yishan/apps/cli/internal/platform/config"
 )
 
 func createProjectContextSymlink(worktreePath string, canonicalContextPath string) error {
 	if err := os.MkdirAll(canonicalContextPath, 0o755); err != nil {
 		return err
 	}
-	return os.Symlink(canonicalContextPath, filepath.Join(worktreePath, projectContextDirectoryName))
+	return os.Symlink(canonicalContextPath, filepath.Join(worktreePath, config.ContextDirName))
 }
 
 func TestResolveProjectContextPath_UsesCanonicalSymlinkTarget(t *testing.T) {

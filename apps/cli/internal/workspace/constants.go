@@ -1,6 +1,7 @@
 package workspace
 
+import "yishan/apps/cli/internal/platform/config"
+
 // ContextLinkName is the symlink directory created inside each worktree that
-// points to the shared .my-context directory. Defined here once to prevent
-// silent divergence between the daemon and workspace packages.
-const ContextLinkName = ".my-context"
+// points to the shared .my-context directory.
+const ContextLinkName = config.ContextDirName

@@ -11,7 +11,7 @@ import (
 
 	"yishan/apps/cli/internal/agent/transcript"
 
-	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 func TestSummarizeSession_SkipsWhenReaderFails(t *testing.T) {
@@ -38,7 +38,7 @@ func TestSummarizeSession_SkipsWhenReaderFails(t *testing.T) {
 
 func TestSummarizeSession_BuildsConversationAndWritesMemory(t *testing.T) {
 	workspacePath := t.TempDir()
-	contextRoot := filepath.Join(workspacePath, index.ContextDirectoryName)
+	contextRoot := filepath.Join(workspacePath, config.ContextDirName)
 	memoryPath := filepath.Join(contextRoot, "MEMORY.md")
 	var prompt string
 

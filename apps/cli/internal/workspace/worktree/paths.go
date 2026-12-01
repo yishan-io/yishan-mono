@@ -6,16 +6,17 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 // DefaultWorktreePath returns the local path for a worktree of a repo key and
 // workspace name (branch-like names are sanitized by ResolveCreatePaths).
 func DefaultWorktreePath(repoKey string, workspaceName string) (string, error) {
-	home, err := os.UserHomeDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".yishan", "worktrees", repoKey, workspaceName), nil
+	return filepath.Join(yishanHome, "worktrees", repoKey, workspaceName), nil
 }
 
 // AbsUserPath resolves a user path (~ expansion) to an absolute path.

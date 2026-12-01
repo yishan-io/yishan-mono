@@ -5,9 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-)
 
-const projectContextDirectoryName = ".my-context"
+	"yishan/apps/cli/internal/platform/config"
+)
 
 // ContextWorkspace supplies an authoritative local workspace path for context resolution.
 type ContextWorkspace struct {
@@ -22,7 +22,7 @@ func ResolveProjectContextPath(worktreePath string, taskID string) (string, erro
 	if strings.TrimSpace(worktreePath) == "" || !isSafeContextTaskID(taskID) {
 		return "", ErrInvalidTask
 	}
-	contextRoot, err := filepath.EvalSymlinks(filepath.Join(worktreePath, projectContextDirectoryName))
+	contextRoot, err := filepath.EvalSymlinks(filepath.Join(worktreePath, config.ContextDirName))
 	if err != nil {
 		return "", fmt.Errorf("resolve project context root: %w", err)
 	}
@@ -55,7 +55,7 @@ func ResolveGlobalContextPath(homeDir string, taskID string) (string, error) {
 	if strings.TrimSpace(homeDir) == "" || !isSafeContextTaskID(taskID) {
 		return "", ErrInvalidTask
 	}
-	return filepath.Join(homeDir, ".yishan", "contexts", "local-tasks", taskID), nil
+	return filepath.Join(homeDir, config.DirName, "contexts", "local-tasks", taskID), nil
 }
 
 // ResolveDefaultGlobalContextPath resolves the context directory using the current user's home directory.

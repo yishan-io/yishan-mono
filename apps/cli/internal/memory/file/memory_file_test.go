@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"yishan/apps/cli/internal/platform/config"
 )
 
 func TestResolveProjectRoot_RejectsContextRootAndYishanStores(t *testing.T) {
@@ -51,7 +53,7 @@ func TestResolveProjectMemoryRoot_FollowsProjectContextSymlink(t *testing.T) {
 	if err := os.MkdirAll(canonicalRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(canonicalRoot, filepath.Join(projectRoot, projectContextDirectoryName)); err != nil {
+	if err := os.Symlink(canonicalRoot, filepath.Join(projectRoot, config.ContextDirName)); err != nil {
 		t.Fatal(err)
 	}
 	resolved, err := ResolveProjectMemoryRoot(projectRoot)
@@ -279,7 +281,7 @@ func isolateMemoryTestHome(t *testing.T) string {
 func newMemoryTestProject(t *testing.T) string {
 	t.Helper()
 	projectRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(projectRoot, projectContextDirectoryName), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(projectRoot, config.ContextDirName), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return projectRoot

@@ -8,6 +8,7 @@ import (
 	"yishan/apps/cli/internal/workspace"
 
 	"yishan/apps/cli/internal/apperror"
+	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
@@ -40,11 +41,11 @@ func ResolveContextIdentity(repoKey string, projectID string, candidateWorktreeP
 }
 
 func contextBasePath() (string, error) {
-	home, err := os.UserHomeDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".yishan", "contexts"), nil
+	return filepath.Join(yishanHome, "contexts"), nil
 }
 
 func contextIdentityFromLinks(basePath string, candidateWorktreePaths []string) (string, bool) {
