@@ -15,7 +15,7 @@ import (
 )
 
 func (r *Reader) readOpenCodeSession(workspacePath string) (*Session, error) {
-	dataDir, err := resolveOpenCodeDataDir()
+	dataDir, err := OpenCodeDataDir()
 	if err != nil {
 		return nil, err
 	}
@@ -40,20 +40,6 @@ func (r *Reader) readOpenCodeSession(workspacePath string) (*Session, error) {
 	}
 
 	return nil, fmt.Errorf("no opencode session found for workspace %s", workspacePath)
-}
-
-func resolveOpenCodeDataDir() (string, error) {
-	if envDBPath := strings.TrimSpace(os.Getenv("OPENCODE_DB")); envDBPath != "" {
-		return filepath.Dir(envDBPath), nil
-	}
-	if xdgDataHome := strings.TrimSpace(os.Getenv("XDG_DATA_HOME")); xdgDataHome != "" {
-		return filepath.Join(xdgDataHome, "opencode"), nil
-	}
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("resolve user home dir: %w", err)
-	}
-	return filepath.Join(homeDir, ".local", "share", "opencode"), nil
 }
 
 // listFilesByMtime returns files in dir that pass the name filter,
@@ -207,7 +193,7 @@ func extractOpenCodePartText(dataJSON string) string {
 // from the single opencode SQLite database. Each session is returned as a separate
 // *Session so the caller can process them independently.
 func (r *Reader) readOpenCodeSessionsForDate(date time.Time) ([]*Session, error) {
-	dataDir, err := resolveOpenCodeDataDir()
+	dataDir, err := OpenCodeDataDir()
 	if err != nil {
 		return nil, err
 	}

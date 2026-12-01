@@ -14,6 +14,7 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/agent/transcript"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 )
@@ -108,17 +109,7 @@ func resolveOpenCodeDataDir(sessionRoot string) (string, error) {
 	if strings.TrimSpace(sessionRoot) != "" {
 		return sessionRoot, nil
 	}
-	if envDBPath := strings.TrimSpace(os.Getenv("OPENCODE_DB")); envDBPath != "" {
-		return filepath.Dir(envDBPath), nil
-	}
-	if xdgDataHome := strings.TrimSpace(os.Getenv("XDG_DATA_HOME")); xdgDataHome != "" {
-		return filepath.Join(xdgDataHome, "opencode"), nil
-	}
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("resolve user home dir: %w", err)
-	}
-	return filepath.Join(homeDir, ".local", "share", "opencode"), nil
+	return transcript.OpenCodeDataDir()
 }
 
 // queryOpenCodeMessageRows queries the OpenCode SQLite database at message

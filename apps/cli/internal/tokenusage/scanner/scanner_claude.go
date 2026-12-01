@@ -12,6 +12,7 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/agent/transcript"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 )
@@ -127,14 +128,7 @@ func resolveClaudeRoots(sessionRoot string) ([]string, error) {
 	if strings.TrimSpace(sessionRoot) != "" {
 		return []string{sessionRoot}, nil
 	}
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return nil, fmt.Errorf("resolve user home dir: %w", err)
-	}
-	return []string{
-		filepath.Join(homeDir, ".claude", "projects"),
-		filepath.Join(homeDir, ".claude", "transcripts"),
-	}, nil
+	return transcript.ClaudeRoots()
 }
 
 func scanClaudeTranscriptFile(

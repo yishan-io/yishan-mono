@@ -11,14 +11,9 @@ import (
 )
 
 func (r *Reader) readClaudeSession(workspacePath string) (*Session, error) {
-	homeDir, err := os.UserHomeDir()
+	roots, err := ClaudeRoots()
 	if err != nil {
-		return nil, fmt.Errorf("resolve user home dir: %w", err)
-	}
-
-	roots := []string{
-		filepath.Join(homeDir, ".claude", "projects"),
-		filepath.Join(homeDir, ".claude", "transcripts"),
+		return nil, err
 	}
 
 	var jsonlFiles []string
@@ -118,14 +113,9 @@ func readClaudeTranscript(filePath string, workspacePath string) (*Session, erro
 // readClaudeSessionsForDate returns all claude sessions whose messages fall on
 // the given UTC date, scanning all .jsonl transcript files.
 func (r *Reader) readClaudeSessionsForDate(date time.Time) ([]*Session, error) {
-	homeDir, err := os.UserHomeDir()
+	roots, err := ClaudeRoots()
 	if err != nil {
-		return nil, fmt.Errorf("resolve user home dir: %w", err)
-	}
-
-	roots := []string{
-		filepath.Join(homeDir, ".claude", "projects"),
-		filepath.Join(homeDir, ".claude", "transcripts"),
+		return nil, err
 	}
 
 	var jsonlFiles []string

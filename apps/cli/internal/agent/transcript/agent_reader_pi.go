@@ -9,19 +9,17 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"yishan/apps/cli/internal/agent/pi/home"
 )
 
 const maxPiSessionScanLineBytes = 1024 * 1024
 
 func (r *Reader) readPiSession(workspacePath string) (*Session, error) {
-	roots, err := resolvePiSessionRoots()
+	managedRoot, standaloneRoot, err := PiSessionRoots()
 	if err != nil {
 		return nil, err
 	}
 
-	jsonlFiles, err := listPiTranscriptFiles(roots)
+	jsonlFiles, err := listPiTranscriptFiles([]string{managedRoot, standaloneRoot})
 	if err != nil {
 		return nil, err
 	}
@@ -41,26 +39,6 @@ func (r *Reader) readPiSession(workspacePath string) (*Session, error) {
 	}
 
 	return nil, fmt.Errorf("no pi session found for workspace %s", workspacePath)
-}
-
-func resolvePiSessionRoots() ([]string, error) {
-	managedRoot, err := home.ManagedPiSessionsDir()
-	if err != nil {
-		return nil, fmt.Errorf("resolve managed pi session root: %w", err)
-	}
-	legacyRoot, err := resolveLegacyPiSessionRoot()
-	if err != nil {
-		return nil, err
-	}
-	return []string{managedRoot, legacyRoot}, nil
-}
-
-func resolveLegacyPiSessionRoot() (string, error) {
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("resolve user home dir: %w", err)
-	}
-	return filepath.Join(homeDir, ".pi", "agent", "sessions"), nil
 }
 
 func listPiTranscriptFiles(roots []string) ([]string, error) {

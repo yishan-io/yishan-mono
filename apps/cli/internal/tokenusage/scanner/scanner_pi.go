@@ -13,7 +13,7 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/agent/pi/home"
+	"yishan/apps/cli/internal/agent/transcript"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 )
@@ -95,29 +95,17 @@ func resolvePiSessionRoot(sessionRoot string) (string, error) {
 	if strings.TrimSpace(sessionRoot) != "" {
 		return sessionRoot, nil
 	}
-	managedRoot, err := home.ManagedPiSessionsDir()
+	managedRoot, standaloneRoot, err := transcript.PiSessionRoots()
 	if err != nil {
-		return "", fmt.Errorf("resolve managed pi session root: %w", err)
+		return "", err
 	}
 	if _, err := os.Stat(managedRoot); err == nil || !os.IsNotExist(err) {
 		return managedRoot, nil
 	}
-	legacyRoot, err := resolveLegacyPiSessionRoot()
-	if err != nil {
-		return "", err
-	}
-	if _, err := os.Stat(legacyRoot); err == nil {
-		return legacyRoot, nil
+	if _, err := os.Stat(standaloneRoot); err == nil {
+		return standaloneRoot, nil
 	}
 	return managedRoot, nil
-}
-
-func resolveLegacyPiSessionRoot() (string, error) {
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("resolve user home dir: %w", err)
-	}
-	return filepath.Join(homeDir, ".pi", "agent", "sessions"), nil
 }
 
 func scanPiSessionFile(
