@@ -87,7 +87,7 @@ func TestService_GetContextDetailsRejectsUnresolvableProjectContext(t *testing.T
 	}
 }
 
-func createProjectServiceTask(t *testing.T, repository domain.Repository, projectID string) domain.Task {
+func createProjectServiceTask(t *testing.T, repository domain.TaskStore, projectID string) domain.Task {
 	t.Helper()
 	task, err := repository.Create(context.Background(), domain.Task{
 		ProjectID: &projectID,

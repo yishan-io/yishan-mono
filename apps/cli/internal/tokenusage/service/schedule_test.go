@@ -17,7 +17,7 @@ const testWait = 2 * time.Second
 // scans and signals each start, using a short debounce.
 func scanCountingCollector(t *testing.T, debounce time.Duration) (*Collector, *atomic.Int32) {
 	t.Helper()
-	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubStore{})
 	var scans atomic.Int32
 	inner := collector.scanners[testAgentKind]
 	collector.scanners[testAgentKind] = func(
@@ -100,7 +100,7 @@ func TestStartupScanRunsAfterDelay(t *testing.T) {
 // TestScansForDifferentAgentsRunConcurrently covers parallel scans: two agent
 // kinds due together must both be scanning before either is released.
 func TestScansForDifferentAgentsRunConcurrently(t *testing.T) {
-	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubStore{})
 	kinds := []string{agentkind.Pi, agentkind.Codex}
 	started := make(chan string, len(kinds))
 	release := make(chan struct{})

@@ -285,17 +285,17 @@ func newWatchTestApp(t *testing.T, store *workspacestore.Workspaces) *App {
 		prTracker.StopTracking(workspaceID)
 	})
 	workspaceSvc := nodeworkspace.New(nodeworkspace.Deps{
-		Registry:    registry,
-		Store:       store,
-		Files:       filesService,
-		Git:         gitService,
-		Terminals:   terminals,
-		Events:      events,
-		Watchers:    watchers,
-		PRTracker:   prTracker,
-		NodeID:      "node-1",
-		LogFilePath: filepath.Join(t.TempDir(), "daemon.log"),
-		ServerCtx:   context.Background(),
+		Registry:       registry,
+		WorkspaceStore: store,
+		Files:          filesService,
+		Git:            gitService,
+		Terminals:      terminals,
+		Events:         events,
+		Watchers:       watchers,
+		PRTracker:      prTracker,
+		NodeID:         "node-1",
+		LogFilePath:    filepath.Join(t.TempDir(), "daemon.log"),
+		ServerCtx:      context.Background(),
 	})
 	app := &App{
 		registry:     registry,

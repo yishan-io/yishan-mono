@@ -8,12 +8,10 @@ import (
 	agentrun "yishan/apps/cli/internal/agent/run"
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/scheduledjob"
-	jobstore "yishan/apps/cli/internal/scheduledjob/store"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func (a *App) wireScheduledJobs(cfg Config, projects *nodeproject.Service) error {
-	runtime, err := newScheduledJobRuntime(cfg, projects)
+	runtime, err := newScheduledJobRuntime(cfg, a.stores, projects)
 	if err != nil {
 		return fmt.Errorf("compose scheduled jobs: %w", err)
 	}
@@ -26,17 +24,16 @@ func (a *App) wireScheduledJobs(cfg Config, projects *nodeproject.Service) error
 }
 
 // newScheduledJobRuntime wires the scheduled job service and scheduler.
-func newScheduledJobRuntime(cfg Config, projectSvc *nodeproject.Service) (*scheduledjob.Runtime, error) {
-	workspaces := workspacestore.NewWorkspaces(cfg.Database)
+func newScheduledJobRuntime(cfg Config, st stores, projectSvc *nodeproject.Service) (*scheduledjob.Runtime, error) {
 	runner := agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
 	return scheduledjob.NewRuntime(scheduledjob.Deps{
-		Store: jobstore.NewJobs(cfg.Database), NodeID: cfg.NodeID,
+		Store: st.Jobs, NodeID: cfg.NodeID,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
 			project, found, err := projectSvc.Project(ctx, projectID)
 			return project.OrganizationID, found, err
 		},
 		ProjectPath: func(ctx context.Context, projectID string) string {
-			primary, found, err := workspaces.Primary(ctx, projectID, cfg.NodeID)
+			primary, found, err := st.Workspaces.Primary(ctx, projectID, cfg.NodeID)
 			if err != nil || !found {
 				return ""
 			}

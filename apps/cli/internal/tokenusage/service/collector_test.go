@@ -9,7 +9,7 @@ import (
 // TestCloseStopsLoopAndRejectsNewWork covers the shutdown exit criterion:
 // after Close the loop goroutine has exited and new work is rejected.
 func TestCloseStopsLoopAndRejectsNewWork(t *testing.T) {
-	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubStore{})
 	collector.Trigger(testAgentKind, "test")
 
 	collector.Close()
@@ -35,7 +35,7 @@ func TestCloseStopsLoopAndRejectsNewWork(t *testing.T) {
 // TestCloseIsIdempotent covers repeated Close calls: the second call must not
 // panic or double-close channels.
 func TestCloseIsIdempotent(t *testing.T) {
-	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubStore{})
 	collector.Close()
 	collector.Close()
 }
@@ -43,7 +43,7 @@ func TestCloseIsIdempotent(t *testing.T) {
 // TestScanNowSkipsRunningAgents covers ScanNow's skip rule: an agent with a
 // running scan is not started a second time.
 func TestScanNowSkipsRunningAgents(t *testing.T) {
-	repo := &countingHourlyUsageRepository{}
+	repo := &countingStore{}
 	collector := newTestCollector(t, repo)
 	collector.mu.Lock()
 	for _, kind := range agentkind.WithTokenTracking {

@@ -9,7 +9,7 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 )
 
-func listAllHourlyRows(t *testing.T, store *HourlyUsage) []tokenusage.HourlyUsageRow {
+func listAllHourlyRows(t *testing.T, store *Usage) []tokenusage.HourlyUsageRow {
 	t.Helper()
 	queryRows, err := store.database.Query(`SELECT ` + hourlyUsageColumns + ` FROM token_usage_hourly`)
 	if err != nil {
@@ -23,7 +23,7 @@ func listAllHourlyRows(t *testing.T, store *HourlyUsage) []tokenusage.HourlyUsag
 	return rows
 }
 
-func openMigratedStore(t *testing.T) (*HourlyUsage, *sql.DB) {
+func openMigratedStore(t *testing.T) (*Usage, *sql.DB) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -33,7 +33,7 @@ func openMigratedStore(t *testing.T) (*HourlyUsage, *sql.DB) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	return NewHourlyUsage(database), database
+	return NewUsage(database), database
 }
 
 func TestHourlyUsage_KeepsHigherExistingRowOnPartialRescan(t *testing.T) {
@@ -94,7 +94,7 @@ func TestHourlyUsage_AggregatesConcurrentSourcesAndKeepsRescansIdempotent(t *tes
 		t.Fatalf("migrate database: %v", err)
 	}
 
-	store := NewHourlyUsage(database)
+	store := NewUsage(database)
 	bucketStart := time.Now().UTC().Add(-time.Hour).UnixMilli()
 	firstSessionRow := newTestHourlyUsageRow(bucketStart, 100)
 	firstSessionRow.OutputTokens = 20
@@ -178,7 +178,7 @@ func TestHourlyUsage_PreservesExistingCostOnSameTokenRescan(t *testing.T) {
 		t.Fatalf("migrate database: %v", err)
 	}
 
-	store := NewHourlyUsage(database)
+	store := NewUsage(database)
 	bucketStart := time.Now().UTC().Add(-time.Hour).UnixMilli()
 	initialRow := newTestHourlyUsageRow(bucketStart, 100)
 	initialRow.TotalCostMicrosUSD = 123_000
@@ -223,7 +223,7 @@ func TestHourlyUsage_BackfillsHistoricalCostBeforeCutoff(t *testing.T) {
 		t.Fatalf("migrate database: %v", err)
 	}
 
-	store := NewHourlyUsage(database)
+	store := NewUsage(database)
 	cutoff := time.Now().UTC().UnixMilli()
 	historicalRow := newTestHourlyUsageRow(cutoff-2_000, 100)
 	historicalRow.TotalCostMicrosUSD = 0
@@ -342,7 +342,7 @@ func TestCostBackfillCompleted_RequiresCurrentVersion(t *testing.T) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store := NewHourlyUsage(database)
+	store := NewUsage(database)
 
 	completed, err := store.CostBackfillCompleted(context.Background())
 	if err != nil {
@@ -384,7 +384,7 @@ func TestCostBackfillCompleted_RequiresCurrentVersion(t *testing.T) {
 
 // seedHourlyUsageRows writes rows directly, bypassing merge logic, so tests
 // can control every column.
-func seedHourlyUsageRows(store *HourlyUsage, rows []tokenusage.HourlyUsageRow) error {
+func seedHourlyUsageRows(store *Usage, rows []tokenusage.HourlyUsageRow) error {
 	tx, err := store.database.BeginTx(context.Background(), nil)
 	if err != nil {
 		return err

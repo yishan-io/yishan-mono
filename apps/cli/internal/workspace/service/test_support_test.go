@@ -197,7 +197,7 @@ var testDatabases sync.Map
 // setTestDatabase attaches the local SQLite handle to the service by building
 // its workspace store on it.
 func (s *Service) setTestDatabase(database *sql.DB) {
-	s.deps.Store = workspacestore.NewWorkspaces(database)
+	s.deps.WorkspaceStore = workspacestore.NewWorkspaces(database)
 	testDatabases.Store(s, database)
 }
 

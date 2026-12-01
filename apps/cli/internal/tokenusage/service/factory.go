@@ -5,15 +5,14 @@ import (
 
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
-	"yishan/apps/cli/internal/tokenusage/store"
 )
 
 // New builds the token-usage collector: the pricing
-// catalog (remote fetch + local cache under profileDir), the hourly repository
+// catalog (remote fetch + local cache under profileDir), the hourly usage store
 // (SQLite-backed), and the registry of open workspaces for attribution.
 func New(
 	registry WorkspaceLister,
-	repo store.Repository,
+	repo Store,
 	profileDir string,
 ) *Collector {
 	cachePath := ""

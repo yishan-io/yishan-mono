@@ -12,14 +12,14 @@ import (
 
 var errTestScanFailure = errors.New("test scan failure")
 
-func repoWithLastScan(agentKind string, lastScanAt int64) *stubHourlyUsageRepository {
-	return &stubHourlyUsageRepository{lastScan: map[string]int64{agentKind: lastScanAt}}
+func repoWithLastScan(agentKind string, lastScanAt int64) *stubStore {
+	return &stubStore{lastScan: map[string]int64{agentKind: lastScanAt}}
 }
 
 func TestRecentScanStartUnixMilliIsFullScanWhenNeverScanned(t *testing.T) {
 	t.Parallel()
 
-	collector := &Collector{repo: &stubHourlyUsageRepository{}}
+	collector := &Collector{repo: &stubStore{}}
 	if got := collector.recentScanStartUnixMilli("opencode"); got != 0 {
 		t.Fatalf("expected full scan start 0, got %d", got)
 	}
@@ -77,7 +77,7 @@ func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testin
 // TestRunScanRecordsStartOnlyOnSuccess covers the scan-window bookkeeping: a
 // successful scan records its start time for its agent; a failed one does not.
 func TestRunScanRecordsStartOnlyOnSuccess(t *testing.T) {
-	repo := &failingReplaceRepository{failuresRemaining: 1}
+	repo := &failingReplaceStore{failuresRemaining: 1}
 	collector := newTestCollector(t, repo)
 
 	before := time.Now().UnixMilli()
@@ -97,7 +97,7 @@ func TestRunScanRecordsStartOnlyOnSuccess(t *testing.T) {
 // agent's rows wholesale instead of accumulating (the DB replace is the dedup
 // mechanism). testAgentKind's scanner is stubbed to return no rows.
 func TestRunScanReplacesRowsIdempotently(t *testing.T) {
-	repo := &countingHourlyUsageRepository{}
+	repo := &countingStore{}
 	collector := newTestCollector(t, repo)
 
 	collector.runScan(testAgentKind, "test")
@@ -115,7 +115,7 @@ func TestRunScanReplacesRowsIdempotently(t *testing.T) {
 // failed replace leaves the agent free for the next trigger (no in-flight or
 // rerun residue) so the next runScan retries the same window.
 func TestRunScanRetriesAfterTransientFailure(t *testing.T) {
-	repo := &failingReplaceRepository{failuresRemaining: 1}
+	repo := &failingReplaceStore{failuresRemaining: 1}
 	collector := newTestCollector(t, repo)
 
 	collector.runScan(testAgentKind, "test")
@@ -133,7 +133,7 @@ func TestRunScanRetriesAfterTransientFailure(t *testing.T) {
 // criterion: a trigger arriving while the scan is running marks rerun instead
 // of starting a second scan, and finishScan schedules exactly one follow-up.
 func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
-	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubStore{})
 	collector.beginScan(testAgentKind)
 	collector.Trigger(testAgentKind, "test")
 	collector.Trigger(testAgentKind, "test")
@@ -151,7 +151,7 @@ func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
 // a scanner registered for an agent kind is dispatched by the collector
 // instead of the built-in provider set.
 func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
-	repo := &countingHourlyUsageRepository{}
+	repo := &countingStore{}
 	scanners := scanner.Scanners{
 		"custom-kind": func(context.Context, scanner.Input) ([]tokenusage.HourlyUsageRow, error) {
 			return []tokenusage.HourlyUsageRow{{AgentKind: "custom-kind"}}, nil
@@ -174,7 +174,7 @@ func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 // agent kind with no registered scanner produces an empty result instead of
 // failing or dispatching into a built-in provider.
 func TestRunScanUnregisteredKindReturnsEmpty(t *testing.T) {
-	repo := &countingHourlyUsageRepository{}
+	repo := &countingStore{}
 	collector := newTestCollector(t, repo)
 	collector.scanners = scanner.Scanners{}
 

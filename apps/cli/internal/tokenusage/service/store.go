@@ -1,4 +1,4 @@
-package store
+package service
 
 import (
 	"context"
@@ -6,10 +6,10 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 )
 
-// Repository is the durable storage the collector needs: replace an
-// agent's hourly rows, track each agent's last successful scan start, and run
-// the cost backfill. The SQLite implementation lives in tokenusage/store.
-type Repository interface {
+// Store is the durable storage the collector needs: replace an agent's hourly
+// rows, track each agent's last successful scan start, and run the cost
+// backfill. The SQLite implementation is tokenusage/store.Usage.
+type Store interface {
 	ReplaceAgentRows(ctx context.Context, agentKind string, rows []tokenusage.HourlyUsageRow) error
 	// LastScanAt returns the start time (unix ms) of the agent's last
 	// successful scan, or 0 when it has never completed one.

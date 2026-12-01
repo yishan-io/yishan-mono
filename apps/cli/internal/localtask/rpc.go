@@ -250,7 +250,7 @@ func (s *Service) Register(router *rpc.Router) {
 		router,
 		rpc.MethodLocalTaskListTagCatalog,
 		func(ctx context.Context, _ struct{}) ([]Tag, error) {
-			return s.deps.Repository.ListTags(ctx)
+			return s.deps.TaskStore.ListTags(ctx)
 		},
 	)
 	rpc.Register(router, rpc.MethodLocalTaskUpdateTagColor, s.UpdateTagColor)

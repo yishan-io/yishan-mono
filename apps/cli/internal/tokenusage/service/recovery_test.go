@@ -6,7 +6,7 @@ import (
 )
 
 func TestRecoveryRequestRecordsWindowAndSchedulesIdleAgent(t *testing.T) {
-	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubStore{})
 	collector.mu.Lock()
 	collector.stateLocked(testAgentKind).recoverySince = 0
 	collector.mu.Unlock()
@@ -28,7 +28,7 @@ func TestRecoveryRequestRecordsWindowAndSchedulesIdleAgent(t *testing.T) {
 }
 
 func TestRecoveryRequestMarksRunningAgentForRerun(t *testing.T) {
-	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubStore{})
 	collector.mu.Lock()
 	collector.stateLocked(testAgentKind).running = true
 	collector.mu.Unlock()
@@ -44,7 +44,7 @@ func TestRecoveryRequestMarksRunningAgentForRerun(t *testing.T) {
 }
 
 func TestRecoveryRequestKeepsEarliestWindow(t *testing.T) {
-	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubStore{})
 	collector.mu.Lock()
 	st := collector.stateLocked(testAgentKind)
 	st.running = true

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -45,11 +44,11 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 		t.Fatalf("create workspace: %v", err)
 	}
 	localTaskService := domain.NewService(domain.Deps{
-		Repository: localtaskstore.NewTasks(
+		TaskStore: localtaskstore.NewTasks(
 			database,
 		),
 		WorkspaceLookup: workspaceStore,
-		KeyAllocator:    routerTestKeyAllocator{},
+		TaskPrefixes:    routerTestTaskPrefixes{},
 	})
 	router := rpc.NewRouter()
 	localTaskService.Register(router)
@@ -233,13 +232,11 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	}
 }
 
-type routerTestKeyAllocator struct{}
+// routerTestTaskPrefixes reports no project prefixes, so keys are personal.
+type routerTestTaskPrefixes struct{}
 
-func (routerTestKeyAllocator) AllocateTaskKey(
-	_ context.Context,
-	request domain.KeyAllocationRequest,
-) (string, error) {
-	return fmt.Sprintf("TASK-%s", request.TaskID), nil
+func (routerTestTaskPrefixes) TaskPrefix(context.Context, string) (string, bool, error) {
+	return "", false, nil
 }
 
 func TestAccountMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {

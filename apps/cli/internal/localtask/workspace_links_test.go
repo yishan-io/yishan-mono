@@ -106,7 +106,7 @@ func runWorkspaceScopeCase(
 func assertWorkspaceLinkScope(
 	t *testing.T,
 	service *domain.Service,
-	repository domain.Repository,
+	repository domain.TaskStore,
 	task domain.Task,
 	shouldReject bool,
 ) {

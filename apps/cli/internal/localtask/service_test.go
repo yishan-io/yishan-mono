@@ -3,7 +3,6 @@ package localtask_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"testing"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
@@ -173,9 +172,9 @@ func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.Workspaces, *lo
 	workspaceStore := workspacestore.NewWorkspaces(database)
 	repository := localtaskstore.NewTasks(database)
 	deps := domain.Deps{
-		Repository:      repository,
+		TaskStore:       repository,
 		WorkspaceLookup: workspaceStore,
-		KeyAllocator:    testKeyAllocator{},
+		TaskPrefixes:    testTaskPrefixes{},
 	}
 	return deps, workspaceStore, repository
 }
@@ -211,7 +210,7 @@ func TestService_ListFiltersByWorkspace(t *testing.T) {
 	}
 }
 
-func createServiceTask(t *testing.T, repository domain.Repository, title string) domain.Task {
+func createServiceTask(t *testing.T, repository domain.TaskStore, title string) domain.Task {
 	t.Helper()
 	task, err := repository.Create(context.Background(), domain.Task{
 		Title: title, Status: domain.StatusProgressing, Priority: domain.PriorityMedium,
@@ -276,7 +275,7 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	catalogValue, err := deps.Repository.ListTags(context.Background())
+	catalogValue, err := deps.TaskStore.ListTags(context.Background())
 	if err != nil {
 		t.Fatalf("ListTagCatalog: %v", err)
 	}
@@ -430,8 +429,9 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 	}
 }
 
-type testKeyAllocator struct{}
+// testTaskPrefixes gives every project the "PROJ" prefix.
+type testTaskPrefixes struct{}
 
-func (testKeyAllocator) AllocateTaskKey(_ context.Context, request domain.KeyAllocationRequest) (string, error) {
-	return fmt.Sprintf("TASK-%s", request.TaskID), nil
+func (testTaskPrefixes) TaskPrefix(context.Context, string) (string, bool, error) {
+	return "PROJ", true, nil
 }

@@ -26,7 +26,6 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
 	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 
@@ -53,8 +52,6 @@ type Config struct {
 	// TokenUsage overrides the default token-usage collector. Tests inject a
 	// fake to record startup/shutdown calls. Nil builds the default collector.
 	TokenUsage tokenusage.Service
-	// LocalTaskKeyAllocator overrides cloud allocation in focused composition tests.
-	LocalTaskKeyAllocator localtask.KeyAllocator
 
 	// Relay configures the relay client (connection state owned by
 	// internal/relay). Empty URL disables it.
@@ -66,7 +63,7 @@ type Config struct {
 // App owns the daemon service graph, background tasks, and shutdown order.
 type App struct {
 	registry  *instance.Registry
-	store     *workspacestore.Workspaces
+	stores    stores
 	files     *files.Service
 	git       *git.Service
 	terminals *terminal.Manager

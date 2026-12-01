@@ -6,7 +6,6 @@ import (
 
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
-	"yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
@@ -24,7 +23,7 @@ type WorkspaceLister interface {
 type Collector struct {
 	mu             sync.Mutex
 	registry       WorkspaceLister
-	repo           store.Repository
+	repo           Store
 	pricingCatalog pricing.Catalog
 	scanners       scanner.Scanners
 	agents         map[string]*agentState
@@ -43,7 +42,7 @@ type Collector struct {
 // scheduling loop, which Close stops.
 func NewCollector(
 	registry WorkspaceLister,
-	repo store.Repository,
+	repo Store,
 	pricingCatalog pricing.Catalog,
 	scanners scanner.Scanners,
 ) *Collector {

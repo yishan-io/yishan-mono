@@ -88,7 +88,7 @@ func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
 	}
 	row := workspace.Record{ID: "ws-primary", OrganizationID: "org-1", ProjectID: "proj-1", NodeID: "node-local",
 		Kind: workspace.KindPrimary, Status: "active", State: "active", LocalPath: "/tmp/primary-repo"}
-	if err := service.deps.Store.Create(context.Background(), &row); err != nil {
+	if err := service.deps.WorkspaceStore.Create(context.Background(), &row); err != nil {
 		t.Fatal(err)
 	}
 	plan, err := service.prepare(context.Background(), workspace.CreateCommand{

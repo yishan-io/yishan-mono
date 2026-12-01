@@ -296,10 +296,10 @@ func (s *Service) listCreateProjects(ctx context.Context, organizationID string)
 }
 
 func (s *Service) localWorkspaceRecords(ctx context.Context, projectID string) ([]workspace.Record, error) {
-	if s.deps.Store == nil {
+	if s.deps.WorkspaceStore == nil {
 		return []workspace.Record{}, nil
 	}
-	rows, err := s.deps.Store.ListLiveByProject(ctx, projectID)
+	rows, err := s.deps.WorkspaceStore.ListLiveByProject(ctx, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("load local project workspaces: %w", err)
 	}

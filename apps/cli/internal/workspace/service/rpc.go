@@ -122,10 +122,10 @@ func (s *Service) Rename(ctx context.Context, req rpc.WorkspaceRenameParams) (rp
 	if req.WorkspaceID == "" || name == "" {
 		return rpc.WorkspaceRenameResult{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId and name are required")
 	}
-	if s.deps.Store == nil {
+	if s.deps.WorkspaceStore == nil {
 		return rpc.WorkspaceRenameResult{}, notFound()
 	}
-	if err := s.deps.Store.Update(ctx, req.WorkspaceID, workspace.RecordUpdate{Name: &name}); err != nil {
+	if err := s.deps.WorkspaceStore.Update(ctx, req.WorkspaceID, workspace.RecordUpdate{Name: &name}); err != nil {
 		if errors.Is(err, workspace.ErrNotFound) {
 			return rpc.WorkspaceRenameResult{}, notFound()
 		}

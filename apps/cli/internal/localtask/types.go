@@ -48,8 +48,6 @@ var (
 	ErrTagNotFound = apperror.NewSentinel(apperror.NotFound, "local task tag not found")
 	// ErrInvalidTag indicates a tag entity or reference is invalid.
 	ErrInvalidTag = apperror.NewSentinel(apperror.InvalidParams, "invalid local task tag")
-	// ErrKeyAllocationUnavailable indicates this node cannot reserve a required task key.
-	ErrKeyAllocationUnavailable = apperror.NewSentinel(apperror.Internal, "local task key allocation unavailable")
 )
 
 // Status is a Local Task lifecycle state.
@@ -166,12 +164,14 @@ type SearchResult struct {
 	Rank float64 `json:"rank"`
 }
 
-// Repository persists Local Task metadata and workspace relationships.
-type Repository interface {
+// TaskStore persists Local Task metadata and workspace relationships.
+type TaskStore interface {
 	Create(context.Context, Task) (Task, error)
 	Get(context.Context, string) (Task, error)
 	List(context.Context, TaskFilter) ([]Task, error)
 	Update(context.Context, string, TaskUpdate) (Task, error)
+	// NextTaskKey reserves the next "<prefix>-<n>" display key in scope.
+	NextTaskKey(ctx context.Context, scope string, prefix string) (string, error)
 	Search(context.Context, string, TaskFilter) ([]SearchResult, error)
 	ListTags(context.Context) ([]Tag, error)
 	CreateTag(context.Context, TagCreate) (Tag, error)

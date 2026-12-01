@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/preferences"
-	"yishan/apps/cli/internal/preferences/store"
+	preferencestore "yishan/apps/cli/internal/preferences/store"
 )
 
 func TestMigrate_023PreservesPreferenceBytes(t *testing.T) {
@@ -86,14 +86,14 @@ func TestPreferenceStore_MigratedValueSerialization(t *testing.T) {
 			if err := Migrate(database); err != nil {
 				t.Fatal(err)
 			}
-			store := store.NewPreferences(database)
+			prefs := preferencestore.NewPreferences(database)
 			for _, initialize := range []bool{false, true} {
 				var result preferences.Preference
 				var err error
 				if initialize {
-					result, err = store.Set(ctx, "scope", "project.navigator", json.RawMessage(`123`), true)
+					result, err = prefs.Set(ctx, "scope", "project.navigator", json.RawMessage(`123`), true)
 				} else {
-					result, err = store.Get(ctx, "scope", "project.navigator")
+					result, err = prefs.Get(ctx, "scope", "project.navigator")
 				}
 				assertMigratedPreferenceResult(t, raw, result, err)
 			}
@@ -104,7 +104,7 @@ func TestPreferenceStore_MigratedValueSerialization(t *testing.T) {
 				stored != raw {
 				t.Fatalf("stored bytes changed: %q, %v", stored, err)
 			}
-			if _, err := store.Set(ctx, "scope", "project.navigator", json.RawMessage(`true`), false); err != nil {
+			if _, err := prefs.Set(ctx, "scope", "project.navigator", json.RawMessage(`true`), false); err != nil {
 				t.Fatalf("replace corrupt value: %v", err)
 			}
 		})
@@ -114,7 +114,7 @@ func TestPreferenceStore_MigratedValueSerialization(t *testing.T) {
 func assertMigratedPreferenceResult(t *testing.T, raw string, result preferences.Preference, err error) {
 	t.Helper()
 	if !json.Valid([]byte(raw)) {
-		if !errors.Is(err, store.ErrInvalidStored) || result.Found || result.Value != nil {
+		if !errors.Is(err, preferencestore.ErrInvalidStored) || result.Found || result.Value != nil {
 			t.Fatalf("corrupt value returned as success: %+v, %v", result, err)
 		}
 		return

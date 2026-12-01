@@ -16,7 +16,7 @@ import (
 func newPathReconciliationFixture(t *testing.T) (*Service, *workspacestore.Workspaces, workspace.Workspace) {
 	t.Helper()
 	s, store := newFolderHandler(t)
-	s.deps.Store = store
+	s.deps.WorkspaceStore = store
 	repoPath := filepath.Join(t.TempDir(), "original")
 	if output, err := exec.Command("git", "init", repoPath).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, output)

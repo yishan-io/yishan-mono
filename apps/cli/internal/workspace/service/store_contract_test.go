@@ -37,7 +37,7 @@ func TestHydrate_RestoresActiveWorkspace(t *testing.T) {
 	}
 
 	svc := New(Deps{
-		Store: workspaceStore, PullRequests: pullRequests,
+		WorkspaceStore: workspaceStore, PullRequestStore: pullRequests,
 		Registry: instance.NewRegistry(files.New(nil)),
 	})
 	if err := svc.Hydrate(context.Background()); err != nil {
@@ -182,9 +182,9 @@ func openTestManagerStore(t *testing.T) (*Service, *workspacestore.Workspaces) {
 	store := workspacestore.NewWorkspaces(database)
 	return New(
 		Deps{
-			Store:     store,
-			Registry:  instance.NewRegistry(files.New(nil)),
-			Terminals: terminal.NewManager(),
+			WorkspaceStore: store,
+			Registry:       instance.NewRegistry(files.New(nil)),
+			Terminals:      terminal.NewManager(),
 		},
 	), store
 }

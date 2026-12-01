@@ -33,11 +33,11 @@ type WorkspaceRegistry interface {
 
 // Deps are the explicit dependencies of the Local Task application service.
 type Deps struct {
-	Repository          Repository
+	TaskStore           TaskStore
 	Registry            WorkspaceRegistry
 	WorkspaceLookup     WorkspaceLookup
 	ProjectResolver     ProjectResolver
-	KeyAllocator        KeyAllocator
+	TaskPrefixes        TaskPrefixes
 	Events              *eventbus.Hub
 	TaskContextsChanged func()
 	TaskTitleChanged    func(context.Context, string, string)
@@ -101,7 +101,7 @@ func (s *Service) Create(ctx context.Context, req CreateParams) (Task, error) {
 	if err != nil {
 		return Task{}, err
 	}
-	existing, err := s.deps.Repository.Get(ctx, task.ID)
+	existing, err := s.deps.TaskStore.Get(ctx, task.ID)
 	if err == nil {
 		return existing, nil
 	}
@@ -112,9 +112,9 @@ func (s *Service) Create(ctx context.Context, req CreateParams) (Task, error) {
 	if err != nil {
 		return Task{}, err
 	}
-	created, err := s.deps.Repository.Create(ctx, task)
+	created, err := s.deps.TaskStore.Create(ctx, task)
 	if errors.Is(err, ErrTaskAlreadyExists) {
-		return s.deps.Repository.Get(ctx, task.ID)
+		return s.deps.TaskStore.Get(ctx, task.ID)
 	}
 	if err != nil {
 		return Task{}, err
@@ -160,7 +160,7 @@ func (s *Service) Get(ctx context.Context, req IDParams) (Task, error) {
 	if err != nil {
 		return Task{}, err
 	}
-	task, err := s.deps.Repository.Get(ctx, taskID)
+	task, err := s.deps.TaskStore.Get(ctx, taskID)
 	return task, err
 }
 
@@ -170,7 +170,7 @@ func (s *Service) List(ctx context.Context, req ListParams) ([]Task, error) {
 	if err := s.validateFilter(ctx, &filter); err != nil {
 		return nil, err
 	}
-	tasks, err := s.deps.Repository.List(ctx, filter)
+	tasks, err := s.deps.TaskStore.List(ctx, filter)
 	return tasks, err
 }
 
@@ -191,7 +191,7 @@ func (s *Service) Update(ctx context.Context, req UpdateParams) (Task, error) {
 	if err := ValidateTaskUpdate(update); err != nil {
 		return Task{}, err
 	}
-	updated, err := s.deps.Repository.Update(ctx, taskID, update)
+	updated, err := s.deps.TaskStore.Update(ctx, taskID, update)
 	if err != nil {
 		return Task{}, err
 	}
@@ -212,13 +212,13 @@ func (s *Service) Search(ctx context.Context, req SearchParams) ([]SearchResult,
 	if err := s.validateFilter(ctx, &filter); err != nil {
 		return nil, err
 	}
-	results, err := s.deps.Repository.Search(ctx, query, filter)
+	results, err := s.deps.TaskStore.Search(ctx, query, filter)
 	return results, err
 }
 
 // ListTags returns global Local Task tag suggestions.
 func (s *Service) ListTags(ctx context.Context) ([]string, error) {
-	tags, err := s.deps.Repository.ListTags(ctx)
+	tags, err := s.deps.TaskStore.ListTags(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -256,7 +256,7 @@ func (s *Service) UpdateTagColor(ctx context.Context, req UpdateTagColorParams) 
 	if id == "" {
 		id = req.Key
 	}
-	return s.deps.Repository.UpdateTagColor(ctx, id, update)
+	return s.deps.TaskStore.UpdateTagColor(ctx, id, update)
 }
 
 // CreateTag validates and creates one stable Local Task tag.
@@ -265,7 +265,7 @@ func (s *Service) CreateTag(ctx context.Context, req CreateTagParams) (Tag, erro
 	if err != nil {
 		return Tag{}, err
 	}
-	return s.deps.Repository.CreateTag(ctx, TagCreate{Name: name})
+	return s.deps.TaskStore.CreateTag(ctx, TagCreate{Name: name})
 }
 
 // RenameTag validates and renames one stable Local Task tag, reporting a merge when one occurs.
@@ -281,7 +281,7 @@ func (s *Service) RenameTag(
 	if err != nil {
 		return RenameTagResult{}, err
 	}
-	tag, err := s.deps.Repository.RenameTag(ctx, id, name)
+	tag, err := s.deps.TaskStore.RenameTag(ctx, id, name)
 	if err != nil {
 		return RenameTagResult{}, err
 	}
@@ -301,7 +301,7 @@ func (s *Service) DeleteTag(
 	if id == "" {
 		return DeleteTagResult{}, ErrInvalidTag
 	}
-	if err := s.deps.Repository.DeleteTag(ctx, id); err != nil {
+	if err := s.deps.TaskStore.DeleteTag(ctx, id); err != nil {
 		return DeleteTagResult{}, err
 	}
 	return DeleteTagResult{DeletedTagID: id}, nil
@@ -321,7 +321,7 @@ func (s *Service) GetContextDetails(ctx context.Context, req IDParams) (ContextD
 	if err != nil {
 		return ContextDetails{}, err
 	}
-	task, err := s.deps.Repository.Get(ctx, taskID)
+	task, err := s.deps.TaskStore.Get(ctx, taskID)
 	if err != nil {
 		return ContextDetails{}, err
 	}

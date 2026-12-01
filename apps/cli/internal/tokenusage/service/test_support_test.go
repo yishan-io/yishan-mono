@@ -9,19 +9,18 @@ import (
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/scanner"
-	"yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-// stubHourlyUsageRepository satisfies store.HourlyUsageRepository with
+// stubStore satisfies Store with
 // empty behavior; tests override individual methods via embedding. It keeps
 // each agent's last scan start in memory.
-type stubHourlyUsageRepository struct {
+type stubStore struct {
 	mu       sync.Mutex
 	lastScan map[string]int64
 }
 
-func (s *stubHourlyUsageRepository) ReplaceAgentRows(
+func (s *stubStore) ReplaceAgentRows(
 	_ context.Context,
 	_ string,
 	_ []tokenusage.HourlyUsageRow,
@@ -29,13 +28,13 @@ func (s *stubHourlyUsageRepository) ReplaceAgentRows(
 	return nil
 }
 
-func (s *stubHourlyUsageRepository) LastScanAt(_ context.Context, agentKind string) (int64, error) {
+func (s *stubStore) LastScanAt(_ context.Context, agentKind string) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.lastScan[agentKind], nil
 }
 
-func (s *stubHourlyUsageRepository) SetLastScanAt(_ context.Context, agentKind string, startedAt int64) error {
+func (s *stubStore) SetLastScanAt(_ context.Context, agentKind string, startedAt int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.lastScan == nil {
@@ -45,29 +44,29 @@ func (s *stubHourlyUsageRepository) SetLastScanAt(_ context.Context, agentKind s
 	return nil
 }
 
-func (s *stubHourlyUsageRepository) EnsureCostBackfillStartedAt(_ context.Context, startedAt int64) (int64, error) {
+func (s *stubStore) EnsureCostBackfillStartedAt(_ context.Context, startedAt int64) (int64, error) {
 	return startedAt, nil
 }
 
-func (s *stubHourlyUsageRepository) CostBackfillCompleted(context.Context) (bool, error) {
+func (s *stubStore) CostBackfillCompleted(context.Context) (bool, error) {
 	return true, nil
 }
-func (s *stubHourlyUsageRepository) MarkCostBackfillCompleted(context.Context) error { return nil }
-func (s *stubHourlyUsageRepository) BackfillEstimatedCost(
+func (s *stubStore) MarkCostBackfillCompleted(context.Context) error { return nil }
+func (s *stubStore) BackfillEstimatedCost(
 	context.Context, int64, tokenusage.CostEstimator, tokenusage.CostBackfillOptions,
 ) (int, error) {
 	return 0, nil
 }
 
-// countingHourlyUsageRepository records replace calls so tests can assert
+// countingStore records replace calls so tests can assert
 // replacement (not append) semantics.
-type countingHourlyUsageRepository struct {
-	stubHourlyUsageRepository
+type countingStore struct {
+	stubStore
 	replaceCalls int
 	lastRows     []tokenusage.HourlyUsageRow
 }
 
-func (s *countingHourlyUsageRepository) ReplaceAgentRows(
+func (s *countingStore) ReplaceAgentRows(
 	ctx context.Context,
 	agentKind string,
 	rows []tokenusage.HourlyUsageRow,
@@ -77,15 +76,15 @@ func (s *countingHourlyUsageRepository) ReplaceAgentRows(
 	return nil
 }
 
-// failingReplaceRepository fails the row replacement once so tests can cover
+// failingReplaceStore fails the row replacement once so tests can cover
 // the scan-failure and rerun paths.
-type failingReplaceRepository struct {
-	stubHourlyUsageRepository
+type failingReplaceStore struct {
+	stubStore
 	failuresRemaining int
 	replaceCalls      int
 }
 
-func (s *failingReplaceRepository) ReplaceAgentRows(
+func (s *failingReplaceStore) ReplaceAgentRows(
 	ctx context.Context,
 	agentKind string,
 	rows []tokenusage.HourlyUsageRow,
@@ -107,7 +106,7 @@ const testAgentKind = agentkind.Pi
 // workspace registry, only testAgentKind registered (returning
 // no rows, so tests never read real session files), and the given repository. The scheduling loop
 // runs until the test ends.
-func newTestCollector(t *testing.T, repo store.Repository) *Collector {
+func newTestCollector(t *testing.T, repo Store) *Collector {
 	t.Helper()
 	scanners := scanner.Scanners{
 		testAgentKind: func(context.Context, scanner.Input) ([]tokenusage.HourlyUsageRow, error) {

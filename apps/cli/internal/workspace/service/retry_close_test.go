@@ -42,7 +42,7 @@ func newRetryFixture(
 	watchers := NewWatchers(eventbus.NewHub(), nil)
 	t.Cleanup(watchers.Close)
 	svc := New(
-		Deps{Store: workspacestore.NewWorkspaces(db), CleanupStore: workspacestore.NewCleanups(db),
+		Deps{WorkspaceStore: workspacestore.NewWorkspaces(db), CleanupStore: workspacestore.NewCleanups(db),
 			Registry: registry, Watchers: watchers, Memory: &memory.Service{}, Usage: &retryAgentUsage{},
 		},
 	)

@@ -6,7 +6,7 @@ import (
 	"yishan/apps/cli/internal/localtask"
 )
 
-func TestTaskKeys_ContinuesAfterExistingKeys(t *testing.T) {
+func TestTasks_NextTaskKeyContinuesAfterExistingKeys(t *testing.T) {
 	ctx := context.Background()
 	tasks, _ := openTestTasks(t)
 	if _, err := tasks.database.Exec(
@@ -15,17 +15,17 @@ func TestTaskKeys_ContinuesAfterExistingKeys(t *testing.T) {
 	); err != nil {
 		t.Fatalf("seed tasks: %v", err)
 	}
-	store := NewTaskKeys(tasks.database)
+	store := tasks
 	for _, want := range []string{"PROJ-8", "PROJ-9"} {
-		key, err := store.Allocate(ctx, localtask.ProjectKeyScope("p1"), "PROJ")
+		key, err := store.NextTaskKey(ctx, localtask.ProjectKeyScope("p1"), "PROJ")
 		if err != nil || key != want {
 			t.Fatalf("allocate: got %q err=%v, want %q", key, err, want)
 		}
 	}
-	if key, _ := store.Allocate(ctx, localtask.PersonalKeyScope, "PERS"); key != "PERS-3" {
+	if key, _ := store.NextTaskKey(ctx, localtask.PersonalKeyScope, "PERS"); key != "PERS-3" {
 		t.Fatalf("expected PERS-3, got %q", key)
 	}
-	if key, _ := store.Allocate(ctx, localtask.ProjectKeyScope("p2"), "NEW"); key != "NEW-1" {
+	if key, _ := store.NextTaskKey(ctx, localtask.ProjectKeyScope("p2"), "NEW"); key != "NEW-1" {
 		t.Fatalf("expected NEW-1 for a fresh prefix, got %q", key)
 	}
 }

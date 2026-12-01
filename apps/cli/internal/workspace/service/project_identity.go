@@ -24,10 +24,10 @@ func (s *Service) reconcileOpenedProjectIdentity(ctx context.Context, req *works
 			return err
 		}
 	}
-	if s.deps.Store == nil {
+	if s.deps.WorkspaceStore == nil {
 		return nil
 	}
-	rows, err := s.deps.Store.List(ctx)
+	rows, err := s.deps.WorkspaceStore.List(ctx)
 	if err != nil {
 		return fmt.Errorf("read opened workspace ownership: %w", err)
 	}

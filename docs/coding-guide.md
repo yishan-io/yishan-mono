@@ -385,6 +385,22 @@ allowed imports and existing exceptions.
     store/       SQLite persistence, one file per table or entity
   ```
 
+- **Store naming.** One word, "store", for persistence everywhere; do not use
+  "repository".
+  - Concrete type: `store.<Resource>` in plural, built by `store.New<Resource>(…)`
+    (`store.Workspaces`, `store.Tasks`, `store.Jobs`). One aggregate has one store:
+    counters and side tables of that aggregate are methods on it
+    (`Tasks.NextTaskKey`), not a second store.
+  - Interface: defined by the consuming service, not the store package. Name it
+    `Store` when the service has one, `<Resource>Store` when it has several
+    (`localtask.TaskStore`, `localtask.TemplateStore`).
+  - `Deps` field: same name as the interface (`Store`, `TaskStore`,
+    `WorkspaceStore`, `PullRequestStore`).
+  - Import alias from another package: `<feature>store` (`workspacestore`,
+    `scheduledjobstore`, `tokenusagestore`).
+  - The daemon builds every store once in `newStores` (`internal/daemon/stores.go`)
+    and passes them to services; a service never builds its own store.
+
 ### Terminology consistency
 These concepts have one canonical name in this codebase. Use only the listed name:
 

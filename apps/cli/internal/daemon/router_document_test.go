@@ -52,10 +52,10 @@ func TestLocalTaskMethods_WritesTaskContextDocuments(t *testing.T) {
 		ID: "workspace-1", ProjectID: "project-1", Path: worktreePath,
 	}}}
 	localTaskService := domain.NewService(domain.Deps{
-		Repository:      localtaskstore.NewTasks(database),
+		TaskStore:       localtaskstore.NewTasks(database),
 		Registry:        registry,
 		WorkspaceLookup: workspaceStore,
-		KeyAllocator:    routerTestKeyAllocator{},
+		TaskPrefixes:    routerTestTaskPrefixes{},
 	})
 	router := rpc.NewRouter()
 	localTaskService.Register(router)

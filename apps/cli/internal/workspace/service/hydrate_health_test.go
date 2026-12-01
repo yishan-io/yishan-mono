@@ -29,7 +29,7 @@ func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
-	svc := New(Deps{Store: store, Registry: instance.NewRegistry(files.New(nil))})
+	svc := New(Deps{WorkspaceStore: store, Registry: instance.NewRegistry(files.New(nil))})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}
@@ -51,7 +51,7 @@ func TestHydrateFromDB_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
-	svc := New(Deps{Store: store, Registry: instance.NewRegistry(files.New(nil))})
+	svc := New(Deps{WorkspaceStore: store, Registry: instance.NewRegistry(files.New(nil))})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}

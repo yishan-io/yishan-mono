@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	preferencestore "yishan/apps/cli/internal/preferences/store"
 
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/summarize"
@@ -65,7 +66,7 @@ func TestMemoryConfigRPC_PreservesFullResponse(t *testing.T) {
 }
 
 func TestMemoryConfigRPC_PersistsToPreferencesAndLoadsBack(t *testing.T) {
-	store := preferenceStore(openPreferenceDB(t))
+	store := preferencestore.NewPreferences(openPreferenceDB(t))
 	if cfg := memory.LoadConfig(context.Background(), store); cfg != (summarize.Config{}) {
 		t.Fatalf("default configuration = %+v, want zero", cfg)
 	}
@@ -86,7 +87,7 @@ func TestMemoryConfigRPC_PersistsToPreferencesAndLoadsBack(t *testing.T) {
 
 func TestMemoryConfigRPC_PersistenceFailureDoesNotChangeRuntime(t *testing.T) {
 	database := openPreferenceDB(t)
-	mem, router := newMemoryConfigRouter(t, preferenceStore(database))
+	mem, router := newMemoryConfigRouter(t, preferencestore.NewPreferences(database))
 	_ = database.Close()
 	before := mem.Config()
 	_, err := router.Call(context.Background(), nil, rpc.MethodMemoryUpdateConfig,

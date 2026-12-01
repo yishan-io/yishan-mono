@@ -39,9 +39,9 @@ type CreateFollowUp interface {
 // Deps are the explicit dependencies of the workspace application service.
 type Deps struct {
 	Registry *instance.Registry
-	// Store is the workspace record store; nil disables local persistence.
-	Store        *workspacestore.Workspaces
-	PullRequests interface {
+	// WorkspaceStore is the workspace record store; nil disables local persistence.
+	WorkspaceStore   *workspacestore.Workspaces
+	PullRequestStore interface {
 		ListPRsByWorkspace(context.Context, string) ([]workspace.PullRequestHistory, error)
 	}
 	Files            *files.Service

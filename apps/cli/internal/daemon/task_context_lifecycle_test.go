@@ -3,7 +3,6 @@ package daemon
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -276,7 +275,7 @@ func bootstrapTaskContextApp(t *testing.T, database *sql.DB) *App {
 	t.Helper()
 	app, err := Bootstrap(Config{
 		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
-		TokenUsage: newRecordingTokenUsage(database), LocalTaskKeyAllocator: appTestKeyAllocator{},
+		TokenUsage: newRecordingTokenUsage(database),
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -356,13 +355,4 @@ func assertIncrementalTaskContextAttribution(
 	if len(results) != 1 || results[0].Source != index.SourceTaskContext || results[0].TaskID != taskID {
 		t.Fatalf("incremental result = %#v, want attributed task %q", results, taskID)
 	}
-}
-
-type appTestKeyAllocator struct{}
-
-func (appTestKeyAllocator) AllocateTaskKey(
-	_ context.Context,
-	request localtask.KeyAllocationRequest,
-) (string, error) {
-	return fmt.Sprintf("TASK-%s", request.TaskID), nil
 }

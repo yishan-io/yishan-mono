@@ -111,7 +111,7 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 	}
 
 	// Local record changes: SQLite row provisioning → active with localPath.
-	store := s.deps.Store
+	store := s.deps.WorkspaceStore
 	row, err := store.Get(context.Background(), "ws-seq-1")
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
@@ -410,7 +410,7 @@ func TestCreateLocalTask_ProvisionFailureUnlinksWorkspace(t *testing.T) {
 		t.Fatalf("create local task: %v", err)
 	}
 	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{
-		Repository: taskRepository, WorkspaceLookup: workspacestore.NewWorkspaces(database),
+		TaskStore: taskRepository, WorkspaceLookup: workspacestore.NewWorkspaces(database),
 	})
 	s := newBehaviorHandler(t, nil, "node-1", database)
 	s.deps.LinkLocalTaskWorkspace = func(ctx context.Context, taskID string, workspaceID string) error {

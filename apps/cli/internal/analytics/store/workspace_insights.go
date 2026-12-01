@@ -19,7 +19,7 @@ const (
 // GetWorkspaceInsights returns closed-workspace statistics from local
 // workspace rows and primary-workspace statistics derived from local usage.
 // ProjectName carries the project ID; the caller owns resolving display names.
-func (s *Overview) GetWorkspaceInsights(
+func (s *Analytics) GetWorkspaceInsights(
 	ctx context.Context,
 	filter analytics.OverviewFilter,
 ) (analytics.OverviewWorkspaceInsightsResult, error) {
@@ -68,7 +68,7 @@ func closedWhere(filter analytics.OverviewFilter, alias string) (string, []any) 
 	return where, args
 }
 
-func (s *Overview) loadClosedSummary(
+func (s *Analytics) loadClosedSummary(
 	ctx context.Context,
 	filter analytics.OverviewFilter,
 	result *analytics.OverviewWorkspaceInsightsResult,
@@ -90,7 +90,7 @@ func (s *Overview) loadClosedSummary(
 
 // listLastClosed returns the most recently closed workspaces with their
 // all-time usage totals.
-func (s *Overview) listLastClosed(
+func (s *Analytics) listLastClosed(
 	ctx context.Context,
 	filter analytics.OverviewFilter,
 ) ([]analytics.OverviewClosedWorkspaceItem, error) {
@@ -171,7 +171,7 @@ SELECT g.workspace_id, g.project_id, w.branch, g.group_first_seen, g.group_token
 FROM grouped g LEFT JOIN workspaces w ON w.id = g.workspace_id
 WHERE g.rn = 1 ORDER BY g.group_tokens DESC, g.workspace_id`
 
-func (s *Overview) loadPrimaryWorkspaces(
+func (s *Analytics) loadPrimaryWorkspaces(
 	ctx context.Context,
 	filter analytics.OverviewFilter,
 	result *analytics.OverviewWorkspaceInsightsResult,

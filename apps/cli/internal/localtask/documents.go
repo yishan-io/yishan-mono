@@ -104,7 +104,7 @@ func (s *Service) Finish(ctx context.Context, req FinishParams) (FinishResult, e
 
 func (s *Service) markTaskDone(ctx context.Context, taskID string) (FinishResult, error) {
 	status := StatusDone
-	updated, err := s.deps.Repository.Update(ctx, taskID, TaskUpdate{Status: &status})
+	updated, err := s.deps.TaskStore.Update(ctx, taskID, TaskUpdate{Status: &status})
 	if err != nil {
 		return FinishResult{}, &FinishPartialError{TaskID: taskID, Cause: err}
 	}
@@ -118,7 +118,7 @@ func (s *Service) documentTarget(ctx context.Context, rawID string) (Task, strin
 	if err != nil {
 		return Task{}, "", err
 	}
-	task, err := s.deps.Repository.Get(ctx, taskID)
+	task, err := s.deps.TaskStore.Get(ctx, taskID)
 	if err != nil {
 		return Task{}, "", err
 	}

@@ -103,7 +103,7 @@ func assertSuccessfulCloseUnlinksLocalTaskWorkspace(t *testing.T, closeWorkspace
 	taskRepository := localtaskstore.NewTasks(database)
 	createLinkedCloseTask(t, taskRepository, database, workspaceID)
 	s := newBehaviorHandler(t, nil, "node-1", database)
-	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{Repository: taskRepository})
+	localTaskSvc := domainlocaltask.NewService(domainlocaltask.Deps{TaskStore: taskRepository})
 	s.deps.UnlinkLocalTaskWorkspace = localTaskSvc.UnlinkWorkspaceAssociations
 	openLocalWorkspace(t, s, workspaceID, t.TempDir())
 
