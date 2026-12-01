@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/instance"
 )
 
 // WatchAndTrack registers the filesystem watcher for a workspace and starts
@@ -31,7 +30,7 @@ func (s *Service) WatchAndTrack(ws workspace.Workspace) error {
 // and file-change events (which drive the Git Changes tab) would stop flowing.
 func (s *Service) WatchActive() {
 	for _, ws := range s.deps.Registry.List() {
-		if instance.State(ws.State) != instance.StateActive {
+		if ws.State != workspace.StateActive {
 			continue
 		}
 		if strings.TrimSpace(ws.Path) == "" {

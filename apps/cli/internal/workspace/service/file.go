@@ -6,62 +6,63 @@ import (
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace/instance"
 )
 
-// registerFile registers the file.* methods. Each one resolves the workspace
-// handle and calls one file operation on it; only file.list has more logic
-// (a cancellation tied to the daemon lifetime), so it stays a Service method.
+// registerFile resolves workspace paths and calls the shared file service.
 func (s *Service) registerFile(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodFileRead, onWorkspaceWith(s, readFile))
+	rpc.Register(router, rpc.MethodFileRead, onWorkspaceWith(s, s.readFile))
 	rpc.Register(router, rpc.MethodFileList, s.List)
-	rpc.Register(router, rpc.MethodFileSearch, onWorkspaceWith(s, searchFiles))
-	rpc.Register(router, rpc.MethodFileStat, onWorkspaceWith(s, statFile))
-	rpc.Register(router, rpc.MethodFileWrite, onWorkspaceWith(s, writeFile))
-	rpc.Register(router, rpc.MethodFileDelete, onWorkspaceWith(s, deleteFile))
-	rpc.Register(router, rpc.MethodFileMove, onWorkspaceWith(s, moveFile))
-	rpc.Register(router, rpc.MethodFileMkdir, onWorkspaceWith(s, makeDirectory))
-	rpc.Register(router, rpc.MethodFileDiff, onWorkspaceWith(s, readFileDiff))
+	rpc.Register(router, rpc.MethodFileSearch, onWorkspaceWith(s, s.searchFiles))
+	rpc.Register(router, rpc.MethodFileStat, onWorkspaceWith(s, s.statFile))
+	rpc.Register(router, rpc.MethodFileWrite, onWorkspaceWith(s, s.writeFile))
+	rpc.Register(router, rpc.MethodFileDelete, onWorkspaceWith(s, s.deleteFile))
+	rpc.Register(router, rpc.MethodFileMove, onWorkspaceWith(s, s.moveFile))
+	rpc.Register(router, rpc.MethodFileMkdir, onWorkspaceWith(s, s.makeDirectory))
+	rpc.Register(router, rpc.MethodFileDiff, onWorkspaceWith(s, s.readFileDiff))
 }
 
-func readFile(_ context.Context, h instance.Handle, req rpc.FileReadParams) (rpc.FileReadResult, error) {
-	content, err := h.FileRead(req.Path)
+func (s *Service) readFile(_ context.Context, root string, req rpc.FileReadParams) (rpc.FileReadResult, error) {
+	content, err := s.deps.Files.Read(root, req.Path)
 	return rpc.FileReadResult{Content: content}, err
 }
 
-func searchFiles(_ context.Context, h instance.Handle, req rpc.FileSearchParams) ([]files.FileSearchResult, error) {
-	return h.FileSearch(req.Query, req.Limit, req.IncludeDirectories)
+func (s *Service) searchFiles(
+	_ context.Context,
+	root string,
+	req rpc.FileSearchParams,
+) ([]files.FileSearchResult, error) {
+	return s.deps.Files.Search(root, req.Query, req.Limit, req.IncludeDirectories)
 }
 
-func statFile(_ context.Context, h instance.Handle, req rpc.FileReadParams) (files.FileEntry, error) {
-	return h.FileStat(req.Path)
+func (s *Service) statFile(_ context.Context, root string, req rpc.FileReadParams) (files.FileEntry, error) {
+	return s.deps.Files.Stat(root, req.Path)
 }
 
 // writeFile answers the number of bytes written.
-func writeFile(_ context.Context, h instance.Handle, req rpc.FileWriteParams) (int, error) {
-	return h.FileWrite(req.Path, req.Content, req.Mode)
+func (s *Service) writeFile(_ context.Context, root string, req rpc.FileWriteParams) (int, error) {
+	return s.deps.Files.Write(root, req.Path, req.Content, req.Mode)
 }
 
-func deleteFile(_ context.Context, h instance.Handle, req rpc.FileDeleteParams) (rpc.FileDeleteResult, error) {
-	return rpc.FileDeleteResult{Deleted: true}, h.FileDelete(req.Path, req.Recursive)
+func (s *Service) deleteFile(_ context.Context, root string, req rpc.FileDeleteParams) (rpc.FileDeleteResult, error) {
+	return rpc.FileDeleteResult{Deleted: true}, s.deps.Files.Delete(root, req.Path, req.Recursive)
 }
 
-func moveFile(_ context.Context, h instance.Handle, req rpc.FileMoveParams) (rpc.FileMoveResult, error) {
-	return rpc.FileMoveResult{Moved: true}, h.FileMove(req.FromPath, req.ToPath)
+func (s *Service) moveFile(_ context.Context, root string, req rpc.FileMoveParams) (rpc.FileMoveResult, error) {
+	return rpc.FileMoveResult{Moved: true}, s.deps.Files.Move(root, req.FromPath, req.ToPath)
 }
 
-func makeDirectory(_ context.Context, h instance.Handle, req rpc.FileMkdirParams) (rpc.FileMkdirResult, error) {
-	return rpc.FileMkdirResult{Created: true}, h.FileMkdir(req.Path, req.Parents, req.Mode)
+func (s *Service) makeDirectory(_ context.Context, root string, req rpc.FileMkdirParams) (rpc.FileMkdirResult, error) {
+	return rpc.FileMkdirResult{Created: true}, s.deps.Files.Mkdir(root, req.Path, req.Parents, req.Mode)
 }
 
-func readFileDiff(ctx context.Context, h instance.Handle, req rpc.FileReadParams) (git.GitDiffContent, error) {
-	return h.FileReadDiff(ctx, req.Path)
+func (s *Service) readFileDiff(ctx context.Context, root string, req rpc.FileReadParams) (git.GitDiffContent, error) {
+	return s.deps.Files.ReadDiff(ctx, root, req.Path)
 }
 
 // List lists a directory of a workspace. The listing is cancelled when the
 // daemon shuts down, not only when the caller goes away.
 func (s *Service) List(ctx context.Context, req rpc.FileListParams) (rpc.FileListResult, error) {
-	handle, err := s.HandleFor(req.WorkspaceID)
+	ws, err := s.GetWorkspace(req.WorkspaceID)
 	if err != nil {
 		return rpc.FileListResult{}, err
 	}
@@ -73,9 +74,9 @@ func (s *Service) List(ctx context.Context, req rpc.FileListParams) (rpc.FileLis
 		cancel()
 	}
 	if req.IncludeFreshness {
-		snapshot, err := handle.FileListSnapshot(listCtx, req.Path, req.Recursive)
+		snapshot, err := s.deps.Files.ListSnapshot(listCtx, ws.Path, req.Path, req.Recursive)
 		return rpc.FileListResult{Files: snapshot.Files, IsFresh: &snapshot.IsFresh}, err
 	}
-	entries, err := handle.FileList(listCtx, req.Path, req.Recursive)
+	entries, err := s.deps.Files.List(listCtx, ws.Path, req.Path, req.Recursive)
 	return rpc.FileListResult{Files: entries}, err
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -48,6 +49,22 @@ func TestRegisterGit_RegistersEveryGitMethod(t *testing.T) {
 		if !registered[name] {
 			t.Errorf("%s is not registered", name)
 		}
+	}
+}
+
+func TestGitStatusUsesWorkspacePath(t *testing.T) {
+	svc := newTestService(t, nil, "node-1")
+	root := t.TempDir()
+	initTestGitRepoWithCommit(t, root)
+	openLocalWorkspace(t, svc, "ws-1", root)
+	result, err := svc.callRPCForTest(
+		context.Background(),
+		rpc.MethodGitStatus,
+		json.RawMessage(`{"workspaceId":"ws-1"}`),
+	)
+	status, ok := result.(git.GitStatusResponse)
+	if err != nil || !ok || status.Branch != "main" {
+		t.Fatalf("git.status = %+v, %v; want branch main", result, err)
 	}
 }
 

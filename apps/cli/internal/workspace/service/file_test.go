@@ -15,6 +15,29 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
+func TestFile_ReadAndWriteUseWorkspacePath(t *testing.T) {
+	svc := newTestService(t, nil, "node-1")
+	root, other := t.TempDir(), t.TempDir()
+	openFolderWorkspace(t, svc, "ws-1", root)
+	openFolderWorkspace(t, svc, "ws-2", other)
+	ctx := context.Background()
+	write := json.RawMessage(`{"workspaceId":"ws-1","path":"notes.txt","content":"hello"}`)
+	if result, err := svc.callRPCForTest(ctx, rpc.MethodFileWrite, write); err != nil || result != 5 {
+		t.Fatalf("file.write = %v, %v; want 5 bytes", result, err)
+	}
+	read := json.RawMessage(`{"workspaceId":"ws-1","path":"notes.txt"}`)
+	want := rpc.FileReadResult{Content: "hello"}
+	if result, err := svc.callRPCForTest(ctx, rpc.MethodFileRead, read); err != nil || result != want {
+		t.Fatalf("file.read = %v, %v; want %+v", result, err, want)
+	}
+	if data, err := os.ReadFile(filepath.Join(root, "notes.txt")); err != nil || string(data) != "hello" {
+		t.Fatalf("file on disk = %q, %v; want hello", data, err)
+	}
+	if _, err := os.Stat(filepath.Join(other, "notes.txt")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("other workspace was not left untouched: %v", err)
+	}
+}
+
 func TestFile_Search(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {

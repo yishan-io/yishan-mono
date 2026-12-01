@@ -169,7 +169,7 @@ func TestHealthTransition_RecoveryReRegistersWatcher(t *testing.T) {
 
 	s := newBehaviorHandler(t, nil, "node-1", nil)
 	openLocalWorkspace(t, s, "ws-recover", gitRepo)
-	if err := s.deps.Registry.SetState("ws-recover", instance.StateError, instance.HealthPathMissing); err != nil {
+	if err := s.deps.Registry.SetState("ws-recover", workspace.StateError, workspace.HealthPathMissing); err != nil {
 		t.Fatalf("SetState: %v", err)
 	}
 	if s.deps.Watchers.IsWatching(gitRepo) {

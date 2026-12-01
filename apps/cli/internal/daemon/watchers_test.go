@@ -135,9 +135,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	}
 	app.startFileCacheConsumer()
 
-	handle := instance.NewHandle(openedWorkspace, app.files, app.git)
-
-	entries, err := handle.FileList(context.Background(), "", false)
+	entries, err := app.files.List(context.Background(), openedWorkspace.Path, "", false)
 	if err != nil {
 		t.Fatalf("prime cache: %v", err)
 	}
@@ -157,7 +155,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	})
 	time.Sleep(100 * time.Millisecond)
 
-	entries, err = handle.FileList(context.Background(), "", false)
+	entries, err = app.files.List(context.Background(), openedWorkspace.Path, "", false)
 	if err != nil {
 		t.Fatalf("list after invalidation event: %v", err)
 	}
@@ -177,7 +175,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	})
 	time.Sleep(100 * time.Millisecond)
 
-	entries, err = handle.FileList(context.Background(), "", false)
+	entries, err = app.files.List(context.Background(), openedWorkspace.Path, "", false)
 	if err != nil {
 		t.Fatalf("list after full invalidation event: %v", err)
 	}

@@ -8,7 +8,6 @@ import (
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/instance"
 
 	"github.com/rs/zerolog/log"
 )
@@ -64,7 +63,7 @@ func (s *Service) abortAfterRestore(
 }
 
 func (s *Service) prepareClose(closeReq workspace.CloseCommand) (workspace.Workspace, error, error) {
-	if err := s.deps.Registry.SetState(closeReq.WorkspaceID, instance.StateClosing, instance.HealthOK); err != nil {
+	if err := s.deps.Registry.SetState(closeReq.WorkspaceID, workspace.StateClosing, workspace.HealthOK); err != nil {
 		log.Warn().Err(err).Str("workspaceId", closeReq.WorkspaceID).Msg("failed to mark workspace closing")
 	}
 	if s.deps.TokenUsage != nil {
@@ -151,13 +150,13 @@ func (s *Service) restoreCloseFailure(ws workspace.Workspace, wsErr error) error
 	if wsErr != nil {
 		return nil
 	}
-	if err := s.deps.Registry.SetState(ws.ID, instance.StateActive, instance.HealthOK); err != nil {
+	if err := s.deps.Registry.SetState(ws.ID, workspace.StateActive, workspace.HealthOK); err != nil {
 		return fmt.Errorf("restore workspace state: %w", err)
 	}
 	if err := s.WatchAndTrack(ws); err != nil {
 		// State active without watchers is not a valid restored runtime. Return it
 		// to closing and keep the agent cleanup marker installed.
-		if stateErr := s.deps.Registry.SetState(ws.ID, instance.StateClosing, instance.HealthOK); stateErr != nil {
+		if stateErr := s.deps.Registry.SetState(ws.ID, workspace.StateClosing, workspace.HealthOK); stateErr != nil {
 			return errors.Join(
 				fmt.Errorf("restore workspace watchers: %w", err),
 				fmt.Errorf("return workspace to closing: %w", stateErr),

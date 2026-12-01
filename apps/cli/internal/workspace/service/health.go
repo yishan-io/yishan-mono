@@ -7,7 +7,6 @@ import (
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/instance"
 
 	"github.com/rs/zerolog/log"
 )
@@ -19,7 +18,7 @@ import (
 // git-local/primary workspaces that are plain directories.
 func (s *Service) CheckHealth(ctx context.Context) {
 	for _, ws := range s.deps.Registry.List() {
-		if instance.State(ws.State) != instance.StateActive {
+		if ws.State != workspace.StateActive {
 			continue
 		}
 		if _, statErr := os.Stat(ws.Path); statErr == nil {
@@ -41,13 +40,13 @@ func (s *Service) RefreshHealth(ctx context.Context, workspaceID string) (string
 		return "", "", "", rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
 	}
 
-	state := instance.StateActive
-	health := instance.HealthOK
+	state := workspace.StateActive
+	health := workspace.HealthOK
 	healthErr := ""
 
 	if _, statErr := os.Stat(ws.Path); statErr != nil {
-		state = instance.StateError
-		health = instance.HealthPathMissing
+		state = workspace.StateError
+		health = workspace.HealthPathMissing
 		healthErr = statErr.Error()
 	}
 
@@ -57,12 +56,12 @@ func (s *Service) RefreshHealth(ctx context.Context, workspaceID string) (string
 	if ws.Kind != workspace.KindFolder && healthErr == "" {
 		isWorktree, checkErr := isGitWorktree(ws.Path)
 		if checkErr != nil {
-			state = instance.StateError
-			health = instance.HealthPathMissing
+			state = workspace.StateError
+			health = workspace.HealthPathMissing
 			healthErr = checkErr.Error()
 		} else if !isWorktree {
-			state = instance.StateError
-			health = instance.HealthNotWorktree
+			state = workspace.StateError
+			health = workspace.HealthNotWorktree
 		}
 	}
 
@@ -70,10 +69,10 @@ func (s *Service) RefreshHealth(ctx context.Context, workspaceID string) (string
 		return "", "", "", err
 	}
 
-	if state == instance.StateError {
+	if state == workspace.StateError {
 		s.deps.Watchers.Unwatch(ws.Path)
 		s.deps.PRTracker.StopTracking(workspaceID)
-	} else if instance.State(ws.State) == instance.StateError {
+	} else if ws.State == workspace.StateError {
 		// Recovery from error back to active: re-register the filesystem watcher
 		// that was removed on the error transition, so file-change events (which
 		// drive the Git Changes tab) resume without a daemon restart.

@@ -1,4 +1,4 @@
-package instance
+package workspace
 
 import "testing"
 

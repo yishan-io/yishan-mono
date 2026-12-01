@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/instance"
 )
 
 // RetryClose completes a persisted close retry through the same agent cleanup,
@@ -37,7 +36,7 @@ func (s *Service) prepareRetryRuntime(cleanup CleanupRequest) (workspace.Workspa
 	if err != nil {
 		return workspace.Workspace{}, false
 	}
-	_ = s.deps.Registry.SetState(ws.ID, instance.StateClosing, instance.HealthOK)
+	_ = s.deps.Registry.SetState(ws.ID, workspace.StateClosing, workspace.HealthOK)
 	s.unwatch(ws.Path)
 	s.stopTracking(ws.ID)
 	return ws, true
@@ -64,11 +63,11 @@ func (s *Service) restoreRetryRuntime(ws workspace.Workspace, isRuntimeOpen bool
 	if !isRuntimeOpen {
 		return nil
 	}
-	if err := s.deps.Registry.SetState(ws.ID, instance.StateActive, instance.HealthOK); err != nil {
+	if err := s.deps.Registry.SetState(ws.ID, workspace.StateActive, workspace.HealthOK); err != nil {
 		return fmt.Errorf("restore retry workspace state: %w", err)
 	}
 	if err := s.WatchAndTrack(ws); err != nil {
-		if stateErr := s.deps.Registry.SetState(ws.ID, instance.StateClosing, instance.HealthOK); stateErr != nil {
+		if stateErr := s.deps.Registry.SetState(ws.ID, workspace.StateClosing, workspace.HealthOK); stateErr != nil {
 			return errors.Join(
 				fmt.Errorf("restore retry workspace watchers: %w", err),
 				fmt.Errorf("return retry workspace to closing: %w", stateErr),
