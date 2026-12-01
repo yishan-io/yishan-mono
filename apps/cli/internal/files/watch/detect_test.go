@@ -39,7 +39,6 @@ func TestRootWatcher_DetectsGitChangesInResolvedDir(t *testing.T) {
 	defer hub.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", worktreeDir)
-	time.Sleep(100 * time.Millisecond)
 	drainEvents(events, 300*time.Millisecond)
 
 	if err := os.WriteFile(filepath.Join(actualGitDir, "index"), []byte("updated-index"), 0o644); err != nil {
@@ -79,7 +78,6 @@ func TestRootWatcher_DetectsGitChangesInStandardRepo(t *testing.T) {
 	defer hub.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
-	time.Sleep(100 * time.Millisecond)
 	drainEvents(events, 300*time.Millisecond)
 
 	if err := os.WriteFile(filepath.Join(gitDir, "index"), []byte("updated-index"), 0o644); err != nil {
@@ -112,7 +110,6 @@ func TestRootWatcher_InvokesGitChangedCallback(t *testing.T) {
 	defer watchers.Close()
 
 	watchers.Watch("ws-test", root)
-	time.Sleep(500 * time.Millisecond)
 
 	if err := os.WriteFile(filepath.Join(gitDir, "index"), []byte("updated-index"), 0o644); err != nil {
 		t.Fatal(err)
@@ -144,7 +141,6 @@ func TestRootWatcher_DetectsFileChangesInWorktree(t *testing.T) {
 	defer hub.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
-	time.Sleep(100 * time.Millisecond)
 	drainEvents(events, 300*time.Millisecond)
 
 	filePath := filepath.Join(root, "tracked.txt")
@@ -177,7 +173,6 @@ func TestRootWatcher_DetectsFileChangesInSubdirectory(t *testing.T) {
 	defer hub.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
-	time.Sleep(100 * time.Millisecond)
 	drainEvents(events, 300*time.Millisecond)
 
 	if err := os.WriteFile(filepath.Join(root, "nested", "deep", "child.txt"), []byte("hello"), 0o644); err != nil {
@@ -207,7 +202,6 @@ func TestRootWatcher_DetectsFileChangesInNewDirectories(t *testing.T) {
 	defer hub.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
-	time.Sleep(100 * time.Millisecond)
 	drainEvents(events, 300*time.Millisecond)
 
 	newDir := filepath.Join(root, "created", "sub")

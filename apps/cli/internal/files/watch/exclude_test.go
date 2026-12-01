@@ -32,7 +32,6 @@ func TestRootWatcher_ExcludesCommonLargeDirectories(t *testing.T) {
 	defer hub.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
-	time.Sleep(100 * time.Millisecond)
 	drainEvents(events, 300*time.Millisecond)
 
 	if err := os.WriteFile(filepath.Join(root, "node_modules", "pkg.json"), []byte("{}"), 0o644); err != nil {
@@ -71,7 +70,6 @@ func TestRootWatcher_ExcludesGitIgnoredDirectories(t *testing.T) {
 	defer hub.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
-	time.Sleep(100 * time.Millisecond)
 	drainEvents(events, 300*time.Millisecond)
 
 	if err := os.WriteFile(filepath.Join(root, ".cache", "tmp.txt"), []byte("x"), 0o644); err != nil {
@@ -104,7 +102,6 @@ func TestRootWatcher_AlwaysWatchesMyContextEvenIfIgnored(t *testing.T) {
 	defer hub.Unsubscribe(subID)
 
 	watchers.Watch("ws-test", root)
-	time.Sleep(100 * time.Millisecond)
 	drainEvents(events, 300*time.Millisecond)
 
 	contextFile := filepath.Join(root, ".my-context", "notes.md")

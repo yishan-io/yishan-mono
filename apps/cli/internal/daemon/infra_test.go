@@ -35,12 +35,13 @@ func TestApp_WatcherInvalidatesFileCache(t *testing.T) {
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("prime cache = %+v, %v", entries, err)
 	}
-	time.Sleep(500 * time.Millisecond) // past the watcher startup lag
-	if err := os.WriteFile(filepath.Join(root, "b.txt"), []byte("b"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	// Rewrite the file on every iteration: an event inside the watcher's
+	// startup lag is ignored, so a later write retries until one is observed.
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
+		if err := os.WriteFile(filepath.Join(root, "b.txt"), []byte("b"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		entries, err = app.infra.Files.List(context.Background(), root, "", false)
 		if err == nil && len(entries) == 2 {
 			return

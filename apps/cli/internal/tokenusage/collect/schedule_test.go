@@ -13,6 +13,10 @@ import (
 
 const testWait = 2 * time.Second
 
+// settleWindow is how long to watch for an extra scan after the expected one:
+// a duplicate would fire within one debounce, so three debounces is ample.
+func settleWindow(debounce time.Duration) time.Duration { return 3 * debounce }
+
 // scanCountingCollector returns a collector whose test agent scanner counts
 // scans and signals each start, using a short debounce.
 func scanCountingCollector(t *testing.T, debounce time.Duration) (*Collector, *atomic.Int32) {
@@ -58,7 +62,7 @@ func TestTriggerBurstRunsOneDebouncedScan(t *testing.T) {
 	}
 
 	waitForScans(t, scans, 1)
-	time.Sleep(100 * time.Millisecond)
+	time.Sleep(settleWindow(30 * time.Millisecond))
 	if got := scans.Load(); got != 1 {
 		t.Fatalf("expected exactly one scan for the burst, got %d", got)
 	}
@@ -79,7 +83,7 @@ func TestTriggerWhileRunningCausesOneFollowUpScan(t *testing.T) {
 	collector.finishScan(testAgentKind, true)
 
 	waitForScans(t, scans, 1)
-	time.Sleep(100 * time.Millisecond)
+	time.Sleep(settleWindow(10 * time.Millisecond))
 	if got := scans.Load(); got != 1 {
 		t.Fatalf("expected exactly one follow-up scan, got %d", got)
 	}

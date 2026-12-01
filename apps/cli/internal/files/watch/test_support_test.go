@@ -70,6 +70,8 @@ func (s eventHubWatcherSink) GitChanged(event GitChanged) {
 
 func newManagerForEventHub(events *eventHub, onGitChanged func(worktreePath string)) *Manager {
 	manager := New(testConfig())
+	// No startup lag: tests write right after Watch without guessing sleeps.
+	manager.startupLag = 0
 	sink := eventHubWatcherSink{events: events}
 	manager.OnFilesChanged(sink.FilesChanged)
 	manager.OnGitChanged(sink.GitChanged)

@@ -29,6 +29,7 @@ type Manager struct {
 	listeners   listeners
 	git         Git
 	linkName    string
+	startupLag  time.Duration // events inside this window are ignored
 }
 
 // New builds a Manager. Register listeners before the first Watch.
@@ -38,6 +39,7 @@ func New(cfg Config) *Manager {
 		linkTargets: make(map[string]*linkTargetWatch),
 		git:         cfg.Git,
 		linkName:    cfg.LinkName,
+		startupLag:  watcherStartupLag,
 	}
 }
 
@@ -159,7 +161,7 @@ func (m *Manager) buildRootWatcher(id string, root string) *rootWatcher {
 		gitContext: gitContext, gitCancel: cancelGit,
 		id: id, linkName: m.linkName, path: root, layout: resolveLayout(root),
 		sink:    &m.listeners,
-		readyAt: time.Now().Add(watcherStartupLag), done: make(chan struct{}),
+		readyAt: time.Now().Add(m.startupLag), done: make(chan struct{}),
 		ignoredPaths: make(map[string]bool), gitClient: m.git,
 	}
 
