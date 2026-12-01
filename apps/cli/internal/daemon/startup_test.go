@@ -241,6 +241,28 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	}
 }
 
+// TestBootstrap_WiresCreateFollowUpToAgentService guards against wiring the
+// follow-up before the agent service exists: a typed-nil interface passes the
+// nil check and panics on the first create that carries a task run.
+func TestBootstrap_WiresCreateFollowUpToAgentService(t *testing.T) {
+	database := openTestDB(t)
+	app, err := Bootstrap(Config{
+		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(), SettingsPath: "",
+	})
+	if err != nil {
+		t.Fatalf("Bootstrap: %v", err)
+	}
+	defer app.Close()
+
+	followUp := reflect.ValueOf(app.workspaceSvc).Elem().FieldByName("deps").FieldByName("CreateFollowUp")
+	if followUp.IsNil() || followUp.Elem().IsNil() {
+		t.Fatal("workspace create follow-up is not wired to a live agent service")
+	}
+	if followUp.Elem().Pointer() != reflect.ValueOf(app.agentSvc).Pointer() {
+		t.Fatal("workspace create follow-up is not the composed agent service")
+	}
+}
+
 func installBootstrapTestPi(t *testing.T) {
 	t.Helper()
 	binDir := t.TempDir()

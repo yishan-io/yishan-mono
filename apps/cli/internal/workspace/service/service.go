@@ -60,6 +60,7 @@ type Deps struct {
 	NodeID       string
 	LogFilePath  string
 
+	// CreateFollowUp is attached after the agent service is composed.
 	CreateFollowUp CreateFollowUp
 	// Usage tracks which agents ran per workspace for close-time summarization.
 	Usage AgentUsage
@@ -111,6 +112,11 @@ func NewService(deps Deps) *Service {
 		reservedCreateBranches: make(map[string]struct{}),
 	}
 	return service
+}
+
+// SetCreateFollowUp attaches the task-run follow-up after the agent service is composed.
+func (s *Service) SetCreateFollowUp(followUp CreateFollowUp) {
+	s.deps.CreateFollowUp = followUp
 }
 
 // SetAgentCleanupLifecycle attaches agent cleanup after the agent service is composed.

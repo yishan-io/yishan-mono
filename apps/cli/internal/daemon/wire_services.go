@@ -156,7 +156,7 @@ func (a *App) wireWorkspace(
 		TokenUsage: a.tokenUsage, Events: a.events, Watchers: a.watchers, PRTracker: a.prTracker,
 		CleanupStore: cleanupStore, Database: cfg.Database, ListProjects: listProjects,
 		NodeID: cfg.NodeID, LogFilePath: cfg.LogFilePath, ServerCtx: context.Background(),
-		CreateFollowUp: a.agentSvc, Usage: usage,
+		Usage: usage,
 		WorkspaceAvailabilityChanged: func() {
 			a.memory.RefreshTaskContexts(context.Background(), taskContextSource{tasks: a.localTaskSvc})
 		},
@@ -177,6 +177,7 @@ func (a *App) wireWorkspaceAgent(cfg Config, ctx context.Context, cancel context
 		DaemonWSEndpoint: cfg.DaemonWSEndpoint, ServerCtx: context.Background(),
 	})
 	a.agentSvc = agentSvc
+	a.workspaceSvc.SetCreateFollowUp(agentSvc)
 	a.workspaceSvc.SetAgentCleanupLifecycle(
 		func(ctx context.Context, workspaceID string) (nodeworkspace.AgentCleanup, error) {
 			handle, err := agentSvc.BeginWorkspaceAgentCleanup(ctx, workspaceID)
