@@ -10,7 +10,7 @@ The Electron main process (`src/main`) is
 Renderer boundary requires a host contract change.
 
 The detailed Domain specification is
-`../../.my-context/architecture/refactor/desktop-domain-rules.md`.
+`../../.my-context/architecture/rules/desktop-domain-rules.md`.
 
 ## Top-Level Owners
 
