@@ -247,3 +247,24 @@ func TestGitIgnore_ConcurrentReadinessIsShared(t *testing.T) {
 		t.Fatalf("duplicate readiness probes: %d", probes.Load())
 	}
 }
+
+func TestGitCommandAdapter_PreservesOriginalContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	w := newIgnoreTestWatcher(t)
+	installGitCommand(w, func(commandCtx context.Context, args ...string) (*exec.Cmd, bool) {
+		if commandCtx != ctx {
+			t.Error("adapter replaced original context")
+		}
+		return defaultGitCommand(commandCtx, args...)
+	})
+	if err := w.gitClient.WorktreeReady(ctx, w.path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.gitClient.CheckIgnoredPaths(ctx, w.path, []string{"visible"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.gitClient.HeadName(ctx, w.path); err == nil {
+		t.Fatal("unborn branch should fail")
+	}
+}

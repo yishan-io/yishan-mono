@@ -73,7 +73,7 @@ func TestClient_CreateAndRemoveWorktree(t *testing.T) {
 	}
 }
 
-func TestCreateWorktreeWithLocalBranchCollision(t *testing.T) {
+func TestWorktreeCreate_LocalBranchCollision(t *testing.T) {
 	remote := filepath.Join(t.TempDir(), "remote.git")
 	runGit(t, t.TempDir(), "init", "--bare", remote)
 
@@ -106,12 +106,12 @@ func TestCreateWorktreeWithLocalBranchCollision(t *testing.T) {
 	}
 }
 
-// TestCreateWorktreeWithAmbiguousRef verifies that worktree creation succeeds
+// TestWorktreeCreate_AmbiguousRef verifies that worktree creation succeeds
 // even when the source branch ref (e.g. "origin/main") is technically ambiguous
 // due to a stale packed-ref entry pointing to an older commit while the loose
 // ref under refs/remotes/ points to a newer one.
 
-func TestCreateWorktreeWithAmbiguousRef(t *testing.T) {
+func TestWorktreeCreate_AmbiguousRef(t *testing.T) {
 	remote := filepath.Join(t.TempDir(), "remote.git")
 	runGit(t, t.TempDir(), "init", "--bare", remote)
 
