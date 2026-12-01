@@ -1,14 +1,15 @@
-package project
+package project_test
 
 import (
 	"context"
 	"testing"
+	"yishan/apps/cli/internal/project"
+	projectstore "yishan/apps/cli/internal/project/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
-func listWithWorkspaces(t *testing.T, svc *Service) []ProjectWithWorkspaces {
+func listWithWorkspaces(t *testing.T, svc *project.Service) []project.ProjectWithWorkspaces {
 	t.Helper()
 	result, err := svc.ListWithWorkspaces(
 		context.Background(),
@@ -22,12 +23,12 @@ func listWithWorkspaces(t *testing.T, svc *Service) []ProjectWithWorkspaces {
 
 func TestListWithWorkspaces_ServesLocalRows(t *testing.T) {
 	svc, database := newLocalTestService(t)
-	project := sqlite.Project{ID: "p1", OrganizationID: "org-1", Name: "Local", SourceType: "unknown"}
-	if err := sqlite.NewProjectStore(database).
+	record := project.Project{ID: "p1", OrganizationID: "org-1", Name: "Local", SourceType: "unknown"}
+	if err := projectstore.NewProjectStore(database).
 		Create(
 			context.Background(),
-			project,
-			&sqlite.PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/p1"},
+			record,
+			&project.PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/p1"},
 		); err != nil {
 		t.Fatalf("create: %v", err)
 	}

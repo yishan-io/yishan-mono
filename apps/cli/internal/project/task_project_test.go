@@ -1,16 +1,17 @@
-package project
+package project_test
 
 import (
 	"context"
 	"testing"
+	"yishan/apps/cli/internal/project"
+	projectstore "yishan/apps/cli/internal/project/store"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 func TestResolveTaskProjects_ReadsLocalProjectsWithinTheirOrganization(t *testing.T) {
 	svc, database := newLocalTestService(t)
-	project := sqlite.Project{
+	project := project.Project{
 		ID:             "project-1",
 		OrganizationID: "org-1",
 		Name:           "Example",
@@ -18,7 +19,7 @@ func TestResolveTaskProjects_ReadsLocalProjectsWithinTheirOrganization(t *testin
 		Color:          "#123456",
 		SourceType:     "unknown",
 	}
-	if err := sqlite.NewProjectStore(database).Create(context.Background(), project, nil); err != nil {
+	if err := projectstore.NewProjectStore(database).Create(context.Background(), project, nil); err != nil {
 		t.Fatalf("create project: %v", err)
 	}
 	resolved, err := svc.ResolveTaskProjects(context.Background(), map[string][]string{

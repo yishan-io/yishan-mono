@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	projectstore "yishan/apps/cli/internal/project/store"
 
 	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/platform/sqlite"
 	nodeproject "yishan/apps/cli/internal/project"
 )
 
@@ -14,8 +14,8 @@ func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDB(t)
 	prefix := "PROJ"
-	if err := sqlite.NewProjectStore(database).
-		Create(ctx, sqlite.Project{
+	if err := projectstore.NewProjectStore(database).
+		Create(ctx, nodeproject.Project{
 			ID:             "project-1",
 			OrganizationID: "org-1",
 			Name:           "Project",
@@ -25,7 +25,7 @@ func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {
 		t.Fatalf("seed project: %v", err)
 	}
 	allocator := localtask.NewLocalKeyAllocator(
-		nodeproject.NewService(nodeproject.Deps{Database: database}),
+		nodeproject.NewService(nodeproject.Deps{Store: projectstore.NewProjectStore(database)}),
 		localtaskstore.NewTaskKeyStore(database),
 	)
 	projectID, missingID, folderID := "project-1", "deleted-project", "folder-1"

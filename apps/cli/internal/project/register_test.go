@@ -1,17 +1,18 @@
-package project
+package project_test
 
 import (
 	"context"
 	"encoding/json"
 	"testing"
+	"yishan/apps/cli/internal/project"
+	projectstore "yishan/apps/cli/internal/project/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
 func TestRegister_RegistersEveryProjectMethod(t *testing.T) {
 	router := rpc.NewRouter()
-	(*Service)(nil).Register(router)
+	(*project.Service)(nil).Register(router)
 	var names []string
 	for _, info := range router.Methods() {
 		names = append(names, info.Name)
@@ -37,8 +38,8 @@ func TestProjectResultsEncodeEmptyListsNotNull(t *testing.T) {
 	svc, database := newLocalTestService(t)
 	router := rpc.NewRouter()
 	svc.Register(router)
-	project := sqlite.Project{ID: "p1", OrganizationID: "org-1", Name: "Local", SourceType: "unknown"}
-	if err := sqlite.NewProjectStore(database).Create(context.Background(), project, nil); err != nil {
+	project := project.Project{ID: "p1", OrganizationID: "org-1", Name: "Local", SourceType: "unknown"}
+	if err := projectstore.NewProjectStore(database).Create(context.Background(), project, nil); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	call := func(method string, params string) string {

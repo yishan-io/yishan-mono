@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-
-	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 const (
@@ -67,29 +65,29 @@ func stableHash(value string) uint32 {
 
 // ensureTaskPrefix assigns the first free legacy candidate to a project that
 // has no prefix yet. Prefixes are unique per organization on this machine.
-func (s *Service) ensureTaskPrefix(ctx context.Context, project sqlite.Project) (sqlite.Project, error) {
+func (s *Service) ensureTaskPrefix(ctx context.Context, project Project) (Project, error) {
 	if project.TaskPrefix != nil && strings.TrimSpace(*project.TaskPrefix) != "" {
 		return project, nil
 	}
 	used, err := s.usedTaskPrefixes(ctx, project.OrganizationID)
 	if err != nil {
-		return sqlite.Project{}, err
+		return Project{}, err
 	}
 	for _, candidate := range legacyTaskPrefixCandidates(project.Name, project.ID) {
 		if used[candidate] {
 			continue
 		}
-		updated, err := s.store().Update(ctx, project.ID, sqlite.ProjectUpdate{TaskPrefix: &candidate})
-		if errors.Is(err, sqlite.ErrProjectConflict) {
+		updated, err := s.deps.Store.Update(ctx, project.ID, ProjectUpdate{TaskPrefix: &candidate})
+		if errors.Is(err, ErrProjectConflict) {
 			continue
 		}
 		return updated, mapStoreError(err, project.ID)
 	}
-	return sqlite.Project{}, fmt.Errorf("no free task prefix for project %q", project.ID)
+	return Project{}, fmt.Errorf("no free task prefix for project %q", project.ID)
 }
 
 func (s *Service) usedTaskPrefixes(ctx context.Context, organizationID string) (map[string]bool, error) {
-	projects, err := s.store().ListByOrganization(ctx, organizationID)
+	projects, err := s.deps.Store.ListByOrganization(ctx, organizationID)
 	if err != nil {
 		return nil, fmt.Errorf("list organization task prefixes: %w", err)
 	}

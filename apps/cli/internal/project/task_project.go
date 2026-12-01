@@ -4,7 +4,6 @@ import (
 	"context"
 
 	domain "yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 // ResolveTaskProject resolves a linked workspace's project to its display
@@ -46,6 +45,6 @@ func (s *Service) ResolveTaskProjects(
 	return resolved, nil
 }
 
-func taskProjectDisplay(project sqlite.Project) domain.ProjectDisplay {
+func taskProjectDisplay(project Project) domain.ProjectDisplay {
 	return domain.ProjectDisplay{ID: project.ID, Name: project.Name, Icon: project.Icon, Color: project.Color}
 }

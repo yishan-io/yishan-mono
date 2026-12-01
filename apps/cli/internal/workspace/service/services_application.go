@@ -116,10 +116,10 @@ func (s *Service) newAppService() *application.Service {
 // ListProjects reads the organization's projects from the local store, which
 // is the source of truth for project metadata.
 func (d *appDeps) ListProjects(ctx context.Context, organizationID string) ([]application.Project, error) {
-	if d.s.deps.Database == nil {
+	if d.s.deps.ListProjects == nil {
 		return nil, fmt.Errorf("load project metadata: project storage is not available")
 	}
-	stored, err := sqlite.NewProjectStore(d.s.deps.Database).ListByOrganization(ctx, organizationID)
+	stored, err := d.s.deps.ListProjects(ctx, organizationID)
 	if err != nil {
 		return nil, fmt.Errorf("load project metadata: %w", err)
 	}

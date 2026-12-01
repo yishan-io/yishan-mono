@@ -4,11 +4,10 @@ import (
 	"errors"
 
 	"yishan/apps/cli/internal/apperror"
-	"yishan/apps/cli/internal/platform/sqlite"
 )
 
 func isNotFound(err error) bool {
-	return errors.Is(err, sqlite.ErrProjectNotFound)
+	return errors.Is(err, ErrProjectNotFound)
 }
 
 func invalidParams(message string) error {
@@ -26,7 +25,7 @@ func mapStoreError(err error, projectID string) error {
 		return nil
 	case isNotFound(err):
 		return projectNotFound(projectID)
-	case errors.Is(err, sqlite.ErrProjectConflict):
+	case errors.Is(err, ErrProjectConflict):
 		return invalidParams("a project with this task prefix or repository already exists in this organization")
 	default:
 		return err

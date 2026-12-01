@@ -100,6 +100,28 @@ func (store *WorkspaceStore) List(ctx context.Context) ([]Workspace, error) {
 	return store.list(ctx, `SELECT `+workspaceColumns+` FROM workspaces ORDER BY created_at, id`)
 }
 
+// sortOrderClause orders rows by their stored position; rows without one
+// follow in creation order.
+const sortOrderClause = `sort_order IS NULL, sort_order, created_at, id`
+
+// PrimaryWorkspace returns the live primary workspace of projectID on nodeID.
+func (store *WorkspaceStore) PrimaryWorkspace(
+	ctx context.Context,
+	projectID string,
+	nodeID string,
+) (Workspace, bool, error) {
+	workspace, err := scanWorkspace(store.database.QueryRowContext(ctx, `SELECT `+workspaceColumns+` FROM workspaces
+		WHERE project_id = ? AND node_id = ? AND kind = 'primary' AND status IN ('active', 'provisioning')
+		ORDER BY created_at, id LIMIT 1`, projectID, nodeID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Workspace{}, false, nil
+	}
+	if err != nil {
+		return Workspace{}, false, fmt.Errorf("get primary workspace: %w", err)
+	}
+	return workspace, true, nil
+}
+
 // ListLiveByProject returns local workspaces for projectID with live statuses.
 func (store *WorkspaceStore) ListLiveByProject(ctx context.Context, projectID string) ([]Workspace, error) {
 	return store.list(

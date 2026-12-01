@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"context"
@@ -6,27 +6,39 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"yishan/apps/cli/internal/platform/sqlite"
+	domain "yishan/apps/cli/internal/project"
+
+	"yishan/apps/cli/internal/localtask"
 )
 
 func openProjectTestStore(t *testing.T) (*sql.DB, *ProjectStore) {
 	t.Helper()
-	database, err := Open(t.TempDir())
+	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	if err := Migrate(database); err != nil {
+	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	return database, NewProjectStore(database)
 }
 
-func testProject(id string, prefix string) Project {
-	return Project{
-		ID: id, OrganizationID: "org-1", Name: "Project " + id, SourceType: "git",
-		RepoProvider: stringPointer("github"), RepoURL: stringPointer("https://github.com/acme/" + id + ".git"),
-		RepoKey: stringPointer("acme/" + id), TaskPrefix: stringPointer(prefix), ContextEnabled: true,
-		Commands: []ProjectCommand{{Name: "test", Command: "go test ./..."}},
+func testProject(id string, prefix string) domain.Project {
+	return domain.Project{
+		ID:             id,
+		OrganizationID: "org-1",
+		Name:           "domain.Project " + id,
+		SourceType:     "git",
+		RepoProvider: projectStringPointer(
+			"github",
+		),
+		RepoURL:        projectStringPointer("https://github.com/acme/" + id + ".git"),
+		RepoKey:        projectStringPointer("acme/" + id),
+		TaskPrefix:     projectStringPointer(prefix),
+		ContextEnabled: true,
+		Commands:       []domain.ProjectCommand{{Name: "test", Command: "go test ./..."}},
 	}
 }
 
@@ -37,7 +49,7 @@ func TestProjectStoreCreateStoresProjectAndPrimaryWorkspace(t *testing.T) {
 	if err := store.Create(
 		ctx,
 		project,
-		&PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"},
+		&domain.PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"},
 	); err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -48,7 +60,7 @@ func TestProjectStoreCreateStoresProjectAndPrimaryWorkspace(t *testing.T) {
 	if len(stored.Commands) != 1 || stored.Icon != "folder" || stored.CreatedAt == "" {
 		t.Fatalf("unexpected stored project: %#v", stored)
 	}
-	primary, found, err := store.PrimaryWorkspace(ctx, "p1", "node-1")
+	primary, found, err := sqlite.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1")
 	if err != nil || !found {
 		t.Fatalf("primary workspace: found=%v err=%v", found, err)
 	}
@@ -65,17 +77,17 @@ func TestProjectStoreRejectsDuplicatePrefixAndRepo(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	samePrefix := testProject("p2", "PONE")
-	if err := store.Create(ctx, samePrefix, nil); !errors.Is(err, ErrProjectConflict) {
+	if err := store.Create(ctx, samePrefix, nil); !errors.Is(err, domain.ErrProjectConflict) {
 		t.Fatalf("expected prefix conflict, got %v", err)
 	}
 	sameRepo := testProject("p3", "PTRE")
-	sameRepo.RepoKey = stringPointer("acme/p1")
-	if err := store.Create(ctx, sameRepo, nil); !errors.Is(err, ErrProjectConflict) {
+	sameRepo.RepoKey = projectStringPointer("acme/p1")
+	if err := store.Create(ctx, sameRepo, nil); !errors.Is(err, domain.ErrProjectConflict) {
 		t.Fatalf("expected repo conflict, got %v", err)
 	}
 	otherOrg := testProject("p4", "PONE")
 	otherOrg.OrganizationID = "org-2"
-	otherOrg.RepoKey = stringPointer("acme/p1")
+	otherOrg.RepoKey = projectStringPointer("acme/p1")
 	if err := store.Create(ctx, otherOrg, nil); err != nil {
 		t.Fatalf("other organization must not conflict: %v", err)
 	}
@@ -87,24 +99,73 @@ func TestProjectStoreDeleteRemovesProjectAndPrimaryWorkspace(t *testing.T) {
 	if err := store.Create(
 		ctx,
 		testProject("p1", "PONE"),
-		&PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"},
+		&domain.PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"},
 	); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	if err := store.Delete(ctx, "p1"); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if _, err := store.Get(ctx, "p1"); !errors.Is(err, ErrProjectNotFound) {
+	if _, err := store.Get(ctx, "p1"); !errors.Is(err, domain.ErrProjectNotFound) {
 		t.Fatalf("expected deleted project to be gone, got %v", err)
 	}
-	if _, found, _ := store.PrimaryWorkspace(ctx, "p1", "node-1"); found {
+	if _, found, _ := sqlite.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1"); found {
 		t.Fatal("expected primary workspace row to be removed")
 	}
 	if err := store.Create(ctx, testProject("p2", "PONE"), nil); err != nil {
 		t.Fatalf("prefix must be reusable after delete: %v", err)
 	}
-	if err := store.Delete(ctx, "p1"); !errors.Is(err, ErrProjectNotFound) {
+	if err := store.Delete(ctx, "p1"); !errors.Is(err, domain.ErrProjectNotFound) {
 		t.Fatalf("expected not found on second delete, got %v", err)
+	}
+}
+
+func TestProjectStoreDeleteRollsBackDependentCleanup(t *testing.T) {
+	ctx := context.Background()
+	database, store := openProjectTestStore(t)
+	primary := &domain.PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/repo"}
+	if err := store.Create(ctx, testProject("p1", "PONE"), primary); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	scope := localtask.ProjectTaskKeyScope("p1")
+	if _, err := database.ExecContext(ctx, `INSERT INTO task_key_counters VALUES (?, 1)`, scope); err != nil {
+		t.Fatalf("seed task key counter: %v", err)
+	}
+	if _, err := database.ExecContext(ctx, `INSERT INTO scheduled_jobs
+		(id, organization_id, project_id, node_id, name, agent_kind, prompt, cron_expression,
+		 next_run_at, created_at, updated_at)
+		VALUES ('job', 'org-1', 'p1', 'node-1', 'Job', 'pi', 'prompt', '* * * * *', '', '', '')`); err != nil {
+		t.Fatalf("seed job: %v", err)
+	}
+	if _, err := database.ExecContext(ctx, `CREATE TRIGGER fail_job_delete BEFORE DELETE ON scheduled_jobs
+		BEGIN SELECT RAISE(ABORT, 'test delete failure'); END`); err != nil {
+		t.Fatalf("install trigger: %v", err)
+	}
+	if err := store.Delete(ctx, "p1"); err == nil || !strings.Contains(err.Error(), "test delete failure") {
+		t.Fatalf("expected injected delete failure, got %v", err)
+	}
+	assertProjectRowCounts(t, database, scope, 1)
+	if _, err := database.ExecContext(ctx, `DROP TRIGGER fail_job_delete`); err != nil {
+		t.Fatalf("drop trigger: %v", err)
+	}
+	if err := store.Delete(ctx, "p1"); err != nil {
+		t.Fatalf("retry delete: %v", err)
+	}
+	assertProjectRowCounts(t, database, scope, 0)
+}
+
+func assertProjectRowCounts(t *testing.T, database *sql.DB, scope string, want int) {
+	t.Helper()
+	for query, id := range map[string]string{
+		`SELECT COUNT(*) FROM projects WHERE id = ?`:             "p1",
+		`SELECT COUNT(*) FROM workspaces WHERE id = ?`:           "ws-1",
+		`SELECT COUNT(*) FROM task_key_counters WHERE scope = ?`: scope,
+		`SELECT COUNT(*) FROM scheduled_jobs WHERE id = ?`:       "job",
+	} {
+		var got int
+		if err := database.QueryRowContext(context.Background(), query, id).Scan(&got); err != nil || got != want {
+			t.Errorf("%s (%s): count = %d, error = %v; want %d", query, id, got, err, want)
+		}
 	}
 }
 
@@ -115,15 +176,26 @@ func TestProjectStoreUpdateRecordsFields(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	name, disabled := "Renamed", false
-	commands := []ProjectCommand{}
-	updated, err := store.Update(ctx, "p1", ProjectUpdate{Name: &name, ContextEnabled: &disabled, Commands: &commands})
+	commands := []domain.ProjectCommand{}
+	updated, err := store.Update(
+		ctx,
+		"p1",
+		domain.ProjectUpdate{Name: &name, ContextEnabled: &disabled, Commands: &commands},
+	)
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
 	if updated.Name != "Renamed" || updated.ContextEnabled || len(updated.Commands) != 0 {
 		t.Fatalf("unexpected updated project: %#v", updated)
 	}
-	if _, err := store.Update(ctx, "missing", ProjectUpdate{Name: &name}); !errors.Is(err, ErrProjectNotFound) {
+	if _, err := store.Update(
+		ctx,
+		"missing",
+		domain.ProjectUpdate{Name: &name},
+	); !errors.Is(
+		err,
+		domain.ErrProjectNotFound,
+	) {
 		t.Fatalf("expected not found, got %v", err)
 	}
 }
@@ -135,18 +207,18 @@ func TestProjectStoreSetPrimaryWorkspaceMovesExistingRow(t *testing.T) {
 	if err := store.Create(
 		ctx,
 		project,
-		&PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/old"},
+		&domain.PrimaryWorkspaceInput{ID: "ws-1", NodeID: "node-1", LocalPath: "/old"},
 	); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	if err := store.SetPrimaryWorkspace(
 		ctx,
 		project,
-		PrimaryWorkspaceInput{ID: "ws-new", NodeID: "node-1", LocalPath: "/new"},
+		domain.PrimaryWorkspaceInput{ID: "ws-new", NodeID: "node-1", LocalPath: "/new"},
 	); err != nil {
 		t.Fatalf("set primary: %v", err)
 	}
-	primary, _, _ := store.PrimaryWorkspace(ctx, "p1", "node-1")
+	primary, _, _ := sqlite.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1")
 	if primary.ID != "ws-1" || primary.LocalPath != "/new" {
 		t.Fatalf("expected the existing row to move, got %#v", primary)
 	}
@@ -182,7 +254,7 @@ func TestProjectStoreUpdatesHidden(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	hidden := true
-	project, err := store.Update(ctx, "a", ProjectUpdate{Hidden: &hidden})
+	project, err := store.Update(ctx, "a", domain.ProjectUpdate{Hidden: &hidden})
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
@@ -197,11 +269,14 @@ func TestProjectStoreReordersWorkspacesWithinTheirProject(t *testing.T) {
 	if err := store.Create(ctx, testProject("a", "PA"), nil); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	workspaces := NewWorkspaceStore(database)
+	workspaces := sqlite.NewWorkspaceStore(database)
 	for _, id := range []string{"w1", "w2", "w3"} {
 		branch := "branch-" + id
-		if err := workspaces.Create(ctx, &Workspace{ID: id, OrganizationID: "org-1", ProjectID: "a", NodeID: "node",
-			Kind: "worktree", Status: "active", Branch: &branch, LocalPath: "/" + id}); err != nil {
+		if err := workspaces.Create(
+			ctx,
+			&sqlite.Workspace{ID: id, OrganizationID: "org-1", ProjectID: "a", NodeID: "node",
+				Kind: "worktree", Status: "active", Branch: &branch, LocalPath: "/" + id},
+		); err != nil {
 			t.Fatalf("create workspace %s: %v", id, err)
 		}
 	}
@@ -236,3 +311,5 @@ func assertProjectIDs(t *testing.T, store *ProjectStore, want ...string) {
 		t.Fatalf("project order = %v, want %v", got, want)
 	}
 }
+
+func projectStringPointer(value string) *string { return &value }

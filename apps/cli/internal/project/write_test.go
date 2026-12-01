@@ -1,14 +1,15 @@
-package project
+package project_test
 
 import (
 	"context"
 	"testing"
+	"yishan/apps/cli/internal/project"
+	projectstore "yishan/apps/cli/internal/project/store"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
-func createProject(t *testing.T, svc *Service, req rpc.ProjectCreateParams) ProjectWithWorkspaces {
+func createProject(t *testing.T, svc *project.Service, req rpc.ProjectCreateParams) project.ProjectWithWorkspaces {
 	t.Helper()
 	result, err := svc.Create(context.Background(), req)
 	if err != nil {
@@ -176,9 +177,9 @@ func TestPromoteGit_OnlyPromotesGitLocalProjects(t *testing.T) {
 
 func TestEnsureTaskPrefix_AssignsAFreeLegacyCandidate(t *testing.T) {
 	svc, database := newLocalTestService(t)
-	store := sqlite.NewProjectStore(database)
+	store := projectstore.NewProjectStore(database)
 	taken := "MYPRO"
-	for _, project := range []sqlite.Project{
+	for _, project := range []project.Project{
 		{ID: "other", OrganizationID: "org-1", Name: "Other", SourceType: "unknown", TaskPrefix: &taken},
 		{ID: "legacy", OrganizationID: "org-1", Name: "my-project", SourceType: "unknown"},
 	} {
@@ -194,8 +195,8 @@ func TestEnsureTaskPrefix_AssignsAFreeLegacyCandidate(t *testing.T) {
 		t.Fatalf("ensure: %v", err)
 	}
 	prefix := result.TaskPrefix
-	if prefix == nil || *prefix == taken || validateTaskPrefix(*prefix) != nil {
-		t.Fatalf("expected a free valid prefix, got %#v", prefix)
+	if prefix == nil || *prefix != "MYPMV" {
+		t.Fatalf("expected first free legacy prefix MYPMV, got %v", result)
 	}
 	again, _, _ := svc.TaskPrefix(context.Background(), "legacy")
 	if again != *prefix {

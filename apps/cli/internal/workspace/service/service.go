@@ -15,6 +15,7 @@ import (
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
@@ -43,6 +44,7 @@ type Deps struct {
 	PRTracker    *workspaceprtracker.Tracker
 	CleanupStore *sqlite.WorkspaceCleanupStore
 	Database     *sql.DB
+	ListProjects func(context.Context, string) ([]project.Project, error)
 	NodeID       string
 	LogFilePath  string
 

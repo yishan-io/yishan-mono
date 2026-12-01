@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	projectstore "yishan/apps/cli/internal/project/store"
 
 	"database/sql"
 	"fmt"
@@ -146,7 +147,8 @@ func resolveLocalTaskKeyAllocator(cfg Config, projects localtask.TaskPrefixes) l
 func Bootstrap(cfg Config) (*App, error) {
 	filesService := files.NewFileService()
 	registry := instance.NewRegistry(filesService)
-	store := sqlite.NewStore(sqlite.NewWorkspaceStore(cfg.Database))
+	rawWorkspaceStore := sqlite.NewWorkspaceStore(cfg.Database)
+	store := sqlite.NewStore(rawWorkspaceStore)
 	gitService := git.NewGitService()
 	terminals := terminal.NewManager()
 	terminals.ConfigureSession(func(base []string, req terminal.StartRequest) []string {
@@ -226,9 +228,16 @@ func Bootstrap(cfg Config) (*App, error) {
 
 	// Build the rpc service layer and the transport server, then the relay
 	// client (it needs the rpc server and the service as its message handler).
+	var projects nodeproject.Store
+	var listProjects func(context.Context, string) ([]nodeproject.Project, error)
+	if cfg.Database != nil {
+		projects = projectstore.NewProjectStore(cfg.Database)
+		listProjects = projects.ListByOrganization
+	}
 	projectSvc := nodeproject.NewService(nodeproject.Deps{
-		Database: cfg.Database,
-		NodeID:   cfg.NodeID,
+		Store:          projects,
+		ListWorkspaces: rawWorkspaceStore.ListLiveByProject,
+		NodeID:         cfg.NodeID,
 	})
 	var localTaskSvc *localtask.Service
 	localTaskSvc = localtask.NewService(localtask.Deps{
@@ -260,6 +269,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		PRTracker:    prTracker,
 		CleanupStore: cleanupStore,
 		Database:     cfg.Database,
+		ListProjects: listProjects,
 		NodeID:       cfg.NodeID,
 		LogFilePath:  cfg.LogFilePath,
 		ServerCtx:    context.Background(),
@@ -424,7 +434,7 @@ func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 
 // newScheduledJobRuntime wires the scheduled job service and scheduler.
 func newScheduledJobRuntime(cfg Config, projectSvc *nodeproject.Service) (*scheduledjob.Runtime, error) {
-	projects := sqlite.NewProjectStore(cfg.Database)
+	workspaces := sqlite.NewWorkspaceStore(cfg.Database)
 	runner := agentrun.Runner{DaemonWSEndpoint: cfg.DaemonWSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
 	return scheduledjob.NewRuntime(scheduledjob.Deps{
 		Store: jobstore.NewScheduledJobStore(cfg.Database), NodeID: cfg.NodeID,
@@ -433,7 +443,7 @@ func newScheduledJobRuntime(cfg Config, projectSvc *nodeproject.Service) (*sched
 			return project.OrganizationID, found, err
 		},
 		ProjectPath: func(ctx context.Context, projectID string) string {
-			primary, found, err := projects.PrimaryWorkspace(ctx, projectID, cfg.NodeID)
+			primary, found, err := workspaces.PrimaryWorkspace(ctx, projectID, cfg.NodeID)
 			if err != nil || !found {
 				return ""
 			}

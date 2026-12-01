@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"yishan/apps/cli/internal/localtask"
+	domain "yishan/apps/cli/internal/project"
 )
 
 const projectColumns = `id, organization_id, name, source_type, repo_provider, repo_url, repo_key,
@@ -30,8 +31,12 @@ func NewProjectStore(database *sql.DB) *ProjectStore {
 }
 
 // Create inserts project and, when primary is non-nil, its primary workspace
-// row in one transaction. Uniqueness violations return ErrProjectConflict.
-func (store *ProjectStore) Create(ctx context.Context, project Project, primary *PrimaryWorkspaceInput) error {
+// row in one transaction. Uniqueness violations return domain.ErrProjectConflict.
+func (store *ProjectStore) Create(
+	ctx context.Context,
+	project domain.Project,
+	primary *domain.PrimaryWorkspaceInput,
+) error {
 	return store.withTx(ctx, func(tx *sql.Tx) error {
 		if err := insertProject(ctx, tx, project, false); err != nil {
 			return err
@@ -44,21 +49,21 @@ func (store *ProjectStore) Create(ctx context.Context, project Project, primary 
 }
 
 // Get returns a project by ID.
-func (store *ProjectStore) Get(ctx context.Context, projectID string) (Project, error) {
+func (store *ProjectStore) Get(ctx context.Context, projectID string) (domain.Project, error) {
 	project, err := scanProject(store.database.QueryRowContext(ctx,
 		`SELECT `+projectColumns+` FROM projects WHERE id = ?`, projectID))
 	if errors.Is(err, sql.ErrNoRows) {
-		return Project{}, fmt.Errorf("get project %q: %w", projectID, ErrProjectNotFound)
+		return domain.Project{}, fmt.Errorf("get project %q: %w", projectID, domain.ErrProjectNotFound)
 	}
 	if err != nil {
-		return Project{}, fmt.Errorf("get project %q: %w", projectID, err)
+		return domain.Project{}, fmt.Errorf("get project %q: %w", projectID, err)
 	}
 	return project, nil
 }
 
 // ListByOrganization returns the organization's projects in their stored
 // order; projects without a position follow in creation order.
-func (store *ProjectStore) ListByOrganization(ctx context.Context, organizationID string) ([]Project, error) {
+func (store *ProjectStore) ListByOrganization(ctx context.Context, organizationID string) ([]domain.Project, error) {
 	return store.list(ctx, `SELECT `+projectColumns+` FROM projects
 		WHERE organization_id = ? ORDER BY `+sortOrderClause, organizationID)
 }
@@ -103,20 +108,24 @@ func (store *ProjectStore) ReorderWorkspaces(ctx context.Context, workspaceIDs [
 }
 
 // Update applies update to a project.
-func (store *ProjectStore) Update(ctx context.Context, projectID string, update ProjectUpdate) (Project, error) {
+func (store *ProjectStore) Update(
+	ctx context.Context,
+	projectID string,
+	update domain.ProjectUpdate,
+) (domain.Project, error) {
 	assignments, arguments, err := projectUpdateAssignments(update)
 	if err != nil {
-		return Project{}, err
+		return domain.Project{}, err
 	}
 	assignments = append(assignments, "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')")
 	arguments = append(arguments, projectID)
 	result, err := store.database.ExecContext(ctx, `UPDATE projects SET `+strings.Join(assignments, ", ")+
 		` WHERE id = ?`, arguments...)
 	if err != nil {
-		return Project{}, wrapProjectWriteError("update project", err)
+		return domain.Project{}, wrapProjectWriteError("update project", err)
 	}
 	if err := requireAffected(result, projectID); err != nil {
-		return Project{}, err
+		return domain.Project{}, err
 	}
 	return store.Get(ctx, projectID)
 }
@@ -153,42 +162,24 @@ func (store *ProjectStore) Delete(ctx context.Context, projectID string) error {
 	})
 }
 
-// PrimaryWorkspace returns the live primary workspace of projectID on nodeID.
-func (store *ProjectStore) PrimaryWorkspace(
-	ctx context.Context,
-	projectID string,
-	nodeID string,
-) (Workspace, bool, error) {
-	workspace, err := scanWorkspace(store.database.QueryRowContext(ctx, `SELECT `+workspaceColumns+` FROM workspaces
-		WHERE project_id = ? AND node_id = ? AND kind = 'primary' AND status IN ('active', 'provisioning')
-		ORDER BY created_at, id LIMIT 1`, projectID, nodeID))
-	if errors.Is(err, sql.ErrNoRows) {
-		return Workspace{}, false, nil
-	}
-	if err != nil {
-		return Workspace{}, false, fmt.Errorf("get primary workspace: %w", err)
-	}
-	return workspace, true, nil
-}
-
 // SetPrimaryWorkspace creates or moves the project's primary workspace row.
 func (store *ProjectStore) SetPrimaryWorkspace(
 	ctx context.Context,
-	project Project,
-	primary PrimaryWorkspaceInput,
+	project domain.Project,
+	primary domain.PrimaryWorkspaceInput,
 ) error {
 	return store.withTx(ctx, func(tx *sql.Tx) error {
 		return upsertPrimaryWorkspace(ctx, tx, project, primary)
 	})
 }
 
-func (store *ProjectStore) list(ctx context.Context, query string, arguments ...any) ([]Project, error) {
+func (store *ProjectStore) list(ctx context.Context, query string, arguments ...any) ([]domain.Project, error) {
 	rows, err := store.database.QueryContext(ctx, query, arguments...)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
 	}
 	defer rows.Close()
-	projects := make([]Project, 0)
+	projects := make([]domain.Project, 0)
 	for rows.Next() {
 		project, err := scanProject(rows)
 		if err != nil {
@@ -217,7 +208,7 @@ func (store *ProjectStore) withTx(ctx context.Context, apply func(tx *sql.Tx) er
 	return nil
 }
 
-func insertProject(ctx context.Context, tx *sql.Tx, project Project, ignoreExisting bool) error {
+func insertProject(ctx context.Context, tx *sql.Tx, project domain.Project, ignoreExisting bool) error {
 	commands, err := encodeProjectCommands(project.Commands)
 	if err != nil {
 		return err
@@ -238,7 +229,12 @@ func insertProject(ctx context.Context, tx *sql.Tx, project Project, ignoreExist
 	return wrapProjectWriteError("insert project", err)
 }
 
-func upsertPrimaryWorkspace(ctx context.Context, tx *sql.Tx, project Project, primary PrimaryWorkspaceInput) error {
+func upsertPrimaryWorkspace(
+	ctx context.Context,
+	tx *sql.Tx,
+	project domain.Project,
+	primary domain.PrimaryWorkspaceInput,
+) error {
 	result, err := tx.ExecContext(ctx, `UPDATE workspaces SET local_path = ?, state = 'active', health = NULL,
 		updated_at = datetime('now') WHERE project_id = ? AND node_id = ? AND kind = 'primary'
 		AND status IN ('active', 'provisioning')`, primary.LocalPath, project.ID, primary.NodeID)
@@ -254,8 +250,8 @@ func upsertPrimaryWorkspace(ctx context.Context, tx *sql.Tx, project Project, pr
 func insertPrimaryWorkspaceIfMissing(
 	ctx context.Context,
 	tx *sql.Tx,
-	project Project,
-	primary PrimaryWorkspaceInput,
+	project domain.Project,
+	primary domain.PrimaryWorkspaceInput,
 ) error {
 	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO workspaces
 		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state, health, `+
@@ -269,7 +265,7 @@ func insertPrimaryWorkspaceIfMissing(
 	return nil
 }
 
-func projectUpdateAssignments(update ProjectUpdate) ([]string, []any, error) {
+func projectUpdateAssignments(update domain.ProjectUpdate) ([]string, []any, error) {
 	assignments := make([]string, 0, 12)
 	arguments := make([]any, 0, 12)
 	add := func(column string, value any) {
@@ -305,28 +301,28 @@ func projectUpdateAssignments(update ProjectUpdate) ([]string, []any, error) {
 	return assignments, arguments, nil
 }
 
-func scanProject(scanner interface{ Scan(...any) error }) (Project, error) {
-	var project Project
+func scanProject(scanner interface{ Scan(...any) error }) (domain.Project, error) {
+	var project domain.Project
 	var commands string
 	err := scanner.Scan(&project.ID, &project.OrganizationID, &project.Name, &project.SourceType,
 		&project.RepoProvider, &project.RepoURL, &project.RepoKey, &project.Icon, &project.Color,
 		&project.SetupScript, &project.PostScript, &commands, &project.ContextEnabled, &project.TaskPrefix,
 		&project.Hidden, &project.CreatedByUserID, &project.CreatedAt, &project.UpdatedAt)
 	if err != nil {
-		return Project{}, err
+		return domain.Project{}, err
 	}
-	project.Commands = []ProjectCommand{}
+	project.Commands = []domain.ProjectCommand{}
 	if strings.TrimSpace(commands) != "" {
 		if err := json.Unmarshal([]byte(commands), &project.Commands); err != nil {
-			return Project{}, fmt.Errorf("decode project commands: %w", err)
+			return domain.Project{}, fmt.Errorf("decode project commands: %w", err)
 		}
 	}
 	return project, nil
 }
 
-func encodeProjectCommands(commands []ProjectCommand) (string, error) {
+func encodeProjectCommands(commands []domain.ProjectCommand) (string, error) {
 	if commands == nil {
-		commands = []ProjectCommand{}
+		commands = []domain.ProjectCommand{}
 	}
 	encoded, err := json.Marshal(commands)
 	if err != nil {
@@ -340,7 +336,7 @@ func wrapProjectWriteError(operation string, err error) error {
 		return nil
 	}
 	if strings.Contains(err.Error(), "UNIQUE constraint failed: projects.") {
-		return fmt.Errorf("%s: %w", operation, ErrProjectConflict)
+		return fmt.Errorf("%s: %w", operation, domain.ErrProjectConflict)
 	}
 	return fmt.Errorf("%s: %w", operation, err)
 }
@@ -351,7 +347,7 @@ func requireAffected(result sql.Result, projectID string) error {
 		return fmt.Errorf("read affected project rows: %w", err)
 	}
 	if affected == 0 {
-		return fmt.Errorf("project %q: %w", projectID, ErrProjectNotFound)
+		return fmt.Errorf("project %q: %w", projectID, domain.ErrProjectNotFound)
 	}
 	return nil
 }

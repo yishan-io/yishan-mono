@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/project"
+	projectstore "yishan/apps/cli/internal/project/store"
 
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
@@ -43,29 +45,30 @@ func newHarness(t *testing.T) *testHarness {
 	}
 	harness := &testHarness{database: database, clock: &testClock{now: time.Date(2026, 11, 28, 10, 0, 30, 0, time.UTC)}}
 	prefix, projectPath := "PROJ", t.TempDir()
-	if err := sqlite.NewProjectStore(database).Create(context.Background(),
-		sqlite.Project{
+	if err := projectstore.NewProjectStore(database).Create(context.Background(),
+		project.Project{
 			ID:             "project-1",
 			OrganizationID: "org-1",
 			Name:           "Project",
 			SourceType:     "unknown",
 			TaskPrefix:     &prefix,
 		},
-		&sqlite.PrimaryWorkspaceInput{ID: "primary-1", NodeID: "node-1", LocalPath: projectPath}); err != nil {
+		&project.PrimaryWorkspaceInput{ID: "primary-1", NodeID: "node-1", LocalPath: projectPath}); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
-	projects := sqlite.NewProjectStore(database)
+	projects := projectstore.NewProjectStore(database)
+	workspaces := sqlite.NewWorkspaceStore(database)
 	harness.svc = domain.NewService(domain.Deps{
 		Store: jobstore.NewScheduledJobStore(database), NodeID: "node-1", Now: harness.clock.Now,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
-			project, err := projects.Get(ctx, projectID)
-			if errors.Is(err, sqlite.ErrProjectNotFound) {
+			record, err := projects.Get(ctx, projectID)
+			if errors.Is(err, project.ErrProjectNotFound) {
 				return "", false, nil
 			}
-			return project.OrganizationID, err == nil, err
+			return record.OrganizationID, err == nil, err
 		},
 		ProjectPath: func(ctx context.Context, projectID string) string {
-			primary, found, err := projects.PrimaryWorkspace(ctx, projectID, "node-1")
+			primary, found, err := workspaces.PrimaryWorkspace(ctx, projectID, "node-1")
 			if err != nil || !found {
 				return ""
 			}
