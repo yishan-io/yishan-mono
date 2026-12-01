@@ -1,4 +1,4 @@
-package application
+package service
 
 import (
 	"context"
@@ -188,7 +188,7 @@ func TestCreateWorkspaceWithProgress_SetsStateActive(t *testing.T) {
 		ProjectID:      "project-1",
 	}
 
-	ws, err := CreateWorkspace(registry, context.Background(), req, nil)
+	ws, err := createWorkspace(registry, context.Background(), req, nil)
 	if err != nil {
 		t.Fatalf("CreateWorkspace: %v", err)
 	}

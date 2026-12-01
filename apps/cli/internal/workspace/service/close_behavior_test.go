@@ -93,7 +93,7 @@ func TestSuccessfulClose_UnlinksLocalTaskWorkspace(t *testing.T) {
 }
 
 func closeLocalTaskWorkspace(s *Service, workspaceID string) error {
-	_, err := s.app.CloseLocal(context.Background(), workspaceCloseParams{WorkspaceID: workspaceID})
+	_, err := s.app.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: workspaceID})
 	return err
 }
 
@@ -175,7 +175,7 @@ func TestCloseLocalNode_UsesAgentCleanupLifecycle(t *testing.T) {
 	})
 	if _, err := s.app.CloseLocal(
 		context.Background(),
-		workspaceCloseParams{WorkspaceID: "ws-agent-close"},
+		workspace.CloseCommand{WorkspaceID: "ws-agent-close"},
 	); err != nil {
 		t.Fatalf("close local: %v", err)
 	}

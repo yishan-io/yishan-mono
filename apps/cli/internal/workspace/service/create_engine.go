@@ -1,4 +1,4 @@
-package application
+package service
 
 import (
 	"context"
@@ -12,11 +12,11 @@ import (
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
-// CreateWorkspace provisions the local git worktree for a prepared create and
+// createWorkspace provisions the local git worktree for a prepared create and
 // registers the runtime instance. It is the local-provision engine the
 // application Service delegates to (the Instances port); it owns the create
 // steps (worktree, context link, setup hook) and their timeouts.
-func CreateWorkspace(
+func createWorkspace(
 	registry *instance.Registry,
 	ctx context.Context,
 	req workspace.CreateRequest,

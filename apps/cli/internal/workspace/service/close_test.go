@@ -53,7 +53,7 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 	}
 	handler.setTestDatabase(database)
 
-	_, err = handler.app.CloseLocal(context.Background(), workspaceCloseParams{
+	_, err = handler.app.CloseLocal(context.Background(), workspace.CloseCommand{
 		WorkspaceID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1",
 	})
 	if err == nil {
@@ -67,7 +67,7 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 
 func TestWorkspaceClose_LocalNode_TakesLocalClosePath(t *testing.T) {
 	s := newCloseRoutingTestHandler(t, "node-1")
-	params, err := json.Marshal(workspaceCloseParams{
+	params, err := json.Marshal(workspace.CloseCommand{
 		WorkspaceID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1",
 	})
 	if err != nil {

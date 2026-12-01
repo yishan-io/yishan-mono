@@ -205,7 +205,7 @@ func (d *appDeps) CreateWorkspaceWithProgress(
 	req workspace.CreateRequest,
 	report workspace.CreateProgressReporter,
 ) (workspace.Workspace, error) {
-	return application.CreateWorkspace(d.s.deps.Registry, ctx, req, report)
+	return createWorkspace(d.s.deps.Registry, ctx, req, report)
 }
 
 func (d *appDeps) StopWorkspaceTerminals(workspaceID string) []string {

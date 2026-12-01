@@ -20,7 +20,7 @@ func TestWorkspaceCreate_RejectsInvalidTaskRunBeforePublishingStart(t *testing.T
 	subscriptionID, events := handler.deps.Events.Subscribe()
 	defer handler.deps.Events.Unsubscribe(subscriptionID)
 
-	params, err := json.Marshal(workspaceCreateParams{
+	params, err := json.Marshal(workspace.CreateCommand{
 		OrganizationID: "org-1",
 		ProjectID:      "proj-1",
 		SourcePath:     "/tmp/primary-repo",
