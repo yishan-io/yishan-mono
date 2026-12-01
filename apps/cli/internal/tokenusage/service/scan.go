@@ -5,9 +5,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	"yishan/apps/cli/internal/tokenusage/attribution"
-	"yishan/apps/cli/internal/tokenusage/record"
-	"yishan/apps/cli/internal/tokenusage/repository"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 const tokenUsageScanOverlap = 2 * time.Hour
@@ -25,10 +23,10 @@ func (c *Collector) runScan(agentKind string, source string) {
 	startedAt := time.Now()
 	records, err := c.scanAgentSince(agentKind, scanSinceUnixMilli)
 	if err == nil {
-		records = attribution.EnrichFromRegistry(records, c.registry)
+		records = tokenusage.EnrichFromWorkspaces(records, c.registry.List())
 	}
 	if err == nil {
-		err = c.repo.ReplaceAgentHourlyRows(context.Background(), agentKind, repository.ToHourlyRows(records))
+		err = c.repo.ReplaceAgentHourlyRows(context.Background(), agentKind, records)
 	}
 	if err != nil {
 		log.Warn().Err(err).Str("agentKind", agentKind).Str("source", source).Msg("token usage scan failed")
@@ -48,7 +46,7 @@ func (c *Collector) runScan(agentKind string, source string) {
 	}
 }
 
-func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) ([]record.UsageRecord, error) {
+func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) ([]tokenusage.HourlyUsageRow, error) {
 	scanInput := buildScanInput(
 		c.registry,
 		"daemon-"+agentKind,
@@ -59,7 +57,7 @@ func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) (
 	)
 	provider, ok := c.scanners.Scanner(agentKind)
 	if !ok {
-		return []record.UsageRecord{}, nil
+		return []tokenusage.HourlyUsageRow{}, nil
 	}
 	return provider.ScanHourlyUsage(context.Background(), scanInput)
 }

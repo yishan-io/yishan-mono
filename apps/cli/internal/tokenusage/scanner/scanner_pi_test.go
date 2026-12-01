@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"yishan/apps/cli/internal/tokenusage/record"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 const piSessionFixture = `{"type":"session","version":3,"id":"session-1","timestamp":"2026-06-29T10:00:00.000Z","cwd":"/tmp/pi-project"}
@@ -100,7 +100,7 @@ func TestScanPiHourlyUsageIntegration(t *testing.T) {
 		IngestedAt:  time.Date(2026, 6, 29, 13, 0, 0, 0, time.UTC).UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
-		Worktrees: []record.WorktreeRef{{
+		Worktrees: []tokenusage.WorktreeRef{{
 			ProjectID:     "proj-1",
 			WorkspaceID:   "ws-1",
 			WorkspacePath: "/tmp/pi-project",
@@ -127,7 +127,7 @@ func TestScanPiHourlyUsageIntegration(t *testing.T) {
 		if row.Model != "gpt-5.5" {
 			t.Fatalf("expected model gpt-5.5, got %q", row.Model)
 		}
-		if row.ScannerSourceKind != record.SourceKindJSONL {
+		if row.ScannerSourceKind != tokenusage.SourceKindJSONL {
 			t.Fatalf("expected source kind jsonl, got %q", row.ScannerSourceKind)
 		}
 		if !strings.Contains(row.ScannerSourceID, "session-1.jsonl") {
@@ -182,7 +182,7 @@ func TestScanPiHourlyUsageScansOversizedSessionRecord(t *testing.T) {
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
-		Worktrees: []record.WorktreeRef{{
+		Worktrees: []tokenusage.WorktreeRef{{
 			ProjectID:     "proj-1",
 			WorkspaceID:   "ws-1",
 			WorkspacePath: "/tmp/pi-project",
@@ -217,7 +217,7 @@ func TestScanPiHourlyUsageKeepsConcurrentSessionSourcesSeparate(t *testing.T) {
 		IngestedAt:  time.Now().UnixMilli(),
 		SessionRoot: tmpDir,
 		Catalog:     testPricingCatalog(),
-		Worktrees: []record.WorktreeRef{{
+		Worktrees: []tokenusage.WorktreeRef{{
 			ProjectID:     "proj-1",
 			WorkspaceID:   "ws-1",
 			WorkspacePath: "/tmp/pi-project",

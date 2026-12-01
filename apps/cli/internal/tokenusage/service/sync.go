@@ -8,8 +8,6 @@ import (
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/tokenusage/attribution"
-	"yishan/apps/cli/internal/tokenusage/record"
 )
 
 const tokenUsageSyncChunk = 100
@@ -102,7 +100,7 @@ func (c *Collector) snapshotDirtyRowsByOrg() (map[string][]tokenusage.HourlyUsag
 		}
 		orgID := row.OrganizationID
 		if orgID == "" {
-			orgID = attribution.OrgIDForWorkspace(c.registry, row.WorkspaceID)
+			orgID = tokenusage.OrgIDForWorkspace(c.registry.List(), row.WorkspaceID)
 		}
 		if orgID == "" {
 			log.Warn().
@@ -133,7 +131,7 @@ func (c *Collector) syncRowsForOrg(orgID string, rows []tokenusage.HourlyUsageRo
 			ReasoningTokens:       row.ReasoningTokens,
 			TotalTokens:           row.TotalTokens,
 			TotalCostMicrosUSD:    row.TotalCostMicrosUSD,
-			CostSource:            string(record.NormalizedCostSource(record.CostSource(row.CostSource))),
+			CostSource:            string(tokenusage.NormalizedCostSource(row.CostSource)),
 			EventCount:            row.EventCount,
 			SessionCount:          row.SessionCount,
 			TurnCount:             row.TurnCount,

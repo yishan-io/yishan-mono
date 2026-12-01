@@ -12,9 +12,8 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/tokenusage/attribution"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
-	"yishan/apps/cli/internal/tokenusage/record"
 )
 
 const claudeAgentKind = agentkind.Claude
@@ -56,7 +55,7 @@ type parsedClaudeActivity struct {
 	CacheReadTokens    int64
 	CacheWriteTokens   int64
 	TotalCostMicrosUSD int64
-	CostSource         record.CostSource
+	CostSource         tokenusage.CostSource
 	TurnCount          int64
 	ToolCallCount      int64
 	// DedupeKey identifies one API response. Claude Code writes a streamed
@@ -70,7 +69,7 @@ type pendingClaudeUsage struct {
 	activity parsedClaudeActivity
 }
 
-func ScanClaudeHourlyUsage(ctx context.Context, input ScanInput) ([]record.UsageRecord, error) {
+func ScanClaudeHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 	files, err := listClaudeTranscriptFiles(input.SessionRoot, input)
 	if err != nil {
 		return nil, err
@@ -142,7 +141,7 @@ func scanClaudeTranscriptFile(
 	ctx context.Context,
 	transcriptFile string,
 	input ScanInput,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 	pending map[string]pendingClaudeUsage,
 ) error {
@@ -166,7 +165,7 @@ func scanClaudeTranscriptFile(
 		if isBeforeScanWindow(activity.Timestamp, input) {
 			continue
 		}
-		workspace, confidence := attribution.ResolveWorktree(activity.CWD, worktrees)
+		workspace, confidence := tokenusage.ResolveWorktree(activity.CWD, worktrees)
 		key := makeClaudeHourlyKey(activity.Timestamp, activity.Model, workspace, confidence, transcriptFile)
 		acc := getAccumulator(buckets, key)
 		if activity.Kind == claudeActivityAssistantUsage {
@@ -307,9 +306,9 @@ func parseClaudeActivity(
 					0,
 				)
 			}
-			costSource := record.CostSourceUnknown
+			costSource := tokenusage.CostSourceUnknown
 			if estimatedCost > 0 {
-				costSource = record.CostSourceEstimated
+				costSource = tokenusage.CostSourceEstimated
 			}
 			return parsedClaudeActivity{
 				Kind:               claudeActivityAssistantUsage,
@@ -432,8 +431,8 @@ func firstNonEmptyModel(value string) string {
 func makeClaudeHourlyKey(
 	timestamp time.Time,
 	model string,
-	workspace record.WorktreeRef,
-	confidence record.AttributionConfidence,
+	workspace tokenusage.WorktreeRef,
+	confidence tokenusage.AttributionConfidence,
 	transcriptFile string,
 ) hourlyKey {
 	bucketTime := timestamp.UTC().Truncate(time.Hour)
@@ -445,7 +444,7 @@ func makeClaudeHourlyKey(
 		model:       normalizeModel(model),
 		bucket:      bucketTime.UnixMilli(),
 		confidence:  confidence,
-		sourceKind:  record.SourceKindJSONL,
+		sourceKind:  tokenusage.SourceKindJSONL,
 		sourceID:    transcriptFile,
 	}
 }

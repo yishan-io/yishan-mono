@@ -10,7 +10,7 @@ import (
 	"sync"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/tokenusage/record"
+	"yishan/apps/cli/internal/tokenusage"
 )
 
 // Scanner scans one agent provider's local session data for hourly token
@@ -18,14 +18,14 @@ import (
 // the collector dispatches by agent kind instead of switching on provider
 // names.
 type Scanner interface {
-	ScanHourlyUsage(ctx context.Context, input ScanInput) ([]record.UsageRecord, error)
+	ScanHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error)
 }
 
 // ScannerFunc adapts a plain function to the Scanner interface.
-type ScannerFunc func(ctx context.Context, input ScanInput) ([]record.UsageRecord, error)
+type ScannerFunc func(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error)
 
 // ScanHourlyUsage implements Scanner.
-func (f ScannerFunc) ScanHourlyUsage(ctx context.Context, input ScanInput) ([]record.UsageRecord, error) {
+func (f ScannerFunc) ScanHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 	return f(ctx, input)
 }
 

@@ -7,13 +7,12 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/tokenusage/record"
-	"yishan/apps/cli/internal/tokenusage/repository"
 	"yishan/apps/cli/internal/tokenusage/scanner"
+	"yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-// stubHourlyUsageRepository satisfies repository.HourlyUsageRepository with
+// stubHourlyUsageRepository satisfies store.HourlyUsageRepository with
 // empty behavior; tests override individual methods via embedding.
 type stubHourlyUsageRepository struct {
 	state tokenusage.HourlyUsageSyncState
@@ -143,12 +142,12 @@ const testAgentKind = agentkind.Pi
 // registry, no runtime, the default scanner registry with testAgentKind
 // stubbed to return no rows, and the given repository. Timers are initialized
 // so trigger paths do not nil-map panic.
-func newTestCollector(repo repository.HourlyUsageRepository) *Collector {
+func newTestCollector(repo store.HourlyUsageRepository) *Collector {
 	scanners := scanner.DefaultRegistry()
 	scanners.Register(
 		testAgentKind,
-		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]record.UsageRecord, error) {
-			return []record.UsageRecord{}, nil
+		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+			return []tokenusage.HourlyUsageRow{}, nil
 		}),
 	)
 	return &Collector{

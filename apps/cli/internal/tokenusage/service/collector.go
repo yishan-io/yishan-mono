@@ -7,8 +7,8 @@ import (
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
-	"yishan/apps/cli/internal/tokenusage/repository"
 	"yishan/apps/cli/internal/tokenusage/scanner"
+	"yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace/instance"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
@@ -29,7 +29,7 @@ type Collector struct {
 	mu                   sync.Mutex
 	registry             *instance.Registry
 	runtime              UsageUploader
-	repo                 repository.HourlyUsageRepository
+	repo                 store.HourlyUsageRepository
 	pricingCatalog       pricing.Catalog
 	scanners             *scanner.Registry
 	timers               map[string]*time.Timer
@@ -48,7 +48,7 @@ type Collector struct {
 func NewCollector(
 	registry *instance.Registry,
 	runtime UsageUploader,
-	repo repository.HourlyUsageRepository,
+	repo store.HourlyUsageRepository,
 	pricingCatalog pricing.Catalog,
 	scanners *scanner.Registry,
 ) *Collector {

@@ -14,9 +14,8 @@ import (
 	"time"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/tokenusage/attribution"
+	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
-	"yishan/apps/cli/internal/tokenusage/record"
 )
 
 const opencodeAgentKind = agentkind.OpenCode
@@ -54,7 +53,7 @@ type openCodeTurnRow struct {
 	TurnCount    int64
 }
 
-func ScanOpenCodeHourlyUsage(ctx context.Context, input ScanInput) ([]record.UsageRecord, error) {
+func ScanOpenCodeHourlyUsage(ctx context.Context, input ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 	databasePaths, err := listOpenCodeDatabasePaths(input.SessionRoot)
 	if err != nil {
 		return nil, err
@@ -305,7 +304,7 @@ func applyOpenCodeMessageRow(
 	msgRow openCodeMessageRow,
 	databasePath string,
 	input ScanInput,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) {
 	if msgRow.MsgTimestamp == "" {
@@ -321,7 +320,7 @@ func applyOpenCodeMessageRow(
 		return
 	}
 	cwd := firstNonEmptyPath(msgRow.Directory, msgRow.WorkspaceDir, msgRow.Worktree)
-	workspace, confidence := attribution.ResolveWorktree(cwd, worktrees)
+	workspace, confidence := tokenusage.ResolveWorktree(cwd, worktrees)
 	// Bucket and event timestamp are the message's own time, not the session
 	// creation time. This ensures tokens are attributed to the hour the API
 	// call actually happened.
@@ -341,7 +340,7 @@ func applyOpenCodeMessageRow(
 	}
 	if msgRow.HasCost {
 		delta.TotalCostMicrosUSD = msgRow.CostMicrosUSD
-		delta.CostSource = record.CostSourceDirect
+		delta.CostSource = tokenusage.CostSourceDirect
 	} else if input.Catalog != nil {
 		delta.TotalCostMicrosUSD = input.Catalog.EstimateCost(
 			event.Model,
@@ -352,9 +351,9 @@ func applyOpenCodeMessageRow(
 			msgRow.TokensReasoning,
 		)
 		if delta.TotalCostMicrosUSD > 0 {
-			delta.CostSource = record.CostSourceEstimated
+			delta.CostSource = tokenusage.CostSourceEstimated
 		} else {
-			delta.CostSource = record.CostSourceUnknown
+			delta.CostSource = tokenusage.CostSourceUnknown
 		}
 	}
 	if delta.TotalTokens <= 0 {
@@ -370,7 +369,7 @@ func applyOpenCodeTurnRow(
 	turnRow openCodeTurnRow,
 	databasePath string,
 	input ScanInput,
-	worktrees []record.WorktreeRef,
+	worktrees []tokenusage.WorktreeRef,
 	buckets map[hourlyKey]*hourlyAccumulator,
 ) {
 	if turnRow.MsgTimestamp == "" {
@@ -384,7 +383,7 @@ func applyOpenCodeTurnRow(
 		return
 	}
 	cwd := firstNonEmptyPath(turnRow.Directory, turnRow.WorkspaceDir, turnRow.Worktree)
-	workspace, confidence := attribution.ResolveWorktree(cwd, worktrees)
+	workspace, confidence := tokenusage.ResolveWorktree(cwd, worktrees)
 	event := codexEvent{
 		SessionID: turnRow.SessionID,
 		Model:     normalizeOpenCodeModel(turnRow.SessionModel),
@@ -441,8 +440,8 @@ func firstNonEmptyPath(values ...string) string {
 
 func makeOpenCodeHourlyKey(
 	event codexEvent,
-	workspace record.WorktreeRef,
-	confidence record.AttributionConfidence,
+	workspace tokenusage.WorktreeRef,
+	confidence tokenusage.AttributionConfidence,
 	databasePath string,
 ) hourlyKey {
 	bucketTime := event.Timestamp.UTC().Truncate(time.Hour)
@@ -454,7 +453,7 @@ func makeOpenCodeHourlyKey(
 		model:       normalizeModel(event.Model),
 		bucket:      bucketTime.UnixMilli(),
 		confidence:  confidence,
-		sourceKind:  record.SourceKindSQLite,
+		sourceKind:  tokenusage.SourceKindSQLite,
 		sourceID:    databasePath,
 	}
 }

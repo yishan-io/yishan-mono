@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/tokenusage/pricing"
-	"yishan/apps/cli/internal/tokenusage/repository"
 	"yishan/apps/cli/internal/tokenusage/scanner"
+	"yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
@@ -20,7 +20,7 @@ const modelPricingCacheFileName = "token-usage-model-pricing.json"
 func NewCollectorWithRepository(
 	registry *instance.Registry,
 	runtime UsageUploader,
-	repo repository.HourlyUsageRepository,
+	repo store.HourlyUsageRepository,
 	profileDir string,
 ) *Collector {
 	cachePath := ""

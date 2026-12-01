@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 )
 
@@ -148,8 +147,8 @@ func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 	registry := scanner.NewRegistry()
 	registry.Register(
 		"custom-kind",
-		scanner.ScannerFunc(func(_ context.Context, _ scanner.ScanInput) ([]record.UsageRecord, error) {
-			return []record.UsageRecord{{AgentKind: "custom-kind"}}, nil
+		scanner.ScannerFunc(func(_ context.Context, _ scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+			return []tokenusage.HourlyUsageRow{{AgentKind: "custom-kind"}}, nil
 		}),
 	)
 	collector := newTestCollector(repo)

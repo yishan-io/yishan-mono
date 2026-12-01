@@ -1,36 +1,31 @@
-// Package attribution owns workspace and session ownership of usage events:
-// resolving a CWD to an open workspace (exact/prefix/unknown confidence) and
-// enriching scanned records with registry metadata (project id, org id, path).
-package attribution
+package tokenusage
 
 import (
 	"path/filepath"
 	"strings"
 
-	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/instance"
 )
 
 // ResolveWorktree maps a usage event's working directory to an open workspace,
 // preferring the longest matching workspace path. Empty CWD falls back to the
 // unknown workspace.
-func ResolveWorktree(cwd string, worktrees []record.WorktreeRef) (record.WorktreeRef, record.AttributionConfidence) {
+func ResolveWorktree(cwd string, worktrees []WorktreeRef) (WorktreeRef, AttributionConfidence) {
 	if cwd == "" {
-		return UnknownWorktree(), record.AttributionFallbackUnknown
+		return UnknownWorktree(), AttributionFallbackUnknown
 	}
 	normalizedCWD := NormalizeComparablePath(cwd)
 	longest := -1
 	selected := UnknownWorktree()
-	selectedConfidence := record.AttributionFallbackUnknown
+	selectedConfidence := AttributionFallbackUnknown
 	for _, worktree := range worktrees {
 		if match, exact := MatchWorktree(normalizedCWD, worktree.WorkspacePath); match {
 			if len(worktree.WorkspacePath) > longest {
 				longest = len(worktree.WorkspacePath)
 				selected = worktree
-				selectedConfidence = record.AttributionPrefixMatch
+				selectedConfidence = AttributionPrefixMatch
 				if exact {
-					selectedConfidence = record.AttributionExact
+					selectedConfidence = AttributionExact
 				}
 			}
 		}
@@ -39,8 +34,8 @@ func ResolveWorktree(cwd string, worktrees []record.WorktreeRef) (record.Worktre
 }
 
 // UnknownWorktree is the fallback workspace identity for unattributable events.
-func UnknownWorktree() record.WorktreeRef {
-	return record.WorktreeRef{ProjectID: "unknown", WorkspaceID: "unknown", WorkspacePath: ""}
+func UnknownWorktree() WorktreeRef {
+	return WorktreeRef{ProjectID: "unknown", WorkspaceID: "unknown", WorkspacePath: ""}
 }
 
 // MatchWorktree reports whether the normalized CWD is inside (or equals) the
@@ -68,16 +63,16 @@ func NormalizeComparablePath(pathValue string) string {
 	return strings.ToLower(normalized)
 }
 
-// EnrichFromRegistry fills in registry-owned metadata (project id, workspace
+// EnrichFromWorkspaces fills in workspace-owned metadata (project id, workspace
 // path, org id) for scanned records whose workspace is open, and drops records
 // attributed to the literal "unknown" workspace id.
-func EnrichFromRegistry(rows []record.UsageRecord, registry *instance.Registry) []record.UsageRecord {
+func EnrichFromWorkspaces(rows []HourlyUsageRow, workspaces []workspace.Workspace) []HourlyUsageRow {
 	workspaceByID := make(map[string]workspace.Workspace)
-	for _, ws := range registry.List() {
+	for _, ws := range workspaces {
 		workspaceByID[ws.ID] = ws
 	}
 
-	filtered := make([]record.UsageRecord, 0, len(rows))
+	filtered := make([]HourlyUsageRow, 0, len(rows))
 	for _, row := range rows {
 		if strings.EqualFold(strings.TrimSpace(row.WorkspaceID), "unknown") {
 			continue
@@ -101,8 +96,8 @@ func EnrichFromRegistry(rows []record.UsageRecord, registry *instance.Registry) 
 
 // OrgIDForWorkspace resolves the organization id of an open workspace, or ""
 // when unknown.
-func OrgIDForWorkspace(registry *instance.Registry, workspaceID string) string {
-	for _, ws := range registry.List() {
+func OrgIDForWorkspace(workspaces []workspace.Workspace, workspaceID string) string {
+	for _, ws := range workspaces {
 		if ws.ID == workspaceID {
 			return ws.OrgID
 		}

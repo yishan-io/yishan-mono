@@ -9,7 +9,6 @@ import (
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	"yishan/apps/cli/internal/workspace"
@@ -71,7 +70,7 @@ func newBlockingRecoveryCollector() (*usageservice.Collector, <-chan struct{}, f
 	blockingScanner := scanner.NewRegistry()
 	blockingScanner.Register(
 		"pi",
-		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]record.UsageRecord, error) {
+		scanner.ScannerFunc(func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
 			close(scanStarted)
 			<-releaseScan
 			close(scanFinished)
