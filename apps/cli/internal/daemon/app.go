@@ -107,7 +107,6 @@ type App struct {
 	events       *eventbus.Hub
 	watchers     *workspacewatchers.Watchers
 	prTracker    *workspaceprtracker.Tracker
-	cleanupStore *sqlite.WorkspaceCleanupStore
 	contextStore *contextstore.Store
 	database     *sql.DB
 	NodeID       string
@@ -134,8 +133,6 @@ type App struct {
 	// scheduledJobs owns the scheduler and background runs.
 	scheduledJobs *scheduledjob.Runtime
 
-	cleanupCtx     context.Context
-	cancelCleanup  context.CancelFunc
 	fileCacheSubID uint64
 }
 
@@ -206,7 +203,6 @@ func Bootstrap(cfg Config) (*App, error) {
 	}
 
 	agentLifecycleCtx, cancelAgentLifecycle := context.WithCancel(context.Background())
-	cleanupCtx, cancelCleanup := context.WithCancel(context.Background())
 
 	modelList := modellist.NewService()
 	agentMgr := agentmanager.NewManagerWithStderr(cfg.AgentStderr)
@@ -324,31 +320,28 @@ func Bootstrap(cfg Config) (*App, error) {
 	})
 
 	app := &App{
-		registry:      registry,
-		store:         store,
-		files:         filesService,
-		git:           gitService,
-		terminals:     terminals,
-		memory:        memorySvc,
-		modelList:     modelList,
-		agentMgr:      agentMgr,
-		piAuth:        piAuth,
-		tokenUsage:    tokenUsage,
-		events:        events,
-		watchers:      watchers,
-		prTracker:     prTracker,
-		cleanupStore:  cleanupStore,
-		contextStore:  contextStore,
-		database:      cfg.Database,
-		NodeID:        cfg.NodeID,
-		logFilePath:   cfg.LogFilePath,
-		serverCtx:     context.Background(),
-		cleanupCtx:    cleanupCtx,
-		cancelCleanup: cancelCleanup,
-		agentSvc:      agentSvc,
-		workspaceSvc:  workspaceSvc,
-		localTaskSvc:  localTaskSvc,
-		hookIngress:   hookIngress,
+		registry:     registry,
+		store:        store,
+		files:        filesService,
+		git:          gitService,
+		terminals:    terminals,
+		memory:       memorySvc,
+		modelList:    modelList,
+		agentMgr:     agentMgr,
+		piAuth:       piAuth,
+		tokenUsage:   tokenUsage,
+		events:       events,
+		watchers:     watchers,
+		prTracker:    prTracker,
+		contextStore: contextStore,
+		database:     cfg.Database,
+		NodeID:       cfg.NodeID,
+		logFilePath:  cfg.LogFilePath,
+		serverCtx:    context.Background(),
+		agentSvc:     agentSvc,
+		workspaceSvc: workspaceSvc,
+		localTaskSvc: localTaskSvc,
+		hookIngress:  hookIngress,
 	}
 
 	// Restore persisted workspaces and register a filesystem watcher for every

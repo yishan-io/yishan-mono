@@ -82,7 +82,8 @@ type Deps struct {
 // Service serves the list, workspace.*, file.* and git.* RPC methods (see
 // Register) and owns the workspace lifecycle.
 type Service struct {
-	deps Deps
+	cancelBackground context.CancelFunc
+	deps             Deps
 
 	// openProjectMu serializes only openProject reconciliations, not legacy Open/create.
 	openProjectMu sync.Mutex

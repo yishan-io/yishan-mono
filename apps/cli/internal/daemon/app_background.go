@@ -6,16 +6,13 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// Start creates the agent/cleanup lifecycle contexts and starts the
-// background tasks owned by the app: file-cache consumer, token-usage startup
-// scan, pending-cleanup retry, and the workspace health monitor.
+// Start starts the file-cache consumer, token-usage scan, and workspace background loops.
 func (a *App) Start() {
 	a.startFileCacheConsumer()
 	if a.tokenUsage != nil {
 		a.tokenUsage.StartStartupScan()
 	}
-	a.StartCleanupRetry()
-	a.StartHealthMonitor()
+	a.workspaceSvc.StartBackground()
 }
 
 func (a *App) startFileCacheConsumer() {
@@ -54,8 +51,8 @@ func (a *App) Close() error {
 		a.agentSvc.Shutdown()
 	}
 	modellist.ShutdownShell()
-	if a.cancelCleanup != nil {
-		a.cancelCleanup()
+	if a.workspaceSvc != nil {
+		a.workspaceSvc.StopBackground()
 	}
 	if a.scheduledJobs != nil {
 		a.scheduledJobs.Close()

@@ -190,7 +190,7 @@ func TestApp_WatchActiveWorkspacesRegistersWatchersForHydratedWorkspaces(t *test
 		t.Fatal(err)
 	}
 
-	database := openCleanupStoreTestDB(t)
+	database := openTestDB(t)
 	workspaceStore := workspacestore.NewWorkspaceStore(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",

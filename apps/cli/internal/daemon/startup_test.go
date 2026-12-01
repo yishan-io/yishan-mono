@@ -116,7 +116,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	if app.agentMgr == nil || app.modelList == nil || app.events == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
-	if app.prTracker == nil || app.watchers == nil || app.cleanupStore == nil || app.contextStore == nil {
+	if app.prTracker == nil || app.watchers == nil || app.contextStore == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
 	// The startup scan ran exactly once (background tasks start after hydrate
