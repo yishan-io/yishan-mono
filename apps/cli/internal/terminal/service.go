@@ -1,26 +1,17 @@
-// Package terminal is the Node application service for the terminal.* RPC
-// namespace: local terminal session operations and the binary terminal I/O
-// fast-path. It
-// receives a small dependency set and never imports the composition root or
-// the daemon.
 package terminal
 
 import (
 	"yishan/apps/cli/internal/events"
-	term "yishan/apps/cli/internal/terminal"
-	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 )
 
-// Binary frame opcodes for terminal I/O live in the shared relay protocol
-// module (relayprotocol.BinaryFrameOpcodeInput / BinaryFrameOpcodeOutput).
+// WorkspaceResolver looks up the path and ownership of an open workspace.
+type WorkspaceResolver func(workspaceID string) (path, projectID, orgID string, err error)
 
 // Deps are the explicit dependencies of the terminal application service.
 type Deps struct {
-	// Workspace resolves workspace-scoped handles for terminal sessions.
-	Workspace *nodeworkspace.Service
-	Terminals *term.Manager
+	Workspace WorkspaceResolver
+	Terminals *Manager
 	Events    *eventbus.Hub
-	NodeID    string
 }
 
 // Service implements the terminal.* RPC namespace. Each method is named after the wire
@@ -40,11 +31,11 @@ func NewService(deps Deps) *Service {
 // WireTerminalListeners forwards terminal lifecycle events into the frontend
 // event hub. Exported so test harnesses that construct services directly can
 // wire the same glue the composition root wires.
-func WireTerminalListeners(terminals *term.Manager, events *eventbus.Hub) {
+func WireTerminalListeners(terminals *Manager, events *eventbus.Hub) {
 	if terminals == nil || events == nil {
 		return
 	}
-	terminals.SetPortsChangedListener(func(ports []term.DetectedPort) {
+	terminals.SetPortsChangedListener(func(ports []DetectedPort) {
 		events.Publish(eventbus.Event{
 			Topic: eventbus.TopicTerminalDetectedPortsChange,
 			Payload: map[string]any{
@@ -52,7 +43,7 @@ func WireTerminalListeners(terminals *term.Manager, events *eventbus.Hub) {
 			},
 		})
 	})
-	terminals.SetSessionsChangedListener(func(event term.SessionLifecycleEvent) {
+	terminals.SetSessionsChangedListener(func(event SessionLifecycleEvent) {
 		events.Publish(eventbus.Event{
 			Topic: eventbus.TopicTerminalSessionChanged,
 			Payload: map[string]any{

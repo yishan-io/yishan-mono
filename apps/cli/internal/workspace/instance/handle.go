@@ -5,19 +5,17 @@ import (
 
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
-// Handle provides workspace-scoped capabilities (file, git, terminal
-// operations) for one open workspace instance. The daemon builds handles from
+// Handle provides file and git operations for one open workspace instance.
+// The daemon builds handles from
 // the instance registry plus the shared services.
 type Handle struct {
-	instance  workspace.Workspace
-	files     *files.FileService
-	gits      *git.GitService
-	terminals *terminal.Manager
+	instance workspace.Workspace
+	files    *files.FileService
+	gits     *git.GitService
 }
 
 // NewHandle builds a handle for an instance with the shared services.
@@ -25,9 +23,8 @@ func NewHandle(
 	inst workspace.Workspace,
 	files *files.FileService,
 	gits *git.GitService,
-	terminals *terminal.Manager,
 ) Handle {
-	return Handle{instance: inst, files: files, gits: gits, terminals: terminals}
+	return Handle{instance: inst, files: files, gits: gits}
 }
 
 // Instance returns the workspace record the handle is scoped to.
@@ -74,16 +71,6 @@ func (h Handle) FileMkdir(path string, parents bool, mode uint32) error {
 
 func (h Handle) FileReadDiff(ctx context.Context, path string) (git.GitDiffContent, error) {
 	return h.files.ReadDiff(ctx, h.instance.Path, path)
-}
-
-func (h Handle) TerminalStart(ctx context.Context, req terminal.StartRequest) (terminal.StartResponse, error) {
-	if req.ProjectID == "" {
-		req.ProjectID = h.instance.ProjectID
-	}
-	if req.OrgID == "" {
-		req.OrgID = h.instance.OrgID
-	}
-	return h.terminals.Start(ctx, h.instance.Path, req)
 }
 
 func (h Handle) GitInspect(ctx context.Context) (git.GitInspectResult, error) {

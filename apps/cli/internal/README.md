@@ -47,7 +47,6 @@ layout, `depguard` will check imports against the new rules.
 | `rpc` | Transport | JSON-RPC/WebSocket server, router, namespace handlers, wire error codes and `MapRPCError` |
 | `workspace/service` | Application | `workspace.*`, `file.*`, `git.*`: workspace lifecycle, health, hydrate, watchers |
 | `agent/pi/chat` | Application | `pi.*`, `skill.*`, `customize.*`: pi sessions, task runs, provider auth |
-| `node/terminal` | Application | `terminal.*` and binary terminal frames |
 | `project` | Application | `project.*` |
 | `analytics` | Application | `overview.*`: per-device usage analytics |
 | `clitools` | Application | `cliTools.*`: detects, installs, and uninstalls CLI tools |
@@ -70,7 +69,7 @@ layout, `depguard` will check imports against the new rules.
 | `scheduledjob` | Feature | Cron schedules, scheduler, job and run lifecycle, and `scheduledJob.*` RPC methods |
 | `scheduledjob/store` | Storage | SQLite scheduled jobs and their runs |
 | `tokenusage` | Domain | Hourly usage types and collector contract; `service/` runs scans, syncs usage, and tracks agents per workspace; `store/` persists hourly rows |
-| `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |
+| `files`, `git`, `terminal` | Capability | Local file and git operations; `terminal` owns `terminal.*`, PTY sessions, and binary I/O |
 | `events` | Infrastructure | Event hub (package name `eventbus`) for frontend events |
 | `account` | Feature | Login state, token storage and refresh, user ID backfill, and authentication RPC |
 | `account/login` | Feature | Browser OAuth flow |

@@ -9,11 +9,11 @@ import (
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	"yishan/apps/cli/internal/preferences"
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/scheduledjob"
+	"yishan/apps/cli/internal/terminal"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 )
 
@@ -30,7 +30,7 @@ func MethodTable() []rpc.MethodInfo {
 	(*contextstore.Store)(nil).Register(router)
 	(*preferences.Service)(nil).Register(router)
 	(*account.Session)(nil).Register(router)
-	(*nodeterminal.Service)(nil).Register(router)
+	(*terminal.Service)(nil).Register(router)
 	(*nodeproject.Service)(nil).Register(router)
 	(*localtask.Service)(nil).Register(router)
 	(*analytics.Service)(nil).Register(router)

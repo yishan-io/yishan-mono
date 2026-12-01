@@ -7,9 +7,9 @@ import (
 )
 
 // handleForInstance builds a workspace-scoped handle from the instance
-// registry and the manager's shared services (file cache, git, terminals).
+// registry and the manager's shared services (file cache and git).
 func (s *Service) handleForInstance(ws domain.Workspace) instance.Handle {
-	return instance.NewHandle(ws, s.deps.Files, s.deps.Git, s.deps.Terminals)
+	return instance.NewHandle(ws, s.deps.Files, s.deps.Git)
 }
 
 // handleFor resolves a workspace-scoped handle from the instance registry.

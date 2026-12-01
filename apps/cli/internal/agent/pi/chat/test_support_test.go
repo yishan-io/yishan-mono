@@ -15,7 +15,6 @@ import (
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
-	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
@@ -41,7 +40,7 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 	t.Helper()
 	events := eventbus.NewHub()
 	terminals := term.NewManager()
-	nodeterminal.WireTerminalListeners(terminals, events)
+	term.WireTerminalListeners(terminals, events)
 	agentLifecycleCtx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 

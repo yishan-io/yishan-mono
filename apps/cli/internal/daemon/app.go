@@ -31,7 +31,6 @@ import (
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/memory/summarize"
-	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/preferences"
 	preferencestore "yishan/apps/cli/internal/preferences/store"
@@ -326,11 +325,13 @@ func Bootstrap(cfg Config) (*App, error) {
 			}
 		},
 	)
-	terminalSvc := nodeterminal.NewService(nodeterminal.Deps{
-		Workspace: workspaceSvc,
+	terminalSvc := terminal.NewService(terminal.Deps{
+		Workspace: func(workspaceID string) (string, string, string, error) {
+			ws, err := workspaceSvc.GetWorkspace(workspaceID)
+			return ws.Path, ws.ProjectID, ws.OrgID, err
+		},
 		Terminals: terminals,
 		Events:    events,
-		NodeID:    cfg.NodeID,
 	})
 
 	var hookMemory hook.MemorySummarizer

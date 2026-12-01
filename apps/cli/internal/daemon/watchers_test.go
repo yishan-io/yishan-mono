@@ -135,7 +135,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	}
 	app.startFileCacheConsumer()
 
-	handle := instance.NewHandle(openedWorkspace, app.files, app.git, app.terminals)
+	handle := instance.NewHandle(openedWorkspace, app.files, app.git)
 
 	entries, err := handle.FileList(context.Background(), "", false)
 	if err != nil {

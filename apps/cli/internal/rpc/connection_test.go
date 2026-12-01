@@ -13,8 +13,6 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-
-	"yishan/apps/cli/internal/terminal"
 )
 
 func TestConnection_WriteFailureClosesConnection(t *testing.T) {
@@ -64,7 +62,7 @@ func TestConnection_AttachSubscriptionAfterCloseCancelsImmediately(t *testing.T)
 	connection.Close()
 	var cancelCalls atomic.Int32
 
-	connection.AttachSubscription("session-1", 1, make(chan terminal.Event), func(string, uint64) {
+	connection.AttachSubscription("session-1", 1, func() error { return nil }, func(string, uint64) {
 		cancelCalls.Add(1)
 	})
 

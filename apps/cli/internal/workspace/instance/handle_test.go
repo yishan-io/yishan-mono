@@ -8,7 +8,6 @@ import (
 
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -18,7 +17,6 @@ func TestHandle_FileOperationsScopedToInstancePath(t *testing.T) {
 		workspace.Workspace{ID: "ws-1", Path: root},
 		files.NewFileService(),
 		git.NewGitService(),
-		terminal.NewManager(),
 	)
 
 	if _, err := handle.FileWrite("notes.txt", "hello", 0); err != nil {
@@ -46,7 +44,6 @@ func TestHandle_InstanceReturnsScopedWorkspace(t *testing.T) {
 		workspace.Workspace{ID: "ws-1", Path: "/tmp/ws", ProjectID: "project-1"},
 		files.NewFileService(),
 		git.NewGitService(),
-		terminal.NewManager(),
 	)
 	inst := handle.Instance()
 	if inst.ID != "ws-1" || inst.ProjectID != "project-1" {
@@ -55,7 +52,7 @@ func TestHandle_InstanceReturnsScopedWorkspace(t *testing.T) {
 }
 
 func TestHandle_FileListPreservesCancellation(t *testing.T) {
-	handle := NewHandle(workspace.Workspace{ID: "ws-1", Path: t.TempDir()}, files.NewFileService(), nil, nil)
+	handle := NewHandle(workspace.Workspace{ID: "ws-1", Path: t.TempDir()}, files.NewFileService(), nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	entries, err := handle.FileList(ctx, "", true)
