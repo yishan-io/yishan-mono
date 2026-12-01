@@ -25,7 +25,7 @@ func (f piFetcher) Fetch() ([]ModelInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
-	env = shellenv.UpsertEnv(env, home.PiAgentDirEnvKey, piAgentDir)
+	env = shellenv.Upsert(env, home.PiAgentDirEnvKey, piAgentDir)
 	cmd := exec.Command(piPath, "--list-models")
 	isolateCmd(cmd)
 	cmd.Env = env

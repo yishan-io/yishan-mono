@@ -14,8 +14,8 @@ const defaultPathExt = ".COM;.EXE;.BAT;.CMD"
 // On Windows the PATHEXT value in env (or a default list) supplies the
 // extensions tried for commands without one.
 func FindExecutable(command string, env []string, excludedDirs ...string) (string, bool) {
-	pathValue := EnvValueOrDefault(env, "PATH", os.Getenv("PATH"))
-	pathExt := EnvValueOrDefault(env, "PATHEXT", os.Getenv("PATHEXT"))
+	pathValue := ValueOrDefault(env, "PATH", os.Getenv("PATH"))
+	pathExt := ValueOrDefault(env, "PATHEXT", os.Getenv("PATHEXT"))
 	return findExecutable(command, pathValue, pathExt, runtime.GOOS == "windows", excludedDirs)
 }
 

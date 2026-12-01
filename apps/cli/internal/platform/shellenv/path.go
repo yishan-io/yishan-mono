@@ -7,7 +7,7 @@ import (
 )
 
 func EnsurePathHasExistingDirectories(env []string, directories []string) []string {
-	currentPath := EnvValueOrDefault(env, "PATH", "")
+	currentPath := ValueOrDefault(env, "PATH", "")
 	pathDirs := strings.Split(currentPath, string(os.PathListSeparator))
 	pathSet := make(map[string]bool, len(pathDirs))
 	for _, d := range pathDirs {
@@ -33,7 +33,7 @@ func EnsurePathHasExistingDirectories(env []string, directories []string) []stri
 	if strings.TrimSpace(currentPath) == "" {
 		newPath = strings.Join(toAppend, string(os.PathListSeparator))
 	}
-	return UpsertEnv(env, "PATH", newPath)
+	return Upsert(env, "PATH", newPath)
 }
 
 func normalizePathValue(pathValue string, homeDir string) string {

@@ -22,8 +22,8 @@ func ResolveManagedBinary(binary string, env []string) string {
 }
 
 func resolveManagedWindowsBinary(binary string, env []string) string {
-	pathValue := shellenv.EnvValueOrDefault(env, "PATH", "")
-	pathExtensions := shellenv.EnvValueOrDefault(env, "PATHEXT", ".COM;.EXE;.BAT;.CMD")
+	pathValue := shellenv.ValueOrDefault(env, "PATH", "")
+	pathExtensions := shellenv.ValueOrDefault(env, "PATHEXT", ".COM;.EXE;.BAT;.CMD")
 	return ResolveManagedWindowsBinaryInPath(
 		binary,
 		pathValue,

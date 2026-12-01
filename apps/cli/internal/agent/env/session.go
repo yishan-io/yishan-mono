@@ -55,13 +55,13 @@ func SessionMetadata(baseEnv []string, req SessionContext) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
-	return shellenv.UpsertEnv(env, home.PiAgentDirEnvKey, piAgentDir), nil
+	return shellenv.Upsert(env, home.PiAgentDirEnvKey, piAgentDir), nil
 }
 
 func resolveSessionIdentityEnv(baseEnv []string, req SessionContext) []string {
 	env := ObserverSession(baseEnv, req.WorkspaceID, req.TabID, req.PaneID)
-	env = shellenv.UpsertEnv(env, projectIDEnvKey, strings.TrimSpace(req.ProjectID))
-	return shellenv.UpsertEnv(env, orgIDEnvKey, strings.TrimSpace(req.OrgID))
+	env = shellenv.Upsert(env, projectIDEnvKey, strings.TrimSpace(req.ProjectID))
+	return shellenv.Upsert(env, orgIDEnvKey, strings.TrimSpace(req.OrgID))
 }
 
 // ObserverSession injects the hook/notification session metadata used
@@ -72,7 +72,7 @@ func ObserverSession(baseEnv []string, workspaceID string, tabID string, paneID 
 	env = upsertSessionEnv(env, tabIDEnvKey, tabID)
 	env = upsertSessionEnv(env, paneIDEnvKey, paneID)
 	if notifyPath, err := resolveNotifyScriptPath(); err == nil {
-		env = shellenv.UpsertEnv(env, notifyScriptPathEnvKey, notifyPath)
+		env = shellenv.Upsert(env, notifyScriptPathEnvKey, notifyPath)
 	}
 	return env
 }
@@ -82,7 +82,7 @@ func upsertSessionEnv(env []string, key string, value string) []string {
 	if trimmedValue == "" {
 		return env
 	}
-	return shellenv.UpsertEnv(env, key, trimmedValue)
+	return shellenv.Upsert(env, key, trimmedValue)
 }
 
 func resolveNotifyScriptPath() (string, error) {

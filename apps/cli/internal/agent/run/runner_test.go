@@ -91,13 +91,13 @@ func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T)
 		t.Fatalf("expected exactly 1 PI_CODING_AGENT_DIR entry, got %d (%v)", piDirCount, got)
 	}
 
-	if v := shellenv.EnvValueOrDefault(got, home.PiAgentDirEnvKey, ""); v != wantAgentDir {
+	if v := shellenv.ValueOrDefault(got, home.PiAgentDirEnvKey, ""); v != wantAgentDir {
 		t.Fatalf("PI_CODING_AGENT_DIR = %q, want %q", v, wantAgentDir)
 	}
-	if v := shellenv.EnvValueOrDefault(got, "AWS_ACCESS_KEY_ID", ""); v != "test-key" {
+	if v := shellenv.ValueOrDefault(got, "AWS_ACCESS_KEY_ID", ""); v != "test-key" {
 		t.Fatalf("AWS_ACCESS_KEY_ID = %q, want preserved cred %q", v, "test-key")
 	}
-	if v := shellenv.EnvValueOrDefault(got, "PATH", ""); v != "/usr/bin" {
+	if v := shellenv.ValueOrDefault(got, "PATH", ""); v != "/usr/bin" {
 		t.Fatalf("PATH = %q, want %q", v, "/usr/bin")
 	}
 }

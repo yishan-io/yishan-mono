@@ -127,7 +127,7 @@ func (m *Manager) Start(ctx context.Context, opts StartOptions) (*Session, error
 			continue
 		}
 		parts := splitEnvPair(kv)
-		env = shellenv.UpsertEnv(env, parts[0], parts[1])
+		env = shellenv.Upsert(env, parts[0], parts[1])
 	}
 	env = agentenv.OverrideDaemonWSEndpoint(env, opts.DaemonWSEndpoint)
 

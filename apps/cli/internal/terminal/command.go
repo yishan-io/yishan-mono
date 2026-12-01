@@ -65,13 +65,13 @@ func resolveDefaultArgs(command, goos, bashRCFile string) []string {
 
 func resolveEnv(baseEnv []string, requestEnv []string) []string {
 	env := append([]string{}, baseEnv...)
-	env = shellenv.UpsertEnv(env, "TERM", shellenv.EnvValueOrDefault(env, "TERM", "xterm-256color"))
-	env = shellenv.UpsertEnv(env, "COLORTERM", shellenv.EnvValueOrDefault(env, "COLORTERM", "truecolor"))
-	env = shellenv.UpsertEnv(env, "LANG", shellenv.EnvValueOrDefault(env, "LANG", "en_US.UTF-8"))
+	env = shellenv.Upsert(env, "TERM", shellenv.ValueOrDefault(env, "TERM", "xterm-256color"))
+	env = shellenv.Upsert(env, "COLORTERM", shellenv.ValueOrDefault(env, "COLORTERM", "truecolor"))
+	env = shellenv.Upsert(env, "LANG", shellenv.ValueOrDefault(env, "LANG", "en_US.UTF-8"))
 	env = mergeEnvOverrides(env, requestEnv)
 	env = shellenv.ResolveManagedRuntimeEnv(
 		env,
-		resolveDefaultCommand(runtime.GOOS, shellenv.EnvValueOrDefault(env, "SHELL", "")),
+		resolveDefaultCommand(runtime.GOOS, shellenv.ValueOrDefault(env, "SHELL", "")),
 	)
 	return env
 }
@@ -83,7 +83,7 @@ func mergeEnvOverrides(env []string, overrides []string) []string {
 			env = append(env, entry)
 			continue
 		}
-		env = shellenv.UpsertEnv(env, key, value)
+		env = shellenv.Upsert(env, key, value)
 	}
 	return env
 }

@@ -75,12 +75,8 @@ type Config struct {
 	Daemon DaemonConfig
 }
 
-func ResolveConfigPath(v *viper.Viper, explicitConfigPath string) (string, error) {
-	return resolveConfigPath(v, explicitConfigPath)
-}
-
 func Load(v *viper.Viper, explicitConfigPath string) (Config, error) {
-	configPath, err := resolveConfigPath(v, explicitConfigPath)
+	configPath, err := ResolveConfigPath(v, explicitConfigPath)
 	if err != nil {
 		return Config{}, err
 	}
@@ -107,7 +103,8 @@ func Load(v *viper.Viper, explicitConfigPath string) (Config, error) {
 	}, nil
 }
 
-func resolveConfigPath(v *viper.Viper, explicitConfigPath string) (string, error) {
+// ResolveConfigPath returns the config file in use: the one viper loaded, else the explicit path, else the default.
+func ResolveConfigPath(v *viper.Viper, explicitConfigPath string) (string, error) {
 	if used := v.ConfigFileUsed(); used != "" {
 		return used, nil
 	}

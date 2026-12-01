@@ -324,7 +324,7 @@ func TestEnsureCommonPathDirectories_AppendsExistingDirs(t *testing.T) {
 	env := []string{"PATH=/usr/bin"}
 	result := shellenv.EnsurePathHasExistingDirectories(env, shellenv.CommonUserBinDirectories())
 
-	pathValue := shellenv.EnvValueOrDefault(result, "PATH", "")
+	pathValue := shellenv.ValueOrDefault(result, "PATH", "")
 	if !strings.Contains(pathValue, "/usr/bin") {
 		t.Fatalf("original PATH entry should be preserved")
 	}
@@ -340,7 +340,7 @@ func TestEnsureCommonPathDirectories_SkipsDuplicates(t *testing.T) {
 	env := []string{"PATH=/usr/local/bin:/usr/bin"}
 	result := shellenv.EnsurePathHasExistingDirectories(env, shellenv.CommonUserBinDirectories())
 
-	pathValue := shellenv.EnvValueOrDefault(result, "PATH", "")
+	pathValue := shellenv.ValueOrDefault(result, "PATH", "")
 	count := strings.Count(pathValue, "/usr/local/bin")
 	if count > 1 {
 		t.Fatalf("expected /usr/local/bin to appear once, found %d times in %q", count, pathValue)

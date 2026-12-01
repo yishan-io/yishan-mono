@@ -41,17 +41,17 @@ func ResolveManagedRuntimeEnv(baseEnv []string, command string) []string {
 	}
 	managedRootDir := filepath.Join(homeDir, ManagedRuntimeRootDirName)
 	managedBinDir := filepath.Join(managedRootDir, "bin")
-	env := UpsertEnv(
+	env := Upsert(
 		baseEnv,
 		"PATH",
-		PrependPathValue(EnvValueOrDefault(baseEnv, "PATH", os.Getenv("PATH")), managedBinDir),
+		prependPathValue(ValueOrDefault(baseEnv, "PATH", os.Getenv("PATH")), managedBinDir),
 	)
 
 	if filepath.Base(strings.TrimSpace(command)) == "zsh" {
 		managedZshDir := filepath.Join(managedRootDir, "shell", "zsh")
 		origZdotdir := resolveOrigZdotdir(env, managedZshDir, homeDir)
-		env = UpsertEnv(env, ManagedRuntimeOrigZdotdirEnvKey, origZdotdir)
-		env = UpsertEnv(env, "ZDOTDIR", managedZshDir)
+		env = Upsert(env, ManagedRuntimeOrigZdotdirEnvKey, origZdotdir)
+		env = Upsert(env, "ZDOTDIR", managedZshDir)
 	}
 	return env
 }
@@ -62,7 +62,7 @@ func ResolveEnvWithUserPath(env []string, shellCommand string) []string {
 		homeDir = ""
 	}
 
-	pathValues := []string{normalizePathValue(EnvValueOrDefault(env, "PATH", os.Getenv("PATH")), homeDir)}
+	pathValues := []string{normalizePathValue(ValueOrDefault(env, "PATH", os.Getenv("PATH")), homeDir)}
 
 	if runtime.GOOS != "windows" {
 		if loginPath := resolveLoginShellPath(shellCommand); strings.TrimSpace(loginPath) != "" {
@@ -71,7 +71,7 @@ func ResolveEnvWithUserPath(env []string, shellCommand string) []string {
 	}
 
 	mergedPath := strings.Join(pathValues, string(os.PathListSeparator))
-	withMergedPath := UpsertEnv(env, "PATH", mergedPath)
+	withMergedPath := Upsert(env, "PATH", mergedPath)
 	return EnsurePathHasExistingDirectories(withMergedPath, CommonUserBinDirectories())
 }
 
@@ -86,7 +86,7 @@ func ResolveExecutablePathFromEnv(command string, env []string) string {
 		homeDir = ""
 	}
 
-	pathValue := normalizePathValue(EnvValueOrDefault(env, "PATH", ""), homeDir)
+	pathValue := normalizePathValue(ValueOrDefault(env, "PATH", ""), homeDir)
 	if strings.TrimSpace(pathValue) == "" {
 		return ""
 	}
@@ -118,9 +118,9 @@ func resolveLoginShellPath(shellCommand string) string {
 }
 
 func resolveOrigZdotdir(env []string, managedZshDir string, homeDir string) string {
-	zdotdir := EnvValueOrDefault(env, "ZDOTDIR", "")
+	zdotdir := ValueOrDefault(env, "ZDOTDIR", "")
 	if zdotdir == "" || zdotdir == managedZshDir {
-		return EnvValueOrDefault(env, "HOME", homeDir)
+		return ValueOrDefault(env, "HOME", homeDir)
 	}
 	return zdotdir
 }
@@ -136,7 +136,7 @@ func mergeEnvs(base, override []string) []string {
 		if !found {
 			continue
 		}
-		merged = UpsertEnv(merged, k, v)
+		merged = Upsert(merged, k, v)
 	}
 	return merged
 }
