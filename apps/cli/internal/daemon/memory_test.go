@@ -15,7 +15,7 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func newMemoryConfigRouter(t *testing.T, store preferences.PreferenceStore) (*memory.Service, *rpc.Router) {
+func newMemoryConfigRouter(t *testing.T, store preferences.Store) (*memory.Service, *rpc.Router) {
 	t.Helper()
 	mem, err := memory.NewService(
 		filepath.Join(t.TempDir(), "memory.db"),

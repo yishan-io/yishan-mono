@@ -26,7 +26,7 @@ func preferenceTestRouter(t *testing.T) *rpc.Router {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
-	service := preferences.NewService(preferences.Deps{Store: store.NewPreferenceStore(database)})
+	service := preferences.NewService(preferences.Deps{Store: store.NewPreferences(database)})
 	router := rpc.NewRouter()
 	service.Register(router)
 	return router
@@ -105,7 +105,7 @@ func TestPreferences_StoredValueResponseSerialization(t *testing.T) {
 				t.Fatal(err)
 			}
 			router := rpc.NewRouter()
-			preferences.NewService(preferences.Deps{Store: store.NewPreferenceStore(database)}).Register(router)
+			preferences.NewService(preferences.Deps{Store: store.NewPreferences(database)}).Register(router)
 			for _, method := range []string{preferences.MethodPreferencesGet, preferences.MethodPreferencesSet} {
 				result, err := router.Call(
 					context.Background(),
@@ -128,7 +128,7 @@ func assertStoredPreferenceResponse(t *testing.T, raw string, result any, err er
 		}
 		response.Result = result
 	} else {
-		if !errors.Is(err, store.ErrInvalidStoredPreference) {
+		if !errors.Is(err, store.ErrInvalidStored) {
 			t.Fatalf("expected corrupt preference error, got %v", err)
 		}
 		response.Error = rpc.MapRPCError(err)

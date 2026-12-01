@@ -13,7 +13,7 @@ import (
 
 func TestPreferenceStore_RoundTrip(t *testing.T) {
 	database := openPreferenceTestDB(t)
-	store := NewPreferenceStore(database)
+	store := NewPreferences(database)
 	ctx := context.Background()
 	missing, err := store.Get(ctx, "opaque scope", "key")
 	if err != nil || missing.Found || missing.Value != nil {
@@ -39,7 +39,7 @@ func TestPreferenceStore_RoundTrip(t *testing.T) {
 }
 
 func TestPreferenceStore_InitializeOnlyReturnsWinner(t *testing.T) {
-	store := NewPreferenceStore(openPreferenceTestDB(t))
+	store := NewPreferences(openPreferenceTestDB(t))
 	ctx := context.Background()
 	var group sync.WaitGroup
 	winners := make(chan string, 16)
@@ -69,7 +69,7 @@ func TestPreferenceStore_InitializeOnlyReturnsWinner(t *testing.T) {
 }
 
 func TestPreferenceStore_InitializeOnlyPreservesNull(t *testing.T) {
-	store := NewPreferenceStore(openPreferenceTestDB(t))
+	store := NewPreferences(openPreferenceTestDB(t))
 	ctx := context.Background()
 	overwritten, err := store.Set(ctx, "scope", "key", json.RawMessage(`null`), false)
 	if err != nil || string(overwritten.Value) != "null" {

@@ -86,7 +86,7 @@ func TestPreferenceStore_MigratedValueSerialization(t *testing.T) {
 			if err := Migrate(database); err != nil {
 				t.Fatal(err)
 			}
-			store := store.NewPreferenceStore(database)
+			store := store.NewPreferences(database)
 			for _, initialize := range []bool{false, true} {
 				var result preferences.Preference
 				var err error
@@ -114,7 +114,7 @@ func TestPreferenceStore_MigratedValueSerialization(t *testing.T) {
 func assertMigratedPreferenceResult(t *testing.T, raw string, result preferences.Preference, err error) {
 	t.Helper()
 	if !json.Valid([]byte(raw)) {
-		if !errors.Is(err, store.ErrInvalidStoredPreference) || result.Found || result.Value != nil {
+		if !errors.Is(err, store.ErrInvalidStored) || result.Found || result.Value != nil {
 			t.Fatalf("corrupt value returned as success: %+v, %v", result, err)
 		}
 		return

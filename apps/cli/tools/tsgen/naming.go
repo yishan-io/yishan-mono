@@ -76,6 +76,9 @@ var tsNames = map[string]string{
 	// project: types renamed to drop the Project prefix keep their TS names.
 	"yishan/apps/cli/internal/project.Command":        "ProjectCommand",
 	"yishan/apps/cli/internal/project.WithWorkspaces": "ProjectWithWorkspaces",
+	// preferences: params renamed to drop the Preferences prefix keep their TS names.
+	"yishan/apps/cli/internal/preferences.GetParams": "PreferencesGetParams",
+	"yishan/apps/cli/internal/preferences.SetParams": "PreferencesSetParams",
 }
 
 // goKey is the key of t in tsNames.

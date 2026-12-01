@@ -7,22 +7,22 @@ const (
 	MethodPreferencesSet = "preferences.set"
 )
 
-// PreferencesGetParams addresses one exact opaque scope/key pair.
+// GetParams addresses one exact opaque scope/key pair.
 // Scope is 1..1024 bytes; key is 1..256 bytes; neither is normalized.
 // Both methods return {found:false} without value for absence, or
 // {found:true,value:JSON} for a stored entry (including explicit null).
 // Payload schemas, versions, defaults, and legacy workspace-order migration
 // belong exclusively to the caller. No key has special runtime behavior.
-type PreferencesGetParams struct {
+type GetParams struct {
 	Scope string `json:"scope"`
 	Key   string `json:"key"`
 }
 
-// PreferencesSetParams requires Value; JSON null is distinct from omission.
+// SetParams requires Value; JSON null is distinct from omission.
 // InitializeOnly atomically preserves an existing value and returns it.
 // Value must be valid JSON of at most 1 MiB. Omission is invalid, not null.
 // Writes replace the whole value; initializeOnly defaults to false.
-type PreferencesSetParams struct {
+type SetParams struct {
 	Scope          string          `json:"scope"`
 	Key            string          `json:"key"`
 	Value          json.RawMessage `json:"value"`

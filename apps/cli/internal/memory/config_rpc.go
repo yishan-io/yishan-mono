@@ -23,7 +23,7 @@ type storedConfig struct {
 
 // LoadConfig reads the stored summarizer settings. A missing store, a missing
 // entry or an unreadable value all mean the defaults (summarizer off).
-func LoadConfig(ctx context.Context, store preferences.PreferenceStore) summarize.SummarizerConfig {
+func LoadConfig(ctx context.Context, store preferences.Store) summarize.SummarizerConfig {
 	if store == nil {
 		return summarize.SummarizerConfig{}
 	}
@@ -42,7 +42,7 @@ func LoadConfig(ctx context.Context, store preferences.PreferenceStore) summariz
 	return summarize.SummarizerConfig{Enabled: stored.Enabled, Model: stored.Model}
 }
 
-func saveConfig(ctx context.Context, store preferences.PreferenceStore, cfg summarize.SummarizerConfig) error {
+func saveConfig(ctx context.Context, store preferences.Store, cfg summarize.SummarizerConfig) error {
 	raw, err := json.Marshal(storedConfig{Enabled: cfg.Enabled, Model: cfg.Model})
 	if err != nil {
 		return err
@@ -61,7 +61,7 @@ type MemoryConfigResult struct {
 }
 
 // RegisterConfigRPC binds the memory configuration methods.
-func (s *Service) RegisterConfigRPC(router *rpc.Router, store preferences.PreferenceStore) {
+func (s *Service) RegisterConfigRPC(router *rpc.Router, store preferences.Store) {
 	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.configRPC)
 	rpc.Register(router, rpc.MethodMemoryUpdateConfig,
 		func(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
@@ -87,7 +87,7 @@ func (s *Service) configRPC(context.Context) (MemoryConfigResult, error) {
 }
 
 func (s *Service) setConfigRPC(
-	ctx context.Context, req rpc.MemoryUpdateConfigParams, store preferences.PreferenceStore,
+	ctx context.Context, req rpc.MemoryUpdateConfigParams, store preferences.Store,
 ) (rpc.OKResult, error) {
 	if s == nil {
 		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")

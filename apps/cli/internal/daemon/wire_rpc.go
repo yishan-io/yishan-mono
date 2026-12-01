@@ -46,9 +46,9 @@ func (a *App) wireRPC(cfg Config, projects *nodeproject.Service, terminals *term
 }
 
 // preferenceStore returns the account preference store, or nil without a database.
-func preferenceStore(database *sql.DB) preferences.PreferenceStore {
+func preferenceStore(database *sql.DB) preferences.Store {
 	if database == nil {
 		return nil
 	}
-	return preferencestore.NewPreferenceStore(database)
+	return preferencestore.NewPreferences(database)
 }

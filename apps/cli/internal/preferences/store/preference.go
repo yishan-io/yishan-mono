@@ -10,20 +10,20 @@ import (
 	"yishan/apps/cli/internal/preferences"
 )
 
-// ErrInvalidStoredPreference reports corrupt JSON without changing stored bytes.
+// ErrInvalidStored reports corrupt JSON without changing stored bytes.
 // Callers can recover by replacing the value with a normal Set.
-var ErrInvalidStoredPreference = errors.New("stored preference is not valid JSON; replace it to recover")
+var ErrInvalidStored = errors.New("stored preference is not valid JSON; replace it to recover")
 
-// PreferenceStore persists opaque JSON by the exact (scope, key) pair.
-type PreferenceStore struct{ database *sql.DB }
+// Preferences persists opaque JSON by the exact (scope, key) pair.
+type Preferences struct{ database *sql.DB }
 
-// NewPreferenceStore creates a shared generic preference store.
-func NewPreferenceStore(database *sql.DB) *PreferenceStore {
-	return &PreferenceStore{database: database}
+// NewPreferences creates a shared generic preference store.
+func NewPreferences(database *sql.DB) *Preferences {
+	return &Preferences{database: database}
 }
 
 // Get returns missing entries without synthesizing a value.
-func (store *PreferenceStore) Get(ctx context.Context, scope, key string) (preferences.Preference, error) {
+func (store *Preferences) Get(ctx context.Context, scope, key string) (preferences.Preference, error) {
 	var raw []byte
 	err := store.database.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).
 		Scan(&raw)
@@ -39,7 +39,7 @@ func (store *PreferenceStore) Get(ctx context.Context, scope, key string) (prefe
 // Set replaces a value, or inserts only if absent. The read remains inside
 // the write transaction so initializeOnly returns the stored winner atomically.
 // Input validation belongs to the application boundary, not domain parsing.
-func (store *PreferenceStore) Set(
+func (store *Preferences) Set(
 	ctx context.Context,
 	scope, key string,
 	value json.RawMessage,
@@ -81,7 +81,7 @@ func (store *PreferenceStore) Set(
 
 func storedPreference(raw []byte) (preferences.Preference, error) {
 	if !json.Valid(raw) {
-		return preferences.Preference{}, ErrInvalidStoredPreference
+		return preferences.Preference{}, ErrInvalidStored
 	}
 	return preferences.Preference{Found: true, Value: json.RawMessage(raw)}, nil
 }
