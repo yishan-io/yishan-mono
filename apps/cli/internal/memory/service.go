@@ -165,13 +165,11 @@ func (s *Service) runSummarize(req summarize.Request) {
 	result, err := s.summarizer.SummarizeSession(req.Agent, req.WorktreePath)
 	if err != nil {
 		var summarizeErr *summarize.SessionError
-		sourceAgent := ""
-		summarizerAgent := ""
+		sourceAgent, summarizerAgent := req.Agent, summarize.BuiltInAgentKind
 		if errors.As(err, &summarizeErr) {
 			sourceAgent = summarizeErr.SourceAgent
 			summarizerAgent = summarizeErr.SummarizerAgent
 		}
-		sourceAgent, summarizerAgent = normalizeSummarizeAgents(req.Agent, sourceAgent, summarizerAgent)
 		if errors.Is(err, summarize.ErrAgentNotFound) {
 			log.Debug().Err(err).
 				Str("sourceAgent", sourceAgent).
@@ -190,7 +188,7 @@ func (s *Service) runSummarize(req summarize.Request) {
 }
 
 func (s *Service) handleSummarizeResult(req summarize.Request, result summarize.Result) {
-	sourceAgent, summarizerAgent := normalizeSummarizeAgents(req.Agent, result.SourceAgent, result.SummarizerAgent)
+	sourceAgent, summarizerAgent := result.SourceAgent, result.SummarizerAgent
 	if result.Skipped {
 		log.Debug().
 			Str("sourceAgent", sourceAgent).
@@ -222,16 +220,6 @@ func (s *Service) handleSummarizeResult(req summarize.Request, result summarize.
 			log.Warn().Err(idxErr).Str("path", p).Msg("index written file after summarization failed")
 		}
 	}
-}
-
-func normalizeSummarizeAgents(defaultSourceAgent string, sourceAgent string, summarizerAgent string) (string, string) {
-	if sourceAgent == "" {
-		sourceAgent = defaultSourceAgent
-	}
-	if summarizerAgent == "" {
-		summarizerAgent = sourceAgent
-	}
-	return sourceAgent, summarizerAgent
 }
 
 func (s *Service) getOrCreateQueue(contextRoot string) *summarize.Queue {

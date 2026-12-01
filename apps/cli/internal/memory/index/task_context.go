@@ -81,7 +81,7 @@ func readTaskContextFile(ref TaskContextRef, fileName string, documentType strin
 }
 
 func IsTopLevelTaskContextPath(path string, contextRoot string) bool {
-	if strings.TrimSpace(contextRoot) == "" {
+	if contextRoot == "" {
 		return false
 	}
 	taskRoot := filepath.Join(CanonicalTaskContextRoot(contextRoot), taskContextDirectory)

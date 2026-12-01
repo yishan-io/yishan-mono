@@ -449,5 +449,5 @@ func NormalizeEntry(entry string) string {
 		"(", " ",
 		")", " ",
 	)
-	return strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(replacer.Replace(entry)))), " ")
+	return strings.Join(strings.Fields(strings.ToLower(replacer.Replace(entry))), " ")
 }
