@@ -9,11 +9,11 @@ import (
 	"testing"
 )
 
-func TestFileServiceList_ContextPartition(t *testing.T) {
+func TestFS_List_ContextPartition(t *testing.T) {
 	for _, ordinary := range []bool{false, true} {
 		for _, fail := range []bool{false, true} {
 			t.Run(fmtBoundaryCase(ordinary, fail), func(t *testing.T) {
-				svc := New(nil)
+				svc := NewFS(nil)
 				calls := 0
 				svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 					calls++
@@ -57,8 +57,8 @@ func fmtBoundaryCase(ordinary, fail bool) string {
 	return "context-only"
 }
 
-func TestFileServiceList_QuietFailureAfterBulkSuccess(t *testing.T) {
-	svc := New(nil)
+func TestFS_List_QuietFailureAfterBulkSuccess(t *testing.T) {
+	svc := NewFS(nil)
 	svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		script := "exit 0"
 		if strings.Contains(strings.Join(args, " "), "--quiet") {
@@ -110,11 +110,11 @@ func createSubmoduleFixture(t *testing.T) string {
 	return root
 }
 
-func TestFileServiceList_SubmoduleBrowsing(t *testing.T) {
+func TestFS_List_SubmoduleBrowsing(t *testing.T) {
 	root := createSubmoduleFixture(t)
 	for _, recursive := range []bool{false, true} {
 		for _, path := range []string{"sub", "sub/nested"} {
-			entries, err := New(nil).List(context.Background(), root, path, recursive)
+			entries, err := NewFS(nil).List(context.Background(), root, path, recursive)
 			if err != nil {
 				t.Fatalf("path=%s recursive=%t: %v", path, recursive, err)
 			}
@@ -139,13 +139,13 @@ func TestFileServiceList_SubmoduleBrowsing(t *testing.T) {
 	}
 }
 
-func TestFileServiceList_SubmoduleOperationalFailure(t *testing.T) {
+func TestFS_List_SubmoduleOperationalFailure(t *testing.T) {
 	root := createSubmoduleFixture(t)
 	if err := os.WriteFile(filepath.Join(root, "sub", ".git"), []byte("gitdir: missing\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, recursive := range []bool{false, true} {
-		entries, err := New(nil).List(context.Background(), root, "sub", recursive)
+		entries, err := NewFS(nil).List(context.Background(), root, "sub", recursive)
 		if err == nil || entries != nil {
 			t.Fatalf("recursive=%t entries=%v err=%v", recursive, entries, err)
 		}

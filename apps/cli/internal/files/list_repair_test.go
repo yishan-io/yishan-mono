@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestFileServiceList_CheckIgnoreFailures(t *testing.T) {
+func TestFS_List_CheckIgnoreFailures(t *testing.T) {
 	for _, script := range []string{
 		"exit 128",
 		"printf 'visible.txt\\0'; exit 128",
@@ -33,7 +33,7 @@ func assertCheckIgnoreResult(t *testing.T, script, path string) {
 	if err := os.WriteFile(filepath.Join(root, path, "visible.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	svc := New(nil)
+	svc := NewFS(nil)
 	svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		command := script
 		if script == "non-git" {
@@ -53,7 +53,7 @@ func assertCheckIgnoreResult(t *testing.T, script, path string) {
 	}
 }
 
-func TestFileServiceList_PreservesWhitespaceNames(t *testing.T) {
+func TestFS_List_PreservesWhitespaceNames(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
 	for _, name := range []string{" notes.log", "notes.log", "tail.log "} {
@@ -69,7 +69,7 @@ func TestFileServiceList_PreservesWhitespaceNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, recursive := range []bool{false, true} {
-		entries, err := New(nil).List(context.Background(), root, "", recursive)
+		entries, err := NewFS(nil).List(context.Background(), root, "", recursive)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +86,7 @@ func TestFileServiceList_PreservesWhitespaceNames(t *testing.T) {
 	}
 }
 
-func TestFileServiceList_TrackedDeletionAndRename(t *testing.T) {
+func TestFS_List_TrackedDeletionAndRename(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
 	for _, name := range []string{"deleted.txt", "old.txt"} {
@@ -97,7 +97,7 @@ func TestFileServiceList_TrackedDeletionAndRename(t *testing.T) {
 	if output, err := exec.Command("git", "-C", root, "add", ".").CombinedOutput(); err != nil {
 		t.Fatalf("%s: %v", output, err)
 	}
-	svc := New(nil)
+	svc := NewFS(nil)
 	if _, err := svc.List(context.Background(), root, "", true); err != nil {
 		t.Fatal(err)
 	}

@@ -30,7 +30,10 @@ type Entry struct {
 	ModifiedAt string `json:"modifiedAt"`
 }
 
-type Service struct {
+// FS lists, reads, writes, searches, and diffs files under workspace roots.
+// It caches directory listings per root until the watcher or a write
+// invalidates them.
+type FS struct {
 	mergeListing          func(context.Context, string, string, []Entry) ([]Entry, error)
 	gitCommand            func(context.Context, ...string) (*exec.Cmd, bool)
 	walkDir               func(string, fs.WalkDirFunc) error
@@ -41,12 +44,12 @@ type Service struct {
 	recursiveScans        map[recursiveScanKey]*recursiveScan
 }
 
-// New returns a Service. merge, when not nil, merges entries into recursive
+// NewFS returns an FS. merge, when not nil, merges entries into recursive
 // listings before ignore marking and caching.
-func New(
+func NewFS(
 	merge func(ctx context.Context, root, path string, entries []Entry) ([]Entry, error),
-) *Service {
-	return &Service{
+) *FS {
+	return &FS{
 		mergeListing:          merge,
 		cache:                 newCacheStore(),
 		cacheGenerationByRoot: make(map[string]uint64),
@@ -54,22 +57,22 @@ func New(
 	}
 }
 
-func (s *Service) cachedDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
+func (s *FS) cachedDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
 	return s.cachedCanonicalDirectoryEntries(canonicalListingRoot(root), path)
 }
 
-func (s *Service) cachedCanonicalDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
+func (s *FS) cachedCanonicalDirectoryEntries(root string, path string) ([]Entry, bool, uint64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entries, isCached := s.cache.getDirectory(root, path)
 	return entries, isCached, s.cacheGenerationByRoot[root]
 }
 
-func (s *Service) storeCachedDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
+func (s *FS) storeCachedDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
 	s.storeCanonicalDirectoryEntries(canonicalListingRoot(root), path, entries, generation)
 }
 
-func (s *Service) storeCanonicalDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
+func (s *FS) storeCanonicalDirectoryEntries(root string, path string, entries []Entry, generation uint64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.cacheGenerationByRoot[root] != generation {
@@ -78,7 +81,7 @@ func (s *Service) storeCanonicalDirectoryEntries(root string, path string, entri
 	s.cache.storeDirectory(root, path, entries)
 }
 
-func (s *Service) InvalidateWorkspacePaths(root string, paths []string) {
+func (s *FS) InvalidateWorkspacePaths(root string, paths []string) {
 	root = canonicalListingRoot(root)
 	s.mu.Lock()
 	defer s.mu.Unlock()

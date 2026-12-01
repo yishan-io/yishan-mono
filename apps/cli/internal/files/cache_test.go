@@ -9,9 +9,9 @@ import (
 	"yishan/apps/cli/internal/files/watch"
 )
 
-func TestFileServiceListUsesCachedDirectoryEntriesUntilInvalidated(t *testing.T) {
+func TestFS_ListUsesCachedDirectoryEntriesUntilInvalidated(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("a"), 0o644); err != nil {
 		t.Fatalf("seed file: %v", err)
@@ -47,9 +47,9 @@ func TestFileServiceListUsesCachedDirectoryEntriesUntilInvalidated(t *testing.T)
 	}
 }
 
-func TestFileService_DoesNotStoreDirectoryEntriesAfterInvalidation(t *testing.T) {
+func TestFS_DoesNotStoreDirectoryEntriesAfterInvalidation(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	_, isCached, generation := svc.cachedDirectoryEntries(root, "")
 	if isCached {
@@ -65,9 +65,9 @@ func TestFileService_DoesNotStoreDirectoryEntriesAfterInvalidation(t *testing.T)
 	}
 }
 
-func TestFileServiceWriteInvalidatesParentDirectoryCache(t *testing.T) {
+func TestFS_WriteInvalidatesParentDirectoryCache(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := svc.Mkdir(root, "dir", true, 0); err != nil {
 		t.Fatalf("mkdir: %v", err)
@@ -89,9 +89,9 @@ func TestFileServiceWriteInvalidatesParentDirectoryCache(t *testing.T) {
 	}
 }
 
-func TestFileServiceMoveInvalidatesSourceAndDestinationCaches(t *testing.T) {
+func TestFS_MoveInvalidatesSourceAndDestinationCaches(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := svc.Mkdir(root, "from", true, 0); err != nil {
 		t.Fatalf("mkdir from: %v", err)
@@ -132,7 +132,7 @@ func TestFileServiceMoveInvalidatesSourceAndDestinationCaches(t *testing.T) {
 
 func TestInvalidateWatched_EmptyPathsDropsWholeRoot(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 	if err := os.MkdirAll(filepath.Join(root, "nested"), 0o755); err != nil {
 		t.Fatal(err)
 	}

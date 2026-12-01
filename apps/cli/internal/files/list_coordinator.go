@@ -85,7 +85,7 @@ func (identity recursiveIdentity) matches(other recursiveIdentity) bool {
 // as interim progress. Callbacks run on the waiter, outside service locks; they
 // must return promptly. Only the final successful return is fresh. Nothing is
 // persisted in a recursive result cache. Each waiter has a bounded total lifetime.
-func (s *Service) ListWithProgress(
+func (s *FS) ListWithProgress(
 	ctx context.Context,
 	root, path string,
 	interim func([]Entry),
@@ -130,7 +130,7 @@ func changedListingLifecycle() error {
 
 // A followup is retained only by live callers of its predecessor, never by a
 // persistent cache. Even delayed waiters share its completed covering snapshot.
-func (s *Service) joinRecursiveScan(
+func (s *FS) joinRecursiveScan(
 	key recursiveScanKey,
 	identity recursiveIdentity,
 	previous *recursiveScan,
@@ -180,7 +180,7 @@ func guardListingProgress(
 	}
 }
 
-func (s *Service) executeRecursiveScan(key recursiveScanKey, scan *recursiveScan) {
+func (s *FS) executeRecursiveScan(key recursiveScanKey, scan *recursiveScan) {
 	entries, err := s.listRecursiveFiles(scan.ctx, key.root, key.path, filepath.Join(key.root, key.path))
 	s.mu.Lock()
 	scan.entries, scan.err = entries, err
@@ -191,7 +191,7 @@ func (s *Service) executeRecursiveScan(key recursiveScanKey, scan *recursiveScan
 	scan.cancel()
 }
 
-func (s *Service) leaveRecursiveScan(scan *recursiveScan) {
+func (s *FS) leaveRecursiveScan(scan *recursiveScan) {
 	s.mu.Lock()
 	scan.waiters--
 	isLast := scan.waiters == 0
@@ -201,7 +201,7 @@ func (s *Service) leaveRecursiveScan(scan *recursiveScan) {
 	}
 }
 
-func (s *Service) waitRecursiveScan(
+func (s *FS) waitRecursiveScan(
 	ctx context.Context,
 	key recursiveScanKey,
 	scan *recursiveScan,
@@ -223,7 +223,7 @@ func (s *Service) waitRecursiveScan(
 	return entries, false, err
 }
 
-func (s *Service) waitRecursiveSnapshot(
+func (s *FS) waitRecursiveSnapshot(
 	ctx context.Context,
 	key recursiveScanKey,
 	scan *recursiveScan,

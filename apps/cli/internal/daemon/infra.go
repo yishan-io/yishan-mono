@@ -17,7 +17,7 @@ import (
 // register no RPC methods, and depend only on Config.
 type infra struct {
 	Events *eventbus.Hub
-	Files  *files.Service
+	Files  *files.FS
 	// Watcher watches open workspace roots. Its first listener drops the
 	// changed listings from the Files cache.
 	Watcher    *watch.Manager
@@ -28,14 +28,14 @@ type infra struct {
 }
 
 func newInfra(cfg Config, lc *lifecycle) infra {
-	fileService := files.New(contextlink.MergeEntries)
+	fileSystem := files.NewFS(contextlink.MergeEntries)
 	gitService := git.NewClient()
 	watcher := watch.New(watch.Config{Git: gitService, LinkName: workspace.ContextLinkName})
-	watcher.OnFilesChanged(fileService.InvalidateWatched)
+	watcher.OnFilesChanged(fileSystem.InvalidateWatched)
 	lc.OnStop(watcher.Close)
 	return infra{
 		Events:     eventbus.NewHub(),
-		Files:      fileService,
+		Files:      fileSystem,
 		Watcher:    watcher,
 		Git:        gitService,
 		GitHub:     github.NewClient(),

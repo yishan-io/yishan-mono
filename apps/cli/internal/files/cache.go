@@ -8,7 +8,7 @@ import (
 
 // InvalidateWatched drops cached listings under the changed paths of a watch
 // event. An empty path list drops the whole root.
-func (s *Service) InvalidateWatched(event watch.FilesChanged) {
+func (s *FS) InvalidateWatched(event watch.FilesChanged) {
 	paths := event.Paths
 	if len(paths) == 0 {
 		paths = []string{""}

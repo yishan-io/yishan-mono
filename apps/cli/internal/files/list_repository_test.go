@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestFileServiceResolveCachedRepositoryMemoizesWalkUp(t *testing.T) {
-	svc := New(nil)
+func TestFS_ResolveCachedRepositoryMemoizesWalkUp(t *testing.T) {
+	svc := NewFS(nil)
 	calls := 0
 	svc.gitMarkerStat = func(string) (bool, error) {
 		calls++
@@ -37,8 +37,8 @@ func TestFileServiceResolveCachedRepositoryMemoizesWalkUp(t *testing.T) {
 	}
 }
 
-func TestFileServiceResolveCachedRepositoryFindsNestedMarker(t *testing.T) {
-	svc := New(nil)
+func TestFS_ResolveCachedRepositoryFindsNestedMarker(t *testing.T) {
+	svc := NewFS(nil)
 	root := t.TempDir()
 	repoDir := filepath.Join(root, "a", "b")
 	svc.gitMarkerStat = func(dir string) (bool, error) {
@@ -64,8 +64,8 @@ func TestFileServiceResolveCachedRepositoryFindsNestedMarker(t *testing.T) {
 	}
 }
 
-func TestFileServiceResolveCachedRepositoryPropagatesError(t *testing.T) {
-	svc := New(nil)
+func TestFS_ResolveCachedRepositoryPropagatesError(t *testing.T) {
+	svc := NewFS(nil)
 	sentinel := errors.New("stat failed")
 	svc.gitMarkerStat = func(string) (bool, error) { return false, sentinel }
 	_, err := svc.resolveCachedRepository(

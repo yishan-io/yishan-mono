@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-func TestFileServiceList_OperationalGitFailureDoesNotWalk(t *testing.T) {
+func TestFS_List_OperationalGitFailureDoesNotWalk(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, ".git"), []byte("gitdir: missing-metadata\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -24,16 +24,16 @@ func TestFileServiceList_OperationalGitFailureDoesNotWalk(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	entries, err := New(nil).List(context.Background(), root, "", true)
+	entries, err := NewFS(nil).List(context.Background(), root, "", true)
 	if err == nil || entries != nil {
 		t.Fatalf("operational git failure returned entries=%v, err=%v", entries, err)
 	}
 }
 
-func TestFileServiceListBrokenContextSymlinkFallsBackToLinkMetadata(t *testing.T) {
+func TestFS_ListBrokenContextSymlinkFallsBackToLinkMetadata(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	missingTarget := filepath.Join(t.TempDir(), "missing")
 	if err := os.Symlink(missingTarget, filepath.Join(root, ".my-context")); err != nil {
@@ -57,7 +57,7 @@ func TestFileServiceListBrokenContextSymlinkFallsBackToLinkMetadata(t *testing.T
 	}
 }
 
-func TestFileServiceList_GitFailureClassification(t *testing.T) {
+func TestFS_List_GitFailureClassification(t *testing.T) {
 	cases := []struct {
 		name, probe, normal, ignored   string
 		available, wantError, wantWalk bool
@@ -108,7 +108,7 @@ func assertGitListingScenario(t *testing.T, probe, normal, ignored string, avail
 	if err := os.WriteFile(filepath.Join(root, "visible.txt"), []byte("hello"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	svc := New(nil)
+	svc := NewFS(nil)
 	svc.gitCommand = scriptedGit(probe, normal, ignored, available)
 	didWalk := false
 	svc.walkDir = func(root string, visit fs.WalkDirFunc) error { didWalk = true; return filepath.WalkDir(root, visit) }
@@ -140,7 +140,7 @@ func scriptedGit(probe, normal, ignored string, available bool) func(context.Con
 	}
 }
 
-func TestFileServiceList_GitPathSkipsIgnoreRecheck(t *testing.T) {
+func TestFS_List_GitPathSkipsIgnoreRecheck(t *testing.T) {
 	root := t.TempDir()
 	for _, name := range []string{"tracked.txt", "ignored.log"} {
 		if err := os.WriteFile(filepath.Join(root, name), []byte("x"), 0o644); err != nil {
@@ -148,7 +148,7 @@ func TestFileServiceList_GitPathSkipsIgnoreRecheck(t *testing.T) {
 		}
 	}
 	var revParseCalls, lsFilesCalls, checkIgnoreCalls int
-	svc := New(nil)
+	svc := NewFS(nil)
 	svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		script := "exit 1"
 		switch {
@@ -193,10 +193,10 @@ func TestFileServiceList_GitPathSkipsIgnoreRecheck(t *testing.T) {
 	}
 }
 
-func TestFileServiceList_CancellationStopsSubsequentOperations(t *testing.T) {
+func TestFS_List_CancellationStopsSubsequentOperations(t *testing.T) {
 	for _, stage := range []string{"before", "probe", "normal", "ignored", "walk"} {
 		t.Run(stage, func(t *testing.T) {
-			svc := New(nil)
+			svc := NewFS(nil)
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			calls := 0
@@ -226,8 +226,8 @@ func TestFileServiceList_CancellationStopsSubsequentOperations(t *testing.T) {
 	}
 }
 
-func TestFileServiceList_DeadlineStopsSubprocessWithoutWalking(t *testing.T) {
-	svc := New(nil)
+func TestFS_List_DeadlineStopsSubprocessWithoutWalking(t *testing.T) {
+	svc := NewFS(nil)
 	svc.gitCommand = scriptedGit("exec sleep 10", "", "", true)
 	svc.walkDir = func(string, fs.WalkDirFunc) error { t.Error("walk after timeout"); return nil }
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
@@ -242,8 +242,8 @@ func TestFileServiceList_DeadlineStopsSubprocessWithoutWalking(t *testing.T) {
 	}
 }
 
-func TestFileServiceList_FallbackHasIndependentBoundedDeadline(t *testing.T) {
-	svc := New(nil)
+func TestFS_List_FallbackHasIndependentBoundedDeadline(t *testing.T) {
+	svc := NewFS(nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	var scanCtx context.Context
@@ -266,8 +266,8 @@ func TestFileServiceList_FallbackHasIndependentBoundedDeadline(t *testing.T) {
 	}
 }
 
-func TestFileServiceList_CancellationRetainsWorkerOwnership(t *testing.T) {
-	svc := New(nil)
+func TestFS_List_CancellationRetainsWorkerOwnership(t *testing.T) {
+	svc := NewFS(nil)
 	svc.gitCommand = scriptedGit("", "", "", false)
 	entered, release := make(chan struct{}), make(chan struct{})
 	svc.walkDir = func(root string, visit fs.WalkDirFunc) error {
@@ -301,8 +301,8 @@ func TestFileServiceList_CancellationRetainsWorkerOwnership(t *testing.T) {
 	<-scan.done
 }
 
-func TestFileServiceList_RecursiveScanHasNamedTotalDeadline(t *testing.T) {
-	svc := New(nil)
+func TestFS_List_RecursiveScanHasNamedTotalDeadline(t *testing.T) {
+	svc := NewFS(nil)
 	var deadline time.Time
 	svc.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		var hasDeadline bool
@@ -348,7 +348,7 @@ func prepareRetargetedDirectoryRoots(t *testing.T) (string, string) {
 
 func TestListDirectory_RetargetedRootDoesNotPolluteCache(t *testing.T) {
 	alias, second := prepareRetargetedDirectoryRoots(t)
-	service := New(nil)
+	service := NewFS(nil)
 	didRetarget := false
 	service.gitCommand = func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		if !didRetarget {

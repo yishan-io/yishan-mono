@@ -60,7 +60,7 @@ var skippedDiffExtensions = map[string]struct{}{
 	".zip":   {},
 }
 
-func (s *Service) ReadDiff(ctx context.Context, root string, path string) (git.DiffContent, error) {
+func (s *FS) ReadDiff(ctx context.Context, root string, path string) (git.DiffContent, error) {
 	fullPath, err := safeJoin(root, path, false)
 	if err != nil {
 		return git.DiffContent{}, err
@@ -100,7 +100,7 @@ func (s *Service) ReadDiff(ctx context.Context, root string, path string) (git.D
 	return git.DiffContent{OldContent: oldContent, NewContent: string(newBytes)}, nil
 }
 
-func (s *Service) readDiffForDeletedFile(
+func (s *FS) readDiffForDeletedFile(
 	ctx context.Context,
 	root string,
 	fullPath string,

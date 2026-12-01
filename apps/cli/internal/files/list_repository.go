@@ -11,7 +11,7 @@ import (
 // may be a directory (ordinary repository), a file (submodule/worktree gitdir
 // pointer), or a symlink. It is injectable so tests can count repository
 // discovery syscalls.
-func (s *Service) statGitMarker(directory string) (bool, error) {
+func (s *FS) statGitMarker(directory string) (bool, error) {
 	if s.gitMarkerStat != nil {
 		return s.gitMarkerStat(directory)
 	}
@@ -28,7 +28,7 @@ func (s *Service) statGitMarker(directory string) (bool, error) {
 // findListingRepository returns the nearest directory that owns a Git marker,
 // respecting nested worktrees/submodules without treating Git command failures
 // as evidence that a repository boundary can be ignored.
-func (s *Service) findListingRepository(ctx context.Context, root, directory string) (string, error) {
+func (s *FS) findListingRepository(ctx context.Context, root, directory string) (string, error) {
 	root = filepath.Clean(root)
 	for directory != root {
 		if err := ctx.Err(); err != nil {
@@ -54,7 +54,7 @@ func (s *Service) findListingRepository(ctx context.Context, root, directory str
 // memoizing every directory it inspects so sibling lookups within one listing
 // do not re-stat shared ancestors. The cache is scoped to a single listing and
 // only stores successful resolutions, never errors.
-func (s *Service) resolveCachedRepository(
+func (s *FS) resolveCachedRepository(
 	ctx context.Context,
 	root, directory string,
 	cache map[string]string,
@@ -105,7 +105,7 @@ func fillRepositoryCache(cache map[string]string, chain []string, repo string) {
 // groupListingIgnorePaths groups entries by the repository that owns them and
 // returns each repository's NUL-separated repo-relative path input for
 // `git check-ignore --stdin`.
-func (s *Service) groupListingIgnorePaths(
+func (s *FS) groupListingIgnorePaths(
 	ctx context.Context,
 	root string,
 	entries []Entry,
@@ -156,7 +156,7 @@ func prefixRepositoryListing(ctx context.Context, root, repository string, outpu
 	return []byte(prefixed.String()), nil
 }
 
-func (s *Service) resolveListingRepository(ctx context.Context, root, path string) (string, string, error) {
+func (s *FS) resolveListingRepository(ctx context.Context, root, path string) (string, string, error) {
 	if usesContextLinkPath(path) {
 		return root, path, ctx.Err()
 	}

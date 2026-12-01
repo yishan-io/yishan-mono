@@ -14,7 +14,7 @@ type ListSnapshot struct {
 
 // ListSnapshot joins one executor without waiting for a quiet generation.
 // Shallow listings retain their cache semantics and track concurrent invalidation.
-func (s *Service) ListSnapshot(ctx context.Context, root, path string, recursive bool) (ListSnapshot, error) {
+func (s *FS) ListSnapshot(ctx context.Context, root, path string, recursive bool) (ListSnapshot, error) {
 	ctx, cancel := context.WithTimeout(ctx, recursiveListTimeout)
 	defer cancel()
 	if err := ctx.Err(); err != nil {
@@ -61,7 +61,7 @@ func validateSnapshotLifecycle(
 
 // Retry only failed workers, after actual termination, under the original deadline.
 // A successful dirty snapshot is returned immediately rather than retried.
-func (s *Service) recursiveSnapshot(
+func (s *FS) recursiveSnapshot(
 	ctx context.Context,
 	key recursiveScanKey,
 	identity recursiveIdentity,
@@ -83,7 +83,7 @@ func (s *Service) recursiveSnapshot(
 	}
 }
 
-func (s *Service) shallowSnapshot(
+func (s *FS) shallowSnapshot(
 	ctx context.Context,
 	root, path string,
 	key recursiveScanKey,

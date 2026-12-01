@@ -26,7 +26,7 @@ type subsequenceMatch struct {
 	score   int
 }
 
-func (s *Service) Search(
+func (s *FS) Search(
 	root string,
 	rawQuery string,
 	limit int,

@@ -8,7 +8,7 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// registerFile resolves workspace paths and calls the shared file service.
+// registerFile resolves workspace paths and calls the shared files.FS.
 func (s *Service) registerFile(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodFileRead, onWorkspaceWith(s, s.readFile))
 	rpc.Register(router, rpc.MethodFileList, s.List)

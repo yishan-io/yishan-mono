@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-func TestFileServiceRecursiveListUsesGitIgnore(t *testing.T) {
+func TestFS_RecursiveListUsesGitIgnore(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "cmd/app"), 0o755); err != nil {
 		t.Fatalf("mkdir cmd: %v", err)
@@ -54,10 +54,10 @@ func TestFileServiceRecursiveListUsesGitIgnore(t *testing.T) {
 	}
 }
 
-func TestFileServiceRecursiveListInsideIgnoredPathIncludesDescendants(t *testing.T) {
+func TestFS_RecursiveListInsideIgnoredPathIncludesDescendants(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, ".opencode", "agents"), 0o755); err != nil {
 		t.Fatalf("mkdir .opencode: %v", err)
@@ -99,10 +99,10 @@ func TestFileServiceRecursiveListInsideIgnoredPathIncludesDescendants(t *testing
 	}
 }
 
-func TestFileServiceDirectListMarksGitIgnoredEntries(t *testing.T) {
+func TestFS_DirectListMarksGitIgnoredEntries(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "node_modules/pkg"), 0o755); err != nil {
 		t.Fatalf("mkdir ignored: %v", err)
@@ -137,9 +137,9 @@ func TestFileServiceDirectListMarksGitIgnoredEntries(t *testing.T) {
 	}
 }
 
-func TestFileServiceListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
+func TestFS_ListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(contextDir, 0o755); err != nil {
@@ -177,9 +177,9 @@ func TestFileServiceListTreatsDirectorySymlinkAsDirectory(t *testing.T) {
 	}
 }
 
-func TestFileServiceWalkTreatsDirectorySymlinkAsDirectoryEntry(t *testing.T) {
+func TestFS_WalkTreatsDirectorySymlinkAsDirectoryEntry(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	contextDir := t.TempDir()
 	if err := os.MkdirAll(contextDir, 0o755); err != nil {
@@ -198,10 +198,10 @@ func TestFileServiceWalkTreatsDirectorySymlinkAsDirectoryEntry(t *testing.T) {
 	}
 }
 
-func TestFileServiceListRefreshesContextLinkAfterExternalChange(t *testing.T) {
+func TestFS_ListRefreshesContextLinkAfterExternalChange(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	contextDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(contextDir, "first.md"), []byte("first"), 0o644); err != nil {
@@ -232,10 +232,10 @@ func TestFileServiceListRefreshesContextLinkAfterExternalChange(t *testing.T) {
 	}
 }
 
-func TestFileServiceRecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T) {
+func TestFS_RecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, "src", "app"), 0o755); err != nil {
 		t.Fatalf("mkdir src/app: %v", err)
@@ -284,10 +284,10 @@ func TestFileServiceRecursiveListIgnoredFolderDoesNotInfectSiblings(t *testing.T
 	}
 }
 
-func TestFileServiceListLeavesUnrelatedDirectorySymlinkFileLike(t *testing.T) {
+func TestFS_ListLeavesUnrelatedDirectorySymlinkFileLike(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	targetDir := t.TempDir()
 	if err := os.Symlink(targetDir, filepath.Join(root, "linked-dir")); err != nil {

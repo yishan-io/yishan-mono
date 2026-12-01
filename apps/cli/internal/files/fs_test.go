@@ -11,9 +11,9 @@ import (
 	"yishan/apps/cli/internal/apperror"
 )
 
-func TestFileServiceCRUD(t *testing.T) {
+func TestFS_CRUD(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := svc.Mkdir(root, "dir/sub", true, 0); err != nil {
 		t.Fatalf("mkdir: %v", err)
@@ -75,9 +75,9 @@ func TestFileServiceCRUD(t *testing.T) {
 	}
 }
 
-func TestFileServicePathEscapeRejected(t *testing.T) {
+func TestFS_PathEscapeRejected(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	_, err := svc.Read(root, "../outside.txt")
 	if err == nil {
@@ -93,9 +93,9 @@ func TestFileServicePathEscapeRejected(t *testing.T) {
 	}
 }
 
-func TestFileServiceReadRejectsLargeFiles(t *testing.T) {
+func TestFS_ReadRejectsLargeFiles(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 	largeContent := bytes.Repeat([]byte{'a'}, maxReadBytes+1)
 	if err := os.WriteFile(filepath.Join(root, "large.txt"), largeContent, 0o644); err != nil {
 		t.Fatalf("write large file: %v", err)
@@ -114,9 +114,9 @@ func TestFileServiceReadRejectsLargeFiles(t *testing.T) {
 	}
 }
 
-func TestFileServiceReadAllowsContextSymlinkTargetsOutsideWorkspace(t *testing.T) {
+func TestFS_ReadAllowsContextSymlinkTargetsOutsideWorkspace(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 	contextDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(contextDir, "notes.md"), []byte("notes"), 0o644); err != nil {
 		t.Fatalf("write context file: %v", err)
@@ -134,9 +134,9 @@ func TestFileServiceReadAllowsContextSymlinkTargetsOutsideWorkspace(t *testing.T
 	}
 }
 
-func TestFileServiceWriteAllowsContextSymlinkTargetsOutsideWorkspace(t *testing.T) {
+func TestFS_WriteAllowsContextSymlinkTargetsOutsideWorkspace(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 	contextDir := t.TempDir()
 	if err := os.Symlink(contextDir, filepath.Join(root, ContextLinkName)); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
@@ -154,9 +154,9 @@ func TestFileServiceWriteAllowsContextSymlinkTargetsOutsideWorkspace(t *testing.
 	}
 }
 
-func TestFileServiceReadRejectsUnrelatedSymlinkEscape(t *testing.T) {
+func TestFS_ReadRejectsUnrelatedSymlinkEscape(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 	externalDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(externalDir, "secret.txt"), []byte("secret"), 0o644); err != nil {
 		t.Fatalf("write external file: %v", err)
@@ -178,9 +178,9 @@ func TestFileServiceReadRejectsUnrelatedSymlinkEscape(t *testing.T) {
 	}
 }
 
-func TestFileServiceWriteRejectsUnrelatedSymlinkEscape(t *testing.T) {
+func TestFS_WriteRejectsUnrelatedSymlinkEscape(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 	externalDir := t.TempDir()
 	if err := os.Symlink(externalDir, filepath.Join(root, "linked")); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
@@ -199,9 +199,9 @@ func TestFileServiceWriteRejectsUnrelatedSymlinkEscape(t *testing.T) {
 	}
 }
 
-func TestFileServiceGitMetadataRejected(t *testing.T) {
+func TestFS_GitMetadataRejected(t *testing.T) {
 	root := t.TempDir()
-	svc := New(nil)
+	svc := NewFS(nil)
 
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatalf("mkdir .git: %v", err)
