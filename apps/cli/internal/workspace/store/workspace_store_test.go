@@ -19,7 +19,6 @@ func TestWorkspaceStore_CreateListUpdateAndDelete(t *testing.T) {
 		Status:         "active",
 		Branch:         stringPointer("feature/local-db"),
 		LocalPath:      "/tmp/yishan-local-db",
-		State:          "active",
 	}
 
 	if err := workspaceStore.Create(ctx, &record); err != nil {
@@ -64,7 +63,7 @@ func TestWorkspaceStore_Create_RejectsDuplicateActiveWorkspace(t *testing.T) {
 	branch := stringPointer("feature/local-db")
 	firstWorkspace := workspace.Record{
 		OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: "worktree", Status: "active", Branch: branch, LocalPath: "/tmp/one", State: "active",
+		Kind: "worktree", Status: "active", Branch: branch, LocalPath: "/tmp/one",
 	}
 	secondWorkspace := firstWorkspace
 	secondWorkspace.LocalPath = "/tmp/two"

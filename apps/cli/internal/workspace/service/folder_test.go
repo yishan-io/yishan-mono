@@ -175,7 +175,7 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	// Add a normal worktree row that must NOT appear in the folder list.
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: "worktree", Status: "active", LocalPath: t.TempDir(), State: "active",
+		Kind: "worktree", Status: "active", LocalPath: t.TempDir(),
 	}); err != nil {
 		t.Fatalf("create worktree row: %v", err)
 	}
@@ -193,6 +193,30 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	}
 	if rows[0].Kind != "folder" {
 		t.Fatalf("expected folder kind, got %q", rows[0].Kind)
+	}
+}
+
+func TestWorkspaceListLocalFolders_AppliesRuntimeState(t *testing.T) {
+	s, store := newFolderHandler(t)
+	folder, err := store.CreateFolder(
+		context.Background(),
+		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+	)
+	if err != nil {
+		t.Fatalf("create folder: %v", err)
+	}
+	s.deps.Registry.Open(workspace.Workspace{
+		ID: folder.ID, Path: folder.LocalPath, Kind: workspace.KindFolder,
+		State: workspace.StateError, Health: workspace.HealthPathMissing,
+	})
+
+	rows, err := s.ListLocalFolders(context.Background(), rpc.WorkspaceListLocalFoldersParams{})
+	if err != nil {
+		t.Fatalf("list local folders: %v", err)
+	}
+	if len(rows) != 1 || rows[0].State != workspace.StateError ||
+		rows[0].Health == nil || *rows[0].Health != string(workspace.HealthPathMissing) {
+		t.Fatalf("rows = %#v, want one error/path-missing folder", rows)
 	}
 }
 

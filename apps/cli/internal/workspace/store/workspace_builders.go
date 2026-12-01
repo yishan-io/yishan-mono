@@ -5,7 +5,7 @@ import (
 )
 
 // ProvisioningRow builds the local row written before a local create starts
-// (status provisioning, empty path, active runtime state).
+// (status provisioning, empty path).
 func ProvisioningRow(registration workspace.Registration) workspace.Record {
 	return workspace.Record{
 		ID:             registration.ID,
@@ -17,18 +17,15 @@ func ProvisioningRow(registration workspace.Registration) workspace.Record {
 		Branch:         optionalString(registration.Branch),
 		SourceBranch:   optionalString(registration.SourceBranch),
 		LocalPath:      "",
-		State:          workspace.StateActive,
 	}
 }
 
-// ActiveUpdate builds the row update that finalizes a create (status active,
-// runtime state, worktree path).
+// ActiveUpdate builds the row update that finalizes a create (status active and
+// worktree path).
 func ActiveUpdate(created workspace.Workspace) workspace.RecordUpdate {
 	status := workspace.StatusActive
-	state := created.State
 	return workspace.RecordUpdate{
 		Status:    &status,
-		State:     &state,
 		LocalPath: &created.Path,
 	}
 }
@@ -36,9 +33,4 @@ func ActiveUpdate(created workspace.Workspace) workspace.RecordUpdate {
 // StatusUpdate builds a row update that only flips the lifecycle status.
 func StatusUpdate(status workspace.Status) workspace.RecordUpdate {
 	return workspace.RecordUpdate{Status: &status}
-}
-
-// StateUpdate builds a row update that persists runtime state and health.
-func StateUpdate(state workspace.State, health string) workspace.RecordUpdate {
-	return workspace.RecordUpdate{State: &state, Health: &health}
 }

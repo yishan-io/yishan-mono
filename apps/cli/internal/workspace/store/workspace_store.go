@@ -12,7 +12,7 @@ import (
 )
 
 const workspaceColumns = `id, organization_id, project_id, node_id, kind, status, branch,
-	source_branch, local_path, state, health, name, created_at, updated_at`
+	source_branch, local_path, name, created_at, updated_at`
 
 // WorkspaceStore provides workspace record persistence.
 type WorkspaceStore struct {
@@ -30,11 +30,10 @@ func (store *WorkspaceStore) Create(ctx context.Context, record *workspace.Recor
 		record.ID = uuid.NewString()
 	}
 	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces (`+workspaceColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
 		record.ID, record.OrganizationID, record.ProjectID, record.NodeID,
 		defaultWorkspaceKind(record.Kind), defaultWorkspaceStatus(record.Status), record.Branch,
-		record.SourceBranch, record.LocalPath, defaultWorkspaceState(record.State), record.Health,
-		record.Name)
+		record.SourceBranch, record.LocalPath, record.Name)
 	if err != nil {
 		return fmt.Errorf("create workspace: %w", err)
 	}
@@ -59,9 +58,9 @@ func (store *WorkspaceStore) CreateFolder(ctx context.Context, input FolderWorks
 		organizationValue = organizationID
 	}
 	_, err := store.database.ExecContext(ctx, `INSERT INTO workspaces
-		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state, health, `+
+		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, `+
 		`name, created_at, updated_at)
-		VALUES (?, ?, NULL, ?, 'folder', 'active', NULL, NULL, ?, 'active', NULL, ?, datetime('now'), datetime('now'))`,
+		VALUES (?, ?, NULL, ?, 'folder', 'active', NULL, NULL, ?, ?, datetime('now'), datetime('now'))`,
 		id, organizationValue, input.NodeID, input.LocalPath, name)
 	if err != nil {
 		return workspace.Record{}, fmt.Errorf("create folder workspace: %w", err)
@@ -72,7 +71,7 @@ func (store *WorkspaceStore) CreateFolder(ctx context.Context, input FolderWorks
 	}
 	return workspace.Record{
 		ID: id, OrganizationID: organizationID, ProjectID: "", NodeID: input.NodeID, Kind: "folder",
-		Status: "active", LocalPath: input.LocalPath, State: "active", Name: createdName,
+		Status: "active", LocalPath: input.LocalPath, Name: createdName,
 	}, nil
 }
 
@@ -217,7 +216,7 @@ func scanWorkspace(scanner interface{ Scan(...any) error }) (workspace.Record, e
 	var organizationID, projectID, name sql.NullString
 	err := scanner.Scan(&record.ID, &organizationID, &projectID, &record.NodeID,
 		&record.Kind, &record.Status, &record.Branch, &record.SourceBranch, &record.LocalPath,
-		&record.State, &record.Health, &name, &record.CreatedAt, &record.UpdatedAt)
+		&name, &record.CreatedAt, &record.UpdatedAt)
 	if err != nil {
 		return workspace.Record{}, err
 	}
@@ -240,19 +239,11 @@ func handleWorkspaceGet(identifier string, record workspace.Record, err error) (
 }
 
 func buildWorkspaceUpdate(update workspace.RecordUpdate) (string, []any) {
-	assignments := make([]string, 0, 5)
-	arguments := make([]any, 0, 5)
+	assignments := make([]string, 0, 4)
+	arguments := make([]any, 0, 4)
 	if update.Status != nil {
 		assignments = append(assignments, "status = ?")
 		arguments = append(arguments, *update.Status)
-	}
-	if update.State != nil {
-		assignments = append(assignments, "state = ?")
-		arguments = append(arguments, *update.State)
-	}
-	if update.Health != nil {
-		assignments = append(assignments, "health = ?")
-		arguments = append(arguments, *update.Health)
 	}
 	if update.LocalPath != nil {
 		assignments = append(assignments, "local_path = ?")
@@ -297,12 +288,6 @@ func defaultWorkspaceStatus(status workspace.Status) workspace.Status {
 		return "active"
 	}
 	return status
-}
-func defaultWorkspaceState(state workspace.State) workspace.State {
-	if state == "" {
-		return "active"
-	}
-	return state
 }
 
 // FolderWorkspaceInput defines a local-only folder workspace that exists solely

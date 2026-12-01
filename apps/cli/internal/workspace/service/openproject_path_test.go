@@ -128,12 +128,8 @@ func assertReconciledPath(
 		t.Fatal(err)
 	}
 	oldRow.LocalPath, oldRow.UpdatedAt = newPath, newRow.UpdatedAt
-	oldRow.State, oldRow.Health = "active", newRow.Health
 	if !reflect.DeepEqual(newRow, oldRow) {
 		t.Errorf("row = %#v, want %#v", newRow, oldRow)
-	}
-	if newRow.Health != nil && *newRow.Health != "" {
-		t.Errorf("health = %q", *newRow.Health)
 	}
 	if s.deps.Watchers.IsWatching(before.Path) {
 		t.Error("old watcher remains")

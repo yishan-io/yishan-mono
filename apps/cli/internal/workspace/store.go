@@ -12,8 +12,6 @@ var ErrWorkspaceNotFound = errors.New("workspace not found")
 // RecordUpdate carries the mutable fields of a persisted workspace.
 type RecordUpdate struct {
 	Status    *Status
-	State     *State
-	Health    *string
 	LocalPath *string
 	Branch    *string
 	// Name is the user-chosen display name; nil leaves it unchanged.

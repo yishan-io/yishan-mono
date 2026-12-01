@@ -68,8 +68,7 @@ func (s *Service) ImportLocalPath(
 		ID:        stored.ID,
 		LocalPath: stored.LocalPath,
 		Name:      stored.Name,
-		State:     string(stored.State),
-		Health:    stored.Health,
+		State:     string(workspace.StateActive),
 	}}, nil
 }
 
@@ -124,9 +123,11 @@ func (s *Service) ListLocalFolders(
 	}
 	store := workspacestore.NewWorkspaceStore(s.deps.Database)
 	if organizationID := strings.TrimSpace(req.OrganizationID); organizationID != "" {
-		return store.ListFoldersByOrganization(ctx, organizationID)
+		folders, err := store.ListFoldersByOrganization(ctx, organizationID)
+		return s.deps.Registry.ApplyRuntime(folders), err
 	}
-	return store.ListFolders(ctx)
+	folders, err := store.ListFolders(ctx)
+	return s.deps.Registry.ApplyRuntime(folders), err
 }
 
 // AdoptLocalFolders assigns every unowned legacy folder (created before

@@ -35,8 +35,8 @@ func listUsageOrgsByWorkspace(t *testing.T, store *HourlyUsageStore) map[string]
 func TestReplaceAgentHourlyRowsFillsOrganizationFromLocalRecords(t *testing.T) {
 	database := openHourlyUsageOrgFillDB(t)
 	if _, err := database.Exec(
-		`INSERT INTO workspaces (id, organization_id, project_id, node_id, kind, status, local_path, state)
-		VALUES ('ws-known', 'org-ws', 'project-other', 'node-1', 'worktree', 'active', '/tmp/ws-known', 'active')`,
+		`INSERT INTO workspaces (id, organization_id, project_id, node_id, kind, status, local_path)
+		VALUES ('ws-known', 'org-ws', 'project-other', 'node-1', 'worktree', 'active', '/tmp/ws-known')`,
 	); err != nil {
 		t.Fatalf("insert workspace: %v", err)
 	}

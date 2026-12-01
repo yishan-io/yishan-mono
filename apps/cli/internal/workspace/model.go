@@ -38,11 +38,13 @@ type Record struct {
 	Branch         *string `json:"branch,omitempty"`
 	SourceBranch   *string `json:"sourceBranch,omitempty"`
 	LocalPath      string  `json:"localPath"`
-	State          State   `json:"state"`
-	Health         *string `json:"health,omitempty"`
-	Name           *string `json:"name,omitempty"`
-	CreatedAt      string  `json:"createdAt"`
-	UpdatedAt      string  `json:"updatedAt"`
+	// State and Health are not persisted: list endpoints fill them from the
+	// instance registry (Registry.ApplyRuntime) so the wire shape is stable.
+	State     State   `json:"state"`
+	Health    *string `json:"health,omitempty"`
+	Name      *string `json:"name,omitempty"`
+	CreatedAt string  `json:"createdAt"`
+	UpdatedAt string  `json:"updatedAt"`
 }
 
 type Workspace struct {

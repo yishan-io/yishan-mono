@@ -63,7 +63,7 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 		listProjects = projects.ListByOrganization
 	}
 	projectSvc := nodeproject.NewService(nodeproject.Deps{
-		Store: projects, ListWorkspaces: store.ListLiveByProject, NodeID: cfg.NodeID,
+		Store: projects, ListWorkspaces: a.listProjectWorkspaces(store), NodeID: cfg.NodeID,
 	})
 	a.wireLocalTasks(cfg, projectSvc, templateStore)
 	a.wireWorkspace(cfg, pullRequests, cleanupStore, listProjects, usage)
@@ -71,6 +71,17 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	terminalSvc := a.newTerminalService()
 	a.wireHookIngress(usage)
 	return projectSvc, terminalSvc, piAuth
+}
+
+// listProjectWorkspaces lists a project's live workspace rows with the runtime
+// state and health of their open instances applied.
+func (a *App) listProjectWorkspaces(
+	store *workspacestore.WorkspaceStore,
+) func(context.Context, string) ([]workspace.Record, error) {
+	return func(ctx context.Context, projectID string) ([]workspace.Record, error) {
+		records, err := store.ListLiveByProject(ctx, projectID)
+		return a.registry.ApplyRuntime(records), err
+	}
 }
 
 func newTerminalManager(endpoint string) *terminal.Manager {

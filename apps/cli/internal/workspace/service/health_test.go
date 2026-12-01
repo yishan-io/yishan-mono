@@ -83,7 +83,7 @@ func TestCheckWorkspaceHealth_PersistsErrorState(t *testing.T) {
 	workspaceStore := workspacestore.NewWorkspaceStore(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: workspacePath, State: "active",
+		Kind: "worktree", Status: "active", Branch: &branch, LocalPath: workspacePath,
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
@@ -98,12 +98,8 @@ func TestCheckWorkspaceHealth_PersistsErrorState(t *testing.T) {
 
 	s.CheckHealth(context.Background())
 
-	persisted, err := workspaceStore.Get(context.Background(), "ws-1")
-	if err != nil {
-		t.Fatalf("get persisted workspace: %v", err)
-	}
-	if persisted.State != workspace.StateError || persisted.Health == nil ||
-		*persisted.Health != string(workspace.HealthPathMissing) {
-		t.Fatalf("expected persisted error/path-missing, got state=%q health=%v", persisted.State, persisted.Health)
+	ws, ok := s.deps.Registry.Get("ws-1")
+	if !ok || ws.State != workspace.StateError || ws.Health != workspace.HealthPathMissing {
+		t.Fatalf("expected error/path-missing, got %#v", ws)
 	}
 }

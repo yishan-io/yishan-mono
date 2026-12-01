@@ -208,8 +208,8 @@ func TestMigrate_008_UpgradesWorkspacesForFolderWorkspaces(t *testing.T) {
 	// live unique index.
 	for _, folderID := range []string{"folder-1", "folder-2"} {
 		if _, err := database.Exec(`INSERT INTO workspaces
-			(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state)
-			VALUES (?, NULL, NULL, 'node-9', 'folder', 'active', NULL, NULL, ?, 'active')`,
+			(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path)
+			VALUES (?, NULL, NULL, 'node-9', 'folder', 'active', NULL, NULL, ?)`,
 			folderID, "/tmp/folder-"+folderID); err != nil {
 			t.Fatalf("insert folder workspace %s: %v", folderID, err)
 		}

@@ -235,7 +235,7 @@ func upsertPrimaryWorkspace(
 	project domain.Project,
 	primary domain.PrimaryWorkspaceInput,
 ) error {
-	result, err := tx.ExecContext(ctx, `UPDATE workspaces SET local_path = ?, state = 'active', health = NULL,
+	result, err := tx.ExecContext(ctx, `UPDATE workspaces SET local_path = ?,
 		updated_at = datetime('now') WHERE project_id = ? AND node_id = ? AND kind = 'primary'
 		AND status IN ('active', 'provisioning')`, primary.LocalPath, project.ID, primary.NodeID)
 	if err != nil {
@@ -254,9 +254,9 @@ func insertPrimaryWorkspaceIfMissing(
 	primary domain.PrimaryWorkspaceInput,
 ) error {
 	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO workspaces
-		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, state, health, `+
+		(id, organization_id, project_id, node_id, kind, status, branch, source_branch, local_path, `+
 		`name, created_at, updated_at)
-		VALUES (?, ?, ?, ?, 'primary', 'active', NULL, NULL, ?, 'active', NULL, NULL, datetime('now'), `+
+		VALUES (?, ?, ?, ?, 'primary', 'active', NULL, NULL, ?, NULL, datetime('now'), `+
 		`datetime('now'))`,
 		primary.ID, project.OrganizationID, project.ID, primary.NodeID, primary.LocalPath)
 	if err != nil {

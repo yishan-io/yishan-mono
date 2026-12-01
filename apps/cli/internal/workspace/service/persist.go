@@ -59,20 +59,6 @@ func (s *Service) Finalize(ctx context.Context, prepared workspace.CreatePlan, c
 	return nil
 }
 
-// UpdatePersistedWorkspaceState writes the runtime state/health to the local
-// row.
-func (s *Service) UpdateState(ctx context.Context, workspaceID string, state string, health string) error {
-	if s.deps.Database == nil || strings.TrimSpace(workspaceID) == "" {
-		return nil
-	}
-	err := workspacestore.NewWorkspaceStore(s.deps.Database).
-		Update(ctx, workspaceID, workspacestore.StateUpdate(workspace.State(state), health))
-	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
-		return err
-	}
-	return nil
-}
-
 // MarkClosed marks the workspace record closed.
 func (s *Service) MarkClosed(ctx context.Context, workspaceID string) error {
 	if s.deps.Database == nil || strings.TrimSpace(workspaceID) == "" {
@@ -86,16 +72,14 @@ func (s *Service) MarkClosed(ctx context.Context, workspaceID string) error {
 	return nil
 }
 
-// persistOpenedProjectPath updates only the local overlay and recovered health.
+// persistOpenedProjectPath updates only the local path overlay.
 // Snapshot-only entries may not have a local row yet.
 func (s *Service) persistOpenedProjectPath(ctx context.Context, workspaceID, path string) error {
 	if s.deps.Database == nil {
 		return nil
 	}
-	state, health := workspace.StateActive, ""
-	err := workspacestore.NewWorkspaceStore(s.deps.Database).Update(ctx, workspaceID, workspace.RecordUpdate{
-		LocalPath: &path, State: &state, Health: &health,
-	})
+	err := workspacestore.NewWorkspaceStore(s.deps.Database).
+		Update(ctx, workspaceID, workspace.RecordUpdate{LocalPath: &path})
 	if err != nil && !errors.Is(err, workspace.ErrWorkspaceNotFound) {
 		return fmt.Errorf("persist opened workspace path: %w", err)
 	}

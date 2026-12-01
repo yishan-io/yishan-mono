@@ -116,8 +116,8 @@ func TestCreateLocalNode_EventSequence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get persisted workspace: %v", err)
 	}
-	if row.Status != "active" || row.LocalPath != createdPath || row.State != workspace.StateActive {
-		t.Fatalf("persisted workspace = %#v, want status active state active localPath %q", row, createdPath)
+	if row.Status != "active" || row.LocalPath != createdPath {
+		t.Fatalf("persisted workspace = %#v, want status active localPath %q", row, createdPath)
 	}
 
 	// In-memory runtime record.
