@@ -3,6 +3,7 @@ package chat
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -47,7 +48,6 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 	svc := NewService(Deps{
 		Workspace:            testWorkspaceResolver(defaultTestWorkspaceResolver),
 		AgentMgr:             agentmanager.NewManager(),
-		PIAuth:               NewManagedPiAuthStore(),
 		ModelList:            modellist.NewService(),
 		Events:               events,
 		Terminals:            terminals,
@@ -83,6 +83,17 @@ func (s *Service) callAgentRPCForTest(
 	params json.RawMessage,
 ) (any, error) {
 	return s.router.Call(ctx, conn, method, params)
+}
+
+func assertRPCErrorCode(t *testing.T, err error, wantCode int) {
+	t.Helper()
+	var rpcErr *rpc.Error
+	if !errors.As(err, &rpcErr) {
+		t.Fatalf("error = %v, want *rpc.Error", err)
+	}
+	if rpcErr.Code != wantCode {
+		t.Fatalf("RPC error code = %d (%s), want %d", rpcErr.Code, rpcErr.Message, wantCode)
+	}
 }
 
 // installFakePiBinary writes a fake `pi` script that records the managed pi

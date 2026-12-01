@@ -163,7 +163,6 @@ func newTestServiceWithAgentAndInspectResolver(
 	agentSvc = nodeagent.NewService(nodeagent.Deps{
 		Workspace:         svc,
 		AgentMgr:          agentmanager.NewManager(),
-		PIAuth:            nodeagent.NewManagedPiAuthStore(),
 		ModelList:         modellist.NewService(),
 		Events:            events,
 		Terminals:         terminals,

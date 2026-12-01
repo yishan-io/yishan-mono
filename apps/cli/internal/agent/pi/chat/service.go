@@ -12,7 +12,6 @@ import (
 	modellist "yishan/apps/cli/internal/agent/catalog"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/agent/pi/chat/session"
-	piauth "yishan/apps/cli/internal/agent/pi/home"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
@@ -31,7 +30,6 @@ type Deps struct {
 	// Workspace resolves workspace-scoped handles (skill active workspace).
 	Workspace    WorkspaceResolver
 	AgentMgr     *agentmanager.Manager
-	PIAuth       *piauth.Store
 	ModelList    *modellist.Service
 	Events       *eventbus.Hub
 	Terminals    *term.Manager
@@ -115,9 +113,6 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodPiListActiveSessions, s.ListActiveSessions)
 	rpc.Register(router, rpc.MethodPiGetSessionFile, s.GetSessionFile)
 	rpc.Register(router, rpc.MethodPiRename, s.Rename)
-	rpc.RegisterNoParams(router, rpc.MethodPiListProviders, s.ListProviders)
-	rpc.Register(router, rpc.MethodPiSaveProvider, s.SaveProvider)
-	rpc.Register(router, rpc.MethodPiRemoveProvider, s.RemoveProvider)
 	rpc.RegisterNoParams(router, rpc.MethodSkillList, s.List)
 	rpc.Register(router, rpc.MethodSkillDetail, s.Detail)
 	rpc.Register(router, rpc.MethodSkillAdd, s.Add)

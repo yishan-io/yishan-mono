@@ -4,6 +4,7 @@ import (
 	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/agent/catalog"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
+	piauth "yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/clitools"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
@@ -36,5 +37,6 @@ func MethodTable() []rpc.MethodInfo {
 	(*analytics.Service)(nil).Register(router)
 	(*scheduledjob.Service)(nil).Register(router)
 	(*nodeagent.Service)(nil).Register(router)
+	(*piauth.Store)(nil).RegisterProviderRPC(router)
 	return router.Methods()
 }

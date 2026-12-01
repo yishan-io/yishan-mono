@@ -1,29 +1,23 @@
-package chat
+package home
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"testing"
-	"time"
 
-	piauth "yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/rpc"
 )
 
-func newPiAuthTestHandler(t *testing.T) *Service {
+func newPiAuthTestRouter(t *testing.T) *rpc.Router {
 	t.Helper()
-	s := newTestHandler(t)
-	s.deps.PIAuth = piauth.NewStore(
-		t.TempDir(),
-		piauth.WithLockPolicy(
-			piauth.LockPolicy{MaxAttempts: 3, MinDelay: 5 * time.Millisecond, MaxDelay: 10 * time.Millisecond},
-		),
-		piauth.WithAmbientDetector(func(string) string { return "" }), // hermetic
-	)
-	return s
+	return piAuthRouter(NewStore(t.TempDir(), WithAmbientDetector(func(string) string { return "" })))
+}
+
+func piAuthRouter(store *Store) *rpc.Router {
+	router := rpc.NewRouter()
+	store.RegisterProviderRPC(router)
+	return router
 }
 
 func mustJSON(t *testing.T, value any) json.RawMessage {
@@ -46,20 +40,10 @@ func assertRPCErrorCode(t *testing.T, err error, wantCode int) {
 	}
 }
 
-func writeAuthFile(t *testing.T, dir string, content string) {
-	t.Helper()
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		t.Fatalf("mkdir auth dir: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "auth.json"), []byte(content), 0o600); err != nil {
-		t.Fatalf("seed auth file: %v", err)
-	}
-}
-
 func TestPiProvider_RoundTrip(t *testing.T) {
-	s := newPiAuthTestHandler(t)
+	s := newPiAuthTestRouter(t)
 
-	saveResult, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiSaveProvider,
+	saveResult, err := s.Call(context.Background(), nil, rpc.MethodPiSaveProvider,
 		mustJSON(t, map[string]any{"provider": "deepseek", "key": "sk-roundtrip"}))
 	if err != nil {
 		t.Fatalf("saveProvider: %v", err)
@@ -68,7 +52,7 @@ func TestPiProvider_RoundTrip(t *testing.T) {
 		t.Fatalf("saveProvider result = %v, want ok", saveResult)
 	}
 
-	listResult, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiListProviders, nil)
+	listResult, err := s.Call(context.Background(), nil, rpc.MethodPiListProviders, nil)
 	if err != nil {
 		t.Fatalf("listProviders: %v", err)
 	}
@@ -77,7 +61,7 @@ func TestPiProvider_RoundTrip(t *testing.T) {
 		t.Fatalf("listProviders = %+v, want one deepseek/api_key entry", providers)
 	}
 
-	removeResult, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiRemoveProvider,
+	removeResult, err := s.Call(context.Background(), nil, rpc.MethodPiRemoveProvider,
 		mustJSON(t, map[string]any{"provider": "deepseek"}))
 	if err != nil {
 		t.Fatalf("removeProvider: %v", err)
@@ -86,7 +70,7 @@ func TestPiProvider_RoundTrip(t *testing.T) {
 		t.Fatalf("removeProvider result = %v, want ok", removeResult)
 	}
 
-	listResult, err = s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiListProviders, nil)
+	listResult, err = s.Call(context.Background(), nil, rpc.MethodPiListProviders, nil)
 	if err != nil {
 		t.Fatalf("listProviders after remove: %v", err)
 	}
@@ -96,7 +80,7 @@ func TestPiProvider_RoundTrip(t *testing.T) {
 }
 
 func TestPiProvider_InvalidParams(t *testing.T) {
-	s := newPiAuthTestHandler(t)
+	s := newPiAuthTestRouter(t)
 
 	cases := []struct {
 		name string
@@ -109,12 +93,12 @@ func TestPiProvider_InvalidParams(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiSaveProvider, mustJSON(t, tc.body))
+			_, err := s.Call(context.Background(), nil, rpc.MethodPiSaveProvider, mustJSON(t, tc.body))
 			assertRPCErrorCode(t, err, rpc.CodeInvalidParams)
 		})
 	}
 
-	_, err := s.callAgentRPCForTest(
+	_, err := s.Call(
 		context.Background(),
 		nil,
 		rpc.MethodPiRemoveProvider,
@@ -124,26 +108,21 @@ func TestPiProvider_InvalidParams(t *testing.T) {
 }
 
 func TestPiProvider_UnknownMethodStaysNotFound(t *testing.T) {
-	s := newPiAuthTestHandler(t)
-	_, err := s.callAgentRPCForTest(context.Background(), nil, "pi.unknownMethod", nil)
+	s := newPiAuthTestRouter(t)
+	_, err := s.Call(context.Background(), nil, "pi.unknownMethod", nil)
 	assertRPCErrorCode(t, err, rpc.CodeMethodNotFound)
 }
 
 func TestPiProvider_CorruptAuthFileIsServerError(t *testing.T) {
-	s := newTestHandler(t)
 	dir := t.TempDir()
-	writeAuthFile(t, dir, "{ broken")
-	s.deps.PIAuth = piauth.NewStore(dir, piauth.WithLockPolicy(
-		piauth.LockPolicy{MaxAttempts: 3, MinDelay: 5 * time.Millisecond, MaxDelay: 10 * time.Millisecond},
-	))
-
-	_, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiListProviders, nil)
+	seedAuthFile(t, dir, "{ broken")
+	s := piAuthRouter(NewStore(dir))
+	_, err := s.Call(context.Background(), nil, rpc.MethodPiListProviders, nil)
 	assertRPCErrorCode(t, err, rpc.CodeServerError)
 }
 
 func TestPiProvider_NilStoreIsServerError(t *testing.T) {
-	s := newTestHandler(t)
-	s.deps.PIAuth = nil
-	_, err := s.callAgentRPCForTest(context.Background(), nil, rpc.MethodPiListProviders, nil)
+	s := piAuthRouter(nil)
+	_, err := s.Call(context.Background(), nil, rpc.MethodPiListProviders, nil)
 	assertRPCErrorCode(t, err, rpc.CodeServerError)
 }

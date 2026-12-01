@@ -101,7 +101,6 @@ type App struct {
 	memory       *memory.Service
 	modelList    *modellist.Service
 	agentMgr     *agentmanager.Manager
-	piAuth       *piauth.Store
 	tokenUsage   tokenusage.Service
 	events       *eventbus.Hub
 	watchers     *workspacewatchers.Watchers
@@ -205,7 +204,7 @@ func Bootstrap(cfg Config) (*App, error) {
 
 	modelList := modellist.NewService()
 	agentMgr := agentmanager.NewManagerWithStderr(cfg.AgentStderr)
-	piAuth := nodeagent.NewManagedPiAuthStore()
+	piAuth, _ := piauth.NewManagedStore() // A nil store reports unavailable through RPC.
 	contextStore := contextstore.NewStore(cfg.SettingsPath)
 	templateStore := localtaskstore.NewTemplateStore(cfg.DataDir)
 	memorySvc := initMemoryService(cfg.DataDir, cfg.MemorySummarizer, cfg.DaemonWSEndpoint)
@@ -278,7 +277,6 @@ func Bootstrap(cfg Config) (*App, error) {
 	agentSvc = nodeagent.NewService(nodeagent.Deps{
 		Workspace:            workspaceSvc,
 		AgentMgr:             agentMgr,
-		PIAuth:               piAuth,
 		ModelList:            modelList,
 		Events:               events,
 		Terminals:            terminals,
@@ -325,7 +323,6 @@ func Bootstrap(cfg Config) (*App, error) {
 		memory:       memorySvc,
 		modelList:    modelList,
 		agentMgr:     agentMgr,
-		piAuth:       piAuth,
 		tokenUsage:   tokenUsage,
 		events:       events,
 		watchers:     watchers,
@@ -370,6 +367,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	localTaskSvc.Register(app.router)
 	analyticsSvc.Register(app.router)
 	agentSvc.Register(app.router)
+	piAuth.RegisterProviderRPC(app.router)
 	app.rpcServer = rpc.NewServer(appHandler{router: app.router, agent: agentSvc})
 	app.rpcServer.BinaryFrameHandler = terminalSvc
 	app.relay = relay.NewClient(relay.ClientConfig{
