@@ -12,12 +12,46 @@ const (
 	tokenUsageStartupDelay = 30 * time.Second
 	tokenUsageHookDebounce = 45 * time.Second
 	tokenUsageSyncInterval = 15 * time.Minute
-	tokenUsageHourLag      = 2 * time.Minute
 )
 
-// Trigger schedules a scan for one agent kind after the hook debounce window.
-// If a scan for that kind is already running, the trigger is coalesced into a
-// single rerun request instead of starting a second scan.
+// agentState is the scheduling state of one agent kind. All fields are
+// guarded by Collector.mu.
+type agentState struct {
+	running       bool      // a scan is executing; no second scan may start
+	rerun         bool      // a trigger arrived while running; scan once more
+	due           time.Time // when the next scan fires; zero when none is scheduled
+	dueSource     string    // log source for the scheduled scan
+	recoverySince int64     // earliest requested scan window start, 0 when none
+}
+
+func (c *Collector) stateLocked(agentKind string) *agentState {
+	st := c.agents[agentKind]
+	if st == nil {
+		st = &agentState{}
+		c.agents[agentKind] = st
+	}
+	return st
+}
+
+// scheduleLocked sets the agent's next scan time, keeping an earlier one.
+func (c *Collector) scheduleLocked(agentKind string, dueAt time.Time, source string) {
+	st := c.stateLocked(agentKind)
+	if st.due.IsZero() || dueAt.Before(st.due) {
+		st.due = dueAt
+		st.dueSource = source
+	}
+}
+
+func (c *Collector) wakeLoop() {
+	select {
+	case c.wake <- struct{}{}:
+	default:
+	}
+}
+
+// Trigger schedules a scan for one agent kind after the hook debounce window;
+// a burst of triggers restarts the window and causes one scan. If a scan for
+// that kind is already running, the trigger is coalesced into a single rerun.
 func (c *Collector) Trigger(agentKind string, source string) {
 	normalizedAgentKind := normalizeTokenUsageAgentKind(agentKind)
 	if normalizedAgentKind == "" {
@@ -25,87 +59,111 @@ func (c *Collector) Trigger(agentKind string, source string) {
 	}
 
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	if c.closed {
-		c.mu.Unlock()
 		return
 	}
-	if c.inFlight[normalizedAgentKind] {
-		c.needsRerun[normalizedAgentKind] = true
-		c.mu.Unlock()
+	st := c.stateLocked(normalizedAgentKind)
+	if st.running {
+		st.rerun = true
 		return
 	}
-	if existingTimer := c.timers[normalizedAgentKind]; existingTimer != nil {
-		existingTimer.Stop()
-	}
-	c.timers[normalizedAgentKind] = time.AfterFunc(tokenUsageHookDebounce, func() {
-		c.runScan(normalizedAgentKind, source)
-	})
-	c.mu.Unlock()
+	st.due = time.Now().Add(c.debounce)
+	st.dueSource = source
+	c.wakeLoop()
 }
 
 func normalizeTokenUsageAgentKind(agentKind string) string {
 	normalized := strings.ToLower(strings.TrimSpace(agentKind))
-	if isTokenTrackingAgentKind(normalized) {
+	if slices.Contains(agentkind.WithTokenTracking, normalized) {
 		return normalized
 	}
 	return ""
 }
 
-func isTokenTrackingAgentKind(kind string) bool {
-	return slices.Contains(agentkind.WithTokenTracking, kind)
+// loop is the collector's only background goroutine. It fires due per-agent
+// scans and the periodic sync, and exits when done is closed.
+func (c *Collector) loop() {
+	defer c.loopDone.Done()
+	ticker := time.NewTicker(tokenUsageSyncInterval)
+	defer ticker.Stop()
+	for {
+		var dueTimer *time.Timer
+		var dueC <-chan time.Time
+		if wait, ok := c.untilNextDue(); ok {
+			dueTimer = time.NewTimer(wait)
+			dueC = dueTimer.C
+		}
+		select {
+		case <-c.done:
+			if dueTimer != nil {
+				dueTimer.Stop()
+			}
+			return
+		case <-c.wake:
+		case <-dueC:
+			c.runDueScans()
+		case <-ticker.C:
+			c.periodicSync()
+		}
+		if dueTimer != nil {
+			dueTimer.Stop()
+		}
+	}
 }
 
-// startSyncLoop starts the periodic dirty-row sync timer. It is a no-op when
-// the loop is already running or the collector is closed.
-func (c *Collector) startSyncLoop() {
+func (c *Collector) untilNextDue() (time.Duration, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.closed || c.syncTimer != nil {
-		return
+	var next time.Time
+	for _, st := range c.agents {
+		if !st.due.IsZero() && (next.IsZero() || st.due.Before(next)) {
+			next = st.due
+		}
 	}
-	c.syncTimer = time.AfterFunc(tokenUsageSyncInterval, c.onPeriodicSync)
+	if next.IsZero() {
+		return 0, false
+	}
+	return time.Until(next), true
 }
 
-func (c *Collector) onPeriodicSync() {
+type dueScan struct{ agentKind, source string }
+
+func (c *Collector) takeDueScans() []dueScan {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	var due []dueScan
+	for agentKind, st := range c.agents {
+		if !st.due.IsZero() && !st.due.After(now) {
+			due = append(due, dueScan{agentKind, st.dueSource})
+			st.due = time.Time{}
+		}
+	}
+	return due
+}
+
+func (c *Collector) runDueScans() {
+	for _, scan := range c.takeDueScans() {
+		select {
+		case <-c.done:
+			return
+		default:
+		}
+		c.runScan(scan.agentKind, scan.source)
+	}
+}
+
+func (c *Collector) periodicSync() {
+	c.refreshPricingAndBackfill()
+	c.maybeBackfillHistoricalCost("periodic", false)
+	c.syncPending("periodic")
+}
+
+func (c *Collector) refreshPricingAndBackfill() {
 	if c.pricingCatalog != nil {
 		c.pricingCatalog.RefreshIfStaleAsync(func() {
 			c.maybeBackfillHistoricalCost("pricing-refresh", true)
 		})
 	}
-	c.maybeBackfillHistoricalCost("periodic", false)
-	c.syncPending("periodic")
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.closed {
-		return
-	}
-	c.syncTimer = time.AfterFunc(tokenUsageSyncInterval, c.onPeriodicSync)
-}
-
-// startHourRolloverLoop starts the hour-rollover sync timer. It is a no-op
-// when the loop is already running or the collector is closed.
-func (c *Collector) startHourRolloverLoop() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.closed || c.hourTimer != nil {
-		return
-	}
-	c.hourTimer = time.AfterFunc(durationUntilNextHourPlusLag(), c.onHourRolloverSync)
-}
-
-func (c *Collector) onHourRolloverSync() {
-	c.syncPending("hour-rollover")
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.closed {
-		return
-	}
-	c.hourTimer = time.AfterFunc(durationUntilNextHourPlusLag(), c.onHourRolloverSync)
-}
-
-func durationUntilNextHourPlusLag() time.Duration {
-	now := time.Now().UTC()
-	nextHour := now.Truncate(time.Hour).Add(time.Hour)
-	target := nextHour.Add(tokenUsageHourLag)
-	return time.Until(target)
 }

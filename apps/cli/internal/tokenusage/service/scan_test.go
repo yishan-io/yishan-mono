@@ -47,7 +47,7 @@ func TestResolveScanStartUnixMilliUsesRecoveryWindowWhenEarlier(t *testing.T) {
 		repo: &stubHourlyUsageRepository{
 			state: tokenusage.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
 		},
-		recoverySinceByAgent: map[string]int64{"opencode": recoverySinceUnixMilli},
+		agents: map[string]*agentState{"opencode": {recoverySince: recoverySinceUnixMilli}},
 	}
 
 	got := collector.resolveScanStartUnixMilli("opencode")
@@ -66,7 +66,7 @@ func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testin
 		repo: &stubHourlyUsageRepository{
 			state: tokenusage.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
 		},
-		recoverySinceByAgent: map[string]int64{"opencode": recoverySinceUnixMilli},
+		agents: map[string]*agentState{"opencode": {recoverySince: recoverySinceUnixMilli}},
 	}
 
 	got := collector.resolveScanStartUnixMilli("opencode")
@@ -83,7 +83,7 @@ func TestRunScanReplacesRowsIdempotently(t *testing.T) {
 	repo := &countingHourlyUsageRepository{
 		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 
 	collector.runScan(testAgentKind, "test")
 	collector.runScan(testAgentKind, "test")
@@ -101,7 +101,7 @@ func TestRunScanReplacesRowsIdempotently(t *testing.T) {
 // rerun residue) so the next runScan retries the same window.
 func TestRunScanRetriesAfterTransientFailure(t *testing.T) {
 	repo := &failingReplaceRepository{failuresRemaining: 1}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 
 	collector.runScan(testAgentKind, "test")
 	collector.runScan(testAgentKind, "test")
@@ -109,31 +109,26 @@ func TestRunScanRetriesAfterTransientFailure(t *testing.T) {
 	if repo.replaceCalls != 2 {
 		t.Fatalf("expected 2 replace calls (first fails, second retries), got %d", repo.replaceCalls)
 	}
-	if collector.inFlight[testAgentKind] {
-		t.Fatal("expected scan to be out of flight after the retry")
-	}
-	if collector.needsRerun[testAgentKind] {
-		t.Fatal("expected no rerun residue after the retry")
+	if st := collector.agents[testAgentKind]; st.running || st.rerun {
+		t.Fatalf("expected no running or rerun residue after the retry, got %#v", st)
 	}
 }
 
 // TestRunScanCoalescesTriggerIntoRerun covers the concurrent-trigger exit
-// criterion: a trigger arriving while the scan is in flight marks needsRerun
-// instead of starting a second scan, and finishScan hands the rerun back to
-// the scheduler.
+// criterion: a trigger arriving while the scan is running marks rerun instead
+// of starting a second scan, and finishScan schedules exactly one follow-up.
 func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
 	collector.beginScan(testAgentKind)
 	collector.Trigger(testAgentKind, "test")
-	if !collector.needsRerun[testAgentKind] {
-		t.Fatal("expected in-flight trigger to mark needsRerun")
+	collector.Trigger(testAgentKind, "test")
+	st := collector.agents[testAgentKind]
+	if !st.rerun || !st.due.IsZero() {
+		t.Fatalf("expected running trigger to mark rerun without scheduling, got %#v", st)
 	}
-	shouldRerun, closed := collector.finishScan(testAgentKind, true)
-	if !shouldRerun {
-		t.Fatal("expected finishScan to report the pending rerun")
-	}
-	if closed {
-		t.Fatal("did not expect collector to be closed")
+	collector.finishScan(testAgentKind, true)
+	if st.running || st.rerun || st.due.IsZero() {
+		t.Fatalf("expected one scheduled follow-up scan, got %#v", st)
 	}
 }
 
@@ -149,7 +144,7 @@ func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 			return []tokenusage.HourlyUsageRow{{AgentKind: "custom-kind"}}, nil
 		},
 	}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 	collector.scanners = scanners
 
 	collector.runScan("custom-kind", "test")
@@ -169,7 +164,7 @@ func TestRunScanUnregisteredKindReturnsEmpty(t *testing.T) {
 	repo := &countingHourlyUsageRepository{
 		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 	collector.scanners = scanner.Scanners{}
 
 	collector.runScan("not-registered", "test")

@@ -63,7 +63,7 @@ func TestSyncPendingPartialOrgFailureLeavesFailedOrgDirty(t *testing.T) {
 			dirtyRow("org-ok", time.Date(2026, 8, 16, 11, 0, 0, 0, time.UTC)),
 		},
 	}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 	collector.runtime = testRuntime(server)
 
 	collector.syncPending("test")
@@ -93,7 +93,7 @@ func TestSyncPendingSkipsEmptyAndUnknownOrgs(t *testing.T) {
 			dirtyRow("unknown", time.Date(2026, 8, 16, 11, 0, 0, 0, time.UTC)),
 		},
 	}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 	collector.runtime = testRuntime(server)
 
 	collector.syncPending("test")
@@ -111,7 +111,7 @@ func TestSyncPendingNoOpWithoutRuntime(t *testing.T) {
 			dirtyRow("org-ok", time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)),
 		},
 	}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 
 	collector.syncPending("test")
 
@@ -128,7 +128,7 @@ func TestSyncPendingWithoutLoginPrunesInsteadOfUploading(t *testing.T) {
 			dirtyRow("org-ok", time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)),
 		},
 	}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 	collector.runtime = account.New(&config.Config{API: config.APIConfig{BaseURL: "http://127.0.0.1:1"}})
 
 	collector.syncPending("test")

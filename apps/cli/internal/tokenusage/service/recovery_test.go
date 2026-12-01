@@ -5,73 +5,57 @@ import (
 	"time"
 )
 
-func TestRequestRecoveryScanMarksInFlightAgentForRerun(t *testing.T) {
-	collector := &Collector{
-		timers:               make(map[string]*time.Timer),
-		inFlight:             map[string]bool{"recovery-probe": true},
-		needsRerun:           make(map[string]bool),
-		recoverySinceByAgent: make(map[string]int64),
-	}
+func TestRecoveryRequestRecordsWindowAndSchedulesIdleAgent(t *testing.T) {
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector.mu.Lock()
+	collector.stateLocked(testAgentKind).recoverySince = 0
+	collector.mu.Unlock()
 
-	shouldRun := collector.requestRecoveryScan("recovery-probe", 123)
-	if shouldRun {
-		t.Fatal("expected in-flight agent not to run immediately")
+	before := time.Now().Add(-tokenUsageRecoveryBackfillWindow).UnixMilli()
+	collector.RequestRecentRecoveryScan("test")
+
+	collector.mu.Lock()
+	defer collector.mu.Unlock()
+	st := collector.agents[testAgentKind]
+	// The loop may already have run and cleared the scan; only the window
+	// (cleared on success) and rerun flag are not asserted for the idle path.
+	if st.rerun {
+		t.Fatal("did not expect an idle agent to be marked for rerun")
 	}
-	if collector.recoverySinceByAgent["recovery-probe"] != 123 {
-		t.Fatal("expected recovery scan request to record the recovery window")
-	}
-	if !collector.needsRerun["recovery-probe"] {
-		t.Fatal("expected in-flight agent to be marked for rerun")
+	if st.recoverySince != 0 && st.recoverySince < before {
+		t.Fatalf("recovery window %d is older than the recovery limit %d", st.recoverySince, before)
 	}
 }
 
-func TestRequestRecoveryScanRecordsWindowWithoutRerunWhenIdle(t *testing.T) {
-	collector := &Collector{
-		timers:               make(map[string]*time.Timer),
-		inFlight:             map[string]bool{"recovery-probe": false},
-		needsRerun:           make(map[string]bool),
-		recoverySinceByAgent: make(map[string]int64),
-	}
+func TestRecoveryRequestMarksRunningAgentForRerun(t *testing.T) {
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector.mu.Lock()
+	collector.stateLocked(testAgentKind).running = true
+	collector.mu.Unlock()
 
-	shouldRun := collector.requestRecoveryScan("recovery-probe", 456)
-	if !shouldRun {
-		t.Fatal("expected idle agent to run immediately")
-	}
-	if collector.recoverySinceByAgent["recovery-probe"] != 456 {
-		t.Fatal("expected recovery scan request to record the recovery window")
-	}
-	if collector.needsRerun["recovery-probe"] {
-		t.Fatal("did not expect idle agent to be marked for rerun")
+	collector.RequestRecentRecoveryScan("test")
+
+	collector.mu.Lock()
+	defer collector.mu.Unlock()
+	st := collector.agents[testAgentKind]
+	if !st.rerun || st.recoverySince == 0 || !st.due.IsZero() {
+		t.Fatalf("expected a running agent to record the window and rerun, got %#v", st)
 	}
 }
 
-func TestRequestRecoveryScanKeepsEarliestWindow(t *testing.T) {
-	t.Parallel()
+func TestRecoveryRequestKeepsEarliestWindow(t *testing.T) {
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	collector.mu.Lock()
+	st := collector.stateLocked(testAgentKind)
+	st.running = true
+	st.recoverySince = 100
+	collector.mu.Unlock()
 
-	collector := &Collector{
-		recoverySinceByAgent: make(map[string]int64),
-	}
-	collector.requestRecoveryScan("opencode", 500)
-	collector.requestRecoveryScan("opencode", 100)
-	if collector.recoverySinceByAgent["opencode"] != 100 {
-		t.Fatalf("expected earliest recovery window to win, got %d", collector.recoverySinceByAgent["opencode"])
-	}
-}
+	collector.RequestRecentRecoveryScan("test")
 
-func TestRequestRecoveryScanIsNoOpAfterClose(t *testing.T) {
-	collector := &Collector{
-		timers:               make(map[string]*time.Timer),
-		inFlight:             make(map[string]bool),
-		needsRerun:           make(map[string]bool),
-		recoverySinceByAgent: make(map[string]int64),
-		closed:               true,
-	}
-
-	shouldRun := collector.requestRecoveryScan("opencode", 123)
-	if shouldRun {
-		t.Fatal("expected closed collector to reject recovery scan")
-	}
-	if _, ok := collector.recoverySinceByAgent["opencode"]; ok {
-		t.Fatal("expected closed collector not to record a recovery window")
+	collector.mu.Lock()
+	defer collector.mu.Unlock()
+	if st.recoverySince != 100 {
+		t.Fatalf("expected earliest recovery window to win, got %d", st.recoverySince)
 	}
 }

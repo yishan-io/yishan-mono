@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"time"
+	"testing"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/files"
@@ -139,21 +139,17 @@ func (s *dirtyRowRepository) MarkHourlyRowsSynced(_ context.Context, rows []toke
 const testAgentKind = agentkind.Pi
 
 // newTestCollector builds a collector wired for scan-path tests: an empty
-// workspace registry, no runtime, the default scanners with testAgentKind
-// stubbed to return no rows, and the given repository. Timers are initialized
-// so trigger paths do not nil-map panic.
-func newTestCollector(repo store.HourlyUsageRepository) *Collector {
-	scanners := scanner.DefaultScanners()
-	scanners[testAgentKind] = func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
-		return []tokenusage.HourlyUsageRow{}, nil
+// workspace registry, no runtime, only testAgentKind registered (returning
+// no rows, so tests never read real session files), and the given repository. The scheduling loop
+// runs until the test ends.
+func newTestCollector(t *testing.T, repo store.HourlyUsageRepository) *Collector {
+	t.Helper()
+	scanners := scanner.Scanners{
+		testAgentKind: func(context.Context, scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+			return []tokenusage.HourlyUsageRow{}, nil
+		},
 	}
-	return &Collector{
-		registry:             instance.NewRegistry(files.NewFileService()),
-		repo:                 repo,
-		scanners:             scanners,
-		timers:               make(map[string]*time.Timer),
-		inFlight:             make(map[string]bool),
-		needsRerun:           make(map[string]bool),
-		recoverySinceByAgent: make(map[string]int64),
-	}
+	c := NewCollector(instance.NewRegistry(files.NewFileService()), nil, repo, nil, scanners)
+	t.Cleanup(c.Close)
+	return c
 }

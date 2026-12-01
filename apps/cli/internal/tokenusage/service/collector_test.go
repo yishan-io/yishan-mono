@@ -6,60 +6,54 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 )
 
-// TestCloseStopsTimersAndRejectsNewWork covers the shutdown exit criterion:
-// after Close, the collector stops its timers and rejects new work.
-func TestCloseStopsTimersAndRejectsNewWork(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
+// TestCloseStopsLoopAndRejectsNewWork covers the shutdown exit criterion:
+// after Close the loop goroutine has exited and new work is rejected.
+func TestCloseStopsLoopAndRejectsNewWork(t *testing.T) {
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
 	collector.Trigger(testAgentKind, "test")
-	if _, ok := collector.timers[testAgentKind]; !ok {
-		t.Fatal("expected a debounce timer before Close")
-	}
 
 	collector.Close()
 
-	if !collector.closed {
-		t.Fatal("expected collector to be closed")
+	select {
+	case <-collector.done:
+	default:
+		t.Fatal("expected done to be closed")
 	}
-	if len(collector.timers) != 0 || collector.syncTimer != nil || collector.hourTimer != nil {
-		t.Fatal("expected all timers stopped")
-	}
+	collector.loopDone.Wait() // returns immediately only when the loop exited
 
-	// Triggers after Close are no-ops and must not resurrect timers.
+	// Work after Close is a no-op and must not schedule scans.
+	collector.agents = map[string]*agentState{}
 	collector.Trigger(testAgentKind, "test")
+	collector.RequestRecentRecoveryScan("test")
 	collector.SyncNow("test")
-	if collector.closed != true {
-		t.Fatal("expected collector to stay closed")
-	}
-	if _, ok := collector.timers[testAgentKind]; ok {
-		t.Fatal("expected no timer after Close")
+	collector.StartStartupScan()
+	if len(collector.agents) != 0 {
+		t.Fatalf("expected no scheduling after Close, got %#v", collector.agents)
 	}
 }
 
 // TestCloseIsIdempotent covers repeated Close calls: the second call must not
-// panic or double-stop timers.
+// panic or double-close channels.
 func TestCloseIsIdempotent(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
 	collector.Close()
 	collector.Close()
-	if !collector.closed {
-		t.Fatal("expected collector to be closed")
-	}
 }
 
-// TestSyncNowSkipsInFlightAgents covers SyncNow's skip rule: an agent with a
+// TestSyncNowSkipsRunningAgents covers SyncNow's skip rule: an agent with a
 // running scan is not started a second time.
-func TestSyncNowSkipsInFlightAgents(t *testing.T) {
+func TestSyncNowSkipsRunningAgents(t *testing.T) {
 	repo := &countingHourlyUsageRepository{
 		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
 	}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 	for _, kind := range tokenUsageScannableAgentKinds {
-		collector.inFlight[kind] = true
+		collector.stateLocked(kind).running = true
 	}
 
 	collector.SyncNow("test")
 
 	if repo.replaceCalls != 0 {
-		t.Fatalf("expected no scan for in-flight agents, got %d replace calls", repo.replaceCalls)
+		t.Fatalf("expected no scan for running agents, got %d replace calls", repo.replaceCalls)
 	}
 }
