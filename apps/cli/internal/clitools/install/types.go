@@ -1,4 +1,4 @@
-// Package clitoolinstall installs and removes supported CLI tools on this node.
+// Package install installs and removes supported CLI tools on this node.
 // The daemon owns CLI tool installs so the same flow works on local machines
 // and remote nodes; the desktop renderer calls these operations over RPC.
 package install

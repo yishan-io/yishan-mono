@@ -10,18 +10,6 @@ import (
 	"testing"
 )
 
-func TestPiInstallerUninstallUnsupported(t *testing.T) {
-	t.Parallel()
-
-	installer := PiInstaller{}
-	if installer.SupportsUninstall() {
-		t.Fatalf("expected pi uninstall to be unsupported")
-	}
-	if err := installer.Uninstall(context.Background()); !errors.Is(err, ErrUnsupportedUninstall) {
-		t.Fatalf("expected ErrUnsupportedUninstall, got %v", err)
-	}
-}
-
 func TestYishanInstallCreatesManagedSymlink(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("test targets unix-style symlinks and HOME-based install paths")
@@ -49,7 +37,7 @@ func TestYishanInstallCreatesManagedSymlink(t *testing.T) {
 		t.Fatalf("expected symlink target %s, got %s", executable, resolveSymlinkTarget(installPath, linkTarget))
 	}
 
-	status := CurrentYishanInstallStatus()
+	status := CurrentYishan()
 	if !status.IsManagedInstall {
 		t.Fatalf("expected managed install to be reported after install")
 	}
@@ -84,7 +72,7 @@ func TestYishanInstallRefusesToOverwriteRegularFile(t *testing.T) {
 	}
 }
 
-func TestYishanInstallStatusNotManagedForForeignSymlink(t *testing.T) {
+func TestCurrentYishan_NotManagedForForeignSymlink(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("test targets unix-style symlinks and HOME-based install paths")
 	}
@@ -104,7 +92,7 @@ func TestYishanInstallStatusNotManagedForForeignSymlink(t *testing.T) {
 		t.Fatalf("symlink foreign binary: %v", err)
 	}
 
-	status := CurrentYishanInstallStatus()
+	status := CurrentYishan()
 	if status.IsManagedInstall {
 		t.Fatalf("expected foreign symlink to not be managed")
 	}

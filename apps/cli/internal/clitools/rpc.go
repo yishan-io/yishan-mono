@@ -8,8 +8,8 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// CLIToolMutationResult contains the refreshed status after installation changes.
-type CLIToolMutationResult struct {
+// MutationResult contains the refreshed status after installation changes.
+type MutationResult struct {
 	OK     bool               `json:"ok"`
 	Status clidetector.Status `json:"status"`
 }
@@ -18,32 +18,32 @@ type CLIToolMutationResult struct {
 func Register(router *rpc.Router) {
 	rpc.RegisterOptionalParams(router, rpc.MethodCLIToolListStatuses,
 		func(_ context.Context, req rpc.SystemRefreshParams) ([]clidetector.Status, error) {
-			return listCLIToolDetectionStatusesWithRefresh(req.Refresh), nil
+			return listStatuses(req.Refresh), nil
 		})
 	rpc.Register(router, rpc.MethodCLIToolInstall, installRPC)
 	rpc.Register(router, rpc.MethodCLIToolUninstall, uninstallRPC)
 }
 
-func installRPC(ctx context.Context, req rpc.SystemCLIToolInstallParams) (CLIToolMutationResult, error) {
+func installRPC(ctx context.Context, req rpc.SystemCLIToolInstallParams) (MutationResult, error) {
 	toolID := strings.TrimSpace(req.ToolID)
 	if toolID == "" {
-		return CLIToolMutationResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "toolId is required")
+		return MutationResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "toolId is required")
 	}
-	status, err := installCLITool(ctx, toolID)
+	status, err := install(ctx, toolID)
 	if err != nil {
-		return CLIToolMutationResult{}, err
+		return MutationResult{}, err
 	}
-	return CLIToolMutationResult{OK: true, Status: status}, nil
+	return MutationResult{OK: true, Status: status}, nil
 }
 
-func uninstallRPC(ctx context.Context, req rpc.SystemCLIToolUninstallParams) (CLIToolMutationResult, error) {
+func uninstallRPC(ctx context.Context, req rpc.SystemCLIToolUninstallParams) (MutationResult, error) {
 	toolID := strings.TrimSpace(req.ToolID)
 	if toolID == "" {
-		return CLIToolMutationResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "toolId is required")
+		return MutationResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "toolId is required")
 	}
-	status, err := uninstallCLITool(ctx, toolID)
+	status, err := uninstall(ctx, toolID)
 	if err != nil {
-		return CLIToolMutationResult{}, err
+		return MutationResult{}, err
 	}
-	return CLIToolMutationResult{OK: true, Status: status}, nil
+	return MutationResult{OK: true, Status: status}, nil
 }

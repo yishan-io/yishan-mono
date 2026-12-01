@@ -11,7 +11,7 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
-func TestListAgentCLIDetectionStatusesWithOptionsDetectsVersion(t *testing.T) {
+func TestAgents_DetectsVersion(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("test currently targets unix-style executable permissions")
 	}
@@ -22,7 +22,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsDetectsVersion(t *testing.T) {
 
 	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
-	statusByAgent := map[string]AgentCLIDetectionStatus{}
+	statusByAgent := map[string]AgentStatus{}
 	for _, status := range statuses {
 		statusByAgent[status.AgentKind] = status
 	}
@@ -89,7 +89,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsDetectsVersion(t *testing.T) {
 
 }
 
-func TestListAgentCLIDetectionStatusesWithOptionsDetectsAgentBinaryNames(t *testing.T) {
+func TestAgents_DetectsAgentBinaryNames(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("test currently targets unix-style executable permissions")
 	}
@@ -100,7 +100,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsDetectsAgentBinaryNames(t *test
 
 	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
-	statusByAgent := map[string]AgentCLIDetectionStatus{}
+	statusByAgent := map[string]AgentStatus{}
 	for _, status := range statuses {
 		statusByAgent[status.AgentKind] = status
 	}
@@ -122,7 +122,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsDetectsAgentBinaryNames(t *test
 	}
 }
 
-func TestListAgentCLIDetectionStatusesWithOptionsUsesPiDashDashVersionOnly(t *testing.T) {
+func TestAgents_UsesPiDashDashVersionOnly(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("test currently targets unix-style executable permissions")
 	}
@@ -142,7 +142,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsUsesPiDashDashVersionOnly(t *te
 
 	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
-	statusByAgent := map[string]AgentCLIDetectionStatus{}
+	statusByAgent := map[string]AgentStatus{}
 	for _, status := range statuses {
 		statusByAgent[status.AgentKind] = status
 	}
@@ -156,7 +156,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsUsesPiDashDashVersionOnly(t *te
 	}
 }
 
-func TestListAgentCLIDetectionStatusesWithOptionsUsesCommandEnvForVersionCheck(t *testing.T) {
+func TestAgents_UsesCommandEnvForVersionCheck(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("test currently targets unix-style executable permissions")
 	}
@@ -177,7 +177,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsUsesCommandEnvForVersionCheck(t
 
 	statuses := detectAgentCLIs([]string{"PATH=" + binDir})
 
-	statusByAgent := map[string]AgentCLIDetectionStatus{}
+	statusByAgent := map[string]AgentStatus{}
 	for _, status := range statuses {
 		statusByAgent[status.AgentKind] = status
 	}
@@ -191,7 +191,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsUsesCommandEnvForVersionCheck(t
 	}
 }
 
-func TestListAgentCLIDetectionStatusesWithOptionsSkipsExcludedDirectories(t *testing.T) {
+func TestAgents_SkipsExcludedDirectories(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("test currently targets unix-style executable permissions")
 	}
@@ -215,7 +215,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsSkipsExcludedDirectories(t *tes
 	}
 }
 
-func TestListAgentCLIDetectionStatusesWithOptionsTreatsBrokenWrapperAsUndetected(t *testing.T) {
+func TestAgents_TreatsBrokenWrapperAsUndetected(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("test currently targets unix-style executable permissions")
 	}
@@ -243,7 +243,7 @@ func TestListAgentCLIDetectionStatusesWithOptionsTreatsBrokenWrapperAsUndetected
 	}
 }
 
-func TestListAgentCLIDetectionStatusesCachesWithinTTL(t *testing.T) {
+func TestAgents_CachesWithinTTL(t *testing.T) {
 	t.Setenv("PATH", "")
 	setAgentDetectionCacheTTL(t, 5*time.Minute)
 	resetAgentDetectionCacheForTest()
@@ -257,8 +257,8 @@ func TestListAgentCLIDetectionStatusesCachesWithinTTL(t *testing.T) {
 	t.Setenv("PATH", binDir)
 	writeExecutableScript(t, binDir, "opencode", "0.11.3")
 
-	firstStatuses := ListAgentCLIDetectionStatuses()
-	firstByAgent := map[string]AgentCLIDetectionStatus{}
+	firstStatuses := Agents(false)
+	firstByAgent := map[string]AgentStatus{}
 	for _, status := range firstStatuses {
 		firstByAgent[status.AgentKind] = status
 	}
@@ -267,8 +267,8 @@ func TestListAgentCLIDetectionStatusesCachesWithinTTL(t *testing.T) {
 	}
 
 	writeExecutableScript(t, binDir, "opencode", "9.9.9")
-	secondStatuses := ListAgentCLIDetectionStatuses()
-	secondByAgent := map[string]AgentCLIDetectionStatus{}
+	secondStatuses := Agents(false)
+	secondByAgent := map[string]AgentStatus{}
 	for _, status := range secondStatuses {
 		secondByAgent[status.AgentKind] = status
 	}
@@ -278,7 +278,7 @@ func TestListAgentCLIDetectionStatusesCachesWithinTTL(t *testing.T) {
 	}
 }
 
-func TestListAgentCLIDetectionStatusesRefreshesAfterTTLExpiry(t *testing.T) {
+func TestAgents_RefreshesAfterTTLExpiry(t *testing.T) {
 	t.Setenv("PATH", "")
 	setAgentDetectionCacheTTL(t, 50*time.Millisecond)
 	resetAgentDetectionCacheForTest()
@@ -292,12 +292,12 @@ func TestListAgentCLIDetectionStatusesRefreshesAfterTTLExpiry(t *testing.T) {
 	t.Setenv("PATH", binDir)
 	writeExecutableScript(t, binDir, "opencode", "0.11.3")
 
-	_ = ListAgentCLIDetectionStatuses()
+	_ = Agents(false)
 	writeExecutableScript(t, binDir, "opencode", "9.9.9")
 	time.Sleep(80 * time.Millisecond)
 
-	statuses := ListAgentCLIDetectionStatuses()
-	statusByAgent := map[string]AgentCLIDetectionStatus{}
+	statuses := Agents(false)
+	statusByAgent := map[string]AgentStatus{}
 	for _, status := range statuses {
 		statusByAgent[status.AgentKind] = status
 	}
@@ -310,7 +310,7 @@ func TestListAgentCLIDetectionStatusesRefreshesAfterTTLExpiry(t *testing.T) {
 	}
 }
 
-func TestListAgentCLIDetectionStatusesUsesCachedResultWhenPathChangesWithinTTL(t *testing.T) {
+func TestAgents_UsesCachedResultWhenPathChangesWithinTTL(t *testing.T) {
 	setAgentDetectionCacheTTL(t, 5*time.Minute)
 	resetAgentDetectionCacheForTest()
 	t.Cleanup(resetAgentDetectionCacheForTest)
@@ -325,11 +325,11 @@ func TestListAgentCLIDetectionStatusesUsesCachedResultWhenPathChangesWithinTTL(t
 	writeExecutableScript(t, secondBinDir, "opencode", "2.0.0")
 
 	t.Setenv("PATH", firstBinDir)
-	_ = ListAgentCLIDetectionStatuses()
+	_ = Agents(false)
 
 	t.Setenv("PATH", secondBinDir)
-	statuses := ListAgentCLIDetectionStatuses()
-	statusByAgent := map[string]AgentCLIDetectionStatus{}
+	statuses := Agents(false)
+	statusByAgent := map[string]AgentStatus{}
 	for _, status := range statuses {
 		statusByAgent[status.AgentKind] = status
 	}
@@ -342,7 +342,7 @@ func TestListAgentCLIDetectionStatusesUsesCachedResultWhenPathChangesWithinTTL(t
 	}
 }
 
-func TestListAgentCLIDetectionStatusesForceRefreshBypassesTTLCache(t *testing.T) {
+func TestAgents_ForceRefreshBypassesTTLCache(t *testing.T) {
 	t.Setenv("PATH", "")
 	setAgentDetectionCacheTTL(t, 5*time.Minute)
 	resetAgentDetectionCacheForTest()
@@ -356,11 +356,11 @@ func TestListAgentCLIDetectionStatusesForceRefreshBypassesTTLCache(t *testing.T)
 	t.Setenv("PATH", binDir)
 	writeExecutableScript(t, binDir, "opencode", "0.11.3")
 
-	_ = ListAgentCLIDetectionStatusesWithRefresh(false)
+	_ = Agents(false)
 	writeExecutableScript(t, binDir, "opencode", "8.8.8")
 
-	statuses := ListAgentCLIDetectionStatusesWithRefresh(true)
-	statusByAgent := map[string]AgentCLIDetectionStatus{}
+	statuses := Agents(true)
+	statusByAgent := map[string]AgentStatus{}
 	for _, status := range statuses {
 		statusByAgent[status.AgentKind] = status
 	}

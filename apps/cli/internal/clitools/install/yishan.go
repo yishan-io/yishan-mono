@@ -13,8 +13,8 @@ import (
 // YishanToolID is the tool ID of the yishan CLI (the daemon binary itself).
 const YishanToolID = "yishan"
 
-// YishanInstallStatus describes the yishan CLI availability on this node.
-type YishanInstallStatus struct {
+// YishanStatus describes the yishan CLI availability on this node.
+type YishanStatus struct {
 	IsAvailableInPath bool
 	ResolvedPath      string
 	IsManagedInstall  bool
@@ -73,7 +73,7 @@ func (YishanInstaller) SupportsUninstall() bool { return true }
 
 // YishanInstallStatus reports whether yishan is on PATH and whether the
 // managed install symlink currently points at the running daemon binary.
-func CurrentYishanInstallStatus() YishanInstallStatus {
+func CurrentYishan() YishanStatus {
 	installPath := yishanInstallPath()
 	executable, execErr := os.Executable()
 
@@ -96,7 +96,7 @@ func CurrentYishanInstallStatus() YishanInstallStatus {
 		effectiveResolvedPath = installPath
 	}
 
-	return YishanInstallStatus{
+	return YishanStatus{
 		IsAvailableInPath: isAvailableInPath,
 		ResolvedPath:      effectiveResolvedPath,
 		IsManagedInstall:  isManaged,

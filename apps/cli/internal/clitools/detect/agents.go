@@ -28,35 +28,29 @@ var agentDetectionCacheTTL = time.Hour
 var agentDetectionCache struct {
 	mu        sync.Mutex
 	expiresAt time.Time
-	statuses  []AgentCLIDetectionStatus
+	statuses  []AgentStatus
 }
 
-// AgentCLIDetectionStatus captures one supported agent CLI detection result.
-type AgentCLIDetectionStatus struct {
+// AgentStatus captures one supported agent CLI detection result.
+type AgentStatus struct {
 	AgentKind string `json:"agentKind"`
 	Detected  bool   `json:"detected"`
 	Version   string `json:"version,omitempty"`
 }
 
-// ListAgentCLIDetectionStatuses returns detection statuses for all supported desktop agent CLIs.
-// It uses the cached result if available.
-func ListAgentCLIDetectionStatuses() []AgentCLIDetectionStatus {
-	return ListAgentCLIDetectionStatusesWithRefresh(false)
-}
-
-// ListAgentCLIDetectionStatusesWithRefresh returns detection statuses, optionally
-// bypassing the cache when forceRefresh is true.
-func ListAgentCLIDetectionStatusesWithRefresh(forceRefresh bool) []AgentCLIDetectionStatus {
+// Agents returns detection statuses for all supported desktop agent CLIs. A
+// cached result is reused until it expires, unless forceRefresh is true.
+func Agents(forceRefresh bool) []AgentStatus {
 	cache := &agentDetectionCache
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
 	if !forceRefresh && len(cache.statuses) > 0 && !time.Now().After(cache.expiresAt) {
-		return append([]AgentCLIDetectionStatus(nil), cache.statuses...)
+		return append([]AgentStatus(nil), cache.statuses...)
 	}
 
 	statuses := detectAgentCLIs(resolveDetectionEnv())
-	cache.statuses = append([]AgentCLIDetectionStatus(nil), statuses...)
+	cache.statuses = append([]AgentStatus(nil), statuses...)
 	cache.expiresAt = time.Now().Add(agentDetectionCacheTTL)
 	return statuses
 }
@@ -74,8 +68,8 @@ func resolveDetectionEnv() []string {
 
 // detectAgentCLIs probes every supported agent CLI concurrently. PATH, PATHEXT and
 // MANAGED_BIN_DIR are read from env, which is also the environment the probes run in.
-func detectAgentCLIs(env []string) []AgentCLIDetectionStatus {
-	statuses := make([]AgentCLIDetectionStatus, len(agentkind.All))
+func detectAgentCLIs(env []string) []AgentStatus {
+	statuses := make([]AgentStatus, len(agentkind.All))
 	var waitGroup sync.WaitGroup
 	for index, kind := range agentkind.All {
 		waitGroup.Go(func() { statuses[index] = detectAgentCLI(kind, env) })
@@ -84,12 +78,12 @@ func detectAgentCLIs(env []string) []AgentCLIDetectionStatus {
 	return statuses
 }
 
-func detectAgentCLI(kind string, env []string) AgentCLIDetectionStatus {
+func detectAgentCLI(kind string, env []string) AgentStatus {
 	command := kind
 	if kind == agentkind.Cursor {
 		kind = cursorAgentKind
 	}
-	status := AgentCLIDetectionStatus{AgentKind: kind}
+	status := AgentStatus{AgentKind: kind}
 
 	managedBinDir := strings.TrimSpace(shellenv.EnvValueOrDefault(env, managedBinDirEnvKey, ""))
 	binaryPath, ok := shellenv.FindExecutable(command, env, managedBinDir)

@@ -15,33 +15,33 @@ import (
 )
 
 const (
-	CLIToolCategoryAgent       = "agent"
-	CLIToolCategoryIntegration = "integration"
-	CLIToolCategoryManaged     = "managed"
+	CategoryAgent       = "agent"
+	CategoryIntegration = "integration"
+	CategoryManaged     = "managed"
 )
 
-// cliToolDetectors lists the detectors whose statuses are merged for the status RPC.
-var cliToolDetectors = []func(forceRefresh bool) []clidetector.Status{
-	detectAgentCLITools,
-	detectGitHubCLITool,
-	detectYishanCLITool,
+// detectors lists the detectors whose statuses are merged for the status RPC.
+var detectors = []func(forceRefresh bool) []clidetector.Status{
+	detectAgents,
+	detectGitHub,
+	detectYishan,
 }
 
-// cliToolInstallers maps a tool ID to the installer that manages it.
-var cliToolInstallers = map[string]clitoolinstall.Installer{
+// toolInstallers maps a tool ID to the installer that manages it.
+var toolInstallers = map[string]clitoolinstall.Installer{
 	clitoolinstall.PiToolID:     clitoolinstall.PiInstaller{},
 	clitoolinstall.YishanToolID: clitoolinstall.YishanInstaller{},
 }
 
 var ensureDefaultPiExtensionSetup = home.EnsureDefaultPiExtensionSetupContext
-var findCLIToolStatusAfterInstall = findCLIToolStatus
+var statusAfterInstall = findStatus
 
-// listCLIToolDetectionStatusesWithRefresh runs every detector concurrently and returns the
+// listStatuses runs every detector concurrently and returns the
 // merged statuses ordered by category, then tool ID.
-func listCLIToolDetectionStatusesWithRefresh(forceRefresh bool) []clidetector.Status {
-	results := make([][]clidetector.Status, len(cliToolDetectors))
+func listStatuses(forceRefresh bool) []clidetector.Status {
+	results := make([][]clidetector.Status, len(detectors))
 	var waitGroup sync.WaitGroup
-	for index, detect := range cliToolDetectors {
+	for index, detect := range detectors {
 		waitGroup.Go(func() { results[index] = detect(forceRefresh) })
 	}
 	waitGroup.Wait()
@@ -53,8 +53,8 @@ func listCLIToolDetectionStatusesWithRefresh(forceRefresh bool) []clidetector.St
 	return statuses
 }
 
-func detectAgentCLITools(forceRefresh bool) []clidetector.Status {
-	statuses := clidetector.ListAgentCLIDetectionStatusesWithRefresh(forceRefresh)
+func detectAgents(forceRefresh bool) []clidetector.Status {
+	statuses := clidetector.Agents(forceRefresh)
 	results := make([]clidetector.Status, 0, len(statuses))
 	for _, status := range statuses {
 		detail := "Not detected"
@@ -67,7 +67,7 @@ func detectAgentCLITools(forceRefresh bool) []clidetector.Status {
 
 		entry := clidetector.Status{
 			ToolID:         status.AgentKind,
-			Category:       CLIToolCategoryAgent,
+			Category:       CategoryAgent,
 			Label:          status.AgentKind,
 			Installed:      status.Detected,
 			Version:        status.Version,
@@ -82,12 +82,12 @@ func detectAgentCLITools(forceRefresh bool) []clidetector.Status {
 	return results
 }
 
-func detectGitHubCLITool(forceRefresh bool) []clidetector.Status {
-	githubStatus := clidetector.CheckGitHubConnectionStatusRaw(forceRefresh)
+func detectGitHub(forceRefresh bool) []clidetector.Status {
+	githubStatus := clidetector.GitHub(forceRefresh)
 	authenticated := githubStatus.LoggedIn
 	return []clidetector.Status{{
 		ToolID:         "github",
-		Category:       CLIToolCategoryIntegration,
+		Category:       CategoryIntegration,
 		Label:          "GitHub",
 		Installed:      githubStatus.Installed,
 		Version:        githubStatus.Version,
@@ -98,16 +98,16 @@ func detectGitHubCLITool(forceRefresh bool) []clidetector.Status {
 	}}
 }
 
-// detectYishanCLITool reports the managed yishan CLI availability on this node.
-func detectYishanCLITool(_ bool) []clidetector.Status {
-	status := clitoolinstall.CurrentYishanInstallStatus()
+// detectYishan reports the managed yishan CLI availability on this node.
+func detectYishan(_ bool) []clidetector.Status {
+	status := clitoolinstall.CurrentYishan()
 	statusDetail := "Not detected"
 	if status.IsAvailableInPath {
 		statusDetail = "Detected"
 	}
 	return []clidetector.Status{{
 		ToolID:         clitoolinstall.YishanToolID,
-		Category:       CLIToolCategoryManaged,
+		Category:       CategoryManaged,
 		Label:          "Yishan",
 		Installed:      status.IsAvailableInPath,
 		StatusDetail:   statusDetail,
@@ -116,9 +116,9 @@ func detectYishanCLITool(_ bool) []clidetector.Status {
 	}}
 }
 
-// installCLITool installs one registered CLI tool and returns its fresh status.
-func installCLITool(ctx context.Context, toolID string) (clidetector.Status, error) {
-	installer, ok := cliToolInstallers[toolID]
+// install installs one registered CLI tool and returns its fresh status.
+func install(ctx context.Context, toolID string) (clidetector.Status, error) {
+	installer, ok := toolInstallers[toolID]
 	if !ok {
 		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
 	}
@@ -130,12 +130,12 @@ func installCLITool(ctx context.Context, toolID string) (clidetector.Status, err
 			return clidetector.Status{}, fmt.Errorf("set up default Pi extensions: %w", err)
 		}
 	}
-	return findCLIToolStatusAfterInstall(toolID)
+	return statusAfterInstall(toolID)
 }
 
-// uninstallCLITool uninstalls one registered CLI tool and returns its fresh status.
-func uninstallCLITool(ctx context.Context, toolID string) (clidetector.Status, error) {
-	installer, ok := cliToolInstallers[toolID]
+// uninstall uninstalls one registered CLI tool and returns its fresh status.
+func uninstall(ctx context.Context, toolID string) (clidetector.Status, error) {
+	installer, ok := toolInstallers[toolID]
 	if !ok {
 		return clidetector.Status{}, rpc.NewRPCError(rpc.CodeInvalidParams, fmt.Sprintf("unknown CLI tool: %s", toolID))
 	}
@@ -148,12 +148,12 @@ func uninstallCLITool(ctx context.Context, toolID string) (clidetector.Status, e
 	if err := installer.Uninstall(ctx); err != nil {
 		return clidetector.Status{}, err
 	}
-	return findCLIToolStatus(toolID)
+	return findStatus(toolID)
 }
 
-// findCLIToolStatus returns one tool's status with a force-refreshed detection.
-func findCLIToolStatus(toolID string) (clidetector.Status, error) {
-	for _, status := range listCLIToolDetectionStatusesWithRefresh(true) {
+// findStatus returns one tool's status with a force-refreshed detection.
+func findStatus(toolID string) (clidetector.Status, error) {
+	for _, status := range listStatuses(true) {
 		if status.ToolID == toolID {
 			return status, nil
 		}

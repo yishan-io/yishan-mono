@@ -15,8 +15,8 @@ const ghDetectionCacheTTLEnvKey = "GITHUB_DETECTION_CACHE_TTL"
 const defaultGhDetectionCacheTTL = 5 * time.Minute
 const ghAuthStatusTimeout = 5 * time.Second
 
-// GitHubConnectionStatus represents the status of the local GitHub CLI connection.
-type GitHubConnectionStatus struct {
+// GitHubStatus represents the status of the local GitHub CLI connection.
+type GitHubStatus struct {
 	// Installed is true when the `gh` CLI binary is found in the user's PATH.
 	Installed bool `json:"installed"`
 	// LoggedIn is true when `gh auth status` reports an authenticated session.
@@ -31,7 +31,7 @@ type GitHubConnectionStatus struct {
 
 type cachedGitHubDetectionResult struct {
 	ExpiresAt time.Time
-	Status    GitHubConnectionStatus
+	Status    GitHubStatus
 }
 
 type gitHubDetectionCache struct {
@@ -43,9 +43,9 @@ func newGitHubDetectionCache() *gitHubDetectionCache {
 	return &gitHubDetectionCache{}
 }
 
-func (c *gitHubDetectionCache) load(ttl time.Duration) (GitHubConnectionStatus, bool) {
+func (c *gitHubDetectionCache) load(ttl time.Duration) (GitHubStatus, bool) {
 	if ttl <= 0 {
-		return GitHubConnectionStatus{}, false
+		return GitHubStatus{}, false
 	}
 
 	now := time.Now()
@@ -53,13 +53,13 @@ func (c *gitHubDetectionCache) load(ttl time.Duration) (GitHubConnectionStatus, 
 	defer c.mu.Unlock()
 
 	if now.After(c.value.ExpiresAt) {
-		return GitHubConnectionStatus{}, false
+		return GitHubStatus{}, false
 	}
 
 	return c.value.Status, true
 }
 
-func (c *gitHubDetectionCache) store(ttl time.Duration, status GitHubConnectionStatus) {
+func (c *gitHubDetectionCache) store(ttl time.Duration, status GitHubStatus) {
 	if ttl <= 0 {
 		return
 	}
@@ -75,14 +75,10 @@ func (c *gitHubDetectionCache) store(ttl time.Duration, status GitHubConnectionS
 
 var defaultGitHubDetectionCache = newGitHubDetectionCache()
 
-// CheckGitHubConnectionStatus detects whether the GitHub CLI is installed and
+// GitHub detects whether the GitHub CLI is installed and
 // the user is authenticated. Results are cached to avoid repeated subprocess
 // invocations.
-func CheckGitHubConnectionStatus(forceRefresh bool) GitHubConnectionStatus {
-	return CheckGitHubConnectionStatusRaw(forceRefresh)
-}
-
-func CheckGitHubConnectionStatusRaw(forceRefresh bool) GitHubConnectionStatus {
+func GitHub(forceRefresh bool) GitHubStatus {
 	ttl := resolveGhDetectionCacheTTL()
 
 	if !forceRefresh {
@@ -111,13 +107,13 @@ func resolveGhDetectionCacheTTL() time.Duration {
 	return ttl
 }
 
-func detectGitHubConnectionStatus() GitHubConnectionStatus {
+func detectGitHubConnectionStatus() GitHubStatus {
 	// Step 1: Check if `gh` is installed by locating it in PATH.
 	// Reuse the same PATH resolution logic as agent detection so that tools
 	// installed via nvm/pyenv/brew etc. are also found.
 	ghPath := findGhCLIInPath()
 	if ghPath == "" {
-		return GitHubConnectionStatus{
+		return GitHubStatus{
 			Installed:    false,
 			LoggedIn:     false,
 			StatusDetail: "GitHub CLI (gh) is not installed",
@@ -130,7 +126,7 @@ func detectGitHubConnectionStatus() GitHubConnectionStatus {
 	// Step 3: Check auth status with `gh auth status`.
 	username, loggedIn := checkGhAuthStatus(ghPath)
 	if !loggedIn {
-		return GitHubConnectionStatus{
+		return GitHubStatus{
 			Installed:    true,
 			LoggedIn:     false,
 			Version:      version,
@@ -143,7 +139,7 @@ func detectGitHubConnectionStatus() GitHubConnectionStatus {
 		detail = "Connected to GitHub as " + username
 	}
 
-	return GitHubConnectionStatus{
+	return GitHubStatus{
 		Installed:    true,
 		LoggedIn:     true,
 		Username:     username,

@@ -2,6 +2,7 @@ package install
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -72,5 +73,17 @@ func TestPiLatestVersionWithClientFailsWithoutCaching(t *testing.T) {
 	client := &http.Client{}
 	if got := piLatestVersionWithClient(context.Background(), client); got != "" {
 		t.Fatalf("expected empty on server error, got %q", got)
+	}
+}
+
+func TestPiInstallerUninstallUnsupported(t *testing.T) {
+	t.Parallel()
+
+	installer := PiInstaller{}
+	if installer.SupportsUninstall() {
+		t.Fatalf("expected pi uninstall to be unsupported")
+	}
+	if err := installer.Uninstall(context.Background()); !errors.Is(err, ErrUnsupportedUninstall) {
+		t.Fatalf("expected ErrUnsupportedUninstall, got %v", err)
 	}
 }
