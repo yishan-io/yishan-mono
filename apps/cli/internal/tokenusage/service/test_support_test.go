@@ -6,14 +6,12 @@ import (
 	"testing"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/scanner"
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-// stubStore satisfies Store with
-// empty behavior; tests override individual methods via embedding. It keeps
+// stubStore satisfies Store with empty behavior; tests override individual methods via embedding. It keeps
 // each agent's last scan start in memory.
 type stubStore struct {
 	mu       sync.Mutex
@@ -113,7 +111,7 @@ func newTestCollector(t *testing.T, repo Store) *Collector {
 			return []tokenusage.HourlyUsageRow{}, nil
 		},
 	}
-	c := NewCollector(instance.NewRegistry(files.New(nil)), repo, nil, scanners)
+	c := NewCollector(instance.NewRegistry(), repo, nil, scanners)
 	t.Cleanup(c.Close)
 	return c
 }

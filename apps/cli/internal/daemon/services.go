@@ -1,0 +1,236 @@
+package daemon
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	agentcatalog "yishan/apps/cli/internal/agent/catalog"
+	agentchat "yishan/apps/cli/internal/agent/pi/chat"
+	pihome "yishan/apps/cli/internal/agent/pi/home"
+	agentrun "yishan/apps/cli/internal/agent/run"
+	"yishan/apps/cli/internal/analytics"
+	"yishan/apps/cli/internal/localtask"
+	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/preferences"
+	"yishan/apps/cli/internal/project"
+	"yishan/apps/cli/internal/scheduledjob"
+	"yishan/apps/cli/internal/terminal"
+	"yishan/apps/cli/internal/tokenusage"
+	tokenusagesvc "yishan/apps/cli/internal/tokenusage/service"
+	"yishan/apps/cli/internal/workspace"
+	workspacesvc "yishan/apps/cli/internal/workspace/service"
+
+	"github.com/rs/zerolog/log"
+)
+
+// services holds the feature services. Each one serves RPC methods or a use
+// case and depends on stores, infra, state, and the services built before it.
+type services struct {
+	Models      *agentcatalog.Service
+	PiAuth      *pihome.Store
+	Preferences *preferences.Service
+	Analytics   *analytics.Service
+	TokenUsage  tokenusage.Service
+	// AgentUsage records which agents ran in each workspace.
+	AgentUsage *tokenusagesvc.UsageTracker
+	// Memory is nil when the memory database cannot be opened.
+	Memory     *memory.Service
+	Projects   *project.Service
+	LocalTasks *localtask.Service
+	Workspaces *workspacesvc.Service
+	Agents     *agentchat.Service
+	Terminals  *terminal.Service
+	Jobs       *scheduledjob.Runtime
+}
+
+func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*services, error) {
+	svc := &services{
+		Models:      agentcatalog.NewService(),
+		Preferences: preferences.NewService(preferences.Deps{Store: st.Preferences}),
+		Analytics:   analytics.NewService(analytics.Deps{Store: st.Analytics}),
+		TokenUsage:  newTokenUsage(cfg, st, s, lc),
+		AgentUsage:  tokenusagesvc.NewUsageTracker(),
+		Memory:      newMemory(cfg, st, lc),
+	}
+	lc.OnStop(agentcatalog.ShutdownShell)
+	svc.PiAuth, _ = pihome.NewManagedStore() // A nil store reports unavailable through RPC.
+	svc.Projects = project.NewService(project.Deps{
+		Store: st.Projects, ListWorkspaces: listProjectWorkspaces(st, s), NodeID: cfg.NodeID,
+	})
+	svc.LocalTasks = newLocalTasks(cfg, st, in, s, svc)
+	svc.Workspaces = newWorkspaces(cfg, st, in, s, svc, lc)
+	svc.Agents = newAgents(cfg, in, svc, lc)
+	linkWorkspaceAgents(svc.Workspaces, svc.Agents)
+	svc.Terminals = newTerminalService(in, svc.Workspaces)
+	consumeFileChanges(in, s, svc.Memory, lc)
+	jobs, err := newScheduledJobs(cfg, st, svc.Projects, lc)
+	if err != nil {
+		return nil, err
+	}
+	svc.Jobs = jobs
+	return svc, nil
+}
+
+// taskContexts lists Local Task context directories for the memory index.
+func (svc *services) taskContexts() memory.TaskContextSource {
+	return taskContextSource{tasks: svc.LocalTasks}
+}
+
+func (svc *services) refreshTaskContexts() {
+	svc.Memory.RefreshTaskContexts(context.Background(), svc.taskContexts())
+}
+
+func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Service {
+	usage := cfg.TokenUsage
+	if usage == nil {
+		usage = tokenusagesvc.New(s.Registry, st.TokenUsage, cfg.EnvDir)
+	}
+	lc.OnStart("token usage scan", func() error { usage.StartStartupScan(); return nil })
+	lc.OnStop(usage.Close)
+	return usage
+}
+
+func newMemory(cfg Config, st stores, lc *lifecycle) *memory.Service {
+	mem := initMemoryService(cfg.DataDir, memory.LoadConfig(context.Background(), st.Preferences), cfg.WSEndpoint)
+	if mem == nil {
+		return nil
+	}
+	lc.OnStop(func() {
+		if err := mem.Close(); err != nil {
+			log.Warn().Err(err).Msg("failed to close memory service")
+		}
+	})
+	return mem
+}
+
+// listProjectWorkspaces lists a project's live workspace rows with the runtime
+// state and health of their open instances applied.
+func listProjectWorkspaces(st stores, s state) func(context.Context, string) ([]workspace.Record, error) {
+	return func(ctx context.Context, projectID string) ([]workspace.Record, error) {
+		records, err := st.Workspaces.ListLiveByProject(ctx, projectID)
+		return s.Registry.ApplyRuntime(records), err
+	}
+}
+
+func newLocalTasks(cfg Config, st stores, in infra, s state, svc *services) *localtask.Service {
+	return localtask.NewService(localtask.Deps{
+		TaskStore:           st.Tasks,
+		Registry:            s.Registry,
+		WorkspaceLookup:     st.Workspaces,
+		ProjectResolver:     svc.Projects,
+		TaskPrefixes:        svc.Projects,
+		Events:              in.Events,
+		DataDir:             cfg.DataDir,
+		TaskContextsChanged: svc.refreshTaskContexts,
+		TaskTitleChanged: func(ctx context.Context, taskID string, taskTitle string) {
+			svc.Memory.RefreshTaskContextTitle(ctx, svc.taskContexts(), taskID, taskTitle)
+		},
+	})
+}
+
+func newWorkspaces(
+	cfg Config, st stores, in infra, s state, svc *services, lc *lifecycle,
+) *workspacesvc.Service {
+	workspaces := workspacesvc.New(workspacesvc.Deps{
+		Registry: s.Registry, Watchers: s.Watchers, PRTracker: s.PRTracker,
+		WorkspaceStore: st.Workspaces, PullRequestStore: st.PullRequests, CleanupStore: st.Cleanups,
+		Files: in.Files, Git: in.Git, Terminals: in.Terminals, Events: in.Events,
+		Memory: svc.Memory, TokenUsage: svc.TokenUsage, Usage: svc.AgentUsage,
+		ListProjects: st.Projects.ListByOrganization,
+		NodeID:       cfg.NodeID, LogFilePath: cfg.LogFilePath,
+		WorkspaceAvailabilityChanged: svc.refreshTaskContexts,
+		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
+			_, err := svc.LocalTasks.LinkWorkspace(
+				ctx, localtask.LinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+			)
+			return err
+		},
+		UnlinkLocalTaskWorkspace: svc.LocalTasks.UnlinkWorkspaceAssociations,
+	})
+	lc.OnStart("workspace background", func() error { workspaces.StartBackground(); return nil })
+	lc.OnStop(workspaces.StopBackground)
+	return workspaces
+}
+
+func newAgents(cfg Config, in infra, svc *services, lc *lifecycle) *agentchat.Service {
+	ctx, cancel := context.WithCancel(context.Background())
+	agents := agentchat.NewService(agentchat.Deps{
+		Workspace: svc.Workspaces, AgentMgr: in.AgentProcs, ModelList: svc.Models,
+		Events: in.Events, Terminals: in.Terminals, AgentLifecycleCtx: ctx, AgentLifecycleCancel: cancel,
+		DaemonWSEndpoint: cfg.WSEndpoint, ServerCtx: context.Background(),
+	})
+	lc.OnStop(agents.Shutdown)
+	return agents
+}
+
+// linkWorkspaceAgents closes the one cycle in the service graph: the agent
+// service reads workspaces, and workspace create and close call back into the
+// agent service.
+func linkWorkspaceAgents(workspaces *workspacesvc.Service, agents *agentchat.Service) {
+	workspaces.SetCreateFollowUp(agents)
+	workspaces.SetAgentCleanupLifecycle(
+		func(ctx context.Context, workspaceID string) (workspacesvc.AgentCleanup, error) {
+			handle, err := agents.BeginWorkspaceAgentCleanup(ctx, workspaceID)
+			return workspaceAgentCleanup{service: agents, handle: handle}, err
+		},
+	)
+}
+
+func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Service {
+	return terminal.NewService(terminal.Deps{
+		Workspace: func(workspaceID string) (string, string, string, error) {
+			ws, err := workspaces.GetWorkspace(workspaceID)
+			return ws.Path, ws.ProjectID, ws.OrgID, err
+		},
+		Terminals: in.Terminals,
+		Events:    in.Events,
+	})
+}
+
+// consumeFileChanges invalidates the file cache and feeds memory indexing on
+// workspace file changes.
+func consumeFileChanges(in infra, s state, mem *memory.Service, lc *lifecycle) {
+	var subscriptionID uint64
+	lc.OnStart("file change consumer", func() error {
+		subscriptionID = in.Files.SubscribeToWorkspaceChanges(in.Events, func(worktreePath string, paths []string) {
+			if mem == nil {
+				return
+			}
+			var projectID string
+			if ws, ok := s.Registry.GetByPath(worktreePath); ok {
+				projectID = ws.ProjectID
+			}
+			mem.OnWorkspaceFilesChanged(worktreePath, projectID, paths)
+		})
+		return nil
+	})
+	lc.OnStop(func() { in.Events.Unsubscribe(subscriptionID) })
+}
+
+func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *lifecycle) (*scheduledjob.Runtime, error) {
+	runner := agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
+	jobs, err := scheduledjob.NewRuntime(scheduledjob.Deps{
+		Store: st.Jobs, NodeID: cfg.NodeID,
+		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
+			found, ok, err := projects.Project(ctx, projectID)
+			return found.OrganizationID, ok, err
+		},
+		ProjectPath: func(ctx context.Context, projectID string) string {
+			primary, found, err := st.Workspaces.Primary(ctx, projectID, cfg.NodeID)
+			if err != nil || !found {
+				return ""
+			}
+			return primary.LocalPath
+		},
+		RunAgent: func(ctx context.Context, agentKind, prompt, model, projectPath string) (string, error) {
+			return runner.Run(ctx, agentKind, model, prompt, projectPath)
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("compose scheduled jobs: %w", err)
+	}
+	lc.OnStart("scheduled jobs", jobs.Start)
+	lc.OnStop(jobs.Close)
+	return jobs, nil
+}

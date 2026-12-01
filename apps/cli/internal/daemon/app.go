@@ -9,24 +9,11 @@ import (
 	"net/http"
 
 	"yishan/apps/cli/internal/account"
-	modellist "yishan/apps/cli/internal/agent/catalog"
-	"yishan/apps/cli/internal/agent/hook"
-	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
-	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
-	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/files"
-	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/localtask"
-	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/rpc/relay"
-	"yishan/apps/cli/internal/scheduledjob"
-	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/workspace/instance"
-	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
-	nodeworkspace "yishan/apps/cli/internal/workspace/service"
-	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
+
+	"github.com/rs/zerolog/log"
 )
 
 // Config carries the daemon-side inputs Bootstrap needs to build the service
@@ -41,7 +28,8 @@ type Config struct {
 	AgentStderr io.Writer
 	// WSEndpoint is the loopback endpoint injected into managed children.
 	WSEndpoint string
-	Database   *sql.DB
+	// Database is the account database. The app closes it on Close.
+	Database *sql.DB
 	// EnvDir is the profile (env root) directory: the token-usage pricing
 	// cache stays machine/runtime-level and does not move with the account.
 	EnvDir string
@@ -60,92 +48,93 @@ type Config struct {
 	RelayToken   string
 }
 
-// App owns the daemon service graph, background tasks, and shutdown order.
+// App owns the daemon component graph and its start and stop order. The
+// graph is built in layers; each layer depends only on the layers before it:
+// stores, infra, state, services, transport.
 type App struct {
-	registry  *instance.Registry
-	stores    stores
-	files     *files.Service
-	git       *git.Service
-	terminals *terminal.Manager
-
-	memory      *memory.Service
-	modelList   *modellist.Service
-	agentMgr    *agentmanager.Manager
-	tokenUsage  tokenusage.Service
-	events      *eventbus.Hub
-	watchers    *workspacewatchers.Manager
-	prTracker   *workspaceprtracker.Tracker
-	database    *sql.DB
-	NodeID      string
-	logFilePath string
-
-	// serverCtx is the long-lived context RPC handlers use for server-side
-	// work (memory searches, relayed creates).
-	serverCtx context.Context
-
-	// agentSvc is the agent application service (pi sessions, task runs).
-	agentSvc *nodeagent.Service
-	// workspaceSvc is the workspace application service (lifecycle, relay).
-	workspaceSvc *nodeworkspace.Service
-	// localTaskSvc is the local-only task application service.
-	localTaskSvc *localtask.Service
-	// hookIngress handles the agent hook HTTP ingress (pi notify bridge).
-	hookIngress *hook.Ingress
-	// router is the namespace routing table.
-	router *rpc.Router
-	// rpcServer is the JSON-RPC/WebSocket transport server.
-	rpcServer *rpc.Server
-	// relay is the relay client (connection state owned by internal/relay).
-	relay *relay.Client
-	// scheduledJobs owns the scheduler and background runs.
-	scheduledJobs *scheduledjob.Runtime
-
-	startSteps     []func()
-	closeSteps     []func()
-	fileCacheSubID uint64
+	lc        *lifecycle
+	infra     infra
+	state     state
+	svc       *services
+	transport transport
 }
 
-// Bootstrap composes the daemon service graph for one account and starts its background work.
+// Bootstrap builds the component graph for one account, restores persisted
+// workspace state, and starts the background work.
 func Bootstrap(cfg Config) (*App, error) {
-	app := &App{
-		database: cfg.Database, NodeID: cfg.NodeID, logFilePath: cfg.LogFilePath, serverCtx: context.Background(),
+	app, err := build(cfg)
+	if err != nil {
+		return nil, err
 	}
-	projects, terminalRPC, piAuth := app.wireServices(cfg)
-	// Hydration restores workspace state. WatchActive registers its filesystem watchers.
-	if err := app.workspaceSvc.Hydrate(context.Background()); err != nil {
-		return nil, fmt.Errorf("restore persisted workspaces: %w", err)
+	if err := app.restore(context.Background()); err != nil {
+		_ = app.Close() // release what build created
+		return nil, err
 	}
-	if err := app.memory.SyncTaskContexts(
-		context.Background(),
-		taskContextSource{tasks: app.localTaskSvc},
-	); err != nil {
-		return nil, fmt.Errorf("register Local Task contexts: %w", err)
-	}
-	app.workspaceSvc.WatchActive()
-	app.wireLifecycle()
-	app.Start()
-	app.wireRPC(cfg, projects, terminalRPC, piAuth)
-
-	// Start the scheduler after the relay and its callback consumers are wired.
-	if err := app.wireScheduledJobs(cfg, projects); err != nil {
+	if err := app.lc.Start(); err != nil {
+		_ = app.Close() // release what build and start created
 		return nil, err
 	}
 	return app, nil
+}
+
+// build constructs every component without starting background work.
+func build(cfg Config) (*App, error) {
+	lc := &lifecycle{}
+	// Registered first, so the database closes after every component.
+	lc.OnStop(func() { closeDatabase(cfg.Database) })
+	st := newStores(cfg.Database)
+	in := newInfra(cfg)
+	s := newState(st, in, lc)
+	svc, err := newServices(cfg, st, in, s, lc)
+	if err != nil {
+		lc.Stop()
+		return nil, err
+	}
+	return &App{lc: lc, infra: in, state: s, svc: svc, transport: newTransport(cfg, st, in, s, svc)}, nil
+}
+
+// restore reopens persisted workspaces, registers Local Task contexts with
+// memory, and then watches the active workspaces.
+func (a *App) restore(ctx context.Context) error {
+	if err := a.svc.Workspaces.Hydrate(ctx); err != nil {
+		return fmt.Errorf("restore persisted workspaces: %w", err)
+	}
+	if err := a.svc.Memory.SyncTaskContexts(ctx, a.svc.taskContexts()); err != nil {
+		return fmt.Errorf("register Local Task contexts: %w", err)
+	}
+	a.svc.Workspaces.WatchActive()
+	return nil
+}
+
+// Close stops every component in reverse build order and closes the database.
+// Only the first call has an effect.
+func (a *App) Close() error {
+	a.lc.Stop()
+	return nil
+}
+
+func closeDatabase(database *sql.DB) {
+	if database == nil {
+		return
+	}
+	if err := database.Close(); err != nil {
+		log.Warn().Err(err).Msg("failed to close local database")
+	}
 }
 
 // RPCServer exposes the JSON-RPC/WebSocket transport server to the daemon
 // process layer. The app owns composition and lifecycle; the daemon only
 // serves.
 func (a *App) RPCServer() *rpc.Server {
-	return a.rpcServer
+	return a.transport.Server
 }
 
 // Relay exposes the relay client (connection state owned by internal/relay).
 func (a *App) Relay() *relay.Client {
-	return a.relay
+	return a.transport.Relay
 }
 
 // ServeAgentHook handles the agent hook HTTP ingress (pi notify bridge).
 func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
-	a.hookIngress.ServeHTTP(w, r)
+	a.transport.Hook.ServeHTTP(w, r)
 }

@@ -29,12 +29,30 @@ Only the owning feature and daemon composition can import its `service` and
 boundaries. The PiG rule also applies to tests and restricts PiG to
 `internal/nativeagent`.
 
+## Composition layers
+
+`daemon` builds the component graph in five layers. Each layer depends only on
+the layers above it in this table. Directories stay organized by feature; a
+feature's subpackages fall into different layers.
+
+| Layer | Rule | Packages |
+|---|---|---|
+| stores | SQLite adapters. Depend only on `*sql.DB` | `<feature>/store` |
+| infra | Technical capabilities. Know no feature types, register no RPC methods, depend only on config | `events`, `files`, `git`, the `terminal` PTY manager, `agent/pi/chat/process` |
+| state | Shared runtime state of a feature and the background components that follow it. Register no RPC methods | `workspace/instance`, `workspace/pr`, `workspace/watchers` |
+| services | Use cases. Register RPC methods | feature root packages, `<feature>/service`, `terminal.Service`, `agent/catalog` |
+| transport | Entry points | `rpc`, `rpc/relay`, `agent/hook` ingress |
+
+Each component registers its start and stop steps with the daemon lifecycle
+where it is built. Start runs in build order after persisted workspaces are
+restored; stop runs in reverse build order, and the database closes last.
+
 ## Process and transport
 
 | Package | Owns |
 |---|---|
 | `cmd`, `cmd/output` | Cobra commands, output formatting, and exit codes |
-| `daemon` | Service wiring in `wire_*.go`, ordered startup and shutdown, HTTP serving, `daemon.ping`, and `events.frontendStream` |
+| `daemon` | Layered composition (`stores.go`, `infra.go`, `state.go`, `services.go`, `transport.go`), the lifecycle that starts and stops components, HTTP serving, `daemon.ping`, and `events.frontendStream` |
 | `daemon/runtime` | State file format, profile lock, and default log paths |
 | `daemonctl` | Background daemon control and discovery through the state file and health checks |
 | `daemonclient` | JSON-RPC calls and notifications over WebSocket |
@@ -53,7 +71,7 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 | `workspace/contextlink`, `workspace/hooks` | Context links, context identity, Git excludes, and setup and post-close scripts |
 | `workspace/instance`, `workspace/pr`, `workspace/watchers`, `workspace/worktree` | Open workspace registry, PR tracking, filesystem watching, and Git worktrees. `watchers/fswatch` provides the watcher backend |
 | `project`, `project/store` | Projects, primary workspace transactions, and SQLite project records |
-| `localtask`, `localtask/store` | Local task lifecycle, workspace links, SQLite records and key counters, and task templates |
+| `localtask`, `localtask/store` | Local task lifecycle, workspace links, task templates (`task-templates.json` with an embedded built-in), SQLite records, and key counters |
 | `scheduledjob`, `scheduledjob/store` | Cron scheduling, job runs, and SQLite job and run records |
 | `memory` | Memory service and configuration RPCs. `file`, `index`, `summarize`, and `persona` handle file access, indexing, summaries, and persona extraction |
 | `tokenusage` | Hourly usage types. `pricing`, `scanner`, `service`, and `store` handle costs, transcript scans, local collection, and SQLite persistence |

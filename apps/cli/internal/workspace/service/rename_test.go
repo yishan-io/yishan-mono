@@ -29,7 +29,7 @@ func openRenameTestService(t *testing.T) (*Service, *workspacestore.Workspaces) 
 	filesService := files.New(nil)
 	return New(Deps{
 		WorkspaceStore: store,
-		Registry:       instance.NewRegistry(filesService),
+		Registry:       instance.NewRegistry(),
 		Files:          filesService,
 		Git:            git.New(),
 		Terminals:      terminal.NewManager(),

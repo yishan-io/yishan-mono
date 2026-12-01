@@ -9,11 +9,7 @@ import (
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/files"
-	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
@@ -46,7 +42,7 @@ func evalSymlinks(t *testing.T, path string) string {
 
 func TestEventHubWorkspaceWatcherSink_PublishesWorkspaceFilesChangedPayload(t *testing.T) {
 	hub := eventbus.NewHub()
-	sink := nodeworkspace.NewEventHubWatcherSink(hub)
+	sink := workspacewatchers.NewEventSink(hub)
 	subscriptionID, events := hub.Subscribe()
 	defer hub.Unsubscribe(subscriptionID)
 
@@ -72,7 +68,7 @@ func TestEventHubWorkspaceWatcherSink_PublishesWorkspaceFilesChangedPayload(t *t
 
 func TestEventHubWorkspaceWatcherSink_PublishesGitChangedPayload(t *testing.T) {
 	hub := eventbus.NewHub()
-	sink := nodeworkspace.NewEventHubWatcherSink(hub)
+	sink := workspacewatchers.NewEventSink(hub)
 	subscriptionID, events := hub.Subscribe()
 	defer hub.Unsubscribe(subscriptionID)
 
@@ -98,7 +94,7 @@ func TestPublishWorkspacePullRequestUpdatedEvent(t *testing.T) {
 	subscriptionID, events := hub.Subscribe()
 	defer hub.Unsubscribe(subscriptionID)
 
-	nodeworkspace.PublishPullRequestUpdated(hub, workspaceprtracker.UpdatedEvent{
+	workspaceprtracker.PublishUpdated(hub, workspaceprtracker.UpdatedEvent{
 		WorkspaceID:           "ws-1",
 		WorkspaceWorktreePath: "/tmp/ws-1",
 		PullRequest:           &workspace.PullRequest{Number: 42, Status: "open"},
@@ -128,13 +124,15 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	}
 
 	app := newWatchTestApp(t, nil)
-	openedWorkspace, err := app.workspaceSvc.Open(workspace.OpenRequest{ID: "ws-1", Path: root})
+	openedWorkspace, err := app.svc.Workspaces.Open(workspace.OpenRequest{ID: "ws-1", Path: root})
 	if err != nil {
 		t.Fatalf("open workspace: %v", err)
 	}
-	app.startFileCacheConsumer()
+	if err := app.lc.Start(); err != nil {
+		t.Fatalf("start file change consumer: %v", err)
+	}
 
-	entries, err := app.files.List(context.Background(), openedWorkspace.Path, "", false)
+	entries, err := app.infra.Files.List(context.Background(), openedWorkspace.Path, "", false)
 	if err != nil {
 		t.Fatalf("prime cache: %v", err)
 	}
@@ -145,7 +143,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "b.txt"), []byte("b"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	app.events.Publish(eventbus.Event{
+	app.infra.Events.Publish(eventbus.Event{
 		Topic: eventbus.TopicWorkspaceFilesChanged,
 		Payload: map[string]any{
 			"workspaceWorktreePath": root,
@@ -154,7 +152,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	})
 	time.Sleep(100 * time.Millisecond)
 
-	entries, err = app.files.List(context.Background(), openedWorkspace.Path, "", false)
+	entries, err = app.infra.Files.List(context.Background(), openedWorkspace.Path, "", false)
 	if err != nil {
 		t.Fatalf("list after invalidation event: %v", err)
 	}
@@ -165,7 +163,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "c.txt"), []byte("c"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	app.events.Publish(eventbus.Event{
+	app.infra.Events.Publish(eventbus.Event{
 		Topic: eventbus.TopicWorkspaceFilesChanged,
 		Payload: map[string]any{
 			"workspaceWorktreePath": root,
@@ -174,7 +172,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	})
 	time.Sleep(100 * time.Millisecond)
 
-	entries, err = app.files.List(context.Background(), openedWorkspace.Path, "", false)
+	entries, err = app.infra.Files.List(context.Background(), openedWorkspace.Path, "", false)
 	if err != nil {
 		t.Fatalf("list after full invalidation event: %v", err)
 	}
@@ -203,22 +201,22 @@ func TestApp_WatchActiveWorkspacesRegistersWatchersForHydratedWorkspaces(t *test
 	// Hydration alone must not register watchers (the regression this guards):
 	// without the explicit watch step, file-change events stop flowing after a
 	// daemon restart.
-	if app.watchers.IsWatching(root) {
+	if app.state.Watchers.IsWatching(root) {
 		t.Fatal("expected no watcher before hydration")
 	}
 
 	// Drive the same sequence Bootstrap uses at boot so removing the watch
 	// step from the bootstrap sequence fails this test.
-	if err := app.workspaceSvc.Hydrate(context.Background()); err != nil {
+	if err := app.svc.Workspaces.Hydrate(context.Background()); err != nil {
 		t.Fatalf("hydrate workspaces: %v", err)
 	}
-	app.workspaceSvc.WatchActive()
+	app.svc.Workspaces.WatchActive()
 
-	hydratedWorkspace, ok := app.registry.Get("workspace-1")
+	hydratedWorkspace, ok := app.state.Registry.Get("workspace-1")
 	if !ok {
 		t.Fatal("get hydrated workspace: not found")
 	}
-	if !app.watchers.IsWatching(hydratedWorkspace.Path) {
+	if !app.state.Watchers.IsWatching(hydratedWorkspace.Path) {
 		t.Fatalf("expected watcher registered for hydrated workspace path %q", hydratedWorkspace.Path)
 	}
 }
@@ -230,12 +228,12 @@ func TestApp_HealthRecoveryRewatchesWorkspace(t *testing.T) {
 	}
 
 	app := newWatchTestApp(t, nil)
-	if _, err := app.workspaceSvc.Open(workspace.OpenRequest{ID: "workspace-1", Path: root}); err != nil {
+	if _, err := app.svc.Workspaces.Open(workspace.OpenRequest{ID: "workspace-1", Path: root}); err != nil {
 		t.Fatalf("open workspace: %v", err)
 	}
 
-	app.workspaceSvc.WatchActive()
-	if !app.watchers.IsWatching(root) {
+	app.svc.Workspaces.WatchActive()
+	if !app.state.Watchers.IsWatching(root) {
 		t.Fatal("expected watcher registered for active workspace")
 	}
 
@@ -244,10 +242,10 @@ func TestApp_HealthRecoveryRewatchesWorkspace(t *testing.T) {
 	if err := os.Rename(root, movedPath); err != nil {
 		t.Fatalf("move workspace path: %v", err)
 	}
-	if _, _, _, err := app.workspaceSvc.RefreshHealth(context.Background(), "workspace-1"); err != nil {
+	if _, _, _, err := app.svc.Workspaces.RefreshHealth(context.Background(), "workspace-1"); err != nil {
 		t.Fatalf("refresh health (error transition): %v", err)
 	}
-	if app.watchers.IsWatching(root) {
+	if app.state.Watchers.IsWatching(root) {
 		t.Fatal("expected watcher dropped after error transition")
 	}
 
@@ -256,61 +254,37 @@ func TestApp_HealthRecoveryRewatchesWorkspace(t *testing.T) {
 	if err := os.Rename(movedPath, root); err != nil {
 		t.Fatalf("restore workspace path: %v", err)
 	}
-	if _, _, _, err := app.workspaceSvc.RefreshHealth(context.Background(), "workspace-1"); err != nil {
+	if _, _, _, err := app.svc.Workspaces.RefreshHealth(context.Background(), "workspace-1"); err != nil {
 		t.Fatalf("refresh health (recovery): %v", err)
 	}
-	if !app.watchers.IsWatching(root) {
+	if !app.state.Watchers.IsWatching(root) {
 		t.Fatal("expected watcher re-registered after error-to-active recovery")
 	}
 }
 
-// newWatchTestApp builds a minimal app for watcher/file-cache behavior tests.
+// newWatchTestApp builds the real infra and state layers plus a workspace
+// service, for watcher and file-cache behavior tests. A nil store disables
+// workspace persistence.
 func newWatchTestApp(t *testing.T, store *workspacestore.Workspaces) *App {
 	t.Helper()
-	events := eventbus.NewHub()
-	filesService := files.New(nil)
-	registry := instance.NewRegistry(filesService)
-	gitService := git.New()
-	terminals := terminal.NewManager()
-	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
-		Instances: registry,
-		Gits:      gitService,
-		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
-			nodeworkspace.PublishPullRequestUpdated(events, event)
-		},
-	})
-	watchers := nodeworkspace.NewWatchers(events, prTracker.RefreshByPath)
-	registry.SetOnRemoved(func(workspaceID string, path string) {
-		watchers.Unwatch(path)
-		prTracker.StopTracking(workspaceID)
-	})
-	workspaceSvc := nodeworkspace.New(nodeworkspace.Deps{
-		Registry:       registry,
+	lc := &lifecycle{}
+	in := newInfra(Config{})
+	s := newState(newStores(openTestDB(t)), in, lc)
+	workspaces := nodeworkspace.New(nodeworkspace.Deps{
+		Registry:       s.Registry,
 		WorkspaceStore: store,
-		Files:          filesService,
-		Git:            gitService,
-		Terminals:      terminals,
-		Events:         events,
-		Watchers:       watchers,
-		PRTracker:      prTracker,
+		Files:          in.Files,
+		Git:            in.Git,
+		Terminals:      in.Terminals,
+		Events:         in.Events,
+		Watchers:       s.Watchers,
+		PRTracker:      s.PRTracker,
 		NodeID:         "node-1",
 		LogFilePath:    filepath.Join(t.TempDir(), "daemon.log"),
-		ServerCtx:      context.Background(),
 	})
-	app := &App{
-		registry:     registry,
-		files:        filesService,
-		git:          gitService,
-		terminals:    terminals,
-		events:       events,
-		watchers:     watchers,
-		prTracker:    prTracker,
-		workspaceSvc: workspaceSvc,
-		NodeID:       "node-1",
-		logFilePath:  filepath.Join(t.TempDir(), "daemon.log"),
-		serverCtx:    context.Background(),
-	}
-	app.wireLifecycle()
+	lc.OnStop(workspaces.StopBackground)
+	consumeFileChanges(in, s, nil, lc)
+	app := &App{lc: lc, infra: in, state: s, svc: &services{Workspaces: workspaces}}
 	t.Cleanup(func() { _ = app.Close() })
 	return app
 }

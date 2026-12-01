@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	"yishan/apps/cli/internal/workspace/worktree"
@@ -176,7 +175,7 @@ func TestCreateWorkspaceWithProgress_SetsStateActive(t *testing.T) {
 		_ = os.RemoveAll(worktreePath)
 	})
 
-	registry := instance.NewRegistry(files.New(nil))
+	registry := instance.NewRegistry()
 	req := workspace.CreateRequest{
 		ID:             "ws-state-test",
 		RepoKey:        repoKey,

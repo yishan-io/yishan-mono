@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/scanner"
@@ -64,7 +63,7 @@ func newBlockingRecoveryCollector() (*usageservice.Collector, <-chan struct{}, f
 		},
 	}
 	collector := usageservice.NewCollector(
-		instance.NewRegistry(files.New(nil)), recoveryScanRepository{}, nil, blockingScanner,
+		instance.NewRegistry(), recoveryScanRepository{}, nil, blockingScanner,
 	)
 	var releaseOnce sync.Once
 	release := func() { releaseOnce.Do(func() { close(releaseScan) }) }

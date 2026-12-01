@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
@@ -29,7 +28,7 @@ func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
-	svc := New(Deps{WorkspaceStore: store, Registry: instance.NewRegistry(files.New(nil))})
+	svc := New(Deps{WorkspaceStore: store, Registry: instance.NewRegistry()})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}
@@ -51,7 +50,7 @@ func TestHydrateFromDB_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
-	svc := New(Deps{WorkspaceStore: store, Registry: instance.NewRegistry(files.New(nil))})
+	svc := New(Deps{WorkspaceStore: store, Registry: instance.NewRegistry()})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}

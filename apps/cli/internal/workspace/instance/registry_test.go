@@ -3,12 +3,11 @@ package instance
 import (
 	"testing"
 
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/workspace"
 )
 
 func TestApplyRuntime_ReportsErrorInstancesOnly(t *testing.T) {
-	registry := NewRegistry(files.New(nil))
+	registry := NewRegistry()
 	registry.Open(workspace.Workspace{ID: "ok", Path: "/tmp/ok", State: workspace.StateActive})
 	registry.Open(workspace.Workspace{
 		ID: "broken", Path: "/tmp/broken", State: workspace.StateError, Health: workspace.HealthPathMissing,

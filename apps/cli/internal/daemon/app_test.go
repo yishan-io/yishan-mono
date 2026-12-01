@@ -23,11 +23,11 @@ func TestBootstrap_PropagatesWSEndpoint(t *testing.T) {
 	}
 	defer application.Close()
 
-	if application.agentSvc == nil || application.agentSvc.DaemonWSEndpoint() != endpoint {
+	if application.svc.Agents == nil || application.svc.Agents.DaemonWSEndpoint() != endpoint {
 		t.Fatal("expected endpoint propagated to Pi service")
 	}
 	t.Run("terminal child", func(t *testing.T) {
-		assertTerminalChildEndpoint(t, application.terminals, endpoint)
+		assertTerminalChildEndpoint(t, application.infra.Terminals, endpoint)
 	})
 }
 

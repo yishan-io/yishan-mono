@@ -27,11 +27,11 @@ func TestBootstrap_RegistersPersistedTaskContextsAfterWorkspaceHydration(t *test
 	app := bootstrapTaskContextApp(t, database)
 
 	planPath := filepath.Join(taskRoot, "plan.md")
-	assertIncrementalTaskContextAttribution(t, app.memory, planPath, worktree, "startup-task")
+	assertIncrementalTaskContextAttribution(t, app.svc.Memory, planPath, worktree, "startup-task")
 	if err := os.Remove(filepath.Join(worktree, ".my-context", "task-context", "startup-task", "plan.md")); err != nil {
 		t.Fatal(err)
 	}
-	app.events.Publish(eventbus.Event{
+	app.infra.Events.Publish(eventbus.Event{
 		Topic: eventbus.TopicWorkspaceFilesChanged,
 		Payload: map[string]any{
 			"workspaceWorktreePath": worktree,
@@ -40,7 +40,7 @@ func TestBootstrap_RegistersPersistedTaskContextsAfterWorkspaceHydration(t *test
 	})
 	deadline := time.Now().Add(2 * time.Second)
 	for {
-		results, err := app.memory.Search(context.Background(), "lifecycle registration phrase", "", "", 10)
+		results, err := app.svc.Memory.Search(context.Background(), "lifecycle registration phrase", "", "", 10)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -63,14 +63,14 @@ func TestWorkspaceClose_PurgesFinalProjectTaskContextAndRetainsOtherWorkspace(t 
 	app := bootstrapTaskContextApp(t, database)
 	firstPath := openTaskContextWorkspace(t, app, contextRoot, "workspace-first")
 	_ = openTaskContextWorkspace(t, app, contextRoot, "workspace-second")
-	if err := app.memory.OnFileChanged(planPath, firstPath, "project-1"); err != nil {
+	if err := app.svc.Memory.OnFileChanged(planPath, firstPath, "project-1"); err != nil {
 		t.Fatalf("index Task Context: %v", err)
 	}
 
 	closeTaskContextWorkspace(t, app, "workspace-first")
-	assertTaskContextResultCount(t, app.memory, 1)
+	assertTaskContextResultCount(t, app.svc.Memory, 1)
 	closeTaskContextWorkspace(t, app, "workspace-second")
-	assertTaskContextResultCount(t, app.memory, 0)
+	assertTaskContextResultCount(t, app.svc.Memory, 0)
 }
 
 func TestWorkspaceRetryClose_PurgesFinalProjectTaskContext(t *testing.T) {
@@ -81,16 +81,16 @@ func TestWorkspaceRetryClose_PurgesFinalProjectTaskContext(t *testing.T) {
 	seedProjectTask(t, database, "retry-closing-task")
 	app := bootstrapTaskContextApp(t, database)
 	worktree := openTaskContextWorkspace(t, app, contextRoot, "workspace-retry")
-	if err := app.memory.OnFileChanged(planPath, worktree, "project-1"); err != nil {
+	if err := app.svc.Memory.OnFileChanged(planPath, worktree, "project-1"); err != nil {
 		t.Fatalf("index Task Context: %v", err)
 	}
 
-	if err := app.workspaceSvc.RetryClose(context.Background(), workspacestore.PendingCleanup{
+	if err := app.svc.Workspaces.RetryClose(context.Background(), workspacestore.PendingCleanup{
 		WorkspaceID: "workspace-retry", Path: worktree,
 	}); err != nil {
 		t.Fatalf("retry close workspace: %v", err)
 	}
-	assertTaskContextResultCount(t, app.memory, 0)
+	assertTaskContextResultCount(t, app.svc.Memory, 0)
 }
 
 func openTaskContextWorkspace(t *testing.T, app *App, contextRoot string, workspaceID string) string {
@@ -99,7 +99,7 @@ func openTaskContextWorkspace(t *testing.T, app *App, contextRoot string, worksp
 	if err := os.Symlink(contextRoot, filepath.Join(worktree, ".my-context")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	if _, err := app.workspaceSvc.Open(workspace.OpenRequest{
+	if _, err := app.svc.Workspaces.Open(workspace.OpenRequest{
 		ID: workspaceID, Path: worktree, ProjectID: "project-1", Kind: workspace.KindFolder,
 	}); err != nil {
 		t.Fatalf("open workspace: %v", err)
@@ -109,7 +109,7 @@ func openTaskContextWorkspace(t *testing.T, app *App, contextRoot string, worksp
 
 func closeTaskContextWorkspace(t *testing.T, app *App, workspaceID string) {
 	t.Helper()
-	if _, err := app.workspaceSvc.CloseLocal(
+	if _, err := app.svc.Workspaces.CloseLocal(
 		context.Background(),
 		workspace.CloseCommand{WorkspaceID: workspaceID},
 	); err != nil {
@@ -130,7 +130,7 @@ func TestLocalTaskCreate_RegistersNewTaskContext(t *testing.T) {
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
-	created, err := app.localTaskSvc.Create(context.Background(), localtask.CreateParams{
+	created, err := app.svc.LocalTasks.Create(context.Background(), localtask.CreateParams{
 		Title: "Created task",
 	})
 	if err != nil {
@@ -141,7 +141,7 @@ func TestLocalTaskCreate_RegistersNewTaskContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	planPath := writeTaskPlan(t, taskRoot)
-	assertIncrementalTaskContextAttribution(t, app.memory, planPath, "", created.ID)
+	assertIncrementalTaskContextAttribution(t, app.svc.Memory, planPath, "", created.ID)
 }
 
 func TestWorkspaceOpen_RegistersProjectTaskThatBecomesResolvable(t *testing.T) {
@@ -150,16 +150,16 @@ func TestWorkspaceOpen_RegistersProjectTaskThatBecomesResolvable(t *testing.T) {
 	app := bootstrapTaskContextApp(t, database)
 	worktree, taskRoot := createProjectTaskContext(t, "waiting-task")
 	planPath := filepath.Join(taskRoot, "plan.md")
-	if app.memory.ShouldIndex(planPath) {
+	if app.svc.Memory.ShouldIndex(planPath) {
 		t.Fatal("project task context registered before a workspace made it resolvable")
 	}
 
-	if _, err := app.workspaceSvc.Open(workspace.OpenRequest{
+	if _, err := app.svc.Workspaces.Open(workspace.OpenRequest{
 		ID: "workspace-later", Path: worktree, ProjectID: "project-1",
 	}); err != nil {
 		t.Fatalf("open workspace: %v", err)
 	}
-	assertIncrementalTaskContextAttribution(t, app.memory, planPath, worktree, "waiting-task")
+	assertIncrementalTaskContextAttribution(t, app.svc.Memory, planPath, worktree, "waiting-task")
 }
 
 func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T) {
@@ -177,7 +177,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	planPath := writeTaskPlan(t, taskRoot)
 	sourcePath := t.TempDir()
 	initTaskContextGitRepository(t, sourcePath)
-	if _, err := app.workspaceSvc.Create(context.Background(), workspace.CreateCommand{
+	if _, err := app.svc.Workspaces.Create(context.Background(), workspace.CreateCommand{
 		ID: "workspace-created", ProjectID: "project-1", RepoKey: repoKey,
 		WorkspaceName: "review-create-refresh", SourcePath: sourcePath,
 		TargetBranch: "review-create-refresh", SourceBranch: "main", ContextEnabled: true,
@@ -187,10 +187,10 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
-		if err := app.memory.OnFileChanged(planPath, "", "project-1"); err != nil {
+		if err := app.svc.Memory.OnFileChanged(planPath, "", "project-1"); err != nil {
 			t.Fatalf("incremental index: %v", err)
 		}
-		results, searchErr := app.memory.Search(context.Background(), "lifecycle registration phrase", "", "", 10)
+		results, searchErr := app.svc.Memory.Search(context.Background(), "lifecycle registration phrase", "", "", 10)
 		if searchErr != nil {
 			t.Fatalf("search: %v", searchErr)
 		}
@@ -203,7 +203,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	}
 	t.Fatalf(
 		"Task Context was not registered after workspace create finalization; workspaces = %#v",
-		app.registry.List(),
+		app.state.Registry.List(),
 	)
 }
 
@@ -212,7 +212,7 @@ func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) 
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
-	created, err := app.localTaskSvc.Create(context.Background(), localtask.CreateParams{Title: "Old title"})
+	created, err := app.svc.LocalTasks.Create(context.Background(), localtask.CreateParams{Title: "Old title"})
 	if err != nil {
 		t.Fatalf("create Local Task: %v", err)
 	}
@@ -221,26 +221,26 @@ func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) 
 		t.Fatal(err)
 	}
 	planPath := writeTaskPlan(t, taskRoot)
-	if err := app.memory.OnFileChanged(planPath, "", ""); err != nil {
+	if err := app.svc.Memory.OnFileChanged(planPath, "", ""); err != nil {
 		t.Fatalf("index existing Task Context: %v", err)
 	}
 
 	newTitle := "New title"
-	if _, err := app.localTaskSvc.Update(
+	if _, err := app.svc.LocalTasks.Update(
 		context.Background(),
 		localtask.UpdateParams{ID: created.ID, Title: &newTitle},
 	); err != nil {
 		t.Fatalf("update Local Task: %v", err)
 	}
-	assertTaskContextSearchTitle(t, app.memory, "lifecycle registration phrase", newTitle)
+	assertTaskContextSearchTitle(t, app.svc.Memory, "lifecycle registration phrase", newTitle)
 
 	if err := os.WriteFile(planPath, []byte("incremental renamed title phrase"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := app.memory.OnFileChanged(planPath, "", ""); err != nil {
+	if err := app.svc.Memory.OnFileChanged(planPath, "", ""); err != nil {
 		t.Fatalf("incremental Task Context update: %v", err)
 	}
-	assertTaskContextSearchTitle(t, app.memory, "incremental renamed", newTitle)
+	assertTaskContextSearchTitle(t, app.svc.Memory, "incremental renamed", newTitle)
 }
 
 func initTaskContextGitRepository(t *testing.T, root string) {

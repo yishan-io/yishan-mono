@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
@@ -445,7 +444,7 @@ func openTrackedWorkspace(t *testing.T) (*instance.Registry, workspace.Workspace
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatalf("mkdir .git: %v", err)
 	}
-	registry := instance.NewRegistry(files.New(nil))
+	registry := instance.NewRegistry()
 	ws := registry.Open(workspace.Workspace{ID: "workspace-1", Path: root, State: workspace.StateActive})
 	return registry, ws
 }

@@ -130,6 +130,18 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/platform/sqlite$
               desc: Open databases at the composition boundary and inject the SQL handle.
+        workspace-state:
+          files:
+            - '**/internal/workspace/instance/*.go'
+            - '**/internal/workspace/pr/*.go'
+            - '**/internal/workspace/watchers/*.go'
+            - '**/internal/workspace/watchers/**/*.go'
+            - '!$test'
+          deny:
+            - pkg: yishan/apps/cli/internal/workspace/service
+              desc: State components must not depend on the workspace service.
+            - pkg: yishan/apps/cli/internal/rpc
+              desc: State components do not register RPC methods.
         # The daemon wires all features. The cli rule lists its existing exceptions.
         workspace-ownership:
           files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/workspace/**']

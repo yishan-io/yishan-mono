@@ -46,6 +46,7 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
+	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 
 func (r *apiCallRecorder) add(method string, path string, body string) {
@@ -129,18 +130,18 @@ func newTestServiceWithAgentAndInspectResolver(
 	root := t.TempDir()
 	events := eventbus.NewHub()
 	filesService := files.New(nil)
-	registry := instance.NewRegistry(filesService)
+	registry := instance.NewRegistry()
 	gitService := git.New()
 	terminals := term.NewManager()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,
 		Gits:      gitService,
 		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
-			PublishPullRequestUpdated(events, event)
+			workspaceprtracker.PublishUpdated(events, event)
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := NewWatchers(events, prTracker.RefreshByPath)
+	watchers := workspacewatchers.New(workspacewatchers.NewEventSink(events), prTracker.RefreshByPath)
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)

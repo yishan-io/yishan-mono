@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -93,27 +94,27 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	}
 	defer app.Close()
 
-	if !reflect.DeepEqual(app.router.Methods(), MethodTable()) {
+	if !reflect.DeepEqual(app.transport.Router.Methods(), MethodTable()) {
 		t.Fatal("daemon router methods differ from the generated contract method table")
 	}
 
 	// Hydration restored the persisted workspace as an open instance.
-	if _, ok := app.registry.Get("ws-1"); !ok {
+	if _, ok := app.state.Registry.Get("ws-1"); !ok {
 		t.Fatal("expected hydrated workspace instance after Bootstrap")
 	}
 	// Watch registration followed hydration (no watcher exists before the
 	// explicit watch step — the regression this guards).
-	if !app.watchers.IsWatching(root) {
+	if !app.state.Watchers.IsWatching(root) {
 		t.Fatal("expected filesystem watcher registered for hydrated active workspace")
 	}
 	// Service graph is fully composed.
-	if app.memory == nil {
+	if app.svc.Memory == nil {
 		t.Fatal("expected memory service after Bootstrap")
 	}
-	if app.agentMgr == nil || app.modelList == nil || app.events == nil {
+	if app.infra.AgentProcs == nil || app.svc.Models == nil || app.infra.Events == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
-	if app.prTracker == nil || app.watchers == nil {
+	if app.state.PRTracker == nil || app.state.Watchers == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
 	// The startup scan ran exactly once (background tasks start after hydrate
@@ -127,20 +128,32 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	}
 }
 
-func TestAppLifecycle_RunsStepsInConfiguredOrder(t *testing.T) {
+func TestLifecycle_StartsInOrderAndStopsInReverseOnce(t *testing.T) {
 	var calls []string
 	record := func(name string) func() { return func() { calls = append(calls, name) } }
-	app := &App{
-		startSteps: []func(){record("start first"), record("start second")},
-		closeSteps: []func(){record("close first"), record("close second")},
+	lc := &lifecycle{}
+	lc.OnStart("first", func() error { record("start first")(); return nil })
+	lc.OnStop(record("stop first"))
+	lc.OnStart("second", func() error { record("start second")(); return nil })
+	lc.OnStop(record("stop second"))
+	if err := lc.Start(); err != nil {
+		t.Fatalf("Start: %v", err)
 	}
-	app.Start()
-	if err := app.Close(); err != nil {
-		t.Fatalf("Close: %v", err)
-	}
-	want := []string{"start first", "start second", "close first", "close second"}
+	lc.Stop()
+	lc.Stop()
+	want := []string{"start first", "start second", "stop second", "stop first"}
 	if !reflect.DeepEqual(calls, want) {
 		t.Fatalf("lifecycle calls = %v, want %v", calls, want)
+	}
+}
+
+func TestLifecycle_StartStopsAtFirstFailure(t *testing.T) {
+	failure := errors.New("boom")
+	lc := &lifecycle{}
+	lc.OnStart("broken", func() error { return failure })
+	lc.OnStart("never", func() error { t.Fatal("start ran after a failed step"); return nil })
+	if err := lc.Start(); !errors.Is(err, failure) {
+		t.Fatalf("Start error = %v, want %v", err, failure)
 	}
 }
 
@@ -204,34 +217,34 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	}
 	defer app.Close()
 
-	if app.agentSvc == nil || app.workspaceSvc == nil {
+	if app.svc.Agents == nil || app.svc.Workspaces == nil {
 		t.Fatal("Bootstrap did not compose agent and workspace services")
 	}
 	installBootstrapTestPi(t)
 	workspacePath := t.TempDir()
-	app.registry.Open(workspace.Workspace{ID: "workspace-1", Path: workspacePath})
+	app.state.Registry.Open(workspace.Workspace{ID: "workspace-1", Path: workspacePath})
 	unrelatedPath := t.TempDir()
-	app.registry.Open(workspace.Workspace{ID: "workspace-2", Path: unrelatedPath})
-	if _, err := app.agentSvc.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{
+	app.state.Registry.Open(workspace.Workspace{ID: "workspace-2", Path: unrelatedPath})
+	if _, err := app.svc.Agents.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{
 		SessionID: "agent-1", TabID: "tab-1", WorkspaceID: "workspace-1", CWD: workspacePath,
 	}); err != nil {
 		t.Fatalf("start matching agent through composed service: %v", err)
 	}
-	if _, err := app.agentSvc.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{
+	if _, err := app.svc.Agents.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{
 		SessionID: "agent-2", TabID: "tab-2", WorkspaceID: "workspace-2", CWD: unrelatedPath,
 	}); err != nil {
 		t.Fatalf("start unrelated agent through composed service: %v", err)
 	}
-	result, err := app.workspaceSvc.CloseLocal(context.Background(), workspace.CloseCommand{
+	result, err := app.svc.Workspaces.CloseLocal(context.Background(), workspace.CloseCommand{
 		WorkspaceID: "workspace-1",
 	})
 	if err != nil || !result.WorktreeRemoved {
 		t.Fatalf("real agent cleanup close = (%#v, %v), want removed worktree", result, err)
 	}
-	if _, exists := app.agentMgr.Session("agent-1"); exists {
+	if _, exists := app.infra.AgentProcs.Session("agent-1"); exists {
 		t.Fatal("workspace close did not stop the matching agent")
 	}
-	if _, exists := app.agentMgr.Session("agent-2"); !exists {
+	if _, exists := app.infra.AgentProcs.Session("agent-2"); !exists {
 		t.Fatal("workspace close stopped the unrelated agent")
 	}
 }
@@ -249,11 +262,11 @@ func TestBootstrap_WiresCreateFollowUpToAgentService(t *testing.T) {
 	}
 	defer app.Close()
 
-	followUp := reflect.ValueOf(app.workspaceSvc).Elem().FieldByName("deps").FieldByName("CreateFollowUp")
+	followUp := reflect.ValueOf(app.svc.Workspaces).Elem().FieldByName("deps").FieldByName("CreateFollowUp")
 	if followUp.IsNil() || followUp.Elem().IsNil() {
 		t.Fatal("workspace create follow-up is not wired to a live agent service")
 	}
-	if followUp.Elem().Pointer() != reflect.ValueOf(app.agentSvc).Pointer() {
+	if followUp.Elem().Pointer() != reflect.ValueOf(app.svc.Agents).Pointer() {
 		t.Fatal("workspace create follow-up is not the composed agent service")
 	}
 }
