@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
-	"strings"
 
 	"github.com/jedib0t/go-pretty/v6/table"
 )
@@ -107,7 +106,7 @@ func formatCell(value any) string {
 	case nil:
 		return "-"
 	case string:
-		if strings.TrimSpace(v) == "" {
+		if v == "" {
 			return "-"
 		}
 		return v

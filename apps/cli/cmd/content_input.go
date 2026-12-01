@@ -47,11 +47,11 @@ func printContent(content string) {
 }
 
 func readContentFile(command *cobra.Command) (string, error) {
-	filePath, err := command.Flags().GetString("file")
+	filePath, err := flagString(command, "file")
 	if err != nil {
 		return "", err
 	}
-	if strings.TrimSpace(filePath) == "-" {
+	if filePath == "-" {
 		payload, readErr := io.ReadAll(command.InOrStdin())
 		if readErr != nil {
 			return "", fmt.Errorf("read content from stdin: %w", readErr)

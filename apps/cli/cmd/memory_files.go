@@ -46,12 +46,13 @@ func runMemoryRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	content, err := memoryfile.Read(memoryRoot, args[0])
+	relativePath := strings.TrimSpace(args[0])
+	content, err := memoryfile.Read(memoryRoot, relativePath)
 	if err != nil {
 		return err
 	}
 	if output.IsJSON() {
-		return output.PrintAny(map[string]any{"path": args[0], "content": content})
+		return output.PrintAny(map[string]any{"path": relativePath, "content": content})
 	}
 	printContent(content)
 	return nil
@@ -70,6 +71,7 @@ func runMemoryStore(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
+	entry = strings.TrimSpace(entry)
 	date, err := readMemoryEntryDate(command)
 	if err != nil {
 		return err
@@ -87,7 +89,7 @@ func runMemoryStore(command *cobra.Command, _ []string) error {
 }
 
 func resolveCommandProjectRoot(command *cobra.Command) (string, error) {
-	projectRoot, err := command.Flags().GetString("project-root")
+	projectRoot, err := flagString(command, "project-root")
 	if err != nil {
 		return "", err
 	}
@@ -107,11 +109,11 @@ func resolveCommandMemoryRoot(command *cobra.Command) (string, error) {
 }
 
 func readMemorySection(command *cobra.Command) (memoryfile.Section, error) {
-	raw, err := command.Flags().GetString("section")
+	raw, err := flagString(command, "section")
 	if err != nil {
 		return "", err
 	}
-	section := memoryfile.Section(strings.TrimSpace(raw))
+	section := memoryfile.Section(raw)
 	switch section {
 	case memoryfile.SectionDecisions, memoryfile.SectionDiscoveries:
 		return section, nil
@@ -122,16 +124,15 @@ func readMemorySection(command *cobra.Command) (memoryfile.Section, error) {
 
 // readMemoryEntryDate defaults to today's UTC date; an explicit date is validated.
 func readMemoryEntryDate(command *cobra.Command) (string, error) {
-	raw, err := command.Flags().GetString("date")
+	date, err := flagString(command, "date")
 	if err != nil {
 		return "", err
 	}
-	date := strings.TrimSpace(raw)
 	if date == "" {
 		return time.Now().UTC().Format("2006-01-02"), nil
 	}
 	if _, parseErr := time.Parse("2006-01-02", date); parseErr != nil {
-		return "", newUsageError("--date %q must be YYYY-MM-DD", raw)
+		return "", newUsageError("--date %q must be YYYY-MM-DD", date)
 	}
 	return date, nil
 }

@@ -26,7 +26,7 @@ var newTaskDaemonClient = func(ctx context.Context) (persistentDaemonRPCClient, 
 // and conflicts with an explicit --project-id. Missing scope is an error so a
 // project-scoped write can never silently become a global write.
 func resolveTaskScope(projectFlag string, globalFlag bool, organizationFlag string) (taskScope, error) {
-	explicitProjectID := strings.TrimSpace(projectFlag)
+	explicitProjectID := projectFlag
 	if globalFlag && explicitProjectID != "" {
 		return taskScope{}, newUsageError("--global and --project-id cannot be combined")
 	}
@@ -50,7 +50,7 @@ func resolveTaskScope(projectFlag string, globalFlag bool, organizationFlag stri
 // resolveTaskOrganizationID reads --org-id, then YISHAN_ORG_ID. The daemon
 // resolves the project's organization when neither is set.
 func resolveTaskOrganizationID(organizationFlag string) *string {
-	organizationID := strings.TrimSpace(organizationFlag)
+	organizationID := organizationFlag
 	if organizationID == "" {
 		organizationID = strings.TrimSpace(os.Getenv(orgIDEnvKey))
 	}

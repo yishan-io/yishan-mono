@@ -19,11 +19,11 @@ func addOrgIDFlag(cmd *cobra.Command) {
 
 // resolveOrgID returns --org-id, falling back to YISHAN_ORG_ID.
 func resolveOrgID(cmd *cobra.Command) (string, error) {
-	orgID, err := cmd.Flags().GetString("org-id")
+	orgID, err := flagString(cmd, "org-id")
 	if err != nil {
 		return "", err
 	}
-	if orgID = strings.TrimSpace(orgID); orgID != "" {
+	if orgID != "" {
 		return orgID, nil
 	}
 	if orgID = strings.TrimSpace(os.Getenv(orgIDEnvKey)); orgID != "" {

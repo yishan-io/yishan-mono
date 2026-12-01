@@ -263,12 +263,6 @@ func TestBuildTaskRunConfig(t *testing.T) {
 			t.Fatalf("TaskRun = %#v, want investigate bug/gpt-5", got)
 		}
 	})
-
-	t.Run("returns nil when prompt is whitespace only", func(t *testing.T) {
-		if got := buildTaskRunConfig("   ", ""); got != nil {
-			t.Fatalf("buildTaskRunConfig('   ', '') = %+v, want nil", got)
-		}
-	})
 }
 
 func TestWorkspaceCreateCompletion_Output(t *testing.T) {

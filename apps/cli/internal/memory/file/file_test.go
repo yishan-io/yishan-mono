@@ -139,7 +139,7 @@ func TestStoreEntry_RejectsInvalidInput(t *testing.T) {
 		date    string
 	}{
 		{"unknown section", Section("open_questions"), "entry", "2026-11-12"},
-		{"empty entry", SectionDecisions, "   ", "2026-11-12"},
+		{"empty entry", SectionDecisions, "", "2026-11-12"},
 		{"malformed date", SectionDecisions, "entry", "12/11/2026"},
 	}
 	for _, test := range cases {

@@ -49,9 +49,9 @@ var sectionHeadings = map[Section]string{
 // explicit root wins; otherwise the working directory walks up to the nearest
 // ancestor carrying .my-context or .git.
 func ResolveProjectRoot(projectRoot string, workingDirectory string) (string, error) {
-	root := strings.TrimSpace(projectRoot)
+	root := projectRoot
 	if root == "" {
-		if strings.TrimSpace(workingDirectory) == "" {
+		if workingDirectory == "" {
 			return "", fmt.Errorf("%w: project root is required", ErrUnsafePath)
 		}
 		root = findProjectRoot(workingDirectory)
@@ -112,12 +112,10 @@ func StoreEntry(projectRoot string, section Section, entry string, date string) 
 		return "", fmt.Errorf("%w: section %q must be locked_decisions or durable_discoveries",
 			ErrInvalidEntry, section)
 	}
-	trimmedEntry := strings.TrimSpace(entry)
-	if trimmedEntry == "" {
+	if entry == "" {
 		return "", fmt.Errorf("%w: entry must not be empty", ErrInvalidEntry)
 	}
-	trimmedDate := strings.TrimSpace(date)
-	if _, err := time.Parse("2006-01-02", trimmedDate); err != nil {
+	if _, err := time.Parse("2006-01-02", date); err != nil {
 		return "", fmt.Errorf("%w: date %q must be YYYY-MM-DD", ErrInvalidEntry, date)
 	}
 	memoryRoot, err := ResolveProjectMemoryRoot(projectRoot)
@@ -126,7 +124,7 @@ func StoreEntry(projectRoot string, section Section, entry string, date string) 
 	}
 	memoryPath := filepath.Join(memoryRoot, memoryFileName)
 	if err := WithLock(memoryPath, func() error {
-		return storeEntryLocked(memoryPath, section, trimmedEntry, trimmedDate)
+		return storeEntryLocked(memoryPath, section, entry, date)
 	}); err != nil {
 		return "", err
 	}
@@ -214,15 +212,14 @@ func writeTemporaryContent(file *os.File, content string) error {
 }
 
 func resolveMemoryPath(memoryRoot string, relativePath string) (string, error) {
-	trimmedPath := strings.TrimSpace(relativePath)
-	if trimmedPath == "" || filepath.IsAbs(trimmedPath) || strings.ContainsRune(trimmedPath, 0) {
+	if relativePath == "" || filepath.IsAbs(relativePath) || strings.ContainsRune(relativePath, 0) {
 		return "", fmt.Errorf(
 			"%w: memory path must be relative to %s",
 			ErrUnsafePath,
 			config.ContextDirName,
 		)
 	}
-	path := filepath.Join(memoryRoot, filepath.Clean(trimmedPath))
+	path := filepath.Join(memoryRoot, filepath.Clean(relativePath))
 	relative, err := filepath.Rel(memoryRoot, path)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("%w: memory path must stay inside %s", ErrUnsafePath, config.ContextDirName)

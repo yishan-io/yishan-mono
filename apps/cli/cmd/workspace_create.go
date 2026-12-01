@@ -102,7 +102,7 @@ func createWorkspaceWithDaemonClient(
 	if err := client.Call(rpc.MethodWorkspaceCreate, request, &accepted); err != nil {
 		return err
 	}
-	if strings.TrimSpace(accepted.ID) == "" {
+	if accepted.ID == "" {
 		return fmt.Errorf("daemon did not return a workspace id")
 	}
 
@@ -116,7 +116,7 @@ func createWorkspaceWithDaemonClient(
 		return fmt.Errorf(
 			"workspace %s creation failed: %s; inspect workspace and run state before retrying",
 			accepted.ID,
-			strings.TrimSpace(result.failed.Message),
+			result.failed.Message,
 		)
 	}
 	if result.completed == nil {
@@ -137,35 +137,35 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
-	projectID, err := cmd.Flags().GetString("project-id")
+	projectID, err := flagString(cmd, "project-id")
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
-	branch, err := cmd.Flags().GetString("branch")
+	branch, err := flagString(cmd, "branch")
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
-	sourceBranch, err := cmd.Flags().GetString("source-branch")
+	sourceBranch, err := flagString(cmd, "source-branch")
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
-	name, err := cmd.Flags().GetString("name")
+	name, err := flagString(cmd, "name")
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
-	taskRunPrompt, err := cmd.Flags().GetString("task-run-prompt")
+	taskRunPrompt, err := flagString(cmd, "task-run-prompt")
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
-	taskRunModel, err := cmd.Flags().GetString("task-run-model")
+	taskRunModel, err := flagString(cmd, "task-run-model")
 	if err != nil {
 		return workspaceCreateRPCRequest{}, err
 	}
 
-	if strings.TrimSpace(branch) == "" {
+	if branch == "" {
 		return workspaceCreateRPCRequest{}, fmt.Errorf("branch is required for worktree workspaces")
 	}
-	if strings.TrimSpace(sourceBranch) == "" {
+	if sourceBranch == "" {
 		return workspaceCreateRPCRequest{}, fmt.Errorf("source-branch is required for worktree workspaces")
 	}
 
@@ -173,9 +173,9 @@ func buildWorkspaceCreateRPCRequest(cmd *cobra.Command) (workspaceCreateRPCReque
 		OrganizationID: orgID,
 		ProjectID:      projectID,
 		Kind:           string(workspace.KindWorktree),
-		Branch:         strings.TrimSpace(branch),
-		SourceBranch:   strings.TrimSpace(sourceBranch),
-		WorkspaceName:  strings.TrimSpace(name),
+		Branch:         branch,
+		SourceBranch:   sourceBranch,
+		WorkspaceName:  name,
 		TaskRun:        buildTaskRunConfig(taskRunPrompt, taskRunModel),
 	}, nil
 }
@@ -209,7 +209,7 @@ func newWorkspaceCreateWatcher(out io.Writer) *workspaceCreateWatcher {
 
 func (w *workspaceCreateWatcher) setWorkspaceID(workspaceID string) {
 	w.mu.Lock()
-	w.workspaceID = strings.TrimSpace(workspaceID)
+	w.workspaceID = workspaceID
 	backlog := append([]daemonFrontendEvent(nil), w.backlog...)
 	w.backlog = nil
 	targetWorkspaceID := w.workspaceID
@@ -258,7 +258,7 @@ func (w *workspaceCreateWatcher) processEvent(workspaceID string, event daemonFr
 		if err := json.Unmarshal(event.Payload, &progress); err != nil {
 			return
 		}
-		if strings.TrimSpace(progress.WorkspaceID) != workspaceID {
+		if progress.WorkspaceID != workspaceID {
 			return
 		}
 		fmt.Fprintln(w.out, renderWorkspaceCreateProgress(progress))
@@ -267,7 +267,7 @@ func (w *workspaceCreateWatcher) processEvent(workspaceID string, event daemonFr
 		if err := json.Unmarshal(event.Payload, &completed); err != nil {
 			return
 		}
-		if strings.TrimSpace(completed.WorkspaceID) != workspaceID {
+		if completed.WorkspaceID != workspaceID {
 			return
 		}
 		w.publishResult(workspaceCreateWaitResult{completed: &completed})
@@ -276,7 +276,7 @@ func (w *workspaceCreateWatcher) processEvent(workspaceID string, event daemonFr
 		if err := json.Unmarshal(event.Payload, &failed); err != nil {
 			return
 		}
-		if strings.TrimSpace(failed.WorkspaceID) != workspaceID {
+		if failed.WorkspaceID != workspaceID {
 			return
 		}
 		w.publishResult(workspaceCreateWaitResult{failed: &failed})
@@ -291,13 +291,13 @@ func (w *workspaceCreateWatcher) publishResult(result workspaceCreateWaitResult)
 }
 
 func renderWorkspaceCreateProgress(event workspace.CreateProgressEvent) string {
-	stepID := strings.TrimSpace(event.StepID)
+	stepID := event.StepID
 	if stepID == "complete" {
 		stepID = "workspace"
 	}
 
-	status := strings.TrimSpace(string(event.Status))
-	message := strings.TrimSpace(event.Message)
+	status := string(event.Status)
+	message := event.Message
 	line := fmt.Sprintf("  %-10s %s", stepID, status)
 	if message != "" {
 		line += "  " + message
@@ -307,16 +307,16 @@ func renderWorkspaceCreateProgress(event workspace.CreateProgressEvent) string {
 
 func renderWorkspaceCreateCompletion(out io.Writer, workspaceID string, completed *workspaceCreateCompletedEvent) {
 	fmt.Fprintf(out, "\nCreated: %s", workspaceID)
-	if path := strings.TrimSpace(completed.WorktreePath); path != "" {
+	if path := completed.WorktreePath; path != "" {
 		fmt.Fprintf(out, "  %s", path)
 	}
 	fmt.Fprintln(out)
-	if status := strings.TrimSpace(completed.TaskRunStatus); status != "" {
+	if status := completed.TaskRunStatus; status != "" {
 		fmt.Fprintln(out, "Task run:", status)
-		if sessionID := strings.TrimSpace(completed.TaskRunSessionID); sessionID != "" {
+		if sessionID := completed.TaskRunSessionID; sessionID != "" {
 			fmt.Fprintln(out, "Task run session:", sessionID)
 		}
-		if title := strings.TrimSpace(completed.TaskRunTitle); title != "" {
+		if title := completed.TaskRunTitle; title != "" {
 			fmt.Fprintln(out, "Task run title:", strings.Join(strings.Fields(title), " "))
 		}
 	}

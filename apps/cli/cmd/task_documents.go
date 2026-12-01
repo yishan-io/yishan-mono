@@ -1,8 +1,6 @@
 package cmd
 
 import (
-	"strings"
-
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
@@ -51,11 +49,11 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	document, err := command.Flags().GetString("document")
+	document, err := flagString(command, "document")
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(document) == "" {
+	if document == "" {
 		return newUsageError("--document is required: use notes, plan, or outcome")
 	}
 	content, err := readContentInput(command, "content")
@@ -69,7 +67,7 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 		}
 		var result localtask.DocumentWriteResult
 		if err := client.Call(rpc.MethodLocalTaskWriteDocument, localtask.WriteDocumentParams{
-			ID: task.ID, Document: strings.TrimSpace(document), Content: content,
+			ID: task.ID, Document: document, Content: content,
 		}, &result); err != nil {
 			return err
 		}

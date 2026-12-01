@@ -6,7 +6,7 @@ import (
 )
 
 func formatHeaderLabel(column string) string {
-	if strings.TrimSpace(column) == "" {
+	if column == "" {
 		return "-"
 	}
 

@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"strings"
 
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/workspace"
@@ -25,7 +24,7 @@ var workspaceListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		projectID, err := cmd.Flags().GetString("project-id")
+		projectID, err := flagString(cmd, "project-id")
 		if err != nil {
 			return err
 		}
@@ -33,9 +32,9 @@ var workspaceListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		response, projectNames := flattenLocalWorkspaces(projects, strings.TrimSpace(projectID))
+		response, projectNames := flattenLocalWorkspaces(projects, projectID)
 		return output.PrintRenderData(
-			renderWorkspacesList(response, verbose, strings.TrimSpace(projectID) == "", projectNames),
+			renderWorkspacesList(response, verbose, projectID == "", projectNames),
 		)
 	},
 }
@@ -141,12 +140,11 @@ func init() {
 }
 
 func buildTaskRunConfig(prompt, model string) *workspace.TaskRunConfig {
-	prompt = strings.TrimSpace(prompt)
 	if prompt == "" {
 		return nil
 	}
 	return &workspace.TaskRunConfig{
 		Prompt: prompt,
-		Model:  strings.TrimSpace(model),
+		Model:  model,
 	}
 }

@@ -80,10 +80,10 @@ func workspaceRefFlags(cmd *cobra.Command) (string, string, string, error) {
 	if err != nil {
 		return "", "", "", err
 	}
-	projectID, err := cmd.Flags().GetString("project-id")
+	projectID, err := flagString(cmd, "project-id")
 	if err != nil {
 		return "", "", "", err
 	}
-	workspaceID, err := cmd.Flags().GetString("workspace-id")
+	workspaceID, err := flagString(cmd, "workspace-id")
 	return orgID, projectID, workspaceID, err
 }
