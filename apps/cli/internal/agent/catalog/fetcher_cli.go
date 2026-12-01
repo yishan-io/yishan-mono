@@ -16,8 +16,6 @@ import (
 
 type piFetcher struct{}
 
-func (f piFetcher) AgentKind() string { return "pi" }
-
 func (f piFetcher) Fetch() ([]ModelInfo, error) {
 	env := enrichedCLIEnv()
 	piPath, err := resolveCLIBinary("pi", env)
@@ -180,8 +178,6 @@ func splitModelID(id string) (provider string, key string, ok bool) {
 }
 
 type cursorFetcher struct{}
-
-func (f cursorFetcher) AgentKind() string { return "cursor" }
 
 func (f cursorFetcher) Fetch() ([]ModelInfo, error) {
 	cursorPath, err := resolveCLIBinary("cursor", enrichedCLIEnv())

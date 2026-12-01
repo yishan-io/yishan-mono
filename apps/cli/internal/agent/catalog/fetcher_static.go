@@ -1,17 +1,7 @@
 package catalog
 
-type staticFetcher struct {
-	agentKind string
-	models    []ModelInfo
-}
-
-func (f staticFetcher) AgentKind() string { return f.agentKind }
-
-func (f staticFetcher) Fetch() ([]ModelInfo, error) {
-	return f.models, nil
-}
-
-func newStaticFetcher(agentKind string, modelIDs []string) staticFetcher {
+// staticModels turns a built-in model ID list into deduplicated ModelInfo.
+func staticModels(modelIDs []string) []ModelInfo {
 	models := make([]ModelInfo, 0, len(modelIDs))
 	seen := make(map[string]struct{}, len(modelIDs))
 	for _, id := range modelIDs {
@@ -24,7 +14,7 @@ func newStaticFetcher(agentKind string, modelIDs []string) staticFetcher {
 		seen[id] = struct{}{}
 		models = append(models, ModelInfo{ID: id, Name: id})
 	}
-	return staticFetcher{agentKind: agentKind, models: models}
+	return models
 }
 
 var claudeStaticModels = []string{
