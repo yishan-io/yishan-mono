@@ -14,7 +14,7 @@ var versionCmd = &cobra.Command{
 	Example: `  yishan version
   yishan version --output json`,
 	RunE: func(_ *cobra.Command, _ []string) error {
-		if !output.IsJSONOutput() {
+		if !output.IsJSON() {
 			fmt.Println(version.Version)
 			return nil
 		}

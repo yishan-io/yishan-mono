@@ -388,7 +388,7 @@ func formatTaskBrief(task localtask.Task) string {
 
 // printTaskDocument prints document text for humans and a JSON envelope for agents.
 func printTaskDocument(id string, document string, content string) error {
-	if !output.IsJSONOutput() {
+	if !output.IsJSON() {
 		printContent(content)
 		return nil
 	}

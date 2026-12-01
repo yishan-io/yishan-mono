@@ -16,7 +16,7 @@ type RenderData struct {
 }
 
 func PrintAny(decoded any) error {
-	if IsJSONOutput() {
+	if IsJSON() {
 		return printAsJSON(decoded)
 	}
 
@@ -24,7 +24,7 @@ func PrintAny(decoded any) error {
 }
 
 func PrintRenderData(data RenderData) error {
-	if IsJSONOutput() {
+	if IsJSON() {
 		return printAsJSON(renderDataToJSON(data))
 	}
 
@@ -83,7 +83,7 @@ func renderDataToJSON(data RenderData) any {
 // In default mode it writes nothing — Cobra already prints "Error: <msg>" to
 // stderr itself, so we only need to act in JSON mode.
 func PrintError(err error, code string) {
-	if !IsJSONOutput() {
+	if !IsJSON() {
 		return
 	}
 

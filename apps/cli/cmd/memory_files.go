@@ -50,7 +50,7 @@ func runMemoryRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if output.IsJSONOutput() {
+	if output.IsJSON() {
 		return output.PrintAny(map[string]any{"path": args[0], "content": content})
 	}
 	printContent(content)

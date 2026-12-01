@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/daemon"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/daemonclient"
@@ -95,7 +96,7 @@ func runDaemon(_ *cobra.Command, _ []string) error {
 
 	log.Info().Str("log_file", logFile).Msg("daemon log file configured")
 
-	return daemon.Run(buildRunConfig(logFile, hasCustomLogFile), statePath, apiClientSession())
+	return daemon.Run(buildRunConfig(logFile, hasCustomLogFile), statePath, account.New(&appConfig))
 }
 
 func startDaemon(_ *cobra.Command, _ []string) error {
