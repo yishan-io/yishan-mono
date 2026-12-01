@@ -8,11 +8,13 @@ import (
 )
 
 const (
-	schedulerDueCutoff         = time.Minute
+	// schedulerDueCutoff is how late an occurrence may fire before it is skipped.
+	schedulerDueCutoff = time.Minute
+	// schedulerReconcileInterval is the safety re-read of the stored schedule.
 	schedulerReconcileInterval = time.Hour
 )
 
-var errSchedulerCallbacks = errors.New("scheduler requires reconcile, claim, and execute callbacks")
+var errSchedulerCallbacks = errors.New("scheduler requires snapshot, claim, and execute callbacks")
 
 // SchedulerSnapshot reconciles the authoritative schedule while protecting local occurrences.
 type SchedulerSnapshot func(context.Context, []ScheduledOccurrence) ([]ScheduledOccurrence, error)
@@ -23,328 +25,186 @@ type SchedulerClaim func(context.Context, string, time.Time) (Claim, error)
 // SchedulerExecute performs the potentially long-running claimed work.
 type SchedulerExecute func(context.Context, Claim)
 
-// SchedulerOptions configures the lifecycle-bound scheduler.
+// SchedulerOptions are the callbacks the scheduler drives.
 type SchedulerOptions struct {
-	Snapshot          SchedulerSnapshot
-	Claim             SchedulerClaim
-	Execute           SchedulerExecute
-	MaxConcurrent     int
-	Now               func() time.Time
-	ReconcileInterval time.Duration
+	Snapshot SchedulerSnapshot
+	Claim    SchedulerClaim
+	Execute  SchedulerExecute
 }
 
-// Scheduler owns future-only timers for the current daemon lifetime.
+// Scheduler fires each active job at its next occurrence for one daemon lifetime.
+//
+// One loop goroutine owns the armed occurrences. It sleeps until the earliest
+// one, claims it, re-arms the job for the claim's next occurrence, and runs the
+// claimed work in its own goroutine. Snapshots and claims run on the loop, so
+// they never overlap.
 type Scheduler struct {
-	ctx               context.Context
-	cancel            context.CancelFunc
-	snapshot          SchedulerSnapshot
-	claim             SchedulerClaim
-	execute           SchedulerExecute
-	now               func() time.Time
-	reconcileInterval time.Duration
-	dueJobs           chan ScheduledOccurrence
-	scheduleChanged   chan struct{}
+	ctx      context.Context
+	cancel   context.CancelFunc
+	snapshot SchedulerSnapshot
+	claim    SchedulerClaim
+	execute  SchedulerExecute
+	now      func() time.Time
+	wake     chan struct{}
+	wg       sync.WaitGroup
 
-	mu                sync.Mutex
-	api               sync.Mutex
-	start             sync.Mutex
-	closed            bool
-	started           bool
-	armed             map[string]time.Time
-	claiming          map[string]ScheduledOccurrence
-	running           map[string]bool
-	reconcileRequests chan struct{}
-	reconcileStarted  chan struct{}
-	closeOnce         sync.Once
-	workers           sync.WaitGroup
+	startMu sync.Mutex
+	started bool
+
+	armed map[string]time.Time // owned by the loop goroutine (and Start before it launches)
+
+	mu      sync.Mutex
+	running map[string]bool
 }
 
-// NewScheduler constructs a scheduler without starting reconciliation.
+// NewScheduler constructs a scheduler without starting it.
 func NewScheduler(options SchedulerOptions) (*Scheduler, error) {
 	if options.Snapshot == nil || options.Claim == nil || options.Execute == nil {
 		return nil, errSchedulerCallbacks
 	}
-	if options.MaxConcurrent < 1 {
-		options.MaxConcurrent = 1
-	}
-	if options.Now == nil {
-		options.Now = time.Now
-	}
-	if options.ReconcileInterval <= 0 {
-		options.ReconcileInterval = schedulerReconcileInterval
-	}
 	ctx, cancel := context.WithCancel(context.Background())
-	scheduler := &Scheduler{
-		ctx:               ctx,
-		cancel:            cancel,
-		snapshot:          options.Snapshot,
-		claim:             options.Claim,
-		execute:           options.Execute,
-		now:               options.Now,
-		reconcileInterval: options.ReconcileInterval,
-		dueJobs:           make(chan ScheduledOccurrence, options.MaxConcurrent),
-		scheduleChanged:   make(chan struct{}, 1),
-		armed:             make(map[string]time.Time),
-		claiming:          make(map[string]ScheduledOccurrence),
-		running: make(
-			map[string]bool,
-		),
-		reconcileRequests: make(chan struct{}, 1),
-		reconcileStarted:  make(chan struct{}),
-	}
-	scheduler.workers.Add(options.MaxConcurrent + 3)
-	go scheduler.reconcileRequestsLoop()
-	go scheduler.reconcileLoop()
-	go scheduler.dueCoordinator()
-	for range options.MaxConcurrent {
-		go scheduler.dueWorker()
-	}
-	return scheduler, nil
+	return &Scheduler{
+		ctx:      ctx,
+		cancel:   cancel,
+		snapshot: options.Snapshot,
+		claim:    options.Claim,
+		execute:  options.Execute,
+		now:      time.Now,
+		wake:     make(chan struct{}, 1),
+		armed:    make(map[string]time.Time),
+		running:  make(map[string]bool),
+	}, nil
 }
 
-// Start reconciles the startup snapshot and starts safety reconciliation.
+// Start reads the stored schedule and starts the scheduling loop.
 func (s *Scheduler) Start() error {
-	s.start.Lock()
-	defer s.start.Unlock()
-	if s.isStartedOrClosed() {
+	s.startMu.Lock()
+	defer s.startMu.Unlock()
+	if s.started || s.ctx.Err() != nil {
 		return nil
 	}
-	if err := s.Refresh(); err != nil {
-		s.Close()
+	if err := s.reconcile(); err != nil {
+		s.cancel()
 		return err
 	}
-	s.mu.Lock()
-	if !s.closed {
-		s.started = true
-		close(s.reconcileStarted)
-	}
-	s.mu.Unlock()
+	s.started = true
+	s.wg.Add(1)
+	go s.loop()
 	return nil
 }
 
-func (s *Scheduler) isStartedOrClosed() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.started || s.closed
+// Refresh asks the loop to re-read the stored schedule. It never blocks, and
+// pending requests coalesce. Reconciliation is best-effort; the periodic
+// reconcile retries it.
+func (s *Scheduler) Refresh() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
 }
 
-// Refresh reconciles armed and claiming occurrences with the stored schedule.
-func (s *Scheduler) Refresh() error {
-	s.api.Lock()
-	defer s.api.Unlock()
-	if s.isClosed() {
-		return nil
+// Close stops the loop, cancels the context passed to callbacks, and waits for
+// the loop and every in-flight run to return. It is idempotent.
+func (s *Scheduler) Close() {
+	s.cancel()
+	s.startMu.Lock() // Wait for a concurrent Start so its goroutine is counted.
+	defer s.startMu.Unlock()
+	s.wg.Wait()
+}
+
+func (s *Scheduler) loop() {
+	defer s.wg.Done()
+	ticker := time.NewTicker(schedulerReconcileInterval)
+	defer ticker.Stop()
+	for {
+		s.dispatchDue()
+		timer := time.NewTimer(s.untilNextDue())
+		select {
+		case <-s.ctx.Done():
+			timer.Stop()
+			return
+		case <-s.wake:
+			_ = s.reconcile()
+		case <-ticker.C:
+			_ = s.reconcile()
+		case <-timer.C:
+		}
+		timer.Stop()
 	}
-	jobs, err := s.snapshot(s.ctx, s.protectedJobs())
+}
+
+func (s *Scheduler) untilNextDue() time.Duration {
+	delay := schedulerReconcileInterval
+	for _, due := range s.armed {
+		delay = min(delay, due.Sub(s.now()))
+	}
+	return max(delay, 0)
+}
+
+// reconcile replaces the armed occurrences with the future ones in the stored
+// schedule. Armed occurrences are protected from the store's fast-forward.
+func (s *Scheduler) reconcile() error {
+	protected := make([]ScheduledOccurrence, 0, len(s.armed))
+	for jobID, due := range s.armed {
+		protected = append(protected, ScheduledOccurrence{JobID: jobID, NextRunAt: due})
+	}
+	jobs, err := s.snapshot(s.ctx, protected)
 	if err != nil || s.ctx.Err() != nil {
 		return err
 	}
-	s.applySnapshot(jobs)
+	clear(s.armed)
+	for _, job := range jobs {
+		if job.JobID != "" && job.NextRunAt.After(s.now()) {
+			s.armed[job.JobID] = job.NextRunAt
+		}
+	}
 	return nil
 }
 
-func (s *Scheduler) protectedJobs() []ScheduledOccurrence {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	jobs := make([]ScheduledOccurrence, 0, len(s.armed)+len(s.claiming))
-	for jobID, due := range s.armed {
-		jobs = append(jobs, ScheduledOccurrence{JobID: jobID, NextRunAt: due})
-	}
-	for _, job := range s.claiming {
-		jobs = append(jobs, job)
-	}
-	return jobs
-}
-
-func (s *Scheduler) applySnapshot(jobs []ScheduledOccurrence) {
-	future := make(map[string]time.Time, len(jobs))
-	for _, job := range jobs {
-		if job.JobID != "" && job.NextRunAt.After(s.now()) {
-			future[job.JobID] = job.NextRunAt
-		}
-	}
-	s.mu.Lock()
-	if s.closed {
-		s.mu.Unlock()
-		return
-	}
-	for jobID, due := range s.armed {
-		if nextDue, exists := future[jobID]; !exists || !nextDue.Equal(due) {
-			delete(s.armed, jobID)
-		}
-	}
-	for jobID, due := range future {
-		if _, isClaiming := s.claiming[jobID]; !isClaiming {
-			s.armDueLocked(jobID, due)
-		}
-	}
-	s.mu.Unlock()
-	s.signalScheduleChanged()
-}
-
-func (s *Scheduler) armDueLocked(jobID string, due time.Time) {
-	if _, exists := s.armed[jobID]; !exists && due.After(s.now()) {
-		s.armed[jobID] = due
-	}
-}
-
-func (s *Scheduler) dueCoordinator() {
-	defer s.workers.Done()
-	timer := time.NewTimer(time.Hour)
-	defer timer.Stop()
-	for {
-		s.resetDueTimer(timer)
-		select {
-		case <-s.ctx.Done():
-			return
-		case <-s.scheduleChanged:
-		case <-timer.C:
-			s.dispatchDue()
-		}
-	}
-}
-
-func (s *Scheduler) resetDueTimer(timer *time.Timer) {
-	if !timer.Stop() {
-		select {
-		case <-timer.C:
-		default:
-		}
-	}
-	delay := time.Hour
-	if due, exists := s.nextDue(); exists {
-		delay = due.Sub(s.now())
-		if delay < 0 {
-			delay = 0
-		}
-	}
-	timer.Reset(delay)
-}
-
-func (s *Scheduler) nextDue() (time.Time, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var next time.Time
-	for _, due := range s.armed {
-		if next.IsZero() || due.Before(next) {
-			next = due
-		}
-	}
-	return next, !next.IsZero()
-}
-
+// dispatchDue claims every due occurrence. Occurrences that are too late, or
+// whose job is still running, are skipped; reconcile then fast-forwards them.
 func (s *Scheduler) dispatchDue() {
 	now := s.now()
-	for _, job := range s.dueOccurrences(now) {
-		s.enqueueDue(job, now)
-	}
-}
-
-func (s *Scheduler) dueOccurrences(now time.Time) []ScheduledOccurrence {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	jobs := make([]ScheduledOccurrence, 0)
+	needReconcile := false
 	for jobID, due := range s.armed {
-		if !due.After(now) {
-			jobs = append(jobs, ScheduledOccurrence{JobID: jobID, NextRunAt: due})
+		if due.After(now) || s.ctx.Err() != nil {
+			continue
+		}
+		delete(s.armed, jobID)
+		if now.Sub(due) > schedulerDueCutoff || s.isRunning(jobID) || !s.claimAndLaunch(jobID, due) {
+			needReconcile = true
 		}
 	}
-	return jobs
+	if needReconcile && s.ctx.Err() == nil {
+		_ = s.reconcile()
+	}
 }
 
-func (s *Scheduler) handleDue(jobID string, due time.Time) {
-	s.enqueueDue(ScheduledOccurrence{JobID: jobID, NextRunAt: due}, s.now())
-}
-
-func (s *Scheduler) enqueueDue(job ScheduledOccurrence, now time.Time) {
+// claimAndLaunch reports whether the claim succeeded. A failed claim is not replayed.
+func (s *Scheduler) claimAndLaunch(jobID string, due time.Time) bool {
+	claim, err := s.claim(s.ctx, jobID, due)
+	if err != nil {
+		return false
+	}
+	if claim.NextRunAt.After(s.now()) {
+		s.armed[jobID] = claim.NextRunAt
+	}
 	s.mu.Lock()
-	due, exists := s.armed[job.JobID]
-	if !exists || !due.Equal(job.NextRunAt) || s.closed {
+	s.running[jobID] = true
+	s.mu.Unlock()
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		s.execute(s.ctx, claim)
+		s.mu.Lock()
+		delete(s.running, jobID)
 		s.mu.Unlock()
-		return
-	}
-	delete(s.armed, job.JobID)
-	if s.running[job.JobID] || now.Sub(due) > schedulerDueCutoff {
-		s.mu.Unlock()
-		s.requestReconcile()
-		return
-	}
-	s.claiming[job.JobID] = job
-	select {
-	case s.dueJobs <- job:
-		s.mu.Unlock()
-	default:
-		delete(s.claiming, job.JobID)
-		s.mu.Unlock()
-		s.requestReconcile()
-	}
+	}()
+	return true
 }
 
-func (s *Scheduler) signalScheduleChanged() {
-	select {
-	case s.scheduleChanged <- struct{}{}:
-	default:
-	}
-}
-
-func (s *Scheduler) requestReconcile() {
-	select {
-	case s.reconcileRequests <- struct{}{}:
-	default:
-	}
-}
-
-func (s *Scheduler) reconcileRequestsLoop() {
-	defer s.workers.Done()
-	for {
-		select {
-		case <-s.ctx.Done():
-			return
-		case <-s.reconcileRequests:
-			_ = s.Refresh() // Reconciliation is best-effort; the periodic timer retries it.
-		}
-	}
-}
-
-func (s *Scheduler) reconcileLoop() {
-	defer s.workers.Done()
-	select {
-	case <-s.ctx.Done():
-		return
-	case <-s.reconcileStarted:
-	}
-	ticker := time.NewTicker(s.reconcileInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-s.ctx.Done():
-			return
-		case <-ticker.C:
-			_ = s.Refresh() // Reconciliation is best-effort; the next interval retries it.
-		}
-	}
-}
-
-func (s *Scheduler) isClosed() bool {
+func (s *Scheduler) isRunning(jobID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.closed
-}
-
-// Close cancels all callback contexts and waits for scheduler work to stop. It is idempotent.
-func (s *Scheduler) Close() {
-	s.closeOnce.Do(s.beginClose)
-	s.workers.Wait()
-	// Barrier: wait for an in-flight Refresh, which holds api, to return.
-	s.api.Lock()
-	s.api.Unlock() //nolint:staticcheck // SA2001: intentional empty critical section
-
-}
-
-func (s *Scheduler) beginClose() {
-	s.mu.Lock()
-	s.closed = true
-	clear(s.armed)
-	s.mu.Unlock()
-	s.cancel()
+	return s.running[jobID]
 }

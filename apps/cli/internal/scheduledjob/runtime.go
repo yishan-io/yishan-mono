@@ -17,7 +17,6 @@ type Runtime struct {
 
 	mu        sync.Mutex
 	runs      sync.WaitGroup
-	refreshMu sync.Mutex
 	closeOnce sync.Once
 }
 
@@ -47,22 +46,7 @@ func (r *Runtime) Start() error {
 	return r.scheduler.Start()
 }
 
-func (r *Runtime) requestRefresh() {
-	if !r.refreshMu.TryLock() {
-		return
-	}
-	if !r.beginWork() {
-		r.refreshMu.Unlock()
-		return
-	}
-	go func() {
-		defer r.runs.Done()
-		defer r.refreshMu.Unlock()
-		if err := r.scheduler.Refresh(); err != nil {
-			log.Warn().Err(err).Msg("refresh scheduled jobs")
-		}
-	}()
-}
+func (r *Runtime) requestRefresh() { r.scheduler.Refresh() }
 
 func (r *Runtime) launchRun(claim Claim) {
 	if !r.beginWork() {
