@@ -28,7 +28,7 @@ type Runner struct {
 }
 
 func (r Runner) Run(ctx context.Context, agentKind, model, prompt, workDir string) (string, error) {
-	cmd, err := agentcmd.ResolveCommand(agentKind, prompt, model, false)
+	cmd, err := agentcmd.ResolveCommand(agentKind, prompt, model)
 	if err != nil {
 		if r.Scheduled {
 			return "", err
