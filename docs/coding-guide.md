@@ -348,6 +348,36 @@ allowed imports and existing exceptions.
 - Constants: `camelCase` for unexported, `PascalCase` for exported. `ALL_CAPS` is not
   used in Go.
 - Test function: `TestFunctionName_Scenario` (e.g., `TestRegister_ReplacesExistingSession`).
+- **No stutter.** An exported name does not repeat its package: `git.Service`, not
+  `git.GitService`; `localtask.ListParams`, not `localtask.LocalTaskListParams`.
+- **Short names in context.** A name does not repeat what its receiver, package or
+  parameters already say. Prefer a parameter over a `WithX` variant:
+  `detect.Agents(force bool)`, not `ListAgentCLIDetectionStatusesWithRefresh`.
+  Test names may stay descriptive.
+- **No leftovers.** Do not keep one-line functions that only forward to another
+  function, plain aliases (`spec := source`), or a variable assigned only to be
+  returned on the next line.
+- **RPC type names are the TS contract.** `tools/tsgen` uses the Go type name as the
+  TS name. When renaming a type that is on the wire, add its old TS name to
+  `tsNames` in `tools/tsgen/naming.go` so the generated contract stays the same;
+  remove the entry when the desktop is renamed too.
+
+### Go file and package layout (cli)
+- A file name does not repeat its package or directory: `git/branch.go`, not
+  `git/git_branch.go`; `project/store/project.go`, not `project/store/project_store.go`.
+  At most one file is named after the package itself (package doc and core types).
+- Name files after the concept they hold. Tests use the production file's stem;
+  platform suffixes (`_unix`, `_windows`) stay.
+- A feature directory (`localtask`, `project`, `scheduledjob`, `workspace`,
+  `tokenusage`, `analytics`, `preferences`, …) uses this layout:
+
+  ```
+  <feature>/
+    types.go     domain types and errors
+    service.go   business logic (split by topic into <topic>.go when large)
+    rpc.go       method registration plus RPC params and results
+    store/       SQLite persistence, one file per table or entity
+  ```
 
 ### Terminology consistency
 These concepts have one canonical name in this codebase. Use only the listed name:
