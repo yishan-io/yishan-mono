@@ -19,13 +19,14 @@ func newMemoryConfigRouter(t *testing.T, store preferences.Store) (*Service, *rp
 		filepath.Join(t.TempDir(), "memory.db"),
 		summarize.Config{Model: "before"},
 		nil,
+		store,
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = mem.Close() })
 	router := rpc.NewRouter()
-	mem.RegisterConfigRPC(router, store)
+	mem.Register(router)
 	return mem, router
 }
 
@@ -99,7 +100,7 @@ func TestRegisterConfigRPC_PersistenceFailureDoesNotChangeRuntime(t *testing.T) 
 
 func TestRegisterConfigRPC_MissingServiceReportsUnavailable(t *testing.T) {
 	router := rpc.NewRouter()
-	(*Service)(nil).RegisterConfigRPC(router, nil)
+	(*Service)(nil).Register(router)
 	for _, test := range []struct {
 		method string
 		params json.RawMessage

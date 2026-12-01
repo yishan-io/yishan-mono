@@ -16,7 +16,7 @@ func newPiAuthTestRouter(t *testing.T) *rpc.Router {
 
 func piAuthRouter(store *Store) *rpc.Router {
 	router := rpc.NewRouter()
-	store.RegisterProviderRPC(router)
+	store.registerProviderRPC(router)
 	return router
 }
 

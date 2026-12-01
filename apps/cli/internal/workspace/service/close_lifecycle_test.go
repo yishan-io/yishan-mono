@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
+	agentchat "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
@@ -70,7 +70,7 @@ func closeRetryLifecycleWorkspace(svc *Service, path string) error {
 	return nil
 }
 
-func wireRealAgentCleanup(svc *Service, agents *nodeagent.Service) {
+func wireRealAgentCleanup(svc *Service, agents *agentchat.Service) {
 	svc.SetAgentCleanupLifecycle(func(ctx context.Context, workspaceID string) (AgentCleanup, error) {
 		handle, err := agents.BeginWorkspaceAgentCleanup(ctx, workspaceID)
 		return testAgentCleanup{
@@ -80,7 +80,7 @@ func wireRealAgentCleanup(svc *Service, agents *nodeagent.Service) {
 	})
 }
 
-func startLifecycleAgent(t *testing.T, agents *nodeagent.Service, sessionID string, workspaceID string, path string) {
+func startLifecycleAgent(t *testing.T, agents *agentchat.Service, sessionID string, workspaceID string, path string) {
 	t.Helper()
 	_, err := agents.Start(context.Background(), &rpc.Connection{}, rpc.PiStartParams{
 		SessionID: sessionID, TabID: sessionID, WorkspaceID: workspaceID, CWD: path,
@@ -92,7 +92,7 @@ func startLifecycleAgent(t *testing.T, agents *nodeagent.Service, sessionID stri
 
 func assertLifecycleAgentStopped(
 	t *testing.T,
-	agents *nodeagent.Service,
+	agents *agentchat.Service,
 	sessionID string,
 	workspaceID string,
 	path string,
@@ -108,7 +108,7 @@ func assertLifecycleAgentStopped(
 
 func assertLifecycleAgentLive(
 	t *testing.T,
-	agents *nodeagent.Service,
+	agents *agentchat.Service,
 	sessionID string,
 	workspaceID string,
 	path string,

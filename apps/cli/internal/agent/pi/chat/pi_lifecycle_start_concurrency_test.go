@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -37,8 +37,8 @@ func startConcurrentPiSession(t *testing.T) concurrentPiStartFixture {
 	t.Helper()
 	s, _, cwd := newPiStartService(t)
 	releaseGate := make(chan struct{})
-	agentmanager.StartGate = func() { <-releaseGate }
-	t.Cleanup(func() { agentmanager.StartGate = nil })
+	agentprocess.StartGate = func() { <-releaseGate }
+	t.Cleanup(func() { agentprocess.StartGate = nil })
 	startDone := make(chan struct{})
 	go func() {
 		defer close(startDone)
@@ -142,7 +142,7 @@ func TestPiStart_RetriesAfterPublishedStopMarker(t *testing.T) {
 		close(startReachedConflict)
 		<-releaseStartRetry
 	}
-	s.stopProcess = func(proc *agentmanager.Session) error {
+	s.stopProcess = func(proc *agentprocess.Session) error {
 		<-allowStopCompletion
 		return proc.Close()
 	}

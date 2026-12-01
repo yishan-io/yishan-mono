@@ -36,9 +36,9 @@ import (
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
-	modellist "yishan/apps/cli/internal/agent/catalog"
-	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
-	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	agentcatalog "yishan/apps/cli/internal/agent/catalog"
+	agentchat "yishan/apps/cli/internal/agent/pi/chat"
+	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/files/watch"
@@ -50,7 +50,7 @@ import (
 	"yishan/apps/cli/internal/tokenusage/collect"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
-	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
+	workspacepr "yishan/apps/cli/internal/workspace/pr"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
@@ -111,7 +111,7 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 	return newTestServiceWithInspectResolver(t, runtime, nodeID, nil)
 }
 
-func newTestServiceWithAgent(t *testing.T, runtime *account.Session, nodeID string) (*Service, *nodeagent.Service) {
+func newTestServiceWithAgent(t *testing.T, runtime *account.Session, nodeID string) (*Service, *agentchat.Service) {
 	return newTestServiceWithAgentAndInspectResolver(t, runtime, nodeID, nil)
 }
 
@@ -130,7 +130,7 @@ func newTestServiceWithAgentAndInspectResolver(
 	runtime *account.Session,
 	nodeID string,
 	inspectResolver func(context.Context, string) (git.InspectResult, error),
-) (*Service, *nodeagent.Service) {
+) (*Service, *agentchat.Service) {
 	t.Helper()
 	root := t.TempDir()
 	events := eventbus.NewHub()
@@ -138,11 +138,11 @@ func newTestServiceWithAgentAndInspectResolver(
 	registry := instance.NewRegistry()
 	gitClient := git.NewClient()
 	terminals := terminal.NewManager()
-	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
+	prTracker := workspacepr.New(workspacepr.TrackerDeps{
 		Instances: registry,
 		Git:       gitClient,
-		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
-			workspaceprtracker.PublishUpdated(events, event)
+		OnPullRequestUpdated: func(event workspacepr.UpdatedEvent) {
+			workspacepr.PublishUpdated(events, event)
 		},
 		InspectResolver: inspectResolver,
 	})
@@ -156,7 +156,7 @@ func newTestServiceWithAgentAndInspectResolver(
 		prTracker.StopTracking(workspaceID)
 	})
 
-	var agentSvc *nodeagent.Service
+	var agentSvc *agentchat.Service
 	svc := New(Deps{
 		Registry:       registry,
 		Files:          fileSystem,
@@ -171,10 +171,10 @@ func newTestServiceWithAgentAndInspectResolver(
 		CreateFollowUp: agentSvc,
 		Usage:          collect.NewUsageTracker(),
 	})
-	agentSvc = nodeagent.NewService(nodeagent.Deps{
+	agentSvc = agentchat.NewService(agentchat.Deps{
 		Workspace:         svc,
-		AgentMgr:          agentmanager.NewManager(),
-		ModelList:         modellist.NewService(),
+		AgentMgr:          agentprocess.NewManager(),
+		ModelList:         agentcatalog.NewService(),
 		Events:            events,
 		Terminals:         terminals,
 		AgentLifecycleCtx: context.Background(),

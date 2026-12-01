@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -38,7 +38,7 @@ func TestPiListSessions_ReturnsSummaries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dispatchPi: %v", err)
 	}
-	summaries, ok := result.([]agentmanager.SessionSummary)
+	summaries, ok := result.([]agentprocess.SessionSummary)
 	if !ok {
 		t.Fatalf("unexpected result type %T", result)
 	}
@@ -78,7 +78,7 @@ func TestPiListSessions_ReadsSessionInfoName(t *testing.T) {
 		if err != nil {
 			t.Fatalf("dispatchPi: %v", err)
 		}
-		summaries := result.([]agentmanager.SessionSummary)
+		summaries := result.([]agentprocess.SessionSummary)
 		if summaries[0].SessionName != "second name" {
 			t.Fatalf("expected SessionName 'second name', got %q", summaries[0].SessionName)
 		}
@@ -103,7 +103,7 @@ func TestPiListSessions_ReadsSessionInfoName(t *testing.T) {
 		if err != nil {
 			t.Fatalf("dispatchPi: %v", err)
 		}
-		summaries := result.([]agentmanager.SessionSummary)
+		summaries := result.([]agentprocess.SessionSummary)
 		if summaries[0].SessionName != "real name" {
 			t.Fatalf("expected SessionName 'real name', got %q", summaries[0].SessionName)
 		}
@@ -127,7 +127,7 @@ func TestPiListSessions_ReadsSessionInfoName(t *testing.T) {
 		if err != nil {
 			t.Fatalf("dispatchPi: %v", err)
 		}
-		summaries := result.([]agentmanager.SessionSummary)
+		summaries := result.([]agentprocess.SessionSummary)
 		if summaries[0].SessionName != "" {
 			t.Fatalf("expected empty SessionName, got %q", summaries[0].SessionName)
 		}

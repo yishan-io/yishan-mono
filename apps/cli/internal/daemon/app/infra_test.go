@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/workspace"
-	nodeworkspace "yishan/apps/cli/internal/workspace/service"
+	workspacesvc "yishan/apps/cli/internal/workspace/service"
 )
 
 // TestApp_WatcherInvalidatesFileCache checks the infra wiring end to end: a
@@ -58,7 +58,7 @@ func newWatchTestApp(t *testing.T) *App {
 	lc := &lifecycle{}
 	in := newInfra(Config{}, lc)
 	s := newState(newStores(openTestDB(t)), in, lc)
-	workspaces := nodeworkspace.New(nodeworkspace.Deps{
+	workspaces := workspacesvc.New(workspacesvc.Deps{
 		Registry:    s.Registry,
 		Files:       in.Files,
 		Git:         in.Git,

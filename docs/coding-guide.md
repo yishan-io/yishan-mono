@@ -287,9 +287,11 @@ The `depguard` linter enforces these rules. See `apps/cli/.golangci.yml` for
 allowed imports and existing exceptions.
 
 ### Workspace lifecycle layering (cli daemon)
-- `internal/daemon` starts the daemon and builds its services. `daemon.Bootstrap`
-  builds services, registers RPC methods, and connects the relay and agent
-  hook. `App.Start` and `App.Close` run their configured steps in order.
+- `internal/daemon` hosts the daemon process: it binds the listener, opens
+  the account database, serves HTTP, and shuts down on signals.
+  `internal/daemon/app` builds one account's component graph: `app.Bootstrap`
+  builds stores, infra, state, services and transport, restores workspaces,
+  and starts the registered lifecycle; `App.Close` stops it in reverse.
 - `daemonctl` starts, stops, and finds the daemon from the CLI. It shares
   the state file format, profile lock, and log paths in `daemon/runtime`.
 - `daemonclient` sends RPC calls and receives notifications over WebSocket.
@@ -369,6 +371,15 @@ allowed imports and existing exceptions.
   `Client` (`git.Client`, `github.Client`, `cloudapi.Client`); one that owns a
   set of running resources is a `Manager` (`terminal.Manager`, `watch.Manager`).
   Stores are named by resource. Do not add `util` or `helpers` packages.
+- **One RPC entry point per package.** A package that serves RPC methods
+  exposes exactly one `Register(router *rpc.Router)`, on its service type (or
+  as a package function when it has no state). Its dependencies come through
+  the constructor, not Register parameters. Register must work on a nil
+  receiver, because `daemon/app.MethodTable` lists methods from nil services.
+  `daemon/app.registerMethods` is the only list of registrations.
+- **Import aliases name the domain and role** (`agentchat`, `agentprocess`,
+  `workspacesvc`, `workspacepr`, `tokenusagestore`). Do not use legacy
+  prefixes such as `node`.
 - **Infra holds no feature policy.** Caches with a TTL that serve one screen
   belong to the service that serves it (for example the branch list cache in
   `workspace/service`), not to the infra client.
@@ -407,7 +418,7 @@ allowed imports and existing exceptions.
     `WorkspaceStore`, `PullRequestStore`).
   - Import alias from another package: `<feature>store` (`workspacestore`,
     `scheduledjobstore`, `tokenusagestore`).
-  - The daemon builds every store once in `newStores` (`internal/daemon/stores.go`)
+  - The daemon builds every store once in `newStores` (`internal/daemon/app/stores.go`)
     and passes them to services; a service never builds its own store.
   - `store/` is for SQLite. A small JSON file owned by one service (for example
     `localtask/templates.go` and `task-templates.json`) stays in that service and

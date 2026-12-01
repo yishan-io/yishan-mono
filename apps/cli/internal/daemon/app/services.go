@@ -98,7 +98,9 @@ func newTokenUsage(cfg Config, st stores, s state, lc *lifecycle) tokenusage.Col
 }
 
 func newMemory(cfg Config, st stores, lc *lifecycle) *memory.Service {
-	mem := initMemoryService(cfg.DataDir, memory.LoadConfig(context.Background(), st.Preferences), cfg.WSEndpoint)
+	mem := initMemoryService(
+		cfg.DataDir, memory.LoadConfig(context.Background(), st.Preferences), cfg.WSEndpoint, st.Preferences,
+	)
 	if mem == nil {
 		return nil
 	}
@@ -272,10 +274,12 @@ func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *life
 // initMemoryService opens the memory service on <dataDir>/memory/memory.db. A
 // failed init is non-fatal: memory features are disabled but the daemon keeps
 // running.
-func initMemoryService(dataDir string, summarizer summarize.Config, daemonWSEndpoint string) *memory.Service {
+func initMemoryService(
+	dataDir string, summarizer summarize.Config, daemonWSEndpoint string, preferences preferences.Store,
+) *memory.Service {
 	dbPath := filepath.Join(dataDir, "memory", "memory.db")
 	runner := agentrun.Runner{DaemonWSEndpoint: daemonWSEndpoint}
-	memSvc, memErr := memory.NewService(dbPath, summarizer, runner.Run)
+	memSvc, memErr := memory.NewService(dbPath, summarizer, runner.Run, preferences)
 	if memErr != nil {
 		log.Warn().Err(memErr).Msg("memory service initialization failed, memory features disabled")
 		return nil

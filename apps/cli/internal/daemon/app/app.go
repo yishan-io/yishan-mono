@@ -92,7 +92,7 @@ func build(cfg Config) (*App, error) {
 		lc.Stop()
 		return nil, err
 	}
-	return &App{lc: lc, infra: in, state: s, svc: svc, transport: newTransport(cfg, st, in, s, svc)}, nil
+	return &App{lc: lc, infra: in, state: s, svc: svc, transport: newTransport(cfg, in, s, svc)}, nil
 }
 
 // restore reopens persisted workspaces, registers Local Task contexts with

@@ -139,7 +139,7 @@ func TestCustomize_RoutesExtensionsMethods(t *testing.T) {
 
 func customizeTestRouter() *rpc.Router {
 	router := rpc.NewRouter()
-	RegisterCustomizeRPC(router)
+	registerCustomizeRPC(router)
 	return router
 }
 

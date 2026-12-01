@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
+	agentchat "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -26,7 +26,7 @@ func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
 		t.Fatalf("agent methods = %d, want 28", count)
 	}
 	router := rpc.NewRouter()
-	(*nodeagent.Service)(nil).Register(router)
+	(*agentchat.Service)(nil).Register(router)
 	_, err := router.Call(context.Background(), nil, "skill.info", nil)
 	if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
 		t.Fatalf("removed skill.info: %v", err)

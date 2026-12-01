@@ -16,8 +16,10 @@ const ManagedCommandTimeout = 10 * time.Minute
 // skillRPC resolves the current workspace path when handling a request.
 type skillRPC func() string
 
-func RegisterSkillRPC(router *rpc.Router, workspaceRoot func() string) {
-	s := skillRPC(workspaceRoot)
+// registerSkillRPC binds the skill.* methods. No workspace root is supplied,
+// so project skills are not listed over RPC.
+func registerSkillRPC(router *rpc.Router) {
+	var s skillRPC
 	rpc.RegisterNoParams(router, rpc.MethodSkillList, s.List)
 	rpc.Register(router, rpc.MethodSkillDetail, s.Detail)
 	rpc.Register(router, rpc.MethodSkillAdd, s.Add)

@@ -13,6 +13,7 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/memory/persona"
 	"yishan/apps/cli/internal/memory/summarize"
+	"yishan/apps/cli/internal/preferences"
 )
 
 // Service is the application facade for the memory workflows: index storage
@@ -22,9 +23,11 @@ import (
 // batch orchestration in persona.go, and the session summarization pipeline
 // in summarizer.go.
 type Service struct {
-	db         *index.DB
-	summarizer *summarize.Summarizer
-	config     summarize.Config
+	// preferences persists configuration changes; nil keeps them in memory.
+	preferences preferences.Store
+	db          *index.DB
+	summarizer  *summarize.Summarizer
+	config      summarize.Config
 
 	// summarizeQ serializes summarization per context root.
 	// key: canonical context root path  value: *summarize.Queue
@@ -41,6 +44,7 @@ func NewService(
 	dbPath string,
 	summarizerConfig summarize.Config,
 	runAgent summarize.RunAgentFunc,
+	preferences preferences.Store,
 ) (*Service, error) {
 	db, err := index.Open(dbPath)
 	if err != nil {
@@ -51,6 +55,7 @@ func NewService(
 		db:           db,
 		config:       summarizerConfig,
 		taskContexts: make(map[string]index.TaskContextRef),
+		preferences:  preferences,
 	}
 	svc.summarizer = summarize.New(summarizerConfig, runAgent, nil)
 	svc.persona = persona.NewExtractor(summarizerConfig, runAgent)

@@ -15,8 +15,8 @@ import (
 
 	"github.com/gorilla/websocket"
 	"yishan/apps/cli/internal/account"
-	modellist "yishan/apps/cli/internal/agent/catalog"
-	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	agentcatalog "yishan/apps/cli/internal/agent/catalog"
+	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
@@ -50,8 +50,8 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 
 	svc := NewService(Deps{
 		Workspace:            testWorkspaceResolver(defaultTestWorkspaceResolver),
-		AgentMgr:             agentmanager.NewManager(),
-		ModelList:            modellist.NewService(),
+		AgentMgr:             agentprocess.NewManager(),
+		ModelList:            agentcatalog.NewService(),
 		Events:               events,
 		Terminals:            terminals,
 		AgentLifecycleCtx:    agentLifecycleCtx,
@@ -165,7 +165,7 @@ func mustMarshalJSON(t *testing.T, value any) json.RawMessage {
 	return data
 }
 
-// testEncodeSessionCWD mirrors agentmanager.encodeSessionCWD (which matches pi's
+// testEncodeSessionCWD mirrors agentprocess.encodeSessionCWD (which matches pi's
 // getDefaultSessionDirPath encoding) so tests can construct session dirs the
 // daemon handlers will resolve. Keep in sync when the encoding changes.
 func testEncodeSessionCWD(cwd string) string {

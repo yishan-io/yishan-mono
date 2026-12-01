@@ -8,9 +8,8 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// RegisterProviderRPC binds the provider credential methods. A nil store also
-// supports registration for contract generation.
-func (s *Store) RegisterProviderRPC(router *rpc.Router) {
+// registerProviderRPC binds the provider credential methods.
+func (s *Store) registerProviderRPC(router *rpc.Router) {
 	rpc.RegisterNoParams(router, rpc.MethodPiListProviders, s.listProviders)
 	rpc.Register(router, rpc.MethodPiSaveProvider, s.saveProvider)
 	rpc.Register(router, rpc.MethodPiRemoveProvider, s.removeProvider)

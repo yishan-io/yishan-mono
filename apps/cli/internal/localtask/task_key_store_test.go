@@ -8,7 +8,7 @@ import (
 	domain "yishan/apps/cli/internal/localtask"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	"yishan/apps/cli/internal/platform/sqlite"
-	nodeproject "yishan/apps/cli/internal/project"
+	"yishan/apps/cli/internal/project"
 	projectstore "yishan/apps/cli/internal/project/store"
 )
 
@@ -17,7 +17,7 @@ func TestService_CreateAllocatesProjectAndPersonalKeysFromStores(t *testing.T) {
 	database := openKeyTestDB(t)
 	prefix := "PROJ"
 	if err := projectstore.NewProjects(database).
-		Create(ctx, nodeproject.Project{
+		Create(ctx, project.Project{
 			ID:             "project-1",
 			OrganizationID: "org-1",
 			Name:           "Project",
@@ -26,7 +26,7 @@ func TestService_CreateAllocatesProjectAndPersonalKeysFromStores(t *testing.T) {
 		}, nil); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
-	projects := nodeproject.NewService(nodeproject.Deps{Store: projectstore.NewProjects(database)})
+	projects := project.NewService(project.Deps{Store: projectstore.NewProjects(database)})
 	service := domain.NewService(domain.Deps{
 		TaskStore: localtaskstore.NewTasks(database), ProjectResolver: projects, TaskPrefixes: projects,
 	})

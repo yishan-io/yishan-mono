@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
+	agentchat "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -14,7 +14,7 @@ import (
 // when a desktop UI is connected).
 type appHandler struct {
 	router *rpc.Router
-	agent  *nodeagent.Service
+	agent  *agentchat.Service
 }
 
 // Call implements rpc.Handler.

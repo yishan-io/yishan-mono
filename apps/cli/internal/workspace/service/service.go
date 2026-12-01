@@ -21,7 +21,7 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
-	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
+	workspacepr "yishan/apps/cli/internal/workspace/pr"
 
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
@@ -55,7 +55,7 @@ type Deps struct {
 	TokenUsage   tokenusage.Collector
 	Events       *eventbus.Hub
 	Watchers     *watch.Manager
-	PRTracker    *workspaceprtracker.Tracker
+	PRTracker    *workspacepr.Tracker
 	CleanupStore *workspacestore.Cleanups
 	ListProjects func(context.Context, string) ([]project.Project, error)
 	NodeID       string
