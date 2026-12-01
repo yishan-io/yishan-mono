@@ -39,7 +39,7 @@ func TestProjectResultsEncodeEmptyListsNotNull(t *testing.T) {
 	router := rpc.NewRouter()
 	svc.Register(router)
 	project := project.Project{ID: "p1", OrganizationID: "org-1", Name: "Local", SourceType: "unknown"}
-	if err := projectstore.NewProjectStore(database).Create(context.Background(), project, nil); err != nil {
+	if err := projectstore.NewProjects(database).Create(context.Background(), project, nil); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	call := func(method string, params string) string {

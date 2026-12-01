@@ -73,6 +73,9 @@ var tsNames = map[string]string{
 	// files: types renamed to drop the File prefix keep their TS names.
 	"yishan/apps/cli/internal/files.Entry":        "FileEntry",
 	"yishan/apps/cli/internal/files.SearchResult": "FileSearchResult",
+	// project: types renamed to drop the Project prefix keep their TS names.
+	"yishan/apps/cli/internal/project.Command":        "ProjectCommand",
+	"yishan/apps/cli/internal/project.WithWorkspaces": "ProjectWithWorkspaces",
 }
 
 // goKey is the key of t in tsNames.

@@ -2,34 +2,34 @@ package project
 
 import "errors"
 
-// ErrProjectNotFound reports a missing local project.
-var ErrProjectNotFound = errors.New("project not found")
+// ErrNotFound reports a missing local project.
+var ErrNotFound = errors.New("project not found")
 
-// ErrProjectConflict reports a local uniqueness violation: the task prefix or
+// ErrConflict reports a local uniqueness violation: the task prefix or
 // the repository is already used by another project in the organization.
-var ErrProjectConflict = errors.New("project conflicts with an existing project")
+var ErrConflict = errors.New("project conflicts with an existing project")
 
-// ProjectCommand is a named shell command configured for a project.
-type ProjectCommand struct {
+// Command is a named shell command configured for a project.
+type Command struct {
 	Name    string `json:"name"`
 	Command string `json:"command"`
 }
 
 // Project is the daemon-owned local project record.
 type Project struct {
-	ID             string           `json:"id"`
-	Name           string           `json:"name"`
-	TaskPrefix     *string          `json:"taskPrefix"`
-	SourceType     string           `json:"sourceType"`
-	RepoProvider   *string          `json:"repoProvider,omitempty"`
-	RepoURL        *string          `json:"repoUrl,omitempty"`
-	RepoKey        *string          `json:"repoKey,omitempty"`
-	Icon           string           `json:"icon"`
-	Color          string           `json:"color"`
-	SetupScript    string           `json:"setupScript"`
-	PostScript     string           `json:"postScript"`
-	Commands       []ProjectCommand `json:"commands"`
-	ContextEnabled bool             `json:"contextEnabled"`
+	ID             string    `json:"id"`
+	Name           string    `json:"name"`
+	TaskPrefix     *string   `json:"taskPrefix"`
+	SourceType     string    `json:"sourceType"`
+	RepoProvider   *string   `json:"repoProvider,omitempty"`
+	RepoURL        *string   `json:"repoUrl,omitempty"`
+	RepoKey        *string   `json:"repoKey,omitempty"`
+	Icon           string    `json:"icon"`
+	Color          string    `json:"color"`
+	SetupScript    string    `json:"setupScript"`
+	PostScript     string    `json:"postScript"`
+	Commands       []Command `json:"commands"`
+	ContextEnabled bool      `json:"contextEnabled"`
 	// Hidden projects stay listed but are left out of the navigator.
 	Hidden          bool    `json:"hidden"`
 	OrganizationID  string  `json:"organizationId"`
@@ -38,14 +38,14 @@ type Project struct {
 	UpdatedAt       string  `json:"updatedAt"`
 }
 
-// ProjectUpdate lists the mutable project fields; nil leaves a field as is.
-type ProjectUpdate struct {
+// Update lists the mutable project fields; nil leaves a field as is.
+type Update struct {
 	Name           *string
 	Icon           *string
 	Color          *string
 	SetupScript    *string
 	PostScript     *string
-	Commands       *[]ProjectCommand
+	Commands       *[]Command
 	ContextEnabled *bool
 	TaskPrefix     *string
 	SourceType     *string

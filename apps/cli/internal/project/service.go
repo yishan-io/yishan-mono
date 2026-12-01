@@ -16,7 +16,7 @@ type Store interface {
 	ListByOrganization(ctx context.Context, organizationID string) ([]Project, error)
 	Reorder(ctx context.Context, organizationID string, projectIDs []string) error
 	ReorderWorkspaces(ctx context.Context, workspaceIDs []string) error
-	Update(ctx context.Context, projectID string, update ProjectUpdate) (Project, error)
+	Update(ctx context.Context, projectID string, update Update) (Project, error)
 	Delete(ctx context.Context, projectID string) error
 	SetPrimaryWorkspace(ctx context.Context, project Project, primary PrimaryWorkspaceInput) error
 }
@@ -39,9 +39,9 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
-// ProjectWithWorkspaces is the project + live workspaces shape returned by
+// WithWorkspaces is the project + live workspaces shape returned by
 // project.listWithWorkspaces and the project mutations.
-type ProjectWithWorkspaces struct {
+type WithWorkspaces struct {
 	Project
 	Workspaces []workspace.Record `json:"workspaces"`
 }
@@ -63,15 +63,15 @@ func (s *Service) List(ctx context.Context, req rpc.ProjectListParams) ([]Projec
 func (s *Service) ListWithWorkspaces(
 	ctx context.Context,
 	req rpc.ProjectListWithWorkspacesParams,
-) ([]ProjectWithWorkspaces, error) {
+) ([]WithWorkspaces, error) {
 	if s.deps.Store == nil {
-		return []ProjectWithWorkspaces{}, nil
+		return []WithWorkspaces{}, nil
 	}
 	projects, err := s.deps.Store.ListByOrganization(ctx, req.OrganizationID)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
 	}
-	results := make([]ProjectWithWorkspaces, 0, len(projects))
+	results := make([]WithWorkspaces, 0, len(projects))
 	for _, project := range projects {
 		withWorkspaces, err := s.withWorkspaces(ctx, project)
 		if err != nil {
@@ -82,12 +82,12 @@ func (s *Service) ListWithWorkspaces(
 	return results, nil
 }
 
-func (s *Service) withWorkspaces(ctx context.Context, project Project) (ProjectWithWorkspaces, error) {
+func (s *Service) withWorkspaces(ctx context.Context, project Project) (WithWorkspaces, error) {
 	workspaces, err := s.deps.ListWorkspaces(ctx, project.ID)
 	if err != nil {
-		return ProjectWithWorkspaces{}, fmt.Errorf("list workspaces for project %q: %w", project.ID, err)
+		return WithWorkspaces{}, fmt.Errorf("list workspaces for project %q: %w", project.ID, err)
 	}
-	return ProjectWithWorkspaces{Project: project, Workspaces: workspaces}, nil
+	return WithWorkspaces{Project: project, Workspaces: workspaces}, nil
 }
 
 // Project returns one local project (used by the workspace and Local
@@ -104,19 +104,4 @@ func (s *Service) Project(ctx context.Context, projectID string) (Project, bool,
 		return Project{}, false, err
 	}
 	return project, true, nil
-}
-
-// Register registers the project.* methods. Every method has real logic
-// (storage guard, ownership check, input trimming, error mapping), so each
-// stays a Service method.
-func (s *Service) Register(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodProjectList, s.List)
-	rpc.Register(router, rpc.MethodProjectListWithWkspaces, s.ListWithWorkspaces)
-	rpc.Register(router, rpc.MethodProjectCreate, s.Create)
-	rpc.Register(router, rpc.MethodProjectUpdate, s.Update)
-	rpc.Register(router, rpc.MethodProjectDelete, s.Delete)
-	rpc.Register(router, rpc.MethodProjectPromoteGit, s.PromoteGit)
-	rpc.Register(router, rpc.MethodProjectEnsureTaskPrefix, s.EnsureTaskPrefix)
-	rpc.Register(router, rpc.MethodProjectReorder, s.Reorder)
-	rpc.Register(router, rpc.MethodProjectReorderWkspaces, s.ReorderWorkspaces)
 }

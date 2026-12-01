@@ -46,7 +46,7 @@ func newHarness(t *testing.T) *testHarness {
 	}
 	harness := &testHarness{database: database, clock: &testClock{now: time.Date(2026, 11, 28, 10, 0, 30, 0, time.UTC)}}
 	prefix, projectPath := "PROJ", t.TempDir()
-	if err := projectstore.NewProjectStore(database).Create(context.Background(),
+	if err := projectstore.NewProjects(database).Create(context.Background(),
 		project.Project{
 			ID:             "project-1",
 			OrganizationID: "org-1",
@@ -57,13 +57,13 @@ func newHarness(t *testing.T) *testHarness {
 		&project.PrimaryWorkspaceInput{ID: "primary-1", NodeID: "node-1", LocalPath: projectPath}); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
-	projects := projectstore.NewProjectStore(database)
+	projects := projectstore.NewProjects(database)
 	workspaces := workspacestore.NewWorkspaceStore(database)
 	harness.svc = domain.NewService(domain.Deps{
 		Store: jobstore.NewScheduledJobStore(database), NodeID: "node-1", Now: harness.clock.Now,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
 			record, err := projects.Get(ctx, projectID)
-			if errors.Is(err, project.ErrProjectNotFound) {
+			if errors.Is(err, project.ErrNotFound) {
 				return "", false, nil
 			}
 			return record.OrganizationID, err == nil, err

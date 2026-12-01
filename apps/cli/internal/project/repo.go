@@ -66,18 +66,3 @@ func providerFromHost(host string) string {
 		return "generic"
 	}
 }
-
-var taskPrefixPattern = regexp.MustCompile(`^[A-Z]{3,5}$`)
-
-// reservedTaskPrefix is used by personal Local Task keys.
-const reservedTaskPrefix = "PERS"
-
-func validateTaskPrefix(prefix string) error {
-	if !taskPrefixPattern.MatchString(prefix) {
-		return fmt.Errorf("task prefix must be 3-5 uppercase ASCII letters")
-	}
-	if prefix == reservedTaskPrefix {
-		return fmt.Errorf("task prefix %s is reserved", reservedTaskPrefix)
-	}
-	return nil
-}

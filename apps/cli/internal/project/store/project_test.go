@@ -14,7 +14,7 @@ import (
 	"yishan/apps/cli/internal/localtask"
 )
 
-func openProjectTestStore(t *testing.T) (*sql.DB, *ProjectStore) {
+func openProjectTestStore(t *testing.T) (*sql.DB, *Projects) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -24,7 +24,7 @@ func openProjectTestStore(t *testing.T) (*sql.DB, *ProjectStore) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	return database, NewProjectStore(database)
+	return database, NewProjects(database)
 }
 
 func testProject(id string, prefix string) domain.Project {
@@ -40,7 +40,7 @@ func testProject(id string, prefix string) domain.Project {
 		RepoKey:        projectStringPointer("acme/" + id),
 		TaskPrefix:     projectStringPointer(prefix),
 		ContextEnabled: true,
-		Commands:       []domain.ProjectCommand{{Name: "test", Command: "go test ./..."}},
+		Commands:       []domain.Command{{Name: "test", Command: "go test ./..."}},
 	}
 }
 
@@ -79,12 +79,12 @@ func TestProjectStoreRejectsDuplicatePrefixAndRepo(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	samePrefix := testProject("p2", "PONE")
-	if err := store.Create(ctx, samePrefix, nil); !errors.Is(err, domain.ErrProjectConflict) {
+	if err := store.Create(ctx, samePrefix, nil); !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("expected prefix conflict, got %v", err)
 	}
 	sameRepo := testProject("p3", "PTRE")
 	sameRepo.RepoKey = projectStringPointer("acme/p1")
-	if err := store.Create(ctx, sameRepo, nil); !errors.Is(err, domain.ErrProjectConflict) {
+	if err := store.Create(ctx, sameRepo, nil); !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("expected repo conflict, got %v", err)
 	}
 	otherOrg := testProject("p4", "PONE")
@@ -108,7 +108,7 @@ func TestProjectStoreDeleteRemovesProjectAndPrimaryWorkspace(t *testing.T) {
 	if err := store.Delete(ctx, "p1"); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if _, err := store.Get(ctx, "p1"); !errors.Is(err, domain.ErrProjectNotFound) {
+	if _, err := store.Get(ctx, "p1"); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("expected deleted project to be gone, got %v", err)
 	}
 	if _, found, _ := workspacestore.NewWorkspaceStore(store.database).PrimaryWorkspace(ctx, "p1", "node-1"); found {
@@ -117,7 +117,7 @@ func TestProjectStoreDeleteRemovesProjectAndPrimaryWorkspace(t *testing.T) {
 	if err := store.Create(ctx, testProject("p2", "PONE"), nil); err != nil {
 		t.Fatalf("prefix must be reusable after delete: %v", err)
 	}
-	if err := store.Delete(ctx, "p1"); !errors.Is(err, domain.ErrProjectNotFound) {
+	if err := store.Delete(ctx, "p1"); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("expected not found on second delete, got %v", err)
 	}
 }
@@ -178,11 +178,11 @@ func TestProjectStoreUpdateRecordsFields(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	name, disabled := "Renamed", false
-	commands := []domain.ProjectCommand{}
+	commands := []domain.Command{}
 	updated, err := store.Update(
 		ctx,
 		"p1",
-		domain.ProjectUpdate{Name: &name, ContextEnabled: &disabled, Commands: &commands},
+		domain.Update{Name: &name, ContextEnabled: &disabled, Commands: &commands},
 	)
 	if err != nil {
 		t.Fatalf("update: %v", err)
@@ -193,10 +193,10 @@ func TestProjectStoreUpdateRecordsFields(t *testing.T) {
 	if _, err := store.Update(
 		ctx,
 		"missing",
-		domain.ProjectUpdate{Name: &name},
+		domain.Update{Name: &name},
 	); !errors.Is(
 		err,
-		domain.ErrProjectNotFound,
+		domain.ErrNotFound,
 	) {
 		t.Fatalf("expected not found, got %v", err)
 	}
@@ -256,7 +256,7 @@ func TestProjectStoreUpdatesHidden(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	hidden := true
-	project, err := store.Update(ctx, "a", domain.ProjectUpdate{Hidden: &hidden})
+	project, err := store.Update(ctx, "a", domain.Update{Hidden: &hidden})
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
@@ -299,7 +299,7 @@ func TestProjectStoreReordersWorkspacesWithinTheirProject(t *testing.T) {
 	}
 }
 
-func assertProjectIDs(t *testing.T, store *ProjectStore, want ...string) {
+func assertProjectIDs(t *testing.T, store *Projects, want ...string) {
 	t.Helper()
 	projects, err := store.ListByOrganization(context.Background(), "org-1")
 	if err != nil {

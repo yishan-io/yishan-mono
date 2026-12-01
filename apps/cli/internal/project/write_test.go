@@ -9,7 +9,7 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func createProject(t *testing.T, svc *project.Service, req rpc.ProjectCreateParams) project.ProjectWithWorkspaces {
+func createProject(t *testing.T, svc *project.Service, req rpc.ProjectCreateParams) project.WithWorkspaces {
 	t.Helper()
 	result, err := svc.Create(context.Background(), req)
 	if err != nil {
@@ -177,7 +177,7 @@ func TestPromoteGit_OnlyPromotesGitLocalProjects(t *testing.T) {
 
 func TestEnsureTaskPrefix_AssignsAFreeLegacyCandidate(t *testing.T) {
 	svc, database := newLocalTestService(t)
-	store := projectstore.NewProjectStore(database)
+	store := projectstore.NewProjects(database)
 	taken := "MYPRO"
 	for _, project := range []project.Project{
 		{ID: "other", OrganizationID: "org-1", Name: "Other", SourceType: "unknown", TaskPrefix: &taken},

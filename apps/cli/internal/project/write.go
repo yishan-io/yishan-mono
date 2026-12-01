@@ -12,13 +12,13 @@ import (
 
 // Create stores a new project, and this node's primary workspace when a
 // local path is given.
-func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (ProjectWithWorkspaces, error) {
+func (s *Service) Create(ctx context.Context, req rpc.ProjectCreateParams) (WithWorkspaces, error) {
 	project, primary, err := s.buildNewProject(req)
 	if err != nil {
-		return ProjectWithWorkspaces{}, err
+		return WithWorkspaces{}, err
 	}
 	if err := s.deps.Store.Create(ctx, project, primary); err != nil {
-		return ProjectWithWorkspaces{}, mapStoreError(err, project.ID)
+		return WithWorkspaces{}, mapStoreError(err, project.ID)
 	}
 	return s.loadWithWorkspaces(ctx, project.ID)
 }
@@ -43,7 +43,7 @@ func (s *Service) buildNewProject(req rpc.ProjectCreateParams) (Project, *Primar
 	project := Project{
 		ID: uuid.Must(uuid.NewV7()).String(), OrganizationID: organizationID, Name: name, TaskPrefix: &prefix,
 		Icon: strings.TrimSpace(req.Icon), Color: strings.TrimSpace(req.Color), ContextEnabled: true,
-		Commands: []ProjectCommand{},
+		Commands: []Command{},
 	}
 	if req.ContextEnabled != nil {
 		project.ContextEnabled = *req.ContextEnabled
@@ -88,47 +88,47 @@ func applySource(project *Project, sourceTypeHint string, repoURL string) error 
 }
 
 // Update applies configuration changes and an optional primary path move.
-func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (ProjectWithWorkspaces, error) {
+func (s *Service) Update(ctx context.Context, req rpc.ProjectUpdateParams) (WithWorkspaces, error) {
 	project, err := s.ownedProject(ctx, req.OrganizationID, req.ProjectID)
 	if err != nil {
-		return ProjectWithWorkspaces{}, err
+		return WithWorkspaces{}, err
 	}
 	update, err := buildProjectUpdate(req)
 	if err != nil {
-		return ProjectWithWorkspaces{}, err
+		return WithWorkspaces{}, err
 	}
 	if req.LocalPath != nil {
 		if err := s.movePrimaryWorkspace(ctx, project, *req.LocalPath); err != nil {
-			return ProjectWithWorkspaces{}, err
+			return WithWorkspaces{}, err
 		}
 	}
 	if _, err := s.deps.Store.Update(ctx, project.ID, update); err != nil {
-		return ProjectWithWorkspaces{}, mapStoreError(err, project.ID)
+		return WithWorkspaces{}, mapStoreError(err, project.ID)
 	}
 	return s.loadWithWorkspaces(ctx, project.ID)
 }
 
-func buildProjectUpdate(req rpc.ProjectUpdateParams) (ProjectUpdate, error) {
-	update := ProjectUpdate{
+func buildProjectUpdate(req rpc.ProjectUpdateParams) (Update, error) {
+	update := Update{
 		Icon: req.Icon, Color: req.Color, SetupScript: req.SetupScript, PostScript: req.PostScript,
 		ContextEnabled: req.ContextEnabled, Hidden: req.Hidden,
 	}
 	if req.Name != nil {
 		name := strings.TrimSpace(*req.Name)
 		if name == "" {
-			return ProjectUpdate{}, invalidParams("project name cannot be empty")
+			return Update{}, invalidParams("project name cannot be empty")
 		}
 		update.Name = &name
 	}
 	if req.Commands != nil {
-		commands := make([]ProjectCommand, 0, len(*req.Commands))
+		commands := make([]Command, 0, len(*req.Commands))
 		for _, command := range *req.Commands {
 			if strings.TrimSpace(command.Name) == "" || strings.TrimSpace(command.Command) == "" {
-				return ProjectUpdate{}, invalidParams("project commands need a name and a command")
+				return Update{}, invalidParams("project commands need a name and a command")
 			}
 			commands = append(
 				commands,
-				ProjectCommand{
+				Command{
 					Name:    strings.TrimSpace(command.Name),
 					Command: strings.TrimSpace(command.Command),
 				},
@@ -183,7 +183,7 @@ func (s *Service) PromoteGit(ctx context.Context, req rpc.ProjectPromoteGitParam
 		return Project{}, invalidParams(err.Error())
 	}
 	sourceType := "git"
-	update := ProjectUpdate{
+	update := Update{
 		SourceType:   &sourceType,
 		RepoURL:      &remoteURL,
 		RepoProvider: &source.Provider,
@@ -224,10 +224,10 @@ func (s *Service) ownedProject(ctx context.Context, organizationID string, proje
 	return project, nil
 }
 
-func (s *Service) loadWithWorkspaces(ctx context.Context, projectID string) (ProjectWithWorkspaces, error) {
+func (s *Service) loadWithWorkspaces(ctx context.Context, projectID string) (WithWorkspaces, error) {
 	project, err := s.deps.Store.Get(ctx, projectID)
 	if err != nil {
-		return ProjectWithWorkspaces{}, mapStoreError(err, projectID)
+		return WithWorkspaces{}, mapStoreError(err, projectID)
 	}
 	return s.withWorkspaces(ctx, project)
 }

@@ -19,7 +19,7 @@ func TestResolveTaskProjects_ReadsLocalProjectsWithinTheirOrganization(t *testin
 		Color:          "#123456",
 		SourceType:     "unknown",
 	}
-	if err := projectstore.NewProjectStore(database).Create(context.Background(), project, nil); err != nil {
+	if err := projectstore.NewProjects(database).Create(context.Background(), project, nil); err != nil {
 		t.Fatalf("create project: %v", err)
 	}
 	resolved, err := svc.ResolveTaskProjects(context.Background(), map[string][]string{

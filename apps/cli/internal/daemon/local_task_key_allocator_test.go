@@ -14,7 +14,7 @@ func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDB(t)
 	prefix := "PROJ"
-	if err := projectstore.NewProjectStore(database).
+	if err := projectstore.NewProjects(database).
 		Create(ctx, nodeproject.Project{
 			ID:             "project-1",
 			OrganizationID: "org-1",
@@ -25,7 +25,7 @@ func TestLocalKeyAllocator_AllocatesProjectAndPersonalKeys(t *testing.T) {
 		t.Fatalf("seed project: %v", err)
 	}
 	allocator := localtask.NewLocalKeyAllocator(
-		nodeproject.NewService(nodeproject.Deps{Store: projectstore.NewProjectStore(database)}),
+		nodeproject.NewService(nodeproject.Deps{Store: projectstore.NewProjects(database)}),
 		localtaskstore.NewTaskKeys(database),
 	)
 	projectID, missingID, folderID := "project-1", "deleted-project", "folder-1"

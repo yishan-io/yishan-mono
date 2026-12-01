@@ -59,7 +59,7 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	var projects nodeproject.Store
 	var listProjects func(context.Context, string) ([]nodeproject.Project, error)
 	if cfg.Database != nil {
-		projects = projectstore.NewProjectStore(cfg.Database)
+		projects = projectstore.NewProjects(cfg.Database)
 		listProjects = projects.ListByOrganization
 	}
 	projectSvc := nodeproject.NewService(nodeproject.Deps{
