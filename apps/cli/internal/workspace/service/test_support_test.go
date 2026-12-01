@@ -39,14 +39,15 @@ import (
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
 	usageservice "yishan/apps/cli/internal/tokenusage/service"
+	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
-	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 
 func (r *apiCallRecorder) add(method string, path string, body string) {
@@ -141,7 +142,9 @@ func newTestServiceWithAgentAndInspectResolver(
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := workspacewatchers.New(workspacewatchers.NewEventSink(events), prTracker.RefreshByPath)
+	watchers := watch.New(watch.Config{
+		Sink: NewWatchEventSink(events), OnGitChanged: prTracker.RefreshByPath, LinkName: workspace.ContextLinkName,
+	})
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)

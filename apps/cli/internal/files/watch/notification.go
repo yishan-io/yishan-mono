@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 // admitNotification registers the entire sequence before callbacks run. Close
 // seals under mu, so Wait cannot race a later positive WaitGroup.Add.

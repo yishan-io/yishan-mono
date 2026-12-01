@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 import (
 	"os"
@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 )
+
+// testLinkName is the followed link name the workspace uses in production.
+const testLinkName = ".my-context"
 
 func newEventHub() *eventHub {
 	return &eventHub{events: make(chan frontendEvent, 128)}
@@ -28,37 +31,37 @@ type eventHubWatcherSink struct {
 	events *eventHub
 }
 
-func (s eventHubWatcherSink) PublishWorkspaceFilesChanged(event FilesChangedEvent) {
+func (s eventHubWatcherSink) FilesChanged(event FilesChanged) {
 	if s.events == nil {
 		return
 	}
 	s.events.Publish(frontendEvent{
 		Topic: "workspace.files.changed",
 		Payload: map[string]any{
-			"workspaceId":           event.WorkspaceID,
-			"workspaceWorktreePath": event.WorktreePath,
-			"changedRelativePaths":  event.ChangedRelativePaths,
+			"workspaceId":           event.ID,
+			"workspaceWorktreePath": event.Root,
+			"changedRelativePaths":  event.Paths,
 		},
 	})
 }
 
-func (s eventHubWatcherSink) PublishGitChanged(event GitChangedEvent) {
+func (s eventHubWatcherSink) GitChanged(event GitChanged) {
 	if s.events == nil {
 		return
 	}
 	payload := map[string]any{
-		"workspaceId":           event.WorkspaceID,
-		"workspaceWorktreePath": event.WorktreePath,
+		"workspaceId":           event.ID,
+		"workspaceWorktreePath": event.Root,
 		"affectsBranch":         event.AffectsBranch,
 	}
-	if event.CurrentBranch != "" {
-		payload["currentBranch"] = event.CurrentBranch
+	if event.Branch != "" {
+		payload["currentBranch"] = event.Branch
 	}
 	s.events.Publish(frontendEvent{Topic: "git.changed", Payload: payload})
 }
 
 func newWorkspaceWatchersForEventHub(events *eventHub, onGitChanged func(worktreePath string)) *Manager {
-	return New(eventHubWatcherSink{events: events}, onGitChanged)
+	return New(Config{Sink: eventHubWatcherSink{events: events}, OnGitChanged: onGitChanged, LinkName: testLinkName})
 }
 
 func resolveGitDir(worktreePath string) string {

@@ -1,12 +1,10 @@
-package watchers
+package watch
 
 import (
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
-
-	"yishan/apps/cli/internal/workspace"
 )
 
 func nonRecursiveWatchPaths(entry *worktreeWatcher) []string {
@@ -76,7 +74,7 @@ func (w *worktreeWatcher) contextRelativePath(changedPath string) (string, bool)
 	if relPath == "." {
 		relPath = ""
 	}
-	return filepath.ToSlash(filepath.Join(workspace.ContextLinkName, relPath)), true
+	return filepath.ToSlash(filepath.Join(w.linkName, relPath)), true
 }
 
 func (w *worktreeWatcher) relativeWorkspacePath(changedPath string) string {
@@ -114,7 +112,7 @@ func (w *worktreeWatcher) shouldWatchWorkspaceDirWithoutGitIgnore(path string) b
 
 	parts := strings.Split(filepath.Clean(relPath), string(filepath.Separator))
 	for index, part := range parts {
-		if part == workspace.ContextLinkName {
+		if w.linkName != "" && part == w.linkName {
 			return true
 		}
 		switch part {
@@ -162,7 +160,7 @@ func (w *worktreeWatcher) isGitIgnoreConfigPath(changedPath string) bool {
 
 func (w *worktreeWatcher) shouldAlwaysWatchRelativePath(relativePath string) bool {
 	for part := range strings.SplitSeq(relativePath, "/") {
-		if part == workspace.ContextLinkName {
+		if w.linkName != "" && part == w.linkName {
 			return true
 		}
 	}

@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 import (
 	"bytes"

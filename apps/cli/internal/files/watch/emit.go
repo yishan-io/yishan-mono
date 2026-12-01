@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 import (
 	"time"
@@ -50,11 +50,7 @@ func (w *worktreeWatcher) emitFilesChanged() {
 	}
 
 	if w.sink != nil {
-		w.sink.PublishWorkspaceFilesChanged(FilesChangedEvent{
-			WorkspaceID:          w.workspaceID,
-			WorktreePath:         w.path,
-			ChangedRelativePaths: changedPaths,
-		})
+		w.sink.FilesChanged(FilesChanged{ID: w.id, Root: w.path, Paths: changedPaths})
 	}
 }
 
@@ -120,13 +116,9 @@ func (w *worktreeWatcher) emitGitChanged() {
 		return
 	}
 
-	event := GitChangedEvent{
-		WorkspaceID:   w.workspaceID,
-		WorktreePath:  w.path,
-		AffectsBranch: affects,
-	}
+	event := GitChanged{ID: w.id, Root: w.path, AffectsBranch: affects}
 	if affects {
-		event.CurrentBranch = w.readCurrentBranch()
+		event.Branch = w.readCurrentBranch()
 	}
 
 	if !w.hasWorktreeDirectory() || !w.admitNotification() {
@@ -134,7 +126,7 @@ func (w *worktreeWatcher) emitGitChanged() {
 	}
 	defer w.finishNotification()
 	if w.sink != nil {
-		w.sink.PublishGitChanged(event)
+		w.sink.GitChanged(event)
 	}
 	w.invokeGitChanged()
 }

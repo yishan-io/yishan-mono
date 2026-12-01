@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 import (
 	"os"
@@ -26,7 +26,7 @@ func TestWorktreeWatcher_HandleChangedPathSkipsMissingWorktree(t *testing.T) {
 	worktreePath := t.TempDir()
 	hub := newEventHub()
 	watcher := &worktreeWatcher{
-		workspaceID:    "workspace-1",
+		id:             "workspace-1",
 		path:           worktreePath,
 		resolvedGitDir: filepath.Join(worktreePath, ".git"),
 		sink:           eventHubWatcherSink{events: hub},
@@ -43,7 +43,7 @@ func TestWorktreeWatcher_HandleChangedPathSkipsNonDirectoryWorktree(t *testing.T
 	worktreePath := t.TempDir()
 	hub := newEventHub()
 	watcher := &worktreeWatcher{
-		workspaceID:    "workspace-1",
+		id:             "workspace-1",
 		path:           worktreePath,
 		resolvedGitDir: filepath.Join(worktreePath, ".git"),
 		sink:           eventHubWatcherSink{events: hub},

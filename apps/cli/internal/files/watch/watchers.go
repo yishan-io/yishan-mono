@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 import (
 	"context"
@@ -10,9 +10,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+	"yishan/apps/cli/internal/files/watch/fswatch"
 	"yishan/apps/cli/internal/git"
-	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/watchers/fswatch"
 )
 
 const (
@@ -22,28 +21,45 @@ const (
 	maxChangedPathsPerEvent = 250
 )
 
-type FilesChangedEvent struct {
-	WorkspaceID          string
-	WorktreePath         string
-	ChangedRelativePaths []string
+// FilesChanged reports changed paths under one watched root. Paths are
+// slash-separated and relative to Root; an empty list means "refresh all".
+type FilesChanged struct {
+	ID    string
+	Root  string
+	Paths []string
 }
 
-type GitChangedEvent struct {
-	WorkspaceID   string
-	WorktreePath  string
+// GitChanged reports a change to the Git metadata of one watched root.
+type GitChanged struct {
+	ID            string
+	Root          string
 	AffectsBranch bool
-	CurrentBranch string
+	// Branch is the current branch when AffectsBranch is set.
+	Branch string
 }
 
 // Sink callbacks must not synchronously call Watch, Unwatch, or Close on their
 // owning Manager. Request lifecycle work asynchronously without waiting.
 type Sink interface {
-	PublishWorkspaceFilesChanged(FilesChangedEvent)
-	PublishGitChanged(GitChangedEvent)
+	FilesChanged(FilesChanged)
+	GitChanged(GitChanged)
 }
 
-// watcherGit leaves command protocol to Git and scheduling policy to the watcher.
-type watcherGit interface {
+// Config configures a Manager.
+type Config struct {
+	Sink Sink
+	// OnGitChanged runs after Git metadata under a root changes.
+	OnGitChanged func(root string)
+	// Git classifies ignored paths and reads HEAD. Nil uses git.New().
+	Git Git
+	// LinkName names a symlinked directory inside each root that is followed
+	// and always watched, even when Git ignores it. Changes under its target
+	// are reported as LinkName/<path>. Empty disables link following.
+	LinkName string
+}
+
+// Git leaves command protocol to Git and scheduling policy to the watcher.
+type Git interface {
 	WorktreeReady(context.Context, string) error
 	CheckIgnoredPaths(context.Context, string, []string) (map[string]bool, error)
 	HeadName(context.Context, string) (string, error)
@@ -57,7 +73,8 @@ type worktreeWatcher struct {
 	// beforeRegistryCleanup is an optional drain-to-registry handoff barrier.
 	beforeRegistryCleanup   func()
 	sharedBackend           *fswatch.Watcher
-	workspaceID             string
+	id                      string
+	linkName                string
 	path                    string
 	contextDir              string
 	resolvedGitDir          string
@@ -84,7 +101,7 @@ type worktreeWatcher struct {
 	isOrdinaryActive        bool
 	hasOrdinaryOverflow     bool
 	gitContext              context.Context
-	gitService              watcherGit
+	gitService              Git
 	backend                 *fswatch.Watcher
 }
 
@@ -99,16 +116,24 @@ type Manager struct {
 	contexts     map[string]*contextWatchRegistration
 	sink         Sink
 	onGitChanged func(worktreePath string)
+	git          Git
+	linkName     string
 }
 
-// New registers sinks and a Git callback. Callbacks must not synchronously call
-// owning Manager lifecycle methods; asynchronous requests must not wait.
-func New(sink Sink, onGitChanged func(worktreePath string)) *Manager {
+// New builds a Manager. Callbacks must not synchronously call owning Manager
+// lifecycle methods; asynchronous requests must not wait.
+func New(cfg Config) *Manager {
+	gitService := cfg.Git
+	if gitService == nil {
+		gitService = git.New()
+	}
 	return &Manager{
 		entries:      make(map[string]*worktreeWatcher),
 		contexts:     make(map[string]*contextWatchRegistration),
-		sink:         sink,
-		onGitChanged: onGitChanged,
+		sink:         cfg.Sink,
+		onGitChanged: cfg.OnGitChanged,
+		git:          gitService,
+		linkName:     cfg.LinkName,
 	}
 }
 
@@ -121,9 +146,9 @@ func (ws *Manager) IsWatching(worktreePath string) bool {
 	return entry != nil && !entry.isClosing()
 }
 
-// Watch registers a workspace, waiting for any closing same-path entry first.
+// Watch registers a root under id, waiting for any closing same-path entry first.
 // Owning callbacks must not call this synchronously.
-func (ws *Manager) Watch(workspaceID string, worktreePath string) error {
+func (ws *Manager) Watch(id string, worktreePath string) error {
 	for {
 		ws.mu.Lock()
 		previous := ws.entries[worktreePath]
@@ -137,7 +162,7 @@ func (ws *Manager) Watch(workspaceID string, worktreePath string) error {
 			ws.mu.Unlock()
 			return nil
 		}
-		entry, err := ws.newWorktreeWatcher(workspaceID, worktreePath)
+		entry, err := ws.newWorktreeWatcher(id, worktreePath)
 		if err == nil {
 			ws.entries[worktreePath] = entry
 			ws.registerContextWatcher(entry)
@@ -147,12 +172,12 @@ func (ws *Manager) Watch(workspaceID string, worktreePath string) error {
 	}
 }
 
-func (ws *Manager) newWorktreeWatcher(workspaceID string, worktreePath string) (*worktreeWatcher, error) {
+func (ws *Manager) newWorktreeWatcher(id string, worktreePath string) (*worktreeWatcher, error) {
 	gitEntry := filepath.Join(worktreePath, ".git")
 	if _, err := os.Stat(gitEntry); err != nil {
 		return nil, fmt.Errorf("inspect workspace git entry: %w", err)
 	}
-	entry := ws.buildWorktreeWatcher(workspaceID, worktreePath)
+	entry := ws.buildWorktreeWatcher(id, worktreePath)
 	backend, err := fswatch.New(fswatch.Config{
 		RecursivePaths: []string{entry.path}, NonRecursivePaths: nonRecursiveWatchPaths(entry),
 		ShouldWatchDir: entry.shouldWatchWorkspaceDir, ShouldDescendDir: entry.shouldWatchWorkspaceDirWithoutGitIgnore,
@@ -168,16 +193,19 @@ func (ws *Manager) newWorktreeWatcher(workspaceID string, worktreePath string) (
 	return entry, nil
 }
 
-func (ws *Manager) buildWorktreeWatcher(workspaceID string, worktreePath string) *worktreeWatcher {
+func (ws *Manager) buildWorktreeWatcher(id string, worktreePath string) *worktreeWatcher {
 	gitContext, cancelGit := context.WithCancel(context.Background())
 	entry := &worktreeWatcher{
 		gitContext: gitContext, gitCancel: cancelGit,
-		workspaceID: workspaceID, path: worktreePath, resolvedGitDir: ResolveGitDir(worktreePath), sink: ws.sink,
+		id: id, linkName: ws.linkName, path: worktreePath, resolvedGitDir: ResolveGitDir(worktreePath), sink: ws.sink,
 		readyAt: time.Now().Add(watcherStartupLag), done: make(chan struct{}), onGitChanged: ws.onGitChanged,
-		ignoredPaths: make(map[string]bool), gitService: git.New(),
+		ignoredPaths: make(map[string]bool), gitService: ws.git,
 	}
 
-	contextLinkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
+	if ws.linkName == "" {
+		return entry
+	}
+	contextLinkPath := filepath.Join(worktreePath, ws.linkName)
 	if target, err := filepath.EvalSymlinks(contextLinkPath); err == nil {
 		if info, statErr := os.Stat(target); statErr == nil && info.IsDir() {
 			entry.contextDir = target

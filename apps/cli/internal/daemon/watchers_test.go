@@ -9,10 +9,10 @@ import (
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/workspace"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
-	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 
 func expectEventTopic(t *testing.T, events <-chan eventbus.Event, wantTopic string) eventbus.Event {
@@ -42,15 +42,11 @@ func evalSymlinks(t *testing.T, path string) string {
 
 func TestEventHubWorkspaceWatcherSink_PublishesWorkspaceFilesChangedPayload(t *testing.T) {
 	hub := eventbus.NewHub()
-	sink := workspacewatchers.NewEventSink(hub)
+	sink := nodeworkspace.NewWatchEventSink(hub)
 	subscriptionID, events := hub.Subscribe()
 	defer hub.Unsubscribe(subscriptionID)
 
-	sink.PublishWorkspaceFilesChanged(workspacewatchers.FilesChangedEvent{
-		WorkspaceID:          "ws-1",
-		WorktreePath:         "/tmp/ws-1",
-		ChangedRelativePaths: []string{"a.txt", "b/c.txt"},
-	})
+	sink.FilesChanged(watch.FilesChanged{ID: "ws-1", Root: "/tmp/ws-1", Paths: []string{"a.txt", "b/c.txt"}})
 
 	event := expectEventTopic(t, events, "workspace.files.changed")
 	payload, ok := event.Payload.(map[string]any)
@@ -68,16 +64,11 @@ func TestEventHubWorkspaceWatcherSink_PublishesWorkspaceFilesChangedPayload(t *t
 
 func TestEventHubWorkspaceWatcherSink_PublishesGitChangedPayload(t *testing.T) {
 	hub := eventbus.NewHub()
-	sink := workspacewatchers.NewEventSink(hub)
+	sink := nodeworkspace.NewWatchEventSink(hub)
 	subscriptionID, events := hub.Subscribe()
 	defer hub.Unsubscribe(subscriptionID)
 
-	sink.PublishGitChanged(workspacewatchers.GitChangedEvent{
-		WorkspaceID:   "ws-1",
-		WorktreePath:  "/tmp/ws-1",
-		AffectsBranch: true,
-		CurrentBranch: "feature-a",
-	})
+	sink.GitChanged(watch.GitChanged{ID: "ws-1", Root: "/tmp/ws-1", AffectsBranch: true, Branch: "feature-a"})
 
 	event := expectEventTopic(t, events, "git.changed")
 	payload, ok := event.Payload.(map[string]any)

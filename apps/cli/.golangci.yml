@@ -77,6 +77,8 @@ linters:
           allow:
             - yishan/apps/cli/internal/apperror$
             - yishan/apps/cli/internal/events$
+            - yishan/apps/cli/internal/files/watch$
+            - yishan/apps/cli/internal/files/watch/fswatch$
             - yishan/apps/cli/internal/git$
             - yishan/apps/cli/internal/git/exec$
             - yishan/apps/cli/internal/platform/shellenv$
@@ -134,8 +136,6 @@ linters:
           files:
             - '**/internal/workspace/instance/*.go'
             - '**/internal/workspace/pr/*.go'
-            - '**/internal/workspace/watchers/*.go'
-            - '**/internal/workspace/watchers/**/*.go'
             - '!$test'
           deny:
             - pkg: yishan/apps/cli/internal/workspace/service

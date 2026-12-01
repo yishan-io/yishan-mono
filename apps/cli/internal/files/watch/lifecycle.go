@@ -1,9 +1,9 @@
-package watchers
+package watch
 
 import (
 	"context"
 	"time"
-	"yishan/apps/cli/internal/workspace/watchers/fswatch"
+	"yishan/apps/cli/internal/files/watch/fswatch"
 )
 
 func (w *worktreeWatcher) commandParent() context.Context {

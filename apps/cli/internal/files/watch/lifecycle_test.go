@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 import (
 	"context"
@@ -14,12 +14,12 @@ import (
 
 type lifecycleSink struct{ file, git func() }
 
-func (s lifecycleSink) PublishWorkspaceFilesChanged(FilesChangedEvent) {
+func (s lifecycleSink) FilesChanged(FilesChanged) {
 	if s.file != nil {
 		s.file()
 	}
 }
-func (s lifecycleSink) PublishGitChanged(GitChangedEvent) {
+func (s lifecycleSink) GitChanged(GitChanged) {
 	if s.git != nil {
 		s.git()
 	}
@@ -104,7 +104,7 @@ func awaitLifecycleJoin(t *testing.T, done <-chan struct{}, identity string) {
 
 func newLifecycleEntry(t *testing.T) *worktreeWatcher {
 	t.Helper()
-	return New(nil, nil).buildWorktreeWatcher("workspace", t.TempDir())
+	return New(Config{LinkName: testLinkName}).buildWorktreeWatcher("workspace", t.TempDir())
 }
 
 func TestLifecycle_ActiveStagesDrainRepeatedClose(t *testing.T) {
@@ -157,7 +157,7 @@ func TestLifecycle_RegistryOverlappingCallers(t *testing.T) {
 	}
 }
 func testRegistryCallers(t *testing.T, pair string) {
-	ws := New(nil, nil)
+	ws := New(Config{LinkName: testLinkName})
 	w := newLifecycleEntry(t)
 	ws.entries[w.path] = w
 	entered, release := make(chan struct{}), make(chan struct{})
@@ -214,7 +214,7 @@ func TestLifecycle_BranchLookupCancelledWithoutLateDelivery(t *testing.T) {
 }
 
 func TestLifecycle_SamePathReplacementWaitsAndRegistryReopens(t *testing.T) {
-	ws := New(nil, nil)
+	ws := New(Config{LinkName: testLinkName})
 	w := newLifecycleEntry(t)
 	initGitRepo(t, w.path)
 	ws.entries[w.path] = w
@@ -267,7 +267,7 @@ func assertReplacementSurvivesCleanup(
 }
 
 func TestLifecycle_SharedContextRetainsOtherWorkspace(t *testing.T) {
-	ws := New(nil, nil)
+	ws := New(Config{LinkName: testLinkName})
 	shared := t.TempDir()
 	first, second := newContextLifecycleEntry(t, ws, shared), newContextLifecycleEntry(t, ws, shared)
 	ws.mu.Lock()
@@ -308,7 +308,7 @@ func TestLifecycle_AdmittedBeforeInvocationDelaysClose(t *testing.T) {
 	// The admitted sequence has not invoked a callback yet; it still owns a drain slot.
 	invoked := false
 	w.sink = lifecycleSink{file: func() { invoked = true; completed.Store(true) }}
-	func() { defer w.finishNotification(); w.sink.PublishWorkspaceFilesChanged(FilesChangedEvent{}) }()
+	func() { defer w.finishNotification(); w.sink.FilesChanged(FilesChanged{}) }()
 	awaitLifecycle(t, closed)
 	if !invoked || w.admitNotification() {
 		t.Fatal("invalid admission ordering")
@@ -316,7 +316,7 @@ func TestLifecycle_AdmittedBeforeInvocationDelaysClose(t *testing.T) {
 }
 
 func TestLifecycle_CloseSealsAllBeforeWaiting(t *testing.T) {
-	ws := New(nil, nil)
+	ws := New(Config{LinkName: testLinkName})
 	first, second := newLifecycleEntry(t), newLifecycleEntry(t)
 	ws.entries[first.path], ws.entries[second.path] = first, second
 	if !first.admitNotification() || !second.admitNotification() {

@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 import (
 	"context"
@@ -155,7 +155,7 @@ func (w *worktreeWatcher) completeIgnoreProbe(
 }
 
 // Manual fixtures may omit the service. Never assign here: callers can overlap.
-func (w *worktreeWatcher) gitOperations() watcherGit {
+func (w *worktreeWatcher) gitOperations() Git {
 	if w.gitService != nil {
 		return w.gitService
 	}

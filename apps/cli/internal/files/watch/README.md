@@ -1,4 +1,4 @@
-# Workspace file watchers
+# File watchers
 
 ## Status
 
@@ -9,7 +9,7 @@ These checks do not prove that the reported macOS CPU/RPC incident is resolved.
 
 ## Ownership and platforms
 
-`Watchers` owns workspace registrations and shared context watchers. Each `worktreeWatcher` owns its queue, ignore cache, timers, and command cancellation policy.
+`Manager` owns root registrations and the shared watchers of followed link targets (`Config.LinkName`, the workspace `.my-context` link). Each `worktreeWatcher` owns its queue, ignore cache, timers, and command cancellation policy.
 `internal/git.GitService` owns command arguments, NUL stdin/output, exit-code interpretation, readiness and HEAD reads.
 The watcher consumes only `WorktreeReady`, `CheckIgnoredPaths`, and `HeadName`; it owns caching, generations,
 serialized readiness, 128-path chunks, and deadlines. Manual fixtures use a non-mutating nil-service fallback.
@@ -120,8 +120,8 @@ A callback that never returns also prevents notification shutdown from completin
 From `apps/cli`, run the focused checks:
 
 ```sh
-go test ./internal/git/... ./internal/workspace/watchers/...
-go test -race ./internal/git/... ./internal/workspace/watchers/...
+go test ./internal/git/... ./internal/files/watch/...
+go test -race ./internal/git/... ./internal/files/watch/...
 ```
 
 Full CLI verification also passed with `go test ./...` and `go vet ./...` from `apps/cli`.

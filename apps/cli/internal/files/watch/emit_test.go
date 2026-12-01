@@ -1,4 +1,4 @@
-package watchers
+package watch
 
 import (
 	"context"
@@ -44,9 +44,9 @@ func TestBoundChangedPaths_OverflowSerializesAsEmptyArray(t *testing.T) {
 func TestWorktreeWatcher_FileBurstOverflowSendsFullRefreshSignal(t *testing.T) {
 	hub := newEventHub()
 	watcher := &worktreeWatcher{
-		workspaceID: "workspace-1",
-		path:        t.TempDir(),
-		sink:        eventHubWatcherSink{events: hub},
+		id:   "workspace-1",
+		path: t.TempDir(),
+		sink: eventHubWatcherSink{events: hub},
 	}
 
 	for index := 0; index <= maxChangedPathsPerEvent; index++ {
@@ -73,9 +73,9 @@ func TestWorktreeWatcher_ScheduleFileEmitSkipsMissingWorktree(t *testing.T) {
 			worktreePath := t.TempDir()
 			hub := newEventHub()
 			watcher := &worktreeWatcher{
-				workspaceID: "workspace-1",
-				path:        worktreePath,
-				sink:        eventHubWatcherSink{events: hub},
+				id:   "workspace-1",
+				path: worktreePath,
+				sink: eventHubWatcherSink{events: hub},
 			}
 
 			watcher.scheduleFileEmit("src/file.go")
@@ -99,9 +99,9 @@ func TestWorktreeWatcher_ScheduleGitEmitSkipsMissingWorktree(t *testing.T) {
 			callbackPaths := make(chan string, 1)
 			hub := newEventHub()
 			watcher := &worktreeWatcher{
-				workspaceID: "workspace-1",
-				path:        worktreePath,
-				sink:        eventHubWatcherSink{events: hub},
+				id:   "workspace-1",
+				path: worktreePath,
+				sink: eventHubWatcherSink{events: hub},
 				onGitChanged: func(path string) {
 					callbackPaths <- path
 				},

@@ -11,6 +11,7 @@ import (
 
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/project"
@@ -20,7 +21,6 @@ import (
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
-	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
@@ -52,7 +52,7 @@ type Deps struct {
 	Memory       *memory.Service
 	TokenUsage   tokenusage.Service
 	Events       *eventbus.Hub
-	Watchers     *workspacewatchers.Manager
+	Watchers     *watch.Manager
 	PRTracker    *workspaceprtracker.Tracker
 	CleanupStore *workspacestore.Cleanups
 	ListProjects func(context.Context, string) ([]project.Project, error)

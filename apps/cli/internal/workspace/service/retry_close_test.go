@@ -11,10 +11,10 @@ import (
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
-	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 
 func newRetryFixture(
@@ -39,7 +39,7 @@ func newRetryFixture(
 	registry.Open(workspace.Workspace{
 		ID: request.WorkspaceID, Path: path, State: workspace.StateActive, Kind: workspace.KindWorktree,
 	})
-	watchers := workspacewatchers.New(workspacewatchers.NewEventSink(eventbus.NewHub()), nil)
+	watchers := watch.New(watch.Config{Sink: NewWatchEventSink(eventbus.NewHub()), LinkName: workspace.ContextLinkName})
 	t.Cleanup(watchers.Close)
 	svc := New(
 		Deps{WorkspaceStore: workspacestore.NewWorkspaces(db), CleanupStore: workspacestore.NewCleanups(db),

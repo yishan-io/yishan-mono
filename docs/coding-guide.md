@@ -302,9 +302,10 @@ allowed imports and existing exceptions.
   packages. Feature packages own their handlers and their application logic.
 - Use `apperror.Error` for application errors. `rpc.MapError` maps its
   categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
-- Capability packages (`files`, `git`, `terminal`) stay
-  independent — they are not workspace internals. `workspace/worktree` and
-  `workspace/watchers/fswatch` are single-owner packages under their owner.
+- Capability packages (`files`, `files/watch`, `git`, `terminal`) stay
+  independent — they are not workspace internals. Workspace concepts such as
+  the `.my-context` link name reach them as configuration. `workspace/worktree`
+  and `files/watch/fswatch` are single-owner packages under their owner.
 - `rpc/relay` handles relay connections. The `platform/` directory groups
   platform packages and contains no Go files of its own.
 
