@@ -6,10 +6,11 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
+	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
 func (s *GitService) PushBranch(ctx context.Context, root string) (string, error) {
-	out, err := gitCommandCombined(ctx, root, "push")
+	out, err := gitexec.CombinedOutput(ctx, root, "push")
 	if err != nil {
 		return "", err
 	}
@@ -18,9 +19,9 @@ func (s *GitService) PushBranch(ctx context.Context, root string) (string, error
 
 func (s *GitService) PublishBranch(ctx context.Context, root string) (string, error) {
 	remote := "origin"
-	remotesOut, err := gitCommand(ctx, root, "remote")
+	remotesOut, err := gitexec.Output(ctx, root, "remote")
 	if err == nil {
-		remotes := splitNonEmptyLines(remotesOut)
+		remotes := gitexec.SplitNonEmptyLines(remotesOut)
 		if !slices.Contains(remotes, "origin") {
 			if len(remotes) == 0 {
 				return "", apperror.New(apperror.ToolUnavailable, "no git remote configured")
@@ -29,7 +30,7 @@ func (s *GitService) PublishBranch(ctx context.Context, root string) (string, er
 		}
 	}
 
-	out, err := gitCommandCombined(ctx, root, "push", remote, "HEAD", "-u")
+	out, err := gitexec.CombinedOutput(ctx, root, "push", remote, "HEAD", "-u")
 	if err != nil {
 		return "", err
 	}
@@ -40,7 +41,7 @@ func (s *GitService) RenameBranch(ctx context.Context, root string, nextBranch s
 	if strings.TrimSpace(nextBranch) == "" {
 		return apperror.New(apperror.InvalidParams, "nextBranch is required")
 	}
-	_, err := gitCommandCombined(ctx, root, "branch", "-m", nextBranch)
+	_, err := gitexec.CombinedOutput(ctx, root, "branch", "-m", nextBranch)
 	return err
 }
 
@@ -58,7 +59,7 @@ func (s *GitService) FetchRefShallow(ctx context.Context, root string, ref strin
 		args = append(args, ref)
 	}
 
-	_, err = gitCommandCombined(ctx, root, args...)
+	_, err = gitexec.CombinedOutput(ctx, root, args...)
 	return err
 }
 
@@ -76,7 +77,7 @@ func (s *GitService) FetchRef(ctx context.Context, root string, ref string) erro
 		args = append(args, ref)
 	}
 
-	_, err = gitCommandCombined(ctx, root, args...)
+	_, err = gitexec.CombinedOutput(ctx, root, args...)
 	return err
 }
 
@@ -84,11 +85,11 @@ func (s *GitService) FetchRef(ctx context.Context, root string, ref string) erro
 // It prefers "origin"; if absent it falls back to the first available remote.
 // Returns an empty string when no remotes are configured.
 func resolveRemote(ctx context.Context, root string) (string, error) {
-	out, err := gitCommand(ctx, root, "remote")
+	out, err := gitexec.Output(ctx, root, "remote")
 	if err != nil {
 		return "", err
 	}
-	remotes := splitNonEmptyLines(out)
+	remotes := gitexec.SplitNonEmptyLines(out)
 	if len(remotes) == 0 {
 		return "", nil
 	}

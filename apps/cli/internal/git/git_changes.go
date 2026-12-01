@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
+	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
 func (s *GitService) ListChanges(ctx context.Context, root string) (GitChangesBySection, error) {
@@ -180,7 +181,7 @@ func (s *GitService) TrackChanges(ctx context.Context, root string, paths []stri
 	if len(paths) == 0 {
 		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
-	_, err := gitCommandCombined(ctx, root, append([]string{"add", "--"}, paths...)...)
+	_, err := gitexec.CombinedOutput(ctx, root, append([]string{"add", "--"}, paths...)...)
 	return err
 }
 
@@ -188,7 +189,7 @@ func (s *GitService) UnstageChanges(ctx context.Context, root string, paths []st
 	if len(paths) == 0 {
 		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
-	_, err := gitCommandCombined(ctx, root, append([]string{"restore", "--staged", "--"}, paths...)...)
+	_, err := gitexec.CombinedOutput(ctx, root, append([]string{"restore", "--staged", "--"}, paths...)...)
 	return err
 }
 
@@ -213,7 +214,7 @@ func (s *GitService) RevertChanges(ctx context.Context, root string, paths []str
 	}
 
 	if len(tracked) > 0 {
-		if _, err := gitCommandCombined(
+		if _, err := gitexec.CombinedOutput(
 			ctx,
 			root,
 			append([]string{"restore", "--staged", "--worktree", "--"}, tracked...)...); err != nil {
@@ -221,7 +222,10 @@ func (s *GitService) RevertChanges(ctx context.Context, root string, paths []str
 		}
 	}
 	if len(untracked) > 0 {
-		if _, err := gitCommandCombined(ctx, root, append([]string{"clean", "-f", "--"}, untracked...)...); err != nil {
+		if _, err := gitexec.CombinedOutput(
+			ctx,
+			root,
+			append([]string{"clean", "-f", "--"}, untracked...)...); err != nil {
 			return err
 		}
 	}
@@ -247,11 +251,11 @@ func (s *GitService) CommitChanges(
 	if signoff {
 		args = append(args, "--signoff")
 	}
-	if _, err := gitCommandCombined(ctx, root, args...); err != nil {
+	if _, err := gitexec.CombinedOutput(ctx, root, args...); err != nil {
 		return "", err
 	}
 
-	hash, err := gitCommand(ctx, root, "rev-parse", "HEAD")
+	hash, err := gitexec.Output(ctx, root, "rev-parse", "HEAD")
 	if err != nil {
 		return "", err
 	}
@@ -262,12 +266,15 @@ func (s *GitService) listUntrackedPaths(ctx context.Context, root string, paths 
 	if len(paths) == 0 {
 		return map[string]bool{}, nil
 	}
-	out, err := gitCommand(ctx, root, append([]string{"ls-files", "--others", "--exclude-standard", "--"}, paths...)...)
+	out, err := gitexec.Output(
+		ctx,
+		root,
+		append([]string{"ls-files", "--others", "--exclude-standard", "--"}, paths...)...)
 	if err != nil {
 		return nil, err
 	}
 	set := map[string]bool{}
-	for _, line := range splitNonEmptyLines(out) {
+	for _, line := range gitexec.SplitNonEmptyLines(out) {
 		set[line] = true
 	}
 	return set, nil

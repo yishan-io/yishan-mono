@@ -2,11 +2,13 @@ package exec
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"strings"
 	"sync"
 
+	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
@@ -92,4 +94,34 @@ func CoalesceNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+// Output runs git in cwd and returns its stdout. A missing git binary or a
+// failed command becomes an apperror.ToolUnavailable carrying git's stderr.
+func Output(ctx context.Context, cwd string, args ...string) (string, error) {
+	out, err, ok := DefaultRunner().Run(ctx, cwd, args...)
+	if !ok {
+		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
+	}
+	if err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) {
+			return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(exitErr.Stderr)))
+		}
+		return "", err
+	}
+	return string(out), nil
+}
+
+// CombinedOutput runs git in cwd and returns stdout and stderr together; on
+// failure that combined output becomes the apperror.ToolUnavailable message.
+func CombinedOutput(ctx context.Context, cwd string, args ...string) (string, error) {
+	out, err, ok := DefaultRunner().RunCombined(ctx, cwd, args...)
+	if !ok {
+		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
+	}
+	if err != nil {
+		return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(out)))
+	}
+	return string(out), nil
 }

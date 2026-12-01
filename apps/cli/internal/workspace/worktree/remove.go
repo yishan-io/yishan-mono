@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
+	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
 // RemoveRequest carries the teardown options for a worktree.
@@ -100,14 +101,14 @@ func RemoveWorktree(ctx context.Context, root string, worktreePath string, force
 		args = append(args, "--force")
 	}
 	args = append(args, absWorktreePath)
-	_, err = gitCommandCombined(ctx, root, args...)
+	_, err = gitexec.CombinedOutput(ctx, root, args...)
 	return err
 }
 
 // MainWorktreePath resolves the main worktree path for a repository, which is
 // the git root used for worktree removal and branch deletion.
 func MainWorktreePath(ctx context.Context, root string) (string, error) {
-	out, err := gitCommand(ctx, root, "worktree", "list", "--porcelain")
+	out, err := gitexec.Output(ctx, root, "worktree", "list", "--porcelain")
 	if err != nil {
 		return "", err
 	}
@@ -147,7 +148,7 @@ func CleanupPartial(ctx context.Context, repoRoot string, worktreePath string, b
 // currentBranch resolves the branch checked out at a worktree path. Returns an
 // error when the worktree is not on a named branch (detached HEAD).
 func currentBranch(ctx context.Context, root string) (string, error) {
-	out, err := gitCommand(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
+	out, err := gitexec.Output(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
 		return "", err
 	}

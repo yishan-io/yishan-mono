@@ -8,13 +8,14 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/apperror"
+	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
 func (s *GitService) BranchStatus(ctx context.Context, root string) (GitBranchStatus, error) {
 	// `git status --branch --porcelain=v2` returns both the upstream tracking
 	// branch and the ahead/behind counts in a single subprocess call, replacing
 	// two sequential rev-parse + rev-list calls.
-	out, err := gitCommand(ctx, root, "status", "--branch", "--porcelain=v2")
+	out, err := gitexec.Output(ctx, root, "status", "--branch", "--porcelain=v2")
 	if err != nil {
 		return GitBranchStatus{}, err
 	}
@@ -61,7 +62,7 @@ func (s *GitService) HeadName(ctx context.Context, root string) (string, error) 
 }
 
 func (s *GitService) AuthorName(ctx context.Context, root string) (string, error) {
-	out, err := gitCommand(ctx, root, "config", "user.name")
+	out, err := gitexec.Output(ctx, root, "config", "user.name")
 	if err != nil {
 		return "", err
 	}
@@ -97,11 +98,11 @@ func (s *GitService) backgroundFetchBranches(root string) {
 }
 
 func (s *GitService) listBranchesFromGit(ctx context.Context, root string) (GitBranchList, error) {
-	out, err := gitCommand(ctx, root, "branch", "--all", "--no-color")
+	out, err := gitexec.Output(ctx, root, "branch", "--all", "--no-color")
 	if err != nil {
 		return GitBranchList{}, err
 	}
-	currentOut, _ := gitCommand(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
+	currentOut, _ := gitexec.Output(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
 	current := strings.TrimSpace(currentOut)
 	set := map[string]bool{}
 	localSet := map[string]bool{}
@@ -180,7 +181,7 @@ func (s *GitService) ListCommitsToTarget(
 		return GitCommitComparison{}, err
 	}
 
-	currentBranch, _ := gitCommand(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
+	currentBranch, _ := gitexec.Output(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
 	if !refExists(ctx, root, resolvedTargetBranch) {
 		return GitCommitComparison{
 			CurrentBranch:   strings.TrimSpace(currentBranch),
@@ -189,7 +190,7 @@ func (s *GitService) ListCommitsToTarget(
 			Commits:         []gitCommit{},
 		}, nil
 	}
-	logOut, err := gitCommand(
+	logOut, err := gitexec.Output(
 		ctx,
 		root,
 		"log",
@@ -202,7 +203,13 @@ func (s *GitService) ListCommitsToTarget(
 	if err != nil {
 		return GitCommitComparison{}, err
 	}
-	allChanged, err := gitCommand(ctx, root, "diff", "--name-status", fmt.Sprintf("%s...HEAD", resolvedTargetBranch))
+	allChanged, err := gitexec.Output(
+		ctx,
+		root,
+		"diff",
+		"--name-status",
+		fmt.Sprintf("%s...HEAD", resolvedTargetBranch),
+	)
 	if err != nil {
 		return GitCommitComparison{}, err
 	}
@@ -304,7 +311,7 @@ func refExists(ctx context.Context, root string, ref string) bool {
 	if strings.TrimSpace(ref) == "" || ref == "HEAD" {
 		return false
 	}
-	_, err := gitCommand(ctx, root, "rev-parse", "--verify", ref)
+	_, err := gitexec.Output(ctx, root, "rev-parse", "--verify", ref)
 	return err == nil
 }
 
@@ -347,8 +354,8 @@ func (s *GitService) ReadCommitDiff(
 	if strings.TrimSpace(commitHash) == "" || strings.TrimSpace(path) == "" {
 		return GitDiffContent{}, apperror.New(apperror.InvalidParams, "commitHash and path are required")
 	}
-	oldContent, _ := gitCommand(ctx, root, "show", fmt.Sprintf("%s^:%s", commitHash, path))
-	newContent, _ := gitCommand(ctx, root, "show", fmt.Sprintf("%s:%s", commitHash, path))
+	oldContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s^:%s", commitHash, path))
+	newContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s:%s", commitHash, path))
 	return GitDiffContent{OldContent: oldContent, NewContent: newContent}, nil
 }
 
@@ -361,8 +368,8 @@ func (s *GitService) ReadBranchComparisonDiff(
 	if strings.TrimSpace(targetBranch) == "" || strings.TrimSpace(path) == "" {
 		return GitDiffContent{}, apperror.New(apperror.InvalidParams, "targetBranch and path are required")
 	}
-	oldContent, _ := gitCommand(ctx, root, "show", fmt.Sprintf("%s:%s", targetBranch, path))
-	newContent, _ := gitCommand(ctx, root, "show", fmt.Sprintf("HEAD:%s", path))
+	oldContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s:%s", targetBranch, path))
+	newContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("HEAD:%s", path))
 	return GitDiffContent{OldContent: oldContent, NewContent: newContent}, nil
 }
 

@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"yishan/apps/cli/internal/apperror"
+	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
 // GitService provides git operations for workspaces.
@@ -65,7 +66,7 @@ func (s *GitService) Inspect(ctx context.Context, path string) (GitInspectResult
 	if err == nil && !statInfo.IsDir() {
 		absPath = filepath.Dir(absPath)
 	}
-	topLevel, err := gitCommand(ctx, absPath, "rev-parse", "--show-toplevel")
+	topLevel, err := gitexec.Output(ctx, absPath, "rev-parse", "--show-toplevel")
 	if err != nil || strings.TrimSpace(topLevel) == "" {
 		return GitInspectResult{IsGitRepository: false}, nil
 	}
@@ -77,8 +78,8 @@ func (s *GitService) Inspect(ctx context.Context, path string) (GitInspectResult
 	if err != nil {
 		return GitInspectResult{}, fmt.Errorf("canonicalize repository root: %w", err)
 	}
-	remoteURL, _ := gitCommand(ctx, repoRoot, "config", "--get", "remote.origin.url")
-	currentBranch, _ := gitCommand(ctx, repoRoot, "rev-parse", "--abbrev-ref", "HEAD")
+	remoteURL, _ := gitexec.Output(ctx, repoRoot, "config", "--get", "remote.origin.url")
+	currentBranch, _ := gitexec.Output(ctx, repoRoot, "rev-parse", "--abbrev-ref", "HEAD")
 	return GitInspectResult{
 		IsGitRepository: true,
 		RepositoryRoot:  repoRoot,

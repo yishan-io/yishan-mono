@@ -14,33 +14,6 @@ import (
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
-func gitCommand(ctx context.Context, cwd string, args ...string) (string, error) {
-	runner := gitexec.DefaultRunner()
-	out, err, ok := runner.Run(ctx, cwd, args...)
-	if !ok {
-		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
-	}
-	if err != nil {
-		if exitErr, ok := err.(*exec.ExitError); ok {
-			return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(exitErr.Stderr)))
-		}
-		return "", err
-	}
-	return string(out), nil
-}
-
-func gitCommandCombined(ctx context.Context, cwd string, args ...string) (string, error) {
-	runner := gitexec.DefaultRunner()
-	out, err, ok := runner.RunCombined(ctx, cwd, args...)
-	if !ok {
-		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
-	}
-	if err != nil {
-		return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(out)))
-	}
-	return string(out), nil
-}
-
 // resolveGH resolves the gh CLI binary path and environment once per GitService
 // lifetime using sync.Once. Every call after the first returns the cached result
 // without spawning a login shell subprocess.
@@ -141,8 +114,4 @@ func mapStatusToKind(status byte) string {
 
 func coalesceNonEmpty(values ...string) string {
 	return gitexec.CoalesceNonEmpty(values...)
-}
-
-func splitNonEmptyLines(input string) []string {
-	return gitexec.SplitNonEmptyLines(input)
 }
