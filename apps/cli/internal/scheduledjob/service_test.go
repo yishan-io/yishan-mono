@@ -79,11 +79,10 @@ func newHarness(t *testing.T) *testHarness {
 				return "partial", errors.New("exit status 1")
 			}
 			return "done", nil
-		}})
-	harness.svc.SetRuntime(
-		func() { harness.refreshes++ },
-		func(claim domain.Claim) { harness.launched = append(harness.launched, claim) },
-	)
+		},
+		ScheduleChanged: func() { harness.refreshes++ },
+		LaunchRun:       func(claim domain.Claim) { harness.launched = append(harness.launched, claim) },
+	})
 	return harness
 }
 

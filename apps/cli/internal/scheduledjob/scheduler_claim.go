@@ -1,8 +1,8 @@
-package system
+package scheduledjob
 
 import "time"
 
-func (s *LocalScheduler) dueWorker() {
+func (s *Scheduler) dueWorker() {
 	defer s.workers.Done()
 	for {
 		select {
@@ -17,7 +17,7 @@ func (s *LocalScheduler) dueWorker() {
 	}
 }
 
-func (s *LocalScheduler) claimAndExecute(job LocalScheduledJob) {
+func (s *Scheduler) claimAndExecute(job ScheduledOccurrence) {
 	claim, err := s.claimOccurrence(job)
 	if err != nil {
 		s.clearClaim(job)
@@ -28,39 +28,39 @@ func (s *LocalScheduler) claimAndExecute(job LocalScheduledJob) {
 		return
 	}
 	s.execute(s.ctx, claim)
-	s.clearRunning(job.ID)
+	s.clearRunning(job.JobID)
 }
 
-func (s *LocalScheduler) claimOccurrence(job LocalScheduledJob) (LocalSchedulerClaimResult, error) {
+func (s *Scheduler) claimOccurrence(job ScheduledOccurrence) (Claim, error) {
 	s.api.Lock()
 	defer s.api.Unlock()
-	return s.claim(s.ctx, job.ID, job.NextRunAt)
+	return s.claim(s.ctx, job.JobID, job.NextRunAt)
 }
 
-func (s *LocalScheduler) clearClaim(job LocalScheduledJob) {
+func (s *Scheduler) clearClaim(job ScheduledOccurrence) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	claiming, exists := s.claiming[job.ID]
+	claiming, exists := s.claiming[job.JobID]
 	if exists && claiming.NextRunAt.Equal(job.NextRunAt) {
-		delete(s.claiming, job.ID)
+		delete(s.claiming, job.JobID)
 	}
 }
 
-func (s *LocalScheduler) rearmClaimed(job LocalScheduledJob, nextRunAt time.Time) bool {
+func (s *Scheduler) rearmClaimed(job ScheduledOccurrence, nextRunAt time.Time) bool {
 	s.mu.Lock()
-	if claiming, exists := s.claiming[job.ID]; !exists || !claiming.NextRunAt.Equal(job.NextRunAt) || s.closed {
+	if claiming, exists := s.claiming[job.JobID]; !exists || !claiming.NextRunAt.Equal(job.NextRunAt) || s.closed {
 		s.mu.Unlock()
 		return false
 	}
-	delete(s.claiming, job.ID)
-	s.running[job.ID] = true
-	s.armDueLocked(job.ID, nextRunAt)
+	delete(s.claiming, job.JobID)
+	s.running[job.JobID] = true
+	s.armDueLocked(job.JobID, nextRunAt)
 	s.mu.Unlock()
 	s.signalScheduleChanged()
 	return true
 }
 
-func (s *LocalScheduler) clearRunning(jobID string) {
+func (s *Scheduler) clearRunning(jobID string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.running, jobID)

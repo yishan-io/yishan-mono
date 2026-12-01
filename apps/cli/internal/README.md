@@ -50,7 +50,7 @@ layout, `depguard` will check imports against the new rules.
 | `node/terminal` | Application | `terminal.*` and binary terminal frames |
 | `project` | Application | `project.*` |
 | `overview` | Application | `overview.*`: per-device usage analytics |
-| `node/system` | Application | `system.*`, `memory.*`, `context.*`, token usage; local scheduler; memory summarizer runner |
+| `node/system` | Application | `system.*`, `memory.*`, `context.*`, token usage; memory summarizer runner |
 | `agent/hook` | Application | Agent hook HTTP ingress (pi notify bridge), usage tracker |
 | `desktopcontext` | Application | Desktop context store (active project, workspace, file, org) |
 | `workspace` | Domain | Workspace types and rules; `application/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
@@ -64,7 +64,7 @@ layout, `depguard` will check imports against the new rules.
 | `memory` | Domain | Memory file index, session summarizer, persona |
 | `localtask` | Feature | Local task lifecycle, key allocation rules, and `localTask.*` RPC methods |
 | `localtask/store` | Storage | SQLite task records and key counters, plus the task template file |
-| `scheduledjob` | Feature | Cron schedules, job and run lifecycle, and `scheduledJob.*` RPC methods |
+| `scheduledjob` | Feature | Cron schedules, scheduler, job and run lifecycle, and `scheduledJob.*` RPC methods |
 | `scheduledjob/store` | Storage | SQLite scheduled jobs and their runs |
 | `tokenusage` | Domain | Facade; `record/`, `scanner/`, `ingestion/`, `attribution/`, `pricing/`, `repository/`, `collection/` |
 | `files`, `git`, `terminal` | Capability | Standalone local file, git and terminal services; `git/exec` runs git |

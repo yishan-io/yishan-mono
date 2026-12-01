@@ -124,8 +124,8 @@ type App struct {
 	rpcServer *rpc.Server
 	// relay is the relay client (connection state owned by internal/relay).
 	relay *relay.Client
-	// scheduledJobs owns the local scheduler and background runs.
-	scheduledJobs *scheduledJobsRuntime
+	// scheduledJobs owns the scheduler and background runs.
+	scheduledJobs *scheduledjob.Runtime
 
 	cleanupCtx     context.Context
 	cancelCleanup  context.CancelFunc
@@ -375,7 +375,6 @@ func Bootstrap(cfg Config) (*App, error) {
 		SettingsPath: cfg.SettingsPath,
 	})
 	overviewSvc := nodeoverview.NewService(nodeoverview.Deps{Store: sqlite.NewOverviewStore(cfg.Database)})
-	scheduledJobSvc := newScheduledJobService(cfg, projectSvc)
 	app.router = rpc.NewRouter()
 	workspaceSvc.Register(app.router)
 	systemSvc.Register(app.router)
@@ -384,7 +383,6 @@ func Bootstrap(cfg Config) (*App, error) {
 	projectSvc.Register(app.router)
 	localTaskSvc.Register(app.router)
 	overviewSvc.Register(app.router)
-	scheduledJobSvc.Register(app.router)
 	agentSvc.Register(app.router)
 	app.rpcServer = rpc.NewServer(appHandler{router: app.router, agent: agentSvc})
 	app.rpcServer.BinaryFrameHandler = terminalSvc
@@ -392,13 +390,14 @@ func Bootstrap(cfg Config) (*App, error) {
 		Session: relayTokens, NodeID: cfg.NodeID, URL: cfg.RelayURL, StaticToken: cfg.RelayToken, Server: app.rpcServer,
 	})
 
-	// Constructing LocalScheduler starts its internal workers. Defer that until
+	// Constructing Scheduler starts its internal workers. Defer that until
 	// the relay and every relay callback consumer are fully wired.
 	var scheduledJobsErr error
-	app.scheduledJobs, scheduledJobsErr = newScheduledJobs(scheduledJobSvc)
+	app.scheduledJobs, scheduledJobsErr = newScheduledJobRuntime(cfg, projectSvc)
 	if scheduledJobsErr != nil {
 		return nil, fmt.Errorf("compose scheduled jobs: %w", scheduledJobsErr)
 	}
+	app.scheduledJobs.Register(app.router)
 	if err := app.scheduledJobs.Start(); err != nil {
 		return nil, fmt.Errorf("start scheduled jobs: %w", err)
 	}
@@ -423,12 +422,11 @@ func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 	a.hookIngress.ServeHTTP(w, r)
 }
 
-// newScheduledJobService composes the scheduled job service; its scheduler
-// hooks are attached by newScheduledJobs.
-func newScheduledJobService(cfg Config, projectSvc *nodeproject.Service) *scheduledjob.Service {
+// newScheduledJobRuntime wires the scheduled job service and scheduler.
+func newScheduledJobRuntime(cfg Config, projectSvc *nodeproject.Service) (*scheduledjob.Runtime, error) {
 	projects := sqlite.NewProjectStore(cfg.Database)
 	runner := agentrun.Runner{DaemonWSEndpoint: cfg.DaemonWSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
-	return scheduledjob.NewService(scheduledjob.Deps{
+	return scheduledjob.NewRuntime(scheduledjob.Deps{
 		Store: jobstore.NewScheduledJobStore(cfg.Database), NodeID: cfg.NodeID,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
 			project, found, err := projectSvc.Project(ctx, projectID)

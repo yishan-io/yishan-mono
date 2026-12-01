@@ -1,6 +1,6 @@
 // Package scheduledjob is the Node application service for the scheduledJob.*
 // RPC namespace. Scheduled jobs run on the daemon that owns them: definitions
-// and runs live in the local database, the local scheduler claims due
+// and runs live in the local database, the scheduler claims due
 // occurrences from it, and runs execute an agent in the project's primary
 // checkout on this node.
 package scheduledjob
@@ -93,12 +93,6 @@ func (s *Service) Register(router *rpc.Router) {
 	rpc.Register(router, rpc.MethodScheduledJobDelete, s.Delete)
 	rpc.Register(router, rpc.MethodScheduledJobListRuns, s.ListRuns)
 	rpc.Register(router, rpc.MethodScheduledJobRunNow, s.RunNow)
-}
-
-// SetRuntime attaches the scheduler hooks, which are composed after the
-// service.
-func (s *Service) SetRuntime(scheduleChanged func(), launchRun func(Claim)) {
-	s.deps.ScheduleChanged, s.deps.LaunchRun = scheduleChanged, launchRun
 }
 
 func (s *Service) now() time.Time {
