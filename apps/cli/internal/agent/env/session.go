@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/config"
@@ -60,8 +59,8 @@ func SessionMetadata(baseEnv []string, req SessionContext) ([]string, error) {
 
 func resolveSessionIdentityEnv(baseEnv []string, req SessionContext) []string {
 	env := ObserverSession(baseEnv, req.WorkspaceID, req.TabID, req.PaneID)
-	env = shellenv.Upsert(env, projectIDEnvKey, strings.TrimSpace(req.ProjectID))
-	return shellenv.Upsert(env, orgIDEnvKey, strings.TrimSpace(req.OrgID))
+	env = shellenv.Upsert(env, projectIDEnvKey, req.ProjectID)
+	return shellenv.Upsert(env, orgIDEnvKey, req.OrgID)
 }
 
 // ObserverSession injects the hook/notification session metadata used
@@ -78,11 +77,10 @@ func ObserverSession(baseEnv []string, workspaceID string, tabID string, paneID 
 }
 
 func upsertSessionEnv(env []string, key string, value string) []string {
-	trimmedValue := strings.TrimSpace(value)
-	if trimmedValue == "" {
+	if value == "" {
 		return env
 	}
-	return shellenv.Upsert(env, key, trimmedValue)
+	return shellenv.Upsert(env, key, value)
 }
 
 func resolveNotifyScriptPath() (string, error) {

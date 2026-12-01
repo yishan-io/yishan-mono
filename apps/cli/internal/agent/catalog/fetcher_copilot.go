@@ -127,7 +127,7 @@ func parseCopilotSessionNewModels(raw json.RawMessage) []ModelInfo {
 	models := make([]ModelInfo, 0, len(resp.Models.AvailableModels))
 	seen := make(map[string]struct{})
 	for _, m := range resp.Models.AvailableModels {
-		id := strings.TrimSpace(m.ModelID)
+		id := m.ModelID
 		if id == "" {
 			continue
 		}
@@ -135,7 +135,7 @@ func parseCopilotSessionNewModels(raw json.RawMessage) []ModelInfo {
 			continue
 		}
 		seen[id] = struct{}{}
-		name := strings.TrimSpace(m.Name)
+		name := m.Name
 		if name == "" || strings.EqualFold(name, "unknown") {
 			name = id
 		}

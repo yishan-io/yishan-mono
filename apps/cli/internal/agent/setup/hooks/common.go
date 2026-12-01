@@ -75,7 +75,7 @@ func writeJSONObject(path string, value map[string]any) error {
 }
 
 func resolveHookHomeDir(homeDir string) (string, error) {
-	resolved := strings.TrimSpace(homeDir)
+	resolved := homeDir
 	if resolved == "" {
 		var err error
 		resolved, err = os.UserHomeDir()
@@ -83,18 +83,18 @@ func resolveHookHomeDir(homeDir string) (string, error) {
 			return "", fmt.Errorf("resolve user home dir: %w", err)
 		}
 	}
-	if strings.TrimSpace(resolved) == "" {
+	if resolved == "" {
 		return "", fmt.Errorf("failed to resolve home directory for hook setup")
 	}
 	return resolved, nil
 }
 
 func resolveHookConfigHome(homeDir string, xdgConfigHome string) string {
-	if strings.TrimSpace(xdgConfigHome) != "" {
-		return strings.TrimSpace(xdgConfigHome)
+	if xdgConfigHome != "" {
+		return xdgConfigHome
 	}
-	if strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")) != "" {
-		return strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME"))
+	if envHome := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); envHome != "" {
+		return envHome
 	}
 	return filepath.Join(homeDir, ".config")
 }

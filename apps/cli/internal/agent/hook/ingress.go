@@ -94,7 +94,7 @@ func (i *Ingress) trackWaitingState(event *normalizedEvent) {
 	case "start", "stop":
 		delete(i.waiting, event.sessionKey)
 	case "unknown":
-		if isPerToolHookEvent(strings.ToLower(strings.TrimSpace(event.rawEventType))) && i.waiting[event.sessionKey] {
+		if isPerToolHookEvent(strings.ToLower(event.rawEventType)) && i.waiting[event.sessionKey] {
 			delete(i.waiting, event.sessionKey)
 			event.eventType = "start"
 		}

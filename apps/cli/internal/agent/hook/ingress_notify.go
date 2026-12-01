@@ -34,7 +34,7 @@ func buildHookNotificationPayload(event normalizedEvent) map[string]any {
 			"pending-question",
 		)
 	case "stop":
-		if isFailedHookEvent(event.rawEventType) {
+		if isFailedHookEvent(strings.ToLower(event.rawEventType)) {
 			return hookNotificationPayload(
 				event,
 				"Run Failed",

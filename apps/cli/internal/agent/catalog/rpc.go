@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"context"
-	"strings"
 
 	"yishan/apps/cli/internal/rpc"
 )
@@ -13,7 +12,7 @@ func (s *Service) Register(router *rpc.Router) {
 }
 
 func (s *Service) listModelsRPC(_ context.Context, req rpc.SystemAgentListModelsParams) (AgentModelList, error) {
-	agentKind := strings.TrimSpace(req.AgentKind)
+	agentKind := req.AgentKind
 	if agentKind == "" {
 		return AgentModelList{}, rpc.NewError(rpc.CodeInvalidParams, "agentKind is required")
 	}

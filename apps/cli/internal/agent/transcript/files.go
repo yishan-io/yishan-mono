@@ -34,7 +34,7 @@ func ListSessionFiles(roots []string, opts ListOptions) ([]SessionFile, error) {
 	seen := make(map[string]struct{})
 	files := make([]SessionFile, 0, 64)
 	for _, root := range roots {
-		if strings.TrimSpace(root) == "" {
+		if root == "" {
 			continue
 		}
 		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {

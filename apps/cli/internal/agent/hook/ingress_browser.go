@@ -14,8 +14,13 @@ func isBrowserURLEvent(payload ingressEvent) bool {
 	if payload.Payload == nil {
 		return false
 	}
+	return browserURL(payload) != ""
+}
+
+// browserURL returns the trimmed url of a browser-open hook payload.
+func browserURL(payload ingressEvent) string {
 	urlVal, _ := payload.Payload["url"].(string)
-	return strings.TrimSpace(urlVal) != ""
+	return strings.TrimSpace(urlVal)
 }
 
 func (i *Ingress) handleBrowserURLEvent(w http.ResponseWriter, payload ingressEvent) {
@@ -27,8 +32,7 @@ func (i *Ingress) handleBrowserURLEvent(w http.ResponseWriter, payload ingressEv
 		return
 	}
 
-	urlVal, _ := payload.Payload["url"].(string)
-	urlVal = strings.TrimSpace(urlVal)
+	urlVal := browserURL(payload)
 	if urlVal == "" {
 		w.WriteHeader(http.StatusBadRequest)
 		return

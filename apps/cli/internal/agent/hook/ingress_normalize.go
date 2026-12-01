@@ -86,7 +86,7 @@ func isPerToolHookEvent(normalized string) bool {
 }
 
 func normalizeHookEventType(rawEventType string) string {
-	normalized := strings.ToLower(strings.TrimSpace(rawEventType))
+	normalized := strings.ToLower(rawEventType)
 	if normalized == "" || normalized == "unknown" {
 		return "unknown"
 	}
@@ -125,8 +125,7 @@ func normalizeHookEventType(rawEventType string) string {
 	return "unknown"
 }
 
-func isFailedHookEvent(rawEventType string) bool {
-	normalized := strings.ToLower(strings.TrimSpace(rawEventType))
+func isFailedHookEvent(normalized string) bool {
 	return strings.Contains(normalized, "fail") || strings.Contains(normalized, "error") ||
 		strings.Contains(normalized, "interrupt") ||
 		strings.Contains(normalized, "abort")

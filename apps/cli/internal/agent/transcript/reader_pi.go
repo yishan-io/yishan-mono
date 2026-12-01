@@ -176,7 +176,7 @@ func cleanPiCWD(cwd string) string {
 }
 
 func piSessionMatchesWorkspace(sessionCWD string, workspacePath string) bool {
-	if strings.TrimSpace(workspacePath) == "" {
+	if workspacePath == "" {
 		return true
 	}
 	if strings.TrimSpace(sessionCWD) == "" {

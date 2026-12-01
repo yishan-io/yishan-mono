@@ -18,5 +18,5 @@ func OverrideDaemonWSEndpoint(baseEnv []string, endpoint string) []string {
 			env = append(env, entry)
 		}
 	}
-	return append(env, prefix+strings.TrimSpace(endpoint))
+	return append(env, prefix+endpoint)
 }

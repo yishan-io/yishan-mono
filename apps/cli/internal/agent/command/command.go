@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/platform/shellenv"
@@ -125,7 +124,7 @@ func Resolve(agentKind, prompt, model string, env []string) (Resolved, error) {
 		return Resolved{}, err
 	}
 
-	binaryPath := strings.TrimSpace(shellenv.ResolveExecutablePathFromEnv(cmd.Binary, env))
+	binaryPath := shellenv.ResolveExecutablePathFromEnv(cmd.Binary, env)
 	if !filepath.IsAbs(binaryPath) {
 		return Resolved{}, fmt.Errorf("%w: %s", ErrBinaryNotFound, cmd.Binary)
 	}

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"runtime"
-	"strings"
 )
 
 type Config struct {
@@ -90,14 +89,14 @@ func Remove(cfg Config) error {
 }
 
 func buildHookContext(cfg Config) (installContext, error) {
-	notifyScriptPath := strings.TrimSpace(cfg.NotifyScriptPath)
+	notifyScriptPath := cfg.NotifyScriptPath
 
 	homeDir, err := resolveHookHomeDir(cfg.HomeDir)
 	if err != nil {
 		return installContext{}, err
 	}
 	configHome := resolveHookConfigHome(homeDir, cfg.XDGConfigHome)
-	goos := strings.TrimSpace(cfg.GOOS)
+	goos := cfg.GOOS
 	if goos == "" {
 		goos = runtime.GOOS
 	}
