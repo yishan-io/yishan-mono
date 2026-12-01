@@ -13,6 +13,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/agent/transcript"
+	memoryfile "yishan/apps/cli/internal/memory/file"
 )
 
 // builtInSummarizerAgentKind is the fixed agent used for post-session memory summarization.
@@ -269,7 +270,7 @@ func mergeAndWrite(
 	contextRoot string,
 ) ([]string, error) {
 	var writtenPaths []string
-	err := withMemoryLock(memoryPath, func() error {
+	err := memoryfile.WithMemoryLock(memoryPath, func() error {
 		currentContent, err := readCurrentMemoryContent(memoryPath, existingContent)
 		if err != nil {
 			return err
@@ -335,7 +336,7 @@ func mergeContentAndWrite(
 		writtenPaths = append(writtenPaths, budget.OverflowPaths...)
 	}
 
-	if err := writeMemoryFileAtomic(memoryPath, newContent); err != nil {
+	if err := memoryfile.WriteMemoryFileAtomic(memoryPath, newContent); err != nil {
 		return nil, err
 	}
 	writtenPaths = append(writtenPaths, memoryPath)

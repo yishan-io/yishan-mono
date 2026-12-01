@@ -1,4 +1,5 @@
-package memory
+// Package file reads and writes project memory files.
+package file
 
 import (
 	"errors"
@@ -124,7 +125,7 @@ func StoreMemoryEntry(projectRoot string, section MemorySection, entry string, d
 		return "", err
 	}
 	memoryPath := filepath.Join(memoryRoot, memoryFileName)
-	if err := withMemoryLock(memoryPath, func() error {
+	if err := WithMemoryLock(memoryPath, func() error {
 		return storeEntryLocked(memoryPath, section, trimmedEntry, trimmedDate)
 	}); err != nil {
 		return "", err
@@ -132,8 +133,8 @@ func StoreMemoryEntry(projectRoot string, section MemorySection, entry string, d
 	return memoryPath, nil
 }
 
-// withMemoryLock runs one MEMORY.md mutation under the cross-process lock.
-func withMemoryLock(memoryPath string, operation func() error) error {
+// WithMemoryLock runs one MEMORY.md mutation under the cross-process lock.
+func WithMemoryLock(memoryPath string, operation func() error) error {
 	if err := os.MkdirAll(filepath.Dir(memoryPath), memoryDirectoryMode); err != nil {
 		return fmt.Errorf("create memory directory: %w", err)
 	}
@@ -154,7 +155,7 @@ func storeEntryLocked(memoryPath string, section MemorySection, entry string, da
 	if err != nil {
 		return err
 	}
-	return writeMemoryFileAtomic(memoryPath, content)
+	return WriteMemoryFileAtomic(memoryPath, content)
 }
 
 func readMemoryFileIfPresent(memoryPath string) (string, error) {
@@ -168,7 +169,9 @@ func readMemoryFileIfPresent(memoryPath string) (string, error) {
 	return string(content), nil
 }
 
-func writeMemoryFileAtomic(memoryPath string, content string) error {
+// WriteMemoryFileAtomic replaces the file without exposing a partial write.
+// Hold the memory lock across any read-modify-write operation.
+func WriteMemoryFileAtomic(memoryPath string, content string) error {
 	directory := filepath.Dir(memoryPath)
 	if err := os.MkdirAll(directory, memoryDirectoryMode); err != nil {
 		return fmt.Errorf("create memory directory: %w", err)

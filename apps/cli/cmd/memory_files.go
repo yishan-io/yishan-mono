@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/memory"
+	memoryfile "yishan/apps/cli/internal/memory/file"
 )
 
 var memoryReadCmd = &cobra.Command{
@@ -46,7 +46,7 @@ func runMemoryRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	content, err := memory.ReadMemoryFile(memoryRoot, args[0])
+	content, err := memoryfile.ReadMemoryFile(memoryRoot, args[0])
 	if err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func runMemoryStore(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	memoryPath, err := memory.StoreMemoryEntry(projectRoot, section, entry, date)
+	memoryPath, err := memoryfile.StoreMemoryEntry(projectRoot, section, entry, date)
 	if err != nil {
 		return err
 	}
@@ -95,7 +95,7 @@ func resolveCommandProjectRoot(command *cobra.Command) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolve working directory: %w", err)
 	}
-	return memory.ResolveProjectRoot(projectRoot, workingDirectory)
+	return memoryfile.ResolveProjectRoot(projectRoot, workingDirectory)
 }
 
 func resolveCommandMemoryRoot(command *cobra.Command) (string, error) {
@@ -103,17 +103,17 @@ func resolveCommandMemoryRoot(command *cobra.Command) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return memory.ResolveProjectMemoryRoot(projectRoot)
+	return memoryfile.ResolveProjectMemoryRoot(projectRoot)
 }
 
-func readMemorySection(command *cobra.Command) (memory.MemorySection, error) {
+func readMemorySection(command *cobra.Command) (memoryfile.MemorySection, error) {
 	raw, err := command.Flags().GetString("section")
 	if err != nil {
 		return "", err
 	}
-	section := memory.MemorySection(strings.TrimSpace(raw))
+	section := memoryfile.MemorySection(strings.TrimSpace(raw))
 	switch section {
-	case memory.MemorySectionDecisions, memory.MemorySectionDiscoveries:
+	case memoryfile.MemorySectionDecisions, memoryfile.MemorySectionDiscoveries:
 		return section, nil
 	default:
 		return "", newUsageError("--section %q must be locked_decisions or durable_discoveries", raw)

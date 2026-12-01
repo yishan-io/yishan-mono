@@ -8,7 +8,7 @@ import (
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/daemonclient"
 	"yishan/apps/cli/internal/daemonctl"
-	"yishan/apps/cli/internal/memory"
+	memoryfile "yishan/apps/cli/internal/memory/file"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -77,11 +77,11 @@ func classifyRPCError(err error) string {
 // classifyMemoryError maps local memory file failures to CLI codes.
 func classifyMemoryError(err error) string {
 	switch {
-	case errors.Is(err, memory.ErrMemoryFileNotFound):
+	case errors.Is(err, memoryfile.ErrMemoryFileNotFound):
 		return "not_found"
-	case errors.Is(err, memory.ErrUnsafeMemoryPath):
+	case errors.Is(err, memoryfile.ErrUnsafeMemoryPath):
 		return "permission_denied"
-	case errors.Is(err, memory.ErrInvalidMemoryEntry):
+	case errors.Is(err, memoryfile.ErrInvalidMemoryEntry):
 		return "validation_error"
 	default:
 		return ""
