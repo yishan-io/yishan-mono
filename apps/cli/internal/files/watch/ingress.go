@@ -7,7 +7,9 @@ import (
 
 // A finite queue falls back to the downstream empty-list full-refresh contract.
 const ordinaryQueueLimit = 1024
+
 const ordinaryBatchSize = gitIgnoreBatchSize
+
 const ordinaryGenerationAttempts = 2
 
 func (w *rootWatcher) enqueueOrdinaryPath(path string) {

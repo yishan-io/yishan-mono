@@ -19,7 +19,7 @@ Event-path batching does not replace that synchronous traversal contract. Backen
 
 ## Event flow
 
-`state.go` classifies incoming paths before expensive ignore checks:
+`classify.go` classifies incoming paths before expensive ignore checks:
 
 1. Reject events during the 300 ms startup interval or when the worktree directory is unavailable or the watcher is closed.
 2. Invalidate the ignore cache when a recognized ignore configuration path changes.
@@ -106,14 +106,16 @@ A callback that never returns also prevents notification shutdown from completin
 
 | File | Responsibility |
 | --- | --- |
-| `watch.go` | Registration, per-root state, shared link target routing |
-| `state.go` | Event classification, path predicates, cache invalidation |
+| `watch.go` | Public events, configuration, listener fan-out, and timing constants |
+| `manager.go` | `Manager`: root registration, link target sharing, Unwatch and Close |
+| `root.go` | `rootWatcher`: per-root state, notification admission, seal and close |
+| `classify.go` | Event classification, path predicates, ignore cache invalidation |
 | `ignore.go` | Git operation batching, readiness policy, cache generation checks |
 | `ingress.go` | Ordinary queue, serialization, overflow and retry fallback |
 | `emit.go` | Bounded notification scheduling and payloads |
-| `lifecycle.go` | Cancellation, detach, and close |
-| `notification.go` | Atomic sequence admission and completion registration |
-| `lifecycle_test.go` | Notification drains, overlapping closure, cancellation and replacement |
+| `gitdir.go` | `.git` file and directory resolution |
+| `manager_test.go` | Overlapping Close and Unwatch, same-root replacement, shared link targets |
+| `root_test.go` | Notification drains, close ordering, and cancellation |
 | `ignore_test.go` | Counts, filenames, tracked descendants, failures, invalidation, readiness |
 | `ingress_test.go` | Deduplication, arrivals during checks, invalidation, sustained publication, cancellation |
 

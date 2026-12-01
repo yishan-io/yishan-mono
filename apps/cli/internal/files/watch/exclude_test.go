@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func TestWorktreeWatcher_ExcludesCommonLargeDirectories(t *testing.T) {
+func TestRootWatcher_ExcludesCommonLargeDirectories(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())
@@ -48,7 +48,7 @@ func TestWorktreeWatcher_ExcludesCommonLargeDirectories(t *testing.T) {
 	expectNoEvent(t, events, 500*time.Millisecond)
 }
 
-func TestWorktreeWatcher_ExcludesGitIgnoredDirectories(t *testing.T) {
+func TestRootWatcher_ExcludesGitIgnoredDirectories(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())
@@ -84,7 +84,7 @@ func TestWorktreeWatcher_ExcludesGitIgnoredDirectories(t *testing.T) {
 	expectNoEvent(t, events, 500*time.Millisecond)
 }
 
-func TestWorktreeWatcher_AlwaysWatchesMyContextEvenIfIgnored(t *testing.T) {
+func TestRootWatcher_AlwaysWatchesMyContextEvenIfIgnored(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())

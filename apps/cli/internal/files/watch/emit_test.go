@@ -41,7 +41,7 @@ func TestBoundChangedPaths_OverflowSerializesAsEmptyArray(t *testing.T) {
 	}
 }
 
-func TestWorktreeWatcher_FileBurstOverflowSendsFullRefreshSignal(t *testing.T) {
+func TestRootWatcher_FileBurstOverflowSendsFullRefreshSignal(t *testing.T) {
 	hub := newEventHub()
 	watcher := &rootWatcher{
 		id:   "workspace-1",
@@ -61,7 +61,7 @@ func TestWorktreeWatcher_FileBurstOverflowSendsFullRefreshSignal(t *testing.T) {
 	}
 }
 
-func TestWorktreeWatcher_ScheduleFileEmitSkipsMissingWorktree(t *testing.T) {
+func TestRootWatcher_ScheduleFileEmitSkipsMissingWorktree(t *testing.T) {
 	for _, testCase := range []struct {
 		name       string
 		invalidate func(*testing.T, string)
@@ -86,7 +86,7 @@ func TestWorktreeWatcher_ScheduleFileEmitSkipsMissingWorktree(t *testing.T) {
 	}
 }
 
-func TestWorktreeWatcher_ScheduleGitEmitSkipsMissingWorktree(t *testing.T) {
+func TestRootWatcher_ScheduleGitEmitSkipsMissingWorktree(t *testing.T) {
 	for _, testCase := range []struct {
 		name       string
 		invalidate func(*testing.T, string)

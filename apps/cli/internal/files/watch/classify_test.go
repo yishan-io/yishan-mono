@@ -22,7 +22,7 @@ func replaceWorktreeWithFile(t *testing.T, worktreePath string) {
 	}
 }
 
-func TestWorktreeWatcher_HandleChangedPathSkipsMissingWorktree(t *testing.T) {
+func TestRootWatcher_HandleChangedPathSkipsMissingWorktree(t *testing.T) {
 	worktreePath := t.TempDir()
 	hub := newEventHub()
 	watcher := &rootWatcher{
@@ -39,7 +39,7 @@ func TestWorktreeWatcher_HandleChangedPathSkipsMissingWorktree(t *testing.T) {
 	expectNoEvent(t, hub.events, watcherDebounce+100*time.Millisecond)
 }
 
-func TestWorktreeWatcher_HandleChangedPathSkipsNonDirectoryWorktree(t *testing.T) {
+func TestRootWatcher_HandleChangedPathSkipsNonDirectoryWorktree(t *testing.T) {
 	worktreePath := t.TempDir()
 	hub := newEventHub()
 	watcher := &rootWatcher{

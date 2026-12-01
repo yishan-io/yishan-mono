@@ -1,25 +1,10 @@
 package watch
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 )
-
-func nonRecursiveWatchPaths(entry *rootWatcher) []string {
-	paths := []string{entry.resolvedGitDir}
-	gitRefsDir := filepath.Join(entry.resolvedGitDir, "refs")
-	if info, err := os.Stat(gitRefsDir); err == nil && info.IsDir() {
-		paths = append(paths, gitRefsDir)
-	}
-	return paths
-}
-
-func (w *rootWatcher) hasRootDirectory() bool {
-	info, err := os.Stat(w.path)
-	return err == nil && info.IsDir()
-}
 
 func (w *rootWatcher) handleChangedPath(changedPath string) {
 	if !w.canNotify() || time.Now().Before(w.readyAt) {

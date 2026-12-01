@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func TestWorktreeWatcher_DetectsGitChangesInResolvedDir(t *testing.T) {
+func TestRootWatcher_DetectsGitChangesInResolvedDir(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())
@@ -56,7 +56,7 @@ func TestWorktreeWatcher_DetectsGitChangesInResolvedDir(t *testing.T) {
 	}
 }
 
-func TestWorktreeWatcher_DetectsGitChangesInStandardRepo(t *testing.T) {
+func TestRootWatcher_DetectsGitChangesInStandardRepo(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())
@@ -89,7 +89,7 @@ func TestWorktreeWatcher_DetectsGitChangesInStandardRepo(t *testing.T) {
 	expectEventTopic(t, events, "git.changed")
 }
 
-func TestWorktreeWatcher_InvokesGitChangedCallback(t *testing.T) {
+func TestRootWatcher_InvokesGitChangedCallback(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())
@@ -128,7 +128,7 @@ func TestWorktreeWatcher_InvokesGitChangedCallback(t *testing.T) {
 	}
 }
 
-func TestWorktreeWatcher_DetectsFileChangesInWorktree(t *testing.T) {
+func TestRootWatcher_DetectsFileChangesInWorktree(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())
@@ -158,7 +158,7 @@ func TestWorktreeWatcher_DetectsFileChangesInWorktree(t *testing.T) {
 	expectChangedPathInSet(t, event, []string{"tracked.txt", ""})
 }
 
-func TestWorktreeWatcher_DetectsFileChangesInSubdirectory(t *testing.T) {
+func TestRootWatcher_DetectsFileChangesInSubdirectory(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())
@@ -191,7 +191,7 @@ func TestWorktreeWatcher_DetectsFileChangesInSubdirectory(t *testing.T) {
 	)
 }
 
-func TestWorktreeWatcher_DetectsFileChangesInNewDirectories(t *testing.T) {
+func TestRootWatcher_DetectsFileChangesInNewDirectories(t *testing.T) {
 	skipDarwinWatcherIntegrationTest(t)
 
 	root := evalSymlinks(t, t.TempDir())

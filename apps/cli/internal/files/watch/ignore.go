@@ -6,8 +6,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/git"
+
+	"github.com/rs/zerolog/log"
 )
 
 const (
