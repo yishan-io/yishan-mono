@@ -22,15 +22,17 @@ import (
 	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/analytics"
 	analyticsstore "yishan/apps/cli/internal/analytics/store"
+	"yishan/apps/cli/internal/clitools"
 	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	nodesystem "yishan/apps/cli/internal/node/system"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/preferences"
+	preferencestore "yishan/apps/cli/internal/preferences/store"
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/rpc/relay"
@@ -377,18 +379,16 @@ func Bootstrap(cfg Config) (*App, error) {
 	// Background tasks (and the lifecycle contexts that bound them).
 	app.Start()
 
-	systemSvc := nodesystem.NewService(nodesystem.Deps{
-		Preferences:  sqlite.NewPreferenceStore(cfg.Database),
-		Events:       events,
-		ModelList:    modelList,
-		Memory:       memorySvc,
-		ContextStore: contextStore,
-		SettingsPath: cfg.SettingsPath,
-	})
 	analyticsSvc := analytics.NewService(analytics.Deps{Store: analyticsstore.NewAnalyticsStore(cfg.Database)})
 	app.router = rpc.NewRouter()
 	workspaceSvc.Register(app.router)
-	systemSvc.Register(app.router)
+	registerHostRPC(app.router, events)
+	modelList.Register(app.router)
+	clitools.Register(app.router)
+	memorySvc.RegisterConfigRPC(app.router, cfg.SettingsPath)
+	contextStore.Register(app.router)
+	preferences.NewService(preferences.Deps{Store: preferencestore.NewPreferenceStore(cfg.Database)}).
+		Register(app.router)
 	cfg.Session.Register(app.router)
 	terminalSvc.Register(app.router)
 	projectSvc.Register(app.router)

@@ -1,4 +1,4 @@
-package system
+package preferences_test
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 	relayprotocol "yishan/packages/relay-protocol-go"
 
 	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/preferences"
+	"yishan/apps/cli/internal/preferences/store"
 	"yishan/apps/cli/internal/rpc"
 )
 
@@ -24,7 +26,7 @@ func preferenceTestRouter(t *testing.T) *rpc.Router {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
-	service := NewService(Deps{Preferences: sqlite.NewPreferenceStore(database)})
+	service := preferences.NewService(preferences.Deps{Store: store.NewPreferenceStore(database)})
 	router := rpc.NewRouter()
 	service.Register(router)
 	return router
@@ -63,9 +65,9 @@ func TestPreferences_Validation(t *testing.T) {
 		`{}`, `{"scope":"s","key":""}`, `{"scope":"","key":"k","value":null}`,
 		`{"scope":"s","key":"k"}`, `{"scope":"s","key":"k","value":`,
 		`{"scope":"s","key":"k","value":true,"initializeOnly":"yes"}`,
-		`{"scope":"` + strings.Repeat("s", maxPreferenceScopeBytes+1) + `","key":"k","value":null}`,
-		`{"scope":"s","key":"` + strings.Repeat("k", maxPreferenceKeyBytes+1) + `","value":null}`,
-		`{"scope":"s","key":"k","value":"` + strings.Repeat("v", maxPreferenceValueBytes) + `"}`,
+		`{"scope":"` + strings.Repeat("s", 1024+1) + `","key":"k","value":null}`,
+		`{"scope":"s","key":"` + strings.Repeat("k", 256+1) + `","value":null}`,
+		`{"scope":"s","key":"k","value":"` + strings.Repeat("v", 1048576) + `"}`,
 	} {
 		_, err := router.Call(context.Background(), nil, "preferences.set", json.RawMessage(payload))
 		if err == nil {
@@ -103,8 +105,8 @@ func TestPreferences_StoredValueResponseSerialization(t *testing.T) {
 				t.Fatal(err)
 			}
 			router := rpc.NewRouter()
-			NewService(Deps{Preferences: sqlite.NewPreferenceStore(database)}).Register(router)
-			for _, method := range []string{rpc.MethodPreferencesGet, rpc.MethodPreferencesSet} {
+			preferences.NewService(preferences.Deps{Store: store.NewPreferenceStore(database)}).Register(router)
+			for _, method := range []string{preferences.MethodPreferencesGet, preferences.MethodPreferencesSet} {
 				result, err := router.Call(
 					context.Background(),
 					nil,
@@ -126,7 +128,7 @@ func assertStoredPreferenceResponse(t *testing.T, raw string, result any, err er
 		}
 		response.Result = result
 	} else {
-		if !errors.Is(err, sqlite.ErrInvalidStoredPreference) {
+		if !errors.Is(err, store.ErrInvalidStoredPreference) {
 			t.Fatalf("expected corrupt preference error, got %v", err)
 		}
 		response.Error = rpc.MapRPCError(err)

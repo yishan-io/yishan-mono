@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"context"
@@ -6,18 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+
+	"yishan/apps/cli/internal/preferences"
 )
 
 // ErrInvalidStoredPreference reports corrupt JSON without changing stored bytes.
 // Callers can recover by replacing the value with a normal Set.
 var ErrInvalidStoredPreference = errors.New("stored preference is not valid JSON; replace it to recover")
-
-// Preference distinguishes an absent entry from a stored JSON null.
-// Value is opaque: reads validate JSON syntax but never interpret or repair payloads.
-type Preference struct {
-	Found bool            `json:"found"`
-	Value json.RawMessage `json:"value,omitempty"`
-}
 
 // PreferenceStore persists opaque JSON by the exact (scope, key) pair.
 type PreferenceStore struct{ database *sql.DB }
@@ -28,15 +23,15 @@ func NewPreferenceStore(database *sql.DB) *PreferenceStore {
 }
 
 // Get returns missing entries without synthesizing a value.
-func (store *PreferenceStore) Get(ctx context.Context, scope, key string) (Preference, error) {
+func (store *PreferenceStore) Get(ctx context.Context, scope, key string) (preferences.Preference, error) {
 	var raw []byte
 	err := store.database.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).
 		Scan(&raw)
 	if err == sql.ErrNoRows {
-		return Preference{}, nil
+		return preferences.Preference{}, nil
 	}
 	if err != nil {
-		return Preference{}, fmt.Errorf("read preference: %w", err)
+		return preferences.Preference{}, fmt.Errorf("read preference: %w", err)
 	}
 	return storedPreference(raw)
 }
@@ -49,10 +44,10 @@ func (store *PreferenceStore) Set(
 	scope, key string,
 	value json.RawMessage,
 	initializeOnly bool,
-) (Preference, error) {
+) (preferences.Preference, error) {
 	transaction, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
-		return Preference{}, fmt.Errorf("begin preference write: %w", err)
+		return preferences.Preference{}, fmt.Errorf("begin preference write: %w", err)
 	}
 	defer transaction.Rollback() // best-effort cleanup after failed write; no-op after commit
 	conflict := "DO UPDATE SET value=excluded.value"
@@ -67,26 +62,26 @@ func (store *PreferenceStore) Set(
 		string(value),
 	)
 	if err != nil {
-		return Preference{}, fmt.Errorf("write preference: %w", err)
+		return preferences.Preference{}, fmt.Errorf("write preference: %w", err)
 	}
 	var raw []byte
 	if err := transaction.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).
 		Scan(&raw); err != nil {
-		return Preference{}, fmt.Errorf("read stored preference: %w", err)
+		return preferences.Preference{}, fmt.Errorf("read stored preference: %w", err)
 	}
 	stored, err := storedPreference(raw)
 	if err != nil {
-		return Preference{}, err
+		return preferences.Preference{}, err
 	}
 	if err := transaction.Commit(); err != nil {
-		return Preference{}, fmt.Errorf("commit preference: %w", err)
+		return preferences.Preference{}, fmt.Errorf("commit preference: %w", err)
 	}
 	return stored, nil
 }
 
-func storedPreference(raw []byte) (Preference, error) {
+func storedPreference(raw []byte) (preferences.Preference, error) {
 	if !json.Valid(raw) {
-		return Preference{}, ErrInvalidStoredPreference
+		return preferences.Preference{}, ErrInvalidStoredPreference
 	}
-	return Preference{Found: true, Value: json.RawMessage(raw)}, nil
+	return preferences.Preference{Found: true, Value: json.RawMessage(raw)}, nil
 }

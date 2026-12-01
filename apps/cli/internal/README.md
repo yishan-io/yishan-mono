@@ -40,7 +40,7 @@ layout, `depguard` will check imports against the new rules.
 | Package | Role | Owns |
 |---|---|---|
 | `cmd`, `cmd/output` | CLI | Cobra commands; output formatting and exit codes |
-| `daemon` | Host and composition | Service setup, process lifecycle, and HTTP serving |
+| `daemon` | Host and composition | Service setup, process lifecycle, HTTP serving, `daemon.ping`, and `frontendEvents.stream` |
 | `daemon/runtime` | Shared | State file format, profile lock, and default log paths |
 | `daemonctl` | CLI | Background process control and discovery through state and health checks |
 | `daemonclient` | CLI | JSON-RPC calls and notifications over WebSocket |
@@ -50,18 +50,21 @@ layout, `depguard` will check imports against the new rules.
 | `node/terminal` | Application | `terminal.*` and binary terminal frames |
 | `project` | Application | `project.*` |
 | `analytics` | Application | `overview.*`: per-device usage analytics |
-| `node/system` | Application | `system.*`, `memory.*`, `context.*`, token usage; memory summarizer runner |
+| `clitools` | Application | `cliTools.*`: detects, installs, and uninstalls CLI tools |
+| `preferences` | Application | `preferences.*`: reads and writes JSON preferences |
+| `preferences/store` | Storage | SQLite preferences |
 | `agent/hook` | Application | Agent hook HTTP ingress (pi notify bridge), usage tracker |
-| `desktopcontext` | Application | Desktop context store (active project, workspace, file, org) |
+| `desktopcontext` | Application | `context.*`: active project, workspace, file, and organization |
 | `workspace` | Domain | Workspace types and rules; `application/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
 | `agent` | Domain | `command/`, `setup/` (managed environment and hooks), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
+| `agent/catalog` | Application | `agent.listModels` and detection and installation of agent CLIs |
 | `agent/env` | Domain | Environment rules for managed child processes. The daemon supplies these rules to `terminal`. |
 | `agent/run` | Domain | Runs one agent prompt and captures output for jobs, memory, and persona |
 | `agent/transcript` | Domain | Reads local OpenCode, Claude, and Pi conversation text |
 | `agent/pi/home` | Domain | Managed pi paths and credentials |
 | `agent/pi/chat/session` | Domain | Pi chat session registry |
 | `agent/pi/chat/process` | Domain | Pi chat subprocesses and session history |
-| `memory` | Domain | Memory file index, session summarizer, persona |
+| `memory` | Domain | Memory file index, session summarizer, persona, and `memory.*` configuration RPCs |
 | `localtask` | Feature | Local task lifecycle, key allocation rules, and `localTask.*` RPC methods |
 | `localtask/store` | Storage | SQLite task records and key counters, plus the task template file |
 | `scheduledjob` | Feature | Cron schedules, scheduler, job and run lifecycle, and `scheduledJob.*` RPC methods |

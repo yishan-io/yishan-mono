@@ -1,4 +1,4 @@
-package rpc
+package preferences
 
 import "encoding/json"
 
@@ -27,4 +27,11 @@ type PreferencesSetParams struct {
 	Key            string          `json:"key"`
 	Value          json.RawMessage `json:"value"`
 	InitializeOnly bool            `json:"initializeOnly,omitempty"`
+}
+
+// Preference distinguishes an absent entry from a stored JSON null.
+// Value is opaque: reads validate JSON syntax but never interpret or repair payloads.
+type Preference struct {
+	Found bool            `json:"found"`
+	Value json.RawMessage `json:"value,omitempty"`
 }

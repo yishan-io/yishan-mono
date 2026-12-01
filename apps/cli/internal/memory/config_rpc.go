@@ -1,11 +1,10 @@
-package system
+package memory
 
 import (
 	"context"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
-	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -21,19 +20,20 @@ type MemoryConfigResult struct {
 	Model     string `json:"model"`
 }
 
-func (s *Service) memoryService() (*memory.Service, error) {
-	if s.deps.Memory == nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
-	}
-	return s.deps.Memory, nil
+// RegisterConfigRPC binds the memory configuration methods.
+func (s *Service) RegisterConfigRPC(router *rpc.Router, settingsPath string) {
+	rpc.RegisterNoParams(router, rpc.MethodMemoryGetConfig, s.configRPC)
+	rpc.Register(router, rpc.MethodMemoryUpdateConfig,
+		func(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
+			return s.setConfigRPC(ctx, req, settingsPath)
+		})
 }
 
-func (s *Service) Config(ctx context.Context) (MemoryConfigResult, error) {
-	memSvc, err := s.memoryService()
-	if err != nil {
-		return MemoryConfigResult{}, err
+func (s *Service) configRPC(context.Context) (MemoryConfigResult, error) {
+	if s == nil {
+		return MemoryConfigResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
 	}
-	cfg := memSvc.GetConfig()
+	cfg := s.GetConfig()
 	log.Debug().
 		Bool("enabled", cfg.Enabled).
 		Bool("disableProjectMemory", cfg.DisableProjectMemory).
@@ -44,29 +44,30 @@ func (s *Service) Config(ctx context.Context) (MemoryConfigResult, error) {
 		Enabled:              cfg.Enabled,
 		DisableProjectMemory: cfg.DisableProjectMemory,
 		DisablePersona:       cfg.DisablePersona,
-		PersonaEnabled:       memSvc.PersonaEnabled(),
+		PersonaEnabled:       s.PersonaEnabled(),
 		AgentKind:            "pi",
 		Model:                cfg.Model,
 	}, nil
 }
 
-func (s *Service) SetConfig(ctx context.Context, req rpc.MemoryUpdateConfigParams) (rpc.OKResult, error) {
-	memSvc, err := s.memoryService()
-	if err != nil {
-		return rpc.OKResult{}, err
+func (s *Service) setConfigRPC(
+	_ context.Context, req rpc.MemoryUpdateConfigParams, settingsPath string,
+) (rpc.OKResult, error) {
+	if s == nil {
+		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "memory service not available")
 	}
-	cfg := memSvc.GetConfig()
+	cfg := s.GetConfig()
 	cfg.Enabled = req.Enabled
 	cfg.Model = req.Model
-	if s.deps.SettingsPath != "" {
-		if err := config.UpdateSettings(s.deps.SettingsPath, func(v *viper.Viper) {
+	if settingsPath != "" {
+		if err := config.UpdateSettings(settingsPath, func(v *viper.Viper) {
 			v.Set("memory.summarizer.enabled", cfg.Enabled)
 			v.Set("memory.summarizer.model", cfg.Model)
 		}); err != nil {
 			return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "persist memory config: "+err.Error())
 		}
 	}
-	memSvc.UpdateSummarizerConfig(cfg)
+	s.UpdateSummarizerConfig(cfg)
 	log.Debug().
 		Bool("enabled", cfg.Enabled).
 		Str("model", cfg.Model).

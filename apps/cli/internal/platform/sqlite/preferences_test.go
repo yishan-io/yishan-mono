@@ -6,79 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sync"
 	"testing"
+
+	"yishan/apps/cli/internal/preferences"
+	"yishan/apps/cli/internal/preferences/store"
 )
-
-func TestPreferenceStore_RoundTrip(t *testing.T) {
-	database := openTestDB(t).database
-	store := NewPreferenceStore(database)
-	ctx := context.Background()
-	missing, err := store.Get(ctx, "opaque scope", "key")
-	if err != nil || missing.Found || missing.Value != nil {
-		t.Fatalf("missing = %+v, %v", missing, err)
-	}
-	for _, raw := range []string{`null`, `false`, `42`, `"text"`, `[]`, ` { "unknown": [null, true], "version": 999 ` +
-		`} `} {
-		written, err := store.Set(ctx, "opaque scope", "key", json.RawMessage(raw), false)
-		if err != nil || !written.Found || string(written.Value) != raw {
-			t.Fatalf("write = %+v, %v", written, err)
-		}
-		loaded, err := store.Get(ctx, "opaque scope", "key")
-		if err != nil || !loaded.Found || string(loaded.Value) != raw {
-			t.Fatalf("read = %+v, %v", loaded, err)
-		}
-	}
-	for _, pair := range [][2]string{{"other", "key"}, {"opaque scope", "other"}} {
-		loaded, err := store.Get(ctx, pair[0], pair[1])
-		if err != nil || loaded.Found {
-			t.Fatalf("isolation = %+v, %v", loaded, err)
-		}
-	}
-}
-
-func TestPreferenceStore_InitializeOnlyReturnsWinner(t *testing.T) {
-	store := NewPreferenceStore(openTestDB(t).database)
-	ctx := context.Background()
-	var group sync.WaitGroup
-	winners := make(chan string, 16)
-	for index := 0; index < cap(winners); index++ {
-		group.Add(1)
-		go func(index int) {
-			defer group.Done()
-			stored, err := store.Set(ctx, "scope", "key", json.RawMessage(fmt.Sprint(index)), true)
-			if err != nil {
-				t.Errorf("initialize: %v", err)
-				return
-			}
-			winners <- string(stored.Value)
-		}(index)
-	}
-	group.Wait()
-	close(winners)
-	stored, err := store.Get(ctx, "scope", "key")
-	if err != nil || !stored.Found {
-		t.Fatalf("winner = %+v, %v", stored, err)
-	}
-	for winner := range winners {
-		if winner != string(stored.Value) {
-			t.Fatalf("winner = %s, stored = %s", winner, stored.Value)
-		}
-	}
-}
-
-func TestPreferenceStore_InitializeOnlyPreservesNull(t *testing.T) {
-	store := NewPreferenceStore(openTestDB(t).database)
-	ctx := context.Background()
-	overwritten, err := store.Set(ctx, "scope", "key", json.RawMessage(`null`), false)
-	if err != nil || string(overwritten.Value) != "null" {
-		t.Fatalf("overwrite = %+v, %v", overwritten, err)
-	}
-	retained, err := store.Set(ctx, "scope", "key", json.RawMessage(`123`), true)
-	if err != nil || string(retained.Value) != "null" {
-		t.Fatalf("retained null = %+v, %v", retained, err)
-	}
-}
 
 func TestMigrate_023PreservesPreferenceBytes(t *testing.T) {
 	database := openPreferenceMigrationDatabase(t)
@@ -154,9 +86,9 @@ func TestPreferenceStore_MigratedValueSerialization(t *testing.T) {
 			if err := Migrate(database); err != nil {
 				t.Fatal(err)
 			}
-			store := NewPreferenceStore(database)
+			store := store.NewPreferenceStore(database)
 			for _, initialize := range []bool{false, true} {
-				var result Preference
+				var result preferences.Preference
 				var err error
 				if initialize {
 					result, err = store.Set(ctx, "scope", "project.navigator", json.RawMessage(`123`), true)
@@ -179,10 +111,10 @@ func TestPreferenceStore_MigratedValueSerialization(t *testing.T) {
 	}
 }
 
-func assertMigratedPreferenceResult(t *testing.T, raw string, result Preference, err error) {
+func assertMigratedPreferenceResult(t *testing.T, raw string, result preferences.Preference, err error) {
 	t.Helper()
 	if !json.Valid([]byte(raw)) {
-		if !errors.Is(err, ErrInvalidStoredPreference) || result.Found || result.Value != nil {
+		if !errors.Is(err, store.ErrInvalidStoredPreference) || result.Found || result.Value != nil {
 			t.Fatalf("corrupt value returned as success: %+v, %v", result, err)
 		}
 		return

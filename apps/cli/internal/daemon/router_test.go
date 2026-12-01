@@ -15,11 +15,13 @@ import (
 	"github.com/google/uuid"
 
 	"yishan/apps/cli/internal/account"
+	"yishan/apps/cli/internal/agent/catalog"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
+	"yishan/apps/cli/internal/clitools"
 	"yishan/apps/cli/internal/cloudapi"
 	eventbus "yishan/apps/cli/internal/events"
 	domain "yishan/apps/cli/internal/localtask"
-	nodesystem "yishan/apps/cli/internal/node/system"
+	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
@@ -273,7 +275,7 @@ func TestAccountMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 
 func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
 	router := rpc.NewRouter()
-	nodesystem.NewService(nodesystem.Deps{}).Register(router)
+	(*memory.Service)(nil).RegisterConfigRPC(router, "")
 	for _, test := range []struct {
 		method string
 		params json.RawMessage
@@ -295,9 +297,10 @@ func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
 	}
 }
 
-func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
+func TestHostRPC_RejectMissingRequiredValues(t *testing.T) {
 	router := rpc.NewRouter()
-	nodesystem.NewService(nodesystem.Deps{}).Register(router)
+	(*catalog.Service)(nil).Register(router)
+	clitools.Register(router)
 	(*account.Session)(nil).Register(router)
 	for _, test := range []struct{ method, params string }{
 		{rpc.MethodAgentListModels, `{}`},
@@ -312,9 +315,11 @@ func TestSystemMethods_RejectMissingRequiredValues(t *testing.T) {
 	}
 }
 
-func TestSystemMethods_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T) {
+func TestHostRPC_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T) {
 	router := rpc.NewRouter()
-	nodesystem.NewService(nodesystem.Deps{}).Register(router)
+	registerHostRPC(router, nil)
+	(*catalog.Service)(nil).Register(router)
+	clitools.Register(router)
 	(*account.Session)(nil).Register(router)
 	registered := map[string]bool{}
 	for _, method := range router.Methods() {
@@ -338,14 +343,13 @@ func TestSystemMethods_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T
 	}
 }
 
-func TestSystemMethods_EventStreamAcceptsMissingParamsAndClosedConnection(t *testing.T) {
-	service := nodesystem.NewService(nodesystem.Deps{Events: eventbus.NewHub()})
+func TestHostRPC_EventStreamAcceptsMissingParamsAndClosedConnection(t *testing.T) {
 	router := rpc.NewRouter()
-	service.Register(router)
+	registerHostRPC(router, eventbus.NewHub())
 	connection := rpc.NewConnection(nil)
 	connection.Close()
 	got, err := router.Call(context.Background(), connection, rpc.MethodFrontendEventsStream, nil)
-	if err != nil || got != (nodesystem.FrontendEventsStreamResult{Subscribed: true}) {
+	if err != nil || got != (FrontendEventsStreamResult{Subscribed: true}) {
 		t.Fatalf("stream acknowledgement = %#v, %v", got, err)
 	}
 }

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/memory"
-	nodesystem "yishan/apps/cli/internal/node/system"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )
@@ -22,9 +21,8 @@ func newMemoryConfigRouter(t *testing.T, settingsPath string) (*memory.Service, 
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = mem.Close() })
-	service := nodesystem.NewService(nodesystem.Deps{Memory: mem, SettingsPath: settingsPath})
 	router := rpc.NewRouter()
-	service.Register(router)
+	mem.RegisterConfigRPC(router, settingsPath)
 	return mem, router
 }
 

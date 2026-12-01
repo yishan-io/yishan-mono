@@ -2,11 +2,15 @@ package daemon
 
 import (
 	"yishan/apps/cli/internal/account"
+	"yishan/apps/cli/internal/agent/catalog"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/analytics"
+	"yishan/apps/cli/internal/clitools"
+	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/localtask"
-	nodesystem "yishan/apps/cli/internal/node/system"
+	"yishan/apps/cli/internal/memory"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
+	"yishan/apps/cli/internal/preferences"
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/scheduledjob"
@@ -19,7 +23,12 @@ import (
 func MethodTable() []rpc.MethodInfo {
 	router := rpc.NewRouter()
 	(*nodeworkspace.Service)(nil).Register(router)
-	(*nodesystem.Service)(nil).Register(router)
+	registerHostRPC(router, nil)
+	(*catalog.Service)(nil).Register(router)
+	clitools.Register(router)
+	(*memory.Service)(nil).RegisterConfigRPC(router, "")
+	(*contextstore.Store)(nil).Register(router)
+	(*preferences.Service)(nil).Register(router)
 	(*account.Session)(nil).Register(router)
 	(*nodeterminal.Service)(nil).Register(router)
 	(*nodeproject.Service)(nil).Register(router)

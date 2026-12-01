@@ -1,4 +1,4 @@
-package system
+package clitools
 
 import (
 	"context"
@@ -17,8 +17,7 @@ func TestCLIToolListStatuses_OptionalRefreshParams(t *testing.T) {
 	cliToolRegistry = clidetector.NewRegistry()
 	t.Cleanup(func() { cliToolRegistry = previous })
 	router := rpc.NewRouter()
-	var service *Service
-	service.Register(router)
+	Register(router)
 	for _, params := range []json.RawMessage{nil, json.RawMessage(`{}`), json.RawMessage(`{"refresh":true}`)} {
 		got, err := router.Call(context.Background(), nil, rpc.MethodCLIToolListStatuses, params)
 		if err != nil || len(got.([]clidetector.Status)) != 0 {
