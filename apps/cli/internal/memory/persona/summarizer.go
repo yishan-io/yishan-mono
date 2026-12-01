@@ -23,7 +23,7 @@ type summarizeResult struct {
 
 // summarizer extracts and merges developer persona from session
 // transcripts. It is the LLM-backed half of the persona workflow; the daily
-// batch orchestration (Service) lives in persona.go.
+// batch orchestration (Extractor) lives in persona.go.
 type summarizer struct {
 	model    string
 	runAgent summarize.RunAgentFunc

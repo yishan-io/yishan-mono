@@ -213,7 +213,7 @@ func TestService_PersonaIgnoresSummarizerSwitch(t *testing.T) {
 	svc := &Service{
 		config:     off,
 		summarizer: summarize.New(off, runAgent, nil),
-		persona:    persona.NewService(off, runAgent),
+		persona:    persona.NewExtractor(off, runAgent),
 	}
 
 	if svc.ProjectMemoryEnabled() {

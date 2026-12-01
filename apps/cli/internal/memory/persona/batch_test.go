@@ -29,7 +29,7 @@ func (s stubSessionReader) ReadSessionsForDate(agent string, date time.Time) ([]
 }
 
 func TestMaybeRunBatch_DateGate(t *testing.T) {
-	ps := &Service{
+	ps := &Extractor{
 		summarizer:         &summarizer{},
 		dbReader:           transcript.NewReader(),
 		lastExtractionDate: "2026-06-18",
@@ -48,7 +48,7 @@ func TestMaybeRunBatch_DateGate(t *testing.T) {
 }
 
 func TestMaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
-	ps := &Service{
+	ps := &Extractor{
 		summarizer: &summarizer{},
 		dbReader:   transcript.NewReader(),
 	}
@@ -59,7 +59,7 @@ func TestMaybeRunBatch_NoPanicWhenDisabled(t *testing.T) {
 // a session-read failure inside runBatch must be absorbed (logged, not
 // panicked) and must not crash the caller.
 func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
-	ps := &Service{
+	ps := &Extractor{
 		summarizer: &summarizer{
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				t.Fatal("summarizer should not run when the session read failed")
@@ -76,7 +76,7 @@ func TestPersonaBatchReadFailureIsHandled(t *testing.T) {
 // path: an extraction failure inside runBatch must be absorbed and must not
 // panic.
 func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
-	ps := &Service{
+	ps := &Extractor{
 		summarizer: &summarizer{
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return "", errors.New("extraction failed")
@@ -93,7 +93,7 @@ func TestPersonaBatchExtractionFailureIsHandled(t *testing.T) {
 // TestPersonaBatchAgentNotFoundIsHandled covers the agent-binary-not-found
 // branch: it must not panic and must not be reported as a warn.
 func TestPersonaBatchAgentNotFoundIsHandled(t *testing.T) {
-	ps := &Service{
+	ps := &Extractor{
 		summarizer: &summarizer{
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return "", summarize.ErrAgentNotFound
@@ -113,7 +113,7 @@ func TestPersonaBatchWritesWhenExtractionSucceeds(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	ps := &Service{
+	ps := &Extractor{
 		summarizer: &summarizer{
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
 				return `{"codeStyle":["Prefers Go"],"workflowHabits":[],"domainExpertise":[],"toolPreferences":[],"communicationStyle":[]}`, nil

@@ -31,7 +31,7 @@ type Service struct {
 	summarizeQ sync.Map
 
 	// persona holds the daily persona batch extraction state.
-	persona *persona.Service
+	persona *persona.Extractor
 
 	taskContextsMu sync.RWMutex
 	taskContexts   map[string]index.TaskContextRef
@@ -53,7 +53,7 @@ func NewService(
 		taskContexts: make(map[string]index.TaskContextRef),
 	}
 	svc.summarizer = summarize.New(summarizerConfig, runAgent, nil)
-	svc.persona = persona.NewService(summarizerConfig, runAgent)
+	svc.persona = persona.NewExtractor(summarizerConfig, runAgent)
 	return svc, nil
 }
 
