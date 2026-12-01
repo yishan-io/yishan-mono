@@ -61,7 +61,7 @@ func TestRootWatcher_HandleChangedPathSkipsNonDirectoryWorktree(t *testing.T) {
 // newClassifyEntry builds a ready rootWatcher for root whose events go to hub.
 func newClassifyEntry(t *testing.T, root string, hub *eventHub) *rootWatcher {
 	t.Helper()
-	w := New(Config{LinkName: testLinkName}).buildRootWatcher("workspace-1", root)
+	w := New(testConfig()).buildRootWatcher("workspace-1", root)
 	w.sink = eventHubWatcherSink{events: hub}
 	w.readyAt = time.Now().Add(-time.Minute)
 	t.Cleanup(w.close)

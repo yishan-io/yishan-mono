@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestGitServiceInspect_CanonicalCheckoutRoot(t *testing.T) {
+func TestClient_Inspect_CanonicalCheckoutRoot(t *testing.T) {
 	root, canonicalRoot, subdir, alias, relativeRoot := createInspectPaths(t)
 	for _, path := range []string{
 		root,
@@ -20,7 +20,7 @@ func TestGitServiceInspect_CanonicalCheckoutRoot(t *testing.T) {
 		filepath.Join(alias, "subdir"),
 	} {
 		t.Run(path, func(t *testing.T) {
-			inspection, err := New().Inspect(context.Background(), path)
+			inspection, err := NewClient().Inspect(context.Background(), path)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -74,8 +74,8 @@ func mustWorkingDirectory(t *testing.T) string {
 	return directory
 }
 
-func TestGitServiceInspect_NonRepositoryOmitsRoot(t *testing.T) {
-	inspection, err := New().Inspect(context.Background(), t.TempDir())
+func TestClient_Inspect_NonRepositoryOmitsRoot(t *testing.T) {
+	inspection, err := NewClient().Inspect(context.Background(), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

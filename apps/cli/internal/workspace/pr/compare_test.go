@@ -3,7 +3,7 @@ package pr
 import (
 	"testing"
 
-	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -50,14 +50,14 @@ func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
 		},
 		{
 			"checks",
-			&workspace.PullRequest{Checks: []git.PullRequestCheck{{Name: "ci"}}},
-			&workspace.PullRequest{Checks: []git.PullRequestCheck{{Name: "other"}}},
+			&workspace.PullRequest{Checks: []github.PullRequestCheck{{Name: "ci"}}},
+			&workspace.PullRequest{Checks: []github.PullRequestCheck{{Name: "other"}}},
 			true,
 		},
 		{
 			"deployments",
-			&workspace.PullRequest{Deployments: []git.PullRequestDeployment{{ID: 1}}},
-			&workspace.PullRequest{Deployments: []git.PullRequestDeployment{{ID: 2}}},
+			&workspace.PullRequest{Deployments: []github.PullRequestDeployment{{ID: 1}}},
+			&workspace.PullRequest{Deployments: []github.PullRequestDeployment{{ID: 2}}},
 			true,
 		},
 	}
@@ -71,14 +71,14 @@ func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
 }
 
 func TestChecksEqual_ComparesFields(t *testing.T) {
-	base := []git.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}
-	if !checksEqual(base, []git.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}) {
+	base := []github.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}
+	if !checksEqual(base, []github.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}) {
 		t.Fatal("expected identical checks to be equal")
 	}
-	if checksEqual(base, []git.PullRequestCheck{{Name: "ci", State: "FAILED", Workflow: "unit"}}) {
+	if checksEqual(base, []github.PullRequestCheck{{Name: "ci", State: "FAILED", Workflow: "unit"}}) {
 		t.Fatal("expected differing state to be detected")
 	}
-	if checksEqual(base, []git.PullRequestCheck{{Name: "ci", State: "PASSED"}}) {
+	if checksEqual(base, []github.PullRequestCheck{{Name: "ci", State: "PASSED"}}) {
 		t.Fatal("expected different lengths to be detected")
 	}
 	if !checksEqual(nil, nil) {
@@ -87,11 +87,11 @@ func TestChecksEqual_ComparesFields(t *testing.T) {
 }
 
 func TestDeploymentsEqual_ComparesFields(t *testing.T) {
-	base := []git.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}
-	if !deploymentsEqual(base, []git.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}) {
+	base := []github.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}
+	if !deploymentsEqual(base, []github.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}) {
 		t.Fatal("expected identical deployments to be equal")
 	}
-	if deploymentsEqual(base, []git.PullRequestDeployment{{ID: 1, Environment: "staging", State: "ACTIVE"}}) {
+	if deploymentsEqual(base, []github.PullRequestDeployment{{ID: 1, Environment: "staging", State: "ACTIVE"}}) {
 		t.Fatal("expected differing environment to be detected")
 	}
 	if deploymentsEqual(base, nil) {
@@ -101,16 +101,16 @@ func TestDeploymentsEqual_ComparesFields(t *testing.T) {
 
 func TestNormalizeWorkspacePullRequestStatus(t *testing.T) {
 	cases := []struct {
-		pr   git.BranchPullRequestStatus
+		pr   github.BranchPullRequestStatus
 		want string
 	}{
-		{git.BranchPullRequestStatus{State: "MERGED"}, "merged"},
-		{git.BranchPullRequestStatus{State: "OPEN", MergedAt: "2026-01-01T00:00:00Z"}, "merged"},
-		{git.BranchPullRequestStatus{State: "OPEN", IsDraft: true}, "draft"},
-		{git.BranchPullRequestStatus{State: "OPEN", ReviewDecision: "REVIEW_REQUIRED"}, "review"},
-		{git.BranchPullRequestStatus{State: "OPEN"}, "open"},
-		{git.BranchPullRequestStatus{State: "CLOSED"}, "closed"},
-		{git.BranchPullRequestStatus{State: "weird"}, "weird"},
+		{github.BranchPullRequestStatus{State: "MERGED"}, "merged"},
+		{github.BranchPullRequestStatus{State: "OPEN", MergedAt: "2026-01-01T00:00:00Z"}, "merged"},
+		{github.BranchPullRequestStatus{State: "OPEN", IsDraft: true}, "draft"},
+		{github.BranchPullRequestStatus{State: "OPEN", ReviewDecision: "REVIEW_REQUIRED"}, "review"},
+		{github.BranchPullRequestStatus{State: "OPEN"}, "open"},
+		{github.BranchPullRequestStatus{State: "CLOSED"}, "closed"},
+		{github.BranchPullRequestStatus{State: "weird"}, "weird"},
 	}
 	for _, tc := range cases {
 		if got := normalizeWorkspacePullRequestStatus(tc.pr); got != tc.want {

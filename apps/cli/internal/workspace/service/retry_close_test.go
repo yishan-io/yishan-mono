@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"yishan/apps/cli/internal/git"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/files/watch"
@@ -38,7 +39,7 @@ func newRetryFixture(
 	registry.Open(workspace.Workspace{
 		ID: request.WorkspaceID, Path: path, State: workspace.StateActive, Kind: workspace.KindWorktree,
 	})
-	watchers := watch.New(watch.Config{LinkName: workspace.ContextLinkName})
+	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName})
 	t.Cleanup(watchers.Close)
 	svc := New(
 		Deps{WorkspaceStore: workspacestore.NewWorkspaces(db), CleanupStore: workspacestore.NewCleanups(db),

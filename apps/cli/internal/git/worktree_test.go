@@ -9,10 +9,10 @@ import (
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
-func TestGitServiceCreateAndRemoveWorktree(t *testing.T) {
+func TestClient_CreateAndRemoveWorktree(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	svc := NewClient()
 
 	if err := os.WriteFile(filepath.Join(root, "seed.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed: %v", err)

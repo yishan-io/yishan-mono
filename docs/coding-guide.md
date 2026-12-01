@@ -364,6 +364,14 @@ allowed imports and existing exceptions.
   from the desktop, the database, the instance registry or another service; check
   only that a required value is not empty. Trimming process output or file content
   is parsing, not defence — do it only where the format needs it.
+- **Name types by layer.** A type named `Service` registers RPC methods (the
+  services layer). An infra type that wraps an external tool or system is a
+  `Client` (`git.Client`, `github.Client`, `cloudapi.Client`); one that owns a
+  set of running resources is a `Manager` (`terminal.Manager`, `watch.Manager`).
+  Stores are named by resource. Do not add `util` or `helpers` packages.
+- **Infra holds no feature policy.** Caches with a TTL that serve one screen
+  belong to the service that serves it (for example the branch list cache in
+  `workspace/service`), not to the infra client.
 - **RPC type names are the TS contract.** `tools/tsgen` uses the Go type name as the
   TS name. When renaming a type that is on the wire, add its old TS name to
   `tsNames` in `tools/tsgen/naming.go` so the generated contract stays the same;

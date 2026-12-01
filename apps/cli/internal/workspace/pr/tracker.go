@@ -5,11 +5,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
+
+	"github.com/rs/zerolog/log"
 )
 
 const workspacePullRequestPollInterval = 5 * time.Minute
@@ -24,9 +26,10 @@ const ghUnknownGitHubHostErrorFragment = "none of the git remotes configured for
 // in compare.go, persistence hooks in persist.go, and event types in
 // events.go.
 type Tracker struct {
-	mu        sync.Mutex
-	gits      *git.Service
-	instances *instance.Registry
+	mu           sync.Mutex
+	gits         *git.Client
+	pullRequests *github.Client
+	instances    *instance.Registry
 	// active maps workspaceID → Workspace for all workspaces currently being
 	// tracked. Storing the full Workspace avoids calling registry.List() on
 	// every poll tick and filtering by active map membership.
@@ -39,15 +42,16 @@ type Tracker struct {
 	resolvePR            func(context.Context, string, int) error
 	inspectResolver      func(context.Context, string) (git.InspectResult, error)
 	branchResolver       func(context.Context, string) (string, error)
-	detailResolver       func(context.Context, string, string) (git.BranchPullRequestStatus, error)
+	detailResolver       func(context.Context, string, string) (github.BranchPullRequestStatus, error)
 }
 
 // TrackerDeps wires the tracker. Instances provides open-instance lookup and
-// PR state writes; Gits is the shared git service; persistPR/resolvePR are the
+// PR state writes; Git reads branches and GitHub reads pull requests; persistPR/resolvePR are the
 // durable PR persistence hooks (SQLite-backed, owned by the composition root).
 type TrackerDeps struct {
 	Instances            *instance.Registry
-	Gits                 *git.Service
+	Git                  *git.Client
+	GitHub               *github.Client
 	PersistPR            func(context.Context, string, *workspace.PullRequest) error
 	ResolvePR            func(context.Context, string, int) error
 	OnPullRequestUpdated func(UpdatedEvent)
@@ -56,7 +60,8 @@ type TrackerDeps struct {
 
 func New(deps TrackerDeps) *Tracker {
 	tracker := &Tracker{
-		gits:                 deps.Gits,
+		gits:                 deps.Git,
+		pullRequests:         deps.GitHub,
 		instances:            deps.Instances,
 		active:               make(map[string]workspace.Workspace),
 		inFlight:             make(map[string]bool),
@@ -79,14 +84,14 @@ func New(deps TrackerDeps) *Tracker {
 	}
 	tracker.detailResolver = func(
 		ctx context.Context, root string, branch string,
-	) (git.BranchPullRequestStatus, error) {
+	) (github.BranchPullRequestStatus, error) {
 		if _, ok := tracker.instances.GetByPath(root); !ok {
-			return git.BranchPullRequestStatus{}, apperror.New(
+			return github.BranchPullRequestStatus{}, apperror.New(
 				apperror.NotFound,
 				"workspace not found",
 			)
 		}
-		return tracker.gits.BranchPullRequestWithDetails(ctx, root, branch)
+		return tracker.pullRequests.BranchPullRequestWithDetails(ctx, root, branch)
 	}
 	return tracker
 }

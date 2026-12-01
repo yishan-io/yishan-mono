@@ -10,10 +10,10 @@ import (
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
-func TestGitServiceStatusTrackUnstageRevert(t *testing.T) {
+func TestClient_StatusTrackUnstageRevert(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	svc := NewClient()
 
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed file: %v", err)
@@ -65,10 +65,10 @@ func TestGitServiceStatusTrackUnstageRevert(t *testing.T) {
 	}
 }
 
-func TestGitServiceCommitAndQueries(t *testing.T) {
+func TestClient_CommitAndQueries(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	svc := NewClient()
 
 	if err := os.WriteFile(filepath.Join(root, "note.txt"), []byte("v1\n"), 0o644); err != nil {
 		t.Fatalf("write file: %v", err)
@@ -166,10 +166,10 @@ func TestGitServiceCommitAndQueries(t *testing.T) {
 	}
 }
 
-func TestGitServiceValidation(t *testing.T) {
+func TestClient_Validation(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	svc := NewClient()
 
 	if err := svc.TrackChanges(context.Background(), root, nil); err == nil {
 		t.Fatal("expected error for empty paths")

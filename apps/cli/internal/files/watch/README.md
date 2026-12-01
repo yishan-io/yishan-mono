@@ -3,16 +3,16 @@
 ## Status
 
 This document describes the watcher ignore-batching implementation.
-Native Git classification, queue integration, notification shutdown, and GitService integration passed scoped and combined code review.
+Native Git classification, queue integration, notification shutdown, and git.Client integration passed scoped and combined code review.
 Git and watcher tests passed normally and under the race detector. Full CLI tests and vet passed. Scoped gopls reported no diagnostics.
 These checks do not prove that the reported macOS CPU/RPC incident is resolved.
 
 ## Ownership and platforms
 
 `Manager` owns root registrations and the shared watchers of followed link targets (`Config.LinkName`, the workspace `.my-context` link). Each `rootWatcher` owns its queue, ignore cache, timers, and command cancellation policy.
-`internal/git.GitService` owns command arguments, NUL stdin/output, exit-code interpretation, readiness and HEAD reads.
+`internal/git.Client` owns command arguments, NUL stdin/output, exit-code interpretation, readiness and HEAD reads.
 The watcher consumes only `WorktreeReady`, `CheckIgnoredPaths`, and `HeadName`; it owns caching, generations,
-serialized readiness, 128-path chunks, and deadlines. Manual fixtures use a non-mutating nil-service fallback.
+serialized readiness, 128-path chunks, and deadlines. 
 
 The macOS backend uses FSEvents, not per-directory kqueue watches. The non-Darwin backend uses fsnotify and retains synchronous directory filtering.
 Event-path batching does not replace that synchronous traversal contract. Backend code lives in `fswatch/`.
@@ -61,7 +61,7 @@ An ignored parent cache entry does not suppress descendants. Git can contain a f
 Only exact cache entries are reused. Git decides uncached descendant paths.
 
 Each classification call has a two-second deadline shared by its readiness probe and chunks.
-GitService executes context-bound commands with watcher deadlines and lifecycle cancellation.
+`git.Client` executes context-bound commands with watcher deadlines and lifecycle cancellation.
 On non-cancellation errors, ordinary events fail open: paths remain visible instead of being permanently cached as non-ignored.
 
 ## Ignore configuration changes

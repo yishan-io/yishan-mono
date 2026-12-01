@@ -9,10 +9,11 @@ import (
 	"context"
 	"sync"
 
-	"yishan/apps/cli/internal/events"
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
@@ -45,7 +46,8 @@ type Deps struct {
 		ListPRsByWorkspace(context.Context, string) ([]workspace.PullRequestHistory, error)
 	}
 	Files            *files.Service
-	Git              *git.Service
+	Git              *git.Client
+	GitHub           *github.Client
 	InspectLocalPath func(context.Context, string) (git.InspectResult, error)
 	Terminals        *term.Manager
 
@@ -93,6 +95,9 @@ type Service struct {
 	createMu               sync.Mutex
 	reservedCreateNames    map[string]struct{}
 	reservedCreateBranches map[string]struct{}
+
+	// branches caches git.branches results.
+	branches branchLists
 
 	// router is the namespace routing table for tests (callRPCForTest routes
 	// through the same path rpc.Server uses for live connections). Production

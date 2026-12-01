@@ -1,17 +1,18 @@
-package git
+package github
 
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func TestGitServiceBranchPullRequestWithDetails(t *testing.T) {
+func TestClient_BranchPullRequestWithDetails(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	client := NewClient()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")
@@ -51,7 +52,7 @@ func TestGitServiceBranchPullRequestWithDetails(t *testing.T) {
 	oldPath := os.Getenv("PATH")
 	t.Setenv("PATH", ghBinDir+string(os.PathListSeparator)+oldPath)
 
-	status, err := svc.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha")
+	status, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha")
 	if err != nil {
 		t.Fatalf("BranchPullRequest: %v", err)
 	}
@@ -78,7 +79,7 @@ func TestGitServiceBranchPullRequestWithDetails(t *testing.T) {
 		t.Fatalf("rewrite fake gh: %v", err)
 	}
 
-	none, err := svc.BranchPullRequestWithDetails(context.Background(), root, "feature/no-pr")
+	none, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/no-pr")
 	if err != nil {
 		t.Fatalf("BranchPullRequest without PR: %v", err)
 	}
@@ -87,10 +88,10 @@ func TestGitServiceBranchPullRequestWithDetails(t *testing.T) {
 	}
 }
 
-func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T) {
+func TestClient_BranchPullRequestTreatsNoChecksReportedAsEmpty(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	client := NewClient()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")
@@ -115,7 +116,7 @@ func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T)
 	}
 	t.Setenv("PATH", ghBinDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	status, err := svc.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha")
+	status, err := client.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha")
 	if err != nil {
 		t.Fatalf("BranchPullRequest: %v", err)
 	}
@@ -127,10 +128,10 @@ func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T)
 	}
 }
 
-func TestGitServiceMergePullRequestRunsOutsideWorktreeWhenDeletingBranch(t *testing.T) {
+func TestClient_MergePullRequestRunsOutsideWorktreeWhenDeletingBranch(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := New()
+	client := NewClient()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")
@@ -170,7 +171,7 @@ func TestGitServiceMergePullRequestRunsOutsideWorktreeWhenDeletingBranch(t *test
 	oldPath := os.Getenv("PATH")
 	t.Setenv("PATH", ghBinDir+string(os.PathListSeparator)+oldPath)
 
-	out, err := svc.MergePullRequest(context.Background(), root, 123, "merge", true)
+	out, err := client.MergePullRequest(context.Background(), root, 123, "merge", true)
 	if err != nil {
 		t.Fatalf("MergePullRequest: %v", err)
 	}
@@ -208,5 +209,14 @@ func TestGitServiceMergePullRequestRunsOutsideWorktreeWhenDeletingBranch(t *test
 	deleteText := string(deleteLog)
 	if !strings.Contains(deleteText, "repos/acme/repo/git/refs/heads/feature-x") {
 		t.Fatalf("expected remote branch deletion API call, got %q", deleteText)
+	}
+}
+
+func initGitRepo(t *testing.T, root string) {
+	t.Helper()
+	cmd := exec.Command("git", "init")
+	cmd.Dir = root
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v\n%s", err, output)
 	}
 }

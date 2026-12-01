@@ -2,10 +2,7 @@ package watch
 
 import (
 	"context"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"sync"
 	"testing"
 
 	"yishan/apps/cli/internal/git"
@@ -19,43 +16,16 @@ func (command watcherCommandFunc) CommandContext(ctx context.Context, args ...st
 }
 
 type watcherTestGit struct {
-	*git.Service
+	*git.Client
 	command watcherCommandFunc
 }
 
 func installGitCommand(w *rootWatcher, command watcherCommandFunc) {
-	w.gitService = &watcherTestGit{Service: git.NewWithRunner(command), command: command}
+	w.gitService = &watcherTestGit{Client: git.NewClientWithRunner(command), command: command}
 }
 
 func defaultGitCommand(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 	return gitexec.DefaultRunner().CommandContext(ctx, args...)
-}
-
-func TestGitService_NilFallbackConcurrent(t *testing.T) {
-	initialized := newIgnoreTestWatcher(t)
-	if err := os.WriteFile(filepath.Join(initialized.path, ".gitignore"), []byte("hidden\n"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	w := &rootWatcher{path: initialized.path}
-	var group sync.WaitGroup
-	for index := 0; index < 8; index++ {
-		group.Add(1)
-		go func() {
-			defer group.Done()
-			matches, err := w.classifyGitIgnoredPaths(context.Background(), []string{"visible", "hidden"})
-			if err != nil || len(matches) != 2 || matches["visible"] || !matches["hidden"] {
-				t.Errorf("classification = %v, %v", matches, err)
-			}
-			// An unborn repository has no branch, but the fallback must handle it safely.
-			if branch := w.readCurrentBranch(); branch != "" {
-				t.Errorf("unborn branch = %q", branch)
-			}
-		}()
-	}
-	group.Wait()
-	if w.gitService != nil {
-		t.Fatal("fallback mutated the fixture")
-	}
 }
 
 func TestGitCommandAdapter_PreservesOriginalContext(t *testing.T) {
@@ -68,13 +38,13 @@ func TestGitCommandAdapter_PreservesOriginalContext(t *testing.T) {
 		}
 		return defaultGitCommand(commandCtx, args...)
 	})
-	if err := w.gitOperations().WorktreeReady(ctx, w.path); err != nil {
+	if err := w.gitService.WorktreeReady(ctx, w.path); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.gitOperations().CheckIgnoredPaths(ctx, w.path, []string{"visible"}); err != nil {
+	if _, err := w.gitService.CheckIgnoredPaths(ctx, w.path, []string{"visible"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.gitOperations().HeadName(ctx, w.path); err == nil {
+	if _, err := w.gitService.HeadName(ctx, w.path); err == nil {
 		t.Fatal("unborn branch should fail")
 	}
 }

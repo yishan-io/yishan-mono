@@ -7,6 +7,7 @@ import (
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/contextlink"
@@ -20,14 +21,15 @@ type infra struct {
 	// Watcher watches open workspace roots. Its first listener drops the
 	// changed listings from the Files cache.
 	Watcher    *watch.Manager
-	Git        *git.Service
+	Git        *git.Client
+	GitHub     *github.Client
 	Terminals  *terminal.Manager
 	AgentProcs *agentprocess.Manager
 }
 
 func newInfra(cfg Config, lc *lifecycle) infra {
 	fileService := files.New(contextlink.MergeEntries)
-	gitService := git.New()
+	gitService := git.NewClient()
 	watcher := watch.New(watch.Config{Git: gitService, LinkName: workspace.ContextLinkName})
 	watcher.OnFilesChanged(fileService.InvalidateWatched)
 	lc.OnStop(watcher.Close)
@@ -36,6 +38,7 @@ func newInfra(cfg Config, lc *lifecycle) infra {
 		Files:      fileService,
 		Watcher:    watcher,
 		Git:        gitService,
+		GitHub:     github.NewClient(),
 		Terminals:  newTerminalManager(cfg.WSEndpoint),
 		AgentProcs: agentprocess.NewManagerWithStderr(cfg.AgentStderr),
 	}

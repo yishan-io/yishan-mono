@@ -43,6 +43,15 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/
               desc: Pass feature behavior into the relay client from daemon.
+        github-client:
+          list-mode: lax
+          files: ['**/internal/github/*.go', '!$test']
+          allow:
+            - yishan/apps/cli/internal/apperror$
+            - yishan/apps/cli/internal/platform/shellenv$
+          deny:
+            - pkg: yishan/apps/cli/internal/
+              desc: Keep the GitHub client independent of CLI features and of git.
         cloud-client:
           list-mode: lax
           files: ['**/internal/cloudapi/**/*.go', '!$test']

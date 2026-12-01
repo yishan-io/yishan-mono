@@ -8,10 +8,16 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"yishan/apps/cli/internal/git"
 )
 
 // testLinkName is the followed link name the workspace uses in production.
 const testLinkName = ".my-context"
+
+// testConfig is the production Config shape for tests.
+func testConfig() Config {
+	return Config{Git: git.NewClient(), LinkName: testLinkName}
+}
 
 func newEventHub() *eventHub {
 	return &eventHub{events: make(chan frontendEvent, 128)}
@@ -61,7 +67,7 @@ func (s eventHubWatcherSink) GitChanged(event GitChanged) {
 }
 
 func newManagerForEventHub(events *eventHub, onGitChanged func(worktreePath string)) *Manager {
-	manager := New(Config{LinkName: testLinkName})
+	manager := New(testConfig())
 	sink := eventHubWatcherSink{events: events}
 	manager.OnFilesChanged(sink.FilesChanged)
 	manager.OnGitChanged(sink.GitChanged)

@@ -139,7 +139,7 @@ func newWorkspaces(
 	workspaces := workspacesvc.New(workspacesvc.Deps{
 		Registry: s.Registry, Watchers: in.Watcher, PRTracker: s.PRTracker,
 		WorkspaceStore: st.Workspaces, PullRequestStore: st.PullRequests, CleanupStore: st.Cleanups,
-		Files: in.Files, Git: in.Git, Terminals: in.Terminals, Events: in.Events,
+		Files: in.Files, Git: in.Git, GitHub: in.GitHub, Terminals: in.Terminals, Events: in.Events,
 		Memory: svc.Memory, TokenUsage: svc.TokenUsage, Usage: svc.AgentUsage,
 		ListProjects: st.Projects.ListByOrganization,
 		NodeID:       cfg.NodeID, LogFilePath: cfg.LogFilePath,

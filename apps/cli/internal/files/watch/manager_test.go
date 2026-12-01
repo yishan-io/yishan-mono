@@ -14,7 +14,7 @@ func TestManager_RegistryOverlappingCallers(t *testing.T) {
 }
 
 func testRegistryCallers(t *testing.T, pair string) {
-	m := New(Config{LinkName: testLinkName})
+	m := New(testConfig())
 	w := newLifecycleEntry(t)
 	m.roots[w.path] = w
 	entered, release := make(chan struct{}), make(chan struct{})
@@ -44,7 +44,7 @@ func testRegistryCallers(t *testing.T, pair string) {
 }
 
 func TestManager_SamePathReplacementWaitsAndRegistryReopens(t *testing.T) {
-	m := New(Config{LinkName: testLinkName})
+	m := New(testConfig())
 	w := newLifecycleEntry(t)
 	initGitRepo(t, w.path)
 	m.roots[w.path] = w
@@ -97,7 +97,7 @@ func assertReplacementSurvivesCleanup(
 }
 
 func TestManager_SharedLinkTargetRetainsOtherRoot(t *testing.T) {
-	m := New(Config{LinkName: testLinkName})
+	m := New(testConfig())
 	shared := t.TempDir()
 	first, second := newLinkedLifecycleEntry(t, m, shared), newLinkedLifecycleEntry(t, m, shared)
 	m.mu.Lock()
@@ -128,7 +128,7 @@ func newLinkedLifecycleEntry(t *testing.T, m *Manager, shared string) *rootWatch
 }
 
 func TestManager_CloseSealsAllBeforeWaiting(t *testing.T) {
-	m := New(Config{LinkName: testLinkName})
+	m := New(testConfig())
 	first, second := newLifecycleEntry(t), newLifecycleEntry(t)
 	m.roots[first.path], m.roots[second.path] = first, second
 	if !first.admitNotification() || !second.admitNotification() {

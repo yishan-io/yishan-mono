@@ -54,7 +54,7 @@ func (l *listeners) GitChanged(event GitChanged) {
 
 // Config configures a Manager.
 type Config struct {
-	// Git classifies ignored paths and reads HEAD. Nil uses git.New().
+	// Git classifies ignored paths and reads HEAD. It is required.
 	Git Git
 	// LinkName names a symlinked directory inside each root that is followed
 	// and always watched, even when Git ignores it. Changes under its target

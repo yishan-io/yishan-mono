@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/workspace"
 )
 
@@ -36,7 +36,7 @@ func prMeaningfullyChanged(prev, next *workspace.PullRequest) bool {
 
 // checksEqual compares two check slices field-by-field.
 // Length-first comparison short-circuits the common case of different counts.
-func checksEqual(a, b []git.PullRequestCheck) bool {
+func checksEqual(a, b []github.PullRequestCheck) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -54,7 +54,7 @@ func checksEqual(a, b []git.PullRequestCheck) bool {
 
 // deploymentsEqual compares two deployment slices field-by-field.
 // Length-first comparison short-circuits the common case of different counts.
-func deploymentsEqual(a, b []git.PullRequestDeployment) bool {
+func deploymentsEqual(a, b []github.PullRequestDeployment) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -72,7 +72,7 @@ func deploymentsEqual(a, b []git.PullRequestDeployment) bool {
 
 // normalizeWorkspacePullRequestStatus maps the git provider's raw PR state
 // into the daemon's status vocabulary (merged|draft|review|open|closed).
-func normalizeWorkspacePullRequestStatus(pr git.BranchPullRequestStatus) string {
+func normalizeWorkspacePullRequestStatus(pr github.BranchPullRequestStatus) string {
 	state := strings.ToUpper(pr.State)
 	if state == "MERGED" || pr.MergedAt != "" {
 		return "merged"

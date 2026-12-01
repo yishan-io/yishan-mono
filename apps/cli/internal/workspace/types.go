@@ -3,7 +3,7 @@ package workspace
 import (
 	"errors"
 
-	"yishan/apps/cli/internal/git"
+	"yishan/apps/cli/internal/github"
 	"yishan/apps/cli/internal/platform/config"
 )
 
@@ -84,19 +84,19 @@ type HookResult struct {
 }
 
 type PullRequest struct {
-	Number         int                         `json:"number"`
-	Title          string                      `json:"title,omitempty"`
-	URL            string                      `json:"url,omitempty"`
-	Branch         string                      `json:"branch,omitempty"`
-	BaseBranch     string                      `json:"baseBranch,omitempty"`
-	GitHubState    string                      `json:"githubState,omitempty"`
-	Status         string                      `json:"status,omitempty"`
-	ReviewDecision string                      `json:"reviewDecision,omitempty"`
-	IsDraft        bool                        `json:"isDraft,omitempty"`
-	Complete       bool                        `json:"complete,omitempty"`
-	UpdatedAt      string                      `json:"updatedAt,omitempty"`
-	Checks         []git.PullRequestCheck      `json:"checks,omitempty"`
-	Deployments    []git.PullRequestDeployment `json:"deployments,omitempty"`
+	Number         int                            `json:"number"`
+	Title          string                         `json:"title,omitempty"`
+	URL            string                         `json:"url,omitempty"`
+	Branch         string                         `json:"branch,omitempty"`
+	BaseBranch     string                         `json:"baseBranch,omitempty"`
+	GitHubState    string                         `json:"githubState,omitempty"`
+	Status         string                         `json:"status,omitempty"`
+	ReviewDecision string                         `json:"reviewDecision,omitempty"`
+	IsDraft        bool                           `json:"isDraft,omitempty"`
+	Complete       bool                           `json:"complete,omitempty"`
+	UpdatedAt      string                         `json:"updatedAt,omitempty"`
+	Checks         []github.PullRequestCheck      `json:"checks,omitempty"`
+	Deployments    []github.PullRequestDeployment `json:"deployments,omitempty"`
 }
 
 // State is the runtime state of an open workspace instance.

@@ -38,7 +38,7 @@ feature's subpackages fall into different layers.
 | Layer | Rule | Packages |
 |---|---|---|
 | stores | SQLite adapters. Depend only on `*sql.DB` | `<feature>/store` |
-| infra | Technical capabilities. Know no feature types, register no RPC methods, depend only on config | `events`, `files`, `files/watch`, `git`, the `terminal` PTY manager, `agent/pi/chat/process` |
+| infra | Technical capabilities. Know no feature types, register no RPC methods, hold no caches for a feature, depend only on config | `events`, `files`, `files/watch`, `git`, `github`, the `terminal` PTY manager, `agent/pi/chat/process` |
 | state | Shared runtime state of a feature and the background components that follow it. Register no RPC methods | `workspace/instance`, `workspace/pr` |
 | services | Use cases. Register RPC methods | feature root packages, `<feature>/service`, `terminal.Service`, `agent/catalog` |
 | transport | Entry points | `rpc`, `rpc/relay`, `agent/hook` ingress |
@@ -95,7 +95,8 @@ restored; stop runs in reverse build order, and the database closes last.
 | `agent/command`, `agent/env`, `agent/kind` | Agent command construction, managed child environments, and shared agent kind constants |
 | `agent/run`, `agent/transcript` | Single-prompt execution and local transcript readers |
 | `agent/setup`, `agent/setup/hooks`, `agent/hook` | Managed integrations, hook rules, and daemon HTTP hook ingress |
-| `files`, `git`, `git/exec` | Local file operations and Git commands |
+| `files`, `git`, `git/exec` | Local file operations. `git.Client` runs Git commands without caches; `git.Layout` resolves GitDir and CommonDir and classifies metadata paths |
+| `github` | `github.Client`: pull requests through the gh CLI, with a short lookup cache |
 | `files/watch` | Recursive filesystem watching with Git-ignore filtering and Git metadata change detection. `fswatch` provides the FSEvents and fsnotify backends |
 | `terminal` | `terminal.*`, PTY sessions, and terminal binary I/O |
 | `cloudapi` | Cloud HTTP API client and its data types |

@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"yishan/apps/cli/internal/git"
-
 	"github.com/rs/zerolog/log"
 )
 
@@ -45,7 +43,7 @@ func (w *rootWatcher) classifyGitIgnoredPaths(ctx context.Context, paths []strin
 		}
 		for start := 0; start < len(uncached); start += gitIgnoreBatchSize {
 			end := min(start+gitIgnoreBatchSize, len(uncached))
-			matches, err := w.gitOperations().CheckIgnoredPaths(ctx, w.path, uncached[start:end])
+			matches, err := w.gitService.CheckIgnoredPaths(ctx, w.path, uncached[start:end])
 			if err != nil {
 				return nil, err
 			}
@@ -127,7 +125,7 @@ func (w *rootWatcher) isGitIgnoreUsable(ctx context.Context, generation uint64) 
 		pending := make(chan struct{})
 		w.ignoreProbeDone = pending
 		w.mu.Unlock()
-		err := w.gitOperations().WorktreeReady(ctx, w.path)
+		err := w.gitService.WorktreeReady(ctx, w.path)
 		return w.completeIgnoreProbe(ctx, generation, pending, err)
 	}
 }
@@ -153,12 +151,4 @@ func (w *rootWatcher) completeIgnoreProbe(
 	w.ignoreProbeDone = nil
 	close(pending)
 	return err
-}
-
-// Manual fixtures may omit the service. Never assign here: callers can overlap.
-func (w *rootWatcher) gitOperations() Git {
-	if w.gitService != nil {
-		return w.gitService
-	}
-	return git.New()
 }

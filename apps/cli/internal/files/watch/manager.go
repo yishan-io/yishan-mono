@@ -33,14 +33,10 @@ type Manager struct {
 
 // New builds a Manager. Register listeners before the first Watch.
 func New(cfg Config) *Manager {
-	gitService := cfg.Git
-	if gitService == nil {
-		gitService = git.New()
-	}
 	return &Manager{
 		roots:       make(map[string]*rootWatcher),
 		linkTargets: make(map[string]*linkTargetWatch),
-		git:         gitService,
+		git:         cfg.Git,
 		linkName:    cfg.LinkName,
 	}
 }

@@ -31,7 +31,7 @@ func openRenameTestService(t *testing.T) (*Service, *workspacestore.Workspaces) 
 		WorkspaceStore: store,
 		Registry:       instance.NewRegistry(),
 		Files:          filesService,
-		Git:            git.New(),
+		Git:            git.NewClient(),
 		Terminals:      terminal.NewManager(),
 	}), store
 }

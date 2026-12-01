@@ -1,7 +1,7 @@
 package service
 
 import (
-	"yishan/apps/cli/internal/events"
+	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files/watch"
 )
 

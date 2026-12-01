@@ -6,46 +6,34 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 
 	"yishan/apps/cli/internal/apperror"
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-// Service provides git operations for workspaces. Methods are grouped by file:
-// changes.go (stage, revert, commit), branch.go (branches, commits, diffs),
-// push.go (push, rename, fetch), pr.go (pull requests via gh), ignore.go
-// (worktree readiness, ignore checks) and exec.go (gh and output parsing helpers).
-type Service struct {
-	runner                 CommandRunner
-	mu                     sync.RWMutex
-	branchCache            map[string]branchCacheEntry
-	branchPullRequestCache map[string]branchPullRequestCacheEntry
-
-	// ghOnce lazily resolves the gh CLI path and environment once per GitService
-	// lifetime. Subsequent calls return the cached values without re-spawning a
-	// login shell subprocess.
-	ghOnce sync.Once
-	ghPath string
-	ghEnv  []string
+// Client runs git commands and parses their output. It holds no caches;
+// callers own caching policy. Methods are grouped by file: changes.go (stage,
+// revert, commit), branch.go (branches, commits, diffs), push.go (push, rename,
+// fetch), ignore.go (worktree readiness, ignore checks), and layout.go (Git
+// directory layout). Pull requests live in internal/github.
+type Client struct {
+	runner CommandRunner
 }
 
-func New() *Service {
-	return &Service{
-		branchCache:            make(map[string]branchCacheEntry),
-		branchPullRequestCache: make(map[string]branchPullRequestCacheEntry),
-	}
+// NewClient builds a client that uses the shared git runner.
+func NewClient() *Client {
+	return &Client{}
 }
 
-// NewWithRunner injects command creation for worktree readiness,
+// NewClientWithRunner injects command creation for worktree readiness,
 // ignore checks, and head names (including CurrentBranch). Nil uses the shared runner.
-func NewWithRunner(runner CommandRunner) *Service {
-	s := New()
+func NewClientWithRunner(runner CommandRunner) *Client {
+	s := NewClient()
 	s.runner = runner
 	return s
 }
 
-func (s *Service) Inspect(ctx context.Context, path string) (InspectResult, error) {
+func (s *Client) Inspect(ctx context.Context, path string) (InspectResult, error) {
 	if path == "" {
 		return InspectResult{}, apperror.New(apperror.InvalidParams, "path is required")
 	}

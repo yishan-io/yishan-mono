@@ -105,7 +105,7 @@ func awaitLifecycleJoin(t *testing.T, done <-chan struct{}, identity string) {
 
 func newLifecycleEntry(t *testing.T) *rootWatcher {
 	t.Helper()
-	return New(Config{LinkName: testLinkName}).buildRootWatcher("workspace", t.TempDir())
+	return New(testConfig()).buildRootWatcher("workspace", t.TempDir())
 }
 
 func TestRootWatcher_ActiveStagesDrainRepeatedClose(t *testing.T) {

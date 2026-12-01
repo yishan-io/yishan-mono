@@ -132,17 +132,17 @@ func newTestServiceWithAgentAndInspectResolver(
 	events := eventbus.NewHub()
 	filesService := files.New(nil)
 	registry := instance.NewRegistry()
-	gitService := git.New()
+	gitService := git.NewClient()
 	terminals := term.NewManager()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,
-		Gits:      gitService,
+		Git:       gitService,
 		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
 			workspaceprtracker.PublishUpdated(events, event)
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := watch.New(watch.Config{LinkName: workspace.ContextLinkName})
+	watchers := watch.New(watch.Config{Git: git.NewClient(), LinkName: workspace.ContextLinkName})
 	sink := NewWatchEventSink(events)
 	watchers.OnFilesChanged(sink.FilesChanged)
 	watchers.OnGitChanged(sink.GitChanged)

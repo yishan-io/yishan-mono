@@ -23,7 +23,8 @@ func newState(st stores, in infra, lc *lifecycle) state {
 	registry := instance.NewRegistry()
 	prTracker := workspacepr.New(workspacepr.TrackerDeps{
 		Instances: registry,
-		Gits:      in.Git,
+		Git:       in.Git,
+		GitHub:    in.GitHub,
 		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.PullRequest) error {
 			ws, _ := registry.Get(workspaceID)
 			return st.PullRequests.UpsertPR(ctx, workspaceID, ws.OrgID, pr)

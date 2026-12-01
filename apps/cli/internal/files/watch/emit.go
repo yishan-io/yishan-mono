@@ -81,7 +81,7 @@ func dedupePaths(paths []string) map[string]bool {
 func (w *rootWatcher) readCurrentBranch() string {
 	ctx, cancel := w.ignoreContext(w.commandParent())
 	defer cancel()
-	branch, err := w.gitOperations().HeadName(ctx, w.path)
+	branch, err := w.gitService.HeadName(ctx, w.path)
 	if ctx.Err() != nil || err != nil {
 		return ""
 	}

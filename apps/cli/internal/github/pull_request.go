@@ -1,4 +1,4 @@
-package git
+package github
 
 import (
 	"context"
@@ -12,49 +12,48 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/apperror"
-	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
 type ghRepo struct {
 	NameWithOwner string `json:"nameWithOwner"`
 }
 
-func (s *Service) getRepoNameWithOwner(ctx context.Context, root string) (string, error) {
+func (c *Client) getRepoNameWithOwner(ctx context.Context, root string) (string, error) {
 	repo := ghRepo{}
-	if err := s.ghJSON(ctx, root, &repo, "api", "repos/{owner}/{repo}"); err != nil {
+	if err := c.ghJSON(ctx, root, &repo, "api", "repos/{owner}/{repo}"); err != nil {
 		return "", err
 	}
 	return repo.NameWithOwner, nil
 }
 
-func (s *Service) BranchPullRequestLite(
+func (c *Client) BranchPullRequestLite(
 	ctx context.Context,
 	root string,
 	branch string,
 ) (BranchPullRequestStatus, error) {
-	return s.branchPullRequest(ctx, root, branch, false, false)
+	return c.branchPullRequest(ctx, root, branch, false, false)
 }
 
 // BranchPullRequestWithDetails returns the PR for the given branch including
 // checks and deployments. The PR list lookup respects the 30-second cache to
 // throttle gh CLI calls, but checks are always fetched fresh.
-func (s *Service) BranchPullRequestWithDetails(
+func (c *Client) BranchPullRequestWithDetails(
 	ctx context.Context,
 	root string,
 	branch string,
 ) (BranchPullRequestStatus, error) {
-	return s.branchPullRequest(ctx, root, branch, false, true)
+	return c.branchPullRequest(ctx, root, branch, false, true)
 }
 
-func (s *Service) RefreshBranchPullRequest(
+func (c *Client) RefreshBranchPullRequest(
 	ctx context.Context,
 	root string,
 	branch string,
 ) (BranchPullRequestStatus, error) {
-	return s.branchPullRequest(ctx, root, branch, true, true)
+	return c.branchPullRequest(ctx, root, branch, true, true)
 }
 
-func (s *Service) branchPullRequest(
+func (c *Client) branchPullRequest(
 	ctx context.Context,
 	root string,
 	branch string,
@@ -67,21 +66,21 @@ func (s *Service) branchPullRequest(
 
 	cacheKey := root + "\n" + branch
 	if !refresh {
-		s.mu.RLock()
-		entry, ok := s.branchPullRequestCache[cacheKey]
-		s.mu.RUnlock()
-		if ok && time.Since(entry.at) < branchPullRequestCacheTTL {
+		c.mu.RLock()
+		entry, ok := c.prCache[cacheKey]
+		c.mu.RUnlock()
+		if ok && time.Since(entry.at) < pullRequestCacheTTL {
 			return entry.data, nil
 		}
 	}
 
 	if refresh {
-		s.mu.Lock()
-		delete(s.branchPullRequestCache, cacheKey)
-		s.mu.Unlock()
+		c.mu.Lock()
+		delete(c.prCache, cacheKey)
+		c.mu.Unlock()
 	}
 
-	out, err := s.ghCommand(ctx, root,
+	out, err := c.ghCommand(ctx, root,
 		"pr", "list",
 		"--head", branch,
 		"--state", "all",
@@ -112,9 +111,9 @@ func (s *Service) branchPullRequest(
 
 	if len(prs) == 0 {
 		status := BranchPullRequestStatus{Found: false, Branch: branch}
-		s.mu.Lock()
-		s.branchPullRequestCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
-		s.mu.Unlock()
+		c.mu.Lock()
+		c.prCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
+		c.mu.Unlock()
 		return status, nil
 	}
 
@@ -122,7 +121,7 @@ func (s *Service) branchPullRequest(
 	checks := []PullRequestCheck{}
 	deployments := []PullRequestDeployment{}
 	if includeDetails {
-		checks, err = s.getPullRequestChecks(ctx, root, pr.Number, pr.HeadRefOID)
+		checks, err = c.getPullRequestChecks(ctx, root, pr.Number, pr.HeadRefOID)
 		if err != nil {
 			log.Warn().
 				Err(err).
@@ -132,7 +131,7 @@ func (s *Service) branchPullRequest(
 				Msg("pr detail: failed to fetch checks, continuing without")
 			checks = []PullRequestCheck{}
 		}
-		deployments, err = s.getPullRequestDeployments(ctx, root, pr.HeadRefOID)
+		deployments, err = c.getPullRequestDeployments(ctx, root, pr.HeadRefOID)
 		if err != nil {
 			log.Warn().
 				Err(err).
@@ -159,13 +158,13 @@ func (s *Service) branchPullRequest(
 		Deployments:    deployments,
 	}
 
-	s.mu.Lock()
-	s.branchPullRequestCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
-	s.mu.Unlock()
+	c.mu.Lock()
+	c.prCache[cacheKey] = branchPullRequestCacheEntry{data: status, at: time.Now()}
+	c.mu.Unlock()
 	return status, nil
 }
 
-func (s *Service) getPullRequestChecks(
+func (c *Client) getPullRequestChecks(
 	ctx context.Context,
 	root string,
 	prNumber int,
@@ -185,7 +184,7 @@ func (s *Service) getPullRequestChecks(
 		}
 
 		var resp ghCheckRunsResponse
-		if err := s.ghJSON(ctx, root, &resp,
+		if err := c.ghJSON(ctx, root, &resp,
 			"api", fmt.Sprintf("repos/{owner}/{repo}/commits/%s/check-runs", headRefOID),
 		); err == nil && len(resp.CheckRuns) > 0 {
 			result := make([]PullRequestCheck, 0, len(resp.CheckRuns))
@@ -214,7 +213,7 @@ func (s *Service) getPullRequestChecks(
 	}
 
 	checks := make([]ghCheck, 0)
-	if err := s.ghJSON(ctx, root, &checks,
+	if err := c.ghJSON(ctx, root, &checks,
 		"pr", "checks", fmt.Sprintf("%d", prNumber),
 		"--required=false",
 		"--json", "name,workflow,state,description,link",
@@ -240,7 +239,7 @@ func (s *Service) getPullRequestChecks(
 	return result, nil
 }
 
-func (s *Service) getPullRequestDeployments(
+func (c *Client) getPullRequestDeployments(
 	ctx context.Context,
 	root string,
 	headRefOID string,
@@ -249,7 +248,7 @@ func (s *Service) getPullRequestDeployments(
 		return []PullRequestDeployment{}, nil
 	}
 
-	repoNameWithOwner, err := s.getRepoNameWithOwner(ctx, root)
+	repoNameWithOwner, err := c.getRepoNameWithOwner(ctx, root)
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +266,7 @@ func (s *Service) getPullRequestDeployments(
 	}
 
 	deployments := make([]ghDeployment, 0)
-	if err := s.ghJSON(ctx, root, &deployments,
+	if err := c.ghJSON(ctx, root, &deployments,
 		"api",
 		fmt.Sprintf("repos/%s/deployments", repoNameWithOwner),
 		"-f", "sha="+headRefOID,
@@ -290,7 +289,7 @@ func (s *Service) getPullRequestDeployments(
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			status, envURL, statusDescription, err := s.getDeploymentStatus(ctx, root, repoNameWithOwner, d.ID)
+			status, envURL, statusDescription, err := c.getDeploymentStatus(ctx, root, repoNameWithOwner, d.ID)
 			if err != nil {
 				errs[i] = err
 				return
@@ -299,7 +298,7 @@ func (s *Service) getPullRequestDeployments(
 				ID:              d.ID,
 				Environment:     d.Environment,
 				State:           status,
-				Description:     gitexec.CoalesceNonEmpty(statusDescription, d.Description),
+				Description:     firstNonEmpty(statusDescription, d.Description),
 				EnvironmentURL:  envURL,
 				CreatedAt:       d.CreatedAt,
 				UpdatedAt:       d.UpdatedAt,
@@ -318,14 +317,14 @@ func (s *Service) getPullRequestDeployments(
 	return result, nil
 }
 
-func (s *Service) MergePullRequest(
+func (c *Client) MergePullRequest(
 	ctx context.Context,
 	root string,
 	prNumber int,
 	method string,
 	deleteBranch bool,
 ) (string, error) {
-	repoNameWithOwner, err := s.getRepoNameWithOwner(ctx, root)
+	repoNameWithOwner, err := c.getRepoNameWithOwner(ctx, root)
 	if err != nil {
 		return "", err
 	}
@@ -335,7 +334,7 @@ func (s *Service) MergePullRequest(
 	// before merging because the PR data may become unavailable afterwards.
 	var headBranch string
 	if deleteBranch && repoNameWithOwner != "" {
-		headBranch, _ = s.getPullRequestHeadBranch(ctx, root, prNumber)
+		headBranch, _ = c.getPullRequestHeadBranch(ctx, root, prNumber)
 	}
 
 	args := []string{"pr", "merge", fmt.Sprintf("%d", prNumber)}
@@ -356,17 +355,17 @@ func (s *Service) MergePullRequest(
 
 	var out string
 	if repoNameWithOwner == "" {
-		out, err = s.ghCommand(ctx, root, args...)
+		out, err = c.ghCommand(ctx, root, args...)
 	} else {
 		args = append(args, "--repo", repoNameWithOwner)
-		out, err = s.ghCommand(ctx, os.TempDir(), args...)
+		out, err = c.ghCommand(ctx, os.TempDir(), args...)
 	}
 	if err != nil {
 		return "", err
 	}
 
 	if deleteBranch && repoNameWithOwner != "" && headBranch != "" {
-		if delErr := s.deleteRemoteBranch(ctx, root, repoNameWithOwner, headBranch); delErr != nil {
+		if delErr := c.deleteRemoteBranch(ctx, root, repoNameWithOwner, headBranch); delErr != nil {
 			log.Warn().
 				Err(delErr).
 				Str("repo", repoNameWithOwner).
@@ -379,12 +378,12 @@ func (s *Service) MergePullRequest(
 }
 
 // getPullRequestHeadBranch returns the head branch name for the given PR number.
-func (s *Service) getPullRequestHeadBranch(ctx context.Context, root string, prNumber int) (string, error) {
+func (c *Client) getPullRequestHeadBranch(ctx context.Context, root string, prNumber int) (string, error) {
 	type prView struct {
 		HeadRefName string `json:"headRefName"`
 	}
 	var pr prView
-	if err := s.ghJSON(ctx, root, &pr,
+	if err := c.ghJSON(ctx, root, &pr,
 		"pr", "view", fmt.Sprintf("%d", prNumber),
 		"--json", "headRefName",
 	); err != nil {
@@ -394,24 +393,24 @@ func (s *Service) getPullRequestHeadBranch(ctx context.Context, root string, prN
 }
 
 // deleteRemoteBranch deletes a branch on the remote repository via the GitHub API.
-func (s *Service) deleteRemoteBranch(
+func (c *Client) deleteRemoteBranch(
 	ctx context.Context,
 	root string,
 	repoNameWithOwner string,
 	branch string,
 ) error {
-	_, err := s.ghCommand(ctx, root,
+	_, err := c.ghCommand(ctx, root,
 		"api", "--method", "DELETE", "--silent",
 		fmt.Sprintf("repos/%s/git/refs/heads/%s", repoNameWithOwner, branch),
 	)
 	return err
 }
 
-func (s *Service) ClosePullRequest(ctx context.Context, root string, prNumber int) (string, error) {
-	return s.ghCommand(ctx, root, "pr", "close", fmt.Sprintf("%d", prNumber))
+func (c *Client) ClosePullRequest(ctx context.Context, root string, prNumber int) (string, error) {
+	return c.ghCommand(ctx, root, "pr", "close", fmt.Sprintf("%d", prNumber))
 }
 
-func (s *Service) getDeploymentStatus(
+func (c *Client) getDeploymentStatus(
 	ctx context.Context,
 	root string,
 	repo string,
@@ -424,7 +423,7 @@ func (s *Service) getDeploymentStatus(
 	}
 
 	statuses := make([]ghDeploymentStatus, 0)
-	err = s.ghJSON(ctx, root, &statuses,
+	err = c.ghJSON(ctx, root, &statuses,
 		"api",
 		fmt.Sprintf("repos/%s/deployments/%d/statuses", repo, deploymentID),
 		"-f", "per_page=1",
@@ -436,4 +435,14 @@ func (s *Service) getDeploymentStatus(
 		return "", "", "", nil
 	}
 	return statuses[0].State, statuses[0].EnvironmentURL, statuses[0].Description, nil
+}
+
+// firstNonEmpty returns the first value that is not blank, trimmed.
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
 }
