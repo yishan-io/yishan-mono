@@ -8,44 +8,43 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 )
 
 var testNow = time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
 
 type fakeStore struct {
-	filter      sqlite.OverviewFilter
-	granularity sqlite.OverviewGranularity
+	filter      OverviewFilter
+	granularity OverviewGranularity
 	calls       []string
 }
 
 func (f *fakeStore) GetTokenUsageSeries(
 	_ context.Context,
-	filter sqlite.OverviewFilter,
-	granularity sqlite.OverviewGranularity,
-) (sqlite.OverviewTokenUsageResult, error) {
+	filter OverviewFilter,
+	granularity OverviewGranularity,
+) (OverviewTokenUsageResult, error) {
 	f.filter, f.granularity = filter, granularity
 	f.calls = append(f.calls, "tokenUsage")
-	return sqlite.OverviewTokenUsageResult{GrandTotal: 1}, nil
+	return OverviewTokenUsageResult{GrandTotal: 1}, nil
 }
 
 func (f *fakeStore) GetModelBreakdown(
 	_ context.Context,
-	filter sqlite.OverviewFilter,
-) (sqlite.OverviewModelBreakdownResult, error) {
+	filter OverviewFilter,
+) (OverviewModelBreakdownResult, error) {
 	f.filter = filter
 	f.calls = append(f.calls, "modelBreakdown")
-	return sqlite.OverviewModelBreakdownResult{}, nil
+	return OverviewModelBreakdownResult{}, nil
 }
 
 func (f *fakeStore) GetWorkspaceInsights(
 	_ context.Context,
-	filter sqlite.OverviewFilter,
-) (sqlite.OverviewWorkspaceInsightsResult, error) {
+	filter OverviewFilter,
+) (OverviewWorkspaceInsightsResult, error) {
 	f.filter = filter
 	f.calls = append(f.calls, "workspaceInsights")
-	return sqlite.OverviewWorkspaceInsightsResult{}, nil
+	return OverviewWorkspaceInsightsResult{}, nil
 }
 
 func newTestRouter() (*rpc.Router, *fakeStore) {
@@ -73,13 +72,13 @@ func TestOverview_FilterFromRangeAndScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := sqlite.OverviewFilter{
+	want := OverviewFilter{
 		Since:          testNow.AddDate(0, 0, -30),
 		Until:          testNow,
 		ProjectID:      "p1",
 		OrganizationID: "o1",
 	}
-	if store.filter != want || store.granularity != sqlite.OverviewGranularityHour {
+	if store.filter != want || store.granularity != OverviewGranularityHour {
 		t.Fatalf("filter = %+v granularity = %s", store.filter, store.granularity)
 	}
 }
@@ -89,7 +88,7 @@ func TestOverview_GranularityDefaultsToDay(t *testing.T) {
 	if err := call(t, router, rpc.MethodOverviewTokenUsage, `{"range":"7d"}`); err != nil {
 		t.Fatal(err)
 	}
-	if store.granularity != sqlite.OverviewGranularityDay || store.filter.ProjectID != "" ||
+	if store.granularity != OverviewGranularityDay || store.filter.ProjectID != "" ||
 		store.filter.OrganizationID != "" {
 		t.Fatalf("store = %+v", store)
 	}
@@ -126,9 +125,9 @@ func TestOverview_ReturnsTypedStoreResults(t *testing.T) {
 		method string
 		want   any
 	}{
-		{rpc.MethodOverviewTokenUsage, sqlite.OverviewTokenUsageResult{GrandTotal: 1}},
-		{rpc.MethodOverviewModelBreakdown, sqlite.OverviewModelBreakdownResult{}},
-		{rpc.MethodOverviewWorkspaceInsights, sqlite.OverviewWorkspaceInsightsResult{}},
+		{rpc.MethodOverviewTokenUsage, OverviewTokenUsageResult{GrandTotal: 1}},
+		{rpc.MethodOverviewModelBreakdown, OverviewModelBreakdownResult{}},
+		{rpc.MethodOverviewWorkspaceInsights, OverviewWorkspaceInsightsResult{}},
 	} {
 		t.Run(test.method, func(t *testing.T) {
 			got, err := router.Call(context.Background(), nil, test.method, json.RawMessage(`{"range":"7d"}`))

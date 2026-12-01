@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"math"
 	"strings"
 	"time"
+
+	"yishan/apps/cli/internal/overview"
 )
 
 const overviewMicrosPerUSD = 1_000_000
@@ -24,7 +26,7 @@ func NewOverviewStore(database *sql.DB) *OverviewStore {
 
 // usageWhere builds the token_usage_hourly predicate (no leading WHERE) for
 // filter. The optional alias prefixes every column, e.g. "u.".
-func usageWhere(filter OverviewFilter, alias string) (string, []any) {
+func usageWhere(filter overview.OverviewFilter, alias string) (string, []any) {
 	clauses := []string{alias + "bucket_start_hour_utc >= ?", alias + "bucket_start_hour_utc <= ?"}
 	args := []any{filter.Since.UnixMilli(), filter.Until.UnixMilli()}
 	if filter.ProjectID != "" {
@@ -42,11 +44,11 @@ func usageWhere(filter OverviewFilter, alias string) (string, []any) {
 // are UTC-aligned.
 func (s *OverviewStore) GetTokenUsageSeries(
 	ctx context.Context,
-	filter OverviewFilter,
-	granularity OverviewGranularity,
-) (OverviewTokenUsageResult, error) {
+	filter overview.OverviewFilter,
+	granularity overview.OverviewGranularity,
+) (overview.OverviewTokenUsageResult, error) {
 	bucketExpr := "bucket_start_hour_utc"
-	if granularity == OverviewGranularityDay {
+	if granularity == overview.OverviewGranularityDay {
 		bucketExpr = "(bucket_start_hour_utc / 86400000) * 86400000"
 	}
 	where, args := usageWhere(filter, "")
@@ -56,30 +58,30 @@ func (s *OverviewStore) GetTokenUsageSeries(
 		FROM token_usage_hourly WHERE %s GROUP BY bucket ORDER BY bucket`, bucketExpr, where)
 	rows, err := s.database.QueryContext(ctx, query, args...)
 	if err != nil {
-		return OverviewTokenUsageResult{}, fmt.Errorf("query token usage series: %w", err)
+		return overview.OverviewTokenUsageResult{}, fmt.Errorf("query token usage series: %w", err)
 	}
 	defer rows.Close()
-	result := OverviewTokenUsageResult{Series: []OverviewTokenUsageSeriesItem{}}
+	result := overview.OverviewTokenUsageResult{Series: []overview.OverviewTokenUsageSeriesItem{}}
 	var totalCostMicros int64
 	for rows.Next() {
 		item, costMicros, err := scanTokenUsageBucket(rows)
 		if err != nil {
-			return OverviewTokenUsageResult{}, err
+			return overview.OverviewTokenUsageResult{}, err
 		}
-		result.addBucket(item)
+		addBucket(&result, item)
 		totalCostMicros += costMicros
 		result.Series = append(result.Series, item)
 	}
 	if err := rows.Err(); err != nil {
-		return OverviewTokenUsageResult{}, fmt.Errorf("iterate token usage series: %w", err)
+		return overview.OverviewTokenUsageResult{}, fmt.Errorf("iterate token usage series: %w", err)
 	}
 	result.UncachedTotal = max(0, result.GrandTotal-result.CachedTotal-result.CachedWriteTotal)
 	result.TotalCostUSD = microsToUSD(totalCostMicros)
 	return result, nil
 }
 
-func scanTokenUsageBucket(rows *sql.Rows) (OverviewTokenUsageSeriesItem, int64, error) {
-	var item OverviewTokenUsageSeriesItem
+func scanTokenUsageBucket(rows *sql.Rows) (overview.OverviewTokenUsageSeriesItem, int64, error) {
+	var item overview.OverviewTokenUsageSeriesItem
 	var bucketMillis, costMicros int64
 	if err := rows.Scan(
 		&bucketMillis,
@@ -99,7 +101,7 @@ func scanTokenUsageBucket(rows *sql.Rows) (OverviewTokenUsageSeriesItem, int64, 
 	return item, costMicros, nil
 }
 
-func (result *OverviewTokenUsageResult) addBucket(item OverviewTokenUsageSeriesItem) {
+func addBucket(result *overview.OverviewTokenUsageResult, item overview.OverviewTokenUsageSeriesItem) {
 	result.GrandTotal += item.TotalTokens
 	result.CachedTotal += item.CachedInputTokens
 	result.CachedWriteTotal += item.CachedWriteTokens
@@ -111,32 +113,32 @@ func (result *OverviewTokenUsageResult) addBucket(item OverviewTokenUsageSeriesI
 // descending, with each row's share of the range total in percent.
 func (s *OverviewStore) GetModelBreakdown(
 	ctx context.Context,
-	filter OverviewFilter,
-) (OverviewModelBreakdownResult, error) {
+	filter overview.OverviewFilter,
+) (overview.OverviewModelBreakdownResult, error) {
 	where, args := usageWhere(filter, "")
 	rows, err := s.database.QueryContext(ctx, `SELECT model_normalized, agent_kind,
 		SUM(total_tokens) AS tokens, SUM(input_tokens), SUM(output_tokens), SUM(total_cost_micros_usd)
 		FROM token_usage_hourly WHERE `+where+`
 		GROUP BY model_normalized, agent_kind ORDER BY tokens DESC, model_normalized, agent_kind`, args...)
 	if err != nil {
-		return OverviewModelBreakdownResult{}, fmt.Errorf("query model breakdown: %w", err)
+		return overview.OverviewModelBreakdownResult{}, fmt.Errorf("query model breakdown: %w", err)
 	}
 	defer rows.Close()
-	result := OverviewModelBreakdownResult{Models: []OverviewModelBreakdownItem{}}
+	result := overview.OverviewModelBreakdownResult{Models: []overview.OverviewModelBreakdownItem{}}
 	var grandTotal int64
 	for rows.Next() {
-		var item OverviewModelBreakdownItem
+		var item overview.OverviewModelBreakdownItem
 		var costMicros int64
 		if err := rows.Scan(&item.ModelNormalized, &item.AgentKind, &item.TotalTokens,
 			&item.InputTokens, &item.OutputTokens, &costMicros); err != nil {
-			return OverviewModelBreakdownResult{}, fmt.Errorf("scan model breakdown row: %w", err)
+			return overview.OverviewModelBreakdownResult{}, fmt.Errorf("scan model breakdown row: %w", err)
 		}
 		item.TotalCostUSD = microsToUSD(costMicros)
 		grandTotal += item.TotalTokens
 		result.Models = append(result.Models, item)
 	}
 	if err := rows.Err(); err != nil {
-		return OverviewModelBreakdownResult{}, fmt.Errorf("iterate model breakdown: %w", err)
+		return overview.OverviewModelBreakdownResult{}, fmt.Errorf("iterate model breakdown: %w", err)
 	}
 	for i := range result.Models {
 		result.Models[i].Percentage = percentOf(result.Models[i].TotalTokens, grandTotal)

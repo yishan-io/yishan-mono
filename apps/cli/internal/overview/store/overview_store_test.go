@@ -1,11 +1,27 @@
-package sqlite
+package store
 
 import (
 	"context"
 	"database/sql"
 	"testing"
 	"time"
+
+	"yishan/apps/cli/internal/overview"
+	"yishan/apps/cli/internal/platform/sqlite"
 )
+
+func openOverviewTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+	database, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	if err := sqlite.Migrate(database); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+	return database
+}
 
 var overviewTestNow = time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
 
@@ -53,14 +69,14 @@ func insertWorkspace(t *testing.T, database *sql.DB, seed workspaceSeed) {
 	}
 }
 
-func overviewFilter(days int) OverviewFilter {
-	return OverviewFilter{Since: overviewTestNow.AddDate(0, 0, -days), Until: overviewTestNow}
+func overviewFilter(days int) overview.OverviewFilter {
+	return overview.OverviewFilter{Since: overviewTestNow.AddDate(0, 0, -days), Until: overviewTestNow}
 }
 
 func TestOverviewStore_EmptyDatabaseReturnsEmptyCollections(t *testing.T) {
-	store := NewOverviewStore(openTestDB(t).database)
+	store := NewOverviewStore(openOverviewTestDB(t))
 	ctx := context.Background()
-	usage, err := store.GetTokenUsageSeries(ctx, overviewFilter(7), OverviewGranularityDay)
+	usage, err := store.GetTokenUsageSeries(ctx, overviewFilter(7), overview.OverviewGranularityDay)
 	if err != nil || usage.Series == nil || len(usage.Series) != 0 || usage.GrandTotal != 0 {
 		t.Fatalf("usage = %+v, %v", usage, err)
 	}
@@ -76,7 +92,7 @@ func TestOverviewStore_EmptyDatabaseReturnsEmptyCollections(t *testing.T) {
 }
 
 func TestOverviewStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
-	database := openTestDB(t).database
+	database := openOverviewTestDB(t)
 	day := overviewTestNow.Add(-24 * time.Hour).Truncate(24 * time.Hour)
 	insertUsage(t, database, usageSeed{
 		project:   "p1",
@@ -104,7 +120,7 @@ func TestOverviewStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
 		at: overviewTestNow.AddDate(0, 0, -10), total: 1000})
 	store := NewOverviewStore(database)
 
-	hourly, err := store.GetTokenUsageSeries(context.Background(), overviewFilter(7), OverviewGranularityHour)
+	hourly, err := store.GetTokenUsageSeries(context.Background(), overviewFilter(7), overview.OverviewGranularityHour)
 	if err != nil || len(hourly.Series) != 2 || hourly.GrandTotal != 157 {
 		t.Fatalf("hourly = %+v, %v", hourly, err)
 	}
@@ -114,7 +130,7 @@ func TestOverviewStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
 
 	filter := overviewFilter(7)
 	filter.ProjectID, filter.OrganizationID = "p1", "o1"
-	daily, err := store.GetTokenUsageSeries(context.Background(), filter, OverviewGranularityDay)
+	daily, err := store.GetTokenUsageSeries(context.Background(), filter, overview.OverviewGranularityDay)
 	if err != nil || len(daily.Series) != 1 {
 		t.Fatalf("daily = %+v, %v", daily, err)
 	}
@@ -127,7 +143,7 @@ func TestOverviewStore_TokenUsageSeriesBucketsAndTotals(t *testing.T) {
 }
 
 func TestOverviewStore_ModelBreakdownPercentagesAndOrder(t *testing.T) {
-	database := openTestDB(t).database
+	database := openOverviewTestDB(t)
 	at := overviewTestNow.Add(-time.Hour)
 	insertUsage(
 		t,
@@ -170,7 +186,7 @@ func TestOverviewStore_ModelBreakdownPercentagesAndOrder(t *testing.T) {
 }
 
 func TestOverviewStore_ClosedWorkspaceInsightsAreRangeBounded(t *testing.T) {
-	database := openTestDB(t).database
+	database := openOverviewTestDB(t)
 	insertWorkspace(
 		t,
 		database,
@@ -207,7 +223,7 @@ func TestOverviewStore_ClosedWorkspaceInsightsAreRangeBounded(t *testing.T) {
 }
 
 func TestOverviewStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
-	database := openTestDB(t).database
+	database := openOverviewTestDB(t)
 	hourAgo := overviewTestNow.Add(-time.Hour)
 	// Remote-only primaries (no local row); "a-old" and "a-new" share a path.
 	insertUsage(
@@ -273,7 +289,7 @@ func TestOverviewStore_PrimaryWorkspacesDerivedFromUsage(t *testing.T) {
 }
 
 func TestOverviewStore_PrimaryWorkspacesTieBreakByID(t *testing.T) {
-	database := openTestDB(t).database
+	database := openOverviewTestDB(t)
 	for _, id := range []string{"z", "m", "a"} {
 		insertUsage(
 			t,

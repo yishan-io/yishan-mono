@@ -29,6 +29,7 @@ import (
 	nodesystem "yishan/apps/cli/internal/node/system"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	nodeoverview "yishan/apps/cli/internal/overview"
+	overviewstore "yishan/apps/cli/internal/overview/store"
 	"yishan/apps/cli/internal/platform/sqlite"
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
@@ -384,7 +385,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		ContextStore: contextStore,
 		SettingsPath: cfg.SettingsPath,
 	})
-	overviewSvc := nodeoverview.NewService(nodeoverview.Deps{Store: sqlite.NewOverviewStore(cfg.Database)})
+	overviewSvc := nodeoverview.NewService(nodeoverview.Deps{Store: overviewstore.NewOverviewStore(cfg.Database)})
 	app.router = rpc.NewRouter()
 	workspaceSvc.Register(app.router)
 	systemSvc.Register(app.router)

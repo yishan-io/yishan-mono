@@ -1,4 +1,4 @@
-package sqlite
+package store
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"math"
 	"strings"
 	"time"
+
+	"yishan/apps/cli/internal/overview"
 )
 
 const (
@@ -19,28 +21,28 @@ const (
 // ProjectName carries the project ID; the caller owns resolving display names.
 func (s *OverviewStore) GetWorkspaceInsights(
 	ctx context.Context,
-	filter OverviewFilter,
-) (OverviewWorkspaceInsightsResult, error) {
-	result := OverviewWorkspaceInsightsResult{
-		LastClosedWorkspaces: []OverviewClosedWorkspaceItem{},
-		TopPrimaryWorkspaces: []OverviewPrimaryWorkspaceItem{},
+	filter overview.OverviewFilter,
+) (overview.OverviewWorkspaceInsightsResult, error) {
+	result := overview.OverviewWorkspaceInsightsResult{
+		LastClosedWorkspaces: []overview.OverviewClosedWorkspaceItem{},
+		TopPrimaryWorkspaces: []overview.OverviewPrimaryWorkspaceItem{},
 	}
 	if err := s.loadClosedSummary(ctx, filter, &result); err != nil {
-		return OverviewWorkspaceInsightsResult{}, err
+		return overview.OverviewWorkspaceInsightsResult{}, err
 	}
 	closed, err := s.listLastClosed(ctx, filter)
 	if err != nil {
-		return OverviewWorkspaceInsightsResult{}, err
+		return overview.OverviewWorkspaceInsightsResult{}, err
 	}
 	result.LastClosedWorkspaces = closed
 	if err := s.loadPrimaryWorkspaces(ctx, filter, &result); err != nil {
-		return OverviewWorkspaceInsightsResult{}, err
+		return overview.OverviewWorkspaceInsightsResult{}, err
 	}
 	return result, nil
 }
 
 // workspaceScope builds the workspaces predicate for project/org scoping.
-func workspaceScope(filter OverviewFilter, alias string) (string, []any) {
+func workspaceScope(filter overview.OverviewFilter, alias string) (string, []any) {
 	clauses := []string{}
 	args := []any{}
 	if filter.ProjectID != "" {
@@ -59,7 +61,7 @@ func workspaceScope(filter OverviewFilter, alias string) (string, []any) {
 
 // closedWhere selects closed workspaces whose close time (updated_at) falls in
 // the filter range.
-func closedWhere(filter OverviewFilter, alias string) (string, []any) {
+func closedWhere(filter overview.OverviewFilter, alias string) (string, []any) {
 	scope, scopeArgs := workspaceScope(filter, alias)
 	where := alias + "status = 'closed' AND " + alias + "updated_at >= ? AND " + alias + "updated_at <= ?" + scope
 	args := append([]any{formatSQLiteTime(filter.Since), formatSQLiteTime(filter.Until)}, scopeArgs...)
@@ -68,8 +70,8 @@ func closedWhere(filter OverviewFilter, alias string) (string, []any) {
 
 func (s *OverviewStore) loadClosedSummary(
 	ctx context.Context,
-	filter OverviewFilter,
-	result *OverviewWorkspaceInsightsResult,
+	filter overview.OverviewFilter,
+	result *overview.OverviewWorkspaceInsightsResult,
 ) error {
 	where, args := closedWhere(filter, "")
 	var averageHours sql.NullFloat64
@@ -90,8 +92,8 @@ func (s *OverviewStore) loadClosedSummary(
 // all-time usage totals.
 func (s *OverviewStore) listLastClosed(
 	ctx context.Context,
-	filter OverviewFilter,
-) ([]OverviewClosedWorkspaceItem, error) {
+	filter overview.OverviewFilter,
+) ([]overview.OverviewClosedWorkspaceItem, error) {
 	where, args := closedWhere(filter, "w.")
 	rows, err := s.database.QueryContext(
 		ctx,
@@ -104,7 +106,7 @@ func (s *OverviewStore) listLastClosed(
 		return nil, fmt.Errorf("query closed workspaces: %w", err)
 	}
 	defer rows.Close()
-	items := []OverviewClosedWorkspaceItem{}
+	items := []overview.OverviewClosedWorkspaceItem{}
 	for rows.Next() {
 		item, err := scanClosedWorkspace(rows)
 		if err != nil {
@@ -118,8 +120,8 @@ func (s *OverviewStore) listLastClosed(
 	return items, nil
 }
 
-func scanClosedWorkspace(rows *sql.Rows) (OverviewClosedWorkspaceItem, error) {
-	var item OverviewClosedWorkspaceItem
+func scanClosedWorkspace(rows *sql.Rows) (overview.OverviewClosedWorkspaceItem, error) {
+	var item overview.OverviewClosedWorkspaceItem
 	var branch sql.NullString
 	var createdAt, closedAt string
 	var costMicros int64
@@ -171,8 +173,8 @@ WHERE g.rn = 1 ORDER BY g.group_tokens DESC, g.workspace_id`
 
 func (s *OverviewStore) loadPrimaryWorkspaces(
 	ctx context.Context,
-	filter OverviewFilter,
-	result *OverviewWorkspaceInsightsResult,
+	filter overview.OverviewFilter,
+	result *overview.OverviewWorkspaceInsightsResult,
 ) error {
 	usage, usageArgs := usageWhere(filter, "u.")
 	rows, err := s.database.QueryContext(ctx, fmt.Sprintf(primaryWorkspacesQuery, usage), usageArgs...)
@@ -197,8 +199,8 @@ func (s *OverviewStore) loadPrimaryWorkspaces(
 	return nil
 }
 
-func scanPrimaryWorkspace(rows *sql.Rows) (OverviewPrimaryWorkspaceItem, error) {
-	var item OverviewPrimaryWorkspaceItem
+func scanPrimaryWorkspace(rows *sql.Rows) (overview.OverviewPrimaryWorkspaceItem, error) {
+	var item overview.OverviewPrimaryWorkspaceItem
 	var branch sql.NullString
 	var firstSeenMillis, costMicros int64
 	if err := rows.Scan(
