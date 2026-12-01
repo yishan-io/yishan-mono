@@ -24,7 +24,7 @@ import (
 type Service struct {
 	db         *index.DB
 	summarizer *summarize.Summarizer
-	config     summarize.SummarizerConfig
+	config     summarize.Config
 
 	// summarizeQ serializes summarization per context root.
 	// key: canonical context root path  value: *summarize.Queue
@@ -39,10 +39,10 @@ type Service struct {
 
 func NewService(
 	dbPath string,
-	summarizerConfig summarize.SummarizerConfig,
+	summarizerConfig summarize.Config,
 	runAgent summarize.RunAgentFunc,
 ) (*Service, error) {
-	db, err := index.OpenDB(dbPath)
+	db, err := index.Open(dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("open memory db: %w", err)
 	}
@@ -61,23 +61,19 @@ func (s *Service) Close() error {
 	return s.db.Close()
 }
 
-func (s *Service) SummarizerEnabled() bool {
-	return s.ProjectMemoryEnabled()
-}
-
 func (s *Service) ProjectMemoryEnabled() bool {
-	return s.summarizer != nil && s.summarizer.Enabled() && !s.config.DisableProjectMemory
+	return s.summarizer != nil && s.summarizer.Enabled()
 }
 
 func (s *Service) PersonaEnabled() bool {
-	return s.persona != nil && s.persona.Enabled() && !s.config.DisablePersona
+	return s.persona != nil && s.persona.Enabled()
 }
 
-func (s *Service) GetConfig() summarize.SummarizerConfig {
+func (s *Service) Config() summarize.Config {
 	return s.config
 }
 
-func (s *Service) UpdateSummarizerConfig(cfg summarize.SummarizerConfig) {
+func (s *Service) UpdateConfig(cfg summarize.Config) {
 	s.config = cfg
 	if s.summarizer != nil {
 		s.summarizer.UpdateConfig(cfg)
@@ -115,7 +111,7 @@ func (s *Service) Search(
 	projectID string,
 	scope string,
 	limit int,
-) ([]index.MemorySearchResult, error) {
+) ([]index.SearchResult, error) {
 	_ = ctx
 	return s.db.SearchMemory(index.SearchInput{
 		Query:     query,
@@ -169,13 +165,11 @@ func (s *Service) runSummarize(req summarize.Request) {
 	result, err := s.summarizer.SummarizeSession(req.Agent, req.WorktreePath)
 	if err != nil {
 		var summarizeErr *summarize.SessionError
-		sourceAgent := ""
-		summarizerAgent := ""
+		sourceAgent, summarizerAgent := req.Agent, summarize.BuiltInAgentKind
 		if errors.As(err, &summarizeErr) {
 			sourceAgent = summarizeErr.SourceAgent
 			summarizerAgent = summarizeErr.SummarizerAgent
 		}
-		sourceAgent, summarizerAgent = normalizeSummarizeAgents(req.Agent, sourceAgent, summarizerAgent)
 		if errors.Is(err, summarize.ErrAgentNotFound) {
 			log.Debug().Err(err).
 				Str("sourceAgent", sourceAgent).
@@ -194,7 +188,7 @@ func (s *Service) runSummarize(req summarize.Request) {
 }
 
 func (s *Service) handleSummarizeResult(req summarize.Request, result summarize.Result) {
-	sourceAgent, summarizerAgent := normalizeSummarizeAgents(req.Agent, result.SourceAgent, result.SummarizerAgent)
+	sourceAgent, summarizerAgent := result.SourceAgent, result.SummarizerAgent
 	if result.Skipped {
 		log.Debug().
 			Str("sourceAgent", sourceAgent).
@@ -226,16 +220,6 @@ func (s *Service) handleSummarizeResult(req summarize.Request, result summarize.
 			log.Warn().Err(idxErr).Str("path", p).Msg("index written file after summarization failed")
 		}
 	}
-}
-
-func normalizeSummarizeAgents(defaultSourceAgent string, sourceAgent string, summarizerAgent string) (string, string) {
-	if sourceAgent == "" {
-		sourceAgent = defaultSourceAgent
-	}
-	if summarizerAgent == "" {
-		summarizerAgent = sourceAgent
-	}
-	return sourceAgent, summarizerAgent
 }
 
 func (s *Service) getOrCreateQueue(contextRoot string) *summarize.Queue {

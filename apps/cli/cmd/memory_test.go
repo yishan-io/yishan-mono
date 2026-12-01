@@ -27,7 +27,7 @@ func TestOpenMemoryForSearchUsesAccountMemoryDirectory(t *testing.T) {
 	}()
 
 	dbPath := filepath.Join(profileDir, "memory", "memory.db")
-	db, err := index.OpenDB(dbPath)
+	db, err := index.Open(dbPath)
 	if err != nil {
 		t.Fatalf("OpenDB: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestOpenMemoryForSearchUsesAccountDirWhenUserIDPresent(t *testing.T) {
 
 	accountDir := filepath.Join(profileDir, "accounts", "user_123")
 	dbPath := filepath.Join(accountDir, "memory", "memory.db")
-	db, err := index.OpenDB(dbPath)
+	db, err := index.Open(dbPath)
 	if err != nil {
 		t.Fatalf("OpenDB: %v", err)
 	}
@@ -228,7 +228,7 @@ func setupCommandTaskContext(t *testing.T) testTaskContextPaths {
 func seedDaemonTaskContext(t *testing.T, paths testTaskContextPaths, canonicalPlanPath string) int64 {
 	t.Helper()
 	memoryPath := filepath.Join(paths.profileDir, "memory", "memory.db")
-	daemonDB, err := index.OpenDB(memoryPath)
+	daemonDB, err := index.Open(memoryPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,14 +261,14 @@ func seedProfileTaskContext(t *testing.T, profileDir string, worktree string) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
-	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: worktree, State: "active",
 	}); err != nil {
 		t.Fatal(err)
 	}
 	projectID := "project-1"
-	_, err = localtaskstore.NewLocalTaskStore(database).Create(context.Background(), localtask.Task{
+	_, err = localtaskstore.NewTasks(database).Create(context.Background(), localtask.Task{
 		ID: "task-1", ProjectID: &projectID, Title: "CLI reconcile",
 		Status: localtask.StatusNew, Priority: localtask.PriorityMedium,
 	})
@@ -295,7 +295,7 @@ func openTestWorkspaceDB(dir string) (*sql.DB, error) {
 		database.Close()
 		return nil, err
 	}
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: "/tmp/worktree-1", State: "active",

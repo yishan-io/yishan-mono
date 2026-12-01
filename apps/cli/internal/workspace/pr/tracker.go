@@ -2,7 +2,6 @@ package pr
 
 import (
 	"context"
-	"strings"
 	"sync"
 	"time"
 
@@ -26,7 +25,7 @@ const ghUnknownGitHubHostErrorFragment = "none of the git remotes configured for
 // events.go.
 type Tracker struct {
 	mu        sync.Mutex
-	gits      *git.GitService
+	gits      *git.Service
 	instances *instance.Registry
 	// active maps workspaceID → Workspace for all workspaces currently being
 	// tracked. Storing the full Workspace avoids calling registry.List() on
@@ -35,12 +34,12 @@ type Tracker struct {
 	inFlight             map[string]bool
 	started              bool
 	done                 chan struct{}
-	onPullRequestUpdated func(PullRequestUpdatedEvent)
-	persistPR            func(context.Context, string, *workspace.WorkspacePullRequest) error
+	onPullRequestUpdated func(UpdatedEvent)
+	persistPR            func(context.Context, string, *workspace.PullRequest) error
 	resolvePR            func(context.Context, string, int) error
-	inspectResolver      func(context.Context, string) (git.GitInspectResult, error)
+	inspectResolver      func(context.Context, string) (git.InspectResult, error)
 	branchResolver       func(context.Context, string) (string, error)
-	detailResolver       func(context.Context, string, string) (git.GitBranchPullRequestStatus, error)
+	detailResolver       func(context.Context, string, string) (git.BranchPullRequestStatus, error)
 }
 
 // TrackerDeps wires the tracker. Instances provides open-instance lookup and
@@ -48,11 +47,11 @@ type Tracker struct {
 // durable PR persistence hooks (SQLite-backed, owned by the composition root).
 type TrackerDeps struct {
 	Instances            *instance.Registry
-	Gits                 *git.GitService
-	PersistPR            func(context.Context, string, *workspace.WorkspacePullRequest) error
+	Gits                 *git.Service
+	PersistPR            func(context.Context, string, *workspace.PullRequest) error
 	ResolvePR            func(context.Context, string, int) error
-	OnPullRequestUpdated func(PullRequestUpdatedEvent)
-	InspectResolver      func(context.Context, string) (git.GitInspectResult, error)
+	OnPullRequestUpdated func(UpdatedEvent)
+	InspectResolver      func(context.Context, string) (git.InspectResult, error)
 }
 
 func New(deps TrackerDeps) *Tracker {
@@ -74,15 +73,15 @@ func New(deps TrackerDeps) *Tracker {
 	}
 	tracker.inspectResolver = deps.InspectResolver
 	if tracker.inspectResolver == nil {
-		tracker.inspectResolver = func(ctx context.Context, root string) (git.GitInspectResult, error) {
+		tracker.inspectResolver = func(ctx context.Context, root string) (git.InspectResult, error) {
 			return tracker.gits.Inspect(ctx, root)
 		}
 	}
 	tracker.detailResolver = func(
 		ctx context.Context, root string, branch string,
-	) (git.GitBranchPullRequestStatus, error) {
+	) (git.BranchPullRequestStatus, error) {
 		if _, ok := tracker.instances.GetByPath(root); !ok {
-			return git.GitBranchPullRequestStatus{}, apperror.New(
+			return git.BranchPullRequestStatus{}, apperror.New(
 				apperror.NotFound,
 				"workspace not found",
 			)
@@ -96,7 +95,7 @@ func New(deps TrackerDeps) *Tracker {
 // continuous PR observation. Unsupported workspaces (non-git, no remote,
 // unsupported provider) are rejected by the eligibility gate.
 func (t *Tracker) EnsureTracked(worktreePath string, refreshImmediately bool) {
-	if strings.TrimSpace(worktreePath) == "" {
+	if worktreePath == "" {
 		return
 	}
 
@@ -119,7 +118,7 @@ func (t *Tracker) EnsureTracked(worktreePath string, refreshImmediately bool) {
 	t.mu.Unlock()
 
 	if refreshImmediately {
-		go t.RefreshWorkspaceByPath(worktreePath)
+		go t.RefreshByPath(worktreePath)
 	}
 }
 
@@ -142,9 +141,9 @@ func (t *Tracker) Stop() {
 	}
 }
 
-// RefreshWorkspaceByPath refreshes one tracked workspace's pull request
+// RefreshByPath refreshes one tracked workspace's pull request
 // outside the poll interval (e.g. on file-change watcher events).
-func (t *Tracker) RefreshWorkspaceByPath(worktreePath string) {
+func (t *Tracker) RefreshByPath(worktreePath string) {
 	ws, ok := t.instances.GetByPath(worktreePath)
 	if !ok {
 		log.Warn().Str("path", worktreePath).Msg("workspace PR refresh skipped because workspace path is not open")

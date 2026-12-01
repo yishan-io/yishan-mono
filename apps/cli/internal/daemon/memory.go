@@ -13,7 +13,7 @@ import (
 // initMemoryService opens the memory service on <dataDir>/memory/memory.db. A
 // failed init is non-fatal: memory features are disabled but the daemon keeps
 // running.
-func initMemoryService(dataDir string, summarizer summarize.SummarizerConfig, daemonWSEndpoint string) *memory.Service {
+func initMemoryService(dataDir string, summarizer summarize.Config, daemonWSEndpoint string) *memory.Service {
 	dbPath := filepath.Join(dataDir, "memory", "memory.db")
 	runner := agentrun.Runner{DaemonWSEndpoint: daemonWSEndpoint}
 	memSvc, memErr := memory.NewService(dbPath, summarizer, runner.Run)

@@ -8,7 +8,6 @@ import (
 	"time"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -99,10 +98,10 @@ func TestPublishWorkspacePullRequestUpdatedEvent(t *testing.T) {
 	subscriptionID, events := hub.Subscribe()
 	defer hub.Unsubscribe(subscriptionID)
 
-	nodeworkspace.PublishPullRequestUpdated(hub, workspaceprtracker.PullRequestUpdatedEvent{
+	nodeworkspace.PublishPullRequestUpdated(hub, workspaceprtracker.UpdatedEvent{
 		WorkspaceID:           "ws-1",
 		WorkspaceWorktreePath: "/tmp/ws-1",
-		PullRequest:           &workspace.WorkspacePullRequest{Number: 42, Status: "open"},
+		PullRequest:           &workspace.PullRequest{Number: 42, Status: "open"},
 	})
 
 	event := expectEventTopic(t, events, "workspace.pullRequest.updated")
@@ -113,7 +112,7 @@ func TestPublishWorkspacePullRequestUpdatedEvent(t *testing.T) {
 	if payload["workspaceId"] != "ws-1" || payload["workspaceWorktreePath"] != "/tmp/ws-1" {
 		t.Fatalf("unexpected payload: %#v", payload)
 	}
-	pullRequest, ok := payload["pullRequest"].(*workspace.WorkspacePullRequest)
+	pullRequest, ok := payload["pullRequest"].(*workspace.PullRequest)
 	if !ok || pullRequest == nil || pullRequest.Number != 42 || pullRequest.Status != "open" {
 		t.Fatalf("unexpected pull request payload: %#v", payload["pullRequest"])
 	}
@@ -191,7 +190,7 @@ func TestApp_WatchActiveWorkspacesRegistersWatchersForHydratedWorkspaces(t *test
 	}
 
 	database := openTestDB(t)
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
@@ -266,26 +265,26 @@ func TestApp_HealthRecoveryRewatchesWorkspace(t *testing.T) {
 }
 
 // newWatchTestApp builds a minimal app for watcher/file-cache behavior tests.
-func newWatchTestApp(t *testing.T, store workspace.WorkspaceStore) *App {
+func newWatchTestApp(t *testing.T, store *workspacestore.Workspaces) *App {
 	t.Helper()
 	events := eventbus.NewHub()
-	filesService := files.NewFileService()
+	filesService := files.New(nil)
 	registry := instance.NewRegistry(filesService)
-	gitService := git.NewGitService()
+	gitService := git.New()
 	terminals := terminal.NewManager()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,
 		Gits:      gitService,
-		OnPullRequestUpdated: func(event workspaceprtracker.PullRequestUpdatedEvent) {
+		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
 			nodeworkspace.PublishPullRequestUpdated(events, event)
 		},
 	})
-	watchers := nodeworkspace.NewWatchers(events, prTracker.RefreshWorkspaceByPath)
+	watchers := nodeworkspace.NewWatchers(events, prTracker.RefreshByPath)
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)
 	})
-	workspaceSvc := nodeworkspace.NewService(nodeworkspace.Deps{
+	workspaceSvc := nodeworkspace.New(nodeworkspace.Deps{
 		Registry:    registry,
 		Store:       store,
 		Files:       filesService,
@@ -306,7 +305,6 @@ func newWatchTestApp(t *testing.T, store workspace.WorkspaceStore) *App {
 		events:       events,
 		watchers:     watchers,
 		prTracker:    prTracker,
-		contextStore: contextstore.NewStore(""),
 		workspaceSvc: workspaceSvc,
 		NodeID:       "node-1",
 		logFilePath:  filepath.Join(t.TempDir(), "daemon.log"),

@@ -11,11 +11,7 @@ import (
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
-const opencodeAgentKind = "opencode"
-
 type opencodeFetcher struct{}
-
-func (f opencodeFetcher) AgentKind() string { return opencodeAgentKind }
 
 func (f opencodeFetcher) Fetch() ([]ModelInfo, error) {
 	env := shellenv.ResolveEnvWithUserPath(os.Environ(), os.Getenv("SHELL"))

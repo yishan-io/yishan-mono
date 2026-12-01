@@ -11,7 +11,6 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/logging"
 	"yishan/apps/cli/internal/rpc/relay"
 
@@ -19,13 +18,11 @@ import (
 )
 
 type RunConfig struct {
-	Host                  string
-	Port                  int
-	RelayEnabled          bool
-	RelayURL              string
-	RelayToken            string // static JWT for local dev; bypasses API token minting
-	MemorySummarizer      bool
-	MemorySummarizerModel string
+	Host         string
+	Port         int
+	RelayEnabled bool
+	RelayURL     string
+	RelayToken   string // static JWT for local dev; bypasses API token minting
 	// LogFilePath is the initial daemon log file path. Default log output starts
 	// at the profile path and switches to the account path after user_id resolves.
 	LogFilePath string
@@ -59,14 +56,6 @@ type shutdownContext struct {
 	serverErr <-chan error
 }
 
-func buildMemorySummarizerConfig(cfg RunConfig) summarize.SummarizerConfig {
-	memoryCfg := summarize.SummarizerConfig{
-		Enabled: cfg.MemorySummarizer,
-		Model:   cfg.MemorySummarizerModel,
-	}
-	return memoryCfg
-}
-
 func (sc *shutdownContext) cleanup() {
 	signal.Stop(sc.stop)
 	sc.cancel()
@@ -80,7 +69,7 @@ func Run(cfg RunConfig, statePath string, runtime *account.Session) error {
 	// Enforce a single daemon per profile: hold the exclusive profile lock for
 	// the lifetime of this process. If another live daemon holds it, refuse to
 	// start instead of stacking a duplicate on the same profile.
-	lock, err := daemonruntime.AcquireDaemonLock(daemonruntime.LockFilePathForState(statePath))
+	lock, err := daemonruntime.AcquireLock(daemonruntime.LockFilePathForState(statePath))
 	if err != nil {
 		return err
 	}

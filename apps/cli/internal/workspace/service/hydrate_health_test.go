@@ -19,7 +19,7 @@ import (
 
 func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 	database := openMigratedTestDB(t)
-	store := workspacestore.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaces(database)
 	path := t.TempDir() // exists: proves the row is not opened
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-closing", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
@@ -29,7 +29,7 @@ func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
-	svc := NewService(Deps{Store: store, Registry: instance.NewRegistry(files.NewFileService())})
+	svc := New(Deps{Store: store, Registry: instance.NewRegistry(files.New(nil))})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}
@@ -42,18 +42,16 @@ func TestHydrateFromDB_SkipsClosingStatusRow(t *testing.T) {
 
 func TestHydrateFromDB_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 	database := openMigratedTestDB(t)
-	store := workspacestore.NewWorkspaceStore(database)
+	store := workspacestore.NewWorkspaces(database)
 	path := t.TempDir() // exists, so the row can be opened
-	health := string(workspace.HealthPathMissing)
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-recovered", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
-		State: workspace.StateActive, Health: &health,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
 
-	svc := NewService(Deps{Store: store, Registry: instance.NewRegistry(files.NewFileService())})
+	svc := New(Deps{Store: store, Registry: instance.NewRegistry(files.New(nil))})
 	if err := svc.Hydrate(context.Background()); err != nil {
 		t.Fatalf("HydrateFromDB: %v", err)
 	}
@@ -64,13 +62,6 @@ func TestHydrateFromDB_ResetsErrorHealthOnRecoveredRow(t *testing.T) {
 	}
 	if ws.State != workspace.StateActive || ws.Health != "" || ws.Kind != workspace.KindWorktree {
 		t.Fatalf("hydrated workspace = %#v, want state active health empty", ws)
-	}
-	row, err := store.Get(context.Background(), "ws-recovered")
-	if err != nil {
-		t.Fatalf("get persisted workspace: %v", err)
-	}
-	if row.State != workspace.StateActive || row.Health == nil || *row.Health != "" {
-		t.Fatalf("persisted row = %#v, want state active health reset to empty", row)
 	}
 }
 
@@ -89,10 +80,9 @@ func TestHealthTransition_NotWorktree(t *testing.T) {
 		t.Fatalf("write .git file: %v", err)
 	}
 	openLocalWorkspace(t, s, "ws-h1", path)
-	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-h1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindWorktree, Status: "active", LocalPath: path,
-		State: workspace.StateActive,
 	}); err != nil {
 		t.Fatalf("create persisted workspace: %v", err)
 	}
@@ -114,14 +104,10 @@ func TestHealthTransition_NotWorktree(t *testing.T) {
 		t.Fatalf("health result = %#v, want state error health not-worktree", healthResult)
 	}
 
-	// State change is persisted and published.
-	row, err := workspacestore.NewWorkspaceStore(database).Get(context.Background(), "ws-h1")
-	if err != nil {
-		t.Fatalf("get persisted workspace: %v", err)
-	}
-	if row.State != workspace.StateError || row.Health == nil ||
-		*row.Health != string(workspace.HealthNotWorktree) {
-		t.Fatalf("persisted row = %#v, want error/not-worktree", row)
+	// State change is applied to the instance and published.
+	if ws, ok := s.deps.Registry.Get("ws-h1"); !ok || ws.State != workspace.StateError ||
+		ws.Health != workspace.HealthNotWorktree {
+		t.Fatalf("instance = %#v, want error/not-worktree", ws)
 	}
 	stateEvents := []eventbus.Event{}
 	for _, event := range collectFor(t, eventCh, 200*time.Millisecond) {
@@ -145,7 +131,7 @@ func TestHealthTransition_FolderWorkspaceSkipsGitCheck(t *testing.T) {
 	// A folder workspace is a plain directory (no git) but must stay healthy.
 	path := t.TempDir()
 	openFolderWorkspace(t, s, "ws-folder", path)
-	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-folder", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: workspace.KindFolder, Status: "active", LocalPath: path,
 		State: workspace.StateActive,

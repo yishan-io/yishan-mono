@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
+	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
 // RemoveRequest carries the teardown options for a worktree.
@@ -32,10 +33,10 @@ type RemovalPlan struct {
 
 // PrepareRemoval validates a removal and resolves its branch before deletion.
 func PrepareRemoval(ctx context.Context, req RemoveRequest) (RemovalPlan, error) {
-	if strings.TrimSpace(req.Path) == "" {
+	if req.Path == "" {
 		return RemovalPlan{}, apperror.New(apperror.InvalidParams, "path is required")
 	}
-	mainWorktreePath, err := MainWorktreePath(ctx, req.Path)
+	mainWorktreePath, err := MainPath(ctx, req.Path)
 	if err != nil {
 		if isNotGitRepositoryError(err) {
 			return RemovalPlan{alreadyGone: true}, nil
@@ -52,12 +53,12 @@ func PrepareRemoval(ctx context.Context, req RemoveRequest) (RemovalPlan, error)
 	return RemovalPlan{mainWorktreePath: mainWorktreePath, branch: branch}, nil
 }
 
-// RemovePreparedWorktree performs the irreversible worktree removal.
-func RemovePreparedWorktree(ctx context.Context, req RemoveRequest, plan RemovalPlan) error {
+// RemovePrepared performs the irreversible worktree removal.
+func RemovePrepared(ctx context.Context, req RemoveRequest, plan RemovalPlan) error {
 	if plan.alreadyGone {
 		return nil
 	}
-	return RemoveWorktree(ctx, plan.mainWorktreePath, req.Path, req.ForceWorktree)
+	return RemoveAt(ctx, plan.mainWorktreePath, req.Path, req.ForceWorktree)
 }
 
 // RemovePreparedBranch performs the post-removal branch cleanup.
@@ -77,16 +78,16 @@ func Remove(ctx context.Context, req RemoveRequest) error {
 	if err != nil {
 		return err
 	}
-	if err := RemovePreparedWorktree(ctx, req, plan); err != nil {
+	if err := RemovePrepared(ctx, req, plan); err != nil {
 		return err
 	}
 	return RemovePreparedBranch(ctx, req, plan)
 }
 
-// RemoveWorktree removes a git worktree at the given path (run from its main
+// RemoveAt removes a git worktree at the given path (run from its main
 // worktree/repo root).
-func RemoveWorktree(ctx context.Context, root string, worktreePath string, force bool) error {
-	if strings.TrimSpace(worktreePath) == "" {
+func RemoveAt(ctx context.Context, root string, worktreePath string, force bool) error {
+	if worktreePath == "" {
 		return apperror.New(apperror.InvalidParams, "worktreePath is required")
 	}
 
@@ -100,14 +101,14 @@ func RemoveWorktree(ctx context.Context, root string, worktreePath string, force
 		args = append(args, "--force")
 	}
 	args = append(args, absWorktreePath)
-	_, err = gitCommandCombined(ctx, root, args...)
+	_, err = gitexec.CombinedOutput(ctx, root, args...)
 	return err
 }
 
-// MainWorktreePath resolves the main worktree path for a repository, which is
+// MainPath resolves the main worktree path for a repository, which is
 // the git root used for worktree removal and branch deletion.
-func MainWorktreePath(ctx context.Context, root string) (string, error) {
-	out, err := gitCommand(ctx, root, "worktree", "list", "--porcelain")
+func MainPath(ctx context.Context, root string) (string, error) {
+	out, err := gitexec.Output(ctx, root, "worktree", "list", "--porcelain")
 	if err != nil {
 		return "", err
 	}
@@ -127,19 +128,19 @@ func MainWorktreePath(ctx context.Context, root string) (string, error) {
 // from accumulating when a creation step fails after the worktree step
 // succeeded. Uses the same removal primitives as the normal close path.
 func CleanupPartial(ctx context.Context, repoRoot string, worktreePath string, branch string) {
-	if strings.TrimSpace(worktreePath) == "" {
+	if worktreePath == "" {
 		return
 	}
 	// Try to remove the worktree first (this also cleans up .git/worktrees entry).
 	if _, err := os.Stat(worktreePath); err == nil {
-		if removeErr := RemoveWorktree(ctx, repoRoot, worktreePath, true); removeErr != nil {
+		if removeErr := RemoveAt(ctx, repoRoot, worktreePath, true); removeErr != nil {
 			// Worktree removal via git failed — try removing directory directly.
 			_ = os.RemoveAll(worktreePath)
 		}
 	}
 
 	// Remove the branch that was created by `git worktree add -b`.
-	if strings.TrimSpace(branch) != "" && RefExists(ctx, repoRoot, branch) {
+	if branch != "" && RefExists(ctx, repoRoot, branch) {
 		_ = RemoveBranch(ctx, repoRoot, branch, true)
 	}
 }
@@ -147,7 +148,7 @@ func CleanupPartial(ctx context.Context, repoRoot string, worktreePath string, b
 // currentBranch resolves the branch checked out at a worktree path. Returns an
 // error when the worktree is not on a named branch (detached HEAD).
 func currentBranch(ctx context.Context, root string) (string, error) {
-	out, err := gitCommand(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
+	out, err := gitexec.Output(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
 		return "", err
 	}

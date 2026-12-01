@@ -13,6 +13,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"yishan/apps/cli/internal/rpc"
+	relayprotocol "yishan/packages/relay-protocol-go"
 )
 
 func TestClient_Run_NotifiesOnEachSuccessfulConnection(t *testing.T) {
@@ -71,18 +72,20 @@ func TestClient_Run_AnswersPingWithPong(t *testing.T) {
 			return
 		}
 		defer conn.Close()
-		if err := conn.WriteJSON(rpc.Notification{JSONRPC: "2.0", Method: MethodPing}); err != nil {
+		if err := conn.WriteJSON(
+			relayprotocol.Notification{JSONRPC: "2.0", Method: relayprotocol.MethodPing},
+		); err != nil {
 			t.Errorf("write ping: %v", err)
 			return
 		}
 		_ = conn.SetReadDeadline(time.Now().Add(time.Second))
-		var response rpc.Notification
+		var response relayprotocol.Notification
 		if err := conn.ReadJSON(&response); err != nil {
 			t.Errorf("read pong: %v", err)
 			return
 		}
-		if response.Method != MethodPong {
-			t.Errorf("method = %q, want %q", response.Method, MethodPong)
+		if response.Method != relayprotocol.MethodPong {
+			t.Errorf("method = %q, want %q", response.Method, relayprotocol.MethodPong)
 			return
 		}
 		pong <- struct{}{}

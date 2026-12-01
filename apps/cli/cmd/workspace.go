@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"strings"
 
 	"yishan/apps/cli/cmd/output"
 	"yishan/apps/cli/internal/workspace"
@@ -25,7 +24,7 @@ var workspaceListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		projectID, err := cmd.Flags().GetString("project-id")
+		projectID, err := flagString(cmd, "project-id")
 		if err != nil {
 			return err
 		}
@@ -33,9 +32,9 @@ var workspaceListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		response, projectNames := flattenLocalWorkspaces(projects, strings.TrimSpace(projectID))
+		response, projectNames := flattenLocalWorkspaces(projects, projectID)
 		return output.PrintRenderData(
-			renderWorkspacesList(response, verbose, strings.TrimSpace(projectID) == "", projectNames),
+			renderWorkspacesList(response, verbose, projectID == "", projectNames),
 		)
 	},
 }
@@ -126,16 +125,12 @@ func init() {
 
 	addOrgIDFlag(workspaceCreateCmd)
 	workspaceCreateCmd.Flags().String("project-id", "", "project ID")
-	workspaceCreateCmd.Flags().String("local-path", "", "deprecated: primary workspaces are created with projects")
-	workspaceCreateCmd.Flags().String("kind", "worktree", "deprecated: workspace create only supports worktree")
 	workspaceCreateCmd.Flags().String("branch", "", "branch name for worktree")
 	workspaceCreateCmd.Flags().String("source-branch", "", "source branch for worktree")
 	workspaceCreateCmd.Flags().String("name", "", "workspace name for worktree path")
 	workspaceCreateCmd.Flags().String("task-run-prompt", "", "initial prompt for task run agent")
 	workspaceCreateCmd.Flags().String("task-run-model", "", "model override for task run agent")
 	cobra.CheckErr(workspaceCreateCmd.MarkFlagRequired("project-id"))
-	cobra.CheckErr(workspaceCreateCmd.Flags().MarkHidden("local-path"))
-	cobra.CheckErr(workspaceCreateCmd.Flags().MarkHidden("kind"))
 
 	addOrgIDFlag(workspaceCloseCmd)
 	workspaceCloseCmd.Flags().String("project-id", "", "project ID")
@@ -144,26 +139,12 @@ func init() {
 	cobra.CheckErr(workspaceCloseCmd.MarkFlagRequired("workspace-id"))
 }
 
-func validateWorkspaceKind(kind string) error {
-	switch strings.TrimSpace(kind) {
-	case string(workspace.KindWorktree):
-		return nil
-	case string(workspace.KindPrimary):
-		return fmt.Errorf(
-			"workspace create only supports worktree workspaces; create a new project to create a primary workspace",
-		)
-	default:
-		return fmt.Errorf("invalid kind %q: expected worktree", kind)
-	}
-}
-
 func buildTaskRunConfig(prompt, model string) *workspace.TaskRunConfig {
-	prompt = strings.TrimSpace(prompt)
 	if prompt == "" {
 		return nil
 	}
 	return &workspace.TaskRunConfig{
 		Prompt: prompt,
-		Model:  strings.TrimSpace(model),
+		Model:  model,
 	}
 }

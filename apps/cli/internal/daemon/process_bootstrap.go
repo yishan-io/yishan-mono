@@ -41,7 +41,7 @@ func bootstrapDaemon(cfg RunConfig, statePath string, runtime *account.Session) 
 	// daemon only re-resolves on restart; token syncs update credential.yaml
 	// but open handles stay on the boot-time account.
 	credentialPath := filepath.Join(filepath.Dir(statePath), "credential.yaml")
-	account.EnsureUserIDForAccountResolution(runtime, credentialPath)
+	account.EnsureUserID(runtime, credentialPath)
 	if err := switchRuntimeLogFile(&cfg, credentialPath); err != nil {
 		_ = listener.Close() // listener is not owned by a daemon runtime yet
 		return nil, fmt.Errorf("switch daemon runtime log file: %w", err)
@@ -124,19 +124,17 @@ func buildHandler(
 	}
 
 	app, err := Bootstrap(Config{
-		Session:          runtime,
-		NodeID:           daemonID,
-		DaemonWSEndpoint: daemonWSEndpoint,
-		LogFilePath:      cfg.LogFilePath,
-		AgentStderr:      cfg.LogFileWriter,
-		Database:         database,
-		EnvDir:           envDir,
-		DataDir:          dataDir,
-		SettingsPath:     config.SettingsFilePath(dataDir),
-		MemorySummarizer: buildMemorySummarizerConfig(cfg),
-		RelayEnabled:     cfg.RelayEnabled,
-		RelayURL:         cfg.RelayURL,
-		RelayToken:       cfg.RelayToken,
+		Session:      runtime,
+		NodeID:       daemonID,
+		WSEndpoint:   daemonWSEndpoint,
+		LogFilePath:  cfg.LogFilePath,
+		AgentStderr:  cfg.LogFileWriter,
+		Database:     database,
+		EnvDir:       envDir,
+		DataDir:      dataDir,
+		RelayEnabled: cfg.RelayEnabled,
+		RelayURL:     cfg.RelayURL,
+		RelayToken:   cfg.RelayToken,
 	})
 	if err != nil {
 		_ = database.Close() // cleanup after failed daemon bootstrap
@@ -161,7 +159,7 @@ func initLocalDatabase(dataDir string) (*sql.DB, error) {
 func buildHTTPServer(app *App, daemonID string, relayStatus *relay.Status) *http.Server {
 	mux := http.NewServeMux()
 	mux.Handle("/ws", app.RPCServer())
-	mux.HandleFunc(hook.AgentHookIngestPath, app.ServeAgentHook)
+	mux.HandleFunc(hook.IngestPath, app.ServeAgentHook)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)

@@ -13,10 +13,10 @@ import (
 // executePlan runs the create engine for a prepared plan and applies the
 // rollback policy on failure.
 func (s *Service) executePlan(ctx context.Context, prepared workspace.CreatePlan) {
-	ExecutePreparedPlan(ctx, PreparedPlan{
+	runPlan(ctx, preparedPlan{
 		WorkspaceID: prepared.WorkspaceID,
 		LocalCreate: prepared.LocalCreate,
-	}, ExecutePreparedPlanDependencies{
+	}, runPlanDeps{
 		Now: nowRFC3339Nano,
 		ExecuteLocalCreate: func(ctx context.Context, report workspace.CreateProgressReporter) error {
 			return s.executeLocalCreate(ctx, prepared, report)
@@ -37,7 +37,7 @@ func (s *Service) executeLocalCreate(
 	prepared workspace.CreatePlan,
 	reportProgress workspace.CreateProgressReporter,
 ) error {
-	return ExecuteLocalCreate(ctx, prepared.WorkspaceID, *prepared.LocalCreate, ExecuteLocalCreateDependencies{
+	return runLocalCreate(ctx, prepared.WorkspaceID, *prepared.LocalCreate, localCreateDeps{
 		Now: nowRFC3339Nano,
 		CreateWorkspaceWithProgress: func(
 			ctx context.Context, req workspace.CreateRequest, report workspace.CreateProgressReporter,
@@ -99,23 +99,17 @@ func (s *Service) rollbackCreateFailure(
 		return
 	}
 
-	closeReq := BuildCreateFailureClosePathRequest(created, prepared.LocalCreate.TargetBranch)
+	closeReq := rollbackClosePath(created, prepared.LocalCreate.TargetBranch)
 	s.cleanupCreateFailure(ctx, closeReq)
 }
 
 // cleanupCreateFailure tears down a partially created worktree and clears the
 // runtime record, wiring the daemon's side-effect hooks into createflow.
 func (s *Service) cleanupCreateFailure(ctx context.Context, closeReq workspace.ClosePathRequest) {
-	CleanupLocalWorkspaceCreateFailure(ctx, CleanupDependencies{
-		Unwatch:      s.unwatch,
-		StopTracking: s.stopTracking,
-		RegisterCleanup: func(req workspace.ClosePathRequest) error {
-			return s.registerCleanup(CleanupRequest{
-				WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
-				RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
-				ForceBranch: req.ForceBranch, PostHook: req.PostHook,
-			})
-		},
+	rollbackLocalCreate(ctx, rollbackDeps{
+		Unwatch:         s.unwatch,
+		StopTracking:    s.stopTracking,
+		RegisterCleanup: s.registerCleanup,
 		CloseWorkspacePath: func(ctx context.Context, req workspace.ClosePathRequest) error {
 			_, err := s.ClosePath(ctx, req)
 			return err

@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -12,7 +13,7 @@ import (
 
 // taskStartInput is the validated create request plus an optional workspace link.
 type taskStartInput struct {
-	create      localtask.LocalTaskCreateParams
+	create      localtask.CreateParams
 	workspaceID string
 }
 
@@ -24,11 +25,11 @@ func addTaskScopeFlags(command *cobra.Command) {
 }
 
 func buildTaskStartInput(command *cobra.Command, scope taskScope) (taskStartInput, error) {
-	title, err := command.Flags().GetString("title")
+	title, err := flagString(command, "title")
 	if err != nil {
 		return taskStartInput{}, err
 	}
-	if strings.TrimSpace(title) == "" {
+	if title == "" {
 		return taskStartInput{}, newUsageError("--title is required")
 	}
 	description, err := buildTaskDescription(command)
@@ -39,53 +40,50 @@ func buildTaskStartInput(command *cobra.Command, scope taskScope) (taskStartInpu
 	if err != nil {
 		return taskStartInput{}, err
 	}
-	tags, err := command.Flags().GetStringArray("tag")
+	tags, err := flagStringArray(command, "tag")
 	if err != nil {
 		return taskStartInput{}, err
 	}
-	workspaceID, err := command.Flags().GetString("workspace-id")
+	workspaceID, err := flagString(command, "workspace-id")
 	if err != nil {
 		return taskStartInput{}, err
 	}
 	return taskStartInput{
-		create: localtask.LocalTaskCreateParams{
+		create: localtask.CreateParams{
 			ProjectID:      scope.projectID,
 			OrganizationID: scope.organizationID,
-			Title:          strings.TrimSpace(title),
+			Title:          title,
 			Description:    description,
 			Priority:       priority,
-			Tags:           trimEmptyValues(tags),
+			Tags:           nonEmptyValues(tags),
 		},
-		workspaceID: strings.TrimSpace(workspaceID),
+		workspaceID: workspaceID,
 	}, nil
 }
 
 // buildTaskDescription builds the same description sections Pi task tools use.
 // A free-form description and section inputs are mutually exclusive.
 func buildTaskDescription(command *cobra.Command) (string, error) {
-	description, err := command.Flags().GetString("description")
+	description, err := flagString(command, "description")
 	if err != nil {
 		return "", err
 	}
-	goal, err := command.Flags().GetString("goal")
+	goal, err := flagString(command, "goal")
 	if err != nil {
 		return "", err
 	}
-	contextText, err := command.Flags().GetString("context")
+	contextText, err := flagString(command, "context")
 	if err != nil {
 		return "", err
 	}
-	rawCriteria, err := command.Flags().GetStringArray("acceptance-criterion")
+	criteria, err := flagStringArray(command, "acceptance-criterion")
 	if err != nil {
 		return "", err
 	}
-	criteria, err := trimCriteria(rawCriteria)
-	if err != nil {
-		return "", err
+	if slices.Contains(criteria, "") {
+		return "", newUsageError("--acceptance-criterion must not be empty")
 	}
-	description = strings.TrimSpace(description)
-	if description != "" &&
-		(strings.TrimSpace(goal) != "" || strings.TrimSpace(contextText) != "" || len(criteria) > 0) {
+	if description != "" && (goal != "" || contextText != "" || len(criteria) > 0) {
 		return "", newUsageError("provide --description or --goal/--context/--acceptance-criterion, not both")
 	}
 	if description != "" {
@@ -96,11 +94,11 @@ func buildTaskDescription(command *cobra.Command) (string, error) {
 
 func joinTaskDescriptionSections(goal string, contextText string, criteria []string) string {
 	sections := make([]string, 0, 3)
-	if trimmedGoal := strings.TrimSpace(goal); trimmedGoal != "" {
-		sections = append(sections, "## Goal\n\n"+trimmedGoal)
+	if goal != "" {
+		sections = append(sections, "## Goal\n\n"+goal)
 	}
-	if trimmedContext := strings.TrimSpace(contextText); trimmedContext != "" {
-		sections = append(sections, "## Context\n\n"+trimmedContext)
+	if contextText != "" {
+		sections = append(sections, "## Context\n\n"+contextText)
 	}
 	if len(criteria) > 0 {
 		bullets := make([]string, 0, len(criteria))
@@ -112,20 +110,8 @@ func joinTaskDescriptionSections(goal string, contextText string, criteria []str
 	return strings.Join(sections, "\n\n")
 }
 
-func trimCriteria(rawCriteria []string) ([]string, error) {
-	criteria := make([]string, 0, len(rawCriteria))
-	for _, criterion := range rawCriteria {
-		trimmed := strings.TrimSpace(criterion)
-		if trimmed == "" {
-			return nil, newUsageError("--acceptance-criterion must not be empty")
-		}
-		criteria = append(criteria, trimmed)
-	}
-	return criteria, nil
-}
-
 func buildTaskListRequest(command *cobra.Command, scope taskScope) (taskListRequest, error) {
-	statuses, err := command.Flags().GetStringArray("status")
+	statuses, err := flagStringArray(command, "status")
 	if err != nil {
 		return taskListRequest{}, err
 	}
@@ -136,25 +122,25 @@ func buildTaskListRequest(command *cobra.Command, scope taskScope) (taskListRequ
 	if err != nil {
 		return taskListRequest{}, err
 	}
-	workspaceID, err := command.Flags().GetString("workspace-id")
+	workspaceID, err := flagString(command, "workspace-id")
 	if err != nil {
 		return taskListRequest{}, err
 	}
-	tags, err := command.Flags().GetStringArray("tag")
+	tags, err := flagStringArray(command, "tag")
 	if err != nil {
 		return taskListRequest{}, err
 	}
 	return taskListRequest{
 		ProjectID:   scope.projectID,
-		Status:      trimEmptyValues(statuses),
+		Status:      statuses,
 		Priority:    string(priority),
-		WorkspaceID: strings.TrimSpace(workspaceID),
-		Tags:        trimEmptyValues(tags),
+		WorkspaceID: workspaceID,
+		Tags:        nonEmptyValues(tags),
 	}, nil
 }
 
-func buildTaskUpdateRequest(command *cobra.Command) (localtask.LocalTaskUpdateParams, error) {
-	update := localtask.LocalTaskUpdateParams{}
+func buildTaskUpdateRequest(command *cobra.Command) (localtask.UpdateParams, error) {
+	update := localtask.UpdateParams{}
 	hasChange := false
 	for _, apply := range taskUpdateApplyFunctions {
 		changed, err := apply(command, &update)
@@ -172,32 +158,31 @@ func buildTaskUpdateRequest(command *cobra.Command) (localtask.LocalTaskUpdatePa
 }
 
 // taskUpdateApplyFunctions lists the field appliers in flag order.
-var taskUpdateApplyFunctions = []func(*cobra.Command, *localtask.LocalTaskUpdateParams) (bool, error){
+var taskUpdateApplyFunctions = []func(*cobra.Command, *localtask.UpdateParams) (bool, error){
 	applyTaskTitleUpdate, applyTaskDescriptionUpdate, applyTaskStatusUpdate,
 	applyTaskPriorityUpdate, applyTaskTagsUpdate,
 }
 
-func applyTaskTitleUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskTitleUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("title") {
 		return false, nil
 	}
-	title, err := command.Flags().GetString("title")
+	title, err := flagString(command, "title")
 	if err != nil {
 		return false, err
 	}
-	trimmedTitle := strings.TrimSpace(title)
-	if trimmedTitle == "" {
+	if title == "" {
 		return false, newUsageError("--title must not be empty")
 	}
-	update.Title = &trimmedTitle
+	update.Title = &title
 	return true, nil
 }
 
-func applyTaskDescriptionUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskDescriptionUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("description") {
 		return false, nil
 	}
-	description, err := command.Flags().GetString("description")
+	description, err := flagString(command, "description")
 	if err != nil {
 		return false, err
 	}
@@ -205,7 +190,7 @@ func applyTaskDescriptionUpdate(command *cobra.Command, update *localtask.LocalT
 	return true, nil
 }
 
-func applyTaskStatusUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskStatusUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("status") {
 		return false, nil
 	}
@@ -217,7 +202,7 @@ func applyTaskStatusUpdate(command *cobra.Command, update *localtask.LocalTaskUp
 	return true, nil
 }
 
-func applyTaskPriorityUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskPriorityUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("priority") {
 		return false, nil
 	}
@@ -229,25 +214,25 @@ func applyTaskPriorityUpdate(command *cobra.Command, update *localtask.LocalTask
 	return true, nil
 }
 
-func applyTaskTagsUpdate(command *cobra.Command, update *localtask.LocalTaskUpdateParams) (bool, error) {
+func applyTaskTagsUpdate(command *cobra.Command, update *localtask.UpdateParams) (bool, error) {
 	if !command.Flags().Changed("tag") {
 		return false, nil
 	}
-	tags, err := command.Flags().GetStringArray("tag")
+	tags, err := flagStringArray(command, "tag")
 	if err != nil {
 		return false, err
 	}
-	trimmedTags := trimEmptyValues(tags)
-	update.Tags = &trimmedTags
+	tags = nonEmptyValues(tags)
+	update.Tags = &tags
 	return true, nil
 }
 
 func readTaskUpdateStatus(command *cobra.Command) (localtask.Status, error) {
-	raw, err := command.Flags().GetString("status")
+	raw, err := flagString(command, "status")
 	if err != nil {
 		return "", err
 	}
-	status := localtask.Status(strings.TrimSpace(raw))
+	status := localtask.Status(raw)
 	switch status {
 	case localtask.StatusNew, localtask.StatusProgressing, localtask.StatusCancelled:
 		return status, nil
@@ -259,11 +244,11 @@ func readTaskUpdateStatus(command *cobra.Command) (localtask.Status, error) {
 }
 
 func readTaskPriority(command *cobra.Command) (localtask.Priority, error) {
-	raw, err := command.Flags().GetString("priority")
+	raw, err := flagString(command, "priority")
 	if err != nil {
 		return "", err
 	}
-	priority := localtask.Priority(strings.TrimSpace(raw))
+	priority := localtask.Priority(raw)
 	switch priority {
 	case "":
 		return "", nil
@@ -276,7 +261,7 @@ func readTaskPriority(command *cobra.Command) (localtask.Priority, error) {
 
 func validateTaskStatuses(statuses []string) error {
 	for _, raw := range statuses {
-		status := localtask.Status(strings.TrimSpace(raw))
+		status := localtask.Status(raw)
 		switch status {
 		case localtask.StatusNew, localtask.StatusProgressing, localtask.StatusDone, localtask.StatusCancelled:
 		case "":
@@ -296,7 +281,7 @@ func loadScopedTask(client persistentDaemonRPCClient, scope taskScope, identifie
 		return localtask.Task{}, newUsageError("task id must not be empty")
 	}
 	var task localtask.Task
-	err := client.Call(rpc.MethodLocalTaskGet, localtask.LocalTaskIDParams{ID: taskIdentifier}, &task)
+	err := client.Call(rpc.MethodLocalTaskGet, localtask.IDParams{ID: taskIdentifier}, &task)
 	if err == nil {
 		return assertTaskScope(task, scope)
 	}
@@ -369,7 +354,7 @@ func formatTaskBrief(task localtask.Task) string {
 		project = *task.ProjectID
 	}
 	description := task.Description
-	if strings.TrimSpace(description) == "" {
+	if description == "" {
 		description = "No description provided."
 	}
 	lines := []string{
@@ -388,19 +373,9 @@ func formatTaskBrief(task localtask.Task) string {
 
 // printTaskDocument prints document text for humans and a JSON envelope for agents.
 func printTaskDocument(id string, document string, content string) error {
-	if !output.IsJSONOutput() {
+	if !output.IsJSON() {
 		printContent(content)
 		return nil
 	}
 	return output.PrintAny(map[string]any{"id": id, "document": document, "content": content})
-}
-
-func trimEmptyValues(values []string) []string {
-	trimmed := make([]string, 0, len(values))
-	for _, value := range values {
-		if candidate := strings.TrimSpace(value); candidate != "" {
-			trimmed = append(trimmed, candidate)
-		}
-	}
-	return trimmed
 }

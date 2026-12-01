@@ -118,8 +118,6 @@ func TestEncodeResult_AckResultsKeepTheirWireShape(t *testing.T) {
 		`{"unstaged":true}`: GitUnstageResult{Unstaged: true},
 		`{"reverted":true}`: GitRevertResult{Reverted: true},
 		`{"renamed":true}`:  GitRenameBranchResult{Renamed: true},
-		`{"removed":true}`:  GitRemovedResult{Removed: true},
-		`{"created":true}`:  GitWorktreeCreateResult{Created: true},
 	}
 	for want, value := range cases {
 		if got := encodeString(t, value); got != want {

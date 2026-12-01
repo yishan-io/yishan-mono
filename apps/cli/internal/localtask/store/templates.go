@@ -20,16 +20,16 @@ const (
 var builtInTemplate = localtask.BuiltInTemplate()
 var builtInTemplateID = builtInTemplate.ID
 
-// TemplateStore reads and atomically writes task-templates.json inside DataDir.
-type TemplateStore struct{ dataDir string }
+// Templates reads and atomically writes task-templates.json inside DataDir.
+type Templates struct{ dataDir string }
 
-// NewTemplateStore creates a profile/account-scoped task template store.
-func NewTemplateStore(dataDir string) *TemplateStore {
-	return &TemplateStore{dataDir: dataDir}
+// NewTemplates creates a profile/account-scoped task template store.
+func NewTemplates(dataDir string) *Templates {
+	return &Templates{dataDir: dataDir}
 }
 
 // Load returns current data, replacing missing or corrupt data with defaults.
-func (s *TemplateStore) Load() (localtask.TemplatesData, error) {
+func (s *Templates) Load() (localtask.TemplatesData, error) {
 	contents, err := os.ReadFile(s.path())
 	if err == nil {
 		if templates, isValid := parseLoadedTemplates(contents); isValid {
@@ -58,7 +58,7 @@ func parseLoadedTemplates(contents []byte) (localtask.TemplatesData, bool) {
 }
 
 // Save validates then atomically writes the data.
-func (s *TemplateStore) Save(templates localtask.TemplatesData) error {
+func (s *Templates) Save(templates localtask.TemplatesData) error {
 	templates = normalizeTemplates(templates)
 	if err := validateTemplates(templates); err != nil {
 		return err
@@ -66,11 +66,11 @@ func (s *TemplateStore) Save(templates localtask.TemplatesData) error {
 	return s.write(templates)
 }
 
-func (s *TemplateStore) path() string {
+func (s *Templates) path() string {
 	return filepath.Join(s.dataDir, templatesFileName)
 }
 
-func (s *TemplateStore) write(templates localtask.TemplatesData) error {
+func (s *Templates) write(templates localtask.TemplatesData) error {
 	contents, err := json.Marshal(templates)
 	if err != nil {
 		return fmt.Errorf("marshal task templates: %w", err)
@@ -136,9 +136,8 @@ func validateTemplates(templates localtask.TemplatesData) error {
 	if customCount > maxTemplates {
 		return localtask.ErrInvalidTemplates
 	}
-	seenIDs := make(map[string]struct{}, customCount)
 	for _, template := range templates.Templates[1:] {
-		if !isValidCustomTemplate(template, seenIDs) {
+		if !isValidCustomTemplate(template) {
 			return localtask.ErrInvalidTemplates
 		}
 	}
@@ -148,7 +147,7 @@ func validateTemplates(templates localtask.TemplatesData) error {
 	return nil
 }
 
-func isValidCustomTemplate(template localtask.Template, seenIDs map[string]struct{}) bool {
+func isValidCustomTemplate(template localtask.Template) bool {
 	if template.ID == "" || template.ID == builtInTemplateID || template.Name == "" || template.Content == "" {
 		return false
 	}
@@ -156,10 +155,6 @@ func isValidCustomTemplate(template localtask.Template, seenIDs map[string]struc
 		utf8.RuneCountInString(template.Content) > maxTemplateContentLength {
 		return false
 	}
-	if _, exists := seenIDs[template.ID]; exists {
-		return false
-	}
-	seenIDs[template.ID] = struct{}{}
 	return true
 }
 

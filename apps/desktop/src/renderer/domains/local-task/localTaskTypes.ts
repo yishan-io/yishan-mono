@@ -70,7 +70,7 @@ export type LocalTaskDetails = Details;
 /** One historical relationship between a Local Task and a local workspace. */
 export type LocalTaskWorkspaceLink = WorkspaceLink;
 
-/** Hub filters use arrays, although the daemon also accepts a scalar status. */
+/** Hub filters narrow the generated status array to known statuses. */
 export type LocalTaskFilters = Omit<LocalTaskListParams, "status"> & { status?: LocalTaskStatus[] };
 
 /** One stable catalog tag reference assigned to a Local Task. */

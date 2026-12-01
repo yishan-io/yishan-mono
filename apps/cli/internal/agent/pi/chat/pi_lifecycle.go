@@ -31,16 +31,16 @@ func (s *Service) Start(ctx context.Context, connState *rpc.Connection, req rpc.
 
 func validatePiStart(req rpc.PiStartParams) error {
 	if req.SessionID == "" {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
+		return rpc.NewError(rpc.CodeInvalidParams, "sessionId is required")
 	}
 	if req.CWD == "" {
-		return rpc.NewRPCError(rpc.CodeInvalidParams, "cwd is required")
+		return rpc.NewError(rpc.CodeInvalidParams, "cwd is required")
 	}
 	return nil
 }
 
 func workspaceClosingError(workspaceID string) error {
-	return rpc.NewRPCError(rpc.CodeNotFound, "workspace is closing: "+workspaceID)
+	return rpc.NewError(rpc.CodeNotFound, "workspace is closing: "+workspaceID)
 }
 
 func (s *Service) startAdmittedPi(
@@ -73,7 +73,7 @@ func (s *Service) rejectEndedTaskRun(sessionID string) error {
 	}
 	s.piSessions.Delete(sessionID)
 	log.Warn().Str("sessionId", sessionID).Msg("pi.start: task run session ended before attach")
-	return rpc.NewRPCError(rpc.CodeNotFound, "task run session ended before it could be attached: "+sessionID)
+	return rpc.NewError(rpc.CodeNotFound, "task run session ended before it could be attached: "+sessionID)
 }
 
 type piStartConfig struct {
@@ -87,7 +87,7 @@ func (s *Service) startPiProcess(ctx context.Context, req rpc.PiStartParams) (*p
 		return nil, err
 	}
 	if err := s.deps.AgentLifecycleCtx.Err(); err != nil {
-		return nil, rpc.NewRPCError(rpc.CodeServerError, "daemon is shutting down")
+		return nil, rpc.NewError(rpc.CodeServerError, "daemon is shutting down")
 	}
 	proc, err := s.startPiProcessOnce(req, config)
 	if !errors.Is(err, process.ErrSessionExists) {
@@ -98,7 +98,7 @@ func (s *Service) startPiProcess(ctx context.Context, req rpc.PiStartParams) (*p
 
 func (s *Service) buildPiStartConfig(req rpc.PiStartParams) (piStartConfig, error) {
 	if s.deps.Workspace == nil {
-		return piStartConfig{}, rpc.NewRPCError(rpc.CodeServerError, "workspace resolver is unavailable")
+		return piStartConfig{}, rpc.NewError(rpc.CodeServerError, "workspace resolver is unavailable")
 	}
 	resolved, err := s.deps.Workspace.GetWorkspace(req.WorkspaceID)
 	if err != nil {
@@ -106,7 +106,7 @@ func (s *Service) buildPiStartConfig(req rpc.PiStartParams) (piStartConfig, erro
 	}
 	extraEnv, err := buildPiStartExtraEnv(req, resolved, s.deps.DaemonWSEndpoint)
 	if err != nil {
-		return piStartConfig{}, rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return piStartConfig{}, rpc.NewError(rpc.CodeServerError, err.Error())
 	}
 	return piStartConfig{args: buildPiStartArgs(req), extraEnv: extraEnv}, nil
 }
@@ -143,9 +143,9 @@ func startPiProcessError(err error) error {
 		return nil
 	}
 	if errors.Is(err, process.ErrSessionExists) {
-		return rpc.NewRPCError(rpc.CodeSessionExists, err.Error())
+		return rpc.NewError(rpc.CodeSessionExists, err.Error())
 	}
-	return rpc.NewRPCError(rpc.CodeServerError, err.Error())
+	return rpc.NewError(rpc.CodeServerError, err.Error())
 }
 
 func (s *Service) retryPiStartAfterStop(
@@ -185,7 +185,7 @@ func (s *Service) registerAdmittedPi(
 
 func (s *Service) Attach(ctx context.Context, connState *rpc.Connection, req rpc.PiAttachParams) (rpc.OKResult, error) {
 	if req.SessionID == "" {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "sessionId is required")
 	}
 	if err := s.waitForPiStart(ctx, req.SessionID); err != nil {
 		return rpc.OKResult{}, err
@@ -201,7 +201,7 @@ func (s *Service) waitForPiStart(ctx context.Context, sessionID string) error {
 		s.afterAttachWaitForStart()
 	}
 	if !s.piSessions.WaitForStart(ctx, s.deps.AgentMgr, sessionID) {
-		return rpc.NewRPCError(rpc.CodeNotFound, "pi session not found: "+sessionID)
+		return rpc.NewError(rpc.CodeNotFound, "pi session not found: "+sessionID)
 	}
 	return nil
 }
@@ -211,13 +211,13 @@ func (s *Service) attachPiSession(connState *rpc.Connection, req rpc.PiAttachPar
 	if errors.Is(err, session.ErrWorkspaceClosing) || errors.Is(err, session.ErrWorkspaceMismatch) ||
 		errors.Is(err, session.ErrSessionStopping) ||
 		errors.Is(err, session.ErrSessionNotLive) {
-		return rpc.NewRPCError(rpc.CodeNotFound, err.Error()+": "+req.SessionID)
+		return rpc.NewError(rpc.CodeNotFound, err.Error()+": "+req.SessionID)
 	}
 	if err != nil {
-		return rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return rpc.NewError(rpc.CodeServerError, err.Error())
 	}
 	if _, exists := s.piSessions.Get(req.SessionID); !exists {
-		return rpc.NewRPCError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
+		return rpc.NewError(rpc.CodeNotFound, "pi session not found: "+req.SessionID)
 	}
 	return nil
 }
@@ -227,14 +227,14 @@ func buildPiStartExtraEnv(
 	resolvedWorkspace workspace.Workspace,
 	daemonWSEndpoint string,
 ) ([]string, error) {
-	env, err := agentenv.ResolveSessionMetadataEnv(nil, agentenv.SessionContext{
+	env, err := agentenv.SessionMetadata(nil, agentenv.SessionContext{
 		WorkspaceID: req.WorkspaceID, ProjectID: resolvedWorkspace.ProjectID, OrgID: resolvedWorkspace.OrgID,
 		TabID: req.TabID, PaneID: resolvePiStartPaneID(req.TabID, req.PaneID),
 	})
 	if err != nil {
 		return nil, err
 	}
-	return agentenv.OverrideDaemonWSEndpointEnv(env, daemonWSEndpoint), nil
+	return agentenv.OverrideDaemonWSEndpoint(env, daemonWSEndpoint), nil
 }
 
 func resolvePiStartPaneID(tabID string, paneID string) string {
@@ -250,10 +250,10 @@ func resolvePiStartPaneID(tabID string, paneID string) string {
 
 func (s *Service) Stop(ctx context.Context, req rpc.PiStopParams) (rpc.OKResult, error) {
 	if req.SessionID == "" {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "sessionId is required")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "sessionId is required")
 	}
 	if err := s.stopRegisteredSession(ctx, req.SessionID); err != nil {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, err.Error())
 	}
 	return rpc.OKResult{OK: true}, nil
 }

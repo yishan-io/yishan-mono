@@ -26,7 +26,7 @@ func newIgnoreTestWatcher(t *testing.T) *worktreeWatcher {
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git init: %s: %v", output, err)
 	}
-	return &worktreeWatcher{path: root, ignoredPaths: make(map[string]bool), gitService: git.NewGitService()}
+	return &worktreeWatcher{path: root, ignoredPaths: make(map[string]bool), gitService: git.New()}
 }
 
 func TestGitIgnore_TrackedDescendantAndFilenameSemantics(t *testing.T) {

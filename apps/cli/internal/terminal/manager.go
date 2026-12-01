@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"os"
 	"os/exec"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -72,7 +71,6 @@ func (s *session) currentAgentKind() string {
 // SetAgentKindForTab records the agent now running in the sessions started for
 // tabID ("" when it stopped), so session listings report it.
 func (m *Manager) SetAgentKindForTab(tabID, agentKind string) {
-	tabID = strings.TrimSpace(tabID)
 	if tabID == "" {
 		return
 	}
@@ -80,7 +78,7 @@ func (m *Manager) SetAgentKindForTab(tabID, agentKind string) {
 	defer m.mu.RUnlock()
 	for _, s := range m.sessions {
 		if s.tabID == tabID {
-			s.agentKind.Store(strings.TrimSpace(agentKind))
+			s.agentKind.Store(agentKind)
 		}
 	}
 }

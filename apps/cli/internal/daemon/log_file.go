@@ -26,7 +26,7 @@ func resolveRuntimeLogFilePath(cfg RunConfig, credentialPath string) (string, er
 	if err != nil || !config.IsSafeAccountUserID(accountID) {
 		return cfg.LogFilePath, nil
 	}
-	return filepath.Join(accountDir, daemonruntime.LogDirName, daemonruntime.RuntimeLogFileName), nil
+	return filepath.Join(accountDir, daemonruntime.LogDirName, daemonruntime.AccountLogFileName), nil
 }
 
 // switchRuntimeLogFile changes structured daemon output to the account log

@@ -23,7 +23,7 @@ type PiProviderListResult struct {
 
 func (s *Store) listProviders(_ context.Context) (PiProviderListResult, error) {
 	if s == nil {
-		return PiProviderListResult{}, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
+		return PiProviderListResult{}, rpc.NewError(rpc.CodeServerError, "pi agent auth store is unavailable")
 	}
 	entries, err := s.List()
 	if err != nil {
@@ -34,7 +34,7 @@ func (s *Store) listProviders(_ context.Context) (PiProviderListResult, error) {
 
 func (s *Store) saveProvider(_ context.Context, req rpc.PiSaveProviderParams) (rpc.OKResult, error) {
 	if s == nil {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, "pi agent auth store is unavailable")
 	}
 	if err := s.Save(req.Provider, CredentialInput{Key: req.Key, Env: req.Env}); err != nil {
 		return rpc.OKResult{}, mapPiAuthError(err)
@@ -44,7 +44,7 @@ func (s *Store) saveProvider(_ context.Context, req rpc.PiSaveProviderParams) (r
 
 func (s *Store) removeProvider(_ context.Context, req rpc.PiRemoveProviderParams) (rpc.OKResult, error) {
 	if s == nil {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeServerError, "pi agent auth store is unavailable")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeServerError, "pi agent auth store is unavailable")
 	}
 	if err := s.Remove(req.Provider); err != nil {
 		return rpc.OKResult{}, mapPiAuthError(err)
@@ -57,10 +57,10 @@ func (s *Store) removeProvider(_ context.Context, req rpc.PiRemoveProviderParams
 // server errors with actionable messages.
 func mapPiAuthError(err error) error {
 	if errors.Is(err, ErrLocked) {
-		return rpc.NewRPCError(rpc.CodeServerError, "pi is updating provider credentials; try again")
+		return rpc.NewError(rpc.CodeServerError, "pi is updating provider credentials; try again")
 	}
 	if errors.Is(err, ErrCorrupt) {
-		return rpc.NewRPCError(rpc.CodeServerError, "pi auth file is corrupt; check ~/.yishan/pi/agent/auth.json")
+		return rpc.NewError(rpc.CodeServerError, "pi auth file is corrupt; check ~/.yishan/pi/agent/auth.json")
 	}
 	var rpcErr *rpc.Error
 	if errors.As(err, &rpcErr) {
@@ -70,7 +70,7 @@ func mapPiAuthError(err error) error {
 	// not client parameter errors.
 	var pathErr *os.PathError
 	if errors.As(err, &pathErr) {
-		return rpc.NewRPCError(rpc.CodeServerError, err.Error())
+		return rpc.NewError(rpc.CodeServerError, err.Error())
 	}
-	return rpc.NewRPCError(rpc.CodeInvalidParams, err.Error())
+	return rpc.NewError(rpc.CodeInvalidParams, err.Error())
 }

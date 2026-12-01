@@ -12,16 +12,16 @@ import (
 	"yishan/apps/cli/internal/platform/lockfile"
 )
 
-// TaskContextDocument identifies one writable Task Context document.
-type TaskContextDocument string
+// ContextDocument identifies one writable Task Context document.
+type ContextDocument string
 
 const (
 	// DocumentNotes is the task notes document.
-	DocumentNotes TaskContextDocument = "notes"
+	DocumentNotes ContextDocument = "notes"
 	// DocumentPlan is the task plan document.
-	DocumentPlan TaskContextDocument = "plan"
+	DocumentPlan ContextDocument = "plan"
 	// DocumentOutcome is the task outcome document.
-	DocumentOutcome TaskContextDocument = "outcome"
+	DocumentOutcome ContextDocument = "outcome"
 )
 
 var (
@@ -41,15 +41,15 @@ const (
 	temporaryDocumentGlob = ".local-task-document-*"
 )
 
-var documentBasenames = map[TaskContextDocument]string{
+var documentBasenames = map[ContextDocument]string{
 	DocumentNotes:   "notes.md",
 	DocumentPlan:    "plan.md",
 	DocumentOutcome: "outcome.md",
 }
 
-// ParseTaskDocument validates one writable Task Context document name.
-func ParseTaskDocument(value string) (TaskContextDocument, error) {
-	document := TaskContextDocument(strings.TrimSpace(value))
+// ParseDocument validates one writable Task Context document name.
+func ParseDocument(value string) (ContextDocument, error) {
+	document := ContextDocument(value)
 	if _, ok := documentBasenames[document]; !ok {
 		return "", fmt.Errorf("%w: %q must be notes, plan, or outcome", ErrInvalidDocument, value)
 	}
@@ -58,7 +58,7 @@ func ParseTaskDocument(value string) (TaskContextDocument, error) {
 
 // ResolveDocumentPath derives the only writable path for a document inside a
 // daemon-derived Task Context directory.
-func ResolveDocumentPath(directory string, document TaskContextDocument) (string, error) {
+func ResolveDocumentPath(directory string, document ContextDocument) (string, error) {
 	basename, ok := documentBasenames[document]
 	if !ok {
 		return "", fmt.Errorf("%w: %q", ErrInvalidDocument, document)
@@ -72,7 +72,7 @@ func ResolveDocumentPath(directory string, document TaskContextDocument) (string
 }
 
 // ReadDocument reads one approved Task Context document body.
-func ReadDocument(directory string, document TaskContextDocument) (string, error) {
+func ReadDocument(directory string, document ContextDocument) (string, error) {
 	path, err := ResolveDocumentPath(directory, document)
 	if err != nil {
 		return "", err
@@ -86,7 +86,7 @@ func ReadDocument(directory string, document TaskContextDocument) (string, error
 
 // WriteDocument atomically replaces one approved Task Context document under a
 // cross-process lock, so concurrent CLI, MCP, and agent writers never interleave.
-func WriteDocument(directory string, document TaskContextDocument, content string) error {
+func WriteDocument(directory string, document ContextDocument, content string) error {
 	path, err := ResolveDocumentPath(directory, document)
 	if err != nil {
 		return err
@@ -164,7 +164,7 @@ func requireRealDirectory(path string) error {
 	return nil
 }
 
-func readDocumentIfPresent(directory string, path string, document TaskContextDocument) (string, error) {
+func readDocumentIfPresent(directory string, path string, document ContextDocument) (string, error) {
 	content, err := readDocumentContent(directory, path, document)
 	if errors.Is(err, ErrDocumentNotFound) {
 		return "", nil
@@ -172,7 +172,7 @@ func readDocumentIfPresent(directory string, path string, document TaskContextDo
 	return content, err
 }
 
-func readDocumentContent(directory string, path string, document TaskContextDocument) (string, error) {
+func readDocumentContent(directory string, path string, document ContextDocument) (string, error) {
 	if err := EnsureContextDirectory(directory); err != nil {
 		return "", err
 	}
@@ -189,7 +189,7 @@ func readDocumentContent(directory string, path string, document TaskContextDocu
 	return string(content), nil
 }
 
-func writeAtomic(directory string, path string, document TaskContextDocument, content string) error {
+func writeAtomic(directory string, path string, document ContextDocument, content string) error {
 	if err := assertSafeDocumentPath(directory, path, document); err != nil {
 		return err
 	}
@@ -230,7 +230,7 @@ func writeTemporaryDocument(file *os.File, content string) error {
 	return nil
 }
 
-func assertSafeDocumentPath(directory string, path string, document TaskContextDocument) error {
+func assertSafeDocumentPath(directory string, path string, document ContextDocument) error {
 	if err := requireRealDirectory(directory); err != nil {
 		return err
 	}

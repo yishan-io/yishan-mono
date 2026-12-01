@@ -44,7 +44,7 @@ func TestRegister_BadParamsAreInvalidParams(t *testing.T) {
 	router := newTableRouter()
 	for _, params := range []json.RawMessage{nil, json.RawMessage(`[1]`)} {
 		_, err := router.Call(context.Background(), &Connection{}, "demo.greet", params)
-		if got := MapRPCError(err); got == nil || got.Code != CodeInvalidParams {
+		if got := MapError(err); got == nil || got.Code != CodeInvalidParams {
 			t.Fatalf("params %s: error = %#v, want invalid params", params, got)
 		}
 	}
@@ -80,7 +80,7 @@ func TestRegisterConnNoParams_ForwardsContextAndConnection(t *testing.T) {
 
 func TestRegister_ServiceErrorsMapToServerError(t *testing.T) {
 	_, err := newTableRouter().Call(context.Background(), &Connection{}, "demo.fail", json.RawMessage(`{}`))
-	if got := MapRPCError(err); got == nil || got.Code != CodeServerError {
+	if got := MapError(err); got == nil || got.Code != CodeServerError {
 		t.Fatalf("error = %#v, want server error", got)
 	}
 }
@@ -89,7 +89,7 @@ func TestRouter_UnknownMethodInTableNamespaceIsNotFound(t *testing.T) {
 	router := newTableRouter()
 	router.Register("system", fakeCallHandler("system"))
 	_, err := router.Call(context.Background(), &Connection{}, "demo.nope", nil)
-	if got := MapRPCError(err); got == nil || got.Code != CodeMethodNotFound {
+	if got := MapError(err); got == nil || got.Code != CodeMethodNotFound {
 		t.Fatalf("error = %#v, want method not found", got)
 	}
 }

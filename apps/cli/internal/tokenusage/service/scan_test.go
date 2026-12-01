@@ -12,42 +12,43 @@ import (
 
 var errTestScanFailure = errors.New("test scan failure")
 
-func TestRecentScanStartUnixMilliUsesBootstrapWhenNeverSynced(t *testing.T) {
+func repoWithLastScan(agentKind string, lastScanAt int64) *stubHourlyUsageRepository {
+	return &stubHourlyUsageRepository{lastScan: map[string]int64{agentKind: lastScanAt}}
+}
+
+func TestRecentScanStartUnixMilliIsFullScanWhenNeverScanned(t *testing.T) {
 	t.Parallel()
 
-	collector := &Collector{repo: &stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}}}
-	if got := collector.recentScanStartUnixMilli(); got != 0 {
-		t.Fatalf("expected bootstrap scan start 0, got %d", got)
+	collector := &Collector{repo: &stubHourlyUsageRepository{}}
+	if got := collector.recentScanStartUnixMilli("opencode"); got != 0 {
+		t.Fatalf("expected full scan start 0, got %d", got)
 	}
 }
 
-func TestRecentScanStartUnixMilliUsesLastSuccessfulSyncOverlap(t *testing.T) {
+func TestRecentScanStartUnixMilliUsesPerAgentLastScanOverlap(t *testing.T) {
 	t.Parallel()
 
-	lastSuccessfulSyncAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
-	collector := &Collector{
-		repo: &stubHourlyUsageRepository{
-			state: tokenusage.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
-		},
-	}
+	lastScanAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
+	collector := &Collector{repo: repoWithLastScan("opencode", lastScanAt)}
 
-	got := collector.recentScanStartUnixMilli()
-	want := time.UnixMilli(lastSuccessfulSyncAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
+	got := collector.recentScanStartUnixMilli("opencode")
+	want := time.UnixMilli(lastScanAt).UTC().Add(-scanOverlap).UnixMilli()
 	if got != want {
 		t.Fatalf("expected scan start %d, got %d", want, got)
+	}
+	if other := collector.recentScanStartUnixMilli("claude"); other != 0 {
+		t.Fatalf("expected another agent to have no recorded scan, got %d", other)
 	}
 }
 
 func TestResolveScanStartUnixMilliUsesRecoveryWindowWhenEarlier(t *testing.T) {
 	t.Parallel()
 
-	lastSuccessfulSyncAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
+	lastScanAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
 	recoverySinceUnixMilli := time.Date(2026, time.May, 30, 12, 0, 0, 0, time.UTC).UnixMilli()
 	collector := &Collector{
-		repo: &stubHourlyUsageRepository{
-			state: tokenusage.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
-		},
-		recoverySinceByAgent: map[string]int64{"opencode": recoverySinceUnixMilli},
+		repo:   repoWithLastScan("opencode", lastScanAt),
+		agents: map[string]*agentState{"opencode": {recoverySince: recoverySinceUnixMilli}},
 	}
 
 	got := collector.resolveScanStartUnixMilli("opencode")
@@ -59,14 +60,12 @@ func TestResolveScanStartUnixMilliUsesRecoveryWindowWhenEarlier(t *testing.T) {
 func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testing.T) {
 	t.Parallel()
 
-	lastSuccessfulSyncAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
-	normalScanStartUnixMilli := time.UnixMilli(lastSuccessfulSyncAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
+	lastScanAt := time.Date(2026, time.June, 3, 12, 0, 0, 0, time.UTC).UnixMilli()
+	normalScanStartUnixMilli := time.UnixMilli(lastScanAt).UTC().Add(-scanOverlap).UnixMilli()
 	recoverySinceUnixMilli := normalScanStartUnixMilli + int64(time.Hour)
 	collector := &Collector{
-		repo: &stubHourlyUsageRepository{
-			state: tokenusage.HourlyUsageSyncState{LastSuccessfulSyncAt: lastSuccessfulSyncAt},
-		},
-		recoverySinceByAgent: map[string]int64{"opencode": recoverySinceUnixMilli},
+		repo:   repoWithLastScan("opencode", lastScanAt),
+		agents: map[string]*agentState{"opencode": {recoverySince: recoverySinceUnixMilli}},
 	}
 
 	got := collector.resolveScanStartUnixMilli("opencode")
@@ -75,15 +74,31 @@ func TestResolveScanStartUnixMilliKeepsNormalWindowWhenRecoveryIsLater(t *testin
 	}
 }
 
+// TestRunScanRecordsStartOnlyOnSuccess covers the scan-window bookkeeping: a
+// successful scan records its start time for its agent; a failed one does not.
+func TestRunScanRecordsStartOnlyOnSuccess(t *testing.T) {
+	repo := &failingReplaceRepository{failuresRemaining: 1}
+	collector := newTestCollector(t, repo)
+
+	before := time.Now().UnixMilli()
+	collector.runScan(testAgentKind, "test")
+	if got, _ := repo.LastScanAt(context.Background(), testAgentKind); got != 0 {
+		t.Fatalf("expected no recorded scan after a failure, got %d", got)
+	}
+	collector.runScan(testAgentKind, "test")
+	got, _ := repo.LastScanAt(context.Background(), testAgentKind)
+	if got < before || got > time.Now().UnixMilli() {
+		t.Fatalf("expected recorded scan start in [%d, now], got %d", before, got)
+	}
+}
+
 // TestRunScanReplacesRowsIdempotently covers the duplicate-input exit
 // criterion at the collection level: re-scanning the same input replaces the
 // agent's rows wholesale instead of accumulating (the DB replace is the dedup
 // mechanism). testAgentKind's scanner is stubbed to return no rows.
 func TestRunScanReplacesRowsIdempotently(t *testing.T) {
-	repo := &countingHourlyUsageRepository{
-		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
-	}
-	collector := newTestCollector(repo)
+	repo := &countingHourlyUsageRepository{}
+	collector := newTestCollector(t, repo)
 
 	collector.runScan(testAgentKind, "test")
 	collector.runScan(testAgentKind, "test")
@@ -101,7 +116,7 @@ func TestRunScanReplacesRowsIdempotently(t *testing.T) {
 // rerun residue) so the next runScan retries the same window.
 func TestRunScanRetriesAfterTransientFailure(t *testing.T) {
 	repo := &failingReplaceRepository{failuresRemaining: 1}
-	collector := newTestCollector(repo)
+	collector := newTestCollector(t, repo)
 
 	collector.runScan(testAgentKind, "test")
 	collector.runScan(testAgentKind, "test")
@@ -109,31 +124,26 @@ func TestRunScanRetriesAfterTransientFailure(t *testing.T) {
 	if repo.replaceCalls != 2 {
 		t.Fatalf("expected 2 replace calls (first fails, second retries), got %d", repo.replaceCalls)
 	}
-	if collector.inFlight[testAgentKind] {
-		t.Fatal("expected scan to be out of flight after the retry")
-	}
-	if collector.needsRerun[testAgentKind] {
-		t.Fatal("expected no rerun residue after the retry")
+	if st := collector.agents[testAgentKind]; st.running || st.rerun {
+		t.Fatalf("expected no running or rerun residue after the retry, got %#v", st)
 	}
 }
 
 // TestRunScanCoalescesTriggerIntoRerun covers the concurrent-trigger exit
-// criterion: a trigger arriving while the scan is in flight marks needsRerun
-// instead of starting a second scan, and finishScan hands the rerun back to
-// the scheduler.
+// criterion: a trigger arriving while the scan is running marks rerun instead
+// of starting a second scan, and finishScan schedules exactly one follow-up.
 func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
 	collector.beginScan(testAgentKind)
 	collector.Trigger(testAgentKind, "test")
-	if !collector.needsRerun[testAgentKind] {
-		t.Fatal("expected in-flight trigger to mark needsRerun")
+	collector.Trigger(testAgentKind, "test")
+	st := collector.agents[testAgentKind]
+	if !st.rerun || !st.due.IsZero() {
+		t.Fatalf("expected running trigger to mark rerun without scheduling, got %#v", st)
 	}
-	shouldRerun, closed := collector.finishScan(testAgentKind, true)
-	if !shouldRerun {
-		t.Fatal("expected finishScan to report the pending rerun")
-	}
-	if closed {
-		t.Fatal("did not expect collector to be closed")
+	collector.finishScan(testAgentKind, true)
+	if st.running || st.rerun || st.due.IsZero() {
+		t.Fatalf("expected one scheduled follow-up scan, got %#v", st)
 	}
 }
 
@@ -141,18 +151,14 @@ func TestRunScanCoalescesTriggerIntoRerun(t *testing.T) {
 // a scanner registered for an agent kind is dispatched by the collector
 // instead of the built-in provider set.
 func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
-	repo := &countingHourlyUsageRepository{
-		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
-	}
-	registry := scanner.NewRegistry()
-	registry.Register(
-		"custom-kind",
-		scanner.ScannerFunc(func(_ context.Context, _ scanner.ScanInput) ([]tokenusage.HourlyUsageRow, error) {
+	repo := &countingHourlyUsageRepository{}
+	scanners := scanner.Scanners{
+		"custom-kind": func(context.Context, scanner.Input) ([]tokenusage.HourlyUsageRow, error) {
 			return []tokenusage.HourlyUsageRow{{AgentKind: "custom-kind"}}, nil
-		}),
-	)
-	collector := newTestCollector(repo)
-	collector.scanners = registry
+		},
+	}
+	collector := newTestCollector(t, repo)
+	collector.scanners = scanners
 
 	collector.runScan("custom-kind", "test")
 
@@ -168,11 +174,9 @@ func TestRunScanUsesRegisteredCustomScanner(t *testing.T) {
 // agent kind with no registered scanner produces an empty result instead of
 // failing or dispatching into a built-in provider.
 func TestRunScanUnregisteredKindReturnsEmpty(t *testing.T) {
-	repo := &countingHourlyUsageRepository{
-		stubHourlyUsageRepository: stubHourlyUsageRepository{state: tokenusage.HourlyUsageSyncState{}},
-	}
-	collector := newTestCollector(repo)
-	collector.scanners = scanner.NewRegistry()
+	repo := &countingHourlyUsageRepository{}
+	collector := newTestCollector(t, repo)
+	collector.scanners = scanner.Scanners{}
 
 	collector.runScan("not-registered", "test")
 

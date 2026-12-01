@@ -9,8 +9,8 @@ const (
 	SourceTaskContext = "task_context"
 )
 
-// MemorySearchResult is one search hit returned by SearchMemory.
-type MemorySearchResult struct {
+// SearchResult is one search hit returned by SearchMemory.
+type SearchResult struct {
 	Path         string  `json:"path"`
 	Snippet      string  `json:"snippet"`
 	Score        float64 `json:"score"`
@@ -27,7 +27,7 @@ type SearchInput struct {
 	Limit     int
 }
 
-func (db *DB) SearchMemory(input SearchInput) ([]MemorySearchResult, error) {
+func (db *DB) SearchMemory(input SearchInput) ([]SearchResult, error) {
 	limit := input.Limit
 	if limit <= 0 || limit > 100 {
 		limit = defaultSearchLimit

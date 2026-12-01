@@ -9,7 +9,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/rpc"
@@ -83,18 +82,6 @@ func NewService(deps Deps) *Service {
 	return &Service{deps: deps}
 }
 
-// Register binds the scheduled-job methods to their typed implementations.
-func (s *Service) Register(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodScheduledJobList, s.List)
-	rpc.Register(router, rpc.MethodScheduledJobCreate, s.Create)
-	rpc.Register(router, rpc.MethodScheduledJobUpdate, s.Update)
-	rpc.Register(router, rpc.MethodScheduledJobPause, s.Pause)
-	rpc.Register(router, rpc.MethodScheduledJobResume, s.Resume)
-	rpc.Register(router, rpc.MethodScheduledJobDelete, s.Delete)
-	rpc.Register(router, rpc.MethodScheduledJobListRuns, s.ListRuns)
-	rpc.Register(router, rpc.MethodScheduledJobRunNow, s.RunNow)
-}
-
 func (s *Service) now() time.Time {
 	return s.deps.Now().UTC()
 }
@@ -107,10 +94,10 @@ func (s *Service) scheduleChanged() {
 
 // List returns an organization's jobs.
 func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]Job, error) {
-	if strings.TrimSpace(req.OrganizationID) == "" {
+	if req.OrganizationID == "" {
 		return nil, invalidParams("organizationId is required")
 	}
-	return s.deps.Store.ListJobs(ctx, req.OrganizationID, strings.TrimSpace(req.ProjectID))
+	return s.deps.Store.ListJobs(ctx, req.OrganizationID, req.ProjectID)
 }
 
 // Create adds a job for a project of this node and schedules its first run.
@@ -257,42 +244,42 @@ func mergeDefinition(job Job, req rpc.ScheduledJobUpdateParams) Definition {
 }
 
 func (s *Service) requireLocalNode(nodeID string) error {
-	if trimmed := strings.TrimSpace(nodeID); trimmed != "" && trimmed != s.deps.NodeID {
+	if nodeID != "" && nodeID != s.deps.NodeID {
 		return invalidParams("scheduled jobs run on the machine that owns them; nodeId must be this daemon's node")
 	}
 	return nil
 }
 
 func (s *Service) requireProject(ctx context.Context, organizationID string, projectID string) error {
-	if strings.TrimSpace(organizationID) == "" || strings.TrimSpace(projectID) == "" {
+	if organizationID == "" || projectID == "" {
 		return invalidParams("organizationId and projectId are required")
 	}
 	owner, found, err := s.deps.ProjectOrganization(ctx, projectID)
 	if err == nil && (!found || owner != organizationID) {
-		return rpc.NewRPCError(rpc.CodeNotFound, "project not found: "+projectID)
+		return rpc.NewError(rpc.CodeNotFound, "project not found: "+projectID)
 	}
 	return err
 }
 
 // ownedJob loads a job and checks it belongs to organizationID.
 func (s *Service) ownedJob(ctx context.Context, organizationID string, jobID string) (Job, error) {
-	job, err := s.deps.Store.GetJob(ctx, strings.TrimSpace(jobID))
+	job, err := s.deps.Store.GetJob(ctx, jobID)
 	if err != nil {
 		return Job{}, toRPCError(err, jobID)
 	}
-	if strings.TrimSpace(organizationID) != "" && job.OrganizationID != organizationID {
+	if organizationID != "" && job.OrganizationID != organizationID {
 		return Job{}, toRPCError(ErrJobNotFound, jobID)
 	}
 	return job, nil
 }
 
 func invalidParams(message string) error {
-	return rpc.NewRPCError(rpc.CodeInvalidParams, message)
+	return rpc.NewError(rpc.CodeInvalidParams, message)
 }
 
 func toRPCError(err error, jobID string) error {
 	if errors.Is(err, ErrJobNotFound) {
-		return rpc.NewRPCError(rpc.CodeNotFound, "scheduled job not found: "+jobID)
+		return rpc.NewError(rpc.CodeNotFound, "scheduled job not found: "+jobID)
 	}
 	if err != nil {
 		return fmt.Errorf("scheduled job %q: %w", jobID, err)

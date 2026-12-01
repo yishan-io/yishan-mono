@@ -78,19 +78,14 @@ func TestResolveAccountDataDir_EmptyConfigPathFallsBackToDot(t *testing.T) {
 	}
 }
 
-func TestLoadReadsSettingsFromAccountDirWhenUserIDPresent(t *testing.T) {
+func TestLoadReadsUserID(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "credential.yaml")
 	writeTestFile(t, configPath, "user_id: user_123\napi_token: tok\n")
-	accountDir := filepath.Join(dir, AccountDirName, "user_123")
-	writeTestFile(t, filepath.Join(accountDir, settingsFileName), "default_org_id: org-acct\n")
 
 	v := viper.New()
 	v.SetConfigFile(configPath)
 	v.SetConfigType("yaml")
-	v.Set("log_level", "info")
-	v.Set("log_format", "pretty")
-	v.Set("output", "default")
 	if err := v.ReadInConfig(); err != nil {
 		t.Fatalf("ReadInConfig error: %v", err)
 	}
@@ -99,43 +94,8 @@ func TestLoadReadsSettingsFromAccountDirWhenUserIDPresent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load error: %v", err)
 	}
-	wantSettings := filepath.Join(accountDir, settingsFileName)
-	if cfg.SettingsPath != wantSettings {
-		t.Fatalf("SettingsPath = %q, want %q", cfg.SettingsPath, wantSettings)
-	}
-	if cfg.DefaultOrgID != "org-acct" {
-		t.Fatalf("DefaultOrgID = %q, want %q", cfg.DefaultOrgID, "org-acct")
-	}
-	if cfg.UserID != "user_123" {
-		t.Fatalf("UserID = %q, want %q", cfg.UserID, "user_123")
-	}
-}
-
-func TestLoadReadsSettingsFromEnvRootWhenUserIDAbsent(t *testing.T) {
-	dir := t.TempDir()
-	configPath := filepath.Join(dir, "credential.yaml")
-	writeTestFile(t, configPath, "api_token: tok\n")
-	writeTestFile(t, filepath.Join(dir, settingsFileName), "default_org_id: org-root\n")
-
-	v := viper.New()
-	v.SetConfigFile(configPath)
-	v.SetConfigType("yaml")
-	v.Set("log_level", "info")
-	v.Set("log_format", "pretty")
-	v.Set("output", "default")
-	if err := v.ReadInConfig(); err != nil {
-		t.Fatalf("ReadInConfig error: %v", err)
-	}
-
-	cfg, err := Load(v, configPath)
-	if err != nil {
-		t.Fatalf("Load error: %v", err)
-	}
-	if cfg.SettingsPath != filepath.Join(dir, settingsFileName) {
-		t.Fatalf("SettingsPath = %q, want env-root settings", cfg.SettingsPath)
-	}
-	if cfg.DefaultOrgID != "org-root" {
-		t.Fatalf("DefaultOrgID = %q, want %q", cfg.DefaultOrgID, "org-root")
+	if cfg.UserID != "user_123" || cfg.ConfigPath != configPath {
+		t.Fatalf("config = %+v", cfg)
 	}
 }
 

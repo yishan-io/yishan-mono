@@ -1,14 +1,12 @@
 package account
 
 import (
-	"strings"
-
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
 	"yishan/apps/cli/internal/platform/config"
 )
 
-// EnsureUserIDForAccountResolution backfills a missing user_id in
+// EnsureUserID backfills a missing user_id in
 // credential.yaml from WhoAmI when tokens are present (env-var credentials
 // carry no cached user_id), and revalidates a user_id
 // that was backfilled from env-var credentials: env tokens are never
@@ -16,7 +14,7 @@ import (
 // otherwise pin the current env account to the wrong data dir. Errors are
 // swallowed so boot proceeds with the env-root fallback; the backfill is
 // retried on the next boot.
-func EnsureUserIDForAccountResolution(runtime *Session, configPath string) {
+func EnsureUserID(runtime *Session, configPath string) {
 	if runtime == nil || !runtime.APIConfigured() {
 		return
 	}
@@ -52,7 +50,7 @@ func resolveAndPersistUserID(runtime *Session, configPath string) {
 // environment) holds auth tokens. Env-var credentials never touch the file, so
 // a user_id with no stored tokens must be revalidated on every boot.
 func hasStoredFileTokens(configPath string) bool {
-	if strings.TrimSpace(configPath) == "" {
+	if configPath == "" {
 		return false
 	}
 	v := viper.New()
@@ -61,6 +59,5 @@ func hasStoredFileTokens(configPath string) bool {
 	if err := v.ReadInConfig(); err != nil {
 		return false
 	}
-	return strings.TrimSpace(v.GetString(config.KeyAPIToken)) != "" ||
-		strings.TrimSpace(v.GetString(config.KeyAPIRefreshToken)) != ""
+	return v.GetString(config.KeyAPIToken) != "" || v.GetString(config.KeyAPIRefreshToken) != ""
 }

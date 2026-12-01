@@ -159,5 +159,5 @@ func (w *worktreeWatcher) gitOperations() watcherGit {
 	if w.gitService != nil {
 		return w.gitService
 	}
-	return git.NewGitService()
+	return git.New()
 }

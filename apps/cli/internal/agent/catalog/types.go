@@ -25,11 +25,6 @@ type AgentModelList struct {
 	CacheExpiry int64       `json:"cacheExpiry"`
 }
 
-type Fetcher interface {
-	AgentKind() string
-	Fetch() ([]ModelInfo, error)
-}
-
 type FetchSource string
 
 const (
@@ -38,8 +33,3 @@ const (
 	SourceCache  FetchSource = "cache"
 	SourceError  FetchSource = "error"
 )
-
-type agentFetcher struct {
-	cli    Fetcher
-	static Fetcher
-}

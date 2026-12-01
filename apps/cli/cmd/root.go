@@ -4,7 +4,6 @@ import (
 	"os"
 	"strings"
 	"yishan/apps/cli/cmd/output"
-	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/platform/logging"
@@ -98,10 +97,6 @@ func initConfig() {
 	if used := viper.ConfigFileUsed(); used != "" {
 		log.Debug().Str("file", used).Msg("using config file")
 	}
-}
-
-func apiClientSession() *account.Session {
-	return account.New(&appConfig)
 }
 
 // activeLogFileWriter holds the current daemon log file writer so it can be

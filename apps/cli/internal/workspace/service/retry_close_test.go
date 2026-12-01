@@ -17,12 +17,15 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-func newRetryFixture(t *testing.T, path string) (*Service, *workspacestore.WorkspaceStore, CleanupRequest) {
+func newRetryFixture(
+	t *testing.T,
+	path string,
+) (*Service, *workspacestore.Workspaces, workspacestore.PendingCleanup) {
 	t.Helper()
 	db := openMigratedTestDB(t)
-	store := workspacestore.NewWorkspaceStore(db)
+	store := workspacestore.NewWorkspaces(db)
 	ctx := context.Background()
-	request := CleanupRequest{WorkspaceID: "ws", Path: path}
+	request := workspacestore.PendingCleanup{WorkspaceID: "ws", Path: path}
 	if err := store.Create(ctx, &workspace.Record{
 		ID:        request.WorkspaceID,
 		LocalPath: path,
@@ -32,16 +35,18 @@ func newRetryFixture(t *testing.T, path string) (*Service, *workspacestore.Works
 	}); err != nil {
 		t.Fatal(err)
 	}
-	registry := instance.NewRegistry(files.NewFileService())
+	registry := instance.NewRegistry(files.New(nil))
 	registry.Open(workspace.Workspace{
 		ID: request.WorkspaceID, Path: path, State: workspace.StateActive, Kind: workspace.KindWorktree,
 	})
 	watchers := NewWatchers(eventbus.NewHub(), nil)
 	t.Cleanup(watchers.Close)
-	svc := NewService(Deps{Database: db, CleanupStore: workspacestore.NewWorkspaceCleanupStore(db),
-		Registry: registry, Watchers: watchers, Memory: &memory.Service{}, Usage: &retryAgentUsage{},
-	})
-	if err := svc.registerCleanup(request); err != nil {
+	svc := New(
+		Deps{Store: workspacestore.NewWorkspaces(db), CleanupStore: workspacestore.NewCleanups(db),
+			Registry: registry, Watchers: watchers, Memory: &memory.Service{}, Usage: &retryAgentUsage{},
+		},
+	)
+	if err := svc.deps.CleanupStore.Add(request); err != nil {
 		t.Fatal(err)
 	}
 	return svc, store, request
@@ -123,7 +128,13 @@ func assertRetryPending(t *testing.T, svc *Service) {
 	}
 }
 
-func assertRetryRuntime(t *testing.T, svc *Service, request CleanupRequest, state workspace.State, watching bool) {
+func assertRetryRuntime(
+	t *testing.T,
+	svc *Service,
+	request workspacestore.PendingCleanup,
+	state workspace.State,
+	watching bool,
+) {
 	t.Helper()
 	ws, found := svc.deps.Registry.Get(request.WorkspaceID)
 	if !found || ws.State != state || svc.deps.Watchers.IsWatching(request.Path) != watching {

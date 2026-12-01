@@ -6,11 +6,11 @@ import (
 	"testing"
 )
 
-func TestResolveSessionMetadataEnv(t *testing.T) {
+func TestSessionMetadata(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 
-	got, err := ResolveSessionMetadataEnv([]string{"PATH=/usr/bin"}, SessionContext{
+	got, err := SessionMetadata([]string{"PATH=/usr/bin"}, SessionContext{
 		WorkspaceID: "workspace-1",
 		TabID:       "tab-1",
 		PaneID:      "pane-1",
@@ -32,11 +32,11 @@ func TestResolveSessionMetadataEnv(t *testing.T) {
 	}
 }
 
-func TestResolveSessionMetadataEnv_ClearsInheritedIdentityWithoutWorkspaceValues(t *testing.T) {
+func TestSessionMetadata_ClearsInheritedIdentityWithoutWorkspaceValues(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 
-	got, err := ResolveSessionMetadataEnv([]string{
+	got, err := SessionMetadata([]string{
 		"PATH=/usr/bin",
 		"YISHAN_PROJECT_ID=stale-project",
 		"YISHAN_ORG_ID=stale-org",
@@ -61,14 +61,14 @@ func TestResolveSessionMetadataEnv_ClearsInheritedIdentityWithoutWorkspaceValues
 	}
 }
 
-func TestTerminalSessionEnv_OverridesAndClearsDaemonEndpoint(t *testing.T) {
-	env := TerminalSessionEnv(
+func TestTerminalSession_OverridesAndClearsDaemonEndpoint(t *testing.T) {
+	env := TerminalSession(
 		[]string{"YISHAN_DAEMON_WS_URL=stale", "YISHAN_DAEMON_WS_URL=request"},
 		SessionContext{}, "ws://127.0.0.1:4312/ws",
 	)
 	assertSingleEnvEntry(t, env, "YISHAN_DAEMON_WS_URL=ws://127.0.0.1:4312/ws")
 
-	env = TerminalSessionEnv([]string{"YISHAN_DAEMON_WS_URL=stale"}, SessionContext{}, "")
+	env = TerminalSession([]string{"YISHAN_DAEMON_WS_URL=stale"}, SessionContext{}, "")
 	assertSingleEnvEntry(t, env, "YISHAN_DAEMON_WS_URL=")
 }
 

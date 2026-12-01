@@ -4,14 +4,13 @@ import (
 	"context"
 	"strings"
 	"testing"
-	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/workspace"
 )
 
 func newPrepareTestService() *Service {
-	return NewService(Deps{NodeID: "node-local"})
+	return New(Deps{NodeID: "node-local"})
 }
 
 func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
@@ -22,7 +21,6 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 		wantErr       string
 	}{
 		{name: "defaults omitted kind to pi", wantAgentKind: "pi"},
-		{name: "trims Pi kind", agentKind: " pi ", wantAgentKind: "pi"},
 		{
 			name:      "rejects Pi subagent definition",
 			agentKind: "builder",
@@ -81,7 +79,7 @@ func TestPrepare_RejectsPrimaryWorkspaceCreate(t *testing.T) {
 
 func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
 	service := newPrepareTestService()
-	service.deps.Database = openMigratedTestDB(t)
+	service.setTestDatabase(openMigratedTestDB(t))
 	repoKey := "acme/repo"
 	repoURL := "https://example.com/repo.git"
 	service.deps.ListProjects = func(context.Context, string) ([]project.Project, error) {
@@ -90,7 +88,7 @@ func TestPrepare_WorktreeCreateUsesPrimaryWorkspacePath(t *testing.T) {
 	}
 	row := workspace.Record{ID: "ws-primary", OrganizationID: "org-1", ProjectID: "proj-1", NodeID: "node-local",
 		Kind: workspace.KindPrimary, Status: "active", State: "active", LocalPath: "/tmp/primary-repo"}
-	if err := workspacestore.NewWorkspaceStore(service.deps.Database).Create(context.Background(), &row); err != nil {
+	if err := service.deps.Store.Create(context.Background(), &row); err != nil {
 		t.Fatal(err)
 	}
 	plan, err := service.prepare(context.Background(), workspace.CreateCommand{

@@ -46,12 +46,13 @@ func runMemoryRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	content, err := memoryfile.ReadMemoryFile(memoryRoot, args[0])
+	relativePath := strings.TrimSpace(args[0])
+	content, err := memoryfile.Read(memoryRoot, relativePath)
 	if err != nil {
 		return err
 	}
-	if output.IsJSONOutput() {
-		return output.PrintAny(map[string]any{"path": args[0], "content": content})
+	if output.IsJSON() {
+		return output.PrintAny(map[string]any{"path": relativePath, "content": content})
 	}
 	printContent(content)
 	return nil
@@ -70,11 +71,12 @@ func runMemoryStore(command *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
+	entry = strings.TrimSpace(entry)
 	date, err := readMemoryEntryDate(command)
 	if err != nil {
 		return err
 	}
-	memoryPath, err := memoryfile.StoreMemoryEntry(projectRoot, section, entry, date)
+	memoryPath, err := memoryfile.StoreEntry(projectRoot, section, entry, date)
 	if err != nil {
 		return err
 	}
@@ -87,7 +89,7 @@ func runMemoryStore(command *cobra.Command, _ []string) error {
 }
 
 func resolveCommandProjectRoot(command *cobra.Command) (string, error) {
-	projectRoot, err := command.Flags().GetString("project-root")
+	projectRoot, err := flagString(command, "project-root")
 	if err != nil {
 		return "", err
 	}
@@ -106,14 +108,14 @@ func resolveCommandMemoryRoot(command *cobra.Command) (string, error) {
 	return memoryfile.ResolveProjectMemoryRoot(projectRoot)
 }
 
-func readMemorySection(command *cobra.Command) (memoryfile.MemorySection, error) {
-	raw, err := command.Flags().GetString("section")
+func readMemorySection(command *cobra.Command) (memoryfile.Section, error) {
+	raw, err := flagString(command, "section")
 	if err != nil {
 		return "", err
 	}
-	section := memoryfile.MemorySection(strings.TrimSpace(raw))
+	section := memoryfile.Section(raw)
 	switch section {
-	case memoryfile.MemorySectionDecisions, memoryfile.MemorySectionDiscoveries:
+	case memoryfile.SectionDecisions, memoryfile.SectionDiscoveries:
 		return section, nil
 	default:
 		return "", newUsageError("--section %q must be locked_decisions or durable_discoveries", raw)
@@ -122,16 +124,15 @@ func readMemorySection(command *cobra.Command) (memoryfile.MemorySection, error)
 
 // readMemoryEntryDate defaults to today's UTC date; an explicit date is validated.
 func readMemoryEntryDate(command *cobra.Command) (string, error) {
-	raw, err := command.Flags().GetString("date")
+	date, err := flagString(command, "date")
 	if err != nil {
 		return "", err
 	}
-	date := strings.TrimSpace(raw)
 	if date == "" {
 		return time.Now().UTC().Format("2006-01-02"), nil
 	}
 	if _, parseErr := time.Parse("2006-01-02", date); parseErr != nil {
-		return "", newUsageError("--date %q must be YYYY-MM-DD", raw)
+		return "", newUsageError("--date %q must be YYYY-MM-DD", date)
 	}
 	return date, nil
 }

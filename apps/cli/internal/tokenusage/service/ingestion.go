@@ -1,8 +1,6 @@
 package service
 
 import (
-	"strings"
-
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/pricing"
 	"yishan/apps/cli/internal/tokenusage/scanner"
@@ -15,7 +13,7 @@ func worktreeRefsFromRegistry(workspaces []workspace.Workspace) []tokenusage.Wor
 	refs := make([]tokenusage.WorktreeRef, 0, len(workspaces))
 	for _, ws := range workspaces {
 		projectID := ws.ProjectID
-		if strings.TrimSpace(projectID) == "" {
+		if projectID == "" {
 			projectID = "unknown"
 		}
 		refs = append(refs, tokenusage.WorktreeRef{
@@ -36,8 +34,8 @@ func buildScanInput(
 	ingestedAt int64,
 	sessionRoot string,
 	catalog pricing.Catalog,
-) scanner.ScanInput {
-	return scanner.ScanInput{
+) scanner.Input {
+	return scanner.Input{
 		RunID:              runID,
 		IngestedAt:         ingestedAt,
 		ScanSinceUnixMilli: scanSinceUnixMilli,

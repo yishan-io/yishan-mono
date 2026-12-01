@@ -2,12 +2,11 @@ package service
 
 import (
 	"context"
-	"strings"
 
 	"yishan/apps/cli/internal/workspace"
 )
 
-type CleanupDependencies struct {
+type rollbackDeps struct {
 	Unwatch                   func(path string)
 	StopTracking              func(workspaceID string)
 	RegisterCleanup           func(workspace.ClosePathRequest) error
@@ -19,7 +18,7 @@ type CleanupDependencies struct {
 	Warn                      func(workspaceID string, path string, message string, err error)
 }
 
-func BuildCreateFailureClosePathRequest(created workspace.Workspace, targetBranch string) workspace.ClosePathRequest {
+func rollbackClosePath(created workspace.Workspace, targetBranch string) workspace.ClosePathRequest {
 	return workspace.ClosePathRequest{
 		WorkspaceID:   created.ID,
 		Path:          created.Path,
@@ -30,12 +29,12 @@ func BuildCreateFailureClosePathRequest(created workspace.Workspace, targetBranc
 	}
 }
 
-func CleanupLocalWorkspaceCreateFailure(
+func rollbackLocalCreate(
 	ctx context.Context,
-	deps CleanupDependencies,
+	deps rollbackDeps,
 	closeReq workspace.ClosePathRequest,
 ) {
-	if strings.TrimSpace(closeReq.Path) == "" {
+	if closeReq.Path == "" {
 		return
 	}
 

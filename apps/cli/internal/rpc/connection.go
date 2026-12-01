@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+
+	relayprotocol "yishan/packages/relay-protocol-go"
 )
 
 const (
@@ -100,7 +102,7 @@ func (c *Connection) writeWithDeadline(write func() error) error {
 
 // Notify sends a server-initiated JSON-RPC notification.
 func (c *Connection) Notify(method string, params any) error {
-	return c.WriteJSON(Notification{JSONRPC: "2.0", Method: method, Params: params})
+	return c.WriteJSON(relayprotocol.Notification{JSONRPC: "2.0", Method: method, Params: params})
 }
 
 // Close runs close hooks, cancels terminal subscriptions and the event stream,

@@ -9,7 +9,6 @@ import (
 	"testing"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -43,7 +42,7 @@ func (r *recordingTokenUsage) Close() {
 	}
 }
 
-func (r *recordingTokenUsage) SyncNow(string)                   {}
+func (r *recordingTokenUsage) ScanNow(string)                   {}
 func (r *recordingTokenUsage) Trigger(string, string)           {}
 func (r *recordingTokenUsage) RequestRecentRecoveryScan(string) {}
 
@@ -72,7 +71,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	// A persisted active workspace row: hydration must restore it as an open
 	// instance and watch registration must attach a filesystem watcher to it.
 	database := openTestDB(t)
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
@@ -83,13 +82,11 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	dataDir := t.TempDir()
 	fake := newRecordingTokenUsage(database)
 	app, err := Bootstrap(Config{
-		NodeID:           "node-1",
-		Database:         database,
-		EnvDir:           t.TempDir(),
-		DataDir:          dataDir,
-		SettingsPath:     "",
-		MemorySummarizer: summarize.SummarizerConfig{},
-		TokenUsage:       fake,
+		NodeID:     "node-1",
+		Database:   database,
+		EnvDir:     t.TempDir(),
+		DataDir:    dataDir,
+		TokenUsage: fake,
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -116,7 +113,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	if app.agentMgr == nil || app.modelList == nil || app.events == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
-	if app.prTracker == nil || app.watchers == nil || app.contextStore == nil {
+	if app.prTracker == nil || app.watchers == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
 	// The startup scan ran exactly once (background tasks start after hydrate
@@ -157,7 +154,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	database := openTestDB(t)
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
 		Kind: "worktree", Status: "active", LocalPath: root, State: "active",
@@ -167,13 +164,11 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 
 	fake := newRecordingTokenUsage(database)
 	app, err := Bootstrap(Config{
-		NodeID:           "node-1",
-		Database:         database,
-		EnvDir:           t.TempDir(),
-		DataDir:          t.TempDir(),
-		SettingsPath:     "",
-		MemorySummarizer: summarize.SummarizerConfig{},
-		TokenUsage:       fake,
+		NodeID:     "node-1",
+		Database:   database,
+		EnvDir:     t.TempDir(),
+		DataDir:    t.TempDir(),
+		TokenUsage: fake,
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -202,7 +197,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(), SettingsPath: "",
+		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -247,7 +242,7 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 func TestBootstrap_WiresCreateFollowUpToAgentService(t *testing.T) {
 	database := openTestDB(t)
 	app, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(), SettingsPath: "",
+		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)

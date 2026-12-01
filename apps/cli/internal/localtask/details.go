@@ -3,7 +3,6 @@ package localtask
 import (
 	"context"
 	"path/filepath"
-	"strings"
 
 	"yishan/apps/cli/internal/workspace"
 )
@@ -17,7 +16,7 @@ type resolvedWorkspace struct {
 }
 
 // GetDetails loads a Local Task with resolved display metadata for its links.
-func (s *Service) GetDetails(ctx context.Context, req LocalTaskIDParams) (Details, error) {
+func (s *Service) GetDetails(ctx context.Context, req IDParams) (Details, error) {
 	taskID, err := requireIdentifier(req.ID, "id")
 	if err != nil {
 		return Details{}, err
@@ -140,7 +139,7 @@ func workspaceDisplayStatus(status string) WorkspaceDisplayStatus {
 }
 
 func workspaceName(name *string, localPath string) string {
-	if name != nil && strings.TrimSpace(*name) != "" {
+	if name != nil && *name != "" {
 		return *name
 	}
 	base := filepath.Base(filepath.Clean(localPath))

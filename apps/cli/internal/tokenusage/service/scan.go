@@ -8,12 +8,12 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 )
 
-const tokenUsageScanOverlap = 2 * time.Hour
+const scanOverlap = 2 * time.Hour
 
 // runScan executes one scan for an agent kind: resolve the scan window, scan
 // transcripts, enrich attribution, and replace the agent's hourly rows. A
-// scan requested while another is in flight (needsRerun) is re-triggered when
-// the current scan finishes.
+// scan requested while another is running is rescheduled when the current
+// scan finishes.
 func (c *Collector) runScan(agentKind string, source string) {
 	scanSinceUnixMilli, shouldRun := c.beginScan(agentKind)
 	if !shouldRun {
@@ -26,7 +26,12 @@ func (c *Collector) runScan(agentKind string, source string) {
 		records = tokenusage.EnrichFromWorkspaces(records, c.registry.List())
 	}
 	if err == nil {
-		err = c.repo.ReplaceAgentHourlyRows(context.Background(), agentKind, records)
+		err = c.repo.ReplaceAgentRows(context.Background(), agentKind, records)
+	}
+	if err == nil {
+		// Record the scan's start, not its end, so rows written while it ran
+		// fall inside the next scan window.
+		err = c.repo.SetLastScanAt(context.Background(), agentKind, startedAt.UnixMilli())
 	}
 	if err != nil {
 		log.Warn().Err(err).Str("agentKind", agentKind).Str("source", source).Msg("token usage scan failed")
@@ -37,13 +42,9 @@ func (c *Collector) runScan(agentKind string, source string) {
 			Int("rows", len(records)).
 			Dur("duration", time.Since(startedAt)).
 			Msg("token usage scan completed")
-		c.syncPending("scan")
 	}
 
-	shouldRerun, closed := c.finishScan(agentKind, err == nil)
-	if shouldRerun && !closed {
-		c.Trigger(agentKind, "rerun")
-	}
+	c.finishScan(agentKind, err == nil)
 }
 
 func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) ([]tokenusage.HourlyUsageRow, error) {
@@ -55,49 +56,55 @@ func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) (
 		"",
 		c.pricingCatalog,
 	)
-	provider, ok := c.scanners.Scanner(agentKind)
+	scan, ok := c.scanners[agentKind]
 	if !ok {
 		return []tokenusage.HourlyUsageRow{}, nil
 	}
-	return provider.ScanHourlyUsage(context.Background(), scanInput)
+	return scan(context.Background(), scanInput)
 }
 
-func (c *Collector) recentScanStartUnixMilli() int64 {
-	syncState, err := c.repo.GetHourlyUsageSyncState(context.Background())
-	if err != nil {
+// recentScanStartUnixMilli returns the agent's scan window start: its last
+// successful scan start minus the overlap, or 0 (a full scan) when it has no
+// recorded scan or the read fails.
+func (c *Collector) recentScanStartUnixMilli(agentKind string) int64 {
+	lastScanAt, err := c.repo.LastScanAt(context.Background(), agentKind)
+	if err != nil || lastScanAt == 0 {
 		return 0
 	}
-	if syncState.LastSuccessfulSyncAt == 0 {
-		return 0
-	}
-	return time.UnixMilli(syncState.LastSuccessfulSyncAt).UTC().Add(-tokenUsageScanOverlap).UnixMilli()
+	return time.UnixMilli(lastScanAt).UTC().Add(-scanOverlap).UnixMilli()
 }
 
-// beginScan marks an agent kind as in-flight and resolves its scan window. It
-// returns false when the collector is closed, so the caller must not scan.
+// beginScan marks an agent kind as running and resolves its scan window. It
+// returns false when the collector is closed or the agent is already
+// scanning, so the caller must not scan.
 func (c *Collector) beginScan(agentKind string) (int64, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.closed {
+	st := c.stateLocked(agentKind)
+	if c.closed || st.running {
 		return 0, false
 	}
-	c.inFlight[agentKind] = true
-	delete(c.timers, agentKind)
+	st.running = true
+	st.due = time.Time{}
 	return c.resolveScanStartUnixMilliLocked(agentKind), true
 }
 
-// finishScan clears the in-flight marker and reports whether the scan must
-// run again because a trigger arrived while it was running.
-func (c *Collector) finishScan(agentKind string, didSucceed bool) (bool, bool) {
+// finishScan clears the running marker. A trigger that arrived during the
+// scan schedules exactly one follow-up scan after the debounce window.
+func (c *Collector) finishScan(agentKind string, didSucceed bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.inFlight[agentKind] = false
-	shouldRerun := c.needsRerun[agentKind]
-	delete(c.needsRerun, agentKind)
+	st := c.stateLocked(agentKind)
+	st.running = false
 	if didSucceed {
-		delete(c.recoverySinceByAgent, agentKind)
+		st.recoverySince = 0
 	}
-	return shouldRerun, c.closed
+	if st.rerun && !c.closed {
+		st.due = time.Now().Add(c.debounce)
+		st.dueSource = "rerun"
+		c.wakeLoop()
+	}
+	st.rerun = false
 }
 
 func (c *Collector) resolveScanStartUnixMilli(agentKind string) int64 {
@@ -107,8 +114,8 @@ func (c *Collector) resolveScanStartUnixMilli(agentKind string) int64 {
 }
 
 func (c *Collector) resolveScanStartUnixMilliLocked(agentKind string) int64 {
-	scanSinceUnixMilli := c.recentScanStartUnixMilli()
-	recoverySinceUnixMilli := c.recoverySinceByAgent[agentKind]
+	scanSinceUnixMilli := c.recentScanStartUnixMilli(agentKind)
+	recoverySinceUnixMilli := c.stateLocked(agentKind).recoverySince
 	if recoverySinceUnixMilli == 0 {
 		return scanSinceUnixMilli
 	}

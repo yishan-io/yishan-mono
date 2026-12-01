@@ -9,20 +9,20 @@ const (
 	claudeManagedCommandMarker = "YISHAN_MANAGED_HOOK=claude"
 )
 
-type claudeHookCommand struct {
+type claudeCommand struct {
 	Type    string `json:"type"`
 	Command string `json:"command"`
 	Timeout *int   `json:"timeout,omitempty"`
 }
 
-type claudeHookDefinition struct {
-	Matcher string              `json:"matcher,omitempty"`
-	Hooks   []claudeHookCommand `json:"hooks,omitempty"`
+type claudeDefinition struct {
+	Matcher string          `json:"matcher,omitempty"`
+	Hooks   []claudeCommand `json:"hooks,omitempty"`
 }
 
-type claudeHookInstaller struct{}
+type claudeInstaller struct{}
 
-func (claudeHookInstaller) Install(ctx hookSetupContext) error {
+func (claudeInstaller) Install(ctx installContext) error {
 	return ensureClaudeHookSettings(ctx.notifyScriptPath, ctx.homeDir, ctx.goos)
 }
 
@@ -57,51 +57,51 @@ func ensureClaudeHookSettings(notifyScriptPath string, homeDir string, goos stri
 
 func buildManagedClaudeEvents(notifyScriptPath string, goos string) []struct {
 	name       string
-	definition claudeHookDefinition
+	definition claudeDefinition
 } {
 	return []struct {
 		name       string
-		definition claudeHookDefinition
+		definition claudeDefinition
 	}{
 		{
 			name: "UserPromptSubmit",
-			definition: claudeHookDefinition{
-				Hooks: []claudeHookCommand{
+			definition: claudeDefinition{
+				Hooks: []claudeCommand{
 					{Type: "command", Command: buildClaudeManagedCommand(notifyScriptPath, goos, "UserPromptSubmit")},
 				},
 			},
 		},
 		{
 			name: "Stop",
-			definition: claudeHookDefinition{
-				Hooks: []claudeHookCommand{
+			definition: claudeDefinition{
+				Hooks: []claudeCommand{
 					{Type: "command", Command: buildClaudeManagedCommand(notifyScriptPath, goos, "Stop")},
 				},
 			},
 		},
 		{
 			name: "PostToolUse",
-			definition: claudeHookDefinition{
+			definition: claudeDefinition{
 				Matcher: "*",
-				Hooks: []claudeHookCommand{
+				Hooks: []claudeCommand{
 					{Type: "command", Command: buildClaudeManagedCommand(notifyScriptPath, goos, "PostToolUse")},
 				},
 			},
 		},
 		{
 			name: "PostToolUseFailure",
-			definition: claudeHookDefinition{
+			definition: claudeDefinition{
 				Matcher: "*",
-				Hooks: []claudeHookCommand{
+				Hooks: []claudeCommand{
 					{Type: "command", Command: buildClaudeManagedCommand(notifyScriptPath, goos, "PostToolUseFailure")},
 				},
 			},
 		},
 		{
 			name: "PermissionRequest",
-			definition: claudeHookDefinition{
+			definition: claudeDefinition{
 				Matcher: "*",
-				Hooks: []claudeHookCommand{
+				Hooks: []claudeCommand{
 					{Type: "command", Command: buildClaudeManagedCommand(notifyScriptPath, goos, "PermissionRequest")},
 				},
 			},
@@ -121,7 +121,7 @@ func buildClaudeManagedCommand(notifyScriptPath string, goos string, eventName s
 	) + " --agent claude --event " + eventName
 }
 
-func (claudeHookInstaller) Remove(ctx hookSetupContext) error {
+func (claudeInstaller) Remove(ctx installContext) error {
 	return removeManagedCommandsFromConfig(
 		filepath.Join(ctx.homeDir, ".claude", "settings.json"),
 		[]string{"UserPromptSubmit", "Stop", "PostToolUse", "PostToolUseFailure", "PermissionRequest"},

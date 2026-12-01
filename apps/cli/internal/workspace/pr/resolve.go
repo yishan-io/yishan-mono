@@ -42,7 +42,6 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 			Msg("workspace PR refresh failed to resolve branch")
 		return err
 	}
-	branch = strings.TrimSpace(branch)
 	log.Debug().
 		Str("workspaceId", ws.ID).
 		Str("path", ws.Path).
@@ -88,7 +87,7 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 	}
 
 	status := normalizeWorkspacePullRequestStatus(pr)
-	bound := &workspace.WorkspacePullRequest{
+	bound := &workspace.PullRequest{
 		Number:         pr.Number,
 		Title:          pr.Title,
 		URL:            pr.URL,
@@ -121,7 +120,7 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 // active-tracking set, and hands persistence to the background hooks.
 func (t *Tracker) setRefreshedWorkspacePullRequest(
 	ws workspace.Workspace,
-	pr *workspace.WorkspacePullRequest,
+	pr *workspace.PullRequest,
 	keepActive bool,
 ) {
 	previousPullRequest, didApply := t.applyRefreshedPullRequest(ws, pr, keepActive)
@@ -130,7 +129,7 @@ func (t *Tracker) setRefreshedWorkspacePullRequest(
 	}
 
 	if prMeaningfullyChanged(previousPullRequest, pr) && t.onPullRequestUpdated != nil {
-		t.onPullRequestUpdated(PullRequestUpdatedEvent{
+		t.onPullRequestUpdated(UpdatedEvent{
 			WorkspaceID:           ws.ID,
 			WorkspaceWorktreePath: ws.Path,
 			PullRequest:           pr,
@@ -148,9 +147,9 @@ func (t *Tracker) setRefreshedWorkspacePullRequest(
 
 func (t *Tracker) applyRefreshedPullRequest(
 	ws workspace.Workspace,
-	pr *workspace.WorkspacePullRequest,
+	pr *workspace.PullRequest,
 	keepActive bool,
-) (*workspace.WorkspacePullRequest, bool) {
+) (*workspace.PullRequest, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
@@ -184,13 +183,13 @@ func isTrackedRefreshWorkspace(
 // setWorkspacePullRequest clears state for an ineligible workspace before it
 // enters the active tracking set. Unlike a refresh result, this transition
 // does not require active tracking.
-func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.WorkspacePullRequest, keepActive bool) {
+func (t *Tracker) setWorkspacePullRequest(ws workspace.Workspace, pr *workspace.PullRequest, keepActive bool) {
 	previousPullRequest := ws.PullRequest
 	if err := t.instances.SetPullRequest(ws.ID, pr); err != nil {
 		return
 	}
 	if prMeaningfullyChanged(previousPullRequest, pr) && t.onPullRequestUpdated != nil {
-		t.onPullRequestUpdated(PullRequestUpdatedEvent{
+		t.onPullRequestUpdated(UpdatedEvent{
 			WorkspaceID:           ws.ID,
 			WorkspaceWorktreePath: ws.Path,
 			PullRequest:           pr,
@@ -223,7 +222,7 @@ func shouldErrDisableTracking(err error) bool {
 	if err == nil {
 		return false
 	}
-	message := strings.ToLower(strings.TrimSpace(err.Error()))
+	message := strings.ToLower(err.Error())
 	return strings.Contains(message, ghUnknownGitHubHostErrorFragment) ||
 		strings.Contains(message, "no git remote") ||
 		strings.Contains(message, "no remotes")
@@ -236,7 +235,7 @@ func shouldDisableTrackingForBranchError(err error) bool {
 	if err == nil {
 		return false
 	}
-	message := strings.ToLower(strings.TrimSpace(err.Error()))
+	message := strings.ToLower(err.Error())
 	return strings.Contains(message, "workspace is not on a branch") ||
 		strings.Contains(message, "ambiguous argument 'head'") ||
 		strings.Contains(message, "unknown revision or path not in the working tree")

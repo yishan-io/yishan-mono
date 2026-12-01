@@ -1,83 +1,138 @@
 package service
 
 import (
+	"context"
+	"sync/atomic"
 	"testing"
+	"time"
+
+	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/tokenusage"
+	"yishan/apps/cli/internal/tokenusage/scanner"
 )
 
-// TestTriggerSchedulesDebounceTimer covers the trigger path: a valid agent
-// kind gets a debounce timer; an unknown kind is ignored.
-func TestTriggerSchedulesDebounceTimer(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
+const testWait = 2 * time.Second
 
-	collector.Trigger(testAgentKind, "test")
-	if _, ok := collector.timers[testAgentKind]; !ok {
-		t.Fatal("expected a debounce timer for the test agent")
+// scanCountingCollector returns a collector whose test agent scanner counts
+// scans and signals each start, using a short debounce.
+func scanCountingCollector(t *testing.T, debounce time.Duration) (*Collector, *atomic.Int32) {
+	t.Helper()
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	var scans atomic.Int32
+	inner := collector.scanners[testAgentKind]
+	collector.scanners[testAgentKind] = func(
+		ctx context.Context,
+		in scanner.Input,
+	) ([]tokenusage.HourlyUsageRow, error) {
+		scans.Add(1)
+		return inner(ctx, in)
 	}
+	collector.mu.Lock()
+	collector.debounce = debounce
+	collector.mu.Unlock()
+	return collector, &scans
+}
 
+func waitForScans(t *testing.T, scans *atomic.Int32, want int32) {
+	t.Helper()
+	deadline := time.Now().Add(testWait)
+	for scans.Load() < want {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %d scans, got %d", want, scans.Load())
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// TestTriggerBurstRunsOneDebouncedScan covers the debounce contract: a burst
+// of triggers causes one scan, and an unknown agent kind is ignored.
+func TestTriggerBurstRunsOneDebouncedScan(t *testing.T) {
+	collector, scans := scanCountingCollector(t, 30*time.Millisecond)
+
+	for range 5 {
+		collector.Trigger(testAgentKind, "test")
+	}
 	collector.Trigger("not-an-agent", "test")
-	if len(collector.timers) != 1 {
-		t.Fatalf("expected unknown agent kind to be ignored, got timers %#v", collector.timers)
+	if scans.Load() != 0 {
+		t.Fatal("expected the scan to wait for the debounce window")
+	}
+
+	waitForScans(t, scans, 1)
+	time.Sleep(100 * time.Millisecond)
+	if got := scans.Load(); got != 1 {
+		t.Fatalf("expected exactly one scan for the burst, got %d", got)
+	}
+	if len(collector.agents) != 1 {
+		t.Fatalf("expected unknown agent kind to be ignored, got %#v", collector.agents)
 	}
 }
 
-// TestTriggerCoalescesIntoRerunWhenInFlight covers concurrent triggers: a
-// second trigger while the first scan is running must not schedule a second
-// timer; it is coalesced into a single rerun request.
-func TestTriggerCoalescesIntoRerunWhenInFlight(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
-	collector.inFlight[testAgentKind] = true
+// TestTriggerWhileRunningCausesOneFollowUpScan covers the rerun contract.
+func TestTriggerWhileRunningCausesOneFollowUpScan(t *testing.T) {
+	collector, scans := scanCountingCollector(t, 10*time.Millisecond)
+	collector.mu.Lock()
+	collector.stateLocked(testAgentKind).running = true
+	collector.mu.Unlock()
 
 	collector.Trigger(testAgentKind, "test")
-	if _, ok := collector.timers[testAgentKind]; ok {
-		t.Fatal("expected no new timer for in-flight agent")
-	}
-	if !collector.needsRerun[testAgentKind] {
-		t.Fatal("expected in-flight agent to be marked for rerun")
-	}
-}
-
-// TestTriggerIsNoOpAfterClose covers the shutdown exit criterion: triggers
-// after Close must not schedule timers.
-func TestTriggerIsNoOpAfterClose(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
-	collector.Close()
-
 	collector.Trigger(testAgentKind, "test")
-	if _, ok := collector.timers[testAgentKind]; ok {
-		t.Fatal("expected no timer after Close")
+	collector.finishScan(testAgentKind, true)
+
+	waitForScans(t, scans, 1)
+	time.Sleep(100 * time.Millisecond)
+	if got := scans.Load(); got != 1 {
+		t.Fatalf("expected exactly one follow-up scan, got %d", got)
 	}
 }
 
-// TestStartupScanIsOwnedByCollector covers the lifecycle contract: the
-// startup timer is recorded in the collector and stopped by Close.
-func TestStartupScanIsOwnedByCollector(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
+// TestStartupScanRunsAfterDelay covers the startup scan.
+func TestStartupScanRunsAfterDelay(t *testing.T) {
+	collector, scans := scanCountingCollector(t, time.Hour)
+	collector.mu.Lock()
+	collector.startupDelay = 10 * time.Millisecond
+	collector.mu.Unlock()
+
 	collector.StartStartupScan()
+
+	waitForScans(t, scans, 1)
+}
+
+// TestScansForDifferentAgentsRunConcurrently covers parallel scans: two agent
+// kinds due together must both be scanning before either is released.
+func TestScansForDifferentAgentsRunConcurrently(t *testing.T) {
+	collector := newTestCollector(t, &stubHourlyUsageRepository{})
+	kinds := []string{agentkind.Pi, agentkind.Codex}
+	started := make(chan string, len(kinds))
+	release := make(chan struct{})
+	for _, kind := range kinds {
+		collector.scanners[kind] = func(context.Context, scanner.Input) ([]tokenusage.HourlyUsageRow, error) {
+			started <- kind
+			<-release
+			return []tokenusage.HourlyUsageRow{}, nil
+		}
+	}
+	var released bool
+	releaseAll := func() {
+		if !released {
+			released = true
+			close(release)
+		}
+	}
+	t.Cleanup(releaseAll)
 
 	collector.mu.Lock()
-	startupTimer := collector.timers["startup"]
+	for _, kind := range kinds {
+		collector.scheduleLocked(kind, time.Now(), "test")
+	}
 	collector.mu.Unlock()
-	if startupTimer == nil {
-		t.Fatal("expected startup timer registered")
-	}
+	collector.wakeLoop()
 
-	collector.Close()
-	if !collector.closed {
-		t.Fatal("expected collector closed after Close")
+	for range kinds {
+		select {
+		case <-started:
+		case <-time.After(testWait):
+			t.Fatal("expected both agent scans to be running at the same time")
+		}
 	}
-	if _, exists := collector.timers["startup"]; exists {
-		t.Fatal("expected startup timer stopped by Close")
-	}
-}
-
-// TestStartupScanAfterCloseStopsTimer covers the race: StartStartupScan
-// racing a Close must not leave a live timer behind.
-func TestStartupScanAfterCloseStopsTimer(t *testing.T) {
-	collector := newTestCollector(&stubHourlyUsageRepository{})
-	collector.Close()
-	collector.StartStartupScan()
-
-	if len(collector.timers) != 0 || collector.syncTimer != nil || collector.hourTimer != nil {
-		t.Fatal("expected no timers after Close")
-	}
+	releaseAll()
 }

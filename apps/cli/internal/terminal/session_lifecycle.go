@@ -31,15 +31,15 @@ func (m *Manager) Start(_ context.Context, cwd string, req StartRequest) (StartR
 	s := &session{
 		id:          id,
 		workspaceID: req.WorkspaceID,
-		tabID:       strings.TrimSpace(req.TabID),
-		paneID:      strings.TrimSpace(req.PaneID),
+		tabID:       req.TabID,
+		paneID:      req.PaneID,
 		title:       strings.TrimSpace(req.Title),
 		cmd:         cmd,
 		pty:         ptyFile,
 		startedAt:   time.Now().UTC(),
 		subs:        make(map[uint64]chan Event),
 	}
-	s.agentKind.Store(strings.TrimSpace(req.AgentKind))
+	s.agentKind.Store(req.AgentKind)
 	s.portHintFn = m.requestPortScanHint
 	s.running.Store(true)
 	s.exitCode.Store(-1)

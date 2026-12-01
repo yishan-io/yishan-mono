@@ -30,7 +30,7 @@ type LoginShell struct {
 
 func startLoginShell(shellPath string) (*LoginShell, error) {
 	resolved := ResolveUserShell(shellPath)
-	if strings.TrimSpace(resolved) == "" {
+	if resolved == "" {
 		return nil, fmt.Errorf("no shell found")
 	}
 

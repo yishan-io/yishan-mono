@@ -6,45 +6,11 @@
 package worktree
 
 import (
-	"context"
 	"errors"
-	"os/exec"
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
-	gitexec "yishan/apps/cli/internal/git/exec"
 )
-
-func gitCommand(ctx context.Context, cwd string, args ...string) (string, error) {
-	runner := gitexec.DefaultRunner()
-	out, err, ok := runner.Run(ctx, cwd, args...)
-	if !ok {
-		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
-	}
-	if err != nil {
-		if exitErr, ok := err.(*exec.ExitError); ok {
-			return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(exitErr.Stderr)))
-		}
-		return "", err
-	}
-	return string(out), nil
-}
-
-func gitCommandCombined(ctx context.Context, cwd string, args ...string) (string, error) {
-	runner := gitexec.DefaultRunner()
-	out, err, ok := runner.RunCombined(ctx, cwd, args...)
-	if !ok {
-		return "", apperror.New(apperror.ToolUnavailable, "git is not installed")
-	}
-	if err != nil {
-		return "", apperror.New(apperror.ToolUnavailable, strings.TrimSpace(string(out)))
-	}
-	return string(out), nil
-}
-
-func splitNonEmptyLines(input string) []string {
-	return gitexec.SplitNonEmptyLines(input)
-}
 
 // isNotGitRepositoryError reports whether err is an RPC error carrying git's
 // "not a git repository" diagnostic. A worktree directory that still exists

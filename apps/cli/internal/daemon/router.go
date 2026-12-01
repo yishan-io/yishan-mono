@@ -7,7 +7,6 @@ import (
 	piauth "yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/analytics"
 	"yishan/apps/cli/internal/clitools"
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/preferences"
@@ -27,8 +26,7 @@ func MethodTable() []rpc.MethodInfo {
 	registerHostRPC(router, nil)
 	(*catalog.Service)(nil).Register(router)
 	clitools.Register(router)
-	(*memory.Service)(nil).RegisterConfigRPC(router, "")
-	(*contextstore.Store)(nil).Register(router)
+	(*memory.Service)(nil).RegisterConfigRPC(router, nil)
 	(*preferences.Service)(nil).Register(router)
 	(*account.Session)(nil).Register(router)
 	(*terminal.Service)(nil).Register(router)

@@ -139,7 +139,7 @@ func streamTerminalEvents(c *rpc.Connection, sessionID string, events <-chan Eve
 	}
 }
 
-func handleTerminalEvent(c *rpc.Connection, event Event, batcher *terminalOutputBatcher) (bool, error) {
+func handleTerminalEvent(c *rpc.Connection, event Event, batcher *outputBatcher) (bool, error) {
 	switch event.Type {
 	case "output":
 		if len(event.RawChunk) == 0 {
@@ -162,19 +162,19 @@ func handleTerminalEvent(c *rpc.Connection, event Event, batcher *terminalOutput
 	}
 }
 
-type terminalOutputBatcher struct {
+type outputBatcher struct {
 	sessionID      string
 	pendingPayload []byte
 }
 
-func newTerminalOutputBatcher(sessionID string) *terminalOutputBatcher {
-	return &terminalOutputBatcher{
+func newTerminalOutputBatcher(sessionID string) *outputBatcher {
+	return &outputBatcher{
 		sessionID:      sessionID,
 		pendingPayload: make([]byte, 0, terminalOutputMaxBatchBytes),
 	}
 }
 
-func (b *terminalOutputBatcher) append(conn *rpc.Connection, chunk []byte) error {
+func (b *outputBatcher) append(conn *rpc.Connection, chunk []byte) error {
 	b.pendingPayload = append(b.pendingPayload, chunk...)
 	if len(b.pendingPayload) < terminalOutputMaxBatchBytes {
 		return nil
@@ -182,7 +182,7 @@ func (b *terminalOutputBatcher) append(conn *rpc.Connection, chunk []byte) error
 	return b.flush(conn)
 }
 
-func (b *terminalOutputBatcher) flush(conn *rpc.Connection) error {
+func (b *outputBatcher) flush(conn *rpc.Connection) error {
 	if len(b.pendingPayload) == 0 {
 		return nil
 	}
@@ -192,6 +192,6 @@ func (b *terminalOutputBatcher) flush(conn *rpc.Connection) error {
 	return conn.WriteBinary(frames)
 }
 
-func (b *terminalOutputBatcher) hasPendingPayload() bool {
+func (b *outputBatcher) hasPendingPayload() bool {
 	return len(b.pendingPayload) > 0
 }

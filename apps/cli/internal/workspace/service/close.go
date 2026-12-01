@@ -46,7 +46,7 @@ func (s *Service) stopWorkspaceTerminals(workspaceID string) []string {
 func (s *Service) registryWorkspace(id string) (workspace.Workspace, error) {
 	ws, ok := s.deps.Registry.Get(id)
 	if !ok {
-		return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+		return workspace.Workspace{}, rpc.NewError(rpc.CodeNotFound, "workspace not found")
 	}
 	return ws, nil
 }
@@ -90,7 +90,7 @@ func removeClosePath(
 	if err != nil {
 		return result, err
 	}
-	if err := worktree.RemovePreparedWorktree(ctx, removal, plan); err != nil {
+	if err := worktree.RemovePrepared(ctx, removal, plan); err != nil {
 		return result, err
 	}
 	result.WorktreeRemoved = true
@@ -98,7 +98,7 @@ func removeClosePath(
 }
 
 func runPostCloseHook(ctx context.Context, req workspace.ClosePathRequest, result *workspace.CloseResult) {
-	hookResult, hookErr := hooks.RunHook(ctx, hooks.HookRequest{
+	hookResult, hookErr := hooks.Run(ctx, hooks.Request{
 		Command: req.PostHook, WorkspaceID: req.WorkspaceID, WorkspacePath: req.Path, HookName: "post",
 	})
 	if hookErr != nil {
@@ -106,5 +106,18 @@ func runPostCloseHook(ctx context.Context, req workspace.ClosePathRequest, resul
 		result.PostHookResult = &hookResult
 	} else if !hookResult.Skipped {
 		result.PostHookResult = &hookResult
+	}
+}
+
+func (s *Service) lookupCloseWorkspace(workspaceID string) (workspace.Workspace, error) {
+	if s.deps.Registry == nil {
+		return workspace.Workspace{}, fmt.Errorf("workspace runtime is unavailable")
+	}
+	return s.GetWorkspace(workspaceID)
+}
+
+func (s *Service) removeFromMemory(workspaceID string) {
+	if s.deps.Registry != nil {
+		s.deps.Registry.Remove(workspaceID)
 	}
 }

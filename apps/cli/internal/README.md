@@ -56,12 +56,11 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 | `localtask`, `localtask/store` | Local task lifecycle, workspace links, SQLite records and key counters, and task templates |
 | `scheduledjob`, `scheduledjob/store` | Cron scheduling, job runs, and SQLite job and run records |
 | `memory` | Memory service and configuration RPCs. `file`, `index`, `summarize`, and `persona` handle file access, indexing, summaries, and persona extraction |
-| `tokenusage` | Hourly usage types. `pricing`, `scanner`, `service`, and `store` handle costs, transcript scans, collection and upload, and SQLite persistence |
+| `tokenusage` | Hourly usage types. `pricing`, `scanner`, `service`, and `store` handle costs, transcript scans, local collection, and SQLite persistence |
 | `analytics`, `analytics/store` | `overview.*` RPCs and read-only SQLite reports |
 | `preferences`, `preferences/store` | `preferences.*` RPCs and SQLite preferences |
-| `desktopcontext` | Active project, workspace, file, and organization |
 | `account`, `account/login` | Login and session state, token storage and refresh, authentication RPCs, and browser OAuth |
-| `clitools`, `selfupdate` | CLI tool management and CLI binary updates |
+| `clitools`, `selfupdate` | CLI tool management (`detect` finds agent CLIs and `gh`, `install` installs pi and yishan) and CLI binary updates |
 
 ## Agents, capabilities, and platform
 
@@ -69,7 +68,7 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 |---|---|
 | `agent/pi/chat` | Pi chat RPCs and workspace task runs. `process` runs Pi subprocesses and reads session history. `session` tracks live sessions |
 | `agent/pi/home` | Managed Pi paths, credentials, skills, agent definitions, extensions, and tool catalog. Registers provider, `skill.*`, and `customize.*` RPCs |
-| `agent/catalog` | Model lists. `detect` and `install` find and install agent CLIs |
+| `agent/catalog` | Agent model lists |
 | `agent/command`, `agent/env`, `agent/kind` | Agent command construction, managed child environments, and shared agent kind constants |
 | `agent/run`, `agent/transcript` | Single-prompt execution and local transcript readers |
 | `agent/setup`, `agent/setup/hooks`, `agent/hook` | Managed integrations, hook rules, and daemon HTTP hook ingress |
@@ -81,7 +80,7 @@ boundaries. The PiG rule also applies to tests and restricts PiG to
 
 ## Errors
 
-Use `apperror.Error` for application errors. `rpc.MapRPCError` maps application
+Use `apperror.Error` for application errors. `rpc.MapError` maps application
 categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
 Use `errors.Is` for sentinel errors and `%w` to preserve them when adding context.
 

@@ -54,7 +54,7 @@ type DB struct {
 	path string
 }
 
-func OpenDB(dbPath string) (*DB, error) {
+func Open(dbPath string) (*DB, error) {
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
 		return nil, fmt.Errorf("create memory db directory: %w", err)
 	}
@@ -328,7 +328,7 @@ func (db *DB) AllPaths() ([]string, error) {
 	return paths, rows.Err()
 }
 
-func (db *DB) Search(query string, projectID string, fileType fileType, limit int) ([]MemorySearchResult, error) {
+func (db *DB) Search(query string, projectID string, fileType fileType, limit int) ([]SearchResult, error) {
 	db.mu.RLock()
 	defer db.mu.RUnlock()
 
@@ -360,9 +360,9 @@ func (db *DB) Search(query string, projectID string, fileType fileType, limit in
 	}
 	defer rows.Close()
 
-	var results []MemorySearchResult
+	var results []SearchResult
 	for rows.Next() {
-		var r MemorySearchResult
+		var r SearchResult
 		if err := rows.Scan(
 			&r.Path,
 			&r.Snippet,

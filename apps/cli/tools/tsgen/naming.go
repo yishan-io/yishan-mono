@@ -29,8 +29,67 @@ func propertyName(name string) string {
 var tsNames = map[string]string{
 	"yishan/apps/cli/internal/workspace.Record":    "WorkspaceRecord", // the stored record
 	"yishan/apps/cli/internal/workspace.Workspace": "Workspace",       // the runtime workspace
+	// workspace: types renamed to drop the Workspace prefix keep their TS names.
+	"yishan/apps/cli/internal/workspace.PullRequest": "WorkspacePullRequest",
+	// workspace/contextlink: sync types renamed to drop the ContextLink prefix.
+	"yishan/apps/cli/internal/workspace/contextlink.SyncRequest": "SyncContextLinkRequest",
+	"yishan/apps/cli/internal/workspace/contextlink.syncResult":  "SyncContextLinkResult",
 	// Distinguish the pi chat summary from the terminal session summary.
 	"yishan/apps/cli/internal/agent/pi/chat/process.SessionSummary": "PiSessionSummary",
+	// localtask: params and results renamed to drop the LocalTask prefix.
+	"yishan/apps/cli/internal/localtask.TemplatesResult":        "LocalTaskTemplatesResult",
+	"yishan/apps/cli/internal/localtask.SetTemplatesParams":     "LocalTaskSetTemplatesParams",
+	"yishan/apps/cli/internal/localtask.CreateParams":           "LocalTaskCreateParams",
+	"yishan/apps/cli/internal/localtask.IDParams":               "LocalTaskIDParams",
+	"yishan/apps/cli/internal/localtask.ListProjectionParams":   "LocalTaskListProjectionParams",
+	"yishan/apps/cli/internal/localtask.ListParams":             "LocalTaskListParams",
+	"yishan/apps/cli/internal/localtask.UpdateTagColorParams":   "LocalTaskUpdateTagColorParams",
+	"yishan/apps/cli/internal/localtask.CreateTagParams":        "LocalTaskCreateTagParams",
+	"yishan/apps/cli/internal/localtask.RenameTagParams":        "LocalTaskRenameTagParams",
+	"yishan/apps/cli/internal/localtask.DeleteTagParams":        "LocalTaskDeleteTagParams",
+	"yishan/apps/cli/internal/localtask.RenameTagResult":        "LocalTaskRenameTagResult",
+	"yishan/apps/cli/internal/localtask.DeleteTagResult":        "LocalTaskDeleteTagResult",
+	"yishan/apps/cli/internal/localtask.UpdateParams":           "LocalTaskUpdateParams",
+	"yishan/apps/cli/internal/localtask.SearchParams":           "LocalTaskSearchParams",
+	"yishan/apps/cli/internal/localtask.LinkWorkspaceParams":    "LocalTaskLinkWorkspaceParams",
+	"yishan/apps/cli/internal/localtask.LinkIDParams":           "LocalTaskLinkIDParams",
+	"yishan/apps/cli/internal/localtask.UpdateLinkStatusParams": "LocalTaskUpdateLinkStatusParams",
+	"yishan/apps/cli/internal/localtask.WorkspaceIDParams":      "LocalTaskWorkspaceIDParams",
+	"yishan/apps/cli/internal/localtask.ReadDocumentParams":     "LocalTaskReadDocumentParams",
+	"yishan/apps/cli/internal/localtask.WriteDocumentParams":    "LocalTaskWriteDocumentParams",
+	"yishan/apps/cli/internal/localtask.AppendNoteParams":       "LocalTaskAppendNoteParams",
+	"yishan/apps/cli/internal/localtask.FinishParams":           "LocalTaskFinishParams",
+	"yishan/apps/cli/internal/localtask.DocumentResult":         "LocalTaskDocumentResult",
+	"yishan/apps/cli/internal/localtask.DocumentWriteResult":    "LocalTaskDocumentWriteResult",
+	"yishan/apps/cli/internal/localtask.FinishResult":           "LocalTaskFinishResult",
+	// git: types renamed to drop the package prefix keep their TS names.
+	"yishan/apps/cli/internal/git.fileChange":            "GitChange",
+	"yishan/apps/cli/internal/git.ChangesBySection":      "GitChangesBySection",
+	"yishan/apps/cli/internal/git.BranchStatus":          "GitBranchStatus",
+	"yishan/apps/cli/internal/git.PullRequestCheck":      "GitPullRequestCheck",
+	"yishan/apps/cli/internal/git.PullRequestDeployment": "GitPullRequestDeployment",
+	"yishan/apps/cli/internal/git.commitFile":            "GitCommitFile",
+	"yishan/apps/cli/internal/git.commit":                "GitCommit",
+	"yishan/apps/cli/internal/git.CommitComparison":      "GitCommitComparison",
+	"yishan/apps/cli/internal/git.BranchDiffSummary":     "GitBranchDiffSummary",
+	"yishan/apps/cli/internal/git.DiffContent":           "GitDiffContent",
+	"yishan/apps/cli/internal/git.BranchList":            "GitBranchList",
+	"yishan/apps/cli/internal/git.InspectResult":         "GitInspectResult",
+	// files: types renamed to drop the File prefix keep their TS names.
+	"yishan/apps/cli/internal/files.Entry":        "FileEntry",
+	"yishan/apps/cli/internal/files.SearchResult": "FileSearchResult",
+	// project: types renamed to drop the Project prefix keep their TS names.
+	"yishan/apps/cli/internal/project.Command":        "ProjectCommand",
+	"yishan/apps/cli/internal/project.WithWorkspaces": "ProjectWithWorkspaces",
+	// preferences: params renamed to drop the Preferences prefix keep their TS names.
+	"yishan/apps/cli/internal/preferences.GetParams": "PreferencesGetParams",
+	"yishan/apps/cli/internal/preferences.SetParams": "PreferencesSetParams",
+	// memory: the config result renamed to drop the Memory prefix keeps its TS name.
+	"yishan/apps/cli/internal/memory.ConfigResult": "MemoryConfigResult",
+	// clitools: the mutation result renamed to drop the CLITool prefix keeps its TS name.
+	"yishan/apps/cli/internal/clitools.MutationResult": "CLIToolMutationResult",
+	// daemon: the ping result renamed to drop the Daemon prefix keeps its TS name.
+	"yishan/apps/cli/internal/daemon.PingResult": "DaemonPingResult",
 }
 
 // goKey is the key of t in tsNames.

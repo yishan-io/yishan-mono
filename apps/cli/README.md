@@ -78,44 +78,9 @@ Daemon endpoints:
 - WebSocket JSON-RPC: `/ws`
 - Health check: `/healthz`
 
-Supported JSON-RPC methods:
-
-- `daemon.ping`
-- `workspace.open`
-- `workspace.list`
-- `workspace.file.list`
-- `workspace.file.stat`
-- `workspace.file.read`
-- `workspace.file.write`
-- `workspace.file.delete`
-- `workspace.file.move`
-- `workspace.file.mkdir`
-- `workspace.file.diff`
-- `workspace.git.status`
-- `workspace.git.listChanges`
-- `workspace.git.track`
-- `workspace.git.unstage`
-- `workspace.git.revert`
-- `workspace.git.commit`
-- `workspace.git.branchStatus`
-- `workspace.git.commitsToTarget`
-- `workspace.git.commitDiff`
-- `workspace.git.branchDiff`
-- `workspace.git.branches`
-- `workspace.git.push`
-- `workspace.git.publish`
-- `workspace.git.renameBranch`
-- `workspace.git.removeBranch`
-- `workspace.git.worktree.create`
-- `workspace.git.worktree.remove`
-- `workspace.git.authorName`
-- `workspace.terminal.start`
-- `workspace.terminal.send`
-- `workspace.terminal.read`
-- `workspace.terminal.resize`
-- `workspace.terminal.stop`
-- `workspace.terminal.subscribe`
-- `workspace.terminal.unsubscribe`
+The JSON-RPC methods are listed in the daemon method table (`internal/daemon` `MethodTable`);
+`go generate ./tools/tsgen` writes their TypeScript contract to
+`apps/desktop/src/shared/contracts/generated/daemon.ts`.
 
 API-backed subcommands:
 
@@ -130,8 +95,7 @@ API-backed subcommands:
 
 Organization context:
 
-- The active org is the one last selected in the desktop app; the daemon saves it to `settings.yaml`.
-- Commands with `--org-id` fall back to the active org when the flag is omitted.
+- Commands with `--org-id` fall back to `$YISHAN_ORG_ID`, which Yishan terminals and agent sessions set.
 - `workspace create` runs on the local daemon.
 
 Workspace lifecycle examples:
@@ -168,7 +132,6 @@ profile root; account-scoped data lives under `accounts/<userId>/`:
   accounts/<userId>/         # per logged-in account
     yishan.db
     memory/memory.db
-    settings.yaml
 ```
 
 `user_id` comes from the JWT `sub` claim on browser login, from `WhoAmI` for

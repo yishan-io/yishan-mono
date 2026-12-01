@@ -26,7 +26,7 @@ func NewPullRequests(database *sql.DB) *PullRequests {
 
 // UpsertPR creates or refreshes a pull request observed for a workspace.
 func (store *PullRequests) UpsertPR(
-	ctx context.Context, workspaceID, organizationID string, pr *workspace.WorkspacePullRequest,
+	ctx context.Context, workspaceID, organizationID string, pr *workspace.PullRequest,
 ) error {
 	_, err := store.database.ExecContext(
 		ctx,
@@ -121,7 +121,7 @@ func requirePullRequestUpdated(workspaceID string, pullRequestID string, result 
 	return nil
 }
 
-func marshalPRMetadata(pullRequest *workspace.WorkspacePullRequest) string {
+func marshalPRMetadata(pullRequest *workspace.PullRequest) string {
 	metadata, err := json.Marshal(pullRequest)
 	if err != nil {
 		return ""
@@ -136,21 +136,21 @@ func optionalString(value string) *string {
 	return &value
 }
 
-func prState(pullRequest *workspace.WorkspacePullRequest) string {
+func prState(pullRequest *workspace.PullRequest) string {
 	if pullRequest.Status == "review" || pullRequest.Status == "draft" {
 		return "open"
 	}
 	return pullRequest.Status
 }
 
-func prDetectedAt(pullRequest *workspace.WorkspacePullRequest) string {
+func prDetectedAt(pullRequest *workspace.PullRequest) string {
 	if pullRequest.UpdatedAt != "" {
 		return pullRequest.UpdatedAt
 	}
 	return time.Now().UTC().Format(time.RFC3339Nano)
 }
 
-func prResolvedAt(pullRequest *workspace.WorkspacePullRequest) *string {
+func prResolvedAt(pullRequest *workspace.PullRequest) *string {
 	if pullRequest.Status != "merged" && pullRequest.Status != "closed" {
 		return nil
 	}

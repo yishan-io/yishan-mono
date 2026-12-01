@@ -19,20 +19,19 @@ var scpRemotePattern = regexp.MustCompile(`^git@([^:]+):(.+)$`)
 // inferRepoSource parses https/http/ssh/git URLs and scp-style git@host:path
 // remotes into a provider and an owner/repo key.
 func inferRepoSource(repoURL string) (repoSource, error) {
-	trimmed := strings.TrimSpace(repoURL)
-	if match := scpRemotePattern.FindStringSubmatch(trimmed); match != nil {
-		return buildRepoSource(match[1], match[2], trimmed)
+	if match := scpRemotePattern.FindStringSubmatch(repoURL); match != nil {
+		return buildRepoSource(match[1], match[2], repoURL)
 	}
-	parsed, err := url.Parse(trimmed)
+	parsed, err := url.Parse(repoURL)
 	if err != nil || parsed.Host == "" {
-		return repoSource{}, fmt.Errorf("invalid git URL %q", trimmed)
+		return repoSource{}, fmt.Errorf("invalid git URL %q", repoURL)
 	}
 	switch parsed.Scheme {
 	case "https", "http", "ssh", "git":
 	default:
-		return repoSource{}, fmt.Errorf("invalid git URL %q", trimmed)
+		return repoSource{}, fmt.Errorf("invalid git URL %q", repoURL)
 	}
-	return buildRepoSource(parsed.Host, parsed.Path, trimmed)
+	return buildRepoSource(parsed.Host, parsed.Path, repoURL)
 }
 
 func buildRepoSource(host string, repoPath string, rawURL string) (repoSource, error) {
@@ -65,19 +64,4 @@ func providerFromHost(host string) string {
 	default:
 		return "generic"
 	}
-}
-
-var taskPrefixPattern = regexp.MustCompile(`^[A-Z]{3,5}$`)
-
-// reservedTaskPrefix is used by personal Local Task keys.
-const reservedTaskPrefix = "PERS"
-
-func validateTaskPrefix(prefix string) error {
-	if !taskPrefixPattern.MatchString(prefix) {
-		return fmt.Errorf("task prefix must be 3-5 uppercase ASCII letters")
-	}
-	if prefix == reservedTaskPrefix {
-		return fmt.Errorf("task prefix %s is reserved", reservedTaskPrefix)
-	}
-	return nil
 }

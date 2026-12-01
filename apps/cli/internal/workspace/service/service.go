@@ -7,7 +7,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"sync"
 
 	"yishan/apps/cli/internal/events"
@@ -39,23 +38,23 @@ type CreateFollowUp interface {
 
 // Deps are the explicit dependencies of the workspace application service.
 type Deps struct {
-	Registry     *instance.Registry
-	Store        workspace.WorkspaceStore
+	Registry *instance.Registry
+	// Store is the workspace record store; nil disables local persistence.
+	Store        *workspacestore.Workspaces
 	PullRequests interface {
 		ListPRsByWorkspace(context.Context, string) ([]workspace.PullRequestHistory, error)
 	}
-	Files            *files.FileService
-	Git              *git.GitService
-	InspectLocalPath func(context.Context, string) (git.GitInspectResult, error)
+	Files            *files.Service
+	Git              *git.Service
+	InspectLocalPath func(context.Context, string) (git.InspectResult, error)
 	Terminals        *term.Manager
 
 	Memory       *memory.Service
 	TokenUsage   tokenusage.Service
 	Events       *eventbus.Hub
-	Watchers     *workspacewatchers.Watchers
+	Watchers     *workspacewatchers.Manager
 	PRTracker    *workspaceprtracker.Tracker
-	CleanupStore *workspacestore.WorkspaceCleanupStore
-	Database     *sql.DB
+	CleanupStore *workspacestore.Cleanups
 	ListProjects func(context.Context, string) ([]project.Project, error)
 	NodeID       string
 	LogFilePath  string
@@ -101,17 +100,16 @@ type Service struct {
 	router *rpc.Router
 }
 
-// NewService builds the workspace application service.
-func NewService(deps Deps) *Service {
+// New builds the workspace application service.
+func New(deps Deps) *Service {
 	if deps.ServerCtx == nil {
 		deps.ServerCtx = context.Background()
 	}
-	service := &Service{
+	return &Service{
 		deps:                   deps,
 		reservedCreateNames:    make(map[string]struct{}),
 		reservedCreateBranches: make(map[string]struct{}),
 	}
-	return service
 }
 
 // SetCreateFollowUp attaches the task-run follow-up after the agent service is composed.
@@ -151,19 +149,6 @@ type CreateResult struct {
 	Status        string
 	WorkspaceName string
 	Branch        string
-}
-
-// CleanupRequest mirrors workspace.ClosePathRequest for the daemon's pending
-// cleanup store (create rollback / close retry).
-type CleanupRequest struct {
-	WorkspaceID      string
-	Path             string
-	Branch           string
-	RemoveBranch     bool
-	ForceWorktree    bool
-	ForceBranch      bool
-	PostHook         string
-	AgentSummaryDone bool
 }
 
 // AgentCleanup finishes the admission barrier for a workspace close.

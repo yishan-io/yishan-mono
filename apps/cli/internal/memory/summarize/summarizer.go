@@ -16,6 +16,7 @@ import (
 	memoryfile "yishan/apps/cli/internal/memory/file"
 
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 // BuiltInAgentKind is the fixed agent used for memory and persona summarization.
@@ -80,7 +81,7 @@ type Summarizer struct {
 }
 
 // New creates a summarizer. If reader is nil, it reads local agent transcripts.
-func New(cfg SummarizerConfig, runAgent RunAgentFunc, reader SessionReader) *Summarizer {
+func New(cfg Config, runAgent RunAgentFunc, reader SessionReader) *Summarizer {
 	if reader == nil {
 		reader = transcript.NewReader()
 	}
@@ -96,20 +97,16 @@ func (s *Summarizer) Enabled() bool {
 	return s.enabled && s.runAgent != nil
 }
 
-func (s *Summarizer) UpdateConfig(cfg SummarizerConfig) {
+func (s *Summarizer) UpdateConfig(cfg Config) {
 	s.enabled = cfg.Enabled
 	s.model = cfg.Model
-}
-
-func (s *Summarizer) resolveSummarizeAgent() string {
-	return BuiltInAgentKind
 }
 
 // SummarizeSession runs the full summarize pipeline for the given workspace.
 // Skipped sessions are returned explicitly so callers can distinguish them
 // from real summarize runs that wrote no files.
 func (s *Summarizer) SummarizeSession(sessionAgent string, workspacePath string) (Result, error) {
-	summarizeAgent := s.resolveSummarizeAgent()
+	summarizeAgent := BuiltInAgentKind
 	result := Result{
 		Skipped:         true,
 		SourceAgent:     sessionAgent,
@@ -138,8 +135,8 @@ func (s *Summarizer) SummarizeSession(sessionAgent string, workspacePath string)
 	if contextRoot != "" {
 		memoryPath = filepath.Join(contextRoot, "MEMORY.md")
 	} else {
-		memoryPath = filepath.Join(workspacePath, index.ContextDirectoryName, "MEMORY.md")
-		contextRoot = filepath.Join(workspacePath, index.ContextDirectoryName)
+		memoryPath = filepath.Join(workspacePath, config.ContextDirName, "MEMORY.md")
+		contextRoot = filepath.Join(workspacePath, config.ContextDirName)
 	}
 
 	existingContent := ""
@@ -278,7 +275,7 @@ func mergeAndWrite(
 	contextRoot string,
 ) ([]string, error) {
 	var writtenPaths []string
-	err := memoryfile.WithMemoryLock(memoryPath, func() error {
+	err := memoryfile.WithLock(memoryPath, func() error {
 		currentContent, err := readCurrentMemoryContent(memoryPath, existingContent)
 		if err != nil {
 			return err
@@ -344,7 +341,7 @@ func mergeContentAndWrite(
 		writtenPaths = append(writtenPaths, budget.OverflowPaths...)
 	}
 
-	if err := memoryfile.WriteMemoryFileAtomic(memoryPath, newContent); err != nil {
+	if err := memoryfile.WriteAtomic(memoryPath, newContent); err != nil {
 		return nil, err
 	}
 	writtenPaths = append(writtenPaths, memoryPath)
@@ -452,5 +449,5 @@ func NormalizeEntry(entry string) string {
 		"(", " ",
 		")", " ",
 	)
-	return strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(replacer.Replace(entry)))), " ")
+	return strings.Join(strings.Fields(strings.ToLower(replacer.Replace(entry))), " ")
 }

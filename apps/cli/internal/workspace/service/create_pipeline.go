@@ -5,19 +5,19 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-type PreparedPlan struct {
+type preparedPlan struct {
 	WorkspaceID string
 	LocalCreate *workspace.CreateRequest
 }
 
-type ExecutePreparedPlanDependencies struct {
+type runPlanDeps struct {
 	Now                func() string
 	ExecuteLocalCreate func(context.Context, workspace.CreateProgressReporter) error
 	PublishProgress    func(workspace.CreateProgressEvent)
 	PublishFailed      func(workspace.FailedEvent)
 }
 
-type ExecuteLocalCreateDependencies struct {
+type localCreateDeps struct {
 	Now                         func() string
 	CreateWorkspaceWithProgress func(
 		context.Context, workspace.CreateRequest, workspace.CreateProgressReporter,
@@ -28,7 +28,7 @@ type ExecuteLocalCreateDependencies struct {
 	PublishCompleted     func(workspace.Workspace)
 }
 
-func ExecutePreparedPlan(ctx context.Context, plan PreparedPlan, deps ExecutePreparedPlanDependencies) {
+func runPlan(ctx context.Context, plan preparedPlan, deps runPlanDeps) {
 	reportProgress := func(event workspace.CreateProgressEvent) {
 		if deps.PublishProgress != nil {
 			deps.PublishProgress(event)
@@ -36,7 +36,7 @@ func ExecutePreparedPlan(ctx context.Context, plan PreparedPlan, deps ExecutePre
 	}
 
 	reportFailed := func(message string) {
-		reportProgress(BuildFailedProgressEvent(plan.WorkspaceID, message, deps.Now))
+		reportProgress(failedProgressEvent(plan.WorkspaceID, message, deps.Now))
 		if deps.PublishFailed != nil {
 			deps.PublishFailed(workspace.FailedEvent{WorkspaceID: plan.WorkspaceID, Message: message})
 		}
@@ -49,11 +49,11 @@ func ExecutePreparedPlan(ctx context.Context, plan PreparedPlan, deps ExecutePre
 	}
 }
 
-func ExecuteLocalCreate(
+func runLocalCreate(
 	ctx context.Context,
 	workspaceID string,
 	req workspace.CreateRequest,
-	deps ExecuteLocalCreateDependencies,
+	deps localCreateDeps,
 	reportProgress workspace.CreateProgressReporter,
 ) error {
 	created, err := deps.CreateWorkspaceWithProgress(ctx, req, reportProgress)
@@ -69,7 +69,7 @@ func ExecuteLocalCreate(
 		}
 	}
 	if reportProgress != nil {
-		reportProgress(BuildCompletedProgressEvent(created.ID, deps.Now))
+		reportProgress(completedProgressEvent(created.ID, deps.Now))
 	}
 	if deps.PublishCompleted != nil {
 		deps.PublishCompleted(created)
@@ -77,7 +77,7 @@ func ExecuteLocalCreate(
 	return nil
 }
 
-func BuildFailedProgressEvent(workspaceID string, message string, now func() string) workspace.CreateProgressEvent {
+func failedProgressEvent(workspaceID string, message string, now func() string) workspace.CreateProgressEvent {
 	createdAt := ""
 	if now != nil {
 		createdAt = now()
@@ -92,7 +92,7 @@ func BuildFailedProgressEvent(workspaceID string, message string, now func() str
 	}
 }
 
-func BuildCompletedProgressEvent(workspaceID string, now func() string) workspace.CreateProgressEvent {
+func completedProgressEvent(workspaceID string, now func() string) workspace.CreateProgressEvent {
 	createdAt := ""
 	if now != nil {
 		createdAt = now()

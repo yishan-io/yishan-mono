@@ -20,12 +20,9 @@ func TestPersistAuthTokensWritesUserIDWhenProvided(t *testing.T) {
 			RefreshTokenExpiresAt: "2026-05-11T11:10:00Z",
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() {
-		Configure(nil)
-	})
+	session := New(cfg)
 
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:           cfg.API.Token,
 		RefreshToken:          cfg.API.RefreshToken,
 		AccessTokenExpiresAt:  cfg.API.AccessTokenExpiresAt,
@@ -57,13 +54,10 @@ func TestPersistAuthTokensKeepsUserIDWhenUpdateOmitsIt(t *testing.T) {
 			RefreshTokenExpiresAt: "2026-05-11T11:10:00Z",
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() {
-		Configure(nil)
-	})
+	session := New(cfg)
 
 	// Seed the file with a known user_id first (as a prior login would).
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:           cfg.API.Token,
 		RefreshToken:          cfg.API.RefreshToken,
 		AccessTokenExpiresAt:  cfg.API.AccessTokenExpiresAt,
@@ -74,7 +68,7 @@ func TestPersistAuthTokensKeepsUserIDWhenUpdateOmitsIt(t *testing.T) {
 	}
 
 	// A token refresh update carries no user_id and must not wipe it.
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:           "new-access",
 		RefreshToken:          "new-refresh",
 		AccessTokenExpiresAt:  "2026-05-12T10:10:00Z",
@@ -105,12 +99,9 @@ func TestClearAuthStateClearsUserID(t *testing.T) {
 			RefreshTokenExpiresAt: "2026-05-11T11:10:00Z",
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() {
-		Configure(nil)
-	})
+	session := New(cfg)
 
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:           cfg.API.Token,
 		RefreshToken:          cfg.API.RefreshToken,
 		AccessTokenExpiresAt:  cfg.API.AccessTokenExpiresAt,
@@ -120,7 +111,7 @@ func TestClearAuthStateClearsUserID(t *testing.T) {
 		t.Fatalf("seed user id: %v", err)
 	}
 
-	if err := ClearAuthState(); err != nil {
+	if err := session.ClearAuthState(); err != nil {
 		t.Fatalf("clear auth state: %v", err)
 	}
 

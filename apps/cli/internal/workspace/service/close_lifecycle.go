@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
@@ -15,7 +14,7 @@ import (
 // closeCommand validates the workspace.close request and closes
 // the workspace on this machine, which owns every workspace it lists.
 func (s *Service) closeCommand(ctx context.Context, command workspace.CloseCommand) (workspace.CloseResult, error) {
-	if strings.TrimSpace(command.ProjectID) == "" {
+	if command.ProjectID == "" {
 		return workspace.CloseResult{}, apperror.New(apperror.InvalidParams, "projectId is required")
 	}
 	return s.CloseLocal(ctx, command)
@@ -67,7 +66,7 @@ func (s *Service) prepareClose(closeReq workspace.CloseCommand) (workspace.Works
 		log.Warn().Err(err).Str("workspaceId", closeReq.WorkspaceID).Msg("failed to mark workspace closing")
 	}
 	if s.deps.TokenUsage != nil {
-		s.deps.TokenUsage.SyncNow("close")
+		s.deps.TokenUsage.ScanNow("close")
 	}
 	ws, wsErr := s.lookupCloseWorkspace(closeReq.WorkspaceID)
 	if wsErr != nil {
@@ -168,9 +167,28 @@ func (s *Service) restoreCloseFailure(ws workspace.Workspace, wsErr error) error
 }
 
 func (s *Service) registerCloseCleanup(closeReq workspace.CloseCommand, ws workspace.Workspace) error {
-	return s.registerCleanup(CleanupRequest{
+	return s.registerCleanup(workspace.ClosePathRequest{
 		WorkspaceID: closeReq.WorkspaceID, Path: ws.Path, Branch: closeReq.Branch,
 		RemoveBranch: closeReq.RemoveBranch, ForceWorktree: closeReq.ForceWorktree,
 		ForceBranch: closeReq.ForceBranch, PostHook: closeReq.PostHook,
 	})
+}
+
+func (s *Service) summarizeUsedAgents(workspaceID string, closeReq workspace.CloseCommand) {
+	if s.deps.Memory == nil {
+		return
+	}
+	agents := s.getAgentUsage(workspaceID)
+	if len(agents) == 0 {
+		return
+	}
+	ws, err := s.GetWorkspace(workspaceID)
+	if err != nil {
+		log.Warn().Err(err).Str("workspaceId", workspaceID).Msg("cannot resolve workspace for agent summarization")
+		return
+	}
+	log.Info().Strs("agents", agents).Str("workspaceId", workspaceID).Msg("summarizing agents used in workspace")
+	for _, agent := range agents {
+		s.deps.Memory.SummarizeSession(agent, ws.Path, ws.ProjectID)
+	}
 }

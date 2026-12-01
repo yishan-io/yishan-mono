@@ -31,3 +31,16 @@ func TestLegacyTaskPrefixCandidates(t *testing.T) {
 		t.Fatalf("expected short names to fall back to PRJ letters, got %q", seed)
 	}
 }
+
+func TestValidateTaskPrefix(t *testing.T) {
+	for _, valid := range []string{"ABC", "ABCDE"} {
+		if err := validateTaskPrefix(valid); err != nil {
+			t.Fatalf("%s: %v", valid, err)
+		}
+	}
+	for _, invalid := range []string{"AB", "ABCDEF", "abc", "PERS", "AB1"} {
+		if err := validateTaskPrefix(invalid); err == nil {
+			t.Fatalf("expected %q to be rejected", invalid)
+		}
+	}
+}

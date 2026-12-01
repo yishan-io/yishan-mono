@@ -19,12 +19,12 @@ func (command watcherCommandFunc) CommandContext(ctx context.Context, args ...st
 }
 
 type watcherTestGit struct {
-	*git.GitService
+	*git.Service
 	command watcherCommandFunc
 }
 
 func installGitCommand(w *worktreeWatcher, command watcherCommandFunc) {
-	w.gitService = &watcherTestGit{GitService: git.NewGitServiceWithRunner(command), command: command}
+	w.gitService = &watcherTestGit{Service: git.NewWithRunner(command), command: command}
 }
 
 func defaultGitCommand(ctx context.Context, args ...string) (*exec.Cmd, bool) {

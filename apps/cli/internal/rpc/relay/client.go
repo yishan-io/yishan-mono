@@ -13,18 +13,9 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog/log"
 
-	relayprotocol "yishan/packages/relay-protocol-go"
-
 	"yishan/apps/cli/internal/cloudapi"
 	"yishan/apps/cli/internal/platform/version"
 	"yishan/apps/cli/internal/rpc"
-)
-
-// Relay protocol method names are defined by the shared relay protocol module
-// and re-exported here so CLI consumers keep the relay.Method* names.
-const (
-	MethodPing = relayprotocol.MethodPing
-	MethodPong = relayprotocol.MethodPong
 )
 
 const (
@@ -248,11 +239,11 @@ func appendClientMetadata(endpoint string, nodeID string) string {
 		return endpoint
 	}
 	query := parsed.Query()
-	if trimmed := strings.TrimSpace(nodeID); trimmed != "" {
-		query.Set("nodeId", trimmed)
+	if nodeID != "" {
+		query.Set("nodeId", nodeID)
 	}
-	if version := strings.TrimSpace(version.Version); version != "" {
-		query.Set("version", version)
+	if version.Version != "" {
+		query.Set("version", version.Version)
 	}
 	parsed.RawQuery = query.Encode()
 	return parsed.String()

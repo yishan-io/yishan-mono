@@ -32,14 +32,3 @@ func TestInitLocalDatabase_CreatesMigratedProfileDatabase(t *testing.T) {
 		t.Fatalf("expected profile database: %v", err)
 	}
 }
-
-func TestBuildMemorySummarizerConfigPreservesLocalDefaults(t *testing.T) {
-	cfg := buildMemorySummarizerConfig(RunConfig{MemorySummarizer: true})
-
-	if cfg.DisableProjectMemory {
-		t.Fatal("expected local project memory to remain enabled")
-	}
-	if cfg.DisablePersona {
-		t.Fatal("expected local persona to remain enabled")
-	}
-}

@@ -5,7 +5,6 @@ package analytics
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/rpc"
@@ -40,13 +39,6 @@ func NewService(deps Deps) *Service {
 		deps.Now = time.Now
 	}
 	return &Service{deps: deps}
-}
-
-// Register binds the Overview methods to their typed implementations.
-func (s *Service) Register(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodOverviewTokenUsage, s.TokenUsage)
-	rpc.Register(router, rpc.MethodOverviewModelBreakdown, s.ModelBreakdown)
-	rpc.Register(router, rpc.MethodOverviewWorkspaceInsights, s.WorkspaceInsights)
 }
 
 var rangeDays = map[string]int{"7d": 7, "30d": 30, "90d": 90}
@@ -91,14 +83,14 @@ func (s *Service) WorkspaceInsights(
 func (s *Service) filter(request rpc.OverviewQueryParams) (OverviewFilter, error) {
 	days, ok := rangeDays[request.Range]
 	if !ok {
-		return OverviewFilter{}, rpc.NewRPCError(rpc.CodeInvalidParams, "invalid range: "+request.Range)
+		return OverviewFilter{}, rpc.NewError(rpc.CodeInvalidParams, "invalid range: "+request.Range)
 	}
 	now := s.deps.Now().UTC()
 	return OverviewFilter{
 		Since:          now.Add(-time.Duration(days) * 24 * time.Hour),
 		Until:          now,
-		ProjectID:      strings.TrimSpace(request.ProjectID),
-		OrganizationID: strings.TrimSpace(request.OrganizationID),
+		ProjectID:      request.ProjectID,
+		OrganizationID: request.OrganizationID,
 	}, nil
 }
 
@@ -109,6 +101,6 @@ func parseGranularity(value string) (OverviewGranularity, error) {
 	case OverviewGranularityHour:
 		return OverviewGranularityHour, nil
 	default:
-		return "", rpc.NewRPCError(rpc.CodeInvalidParams, "invalid granularity: "+value)
+		return "", rpc.NewError(rpc.CodeInvalidParams, "invalid granularity: "+value)
 	}
 }

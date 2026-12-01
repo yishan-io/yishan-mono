@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
+	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
 // CreateRequest carries everything needed to resolve and provision a worktree.
@@ -47,7 +48,7 @@ func ResolveCreatePaths(req CreateRequest) (CreatePaths, error) {
 	if workspaceName == "" {
 		return CreatePaths{}, apperror.New(apperror.InvalidParams, "workspaceName is empty after sanitization")
 	}
-	worktreePath, err := DefaultWorktreePath(repoKey, workspaceName)
+	worktreePath, err := DefaultPath(repoKey, workspaceName)
 	if err != nil {
 		return CreatePaths{}, err
 	}
@@ -60,7 +61,7 @@ func ResolveCreatePaths(req CreateRequest) (CreatePaths, error) {
 // fetches it with a shallow, blobless fetch before creating the worktree.
 // Returns the created worktree path.
 func Create(ctx context.Context, req CreateRequest, paths CreatePaths) (string, error) {
-	sourceBranch := strings.TrimSpace(req.SourceBranch)
+	sourceBranch := req.SourceBranch
 
 	// Fast path: ref already available locally — no network round-trip.
 	if RefExists(ctx, paths.SourcePath, sourceBranch) {
@@ -68,7 +69,7 @@ func Create(ctx context.Context, req CreateRequest, paths CreatePaths) (string, 
 		// object name" errors (stale packed-ref divergence or a local branch
 		// with the same slash-delimited name as the remote ref).
 		resolved := resolveRef(ctx, paths.SourcePath, sourceBranch)
-		if err := CreateWorktree(
+		if err := Add(
 			ctx,
 			paths.SourcePath,
 			req.TargetBranch,
@@ -89,16 +90,16 @@ func Create(ctx context.Context, req CreateRequest, paths CreatePaths) (string, 
 	// Re-resolve after fetch in case the ref is now available as a full
 	// remote-tracking ref (e.g. refs/remotes/origin/main).
 	resolved := resolveRef(ctx, paths.SourcePath, sourceBranch)
-	if err := CreateWorktree(ctx, paths.SourcePath, req.TargetBranch, paths.WorktreePath, true, resolved); err != nil {
+	if err := Add(ctx, paths.SourcePath, req.TargetBranch, paths.WorktreePath, true, resolved); err != nil {
 		return "", err
 	}
 	return paths.WorktreePath, nil
 }
 
-// CreateWorktree adds a git worktree at the given path. With createBranch it
+// Add adds a git worktree at the given path. With createBranch it
 // creates the branch from fromRef (default HEAD); otherwise it checks out the
 // existing branch.
-func CreateWorktree(
+func Add(
 	ctx context.Context,
 	root string,
 	branch string,
@@ -106,10 +107,10 @@ func CreateWorktree(
 	createBranch bool,
 	fromRef string,
 ) error {
-	if strings.TrimSpace(branch) == "" {
+	if branch == "" {
 		return apperror.New(apperror.InvalidParams, "branch is required")
 	}
-	if strings.TrimSpace(worktreePath) == "" {
+	if worktreePath == "" {
 		return apperror.New(apperror.InvalidParams, "worktreePath is required")
 	}
 
@@ -122,24 +123,24 @@ func CreateWorktree(
 	}
 
 	if createBranch {
-		ref := strings.TrimSpace(fromRef)
+		ref := fromRef
 		if ref == "" {
 			ref = "HEAD"
 		}
-		_, err := gitCommandCombined(ctx, root, "worktree", "add", "-b", branch, absWorktreePath, ref)
+		_, err := gitexec.CombinedOutput(ctx, root, "worktree", "add", "-b", branch, absWorktreePath, ref)
 		return err
 	}
 
-	_, err = gitCommandCombined(ctx, root, "worktree", "add", absWorktreePath, branch)
+	_, err = gitexec.CombinedOutput(ctx, root, "worktree", "add", absWorktreePath, branch)
 	return err
 }
 
 // RefExists reports whether a ref exists in the repository at root.
 func RefExists(ctx context.Context, root string, ref string) bool {
-	if strings.TrimSpace(ref) == "" || ref == "HEAD" {
+	if ref == "" || ref == "HEAD" {
 		return false
 	}
-	_, err := gitCommand(ctx, root, "rev-parse", "--verify", ref)
+	_, err := gitexec.Output(ctx, root, "rev-parse", "--verify", ref)
 	return err == nil
 }
 
@@ -157,11 +158,11 @@ func FetchRefShallow(ctx context.Context, root string, ref string) error {
 	}
 
 	args := []string{"fetch", remote, "--quiet", "--no-tags", "--depth=1", "--filter=blob:none"}
-	if strings.TrimSpace(ref) != "" && ref != "HEAD" {
+	if ref != "" && ref != "HEAD" {
 		args = append(args, ref)
 	}
 
-	_, err = gitCommandCombined(ctx, root, args...)
+	_, err = gitexec.CombinedOutput(ctx, root, args...)
 	return err
 }
 
@@ -182,16 +183,16 @@ func FetchRefShallow(ctx context.Context, root string, ref string) error {
 // form. If no unambiguous resolution is possible the original ref is returned
 // so callers still get a best-effort result.
 func resolveRef(ctx context.Context, root string, ref string) string {
-	if strings.TrimSpace(ref) == "" || ref == "HEAD" {
+	if ref == "" || ref == "HEAD" {
 		return ref
 	}
 	if strings.Contains(ref, "/") && !strings.HasPrefix(ref, "refs/") {
 		candidate := "refs/remotes/" + ref
-		if _, err := gitCommand(ctx, root, "rev-parse", "--verify", candidate); err == nil {
+		if _, err := gitexec.Output(ctx, root, "rev-parse", "--verify", candidate); err == nil {
 			return candidate
 		}
 	}
-	out, err := gitCommand(ctx, root, "rev-parse", "--verify", "--symbolic-full-name", ref)
+	out, err := gitexec.Output(ctx, root, "rev-parse", "--verify", "--symbolic-full-name", ref)
 	if err != nil {
 		return ref
 	}
@@ -206,11 +207,11 @@ func resolveRef(ctx context.Context, root string, ref string) string {
 // It prefers "origin"; if absent it falls back to the first available remote.
 // Returns an empty string when no remotes are configured.
 func resolveRemote(ctx context.Context, root string) (string, error) {
-	out, err := gitCommand(ctx, root, "remote")
+	out, err := gitexec.Output(ctx, root, "remote")
 	if err != nil {
 		return "", err
 	}
-	remotes := splitNonEmptyLines(out)
+	remotes := gitexec.SplitNonEmptyLines(out)
 	if len(remotes) == 0 {
 		return "", nil
 	}

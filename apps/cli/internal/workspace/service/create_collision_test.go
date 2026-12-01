@@ -19,7 +19,7 @@ func TestCreateLocalTask_CollidingTitleResolvesNameAndBranch(t *testing.T) {
 
 	const repoKey = "owner/local-task-title-collision"
 	for _, name := range []string{"ship-release", "ship-release-2"} {
-		path, err := worktree.DefaultWorktreePath(repoKey, name)
+		path, err := worktree.DefaultPath(repoKey, name)
 		if err != nil {
 			t.Fatalf("worktree path: %v", err)
 		}

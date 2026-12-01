@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os/exec"
 	"runtime"
-	"strings"
 
 	"yishan/apps/cli/internal/platform/shellenv"
 )
@@ -19,7 +18,7 @@ import (
 // with "executable file not found in $PATH" and model listing silently falls
 // back to the static defaults.
 func resolveCLIBinary(binary string, env []string) (string, error) {
-	if strings.TrimSpace(binary) == "" {
+	if binary == "" {
 		return "", fmt.Errorf("empty binary name")
 	}
 	path := shellenv.ResolveExecutablePathFromEnv(binary, env)

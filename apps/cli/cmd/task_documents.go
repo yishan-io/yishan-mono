@@ -1,8 +1,6 @@
 package cmd
 
 import (
-	"strings"
-
 	"github.com/spf13/cobra"
 
 	"yishan/apps/cli/cmd/output"
@@ -51,11 +49,11 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	document, err := command.Flags().GetString("document")
+	document, err := flagString(command, "document")
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(document) == "" {
+	if document == "" {
 		return newUsageError("--document is required: use notes, plan, or outcome")
 	}
 	content, err := readContentInput(command, "content")
@@ -67,9 +65,9 @@ func runTaskWrite(command *cobra.Command, args []string) error {
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result localtask.LocalTaskDocumentWriteResult
-		if err := client.Call(rpc.MethodLocalTaskWriteDocument, localtask.LocalTaskWriteDocumentParams{
-			ID: task.ID, Document: strings.TrimSpace(document), Content: content,
+		var result localtask.DocumentWriteResult
+		if err := client.Call(rpc.MethodLocalTaskWriteDocument, localtask.WriteDocumentParams{
+			ID: task.ID, Document: document, Content: content,
 		}, &result); err != nil {
 			return err
 		}
@@ -91,8 +89,8 @@ func runTaskAppendNote(command *cobra.Command, args []string) error {
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result localtask.LocalTaskDocumentWriteResult
-		if err := client.Call(rpc.MethodLocalTaskAppendNote, localtask.LocalTaskAppendNoteParams{
+		var result localtask.DocumentWriteResult
+		if err := client.Call(rpc.MethodLocalTaskAppendNote, localtask.AppendNoteParams{
 			ID: task.ID, Content: content,
 		}, &result); err != nil {
 			return err
@@ -115,8 +113,8 @@ func runTaskFinish(command *cobra.Command, args []string) error {
 		if resolveErr != nil {
 			return resolveErr
 		}
-		var result localtask.LocalTaskFinishResult
-		if err := client.Call(rpc.MethodLocalTaskFinish, localtask.LocalTaskFinishParams{
+		var result localtask.FinishResult
+		if err := client.Call(rpc.MethodLocalTaskFinish, localtask.FinishParams{
 			ID: task.ID, Outcome: outcome,
 		}, &result); err != nil {
 			return err

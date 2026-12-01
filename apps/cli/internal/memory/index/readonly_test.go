@@ -11,7 +11,7 @@ func TestOpenReadOnly_SearchWorks(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "test.db")
 
-	db, err := OpenDB(dbPath)
+	db, err := Open(dbPath)
 	if err != nil {
 		t.Fatalf("OpenDB: %v", err)
 	}
@@ -48,7 +48,7 @@ func TestOpenReadOnly_RejectsWrites(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "test.db")
 
-	db, err := OpenDB(dbPath)
+	db, err := Open(dbPath)
 	if err != nil {
 		t.Fatalf("OpenDB: %v", err)
 	}
@@ -86,7 +86,7 @@ func TestOpenReadOnly_OldSchemaRequiresWritableReconcileUpgrade(t *testing.T) {
 	if _, err := OpenReadOnly(dbPath); !errors.Is(err, ErrSchemaMigrationRequired) {
 		t.Fatalf("OpenReadOnly error = %v, want migration required", err)
 	}
-	writable, err := OpenDB(dbPath)
+	writable, err := Open(dbPath)
 	if err != nil {
 		t.Fatalf("OpenDB upgrade: %v", err)
 	}

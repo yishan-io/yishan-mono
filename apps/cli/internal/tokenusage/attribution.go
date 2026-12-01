@@ -74,17 +74,17 @@ func EnrichFromWorkspaces(rows []HourlyUsageRow, workspaces []workspace.Workspac
 
 	filtered := make([]HourlyUsageRow, 0, len(rows))
 	for _, row := range rows {
-		if strings.EqualFold(strings.TrimSpace(row.WorkspaceID), "unknown") {
+		if strings.EqualFold(row.WorkspaceID, "unknown") {
 			continue
 		}
 		if ws, ok := workspaceByID[row.WorkspaceID]; ok {
-			if strings.TrimSpace(row.ProjectID) == "" ||
-				strings.EqualFold(strings.TrimSpace(row.ProjectID), "unknown") {
-				if strings.TrimSpace(ws.ProjectID) != "" {
+			if row.ProjectID == "" ||
+				strings.EqualFold(row.ProjectID, "unknown") {
+				if ws.ProjectID != "" {
 					row.ProjectID = ws.ProjectID
 				}
 			}
-			if strings.TrimSpace(row.WorkspacePath) == "" {
+			if row.WorkspacePath == "" {
 				row.WorkspacePath = ws.Path
 			}
 			row.OrganizationID = ws.OrgID

@@ -13,22 +13,20 @@ import (
 	"yishan/apps/cli/internal/agent/hook"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/rpc/relay"
 	"yishan/apps/cli/internal/scheduledjob"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
 )
 
@@ -42,18 +40,15 @@ type Config struct {
 	// AgentStderr captures managed agent process stderr. It follows the active
 	// daemon log writer when account-scoped logging is enabled.
 	AgentStderr io.Writer
-	// DaemonWSEndpoint is the loopback endpoint injected into managed children.
-	DaemonWSEndpoint string
-	Database         *sql.DB
+	// WSEndpoint is the loopback endpoint injected into managed children.
+	WSEndpoint string
+	Database   *sql.DB
 	// EnvDir is the profile (env root) directory: the token-usage pricing
 	// cache stays machine/runtime-level and does not move with the account.
 	EnvDir string
 	// DataDir is the per-account data dir: settings, memory, and the local
 	// database live here.
-	DataDir      string
-	SettingsPath string
-
-	MemorySummarizer summarize.SummarizerConfig
+	DataDir string
 
 	// TokenUsage overrides the default token-usage collector. Tests inject a
 	// fake to record startup/shutdown calls. Nil builds the default collector.
@@ -71,22 +66,21 @@ type Config struct {
 // App owns the daemon service graph, background tasks, and shutdown order.
 type App struct {
 	registry  *instance.Registry
-	store     workspace.WorkspaceStore
-	files     *files.FileService
-	git       *git.GitService
+	store     *workspacestore.Workspaces
+	files     *files.Service
+	git       *git.Service
 	terminals *terminal.Manager
 
-	memory       *memory.Service
-	modelList    *modellist.Service
-	agentMgr     *agentmanager.Manager
-	tokenUsage   tokenusage.Service
-	events       *eventbus.Hub
-	watchers     *workspacewatchers.Watchers
-	prTracker    *workspaceprtracker.Tracker
-	contextStore *contextstore.Store
-	database     *sql.DB
-	NodeID       string
-	logFilePath  string
+	memory      *memory.Service
+	modelList   *modellist.Service
+	agentMgr    *agentmanager.Manager
+	tokenUsage  tokenusage.Service
+	events      *eventbus.Hub
+	watchers    *workspacewatchers.Manager
+	prTracker   *workspaceprtracker.Tracker
+	database    *sql.DB
+	NodeID      string
+	logFilePath string
 
 	// serverCtx is the long-lived context RPC handlers use for server-side
 	// work (memory searches, relayed creates).

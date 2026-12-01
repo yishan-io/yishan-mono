@@ -23,8 +23,8 @@ func newLocalTestService(t *testing.T) (*project.Service, *sql.DB) {
 	}
 	return project.NewService(
 		project.Deps{
-			Store:          projectstore.NewProjectStore(database),
-			ListWorkspaces: workspacestore.NewWorkspaceStore(database).ListLiveByProject,
+			Store:          projectstore.NewProjects(database),
+			ListWorkspaces: workspacestore.NewWorkspaces(database).ListLiveByProject,
 			NodeID:         "node-1",
 		},
 	), database

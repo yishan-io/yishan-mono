@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strings"
 	"time"
 
 	agentenv "yishan/apps/cli/internal/agent/env"
@@ -15,15 +14,15 @@ import (
 	"yishan/apps/cli/internal/workspace"
 )
 
-// defaultHookTimeout is the maximum duration a lifecycle hook is allowed to
+// defaultTimeout is the maximum duration a lifecycle hook is allowed to
 // run before the process is killed. Callers may override this per-invocation
-// via HookRequest.Timeout.
-const defaultHookTimeout = 30 * time.Second
+// via Request.Timeout.
+const defaultTimeout = 30 * time.Second
 
-// HookRequest describes a lifecycle hook to execute.
-type HookRequest struct {
+// Request describes a lifecycle hook to execute.
+type Request struct {
 	// Command is the shell command (or script path) to execute. When empty,
-	// RunHook is a no-op and returns a zero-value HookResult with Skipped=true.
+	// Run is a no-op and returns a zero-value HookResult with Skipped=true.
 	Command string
 
 	// WorkspaceID is injected as YISHAN_WORKSPACE_ID into the hook environment.
@@ -43,7 +42,7 @@ type HookRequest struct {
 	Timeout time.Duration
 }
 
-// RunHook executes a lifecycle hook command in a shell, scoped to the
+// Run executes a lifecycle hook command in a shell, scoped to the
 // workspace directory with relevant environment variables. It enforces a
 // timeout so hooks cannot hang workspace lifecycle indefinitely.
 //
@@ -57,25 +56,25 @@ type HookRequest struct {
 // Hook failures are captured in HookResult rather than returned as errors;
 // only unexpected system-level problems (e.g. cannot start shell) are returned
 // as errors.
-func RunHook(ctx context.Context, req HookRequest) (workspace.HookResult, error) {
-	command := strings.TrimSpace(req.Command)
+func Run(ctx context.Context, req Request) (workspace.HookResult, error) {
+	command := req.Command
 	if command == "" {
 		return workspace.HookResult{Skipped: true}, nil
 	}
 
 	timeout := req.Timeout
 	if timeout <= 0 {
-		timeout = defaultHookTimeout
+		timeout = defaultTimeout
 	}
 
 	hookCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	shellPath, shellArgs := resolveHookShell(command)
+	shellPath, shellArgs := resolveShell(command)
 	cmd := exec.CommandContext(hookCtx, shellPath, shellArgs...)
 	cmd.Dir = req.WorkspacePath
 
-	cmd.Env = resolveHookEnv(
+	cmd.Env = resolveEnv(
 		os.Environ(),
 		req.WorkspaceID,
 		req.WorkspacePath,
@@ -113,32 +112,24 @@ func RunHook(ctx context.Context, req HookRequest) (workspace.HookResult, error)
 	return result, nil
 }
 
-// resolveHookShell returns the shell binary and arguments to use for executing
+// resolveShell returns the shell binary and arguments to use for executing
 // a hook command. It uses the user's login shell (from $SHELL or well-known
 // fallbacks) with -lic flags to ensure profile files are sourced and the full
 // user PATH is available.
-func resolveHookShell(command string) (string, []string) {
-	shell := resolveHookUserShell()
+func resolveShell(command string) (string, []string) {
+	shell := shellenv.ResolveUserShell(os.Getenv("SHELL"))
 	// -l = login shell (sources .zprofile/.bash_profile)
 	// -i = interactive (sources .zshrc/.bashrc where nvm/bun/etc. add PATH)
 	// -c = execute the following command string
 	return shell, []string{"-lic", command}
 }
 
-// resolveHookUserShell returns the user's login shell path. It checks the
-// SHELL environment variable first, then falls back to well-known shell paths.
-// This fallback is essential when the daemon is launched from a packaged
-// Electron app which inherits a minimal environment without SHELL set.
-func resolveHookUserShell() string {
-	return shellenv.ResolveUserShell(os.Getenv("SHELL"))
-}
-
-// resolveHookEnv builds the environment variable slice for a hook process.
+// resolveEnv builds the environment variable slice for a hook process.
 // It starts from the base process environment, ensures common user binary
 // directories are on PATH (homebrew, bun, npm, go, etc.), prepends the
 // managed ~/.yishan/bin directory, and injects hook-specific variables.
-func resolveHookEnv(baseEnv []string, workspaceID, workspacePath, hookName string) []string {
+func resolveEnv(baseEnv []string, workspaceID, workspacePath, hookName string) []string {
 	env := append([]string{}, baseEnv...)
 	env = shellenv.EnsurePathHasExistingDirectories(env, shellenv.CommonUserBinDirectories())
-	return agentenv.WorkspaceHookEnv(env, workspaceID, workspacePath, hookName)
+	return agentenv.WorkspaceHook(env, workspaceID, workspacePath, hookName)
 }

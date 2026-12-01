@@ -90,7 +90,7 @@ var setupStateCmd = &cobra.Command{
 	Example: `  yishan setup state
   yishan setup state --output json`,
 	RunE: func(_ *cobra.Command, _ []string) error {
-		state, err := setup.GetInstalledState()
+		state, err := setup.Installed()
 		if err != nil {
 			return err
 		}
@@ -113,7 +113,7 @@ func runSetupAll(_ *cobra.Command, _ []string) error {
 		allErrors = append(allErrors, "claude skills: "+err.Error())
 	}
 
-	if err := setup.EnsurePersonaSetup(); err != nil {
+	if err := setup.EnsurePersona(); err != nil {
 		log.Warn().Err(err).Msg("setup: persona template install failed")
 		allErrors = append(allErrors, "persona: "+err.Error())
 	}

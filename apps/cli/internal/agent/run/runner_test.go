@@ -63,27 +63,27 @@ func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T)
 	}
 
 	// base represents the login-shell merged + PATH enriched env produced by
-	// agentcmd.ResolveCommand. The AWS_* entry stands in for provider creds
+	// agentcmd.Resolve. The AWS_* entry stands in for provider creds
 	// that MergeLoginShellEnv pulls from the user's shell profile; the env
 	// construction must not drop them. Two stale PI_CODING_AGENT_DIR entries
 	// model a shell profile exporting the var more than once.
 	base := []string{
 		"AWS_ACCESS_KEY_ID=test-key",
 		"PATH=/usr/bin",
-		agentenv.PiAgentDirEnvKey + "=/stale/one",
-		agentenv.PiAgentDirEnvKey + "=/stale/two",
+		home.PiAgentDirEnvKey + "=/stale/one",
+		home.PiAgentDirEnvKey + "=/stale/two",
 	}
-	got, err := agentenv.BuildAgentSubprocessEnv(base, "")
+	got, err := agentenv.Subprocess(base, "")
 	if err != nil {
 		t.Fatalf("BuildAgentSubprocessEnv() error = %v", err)
 	}
 
 	piDirCount := 0
 	for _, entry := range got {
-		if strings.HasPrefix(entry, agentenv.PiAgentDirEnvKey+"=") {
+		if strings.HasPrefix(entry, home.PiAgentDirEnvKey+"=") {
 			piDirCount++
-			if entry != agentenv.PiAgentDirEnvKey+"="+wantAgentDir {
-				t.Fatalf("PI_CODING_AGENT_DIR entry = %q, want %q", entry, agentenv.PiAgentDirEnvKey+"="+wantAgentDir)
+			if entry != home.PiAgentDirEnvKey+"="+wantAgentDir {
+				t.Fatalf("PI_CODING_AGENT_DIR entry = %q, want %q", entry, home.PiAgentDirEnvKey+"="+wantAgentDir)
 			}
 		}
 	}
@@ -91,13 +91,13 @@ func TestBuildAgentSubprocessEnv_SetsPiAgentDirAndPreservesEntries(t *testing.T)
 		t.Fatalf("expected exactly 1 PI_CODING_AGENT_DIR entry, got %d (%v)", piDirCount, got)
 	}
 
-	if v := shellenv.EnvValueOrDefault(got, agentenv.PiAgentDirEnvKey, ""); v != wantAgentDir {
+	if v := shellenv.ValueOrDefault(got, home.PiAgentDirEnvKey, ""); v != wantAgentDir {
 		t.Fatalf("PI_CODING_AGENT_DIR = %q, want %q", v, wantAgentDir)
 	}
-	if v := shellenv.EnvValueOrDefault(got, "AWS_ACCESS_KEY_ID", ""); v != "test-key" {
+	if v := shellenv.ValueOrDefault(got, "AWS_ACCESS_KEY_ID", ""); v != "test-key" {
 		t.Fatalf("AWS_ACCESS_KEY_ID = %q, want preserved cred %q", v, "test-key")
 	}
-	if v := shellenv.EnvValueOrDefault(got, "PATH", ""); v != "/usr/bin" {
+	if v := shellenv.ValueOrDefault(got, "PATH", ""); v != "/usr/bin" {
 		t.Fatalf("PATH = %q, want %q", v, "/usr/bin")
 	}
 }
@@ -187,7 +187,7 @@ func installFakePiBinary(t *testing.T, markerPath string) {
 	scriptPath := filepath.Join(binDir, "pi")
 	script := fmt.Sprintf(
 		"#!/bin/sh\nprintf '%%s' \"$%s\" > %q.tmp && mv %q.tmp %q\n",
-		agentenv.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
+		home.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
 	)
 	if err := os.WriteFile(scriptPath, []byte(script), 0o755); err != nil {
 		t.Fatalf("write fake pi binary: %v", err)
@@ -217,13 +217,13 @@ func TestBuildAgentSubprocessEnv_OverridesAndClearsDaemonEndpoint(t *testing.T) 
 	t.Setenv("HOME", homeDir)
 	base := []string{"YISHAN_DAEMON_WS_URL=stale", "YISHAN_DAEMON_WS_URL=request"}
 
-	env, err := agentenv.BuildAgentSubprocessEnv(base, "ws://127.0.0.1:4312/ws")
+	env, err := agentenv.Subprocess(base, "ws://127.0.0.1:4312/ws")
 	if err != nil {
 		t.Fatalf("BuildAgentSubprocessEnv: %v", err)
 	}
 	assertSingleDaemonEndpoint(t, env, "ws://127.0.0.1:4312/ws")
 
-	env, err = agentenv.BuildAgentSubprocessEnv(base, "")
+	env, err = agentenv.Subprocess(base, "")
 	if err != nil {
 		t.Fatalf("BuildAgentSubprocessEnv: %v", err)
 	}
@@ -271,8 +271,8 @@ func TestRunResolvedAgentCommand_DaemonEndpointWinsAfterCommandExtraEnv(t *testi
 			}
 
 			runner := Runner{DaemonWSEndpoint: test.endpoint}
-			_, err := runner.runResolved(context.Background(), agentcmd.ResolvedCommand{
-				Command:        agentcmd.Command{ExtraEnv: []string{"YISHAN_DAEMON_WS_URL=command"}},
+			_, err := runner.runResolved(context.Background(), agentcmd.Resolved{
+				Spec:           agentcmd.Spec{ExtraEnv: []string{"YISHAN_DAEMON_WS_URL=command"}},
 				ResolvedBinary: binaryPath,
 				Env:            []string{"YISHAN_DAEMON_WS_URL=resolved"},
 			}, "")

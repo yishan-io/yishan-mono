@@ -6,16 +6,17 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
+	"yishan/apps/cli/internal/platform/config"
 )
 
-// DefaultWorktreePath returns the local path for a worktree of a repo key and
+// DefaultPath returns the local path for a worktree of a repo key and
 // workspace name (branch-like names are sanitized by ResolveCreatePaths).
-func DefaultWorktreePath(repoKey string, workspaceName string) (string, error) {
-	home, err := os.UserHomeDir()
+func DefaultPath(repoKey string, workspaceName string) (string, error) {
+	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".yishan", "worktrees", repoKey, workspaceName), nil
+	return filepath.Join(yishanHome, "worktrees", repoKey, workspaceName), nil
 }
 
 // AbsUserPath resolves a user path (~ expansion) to an absolute path.
@@ -36,11 +37,10 @@ func AbsUserPath(path string) (string, error) {
 
 // SafeRelativePath validates a relative path stays inside .yishan.
 func SafeRelativePath(input string, field string) (string, error) {
-	trimmed := strings.TrimSpace(input)
-	if trimmed == "" || filepath.IsAbs(trimmed) {
+	if input == "" || filepath.IsAbs(input) {
 		return "", apperror.New(apperror.InvalidParams, field+" must be relative")
 	}
-	cleaned := filepath.Clean(trimmed)
+	cleaned := filepath.Clean(input)
 	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
 		return "", apperror.New(apperror.InvalidParams, field+" must not escape .yishan")
 	}

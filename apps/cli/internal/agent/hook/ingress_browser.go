@@ -6,7 +6,7 @@ import (
 	"yishan/apps/cli/internal/events"
 )
 
-func isBrowserURLEvent(payload hookIngressEvent) bool {
+func isBrowserURLEvent(payload ingressEvent) bool {
 	raw := strings.ToLower(strings.TrimSpace(payload.RawEventType))
 	if raw != "openbrowserurl" {
 		return false
@@ -14,11 +14,16 @@ func isBrowserURLEvent(payload hookIngressEvent) bool {
 	if payload.Payload == nil {
 		return false
 	}
-	urlVal, _ := payload.Payload["url"].(string)
-	return strings.TrimSpace(urlVal) != ""
+	return browserURL(payload) != ""
 }
 
-func (i *Ingress) handleBrowserURLEvent(w http.ResponseWriter, payload hookIngressEvent) {
+// browserURL returns the trimmed url of a browser-open hook payload.
+func browserURL(payload ingressEvent) string {
+	urlVal, _ := payload.Payload["url"].(string)
+	return strings.TrimSpace(urlVal)
+}
+
+func (i *Ingress) handleBrowserURLEvent(w http.ResponseWriter, payload ingressEvent) {
 	workspaceID := strings.TrimSpace(payload.WorkspaceID)
 	tabID := strings.TrimSpace(payload.TabID)
 	paneID := strings.TrimSpace(payload.PaneID)
@@ -27,8 +32,7 @@ func (i *Ingress) handleBrowserURLEvent(w http.ResponseWriter, payload hookIngre
 		return
 	}
 
-	urlVal, _ := payload.Payload["url"].(string)
-	urlVal = strings.TrimSpace(urlVal)
+	urlVal := browserURL(payload)
 	if urlVal == "" {
 		w.WriteHeader(http.StatusBadRequest)
 		return

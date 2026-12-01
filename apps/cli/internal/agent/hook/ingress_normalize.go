@@ -7,7 +7,7 @@ import (
 	agentkind "yishan/apps/cli/internal/agent/kind"
 )
 
-func mergeHookIngressPayload(envelope hookIngressEvent, rawPayload hookIngressEvent) hookIngressEvent {
+func mergeHookIngressPayload(envelope ingressEvent, rawPayload ingressEvent) ingressEvent {
 	if envelope.Agent == "" {
 		envelope.Agent = rawPayload.Agent
 	}
@@ -36,12 +36,12 @@ func mergeHookIngressPayload(envelope hookIngressEvent, rawPayload hookIngressEv
 	return envelope
 }
 
-func normalizeHookIngressPayload(payload hookIngressEvent) (normalizedHookEvent, bool) {
+func normalizeHookIngressPayload(payload ingressEvent) (normalizedEvent, bool) {
 	workspaceID := strings.TrimSpace(payload.WorkspaceID)
 	tabID := strings.TrimSpace(payload.TabID)
 	paneID := strings.TrimSpace(payload.PaneID)
 	if workspaceID == "" || tabID == "" || paneID == "" {
-		return normalizedHookEvent{}, false
+		return normalizedEvent{}, false
 	}
 
 	rawEventType := firstNonEmpty(
@@ -56,7 +56,7 @@ func normalizeHookIngressPayload(payload hookIngressEvent) (normalizedHookEvent,
 		rawEventType = "unknown"
 	}
 
-	return normalizedHookEvent{
+	return normalizedEvent{
 		agent:        normalizeHookAgent(payload.Agent),
 		rawEventType: rawEventType,
 		eventType:    normalizeHookEventType(rawEventType),
@@ -86,7 +86,7 @@ func isPerToolHookEvent(normalized string) bool {
 }
 
 func normalizeHookEventType(rawEventType string) string {
-	normalized := strings.ToLower(strings.TrimSpace(rawEventType))
+	normalized := strings.ToLower(rawEventType)
 	if normalized == "" || normalized == "unknown" {
 		return "unknown"
 	}
@@ -125,8 +125,7 @@ func normalizeHookEventType(rawEventType string) string {
 	return "unknown"
 }
 
-func isFailedHookEvent(rawEventType string) bool {
-	normalized := strings.ToLower(strings.TrimSpace(rawEventType))
+func isFailedHookEvent(normalized string) bool {
 	return strings.Contains(normalized, "fail") || strings.Contains(normalized, "error") ||
 		strings.Contains(normalized, "interrupt") ||
 		strings.Contains(normalized, "abort")

@@ -82,11 +82,3 @@ func isCanonicalHexColor(color string) bool {
 	}
 	return true
 }
-
-// ValidateTagKey validates a daemon-normalized tag catalog key.
-func ValidateTagKey(key string) error {
-	if key == "" || !utf8.ValidString(key) || strings.TrimSpace(key) != key {
-		return ErrInvalidTagKey
-	}
-	return nil
-}

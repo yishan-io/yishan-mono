@@ -168,7 +168,7 @@ func TestCreateWorkspaceWithProgress_SetsStateActive(t *testing.T) {
 	// Resolve the worktree target path so we can clean it up after the test.
 	repoKey := "test/state-active"
 	workspaceName := "test-state-branch"
-	worktreePath, err := worktree.DefaultWorktreePath(repoKey, workspaceName)
+	worktreePath, err := worktree.DefaultPath(repoKey, workspaceName)
 	if err != nil {
 		t.Fatalf("DefaultWorktreePath: %v", err)
 	}
@@ -176,7 +176,7 @@ func TestCreateWorkspaceWithProgress_SetsStateActive(t *testing.T) {
 		_ = os.RemoveAll(worktreePath)
 	})
 
-	registry := instance.NewRegistry(files.NewFileService())
+	registry := instance.NewRegistry(files.New(nil))
 	req := workspace.CreateRequest{
 		ID:             "ws-state-test",
 		RepoKey:        repoKey,

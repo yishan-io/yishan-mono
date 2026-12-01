@@ -91,7 +91,7 @@ func RunBrowserFlow(ctx context.Context, cfg FlowConfig) (FlowResult, error) {
 	}
 	go func() { _ = server.Serve(listener) }()
 
-	loginURL, err := BuildLoginURL(cfg.BaseURL, cfg.Provider, callbackURL, state)
+	loginURL, err := BuildURL(cfg.BaseURL, cfg.Provider, callbackURL, state)
 	if err != nil {
 		return FlowResult{}, err
 	}
@@ -126,8 +126,8 @@ func RunBrowserFlow(ctx context.Context, cfg FlowConfig) (FlowResult, error) {
 	}
 }
 
-// BuildLoginURL constructs the OAuth authorization URL for the given provider.
-func BuildLoginURL(baseURL, provider, redirectURI, state string) (string, error) {
+// BuildURL constructs the OAuth authorization URL for the given provider.
+func BuildURL(baseURL, provider, redirectURI, state string) (string, error) {
 	parsedBase, err := url.Parse(baseURL)
 	if err != nil {
 		return "", fmt.Errorf("invalid API base URL %q: %w", baseURL, err)

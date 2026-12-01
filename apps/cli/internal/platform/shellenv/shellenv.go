@@ -41,17 +41,17 @@ func ResolveManagedRuntimeEnv(baseEnv []string, command string) []string {
 	}
 	managedRootDir := filepath.Join(homeDir, ManagedRuntimeRootDirName)
 	managedBinDir := filepath.Join(managedRootDir, "bin")
-	env := UpsertEnv(
+	env := Upsert(
 		baseEnv,
 		"PATH",
-		PrependPathValue(EnvValueOrDefault(baseEnv, "PATH", os.Getenv("PATH")), managedBinDir),
+		prependPathValue(ValueOrDefault(baseEnv, "PATH", os.Getenv("PATH")), managedBinDir),
 	)
 
-	if filepath.Base(strings.TrimSpace(command)) == "zsh" {
+	if filepath.Base(command) == "zsh" {
 		managedZshDir := filepath.Join(managedRootDir, "shell", "zsh")
 		origZdotdir := resolveOrigZdotdir(env, managedZshDir, homeDir)
-		env = UpsertEnv(env, ManagedRuntimeOrigZdotdirEnvKey, origZdotdir)
-		env = UpsertEnv(env, "ZDOTDIR", managedZshDir)
+		env = Upsert(env, ManagedRuntimeOrigZdotdirEnvKey, origZdotdir)
+		env = Upsert(env, "ZDOTDIR", managedZshDir)
 	}
 	return env
 }
@@ -62,22 +62,21 @@ func ResolveEnvWithUserPath(env []string, shellCommand string) []string {
 		homeDir = ""
 	}
 
-	pathValues := []string{normalizePathValue(EnvValueOrDefault(env, "PATH", os.Getenv("PATH")), homeDir)}
+	pathValues := []string{normalizePathValue(ValueOrDefault(env, "PATH", os.Getenv("PATH")), homeDir)}
 
 	if runtime.GOOS != "windows" {
-		if loginPath := resolveLoginShellPath(shellCommand); strings.TrimSpace(loginPath) != "" {
+		if loginPath := resolveLoginShellPath(shellCommand); loginPath != "" {
 			pathValues = append(pathValues, normalizePathValue(loginPath, homeDir))
 		}
 	}
 
 	mergedPath := strings.Join(pathValues, string(os.PathListSeparator))
-	withMergedPath := UpsertEnv(env, "PATH", mergedPath)
+	withMergedPath := Upsert(env, "PATH", mergedPath)
 	return EnsurePathHasExistingDirectories(withMergedPath, CommonUserBinDirectories())
 }
 
 func ResolveExecutablePathFromEnv(command string, env []string) string {
-	commandName := strings.TrimSpace(command)
-	if commandName == "" {
+	if command == "" {
 		return ""
 	}
 
@@ -86,18 +85,17 @@ func ResolveExecutablePathFromEnv(command string, env []string) string {
 		homeDir = ""
 	}
 
-	pathValue := normalizePathValue(EnvValueOrDefault(env, "PATH", ""), homeDir)
-	if strings.TrimSpace(pathValue) == "" {
+	pathValue := normalizePathValue(ValueOrDefault(env, "PATH", ""), homeDir)
+	if pathValue == "" {
 		return ""
 	}
 
-	for segment := range strings.SplitSeq(pathValue, string(os.PathListSeparator)) {
-		dir := strings.TrimSpace(segment)
+	for dir := range strings.SplitSeq(pathValue, string(os.PathListSeparator)) {
 		if dir == "" {
 			continue
 		}
 
-		candidate := filepath.Join(dir, commandName)
+		candidate := filepath.Join(dir, command)
 		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
 			if runtime.GOOS == "windows" || info.Mode().Perm()&0o111 != 0 {
 				return candidate
@@ -110,7 +108,7 @@ func ResolveExecutablePathFromEnv(command string, env []string) string {
 
 func resolveLoginShellPath(shellCommand string) string {
 	if sh, err := GetLoginShell(); err == nil {
-		if loginPath := sh.Path(); strings.TrimSpace(loginPath) != "" {
+		if loginPath := sh.Path(); loginPath != "" {
 			return loginPath
 		}
 	}
@@ -118,9 +116,9 @@ func resolveLoginShellPath(shellCommand string) string {
 }
 
 func resolveOrigZdotdir(env []string, managedZshDir string, homeDir string) string {
-	zdotdir := EnvValueOrDefault(env, "ZDOTDIR", "")
+	zdotdir := ValueOrDefault(env, "ZDOTDIR", "")
 	if zdotdir == "" || zdotdir == managedZshDir {
-		return EnvValueOrDefault(env, "HOME", homeDir)
+		return ValueOrDefault(env, "HOME", homeDir)
 	}
 	return zdotdir
 }
@@ -136,7 +134,7 @@ func mergeEnvs(base, override []string) []string {
 		if !found {
 			continue
 		}
-		merged = UpsertEnv(merged, k, v)
+		merged = Upsert(merged, k, v)
 	}
 	return merged
 }

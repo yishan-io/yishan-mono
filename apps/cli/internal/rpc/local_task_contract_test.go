@@ -68,7 +68,7 @@ func TestLocalTaskRPCContractFixture_PreservesOmittedAndEmptyUpdateTags(t *testi
 	fixture := readLocalTaskContractFixture(t)
 	for _, tagCase := range fixture.TagCases {
 		t.Run(tagCase.Name, func(t *testing.T) {
-			var update localtask.LocalTaskUpdateParams
+			var update localtask.UpdateParams
 			if err := json.Unmarshal(tagCase.Params, &update); err != nil {
 				t.Fatal(err)
 			}
@@ -87,27 +87,27 @@ func assertLocalTaskContractPayload(t *testing.T, method string, payload json.Ra
 	t.Helper()
 	switch method {
 	case rpc.MethodLocalTaskCreate:
-		assertExactJSON(t, payload, localtask.LocalTaskCreateParams{})
+		assertExactJSON(t, payload, localtask.CreateParams{})
 	case rpc.MethodLocalTaskGet, rpc.MethodLocalTaskGetDetails, rpc.MethodLocalTaskGetContextDetails:
-		assertExactJSON(t, payload, localtask.LocalTaskIDParams{})
+		assertExactJSON(t, payload, localtask.IDParams{})
 	case rpc.MethodLocalTaskList:
-		assertExactJSON(t, payload, localtask.LocalTaskListParams{})
+		assertExactJSON(t, payload, localtask.ListParams{})
 	case rpc.MethodLocalTaskListProjection:
-		assertExactJSON(t, payload, localtask.LocalTaskListProjectionParams{})
+		assertExactJSON(t, payload, localtask.ListProjectionParams{})
 	case rpc.MethodLocalTaskUpdate:
-		assertExactJSON(t, payload, localtask.LocalTaskUpdateParams{})
+		assertExactJSON(t, payload, localtask.UpdateParams{})
 	case rpc.MethodLocalTaskSearch:
-		assertExactJSON(t, payload, localtask.LocalTaskSearchParams{})
+		assertExactJSON(t, payload, localtask.SearchParams{})
 	case rpc.MethodLocalTaskListTagCatalog:
 		assertExactJSON(t, payload, struct{}{})
 	case rpc.MethodLocalTaskUpdateTagColor:
-		assertExactJSON(t, payload, localtask.LocalTaskUpdateTagColorParams{})
+		assertExactJSON(t, payload, localtask.UpdateTagColorParams{})
 	case rpc.MethodLocalTaskCreateTag:
-		assertExactJSON(t, payload, localtask.LocalTaskCreateTagParams{})
+		assertExactJSON(t, payload, localtask.CreateTagParams{})
 	case rpc.MethodLocalTaskRenameTag:
-		assertExactJSON(t, payload, localtask.LocalTaskRenameTagParams{})
+		assertExactJSON(t, payload, localtask.RenameTagParams{})
 	case rpc.MethodLocalTaskDeleteTag:
-		assertExactJSON(t, payload, localtask.LocalTaskDeleteTagParams{})
+		assertExactJSON(t, payload, localtask.DeleteTagParams{})
 	default:
 		t.Fatalf("unsupported fixture method %q", method)
 	}
@@ -133,9 +133,9 @@ func assertLocalTaskContractResult(t *testing.T, method string, payload json.Raw
 	case rpc.MethodLocalTaskUpdateTagColor, rpc.MethodLocalTaskCreateTag:
 		assertExactJSON(t, payload, localtask.Tag{})
 	case rpc.MethodLocalTaskRenameTag:
-		assertExactJSON(t, payload, localtask.LocalTaskRenameTagResult{})
+		assertExactJSON(t, payload, localtask.RenameTagResult{})
 	case rpc.MethodLocalTaskDeleteTag:
-		assertExactJSON(t, payload, localtask.LocalTaskDeleteTagResult{})
+		assertExactJSON(t, payload, localtask.DeleteTagResult{})
 	default:
 		t.Fatalf("unsupported fixture method %q", method)
 	}
@@ -169,7 +169,7 @@ func readLocalTaskContractFixture(t *testing.T) localTaskContractFixture {
 	return fixture
 }
 
-func TestMapRPCError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
+func TestMapError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
@@ -181,7 +181,6 @@ func TestMapRPCError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
 		{"task not found", localtask.ErrTaskNotFound, rpc.CodeNotFound},
 		{"link not found", localtask.ErrLinkNotFound, rpc.CodeNotFound},
 		{"context unavailable", localtask.ErrContextUnavailable, rpc.CodeNotFound},
-		{"invalid tag key", localtask.ErrInvalidTagKey, rpc.CodeInvalidParams},
 		{"invalid tag color", localtask.ErrInvalidTagColor, rpc.CodeInvalidParams},
 		{"unknown list or search filter tag", localtask.ErrTagNotFound, rpc.CodeNotFound},
 		{"invalid document", localtask.ErrInvalidDocument, rpc.CodeInvalidParams},
@@ -193,9 +192,9 @@ func TestMapRPCError_LocalTaskDomainErrorsSurviveWrapping(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			err := fmt.Errorf("wrapped: %w", test.err)
-			got := rpc.MapRPCError(err)
+			got := rpc.MapError(err)
 			if !errors.Is(err, test.err) || got == nil || got.Code != test.code || got.Message != err.Error() {
-				t.Fatalf("rpc.MapRPCError(wrapped) = %#v, want code %d and message %q", got, test.code, err.Error())
+				t.Fatalf("rpc.MapError(wrapped) = %#v, want code %d and message %q", got, test.code, err.Error())
 			}
 		})
 	}

@@ -14,11 +14,11 @@ func TestService_GetReturnsTaskAndNotFound(t *testing.T) {
 	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Get task")
 	service := domain.NewService(deps)
-	gotValue, err := service.Get(context.Background(), domain.LocalTaskIDParams{ID: "  " + task.ID + "  "})
+	gotValue, err := service.Get(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil || gotValue.ID != task.ID {
 		t.Fatalf("Get = %#v, %v", gotValue, err)
 	}
-	_, err = service.Get(context.Background(), domain.LocalTaskIDParams{ID: "missing"})
+	_, err = service.Get(context.Background(), domain.IDParams{ID: "missing"})
 	if !errors.Is(err, domain.ErrTaskNotFound) {
 		t.Fatalf("Get missing error = %v", err)
 	}
@@ -29,14 +29,19 @@ func TestService_ListFiltersAndRejectsInvalidStatus(t *testing.T) {
 	createServiceTask(t, repository, "List task")
 	status := domain.StatusProgressing
 	service := domain.NewService(deps)
-	listedValue, err := service.List(context.Background(), domain.LocalTaskListParams{Status: &status})
+	listedValue, err := service.List(context.Background(), domain.ListParams{Status: []domain.Status{status}})
 	if err != nil || len(listedValue) != 1 {
 		t.Fatalf("List = %#v, %v", listedValue, err)
 	}
 	invalid := domain.Status("unknown")
-	_, err = service.List(context.Background(), domain.LocalTaskListParams{Status: &invalid})
+	_, err = service.List(context.Background(), domain.ListParams{Status: []domain.Status{invalid}})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("List invalid status error = %v", err)
+	}
+	repeated := []domain.Status{status, status, status, status, status}
+	if listed, err := service.List(context.Background(), domain.ListParams{Status: repeated}); err != nil ||
+		len(listed) != 1 {
+		t.Fatalf("List repeated status = %#v, %v; want one task", listed, err)
 	}
 }
 
@@ -44,12 +49,12 @@ func TestService_UpdateReturnsNotFoundAndRejectsInvalidUpdate(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 	title := "Updated"
 	service := domain.NewService(deps)
-	_, err := service.Update(context.Background(), domain.LocalTaskUpdateParams{ID: "missing", Title: &title})
+	_, err := service.Update(context.Background(), domain.UpdateParams{ID: "missing", Title: &title})
 	if !errors.Is(err, domain.ErrTaskNotFound) {
 		t.Fatalf("Update missing error = %v", err)
 	}
 	emptyTitle := "  "
-	_, err = service.Update(context.Background(), domain.LocalTaskUpdateParams{ID: "task", Title: &emptyTitle})
+	_, err = service.Update(context.Background(), domain.UpdateParams{ID: "task", Title: &emptyTitle})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("Update invalid error = %v", err)
 	}
@@ -59,14 +64,14 @@ func TestService_SearchReturnsMatchesAndRejectsBlankQuery(t *testing.T) {
 	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Searchable task")
 	service := domain.NewService(deps)
-	resultsValue, err := service.Search(context.Background(), domain.LocalTaskSearchParams{Query: "Searchable"})
+	resultsValue, err := service.Search(context.Background(), domain.SearchParams{Query: "Searchable"})
 	if err != nil || len(resultsValue) != 1 {
 		t.Fatalf("Search = %#v, %v", resultsValue, err)
 	}
 	if resultsValue[0].ID != task.ID {
 		t.Fatalf("Search result = %#v", resultsValue)
 	}
-	_, err = service.Search(context.Background(), domain.LocalTaskSearchParams{Query: "  "})
+	_, err = service.Search(context.Background(), domain.SearchParams{Query: "  "})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("Search blank error = %v", err)
 	}
@@ -76,7 +81,7 @@ func TestService_LinkWorkspaceRejectsMissingTask(t *testing.T) {
 	deps, workspaceStore, _ := testServiceDeps(t)
 	createWorkspace(t, workspaceStore, "workspace-1")
 	service := domain.NewService(deps)
-	_, err := service.LinkWorkspace(context.Background(), domain.LocalTaskLinkWorkspaceParams{
+	_, err := service.LinkWorkspace(context.Background(), domain.LinkWorkspaceParams{
 		TaskID: "missing", WorkspaceID: "workspace-1",
 	})
 	if !errors.Is(err, domain.ErrTaskNotFound) {
@@ -93,7 +98,7 @@ func TestService_WorkspaceLinkMutationsPublishTaskChanged(t *testing.T) {
 	createWorkspace(t, workspaceStore, "workspace-1")
 	task := createServiceTask(t, repository, "Link events")
 	service := domain.NewService(deps)
-	linkedValue, err := service.LinkWorkspace(context.Background(), domain.LocalTaskLinkWorkspaceParams{
+	linkedValue, err := service.LinkWorkspace(context.Background(), domain.LinkWorkspaceParams{
 		TaskID: task.ID, WorkspaceID: "workspace-1",
 	})
 	if err != nil {
@@ -102,7 +107,7 @@ func TestService_WorkspaceLinkMutationsPublishTaskChanged(t *testing.T) {
 	assertLocalTaskChangedEvent(t, events)
 
 	linkID := linkedValue.ID
-	if _, err := service.UpdateWorkspaceLinkStatus(context.Background(), domain.LocalTaskUpdateLinkStatusParams{
+	if _, err := service.UpdateWorkspaceLinkStatus(context.Background(), domain.UpdateLinkStatusParams{
 		LinkID: linkID, Status: domain.StatusCancelled,
 	}); err != nil {
 		t.Fatalf("UpdateWorkspaceLinkStatus: %v", err)
@@ -111,7 +116,7 @@ func TestService_WorkspaceLinkMutationsPublishTaskChanged(t *testing.T) {
 
 	if _, err := service.UnlinkWorkspace(
 		context.Background(),
-		domain.LocalTaskLinkIDParams{LinkID: linkID},
+		domain.LinkIDParams{LinkID: linkID},
 	); err != nil {
 		t.Fatalf("UnlinkWorkspace: %v", err)
 	}
@@ -135,7 +140,7 @@ func TestService_UnlinkWorkspacePreservesHistoryAndReturnsNotFound(t *testing.T)
 	createWorkspace(t, workspaceStore, "workspace-1")
 	task := createServiceTask(t, repository, "Unlink task")
 	service := domain.NewService(deps)
-	linkedValue, err := service.LinkWorkspace(context.Background(), domain.LocalTaskLinkWorkspaceParams{
+	linkedValue, err := service.LinkWorkspace(context.Background(), domain.LinkWorkspaceParams{
 		TaskID: task.ID, WorkspaceID: "workspace-1",
 	})
 	if err != nil {
@@ -144,7 +149,7 @@ func TestService_UnlinkWorkspacePreservesHistoryAndReturnsNotFound(t *testing.T)
 	linkID := linkedValue.ID
 	if _, err := service.UnlinkWorkspace(
 		context.Background(),
-		domain.LocalTaskLinkIDParams{LinkID: linkID},
+		domain.LinkIDParams{LinkID: linkID},
 	); err != nil {
 		t.Fatalf("UnlinkWorkspace: %v", err)
 	}
@@ -152,7 +157,7 @@ func TestService_UnlinkWorkspacePreservesHistoryAndReturnsNotFound(t *testing.T)
 	if err != nil || len(history) != 1 || history[0].Status != domain.StatusCancelled || history[0].UnlinkedAt == nil {
 		t.Fatalf("unlinked history = %#v, %v", history, err)
 	}
-	_, err = service.UnlinkWorkspace(context.Background(), domain.LocalTaskLinkIDParams{LinkID: "missing"})
+	_, err = service.UnlinkWorkspace(context.Background(), domain.LinkIDParams{LinkID: "missing"})
 	if !errors.Is(err, domain.ErrLinkNotFound) {
 		t.Fatalf("UnlinkWorkspace missing error = %v", err)
 	}
@@ -163,26 +168,26 @@ func TestService_UpdateWorkspaceLinkStatusValidatesAndPreservesHistory(t *testin
 	createWorkspace(t, workspaceStore, "workspace-1")
 	task := createServiceTask(t, repository, "Link lifecycle")
 	service := domain.NewService(deps)
-	linkedValue, err := service.LinkWorkspace(context.Background(), domain.LocalTaskLinkWorkspaceParams{
+	linkedValue, err := service.LinkWorkspace(context.Background(), domain.LinkWorkspaceParams{
 		TaskID: task.ID, WorkspaceID: "workspace-1",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	linkID := linkedValue.ID
-	pausedValue, err := service.UpdateWorkspaceLinkStatus(context.Background(), domain.LocalTaskUpdateLinkStatusParams{
+	pausedValue, err := service.UpdateWorkspaceLinkStatus(context.Background(), domain.UpdateLinkStatusParams{
 		LinkID: linkID, Status: domain.StatusCancelled,
 	})
 	if err != nil || pausedValue.Status != domain.StatusCancelled {
 		t.Fatalf("UpdateWorkspaceLinkStatus = %#v, %v", pausedValue, err)
 	}
-	_, err = service.UpdateWorkspaceLinkStatus(context.Background(), domain.LocalTaskUpdateLinkStatusParams{
+	_, err = service.UpdateWorkspaceLinkStatus(context.Background(), domain.UpdateLinkStatusParams{
 		LinkID: linkID, Status: domain.Status("invalid"),
 	})
 	if !errors.Is(err, domain.ErrInvalidLink) {
 		t.Fatalf("invalid status error = %v", err)
 	}
-	_, err = service.UpdateWorkspaceLinkStatus(context.Background(), domain.LocalTaskUpdateLinkStatusParams{
+	_, err = service.UpdateWorkspaceLinkStatus(context.Background(), domain.UpdateLinkStatusParams{
 		LinkID: "missing", Status: domain.StatusDone,
 	})
 	if !errors.Is(err, domain.ErrLinkNotFound) {
@@ -198,12 +203,12 @@ func TestService_ListWorkspaceLinksReturnsHistoryAndNotFound(t *testing.T) {
 	linkServiceTask(t, service, task.ID, "workspace-1")
 	linksValue, err := service.ListWorkspaceLinks(
 		context.Background(),
-		domain.LocalTaskWorkspaceIDParams{WorkspaceID: "workspace-1"},
+		domain.WorkspaceIDParams{WorkspaceID: "workspace-1"},
 	)
 	if err != nil || len(linksValue) != 1 {
 		t.Fatalf("ListWorkspaceLinks = %#v, %v", linksValue, err)
 	}
-	_, err = service.ListWorkspaceLinks(context.Background(), domain.LocalTaskWorkspaceIDParams{WorkspaceID: "missing"})
+	_, err = service.ListWorkspaceLinks(context.Background(), domain.WorkspaceIDParams{WorkspaceID: "missing"})
 	assertWorkspaceNotFound(t, err)
 }
 
@@ -213,11 +218,11 @@ func TestService_ListTaskLinksReturnsHistoryAndTaskNotFound(t *testing.T) {
 	task := createServiceTask(t, repository, "Task history")
 	service := domain.NewService(deps)
 	linkServiceTask(t, service, task.ID, "workspace-1")
-	linksValue, err := service.ListTaskLinks(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	linksValue, err := service.ListTaskLinks(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil || len(linksValue) != 1 {
 		t.Fatalf("ListTaskLinks = %#v, %v", linksValue, err)
 	}
-	_, err = service.ListTaskLinks(context.Background(), domain.LocalTaskIDParams{ID: "missing"})
+	_, err = service.ListTaskLinks(context.Background(), domain.IDParams{ID: "missing"})
 	if !errors.Is(err, domain.ErrTaskNotFound) {
 		t.Fatalf("ListTaskLinks missing error = %v", err)
 	}
@@ -225,7 +230,7 @@ func TestService_ListTaskLinksReturnsHistoryAndTaskNotFound(t *testing.T) {
 
 func linkServiceTask(t *testing.T, service *domain.Service, taskID string, workspaceID string) {
 	t.Helper()
-	_, err := service.LinkWorkspace(context.Background(), domain.LocalTaskLinkWorkspaceParams{
+	_, err := service.LinkWorkspace(context.Background(), domain.LinkWorkspaceParams{
 		TaskID: taskID, WorkspaceID: workspaceID,
 	})
 	if err != nil {
@@ -244,12 +249,12 @@ func assertWorkspaceNotFound(t *testing.T, err error) {
 func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 	service := domain.NewService(deps)
-	firstValue, err := service.CreateTag(context.Background(), domain.LocalTaskCreateTagParams{Name: "First"})
+	firstValue, err := service.CreateTag(context.Background(), domain.CreateTagParams{Name: "First"})
 	if err != nil {
 		t.Fatalf("CreateTag first: %v", err)
 	}
 	first := firstValue
-	secondValue, err := service.CreateTag(context.Background(), domain.LocalTaskCreateTagParams{Name: "Second"})
+	secondValue, err := service.CreateTag(context.Background(), domain.CreateTagParams{Name: "Second"})
 	if err != nil {
 		t.Fatalf("CreateTag second: %v", err)
 	}
@@ -257,7 +262,7 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 
 	renamedValue, err := service.RenameTag(
 		context.Background(),
-		domain.LocalTaskRenameTagParams{ID: second.ID, Name: "First"},
+		domain.RenameTagParams{ID: second.ID, Name: "First"},
 	)
 	if err != nil {
 		t.Fatalf("RenameTag merge: %v", err)
@@ -267,7 +272,7 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 		t.Fatalf("RenameTag response = %#v", renamed)
 	}
 
-	deletedValue, err := service.DeleteTag(context.Background(), domain.LocalTaskDeleteTagParams{ID: first.ID})
+	deletedValue, err := service.DeleteTag(context.Background(), domain.DeleteTagParams{ID: first.ID})
 	if err != nil {
 		t.Fatalf("DeleteTag: %v", err)
 	}
@@ -276,7 +281,7 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	}
 	if _, err := service.DeleteTag(
 		context.Background(),
-		domain.LocalTaskDeleteTagParams{ID: second.ID},
+		domain.DeleteTagParams{ID: second.ID},
 	); !errors.Is(
 		err,
 		domain.ErrTagNotFound,
@@ -285,7 +290,7 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	}
 	if _, err := service.RenameTag(
 		context.Background(),
-		domain.LocalTaskRenameTagParams{ID: second.ID, Name: "Renamed"},
+		domain.RenameTagParams{ID: second.ID, Name: "Renamed"},
 	); !errors.Is(
 		err,
 		domain.ErrTagNotFound,
@@ -295,7 +300,7 @@ func TestService_MutatesStableTagIDsAndReportsMerges(t *testing.T) {
 	blue := "#3B82F6"
 	if _, err := service.UpdateTagColor(
 		context.Background(),
-		domain.LocalTaskUpdateTagColorParams{ID: second.ID, Color: &blue},
+		domain.UpdateTagColorParams{ID: second.ID, Color: &blue},
 	); !errors.Is(
 		err,
 		domain.ErrTagNotFound,
@@ -309,17 +314,17 @@ func TestService_TagMutationsRejectInvalidParameters(t *testing.T) {
 	service := domain.NewService(deps)
 	if _, err := service.CreateTag(
 		context.Background(),
-		domain.LocalTaskCreateTagParams{Name: " "},
+		domain.CreateTagParams{Name: " "},
 	); !errors.Is(
 		err,
 		domain.ErrInvalidTask,
 	) {
 		t.Fatalf("CreateTag invalid name error = %v, want invalid task", err)
 	}
-	for _, id := range []string{"", " tag-1 ", "\t"} {
+	for _, id := range []string{""} {
 		if _, err := service.RenameTag(
 			context.Background(),
-			domain.LocalTaskRenameTagParams{ID: id, Name: "Name"},
+			domain.RenameTagParams{ID: id, Name: "Name"},
 		); !errors.Is(
 			err,
 			domain.ErrInvalidTag,
@@ -328,7 +333,7 @@ func TestService_TagMutationsRejectInvalidParameters(t *testing.T) {
 		}
 		if _, err := service.DeleteTag(
 			context.Background(),
-			domain.LocalTaskDeleteTagParams{ID: id},
+			domain.DeleteTagParams{ID: id},
 		); !errors.Is(
 			err,
 			domain.ErrInvalidTag,
@@ -338,7 +343,7 @@ func TestService_TagMutationsRejectInvalidParameters(t *testing.T) {
 		blue := "#3B82F6"
 		if _, err := service.UpdateTagColor(
 			context.Background(),
-			domain.LocalTaskUpdateTagColorParams{ID: id, Color: &blue},
+			domain.UpdateTagColorParams{ID: id, Color: &blue},
 		); !errors.Is(
 			err,
 			domain.ErrInvalidTag,
@@ -353,7 +358,7 @@ func TestService_UpdateTagColorRejectsMixedSelectors(t *testing.T) {
 	blue := "#3B82F6"
 
 	service := domain.NewService(deps)
-	_, err := service.UpdateTagColor(context.Background(), domain.LocalTaskUpdateTagColorParams{
+	_, err := service.UpdateTagColor(context.Background(), domain.UpdateTagColorParams{
 		ID: "tag-1", Tag: "stale", Color: &blue,
 	})
 	if !errors.Is(err, domain.ErrInvalidTag) {

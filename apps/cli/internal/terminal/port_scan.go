@@ -104,7 +104,6 @@ func (m *Manager) listRunningSessions(recentWindow time.Duration, workspaceScope
 	if recentWindow > 0 {
 		threshold = time.Now().UTC().Add(-recentWindow).UnixNano()
 	}
-	workspaceScopeID = strings.TrimSpace(workspaceScopeID)
 
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -215,7 +214,7 @@ func (m *Manager) requestPortScanHint() {
 
 func (m *Manager) SetActiveWorkspace(req SetActiveWorkspaceRequest) (setActiveWorkspaceResponse, error) {
 	m.portSnapshotMu.Lock()
-	m.portScopeWorkspaceID = strings.TrimSpace(req.WorkspaceID)
+	m.portScopeWorkspaceID = req.WorkspaceID
 	m.lastPortSnapshotKey = ""
 	m.portSnapshotMu.Unlock()
 	return setActiveWorkspaceResponse{Updated: true}, nil

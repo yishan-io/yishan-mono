@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"yishan/apps/cli/internal/platform/config"
 )
 
 // WorkspaceRef carries the workspace metadata needed for memory indexing.
@@ -18,11 +20,10 @@ type WorkspaceRef struct {
 }
 
 const (
-	ContextDirectoryName = ".my-context"
-	architectureDir      = "architecture"
-	archiveDir           = "archive"
-	tasksDir             = "tasks"
-	futureDir            = "future-improvement"
+	architectureDir = "architecture"
+	archiveDir      = "archive"
+	tasksDir        = "tasks"
+	futureDir       = "future-improvement"
 )
 
 // classifyFileType derives fileType from the path relative to the canonical
@@ -62,7 +63,7 @@ func classifyFileType(absPath string, contextRoot string) fileType {
 // ResolveContextRoot resolves the .my-context symlink inside worktreePath to
 // its canonical target. Returns "" if the symlink does not exist.
 func ResolveContextRoot(worktreePath string) string {
-	linkPath := filepath.Join(worktreePath, ContextDirectoryName)
+	linkPath := filepath.Join(worktreePath, config.ContextDirName)
 	resolved, err := filepath.EvalSymlinks(linkPath)
 	if err != nil {
 		// Symlink absent or broken — fall back to the literal path.
@@ -132,7 +133,7 @@ func scanContextDir(contextRoot string, projectID string) ([]diskFile, error) {
 				return filepath.SkipDir
 			}
 			// Skip nested .my-context duplicates under the canonical context root.
-			if entry.Name() == ContextDirectoryName && path != contextRoot {
+			if entry.Name() == config.ContextDirName && path != contextRoot {
 				return filepath.SkipDir
 			}
 			return nil
@@ -170,7 +171,7 @@ func scanGlobalDir(globalDir string) ([]diskFile, error) {
 		}
 		if entry.IsDir() {
 			// Skip nested .my-context duplicates, mirroring scanContextDir.
-			if entry.Name() == ContextDirectoryName && path != globalDir {
+			if entry.Name() == config.ContextDirName && path != globalDir {
 				return filepath.SkipDir
 			}
 			return nil
@@ -331,9 +332,9 @@ func (db *DB) IndexFileOnDisk(filePath string, contextRoot string, projectID str
 
 // GlobalMemoryDir returns the path to the user's global memory files.
 func GlobalMemoryDir() (string, error) {
-	home, err := os.UserHomeDir()
+	yishanHome, err := config.HomeDir()
 	if err != nil {
-		return "", fmt.Errorf("resolve home dir: %w", err)
+		return "", err
 	}
-	return filepath.Join(home, ".yishan", "memory", "global"), nil
+	return filepath.Join(yishanHome, "memory", "global"), nil
 }

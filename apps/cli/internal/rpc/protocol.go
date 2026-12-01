@@ -14,30 +14,14 @@ import (
 	"yishan/apps/cli/internal/apperror"
 )
 
-// Wire envelope types live in the shared relay protocol module so the daemon
-// and the relay server encode one JSON-RPC shape. rpc keeps the exported
-// names its consumers use.
-
-// Request is a JSON-RPC 2.0 request envelope.
-type Request = relayprotocol.Request
-
-// Response is a JSON-RPC 2.0 response envelope.
-type response = relayprotocol.Response
-
-// Notification is a server-initiated JSON-RPC 2.0 notification (no id).
-type Notification = relayprotocol.Notification
-
-// RPCError is a JSON-RPC 2.0 error object.
-type RPCError = relayprotocol.RPCError
-
 // DecodeParams unmarshals raw params into out, mapping empty/invalid input to
 // an invalid-params RPC error.
 func DecodeParams(raw json.RawMessage, out any) error {
 	if len(raw) == 0 {
-		return NewRPCError(CodeInvalidParams, "missing params")
+		return NewError(CodeInvalidParams, "missing params")
 	}
 	if err := json.Unmarshal(raw, out); err != nil {
-		return NewRPCError(CodeInvalidParams, "invalid params")
+		return NewError(CodeInvalidParams, "invalid params")
 	}
 	return nil
 }
@@ -54,19 +38,19 @@ func asJSONID(raw json.RawMessage) any {
 	return id
 }
 
-// MapRPCError converts a handler error into an RPC error object. Structured
+// MapError converts a handler error into an RPC error object. Structured
 // rpc.Error values pass through; domain errors map to wire codes; anything
 // else becomes a generic server error.
-func MapRPCError(err error) *RPCError {
+func MapError(err error) *relayprotocol.RPCError {
 	var e *Error
 	if errors.As(err, &e) {
-		return &RPCError{Code: e.Code, Message: e.Message}
+		return &relayprotocol.RPCError{Code: e.Code, Message: e.Message}
 	}
 	var appErr *apperror.Error
 	if errors.As(err, &appErr) {
-		return &RPCError{Code: mapAppErrorCode(appErr.Code), Message: appErr.DisplayMessage(err)}
+		return &relayprotocol.RPCError{Code: mapAppErrorCode(appErr.Code), Message: appErr.DisplayMessage(err)}
 	}
-	return &RPCError{Code: CodeServerError, Message: err.Error()}
+	return &relayprotocol.RPCError{Code: CodeServerError, Message: err.Error()}
 }
 
 func mapAppErrorCode(code apperror.Code) int {

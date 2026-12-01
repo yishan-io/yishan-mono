@@ -1,6 +1,7 @@
 package cloudapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -28,7 +29,12 @@ func TestDoRawRefreshFailureReturnsRefreshError(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	client := NewClient(server.URL, "expired-access", "stale-refresh", "", "", nil)
-	_, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"})
+	_, err := client.DoRaw(
+		context.Background(),
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	)
 	if err == nil {
 		t.Fatal("expected refresh failure error")
 	}
@@ -62,7 +68,12 @@ func TestDoRawRefreshFailureIsPermanentRegardlessOfErrorCasing(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	client := NewClient(server.URL, "expired-access", "stale-refresh", "", "", nil)
-	_, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"})
+	_, err := client.DoRaw(
+		context.Background(),
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	)
 	if err == nil {
 		t.Fatal("expected refresh failure error")
 	}
@@ -90,7 +101,12 @@ func TestDoRawRefreshFailureIsTransientForServerError(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	client := NewClient(server.URL, "expired-access", "valid-refresh", "", "", nil)
-	_, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"})
+	_, err := client.DoRaw(
+		context.Background(),
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	)
 	if err == nil {
 		t.Fatal("expected refresh failure error")
 	}
@@ -135,13 +151,23 @@ func TestDoRawClearsAuthAfterProactivePermanentRefreshFailure(t *testing.T) {
 		return nil
 	})
 
-	if _, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
+	if _, err := client.DoRaw(
+		context.Background(),
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	); err == nil {
 		t.Fatal("expected request to fail after permanent refresh failure clears client credentials")
 	}
 	if !cleared {
 		t.Fatal("expected proactive permanent refresh failure to clear auth state")
 	}
-	if _, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
+	if _, err := client.DoRaw(
+		context.Background(),
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	); err == nil {
 		t.Fatal("expected cleared client not to reuse its previous access token")
 	}
 }
@@ -178,7 +204,9 @@ func TestNewRuntimeClient_ClearsPersistedCredentialsAfterPermanentRefreshFailure
 
 	if _, err := NewRuntimeClient(
 		cfg,
-	).DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
+	).DoRaw(
+		context.Background(), http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"},
+	); err == nil {
 		t.Fatal("expected permanent refresh failure")
 	}
 	if cfg.API.Token != "" || cfg.API.RefreshToken != "" {
@@ -221,7 +249,12 @@ func TestDoRawProactivelyRefreshesBeforeAccessTokenExpiry(t *testing.T) {
 	accessExp := time.Now().Add(10 * time.Second).UTC().Format(time.RFC3339)
 	refreshExp := time.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339)
 	client := NewClient(server.URL, "expired-access", "valid-refresh", accessExp, refreshExp, nil)
-	body, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"})
+	body, err := client.DoRaw(
+		context.Background(),
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	)
 	if err != nil {
 		t.Fatalf("expected proactive refresh flow to succeed, got %v", err)
 	}
@@ -254,7 +287,12 @@ func TestDoRawSkipsRefreshWhenRefreshTokenNearExpiry(t *testing.T) {
 	accessExp := time.Now().Add(10 * time.Second).UTC().Format(time.RFC3339)
 	refreshExp := time.Now().Add(10 * time.Second).UTC().Format(time.RFC3339)
 	client := NewClient(server.URL, "expired-access", "stale-refresh", accessExp, refreshExp, nil)
-	_, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"})
+	_, err := client.DoRaw(
+		context.Background(),
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	)
 	if err == nil {
 		t.Fatal("expected refresh guard error")
 	}
@@ -306,7 +344,12 @@ func TestDoRawRefreshSuccessRetriesOriginalRequest(t *testing.T) {
 		refreshed = update
 		return nil
 	})
-	body, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"})
+	body, err := client.DoRaw(
+		context.Background(),
+		http.MethodPost,
+		"/nodes/register",
+		map[string]string{"nodeId": "node-1"},
+	)
 	if err != nil {
 		t.Fatalf("expected retry success, got %v", err)
 	}

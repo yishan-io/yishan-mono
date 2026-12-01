@@ -14,7 +14,7 @@ import (
 
 // persistPullRequest writes a PR snapshot to local SQLite.
 // Called in a goroutine; failures are logged and do not affect live state.
-func (t *Tracker) persistPullRequest(workspaceID string, pullRequest *workspace.WorkspacePullRequest) {
+func (t *Tracker) persistPullRequest(workspaceID string, pullRequest *workspace.PullRequest) {
 	if t.persistPR == nil {
 		return
 	}

@@ -14,20 +14,20 @@ func TestPrMeaningfullyChanged_NilBoth(t *testing.T) {
 }
 
 func TestPrMeaningfullyChanged_NilToValue(t *testing.T) {
-	if !prMeaningfullyChanged(nil, &workspace.WorkspacePullRequest{Number: 1}) {
+	if !prMeaningfullyChanged(nil, &workspace.PullRequest{Number: 1}) {
 		t.Fatal("expected change from nil to a PR")
 	}
 }
 
 func TestPrMeaningfullyChanged_ValueToNil(t *testing.T) {
-	if !prMeaningfullyChanged(&workspace.WorkspacePullRequest{Number: 1}, nil) {
+	if !prMeaningfullyChanged(&workspace.PullRequest{Number: 1}, nil) {
 		t.Fatal("expected change from a PR to nil")
 	}
 }
 
 func TestPrMeaningfullyChanged_IgnoresUpdatedAt(t *testing.T) {
-	prev := &workspace.WorkspacePullRequest{Number: 1, Status: "open", UpdatedAt: "2026-01-01T00:00:00Z"}
-	next := &workspace.WorkspacePullRequest{Number: 1, Status: "open", UpdatedAt: "2026-02-01T00:00:00Z"}
+	prev := &workspace.PullRequest{Number: 1, Status: "open", UpdatedAt: "2026-01-01T00:00:00Z"}
+	next := &workspace.PullRequest{Number: 1, Status: "open", UpdatedAt: "2026-02-01T00:00:00Z"}
 	if prMeaningfullyChanged(prev, next) {
 		t.Fatal("expected UpdatedAt-only difference to be ignored")
 	}
@@ -36,28 +36,28 @@ func TestPrMeaningfullyChanged_IgnoresUpdatedAt(t *testing.T) {
 func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
 	cases := []struct {
 		name   string
-		prev   *workspace.WorkspacePullRequest
-		next   *workspace.WorkspacePullRequest
+		prev   *workspace.PullRequest
+		next   *workspace.PullRequest
 		change bool
 	}{
-		{"number", &workspace.WorkspacePullRequest{Number: 1}, &workspace.WorkspacePullRequest{Number: 2}, true},
-		{"title", &workspace.WorkspacePullRequest{Title: "a"}, &workspace.WorkspacePullRequest{Title: "b"}, true},
+		{"number", &workspace.PullRequest{Number: 1}, &workspace.PullRequest{Number: 2}, true},
+		{"title", &workspace.PullRequest{Title: "a"}, &workspace.PullRequest{Title: "b"}, true},
 		{
 			"status",
-			&workspace.WorkspacePullRequest{Status: "open"},
-			&workspace.WorkspacePullRequest{Status: "merged"},
+			&workspace.PullRequest{Status: "open"},
+			&workspace.PullRequest{Status: "merged"},
 			true,
 		},
 		{
 			"checks",
-			&workspace.WorkspacePullRequest{Checks: []git.GitPullRequestCheck{{Name: "ci"}}},
-			&workspace.WorkspacePullRequest{Checks: []git.GitPullRequestCheck{{Name: "other"}}},
+			&workspace.PullRequest{Checks: []git.PullRequestCheck{{Name: "ci"}}},
+			&workspace.PullRequest{Checks: []git.PullRequestCheck{{Name: "other"}}},
 			true,
 		},
 		{
 			"deployments",
-			&workspace.WorkspacePullRequest{Deployments: []git.GitPullRequestDeployment{{ID: 1}}},
-			&workspace.WorkspacePullRequest{Deployments: []git.GitPullRequestDeployment{{ID: 2}}},
+			&workspace.PullRequest{Deployments: []git.PullRequestDeployment{{ID: 1}}},
+			&workspace.PullRequest{Deployments: []git.PullRequestDeployment{{ID: 2}}},
 			true,
 		},
 	}
@@ -71,14 +71,14 @@ func TestPrMeaningfullyChanged_DetectsFieldChanges(t *testing.T) {
 }
 
 func TestChecksEqual_ComparesFields(t *testing.T) {
-	base := []git.GitPullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}
-	if !checksEqual(base, []git.GitPullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}) {
+	base := []git.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}
+	if !checksEqual(base, []git.PullRequestCheck{{Name: "ci", State: "PASSED", Workflow: "unit"}}) {
 		t.Fatal("expected identical checks to be equal")
 	}
-	if checksEqual(base, []git.GitPullRequestCheck{{Name: "ci", State: "FAILED", Workflow: "unit"}}) {
+	if checksEqual(base, []git.PullRequestCheck{{Name: "ci", State: "FAILED", Workflow: "unit"}}) {
 		t.Fatal("expected differing state to be detected")
 	}
-	if checksEqual(base, []git.GitPullRequestCheck{{Name: "ci", State: "PASSED"}}) {
+	if checksEqual(base, []git.PullRequestCheck{{Name: "ci", State: "PASSED"}}) {
 		t.Fatal("expected different lengths to be detected")
 	}
 	if !checksEqual(nil, nil) {
@@ -87,11 +87,11 @@ func TestChecksEqual_ComparesFields(t *testing.T) {
 }
 
 func TestDeploymentsEqual_ComparesFields(t *testing.T) {
-	base := []git.GitPullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}
-	if !deploymentsEqual(base, []git.GitPullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}) {
+	base := []git.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}
+	if !deploymentsEqual(base, []git.PullRequestDeployment{{ID: 1, Environment: "prod", State: "ACTIVE"}}) {
 		t.Fatal("expected identical deployments to be equal")
 	}
-	if deploymentsEqual(base, []git.GitPullRequestDeployment{{ID: 1, Environment: "staging", State: "ACTIVE"}}) {
+	if deploymentsEqual(base, []git.PullRequestDeployment{{ID: 1, Environment: "staging", State: "ACTIVE"}}) {
 		t.Fatal("expected differing environment to be detected")
 	}
 	if deploymentsEqual(base, nil) {
@@ -101,16 +101,16 @@ func TestDeploymentsEqual_ComparesFields(t *testing.T) {
 
 func TestNormalizeWorkspacePullRequestStatus(t *testing.T) {
 	cases := []struct {
-		pr   git.GitBranchPullRequestStatus
+		pr   git.BranchPullRequestStatus
 		want string
 	}{
-		{git.GitBranchPullRequestStatus{State: "MERGED"}, "merged"},
-		{git.GitBranchPullRequestStatus{State: "OPEN", MergedAt: "2026-01-01T00:00:00Z"}, "merged"},
-		{git.GitBranchPullRequestStatus{State: "OPEN", IsDraft: true}, "draft"},
-		{git.GitBranchPullRequestStatus{State: "OPEN", ReviewDecision: "REVIEW_REQUIRED"}, "review"},
-		{git.GitBranchPullRequestStatus{State: "OPEN"}, "open"},
-		{git.GitBranchPullRequestStatus{State: "CLOSED"}, "closed"},
-		{git.GitBranchPullRequestStatus{State: "weird"}, "weird"},
+		{git.BranchPullRequestStatus{State: "MERGED"}, "merged"},
+		{git.BranchPullRequestStatus{State: "OPEN", MergedAt: "2026-01-01T00:00:00Z"}, "merged"},
+		{git.BranchPullRequestStatus{State: "OPEN", IsDraft: true}, "draft"},
+		{git.BranchPullRequestStatus{State: "OPEN", ReviewDecision: "REVIEW_REQUIRED"}, "review"},
+		{git.BranchPullRequestStatus{State: "OPEN"}, "open"},
+		{git.BranchPullRequestStatus{State: "CLOSED"}, "closed"},
+		{git.BranchPullRequestStatus{State: "weird"}, "weird"},
 	}
 	for _, tc := range cases {
 		if got := normalizeWorkspacePullRequestStatus(tc.pr); got != tc.want {

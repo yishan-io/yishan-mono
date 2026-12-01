@@ -6,35 +6,25 @@ import (
 	"os"
 )
 
-func PrintResponse(body []byte) error {
-	decoded, ok := decodeJSONResponse(body)
-	if !ok {
-		fmt.Println(string(body))
-		return nil
-	}
-
-	if IsJSONOutput() {
-		return printAsJSON(decoded)
-	}
-
-	return PrintAny(decoded)
+// RenderData is what the CLI prints: table rows (with optional column order
+// and a JSON envelope key) or a single object.
+type RenderData struct {
+	Title   string
+	Columns []string
+	Rows    []map[string]any
+	Object  any
 }
 
 func PrintAny(decoded any) error {
-	if IsJSONOutput() {
+	if IsJSON() {
 		return printAsJSON(decoded)
 	}
 
-	normalized, ok := normalizeDecoded(decoded)
-	if !ok {
-		return PrintRenderData(RenderData{Object: decoded})
-	}
-
-	return PrintRenderData(inferRenderData(normalized))
+	return PrintRenderData(inferRenderData(decoded))
 }
 
 func PrintRenderData(data RenderData) error {
-	if IsJSONOutput() {
+	if IsJSON() {
 		return printAsJSON(renderDataToJSON(data))
 	}
 
@@ -93,7 +83,7 @@ func renderDataToJSON(data RenderData) any {
 // In default mode it writes nothing — Cobra already prints "Error: <msg>" to
 // stderr itself, so we only need to act in JSON mode.
 func PrintError(err error, code string) {
-	if !IsJSONOutput() {
+	if !IsJSON() {
 		return
 	}
 

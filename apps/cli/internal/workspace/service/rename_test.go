@@ -15,7 +15,7 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-func openRenameTestService(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
+func openRenameTestService(t *testing.T) (*Service, *workspacestore.Workspaces) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -25,13 +25,13 @@ func openRenameTestService(t *testing.T) (*Service, *workspacestore.WorkspaceSto
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	store := workspacestore.NewWorkspaceStore(database)
-	filesService := files.NewFileService()
-	return NewService(Deps{
+	store := workspacestore.NewWorkspaces(database)
+	filesService := files.New(nil)
+	return New(Deps{
 		Store:     store,
 		Registry:  instance.NewRegistry(filesService),
 		Files:     filesService,
-		Git:       git.NewGitService(),
+		Git:       git.New(),
 		Terminals: terminal.NewManager(),
 	}), store
 }

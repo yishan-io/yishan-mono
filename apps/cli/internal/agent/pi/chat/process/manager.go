@@ -127,9 +127,9 @@ func (m *Manager) Start(ctx context.Context, opts StartOptions) (*Session, error
 			continue
 		}
 		parts := splitEnvPair(kv)
-		env = shellenv.UpsertEnv(env, parts[0], parts[1])
+		env = shellenv.Upsert(env, parts[0], parts[1])
 	}
-	env = agentenv.OverrideDaemonWSEndpointEnv(env, opts.DaemonWSEndpoint)
+	env = agentenv.OverrideDaemonWSEndpoint(env, opts.DaemonWSEndpoint)
 
 	binaryPath := shellenv.ResolveExecutablePathFromEnv(opts.Binary, env)
 	if binaryPath == "" {

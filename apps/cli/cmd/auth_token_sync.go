@@ -19,7 +19,7 @@ type daemonAuthSyncRPCClient interface {
 	Call(ctx context.Context, method string, params any, out any) error
 }
 
-var findDaemonForAuthSync = daemonctl.FindDaemon
+var findDaemonForAuthSync = daemonctl.Find
 var newDaemonRPCClientForAuthSync = func(wsURL string) daemonAuthSyncRPCClient {
 	return daemonclient.New(wsURL)
 }

@@ -40,7 +40,7 @@ func TestMigrate_021BackfillsOnlyLocalFolderTaskMetadataAndSurvivesWorkspaceRemo
 	if err := Migrate(reopened); err != nil {
 		t.Fatalf("migrate reopened database: %v", err)
 	}
-	store := localtaskstore.NewLocalTaskStore(reopened)
+	store := localtaskstore.NewTasks(reopened)
 	assert021TaskRetainedFolderMetadata(t, store)
 }
 
@@ -103,7 +103,7 @@ func assert021ProjectScopedFolderTaskIsNotClassified(t *testing.T, database *sql
 	}
 }
 
-func assert021TaskRetainedFolderMetadata(t *testing.T, store *localtaskstore.LocalTaskStore) {
+func assert021TaskRetainedFolderMetadata(t *testing.T, store *localtaskstore.Tasks) {
 	t.Helper()
 	ctx := context.Background()
 	for _, operation := range []struct {

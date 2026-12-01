@@ -300,7 +300,7 @@ allowed imports and existing exceptions.
 - `internal/rpc` owns the JSON-RPC protocol, WebSocket server, connection,
   router, and binary frame transport. It does not import feature or capability
   packages. Feature packages own their handlers and their application logic.
-- Use `apperror.Error` for application errors. `rpc.MapRPCError` maps its
+- Use `apperror.Error` for application errors. `rpc.MapError` maps its
   categories to JSON-RPC numeric codes. `cmd/output` owns process exit codes.
 - Capability packages (`files`, `git`, `terminal`) stay
   independent — they are not workspace internals. `workspace/worktree` and
@@ -348,6 +348,42 @@ allowed imports and existing exceptions.
 - Constants: `camelCase` for unexported, `PascalCase` for exported. `ALL_CAPS` is not
   used in Go.
 - Test function: `TestFunctionName_Scenario` (e.g., `TestRegister_ReplacesExistingSession`).
+- **No stutter.** An exported name does not repeat its package: `git.Service`, not
+  `git.GitService`; `localtask.ListParams`, not `localtask.LocalTaskListParams`.
+- **Short names in context.** A name does not repeat what its receiver, package or
+  parameters already say. Prefer a parameter over a `WithX` variant:
+  `detect.Agents(force bool)`, not `ListAgentCLIDetectionStatusesWithRefresh`.
+  Test names may stay descriptive.
+- **No leftovers.** Do not keep one-line functions that only forward to another
+  function, plain aliases (`spec := source`), or a variable assigned only to be
+  returned on the next line.
+- **Trim only what a user typed.** Trim user-entered text (names, branch names, titles,
+  tags, prompts, CLI flags and arguments) once where it enters: the CLI flag parser or
+  the RPC handler. Do not trim or re-normalize IDs, kinds, statuses or paths that come
+  from the desktop, the database, the instance registry or another service; check
+  only that a required value is not empty. Trimming process output or file content
+  is parsing, not defence — do it only where the format needs it.
+- **RPC type names are the TS contract.** `tools/tsgen` uses the Go type name as the
+  TS name. When renaming a type that is on the wire, add its old TS name to
+  `tsNames` in `tools/tsgen/naming.go` so the generated contract stays the same;
+  remove the entry when the desktop is renamed too.
+
+### Go file and package layout (cli)
+- A file name does not repeat its package or directory: `git/branch.go`, not
+  `git/git_branch.go`; `project/store/project.go`, not `project/store/project_store.go`.
+  At most one file is named after the package itself (package doc and core types).
+- Name files after the concept they hold. Tests use the production file's stem;
+  platform suffixes (`_unix`, `_windows`) stay.
+- A feature directory (`localtask`, `project`, `scheduledjob`, `workspace`,
+  `tokenusage`, `analytics`, `preferences`, …) uses this layout:
+
+  ```
+  <feature>/
+    types.go     domain types and errors
+    service.go   business logic (split by topic into <topic>.go when large)
+    rpc.go       method registration plus RPC params and results
+    store/       SQLite persistence, one file per table or entity
+  ```
 
 ### Terminology consistency
 These concepts have one canonical name in this codebase. Use only the listed name:

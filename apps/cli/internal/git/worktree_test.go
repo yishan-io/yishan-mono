@@ -12,7 +12,7 @@ import (
 func TestGitServiceCreateAndRemoveWorktree(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	if err := os.WriteFile(filepath.Join(root, "seed.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed: %v", err)
@@ -21,7 +21,7 @@ func TestGitServiceCreateAndRemoveWorktree(t *testing.T) {
 	runGit(t, root, "commit", "-m", "seed")
 
 	worktreePath := filepath.Join(t.TempDir(), "wt-feature")
-	if err := worktree.CreateWorktree(
+	if err := worktree.Add(
 		context.Background(),
 		root,
 		"feature/worktree",
@@ -43,7 +43,7 @@ func TestGitServiceCreateAndRemoveWorktree(t *testing.T) {
 	if currentBranch != "feature/worktree" {
 		t.Fatalf("expected current branch feature/worktree, got %q", currentBranch)
 	}
-	mainWorktreePath, err := worktree.MainWorktreePath(context.Background(), worktreePath)
+	mainWorktreePath, err := worktree.MainPath(context.Background(), worktreePath)
 	if err != nil {
 		t.Fatalf("main worktree path: %v", err)
 	}
@@ -59,7 +59,7 @@ func TestGitServiceCreateAndRemoveWorktree(t *testing.T) {
 		t.Fatalf("expected main worktree path %q, got %q", root, mainWorktreePath)
 	}
 
-	if err := worktree.RemoveWorktree(context.Background(), root, worktreePath, true); err != nil {
+	if err := worktree.RemoveAt(context.Background(), root, worktreePath, true); err != nil {
 		t.Fatalf("remove worktree: %v", err)
 	}
 	if _, err := os.Stat(worktreePath); !os.IsNotExist(err) {

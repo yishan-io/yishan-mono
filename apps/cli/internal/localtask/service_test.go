@@ -19,7 +19,7 @@ func TestService_CreateDefaultsAndCompletesTask(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 
 	service := domain.NewService(deps)
-	createdValue, err := service.Create(context.Background(), domain.LocalTaskCreateParams{Title: "Ship RPCs"})
+	createdValue, err := service.Create(context.Background(), domain.CreateParams{Title: "Ship RPCs"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -32,7 +32,7 @@ func TestService_CreateDefaultsAndCompletesTask(t *testing.T) {
 	completed := domain.StatusDone
 	updatedValue, err := service.Update(
 		context.Background(),
-		domain.LocalTaskUpdateParams{ID: created.ID, Status: &completed},
+		domain.UpdateParams{ID: created.ID, Status: &completed},
 	)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
@@ -49,7 +49,7 @@ func TestService_CreatePersistsProjectOrganizationContext(t *testing.T) {
 	organizationID := "org-1"
 
 	service := domain.NewService(deps)
-	createdValue, err := service.Create(context.Background(), domain.LocalTaskCreateParams{
+	createdValue, err := service.Create(context.Background(), domain.CreateParams{
 		ProjectID: &projectID, OrganizationID: &organizationID, Title: "Scoped task",
 	})
 	if err != nil {
@@ -70,7 +70,7 @@ func TestService_CreateNotifiesTaskContextLifecycle(t *testing.T) {
 	service := domain.NewService(deps)
 	if _, err := service.Create(
 		context.Background(),
-		domain.LocalTaskCreateParams{Title: "Register context"},
+		domain.CreateParams{Title: "Register context"},
 	); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -93,7 +93,7 @@ func TestService_UpdateTitleNotifiesTaskContextLifecycle(t *testing.T) {
 	service := domain.NewService(deps)
 	if _, err := service.Update(
 		context.Background(),
-		domain.LocalTaskUpdateParams{ID: task.ID, Title: &newTitle},
+		domain.UpdateParams{ID: task.ID, Title: &newTitle},
 	); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestService_CreateRejectsFolderMetadataWithOrganization(t *testing.T) {
 	organizationID := "org-1"
 
 	service := domain.NewService(deps)
-	_, err := service.Create(context.Background(), domain.LocalTaskCreateParams{
+	_, err := service.Create(context.Background(), domain.CreateParams{
 		ProjectID: &projectID, ProjectKind: &projectKind, ProjectName: &projectName,
 		OrganizationID: &organizationID, Title: "Invalid folder task",
 	})
@@ -123,7 +123,7 @@ func TestService_CreateRejectsInvalidMetadata(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 
 	service := domain.NewService(deps)
-	_, err := service.Create(context.Background(), domain.LocalTaskCreateParams{Title: " ", Priority: "urgent"})
+	_, err := service.Create(context.Background(), domain.CreateParams{Title: " ", Priority: "urgent"})
 	if !errors.Is(err, domain.ErrInvalidTask) {
 		t.Fatalf("Create error = %v, want invalid task", err)
 	}
@@ -139,7 +139,7 @@ func TestService_LinkWorkspaceRequiresPersistedLocalWorkspace(t *testing.T) {
 	}
 
 	service := domain.NewService(deps)
-	_, err = service.LinkWorkspace(context.Background(), domain.LocalTaskLinkWorkspaceParams{
+	_, err = service.LinkWorkspace(context.Background(), domain.LinkWorkspaceParams{
 		TaskID: created.ID, WorkspaceID: "missing",
 	})
 	var workspaceErr *apperror.Error
@@ -148,7 +148,7 @@ func TestService_LinkWorkspaceRequiresPersistedLocalWorkspace(t *testing.T) {
 	}
 
 	createWorkspace(t, workspaceStore, "workspace-1")
-	linkedValue, err := service.LinkWorkspace(context.Background(), domain.LocalTaskLinkWorkspaceParams{
+	linkedValue, err := service.LinkWorkspace(context.Background(), domain.LinkWorkspaceParams{
 		TaskID: created.ID, WorkspaceID: "workspace-1",
 	})
 	if err != nil {
@@ -160,7 +160,7 @@ func TestService_LinkWorkspaceRequiresPersistedLocalWorkspace(t *testing.T) {
 	}
 }
 
-func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.WorkspaceStore, *localtaskstore.LocalTaskStore) {
+func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.Workspaces, *localtaskstore.Tasks) {
 	t.Helper()
 	database, err := sqlite.Open(t.TempDir())
 	if err != nil {
@@ -170,8 +170,8 @@ func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.WorkspaceStore,
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
-	repository := localtaskstore.NewLocalTaskStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
+	repository := localtaskstore.NewTasks(database)
 	deps := domain.Deps{
 		Repository:      repository,
 		WorkspaceLookup: workspaceStore,
@@ -180,7 +180,7 @@ func testServiceDeps(t *testing.T) (domain.Deps, *workspacestore.WorkspaceStore,
 	return deps, workspaceStore, repository
 }
 
-func createWorkspace(t *testing.T, store *workspacestore.WorkspaceStore, workspaceID string) {
+func createWorkspace(t *testing.T, store *workspacestore.Workspaces, workspaceID string) {
 	t.Helper()
 	err := store.Create(context.Background(), &workspace.Record{
 		ID: workspaceID, Kind: "folder", Status: "active", LocalPath: "/tmp/" + workspaceID, State: "active",
@@ -190,7 +190,7 @@ func createWorkspace(t *testing.T, store *workspacestore.WorkspaceStore, workspa
 	}
 }
 
-func TestService_ListNormalizesWorkspaceFilter(t *testing.T) {
+func TestService_ListFiltersByWorkspace(t *testing.T) {
 	deps, workspaceStore, repository := testServiceDeps(t)
 	createWorkspace(t, workspaceStore, "workspace-1")
 	task := createServiceTask(t, repository, "Filtered task")
@@ -199,9 +199,9 @@ func TestService_ListNormalizesWorkspaceFilter(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("link workspace: %v", err)
 	}
-	workspaceID := "  workspace-1  "
+	workspaceID := "workspace-1"
 	service := domain.NewService(deps)
-	listedValue, err := service.List(context.Background(), domain.LocalTaskListParams{WorkspaceID: &workspaceID})
+	listedValue, err := service.List(context.Background(), domain.ListParams{WorkspaceID: &workspaceID})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -225,7 +225,7 @@ func createServiceTask(t *testing.T, repository domain.Repository, title string)
 func TestService_MapsTagsAndListsSuggestions(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 	service := domain.NewService(deps)
-	createdValue, err := service.Create(context.Background(), domain.LocalTaskCreateParams{
+	createdValue, err := service.Create(context.Background(), domain.CreateParams{
 		Title: "Tagged", Tags: []string{"  First  ", "second"},
 	})
 	if err != nil {
@@ -235,12 +235,12 @@ func TestService_MapsTagsAndListsSuggestions(t *testing.T) {
 	if got, want := created.Tags, []string{"First", "second"}; !slices.Equal(got, want) {
 		t.Fatalf("created tags = %#v, want %#v", got, want)
 	}
-	listedValue, err := service.List(context.Background(), domain.LocalTaskListParams{Tags: []string{" second "}})
+	listedValue, err := service.List(context.Background(), domain.ListParams{Tags: []string{" second "}})
 	if err != nil || len(listedValue) != 1 {
 		t.Fatalf("List tags = %#v, %v", listedValue, err)
 	}
-	searchedValue, err := service.Search(context.Background(), domain.LocalTaskSearchParams{
-		Query: "Tagged", LocalTaskListParams: domain.LocalTaskListParams{Tags: []string{"First", "second"}},
+	searchedValue, err := service.Search(context.Background(), domain.SearchParams{
+		Query: "Tagged", ListParams: domain.ListParams{Tags: []string{"First", "second"}},
 	})
 	if err != nil || len(searchedValue) != 1 {
 		t.Fatalf("Search tags = %#v, %v", searchedValue, err)
@@ -249,7 +249,7 @@ func TestService_MapsTagsAndListsSuggestions(t *testing.T) {
 	cleared := []string{}
 	updatedValue, err := service.Update(
 		context.Background(),
-		domain.LocalTaskUpdateParams{ID: created.ID, Tags: &cleared},
+		domain.UpdateParams{ID: created.ID, Tags: &cleared},
 	)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
@@ -270,7 +270,7 @@ func TestService_MapsTagsAndListsSuggestions(t *testing.T) {
 func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 	deps, _, _ := testServiceDeps(t)
 	service := domain.NewService(deps)
-	if _, err := service.Create(context.Background(), domain.LocalTaskCreateParams{
+	if _, err := service.Create(context.Background(), domain.CreateParams{
 		Title: "Tagged", Tags: []string{"  First  "},
 	}); err != nil {
 		t.Fatalf("Create: %v", err)
@@ -286,7 +286,7 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 	}
 
 	blue := "#3B82F6"
-	updatedValue, err := service.UpdateTagColor(context.Background(), domain.LocalTaskUpdateTagColorParams{
+	updatedValue, err := service.UpdateTagColor(context.Background(), domain.UpdateTagColorParams{
 		Key: "first", Color: &blue,
 	})
 	if err != nil {
@@ -298,7 +298,7 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 	}
 
 	hex2 := "#123456"
-	newTagValue, err := service.UpdateTagColor(context.Background(), domain.LocalTaskUpdateTagColorParams{
+	newTagValue, err := service.UpdateTagColor(context.Background(), domain.UpdateTagColorParams{
 		Tag: " Cafe\u0301 ", Color: &hex2,
 	})
 	if err != nil {
@@ -309,15 +309,10 @@ func TestService_ListsTagCatalogAndUpdatesColor(t *testing.T) {
 		t.Fatalf("new display tag catalog entry = %#v", newTag)
 	}
 
-	_, err = service.UpdateTagColor(context.Background(), domain.LocalTaskUpdateTagColorParams{Key: " first"})
-	if !errors.Is(err, domain.ErrInvalidTagKey) {
-		t.Fatalf("invalid key error = %v, want invalid tag key", err)
-	}
-
 	invalid := "magenta"
 	_, err = service.UpdateTagColor(
 		context.Background(),
-		domain.LocalTaskUpdateTagColorParams{Key: "first", Color: &invalid},
+		domain.UpdateTagColorParams{Key: "first", Color: &invalid},
 	)
 	if !errors.Is(err, domain.ErrInvalidTagColor) {
 		t.Fatalf("invalid color error = %v, want invalid tag color", err)
@@ -333,11 +328,11 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 	service := domain.NewService(deps)
 	if _, err := service.Create(
 		context.Background(),
-		domain.LocalTaskCreateParams{Title: "Tagged", TagRefs: []domain.TagRef{{ID: first.ID}}},
+		domain.CreateParams{Title: "Tagged", TagRefs: []domain.TagRef{{ID: first.ID}}},
 	); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	listValue, err := service.List(context.Background(), domain.LocalTaskListParams{TagIDs: []string{first.ID}})
+	listValue, err := service.List(context.Background(), domain.ListParams{TagIDs: []string{first.ID}})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -346,9 +341,9 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 	}
 	searchValue, err := service.Search(
 		context.Background(),
-		domain.LocalTaskSearchParams{
-			Query:               "Tagged",
-			LocalTaskListParams: domain.LocalTaskListParams{TagIDs: []string{first.ID}},
+		domain.SearchParams{
+			Query:      "Tagged",
+			ListParams: domain.ListParams{TagIDs: []string{first.ID}},
 		},
 	)
 	if err != nil {
@@ -362,12 +357,12 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 		call func() error
 	}{
 		{"list", func() error {
-			_, err := service.List(context.Background(), domain.LocalTaskListParams{TagIDs: []string{"missing"}})
+			_, err := service.List(context.Background(), domain.ListParams{TagIDs: []string{"missing"}})
 			return err
 		}},
 		{"search", func() error {
-			_, err := service.Search(context.Background(), domain.LocalTaskSearchParams{
-				Query: "Tagged", LocalTaskListParams: domain.LocalTaskListParams{TagIDs: []string{first.ID, "missing"}},
+			_, err := service.Search(context.Background(), domain.SearchParams{
+				Query: "Tagged", ListParams: domain.ListParams{TagIDs: []string{first.ID, "missing"}},
 			})
 			return err
 		}},
@@ -377,38 +372,6 @@ func TestService_MapsTagIDFilters(t *testing.T) {
 				t.Fatalf("error = %v, want tag not found", err)
 			}
 		})
-	}
-	for _, operation := range []struct {
-		name string
-		call func() error
-	}{
-		{"list", func() error {
-			_, err := service.List(context.Background(), domain.LocalTaskListParams{
-				TagIDs: []string{first.ID, first.ID},
-			})
-			return err
-		}},
-		{"search", func() error {
-			_, err := service.Search(context.Background(), domain.LocalTaskSearchParams{
-				Query: "Tagged", LocalTaskListParams: domain.LocalTaskListParams{TagIDs: []string{first.ID, first.ID}},
-			})
-			return err
-		}},
-	} {
-		t.Run(operation.name+" rejects duplicate tag IDs", func(t *testing.T) {
-			if err := operation.call(); !errors.Is(err, domain.ErrInvalidTag) {
-				t.Fatalf("error = %v, want invalid tag", err)
-			}
-		})
-	}
-	if _, err := service.List(
-		context.Background(),
-		domain.LocalTaskListParams{TagIDs: []string{" tag-1 "}},
-	); !errors.Is(
-		err,
-		domain.ErrInvalidTag,
-	) {
-		t.Fatalf("List invalid tag ID error = %v, want invalid tag", err)
 	}
 }
 
@@ -426,7 +389,7 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 	service := domain.NewService(deps)
 	createdValue, err := service.Create(
 		context.Background(),
-		domain.LocalTaskCreateParams{Title: "Tag IDs", TagRefs: refs},
+		domain.CreateParams{Title: "Tag IDs", TagRefs: refs},
 	)
 	if err != nil {
 		t.Fatalf("create with references: %v", err)
@@ -435,10 +398,10 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 	if !slices.Equal(created.TagRefs, []domain.TagRef{{ID: first.ID, Name: "First"}}) {
 		t.Fatalf("created refs = %#v", created.TagRefs)
 	}
-	updatedRefs := []domain.TagRef{{ID: second.ID}}
+	updatedRefs := []domain.TagRef{{ID: second.ID}, {ID: second.ID}}
 	updatedValue, err := service.Update(
 		context.Background(),
-		domain.LocalTaskUpdateParams{ID: created.ID, TagRefs: &updatedRefs},
+		domain.UpdateParams{ID: created.ID, TagRefs: &updatedRefs},
 	)
 	if err != nil {
 		t.Fatalf("update with references: %v", err)
@@ -453,14 +416,14 @@ func TestService_CreatesAndUpdatesTasksByTagReferenceIDs(t *testing.T) {
 	emptyLegacy := []string{}
 	_, err = service.Create(
 		context.Background(),
-		domain.LocalTaskCreateParams{Title: "Mixed tags", Tags: emptyLegacy, TagRefs: updatedRefs},
+		domain.CreateParams{Title: "Mixed tags", Tags: emptyLegacy, TagRefs: updatedRefs},
 	)
 	if !errors.Is(err, domain.ErrInvalidTag) {
 		t.Fatalf("mixed create error = %v, want invalid tag", err)
 	}
 	_, err = service.Update(
 		context.Background(),
-		domain.LocalTaskUpdateParams{ID: created.ID, Tags: &emptyLegacy, TagRefs: &updatedRefs},
+		domain.UpdateParams{ID: created.ID, Tags: &emptyLegacy, TagRefs: &updatedRefs},
 	)
 	if !errors.Is(err, domain.ErrInvalidTag) {
 		t.Fatalf("mixed update error = %v, want invalid tag", err)

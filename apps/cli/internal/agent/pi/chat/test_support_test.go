@@ -12,8 +12,8 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	modellist "yishan/apps/cli/internal/agent/catalog"
-	agentenv "yishan/apps/cli/internal/agent/env"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/rpc"
 	term "yishan/apps/cli/internal/terminal"
@@ -40,7 +40,7 @@ func newTestService(t *testing.T, runtime *account.Session, nodeID string) *Serv
 	t.Helper()
 	events := eventbus.NewHub()
 	terminals := term.NewManager()
-	term.WireTerminalListeners(terminals, events)
+	term.WireListeners(terminals, events)
 	agentLifecycleCtx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 
@@ -97,7 +97,7 @@ func installFakePiBinary(t *testing.T, markerPath string) {
 	scriptPath := filepath.Join(binDir, "pi")
 	script := fmt.Sprintf(
 		"#!/bin/sh\nprintf '%%s' \"$%s\" > %q.tmp && mv %q.tmp %q\n",
-		agentenv.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
+		home.PiAgentDirEnvKey, markerPath, markerPath, markerPath,
 	)
 	if err := os.WriteFile(scriptPath, []byte(script), 0o755); err != nil {
 		t.Fatalf("write fake pi binary: %v", err)

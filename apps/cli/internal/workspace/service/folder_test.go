@@ -16,7 +16,7 @@ import (
 
 // newFolderHandler builds a Service wired to an in-memory(disk-backed)
 // migrated database so folder RPC handlers can persist rows.
-func newFolderHandler(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
+func newFolderHandler(t *testing.T) (*Service, *workspacestore.Workspaces) {
 	t.Helper()
 	s := newTestHandler(t)
 	database, err := sqlite.Open(t.TempDir())
@@ -28,7 +28,7 @@ func newFolderHandler(t *testing.T) (*Service, *workspacestore.WorkspaceStore) {
 		t.Fatalf("migrate database: %v", err)
 	}
 	s.setTestDatabase(database)
-	return s, workspacestore.NewWorkspaceStore(database)
+	return s, workspacestore.NewWorkspaces(database)
 }
 
 func TestWorkspaceImportLocalPath_HappyPath(t *testing.T) {
@@ -114,9 +114,9 @@ func TestWorkspaceImportLocalPath_RejectsFilePath(t *testing.T) {
 func TestWorkspaceImportLocalPath_ReturnsGitClassification(t *testing.T) {
 	s, store := newFolderHandler(t)
 	inspectionCalls := 0
-	s.deps.InspectLocalPath = func(context.Context, string) (git.GitInspectResult, error) {
+	s.deps.InspectLocalPath = func(context.Context, string) (git.InspectResult, error) {
 		inspectionCalls++
-		return git.GitInspectResult{
+		return git.InspectResult{
 			IsGitRepository: true,
 			RemoteURL:       "https://github.com/yishan-io/project.git",
 			CurrentBranch:   "main",
@@ -168,14 +168,14 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	s, store := newFolderHandler(t)
 	if _, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	); err != nil {
 		t.Fatalf("create folder: %v", err)
 	}
 	// Add a normal worktree row that must NOT appear in the folder list.
 	if err := store.Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: "worktree", Status: "active", LocalPath: t.TempDir(), State: "active",
+		Kind: "worktree", Status: "active", LocalPath: t.TempDir(),
 	}); err != nil {
 		t.Fatalf("create worktree row: %v", err)
 	}
@@ -196,11 +196,35 @@ func TestWorkspaceListLocalFolders_ReturnsOnlyFolders(t *testing.T) {
 	}
 }
 
+func TestWorkspaceListLocalFolders_AppliesRuntimeState(t *testing.T) {
+	s, store := newFolderHandler(t)
+	folder, err := store.CreateFolder(
+		context.Background(),
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+	)
+	if err != nil {
+		t.Fatalf("create folder: %v", err)
+	}
+	s.deps.Registry.Open(workspace.Workspace{
+		ID: folder.ID, Path: folder.LocalPath, Kind: workspace.KindFolder,
+		State: workspace.StateError, Health: workspace.HealthPathMissing,
+	})
+
+	rows, err := s.ListLocalFolders(context.Background(), rpc.WorkspaceListLocalFoldersParams{})
+	if err != nil {
+		t.Fatalf("list local folders: %v", err)
+	}
+	if len(rows) != 1 || rows[0].State != workspace.StateError ||
+		rows[0].Health == nil || *rows[0].Health != string(workspace.HealthPathMissing) {
+		t.Fatalf("rows = %#v, want one error/path-missing folder", rows)
+	}
+}
+
 func TestWorkspaceDeleteLocalFolder_RemovesRow(t *testing.T) {
 	s, store := newFolderHandler(t)
 	created, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)
@@ -226,7 +250,7 @@ func TestWorkspaceDeleteLocalFolder_TearsDownOpenFolder(t *testing.T) {
 	folderPath := t.TempDir()
 	created, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: folderPath, NodeID: "node-1"},
+		workspacestore.FolderInput{LocalPath: folderPath, NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create folder: %v", err)

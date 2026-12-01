@@ -27,7 +27,7 @@ func SetFormat(raw string) error {
 	}
 }
 
-// IsJSONOutput reports whether the current output format is JSON.
-func IsJSONOutput() bool {
+// IsJSON reports whether the current output format is JSON.
+func IsJSON() bool {
 	return currentFormat == FormatJSON
 }

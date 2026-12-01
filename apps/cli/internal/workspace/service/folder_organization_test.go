@@ -54,14 +54,14 @@ func TestWorkspaceListLocalFolders_FiltersByOrganization(t *testing.T) {
 	s, store := newFolderHandler(t)
 	ownFolder, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-a"},
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-a"},
 	)
 	if err != nil {
 		t.Fatalf("create org-a folder: %v", err)
 	}
 	if _, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-b"},
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1", OrganizationID: "org-b"},
 	); err != nil {
 		t.Fatalf("create org-b folder: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestWorkspaceAdoptLocalFolders_AssignsUnownedFoldersAndOpenInstances(t *tes
 	s, store := newFolderHandler(t)
 	unowned, err := store.CreateFolder(
 		context.Background(),
-		workspacestore.FolderWorkspaceInput{LocalPath: t.TempDir(), NodeID: "node-1"},
+		workspacestore.FolderInput{LocalPath: t.TempDir(), NodeID: "node-1"},
 	)
 	if err != nil {
 		t.Fatalf("create unowned folder: %v", err)

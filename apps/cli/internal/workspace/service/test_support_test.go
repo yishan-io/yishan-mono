@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
@@ -44,6 +45,7 @@ import (
 	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
+	workspacestore "yishan/apps/cli/internal/workspace/store"
 )
 
 func (r *apiCallRecorder) add(method string, path string, body string) {
@@ -111,7 +113,7 @@ func newTestServiceWithInspectResolver(
 	t *testing.T,
 	runtime *account.Session,
 	nodeID string,
-	inspectResolver func(context.Context, string) (git.GitInspectResult, error),
+	inspectResolver func(context.Context, string) (git.InspectResult, error),
 ) *Service {
 	svc, _ := newTestServiceWithAgentAndInspectResolver(t, runtime, nodeID, inspectResolver)
 	return svc
@@ -121,31 +123,31 @@ func newTestServiceWithAgentAndInspectResolver(
 	t *testing.T,
 	runtime *account.Session,
 	nodeID string,
-	inspectResolver func(context.Context, string) (git.GitInspectResult, error),
+	inspectResolver func(context.Context, string) (git.InspectResult, error),
 ) (*Service, *nodeagent.Service) {
 	t.Helper()
 	root := t.TempDir()
 	events := eventbus.NewHub()
-	filesService := files.NewFileService()
+	filesService := files.New(nil)
 	registry := instance.NewRegistry(filesService)
-	gitService := git.NewGitService()
+	gitService := git.New()
 	terminals := term.NewManager()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,
 		Gits:      gitService,
-		OnPullRequestUpdated: func(event workspaceprtracker.PullRequestUpdatedEvent) {
+		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
 			PublishPullRequestUpdated(events, event)
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := NewWatchers(events, prTracker.RefreshWorkspaceByPath)
+	watchers := NewWatchers(events, prTracker.RefreshByPath)
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)
 	})
 
 	var agentSvc *nodeagent.Service
-	svc := NewService(Deps{
+	svc := New(Deps{
 		Registry:       registry,
 		Files:          filesService,
 		Git:            gitService,
@@ -182,15 +184,27 @@ func newTestHandler(t *testing.T) *Service {
 
 func newTestHandlerWithInspectResolver(
 	t *testing.T,
-	inspectResolver func(context.Context, string) (git.GitInspectResult, error),
+	inspectResolver func(context.Context, string) (git.InspectResult, error),
 ) *Service {
 	t.Helper()
 	return newTestServiceWithInspectResolver(t, nil, "node-1", inspectResolver)
 }
 
-// setTestDatabase attaches the local SQLite handle to the service.
+// testDatabases remembers the raw handle behind a test service's store, for
+// tests that seed or inspect tables the store does not expose.
+var testDatabases sync.Map
+
+// setTestDatabase attaches the local SQLite handle to the service by building
+// its workspace store on it.
 func (s *Service) setTestDatabase(database *sql.DB) {
-	s.deps.Database = database
+	s.deps.Store = workspacestore.NewWorkspaces(database)
+	testDatabases.Store(s, database)
+}
+
+// testDatabase returns the handle last attached with setTestDatabase.
+func (s *Service) testDatabase() *sql.DB {
+	database, _ := testDatabases.Load(s)
+	return database.(*sql.DB)
 }
 
 // callRPCForTest routes a method+params through the namespace router, the

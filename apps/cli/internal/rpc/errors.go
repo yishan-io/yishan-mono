@@ -28,7 +28,7 @@ type Error struct {
 // Error implements error.
 func (e *Error) Error() string { return e.Message }
 
-// NewRPCError builds a structured RPC error for handler and service use.
-func NewRPCError(code int, message string) error {
+// NewError builds a structured RPC error for handler and service use.
+func NewError(code int, message string) error {
 	return &Error{Code: code, Message: message}
 }

@@ -4,10 +4,10 @@ import (
 	"testing"
 )
 
-func TestMergePersonaSection_appendNew(t *testing.T) {
+func TestMergeSection_appendNew(t *testing.T) {
 	existing := []string{"Prefers strict TypeScript"}
 	newEntries := []string{"Uses Zod for validation"}
-	result := mergePersonaSection(existing, newEntries)
+	result := mergeSection(existing, newEntries)
 	if len(result) != 2 {
 		t.Fatalf("expected 2 entries, got %d: %v", len(result), result)
 	}
@@ -19,10 +19,10 @@ func TestMergePersonaSection_appendNew(t *testing.T) {
 	}
 }
 
-func TestMergePersonaSection_replaceOnContradiction(t *testing.T) {
+func TestMergeSection_replaceOnContradiction(t *testing.T) {
 	existing := []string{"Prefers npm over bun"}
 	newEntries := []string{"Prefers bun over npm"}
-	result := mergePersonaSection(existing, newEntries)
+	result := mergeSection(existing, newEntries)
 	// High word overlap ("prefers", "npm", "bun") → replace, not append.
 	if len(result) != 1 {
 		t.Fatalf("expected 1 entry after replacement, got %d: %v", len(result), result)
@@ -32,25 +32,25 @@ func TestMergePersonaSection_replaceOnContradiction(t *testing.T) {
 	}
 }
 
-func TestMergePersonaSection_skipExactDuplicate(t *testing.T) {
+func TestMergeSection_skipExactDuplicate(t *testing.T) {
 	existing := []string{"Prefers strict TypeScript"}
 	newEntries := []string{"Prefers strict TypeScript"}
-	result := mergePersonaSection(existing, newEntries)
+	result := mergeSection(existing, newEntries)
 	if len(result) != 1 {
 		t.Fatalf("expected 1 entry (deduped), got %d", len(result))
 	}
 }
 
-func TestMergePersonaSection_emptyExisting(t *testing.T) {
-	result := mergePersonaSection(nil, []string{"Uses bun over npm"})
+func TestMergeSection_emptyExisting(t *testing.T) {
+	result := mergeSection(nil, []string{"Uses bun over npm"})
 	if len(result) != 1 || result[0] != "Uses bun over npm" {
 		t.Errorf("expected new entry in empty section: %v", result)
 	}
 }
 
-func TestMergePersonaSection_emptyNew(t *testing.T) {
+func TestMergeSection_emptyNew(t *testing.T) {
 	existing := []string{"Prefers strict TypeScript"}
-	result := mergePersonaSection(existing, nil)
+	result := mergeSection(existing, nil)
 	if len(result) != 1 || result[0] != "Prefers strict TypeScript" {
 		t.Errorf("existing entries should be unchanged: %v", result)
 	}
@@ -58,16 +58,16 @@ func TestMergePersonaSection_emptyNew(t *testing.T) {
 
 // ── mergePersona ─────────────────────────────────────────────────────────────
 
-func TestMergePersona_allSections(t *testing.T) {
-	existing := personaSections{
+func TestMerge_allSections(t *testing.T) {
+	existing := sections{
 		CodeStyle:      []string{"Prefers npm over bun"},
 		WorkflowHabits: []string{"Always runs lint"},
 	}
-	extracted := extractedPersona{
+	extracted := extracted{
 		CodeStyle:       []string{"Prefers bun over npm"},
 		DomainExpertise: []string{"Go concurrency patterns"},
 	}
-	merged := mergePersona(existing, extracted)
+	merged := merge(existing, extracted)
 
 	// CodeStyle: replaced
 	if len(merged.CodeStyle) != 1 || merged.CodeStyle[0] != "Prefers bun over npm" {

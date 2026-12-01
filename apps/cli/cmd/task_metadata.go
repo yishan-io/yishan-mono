@@ -104,7 +104,7 @@ func runTaskStart(command *cobra.Command, _ []string) error {
 			return output.PrintAny(task)
 		}
 		var link localtask.WorkspaceLink
-		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, localtask.LocalTaskLinkWorkspaceParams{
+		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, localtask.LinkWorkspaceParams{
 			TaskID: task.ID, WorkspaceID: input.workspaceID,
 		}, &link); err != nil {
 			return fmt.Errorf(
@@ -167,7 +167,7 @@ func runTaskRead(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	document, err := command.Flags().GetString("document")
+	document, err := flagString(command, "document")
 	if err != nil {
 		return err
 	}
@@ -176,11 +176,11 @@ func runTaskRead(command *cobra.Command, args []string) error {
 		if resolveErr != nil {
 			return resolveErr
 		}
-		if strings.TrimSpace(document) == "task" {
+		if document == "task" {
 			return printTaskDocument(task.ID, "task", formatTaskBrief(task))
 		}
-		var result localtask.LocalTaskDocumentResult
-		if err := client.Call(rpc.MethodLocalTaskReadDocument, localtask.LocalTaskReadDocumentParams{
+		var result localtask.DocumentResult
+		if err := client.Call(rpc.MethodLocalTaskReadDocument, localtask.ReadDocumentParams{
 			ID: task.ID, Document: document,
 		}, &result); err != nil {
 			return err
@@ -217,11 +217,11 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	workspaceID, err := command.Flags().GetString("workspace-id")
+	workspaceID, err := flagString(command, "workspace-id")
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(workspaceID) == "" {
+	if workspaceID == "" {
 		return newUsageError("--workspace-id is required")
 	}
 	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
@@ -230,8 +230,8 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 			return resolveErr
 		}
 		var link localtask.WorkspaceLink
-		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, localtask.LocalTaskLinkWorkspaceParams{
-			TaskID: task.ID, WorkspaceID: strings.TrimSpace(workspaceID),
+		if err := client.Call(rpc.MethodLocalTaskLinkWorkspace, localtask.LinkWorkspaceParams{
+			TaskID: task.ID, WorkspaceID: workspaceID,
 		}, &link); err != nil {
 			return err
 		}
@@ -241,7 +241,7 @@ func runTaskLinkWorkspace(command *cobra.Command, args []string) error {
 
 func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
 	return withTaskDaemon(func(client persistentDaemonRPCClient) error {
-		var templates localtask.LocalTaskTemplatesResult
+		var templates localtask.TemplatesResult
 		if err := client.Call(rpc.MethodLocalTaskGetTemplates, map[string]any{}, &templates); err != nil {
 			return err
 		}
@@ -256,7 +256,7 @@ func runTaskTemplateRead(_ *cobra.Command, _ []string) error {
 	})
 }
 
-func selectAgentTemplate(templates localtask.LocalTaskTemplatesResult) (localtask.Template, bool) {
+func selectAgentTemplate(templates localtask.TemplatesResult) (localtask.Template, bool) {
 	for _, template := range templates.Templates {
 		if template.ID == templates.AgentDefaultID {
 			return template, true
@@ -313,7 +313,7 @@ func registerTaskLinkWorkspaceFlags(command *cobra.Command) {
 }
 
 func readTaskScopeFlags(command *cobra.Command) (taskScope, error) {
-	projectID, err := command.Flags().GetString("project-id")
+	projectID, err := flagString(command, "project-id")
 	if err != nil {
 		return taskScope{}, err
 	}
@@ -321,7 +321,7 @@ func readTaskScopeFlags(command *cobra.Command) (taskScope, error) {
 	if err != nil {
 		return taskScope{}, err
 	}
-	organizationID, err := command.Flags().GetString("org-id")
+	organizationID, err := flagString(command, "org-id")
 	if err != nil {
 		return taskScope{}, err
 	}

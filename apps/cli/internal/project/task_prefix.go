@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -66,7 +67,7 @@ func stableHash(value string) uint32 {
 // ensureTaskPrefix assigns the first free legacy candidate to a project that
 // has no prefix yet. Prefixes are unique per organization on this machine.
 func (s *Service) ensureTaskPrefix(ctx context.Context, project Project) (Project, error) {
-	if project.TaskPrefix != nil && strings.TrimSpace(*project.TaskPrefix) != "" {
+	if project.TaskPrefix != nil && *project.TaskPrefix != "" {
 		return project, nil
 	}
 	used, err := s.usedTaskPrefixes(ctx, project.OrganizationID)
@@ -77,8 +78,8 @@ func (s *Service) ensureTaskPrefix(ctx context.Context, project Project) (Projec
 		if used[candidate] {
 			continue
 		}
-		updated, err := s.deps.Store.Update(ctx, project.ID, ProjectUpdate{TaskPrefix: &candidate})
-		if errors.Is(err, ErrProjectConflict) {
+		updated, err := s.deps.Store.Update(ctx, project.ID, Update{TaskPrefix: &candidate})
+		if errors.Is(err, ErrConflict) {
 			continue
 		}
 		return updated, mapStoreError(err, project.ID)
@@ -112,4 +113,19 @@ func (s *Service) TaskPrefix(ctx context.Context, projectID string) (string, boo
 		return "", true, err
 	}
 	return *project.TaskPrefix, true, nil
+}
+
+var taskPrefixPattern = regexp.MustCompile(`^[A-Z]{3,5}$`)
+
+// reservedTaskPrefix is used by personal Local Task keys.
+const reservedTaskPrefix = "PERS"
+
+func validateTaskPrefix(prefix string) error {
+	if !taskPrefixPattern.MatchString(prefix) {
+		return fmt.Errorf("task prefix must be 3-5 uppercase ASCII letters")
+	}
+	if prefix == reservedTaskPrefix {
+		return fmt.Errorf("task prefix %s is reserved", reservedTaskPrefix)
+	}
+	return nil
 }

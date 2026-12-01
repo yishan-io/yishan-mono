@@ -9,7 +9,7 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-func listWithWorkspaces(t *testing.T, svc *project.Service) []project.ProjectWithWorkspaces {
+func listWithWorkspaces(t *testing.T, svc *project.Service) []project.WithWorkspaces {
 	t.Helper()
 	result, err := svc.ListWithWorkspaces(
 		context.Background(),
@@ -24,7 +24,7 @@ func listWithWorkspaces(t *testing.T, svc *project.Service) []project.ProjectWit
 func TestListWithWorkspaces_ServesLocalRows(t *testing.T) {
 	svc, database := newLocalTestService(t)
 	record := project.Project{ID: "p1", OrganizationID: "org-1", Name: "Local", SourceType: "unknown"}
-	if err := projectstore.NewProjectStore(database).
+	if err := projectstore.NewProjects(database).
 		Create(
 			context.Background(),
 			record,

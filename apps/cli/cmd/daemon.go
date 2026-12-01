@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"yishan/apps/cli/cmd/output"
+	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/daemon"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 	"yishan/apps/cli/internal/daemonclient"
@@ -95,7 +96,7 @@ func runDaemon(_ *cobra.Command, _ []string) error {
 
 	log.Info().Str("log_file", logFile).Msg("daemon log file configured")
 
-	return daemon.Run(buildRunConfig(logFile, hasCustomLogFile), statePath, apiClientSession())
+	return daemon.Run(buildRunConfig(logFile, hasCustomLogFile), statePath, account.New(&appConfig))
 }
 
 func startDaemon(_ *cobra.Command, _ []string) error {
@@ -109,7 +110,7 @@ func startDaemon(_ *cobra.Command, _ []string) error {
 		return err
 	}
 
-	state, err := daemonctl.StartDaemon(daemonctl.StartConfig{
+	state, err := daemonctl.Start(daemonctl.StartConfig{
 		Host:             appConfig.Daemon.Host,
 		Port:             appConfig.Daemon.Port,
 		RelayEnabled:     appConfig.Daemon.RelayEnabled,
@@ -192,16 +193,14 @@ func restartDaemon(_ *cobra.Command, _ []string) error {
 // It is used by the foreground daemon run command.
 func buildRunConfig(logFilePath string, hasCustomLogFile bool) daemon.RunConfig {
 	return daemon.RunConfig{
-		Host:                  appConfig.Daemon.Host,
-		Port:                  appConfig.Daemon.Port,
-		RelayEnabled:          appConfig.Daemon.RelayEnabled,
-		RelayURL:              appConfig.Daemon.RelayURL,
-		RelayToken:            appConfig.Daemon.RelayToken,
-		MemorySummarizer:      appConfig.Memory.SummarizerEnabled,
-		MemorySummarizerModel: appConfig.Memory.SummarizerModel,
-		LogFilePath:           logFilePath,
-		HasCustomLogFile:      hasCustomLogFile,
-		LogFileWriter:         activeLogFileWriter,
+		Host:             appConfig.Daemon.Host,
+		Port:             appConfig.Daemon.Port,
+		RelayEnabled:     appConfig.Daemon.RelayEnabled,
+		RelayURL:         appConfig.Daemon.RelayURL,
+		RelayToken:       appConfig.Daemon.RelayToken,
+		LogFilePath:      logFilePath,
+		HasCustomLogFile: hasCustomLogFile,
+		LogFileWriter:    activeLogFileWriter,
 	}
 }
 
@@ -315,7 +314,7 @@ func init() {
 // resolveDaemonClient finds the running local daemon for a single RPC call.
 // It skips the health probe so a busy daemon still serves the call.
 func resolveDaemonClient() (*daemonclient.Client, error) {
-	wsURL, err := daemonctl.LocateDaemon(appConfig.ConfigPath)
+	wsURL, err := daemonctl.Locate(appConfig.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
@@ -324,7 +323,7 @@ func resolveDaemonClient() (*daemonclient.Client, error) {
 
 // findDaemonForStreaming adds recovery hints for MCP and workspace creation.
 func findDaemonForStreaming() (string, error) {
-	wsURL, err := daemonctl.FindDaemon(appConfig.ConfigPath)
+	wsURL, err := daemonctl.Find(appConfig.ConfigPath)
 	if errors.Is(err, daemonctl.ErrNotRunning) {
 		return "", fmt.Errorf("%w\n\nStart the daemon with: yishan daemon start", err)
 	}

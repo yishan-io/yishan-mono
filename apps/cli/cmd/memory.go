@@ -72,7 +72,7 @@ var memorySearchCmd = &cobra.Command{
 			return err
 		}
 		if results == nil {
-			results = []index.MemorySearchResult{}
+			results = []index.SearchResult{}
 		}
 		return output.PrintAny(results)
 	},
@@ -87,7 +87,7 @@ func openAndReconcileMemoryDB() (*index.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	db, err := index.OpenDB(dbPath)
+	db, err := index.Open(dbPath)
 	if err != nil {
 		return nil, err
 	}
@@ -146,11 +146,11 @@ func readProfileMemorySources() ([]index.WorkspaceRef, []index.TaskContextRef, e
 	}
 	defer database.Close()
 	ctx := context.Background()
-	workspaces, err := workspacestore.NewWorkspaceStore(database).List(ctx)
+	workspaces, err := workspacestore.NewWorkspaces(database).List(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	tasks, err := localtaskstore.NewLocalTaskStore(database).List(ctx, localtask.TaskFilter{})
+	tasks, err := localtaskstore.NewTasks(database).List(ctx, localtask.TaskFilter{})
 	if err != nil {
 		return nil, nil, err
 	}

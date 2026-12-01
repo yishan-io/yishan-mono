@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/tools/tsgen/fixtures/alpha"
 	"yishan/apps/cli/tools/tsgen/fixtures/beta"
@@ -246,18 +245,5 @@ func TestGenerate_ScheduledJobNullableUpdates(t *testing.T) {
 	}
 	if strings.Contains(out, "OptionalNullable") {
 		t.Errorf("internal nullable-field tracking leaked into the contract:\n%s", out)
-	}
-}
-
-func TestGenerate_LocalTaskStatusFilter(t *testing.T) {
-	for _, typ := range []reflect.Type{
-		reflect.TypeFor[localtask.LocalTaskListParams](),
-		reflect.TypeFor[localtask.LocalTaskSearchParams](),
-		reflect.TypeFor[localtask.LocalTaskListProjectionParams](),
-	} {
-		out := mustGenerate(t, typ, nil)
-		if !strings.Contains(out, "status?: string | string[];") {
-			t.Errorf("%s: missing scalar-or-array status:\n%s", typ, out)
-		}
 	}
 }

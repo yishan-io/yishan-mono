@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"database/sql"
 	piauth "yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/analytics"
 	analyticsstore "yishan/apps/cli/internal/analytics/store"
@@ -14,15 +15,14 @@ import (
 )
 
 func (a *App) wireRPC(cfg Config, projects *nodeproject.Service, terminals *terminal.Service, piAuth *piauth.Store) {
-	analyticsSvc := analytics.NewService(analytics.Deps{Store: analyticsstore.NewAnalyticsStore(cfg.Database)})
+	analyticsSvc := analytics.NewService(analytics.Deps{Store: analyticsstore.NewOverview(cfg.Database)})
 	a.router = rpc.NewRouter()
 	a.workspaceSvc.Register(a.router)
 	registerHostRPC(a.router, a.events)
 	a.modelList.Register(a.router)
 	clitools.Register(a.router)
-	a.memory.RegisterConfigRPC(a.router, cfg.SettingsPath)
-	a.contextStore.Register(a.router)
-	preferences.NewService(preferences.Deps{Store: preferencestore.NewPreferenceStore(cfg.Database)}).
+	a.memory.RegisterConfigRPC(a.router, preferenceStore(cfg.Database))
+	preferences.NewService(preferences.Deps{Store: preferenceStore(cfg.Database)}).
 		Register(a.router)
 	cfg.Session.Register(a.router)
 	terminals.Register(a.router)
@@ -32,7 +32,7 @@ func (a *App) wireRPC(cfg Config, projects *nodeproject.Service, terminals *term
 	a.agentSvc.Register(a.router)
 	piAuth.RegisterProviderRPC(a.router)
 	piauth.RegisterCustomizeRPC(a.router)
-	piauth.RegisterSkillRPC(a.router, a.activeSkillWorkspacePath)
+	piauth.RegisterSkillRPC(a.router, nil)
 	a.rpcServer = rpc.NewServer(appHandler{router: a.router, agent: a.agentSvc})
 	a.rpcServer.BinaryFrameHandler = terminals
 
@@ -45,14 +45,10 @@ func (a *App) wireRPC(cfg Config, projects *nodeproject.Service, terminals *term
 	})
 }
 
-func (a *App) activeSkillWorkspacePath() string {
-	id := a.contextStore.GetState().ActiveWorkspaceID
-	if id == "" {
-		return ""
+// preferenceStore returns the account preference store, or nil without a database.
+func preferenceStore(database *sql.DB) preferences.Store {
+	if database == nil {
+		return nil
 	}
-	ws, err := a.workspaceSvc.GetWorkspace(id)
-	if err != nil {
-		return ""
-	}
-	return ws.Path
+	return preferencestore.NewPreferences(database)
 }

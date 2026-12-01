@@ -13,7 +13,7 @@ import (
 
 // prMeaningfullyChanged returns true when the PR fields that matter for
 // persistence have changed, ignoring UpdatedAt which is always refreshed.
-func prMeaningfullyChanged(prev, next *workspace.WorkspacePullRequest) bool {
+func prMeaningfullyChanged(prev, next *workspace.PullRequest) bool {
 	if prev == nil && next == nil {
 		return false
 	}
@@ -36,7 +36,7 @@ func prMeaningfullyChanged(prev, next *workspace.WorkspacePullRequest) bool {
 
 // checksEqual compares two check slices field-by-field.
 // Length-first comparison short-circuits the common case of different counts.
-func checksEqual(a, b []git.GitPullRequestCheck) bool {
+func checksEqual(a, b []git.PullRequestCheck) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -54,7 +54,7 @@ func checksEqual(a, b []git.GitPullRequestCheck) bool {
 
 // deploymentsEqual compares two deployment slices field-by-field.
 // Length-first comparison short-circuits the common case of different counts.
-func deploymentsEqual(a, b []git.GitPullRequestDeployment) bool {
+func deploymentsEqual(a, b []git.PullRequestDeployment) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -72,15 +72,15 @@ func deploymentsEqual(a, b []git.GitPullRequestDeployment) bool {
 
 // normalizeWorkspacePullRequestStatus maps the git provider's raw PR state
 // into the daemon's status vocabulary (merged|draft|review|open|closed).
-func normalizeWorkspacePullRequestStatus(pr git.GitBranchPullRequestStatus) string {
-	state := strings.ToUpper(strings.TrimSpace(pr.State))
-	if state == "MERGED" || strings.TrimSpace(pr.MergedAt) != "" {
+func normalizeWorkspacePullRequestStatus(pr git.BranchPullRequestStatus) string {
+	state := strings.ToUpper(pr.State)
+	if state == "MERGED" || pr.MergedAt != "" {
 		return "merged"
 	}
 	if pr.IsDraft {
 		return "draft"
 	}
-	if strings.EqualFold(strings.TrimSpace(pr.ReviewDecision), "REVIEW_REQUIRED") {
+	if strings.EqualFold(pr.ReviewDecision, "REVIEW_REQUIRED") {
 		return "review"
 	}
 	if state == "OPEN" {

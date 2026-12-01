@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"path/filepath"
-	"strings"
 
 	"yishan/apps/cli/internal/platform/config"
 )
@@ -10,7 +9,7 @@ import (
 const (
 	LogDirName         = "logs"
 	SystemLogFileName  = "system.log"
-	RuntimeLogFileName = "runtime.log"
+	AccountLogFileName = "runtime.log"
 )
 
 // ResolveLogFilePath returns the default daemon log file path based on the
@@ -19,7 +18,7 @@ const (
 //
 // If configPath is empty, falls back to $HOME/logs/system.log.
 func ResolveLogFilePath(configPath string) (string, error) {
-	if strings.TrimSpace(configPath) != "" {
+	if configPath != "" {
 		return filepath.Join(filepath.Dir(configPath), LogDirName, SystemLogFileName), nil
 	}
 

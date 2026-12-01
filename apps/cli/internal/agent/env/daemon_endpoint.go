@@ -2,21 +2,21 @@ package env
 
 import "strings"
 
-// DaemonWSEndpointEnvKey is the managed daemon WebSocket endpoint inherited by
+// DaemonWSEndpointKey is the managed daemon WebSocket endpoint inherited by
 // daemon-launched processes. An empty value explicitly disables stale endpoint
 // values inherited from the daemon environment.
-const DaemonWSEndpointEnvKey = "YISHAN_DAEMON_WS_URL"
+const DaemonWSEndpointKey = "YISHAN_DAEMON_WS_URL"
 
-// OverrideDaemonWSEndpointEnv removes every existing endpoint value and appends
+// OverrideDaemonWSEndpoint removes every existing endpoint value and appends
 // the sole authoritative endpoint, including an empty value when unavailable.
-func OverrideDaemonWSEndpointEnv(baseEnv []string, endpoint string) []string {
+func OverrideDaemonWSEndpoint(baseEnv []string, endpoint string) []string {
 	env := make([]string, 0, len(baseEnv)+1)
-	prefix := DaemonWSEndpointEnvKey + "="
+	prefix := DaemonWSEndpointKey + "="
 	for _, entry := range baseEnv {
 		key, _, _ := strings.Cut(entry, "=")
-		if !strings.EqualFold(key, DaemonWSEndpointEnvKey) {
+		if !strings.EqualFold(key, DaemonWSEndpointKey) {
 			env = append(env, entry)
 		}
 	}
-	return append(env, prefix+strings.TrimSpace(endpoint))
+	return append(env, prefix+endpoint)
 }

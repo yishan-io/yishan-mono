@@ -18,13 +18,13 @@ import (
 
 func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
 	tracker.active[ws.ID] = ws
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
-		return git.GitBranchPullRequestStatus{
+	tracker.detailResolver = func(context.Context, string, string) (git.BranchPullRequestStatus, error) {
+		return git.BranchPullRequestStatus{
 			Found:          true,
 			Number:         42,
 			Title:          "Add tracker",
@@ -36,7 +36,7 @@ func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 		}, nil
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -55,13 +55,13 @@ func TestWorkspacePRTracker_BindsActivePullRequest(t *testing.T) {
 
 func TestWorkspacePRTracker_StopsTrackingMergedPullRequest(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
 	tracker.active[ws.ID] = ws
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
-		return git.GitBranchPullRequestStatus{
+	tracker.detailResolver = func(context.Context, string, string) (git.BranchPullRequestStatus, error) {
+		return git.BranchPullRequestStatus{
 			Found:       true,
 			Number:      99,
 			Title:       "Merged PR",
@@ -73,7 +73,7 @@ func TestWorkspacePRTracker_StopsTrackingMergedPullRequest(t *testing.T) {
 		}, nil
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -89,19 +89,19 @@ func TestWorkspacePRTracker_StopsTrackingMergedPullRequest(t *testing.T) {
 
 func TestWorkspacePRTracker_ClearsMissingPullRequest(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	if err := manager.SetPullRequest(ws.ID, &workspace.WorkspacePullRequest{Number: 1, Status: "open"}); err != nil {
+	if err := manager.SetPullRequest(ws.ID, &workspace.PullRequest{Number: 1, Status: "open"}); err != nil {
 		t.Fatalf("SetPullRequest: %v", err)
 	}
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
 	tracker.active[ws.ID] = ws
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
-		return git.GitBranchPullRequestStatus{Found: false}, nil
+	tracker.detailResolver = func(context.Context, string, string) (git.BranchPullRequestStatus, error) {
+		return git.BranchPullRequestStatus{Found: false}, nil
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -118,22 +118,22 @@ func TestWorkspacePRTracker_ClearsMissingPullRequest(t *testing.T) {
 
 func TestWorkspacePRTracker_DisablesTrackingForNonGitHubRepository(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	if err := manager.SetPullRequest(ws.ID, &workspace.WorkspacePullRequest{Number: 1, Status: "open"}); err != nil {
+	if err := manager.SetPullRequest(ws.ID, &workspace.PullRequest{Number: 1, Status: "open"}); err != nil {
 		t.Fatalf("SetPullRequest: %v", err)
 	}
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
 	tracker.active[ws.ID] = ws
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
-		return git.GitBranchPullRequestStatus{}, errors.New(
+	tracker.detailResolver = func(context.Context, string, string) (git.BranchPullRequestStatus, error) {
+		return git.BranchPullRequestStatus{}, errors.New(
 			"none of the git remotes configured for this repository point to a known GitHub host. To tell gh about a " +
 				"new GitHub host, please use `gh auth login`",
 		)
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -153,11 +153,11 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 	var persistWrites atomic.Int32
 	tracker := New(TrackerDeps{
 		Instances: manager,
-		Gits:      git.NewGitService(),
-		OnPullRequestUpdated: func(PullRequestUpdatedEvent) {
+		Gits:      git.New(),
+		OnPullRequestUpdated: func(UpdatedEvent) {
 			eventWrites.Add(1)
 		},
-		PersistPR: func(context.Context, string, *workspace.WorkspacePullRequest) error {
+		PersistPR: func(context.Context, string, *workspace.PullRequest) error {
 			persistWrites.Add(1)
 			return nil
 		},
@@ -168,17 +168,17 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 	}
 	refreshStarted := make(chan struct{})
 	releaseRefresh := make(chan struct{})
-	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string) (git.BranchPullRequestStatus, error) {
 		close(refreshStarted)
 		<-releaseRefresh
-		return git.GitBranchPullRequestStatus{
+		return git.BranchPullRequestStatus{
 			Found: true, Number: 42, Title: "Stale PR", State: "OPEN", HeadRefName: "feature/test", BaseRefName: "main",
 		}, nil
 	}
 
 	refreshDone := make(chan struct{})
 	go func() {
-		tracker.RefreshWorkspaceByPath(ws.Path)
+		tracker.RefreshByPath(ws.Path)
 		close(refreshDone)
 	}()
 	<-refreshStarted
@@ -207,7 +207,7 @@ func TestWorkspacePRTracker_BlocksRefreshAfterWorkspaceIsReclassifiedAsFolder(t 
 
 func TestWorkspacePRTracker_SkipsOverlappingRefreshes(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
 	tracker.active[ws.ID] = ws
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
@@ -215,11 +215,11 @@ func TestWorkspacePRTracker_SkipsOverlappingRefreshes(t *testing.T) {
 	var resolverCalls atomic.Int32
 	started := make(chan struct{}, 1)
 	release := make(chan struct{})
-	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
+	tracker.detailResolver = func(context.Context, string, string) (git.BranchPullRequestStatus, error) {
 		resolverCalls.Add(1)
 		started <- struct{}{}
 		<-release
-		return git.GitBranchPullRequestStatus{Found: false}, nil
+		return git.BranchPullRequestStatus{Found: false}, nil
 	}
 
 	// Start goroutine 1 and wait until it is inside detailResolver so that
@@ -228,14 +228,14 @@ func TestWorkspacePRTracker_SkipsOverlappingRefreshes(t *testing.T) {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		tracker.RefreshWorkspaceByPath(ws.Path)
+		tracker.RefreshByPath(ws.Path)
 	}()
 	<-started // goroutine 1 holds the in-flight lock
 
 	// Goroutine 2 must see the in-flight guard and skip without calling detailResolver.
 	done := make(chan struct{})
 	go func() {
-		tracker.RefreshWorkspaceByPath(ws.Path)
+		tracker.RefreshByPath(ws.Path)
 		close(done)
 	}()
 	<-done // goroutine 2 returns immediately (skipped)
@@ -251,17 +251,17 @@ func TestWorkspacePRTracker_SkipsOverlappingRefreshes(t *testing.T) {
 
 func TestWorkspacePRTracker_ClearsPullRequestWhenHeadCannotBeResolved(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	if err := manager.SetPullRequest(ws.ID, &workspace.WorkspacePullRequest{Number: 1, Status: "open"}); err != nil {
+	if err := manager.SetPullRequest(ws.ID, &workspace.PullRequest{Number: 1, Status: "open"}); err != nil {
 		t.Fatalf("SetPullRequest: %v", err)
 	}
 
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
 	tracker.active[ws.ID] = ws
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "", errors.New("fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree")
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	updated, ok := manager.Get(ws.ID)
 	if !ok {
@@ -277,9 +277,9 @@ func TestWorkspacePRTracker_ClearsPullRequestWhenHeadCannotBeResolved(t *testing
 
 func TestWorkspacePRTracker_EnsureTrackedSkipsUnsupportedProvider(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
-	tracker.inspectResolver = func(context.Context, string) (git.GitInspectResult, error) {
-		return git.GitInspectResult{
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
+	tracker.inspectResolver = func(context.Context, string) (git.InspectResult, error) {
+		return git.InspectResult{
 			IsGitRepository: true,
 			RemoteURL:       "git@bitbucket.org:acme/repo.git",
 			CurrentBranch:   "feature/test",
@@ -300,9 +300,9 @@ func TestWorkspacePRTracker_EnsureTrackedSkipsUnsupportedProvider(t *testing.T) 
 
 func TestWorkspacePRTracker_EnsureTrackedSkipsWorkspaceWithoutRemote(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
-	tracker.inspectResolver = func(context.Context, string) (git.GitInspectResult, error) {
-		return git.GitInspectResult{
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
+	tracker.inspectResolver = func(context.Context, string) (git.InspectResult, error) {
+		return git.InspectResult{
 			IsGitRepository: true,
 			CurrentBranch:   "feature/test",
 		}, nil
@@ -321,12 +321,12 @@ func TestWorkspacePRTracker_EnsureTrackedSkipsWorkspaceWithoutRemote(t *testing.
 
 func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	published := make(chan PullRequestUpdatedEvent, 1)
+	published := make(chan UpdatedEvent, 1)
 	tracker := New(
 		TrackerDeps{
 			Instances: manager,
-			Gits:      git.NewGitService(),
-			OnPullRequestUpdated: func(event PullRequestUpdatedEvent) {
+			Gits:      git.New(),
+			OnPullRequestUpdated: func(event UpdatedEvent) {
 				published <- event
 			},
 		},
@@ -335,8 +335,8 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
-		return git.GitBranchPullRequestStatus{
+	tracker.detailResolver = func(context.Context, string, string) (git.BranchPullRequestStatus, error) {
+		return git.BranchPullRequestStatus{
 			Found:       true,
 			Number:      42,
 			Title:       "Add tracker",
@@ -347,7 +347,7 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 		}, nil
 	}
 
-	tracker.RefreshWorkspaceByPath(ws.Path)
+	tracker.RefreshByPath(ws.Path)
 
 	select {
 	case event := <-published:
@@ -367,9 +367,9 @@ func TestWorkspacePRTracker_PublishesTypedUpdateOnMeaningfulChange(t *testing.T)
 // goroutine exits instead of polling forever.
 func TestWorkspacePRTracker_StopStopsPollLoop(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
-	tracker.inspectResolver = func(context.Context, string) (git.GitInspectResult, error) {
-		return git.GitInspectResult{
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
+	tracker.inspectResolver = func(context.Context, string) (git.InspectResult, error) {
+		return git.InspectResult{
 			IsGitRepository: true,
 			RemoteURL:       "git@github.com:acme/repo.git",
 			CurrentBranch:   "feature/test",
@@ -400,9 +400,9 @@ func TestWorkspacePRTracker_StopStopsPollLoop(t *testing.T) {
 // only the next poll tick.
 func TestWorkspacePRTracker_EnsureTrackedRefreshesImmediately(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
-	tracker := New(TrackerDeps{Instances: manager, Gits: git.NewGitService()})
-	tracker.inspectResolver = func(context.Context, string) (git.GitInspectResult, error) {
-		return git.GitInspectResult{
+	tracker := New(TrackerDeps{Instances: manager, Gits: git.New()})
+	tracker.inspectResolver = func(context.Context, string) (git.InspectResult, error) {
+		return git.InspectResult{
 			IsGitRepository: true,
 			RemoteURL:       "git@github.com:acme/repo.git",
 			CurrentBranch:   "feature/test",
@@ -411,8 +411,8 @@ func TestWorkspacePRTracker_EnsureTrackedRefreshesImmediately(t *testing.T) {
 	tracker.branchResolver = func(context.Context, string) (string, error) {
 		return "feature/test", nil
 	}
-	tracker.detailResolver = func(context.Context, string, string) (git.GitBranchPullRequestStatus, error) {
-		return git.GitBranchPullRequestStatus{
+	tracker.detailResolver = func(context.Context, string, string) (git.BranchPullRequestStatus, error) {
+		return git.BranchPullRequestStatus{
 			Found:       true,
 			Number:      42,
 			Title:       "Add tracker",
@@ -445,7 +445,7 @@ func openTrackedWorkspace(t *testing.T) (*instance.Registry, workspace.Workspace
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatalf("mkdir .git: %v", err)
 	}
-	registry := instance.NewRegistry(files.NewFileService())
+	registry := instance.NewRegistry(files.New(nil))
 	ws := registry.Open(workspace.Workspace{ID: "workspace-1", Path: root, State: workspace.StateActive})
 	return registry, ws
 }

@@ -11,7 +11,7 @@ import (
 	"yishan/apps/cli/internal/memory/summarize"
 )
 
-func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
+func TestSummarize_UsesBuiltInPiAgent(t *testing.T) {
 	homeDir := t.TempDir()
 	if err := os.Setenv("HOME", homeDir); err != nil {
 		t.Fatalf("Setenv HOME: %v", err)
@@ -22,8 +22,8 @@ func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
 
 	var gotAgentKind string
 	var gotModel string
-	ps := NewPersonaSummarizer(
-		summarize.SummarizerConfig{Enabled: true, Model: "openai/gpt-5"},
+	ps := newSummarizer(
+		summarize.Config{Enabled: true, Model: "openai/gpt-5"},
 		func(_ context.Context, agentKind, model, prompt, workDir string) (string, error) {
 			gotAgentKind = agentKind
 			gotModel = model
@@ -32,7 +32,7 @@ func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
 		},
 	)
 
-	result, err := ps.SummarizeForPersona("opencode", []*transcript.Session{{
+	result, err := ps.Summarize("opencode", []*transcript.Session{{
 		Messages: []transcript.Message{{Role: "user", Content: "hello"}},
 	}})
 	if err != nil {
@@ -54,19 +54,19 @@ func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
 
 // ── trimPersonaToLimit ───────────────────────────────────────────────────────
 
-func TestTrimPersonaToLimit_withinLimit(t *testing.T) {
-	s := personaSections{CodeStyle: []string{"Strict TypeScript"}}
-	md := buildPersonaMarkdown(s)
-	result := trimPersonaToLimit(md, MaxPersonaChars)
+func TestTrimToLimit_withinLimit(t *testing.T) {
+	s := sections{CodeStyle: []string{"Strict TypeScript"}}
+	md := buildMarkdown(s)
+	result := trimToLimit(md, MaxChars)
 	if result != md {
 		t.Error("content within limit should be unchanged")
 	}
 }
 
-func TestTrimPersonaToLimit_exceedsLimit(t *testing.T) {
+func TestTrimToLimit_exceedsLimit(t *testing.T) {
 	// Build a persona large enough to exceed MaxPersonaChars.
 	longEntry := strings.Repeat("this is a very long preference entry that consumes many characters ", 5)
-	s := personaSections{
+	s := sections{
 		CommunicationStyle: make([]string, 0),
 		ToolPreferences:    make([]string, 0),
 		DomainExpertise:    make([]string, 0),
@@ -77,13 +77,13 @@ func TestTrimPersonaToLimit_exceedsLimit(t *testing.T) {
 		s.CommunicationStyle = append(s.CommunicationStyle, longEntry)
 		s.ToolPreferences = append(s.ToolPreferences, longEntry)
 	}
-	md := buildPersonaMarkdown(s)
-	if len(md) <= MaxPersonaChars {
+	md := buildMarkdown(s)
+	if len(md) <= MaxChars {
 		t.Skip("test setup didn't produce content over limit")
 	}
-	result := trimPersonaToLimit(md, MaxPersonaChars)
-	if len(result) > MaxPersonaChars {
-		t.Errorf("trimmed result still exceeds limit: %d > %d", len(result), MaxPersonaChars)
+	result := trimToLimit(md, MaxChars)
+	if len(result) > MaxChars {
+		t.Errorf("trimmed result still exceeds limit: %d > %d", len(result), MaxChars)
 	}
 }
 

@@ -10,7 +10,6 @@ import (
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
 	piauth "yishan/apps/cli/internal/agent/pi/home"
-	contextstore "yishan/apps/cli/internal/desktopcontext"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
 	"yishan/apps/cli/internal/git"
@@ -32,15 +31,15 @@ import (
 )
 
 func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service, *piauth.Store) {
-	filesService := files.NewFileServiceWithListingHook(contextlink.MergeContextLinkEntries)
+	filesService := files.New(contextlink.MergeEntries)
 	a.files = filesService
 	a.registry = instance.NewRegistry(filesService)
-	store := workspacestore.NewWorkspaceStore(cfg.Database)
+	store := workspacestore.NewWorkspaces(cfg.Database)
 	a.store = store
 	pullRequests := workspacestore.NewPullRequests(cfg.Database)
-	a.git = git.NewGitService()
-	a.terminals = newTerminalManager(cfg.DaemonWSEndpoint)
-	cleanupStore := workspacestore.NewWorkspaceCleanupStore(cfg.Database)
+	a.git = git.New()
+	a.terminals = newTerminalManager(cfg.WSEndpoint)
+	cleanupStore := workspacestore.NewCleanups(cfg.Database)
 	a.events = eventbus.NewHub()
 	a.wireWorkspaceObservers(pullRequests)
 	a.wireTokenUsage(cfg)
@@ -49,19 +48,22 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	a.modelList = modellist.NewService()
 	a.agentMgr = agentmanager.NewManagerWithStderr(cfg.AgentStderr)
 	piAuth, _ := piauth.NewManagedStore() // A nil store reports unavailable through RPC.
-	a.contextStore = contextstore.NewStore(cfg.SettingsPath)
-	templateStore := localtaskstore.NewTemplateStore(cfg.DataDir)
-	a.memory = initMemoryService(cfg.DataDir, cfg.MemorySummarizer, cfg.DaemonWSEndpoint)
+	templateStore := localtaskstore.NewTemplates(cfg.DataDir)
+	a.memory = initMemoryService(
+		cfg.DataDir,
+		memory.LoadConfig(agentCtx, preferenceStore(cfg.Database)),
+		cfg.WSEndpoint,
+	)
 	usage := usageservice.NewUsageTracker()
 
 	var projects nodeproject.Store
 	var listProjects func(context.Context, string) ([]nodeproject.Project, error)
 	if cfg.Database != nil {
-		projects = projectstore.NewProjectStore(cfg.Database)
+		projects = projectstore.NewProjects(cfg.Database)
 		listProjects = projects.ListByOrganization
 	}
 	projectSvc := nodeproject.NewService(nodeproject.Deps{
-		Store: projects, ListWorkspaces: store.ListLiveByProject, NodeID: cfg.NodeID,
+		Store: projects, ListWorkspaces: a.listProjectWorkspaces(store), NodeID: cfg.NodeID,
 	})
 	a.wireLocalTasks(cfg, projectSvc, templateStore)
 	a.wireWorkspace(cfg, pullRequests, cleanupStore, listProjects, usage)
@@ -71,10 +73,21 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	return projectSvc, terminalSvc, piAuth
 }
 
+// listProjectWorkspaces lists a project's live workspace rows with the runtime
+// state and health of their open instances applied.
+func (a *App) listProjectWorkspaces(
+	store *workspacestore.Workspaces,
+) func(context.Context, string) ([]workspace.Record, error) {
+	return func(ctx context.Context, projectID string) ([]workspace.Record, error) {
+		records, err := store.ListLiveByProject(ctx, projectID)
+		return a.registry.ApplyRuntime(records), err
+	}
+}
+
 func newTerminalManager(endpoint string) *terminal.Manager {
 	terminals := terminal.NewManager()
 	terminals.ConfigureSession(func(base []string, req terminal.StartRequest) []string {
-		return agentenv.TerminalSessionEnv(base, agentenv.SessionContext{
+		return agentenv.TerminalSession(base, agentenv.SessionContext{
 			WorkspaceID: req.WorkspaceID, ProjectID: req.ProjectID, OrgID: req.OrgID,
 			TabID: req.TabID, PaneID: req.PaneID,
 		}, endpoint)
@@ -86,18 +99,18 @@ func (a *App) wireWorkspaceObservers(pullRequests *workspacestore.PullRequests) 
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: a.registry,
 		Gits:      a.git,
-		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.WorkspacePullRequest) error {
+		PersistPR: func(ctx context.Context, workspaceID string, pr *workspace.PullRequest) error {
 			ws, _ := a.registry.Get(workspaceID)
 			return pullRequests.UpsertPR(ctx, workspaceID, ws.OrgID, pr)
 		},
 		ResolvePR: func(ctx context.Context, workspaceID string, prNumber int) error {
 			return pullRequests.ResolvePR(ctx, workspaceID, fmt.Sprintf("%d", prNumber))
 		},
-		OnPullRequestUpdated: func(event workspaceprtracker.PullRequestUpdatedEvent) {
+		OnPullRequestUpdated: func(event workspaceprtracker.UpdatedEvent) {
 			nodeworkspace.PublishPullRequestUpdated(a.events, event)
 		},
 	})
-	watchers := nodeworkspace.NewWatchers(a.events, prTracker.RefreshWorkspaceByPath)
+	watchers := nodeworkspace.NewWatchers(a.events, prTracker.RefreshByPath)
 	// Watcher and PR tracker cleanup follows instance removal, including replacement.
 	a.registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
@@ -107,22 +120,18 @@ func (a *App) wireWorkspaceObservers(pullRequests *workspacestore.PullRequests) 
 }
 
 func (a *App) wireTokenUsage(cfg Config) {
-	var uploader usageservice.UsageUploader
-	if cfg.Session != nil {
-		uploader = cfg.Session
-	}
 	a.tokenUsage = cfg.TokenUsage
 	if a.tokenUsage == nil {
-		a.tokenUsage = usageservice.NewCollectorWithRepository(
-			a.registry, uploader, usagestore.NewHourlyUsageStore(cfg.Database), cfg.EnvDir,
+		a.tokenUsage = usageservice.New(
+			a.registry, usagestore.NewHourlyUsage(cfg.Database), cfg.EnvDir,
 		)
 	}
 }
 
-func (a *App) wireLocalTasks(cfg Config, projectSvc *nodeproject.Service, templates *localtaskstore.TemplateStore) {
+func (a *App) wireLocalTasks(cfg Config, projectSvc *nodeproject.Service, templates *localtaskstore.Templates) {
 	var taskContexts memory.TaskContextSource
 	a.localTaskSvc = localtask.NewService(localtask.Deps{
-		Repository:      localtaskstore.NewLocalTaskStore(cfg.Database),
+		Repository:      localtaskstore.NewTasks(cfg.Database),
 		Registry:        a.registry,
 		WorkspaceLookup: a.store,
 		ProjectResolver: projectSvc,
@@ -143,18 +152,18 @@ func resolveLocalTaskKeyAllocator(cfg Config, projects localtask.TaskPrefixes) l
 	if cfg.LocalTaskKeyAllocator != nil {
 		return cfg.LocalTaskKeyAllocator
 	}
-	return localtask.NewLocalKeyAllocator(projects, localtaskstore.NewTaskKeyStore(cfg.Database))
+	return localtask.NewLocalKeyAllocator(projects, localtaskstore.NewTaskKeys(cfg.Database))
 }
 
 func (a *App) wireWorkspace(
-	cfg Config, pullRequests *workspacestore.PullRequests, cleanupStore *workspacestore.WorkspaceCleanupStore,
+	cfg Config, pullRequests *workspacestore.PullRequests, cleanupStore *workspacestore.Cleanups,
 	listProjects func(context.Context, string) ([]nodeproject.Project, error), usage *usageservice.UsageTracker,
 ) {
-	a.workspaceSvc = nodeworkspace.NewService(nodeworkspace.Deps{
+	a.workspaceSvc = nodeworkspace.New(nodeworkspace.Deps{
 		Registry: a.registry, Store: a.store, PullRequests: pullRequests,
 		Files: a.files, Git: a.git, Terminals: a.terminals, Memory: a.memory,
 		TokenUsage: a.tokenUsage, Events: a.events, Watchers: a.watchers, PRTracker: a.prTracker,
-		CleanupStore: cleanupStore, Database: cfg.Database, ListProjects: listProjects,
+		CleanupStore: cleanupStore, ListProjects: listProjects,
 		NodeID: cfg.NodeID, LogFilePath: cfg.LogFilePath, ServerCtx: context.Background(),
 		Usage: usage,
 		WorkspaceAvailabilityChanged: func() {
@@ -162,7 +171,7 @@ func (a *App) wireWorkspace(
 		},
 		LinkLocalTaskWorkspace: func(ctx context.Context, taskID string, workspaceID string) error {
 			_, err := a.localTaskSvc.LinkWorkspace(
-				ctx, localtask.LocalTaskLinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
+				ctx, localtask.LinkWorkspaceParams{TaskID: taskID, WorkspaceID: workspaceID},
 			)
 			return err
 		},
@@ -174,7 +183,7 @@ func (a *App) wireWorkspaceAgent(cfg Config, ctx context.Context, cancel context
 	agentSvc := nodeagent.NewService(nodeagent.Deps{
 		Workspace: a.workspaceSvc, AgentMgr: a.agentMgr, ModelList: a.modelList,
 		Events: a.events, Terminals: a.terminals, AgentLifecycleCtx: ctx, AgentLifecycleCancel: cancel,
-		DaemonWSEndpoint: cfg.DaemonWSEndpoint, ServerCtx: context.Background(),
+		DaemonWSEndpoint: cfg.WSEndpoint, ServerCtx: context.Background(),
 	})
 	a.agentSvc = agentSvc
 	a.workspaceSvc.SetCreateFollowUp(agentSvc)

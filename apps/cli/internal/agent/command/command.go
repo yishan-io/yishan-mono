@@ -1,0 +1,133 @@
+package command
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	agentkind "yishan/apps/cli/internal/agent/kind"
+	"yishan/apps/cli/internal/platform/shellenv"
+)
+
+// ErrBinaryNotFound is returned by Resolve when
+// the agent binary cannot be located on the system. Callers should treat this
+// as a configuration issue (agent not installed) and skip gracefully.
+var ErrBinaryNotFound = errors.New("agent binary not found in PATH")
+
+// Spec holds a bare agent CLI invocation: the binary name, its arguments,
+// and any extra environment variables the agent needs for isolated execution.
+type Spec struct {
+	Binary   string
+	Args     []string
+	ExtraEnv []string
+}
+
+// Resolved extends Spec with a fully resolved binary path and the
+// augmented environment required for exec. Always use Resolve when
+// executing agent CLIs — never exec the bare Binary field directly.
+type Resolved struct {
+	Spec
+	// ResolvedBinary is the absolute path to the executable on disk.
+	ResolvedBinary string
+	// Env is the augmented environment (daemon env + login-shell PATH additions)
+	// that must be set on exec.Cmd.Env so the subprocess inherits the full PATH.
+	Env []string
+}
+
+// agentSpec describes how to run an agent once, non-interactively, without
+// persisting a session in the agent's own history.
+type agentSpec struct {
+	binary string
+	args   func(prompt, model string) []string
+	env    func() []string
+}
+
+var agentSpecs = map[string]agentSpec{
+	"":                 {binary: "opencode", args: openCodeArgs, env: openCodeEnv},
+	agentkind.OpenCode: {binary: "opencode", args: openCodeArgs, env: openCodeEnv},
+	agentkind.Claude:   {binary: "claude", args: promptArgs([]string{"-p"}, "--no-session-persistence")},
+	agentkind.Codex:    {binary: "codex", args: promptArgs([]string{"exec"}, "--ephemeral")},
+	agentkind.Pi:       {binary: "pi", args: promptArgs([]string{"-p"}, "--no-session")},
+	agentkind.Gemini:   {binary: "gemini", args: promptArgs([]string{"run", "--prompt"})},
+	agentkind.Copilot:  {binary: "copilot", args: promptArgs([]string{"run", "--prompt"})},
+	agentkind.Cursor:   {binary: "cursor", args: promptArgs([]string{"run", "--prompt"})},
+	"cursor-agent":     {binary: "cursor", args: promptArgs([]string{"run", "--prompt"})},
+}
+
+// promptArgs builds `<promptFlags...> <prompt> --model <model> <trailing...>`,
+// leaving out the prompt and model parts when they are empty.
+func promptArgs(promptFlags []string, trailing ...string) func(prompt, model string) []string {
+	return func(prompt, model string) []string {
+		var args []string
+		if prompt != "" {
+			args = append(append(args, promptFlags...), prompt)
+		}
+		if model != "" {
+			args = append(args, "--model", model)
+		}
+		return append(args, trailing...)
+	}
+}
+
+func openCodeArgs(prompt, model string) []string {
+	var args []string
+	if model != "" {
+		args = append(args, "-m", model)
+	}
+	if prompt != "" {
+		args = append(args, "run", prompt)
+	}
+	return args
+}
+
+// openCodeEnv points OPENCODE_DB at a throwaway temp file so background runs
+// stay out of the user's session history. The daemon's own reader still opens
+// the real DB directly.
+func openCodeEnv() []string {
+	f, err := os.CreateTemp("", "opencode-summarize-*.db")
+	if err != nil {
+		return nil
+	}
+	_ = f.Close()
+	return []string{"OPENCODE_DB=" + f.Name()}
+}
+
+func buildCommand(agentKind, prompt, model string) (Spec, error) {
+	spec, ok := agentSpecs[agentKind]
+	if !ok {
+		return Spec{}, fmt.Errorf("unsupported agent kind: %s", agentKind)
+	}
+	cmd := Spec{Binary: spec.binary, Args: spec.args(prompt, model)}
+	if spec.env != nil {
+		cmd.ExtraEnv = spec.env()
+	}
+	return cmd, nil
+}
+
+// LoginEnv returns the environment agent binaries run with: the login shell's
+// environment merged with the daemon's own (daemon wins on conflicts), then
+// PATH-enriched, so provider credentials exported in shell profiles (e.g. AWS_*
+// for Amazon Bedrock) reach agents even when the daemon was launched from a GUI
+// context with a minimal environment.
+func LoginEnv() []string {
+	base := shellenv.MergeLoginShellEnv(os.Environ())
+	return shellenv.ResolveEnvWithUserPath(base, os.Getenv("SHELL"))
+}
+
+// Resolve builds a non-interactive agent command and resolves the binary to an
+// absolute path using env (LoginEnv in production; tests pass a controlled
+// PATH). The returned Resolved.Env must be set on exec.Cmd.Env.
+func Resolve(agentKind, prompt, model string, env []string) (Resolved, error) {
+	cmd, err := buildCommand(agentKind, prompt, model)
+	if err != nil {
+		return Resolved{}, err
+	}
+
+	binaryPath := shellenv.ResolveExecutablePathFromEnv(cmd.Binary, env)
+	if !filepath.IsAbs(binaryPath) {
+		return Resolved{}, fmt.Errorf("%w: %s", ErrBinaryNotFound, cmd.Binary)
+	}
+
+	return Resolved{Spec: cmd, ResolvedBinary: binaryPath, Env: env}, nil
+}

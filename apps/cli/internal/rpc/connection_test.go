@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+
+	"yishan/apps/cli/internal/events"
 )
 
 func TestConnection_WriteFailureClosesConnection(t *testing.T) {
@@ -76,7 +78,7 @@ func TestConnection_AttachEventStreamAfterCloseCancelsImmediately(t *testing.T) 
 	connection.Close()
 	var cancelCalls atomic.Int32
 
-	connection.AttachEventStream(make(chan Event), "events.frontendStream", func() {
+	connection.AttachEventStream(make(chan eventbus.Event), "events.frontendStream", func() {
 		cancelCalls.Add(1)
 	})
 

@@ -55,7 +55,7 @@ func TestService_GetDetailsReturnsResolvedDisplays(t *testing.T) {
 	}
 
 	service := domain.NewService(deps)
-	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestService_GetDetailsResolvesUnlinkedProjectScopedTask(t *testing.T) {
 	task := createProjectServiceTask(t, repository, "project-1")
 
 	service := domain.NewService(deps)
-	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestService_GetDetailsPrefersTaskProjectOverLinkedWorkspaceProject(t *testi
 	}
 
 	service := domain.NewService(deps)
-	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
@@ -157,7 +157,7 @@ func TestService_GetDetailsOmitsUnresolvedHistoricalData(t *testing.T) {
 	}
 
 	service := domain.NewService(deps)
-	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}
@@ -202,7 +202,7 @@ func TestService_GetDetailsExcludesUnlinkedWorkspaceAndProjectDisplay(t *testing
 	}
 
 	service := domain.NewService(deps)
-	value, err := service.GetDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	value, err := service.GetDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatalf("GetDetails: %v", err)
 	}

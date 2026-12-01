@@ -46,9 +46,9 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 	// The local row exists (so the failure revert can resolve the worktree
 	// path), but the workspace is NOT registered in the manager, so the local
 	// teardown (manager.CloseWorkspace) fails.
-	if err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	if err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1", NodeID: "node-1",
-		Kind: workspace.KindWorktree, Status: "active", LocalPath: "/tmp/ws", State: "active",
+		Kind: workspace.KindWorktree, Status: "active", LocalPath: "/tmp/ws",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}

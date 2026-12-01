@@ -6,19 +6,18 @@ import (
 	"yishan/apps/cli/internal/tokenusage"
 )
 
-// HourlyUsageRepository is the durable storage the collector needs: replace an
-// agent's hourly rows, list dirty rows for sync, mark rows synced, and read
-// the sync state, and drop expired rows that can never be uploaded. The SQLite
-// implementation lives in tokenusage/store.
-type HourlyUsageRepository interface {
-	ReplaceAgentHourlyRows(ctx context.Context, agentKind string, rows []tokenusage.HourlyUsageRow) error
-	ListDirtyHourlyRows(ctx context.Context) ([]tokenusage.HourlyUsageRow, error)
-	MarkHourlyRowsSynced(ctx context.Context, rows []tokenusage.HourlyUsageRow, syncedAt int64) error
-	GetHourlyUsageSyncState(ctx context.Context) (tokenusage.HourlyUsageSyncState, error)
-	PruneExpiredUnsyncedHourlyRows(ctx context.Context) error
+// Repository is the durable storage the collector needs: replace an
+// agent's hourly rows, track each agent's last successful scan start, and run
+// the cost backfill. The SQLite implementation lives in tokenusage/store.
+type Repository interface {
+	ReplaceAgentRows(ctx context.Context, agentKind string, rows []tokenusage.HourlyUsageRow) error
+	// LastScanAt returns the start time (unix ms) of the agent's last
+	// successful scan, or 0 when it has never completed one.
+	LastScanAt(ctx context.Context, agentKind string) (int64, error)
+	SetLastScanAt(ctx context.Context, agentKind string, startedAt int64) error
 	EnsureCostBackfillStartedAt(ctx context.Context, startedAt int64) (int64, error)
 	CostBackfillCompleted(ctx context.Context) (bool, error)
 	MarkCostBackfillCompleted(ctx context.Context) error
-	BackfillEstimatedCost(ctx context.Context, updatedBefore int64, estimate tokenusage.HourlyUsageCostEstimator,
+	BackfillEstimatedCost(ctx context.Context, updatedBefore int64, estimate tokenusage.CostEstimator,
 		options tokenusage.CostBackfillOptions) (int, error)
 }

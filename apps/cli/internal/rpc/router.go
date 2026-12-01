@@ -51,7 +51,7 @@ func (r *Router) Call(ctx context.Context, connection *Connection, method string
 		return entry.call(ctx, connection, params)
 	}
 	if handler == nil {
-		return nil, NewRPCError(CodeMethodNotFound, "method not found: "+method)
+		return nil, NewError(CodeMethodNotFound, "method not found: "+method)
 	}
 	return handler.Call(ctx, connection, method, params)
 }

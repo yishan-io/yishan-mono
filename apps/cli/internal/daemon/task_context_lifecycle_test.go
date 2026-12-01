@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
-	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
 	"yishan/apps/cli/internal/events"
@@ -87,7 +86,7 @@ func TestWorkspaceRetryClose_PurgesFinalProjectTaskContext(t *testing.T) {
 		t.Fatalf("index Task Context: %v", err)
 	}
 
-	if err := app.workspaceSvc.RetryClose(context.Background(), nodeworkspace.CleanupRequest{
+	if err := app.workspaceSvc.RetryClose(context.Background(), workspacestore.PendingCleanup{
 		WorkspaceID: "workspace-retry", Path: worktree,
 	}); err != nil {
 		t.Fatalf("retry close workspace: %v", err)
@@ -132,7 +131,7 @@ func TestLocalTaskCreate_RegistersNewTaskContext(t *testing.T) {
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
-	created, err := app.localTaskSvc.Create(context.Background(), localtask.LocalTaskCreateParams{
+	created, err := app.localTaskSvc.Create(context.Background(), localtask.CreateParams{
 		Title: "Created task",
 	})
 	if err != nil {
@@ -171,7 +170,7 @@ func TestWorkspaceCreate_RegistersProjectTaskThroughCreateLifecycle(t *testing.T
 	app := bootstrapTaskContextApp(t, database)
 
 	repoKey := "review/create-refresh"
-	contextRoot, err := contextlink.DefaultContextPath(repoKey)
+	contextRoot, err := contextlink.DefaultPath(repoKey)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +213,7 @@ func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) 
 	database := openTestDB(t)
 	app := bootstrapTaskContextApp(t, database)
 
-	created, err := app.localTaskSvc.Create(context.Background(), localtask.LocalTaskCreateParams{Title: "Old title"})
+	created, err := app.localTaskSvc.Create(context.Background(), localtask.CreateParams{Title: "Old title"})
 	if err != nil {
 		t.Fatalf("create Local Task: %v", err)
 	}
@@ -230,7 +229,7 @@ func TestLocalTaskUpdate_RefreshesIndexedAndIncrementalTaskTitles(t *testing.T) 
 	newTitle := "New title"
 	if _, err := app.localTaskSvc.Update(
 		context.Background(),
-		localtask.LocalTaskUpdateParams{ID: created.ID, Title: &newTitle},
+		localtask.UpdateParams{ID: created.ID, Title: &newTitle},
 	); err != nil {
 		t.Fatalf("update Local Task: %v", err)
 	}
@@ -316,7 +315,7 @@ func writeTaskPlan(t *testing.T, taskRoot string) string {
 func seedProjectTask(t *testing.T, database *sql.DB, taskID string) {
 	t.Helper()
 	projectID := "project-1"
-	_, err := localtaskstore.NewLocalTaskStore(database).Create(context.Background(), localtask.Task{
+	_, err := localtaskstore.NewTasks(database).Create(context.Background(), localtask.Task{
 		ID:        taskID,
 		ProjectID: &projectID,
 		Title:     "Project task",
@@ -330,7 +329,7 @@ func seedProjectTask(t *testing.T, database *sql.DB, taskID string) {
 
 func seedProjectWorkspace(t *testing.T, database *sql.DB, worktree string) {
 	t.Helper()
-	err := workspacestore.NewWorkspaceStore(database).Create(context.Background(), &workspace.Record{
+	err := workspacestore.NewWorkspaces(database).Create(context.Background(), &workspace.Record{
 		ID: "workspace-startup", ProjectID: "project-1", NodeID: "node-1", Kind: "worktree",
 		Status: "active", LocalPath: worktree, State: "active",
 	})

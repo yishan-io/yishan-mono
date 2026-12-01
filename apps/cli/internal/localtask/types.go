@@ -3,6 +3,7 @@ package localtask
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
@@ -41,8 +42,6 @@ var (
 	ErrInvalidLink = apperror.NewSentinel(apperror.InvalidParams, "invalid local task workspace link")
 	// ErrContextUnavailable indicates no approved local context path can be resolved.
 	ErrContextUnavailable = apperror.NewSentinel(apperror.NotFound, "local task context unavailable")
-	// ErrInvalidTagKey indicates a tag catalog key is not daemon-normalized.
-	ErrInvalidTagKey = apperror.NewSentinel(apperror.InvalidParams, "invalid local task tag key")
 	// ErrInvalidTagColor indicates a tag color is not in the supported palette.
 	ErrInvalidTagColor = apperror.NewSentinel(apperror.InvalidParams, "invalid local task tag color")
 	// ErrTagNotFound indicates a requested Local Task tag catalog entry does not exist.
@@ -144,11 +143,10 @@ type WorkspaceLink struct {
 // TaskFilter limits Local Task list results.
 type TaskFilter struct {
 	ProjectID   *string
-	Status      *Status
 	Statuses    []Status
 	Priority    *Priority
 	WorkspaceID *string
-	Tags        []string
+	Tags        []string // normalized tag keys (NormalizeTagKey)
 	TagIDs      []string
 }
 
@@ -190,7 +188,7 @@ type Repository interface {
 
 // ValidateTask validates required Local Task metadata.
 func ValidateTask(task Task) error {
-	if strings.TrimSpace(task.ID) == "" || strings.TrimSpace(task.Title) == "" {
+	if task.ID == "" || strings.TrimSpace(task.Title) == "" {
 		return ErrInvalidTask
 	}
 	if !isValidStatus(task.Status) || !isValidPriority(task.Priority) {
@@ -250,39 +248,6 @@ func validateTaskTagAssociations(tags []string, refs []TagRef) error {
 	if len(refs) > MaxTagsPerTask {
 		return ErrInvalidTag
 	}
-	seen := make(map[string]struct{}, len(refs))
-	for _, ref := range refs {
-		if strings.TrimSpace(ref.ID) == "" || strings.TrimSpace(ref.ID) != ref.ID {
-			return ErrInvalidTag
-		}
-		if _, ok := seen[ref.ID]; ok {
-			return ErrInvalidTag
-		}
-		seen[ref.ID] = struct{}{}
-	}
-	return nil
-}
-
-// ValidateTagID validates an opaque stable Local Task tag ID.
-func ValidateTagID(id string) error {
-	if id == "" || strings.TrimSpace(id) != id {
-		return ErrInvalidTag
-	}
-	return nil
-}
-
-// ValidateTagIDs validates opaque stable Local Task tag IDs.
-func ValidateTagIDs(ids []string) error {
-	seen := make(map[string]struct{}, len(ids))
-	for _, id := range ids {
-		if err := ValidateTagID(id); err != nil {
-			return err
-		}
-		if _, exists := seen[id]; exists {
-			return ErrInvalidTag
-		}
-		seen[id] = struct{}{}
-	}
 	return nil
 }
 
@@ -296,8 +261,7 @@ func ValidateLinkStatus(status Status) error {
 
 // ValidateWorkspaceLink validates a Local Task workspace association.
 func ValidateWorkspaceLink(link WorkspaceLink) error {
-	if strings.TrimSpace(link.ID) == "" || strings.TrimSpace(link.LocalTaskID) == "" ||
-		strings.TrimSpace(link.WorkspaceID) == "" {
+	if link.ID == "" || link.LocalTaskID == "" || link.WorkspaceID == "" {
 		return ErrInvalidLink
 	}
 	if !isValidStatus(link.Status) {
@@ -312,4 +276,87 @@ func isValidStatus(status Status) bool {
 
 func isValidPriority(priority Priority) bool {
 	return priority == PriorityLow || priority == PriorityMedium || priority == PriorityHigh
+}
+
+// WorkspaceDisplayKind is the localTask.getDetails workspace kind wire contract.
+// Managed represents a daemon worktree, Local represents a primary checkout,
+// and Folder represents a non-git local folder.
+type WorkspaceDisplayKind string
+
+const (
+	WorkspaceDisplayKindManaged WorkspaceDisplayKind = "managed"
+	WorkspaceDisplayKindLocal   WorkspaceDisplayKind = "local"
+	WorkspaceDisplayKindFolder  WorkspaceDisplayKind = "folder"
+)
+
+// WorkspaceDisplayStatus is the persisted workspace lifecycle status wire contract.
+type WorkspaceDisplayStatus string
+
+const (
+	WorkspaceDisplayStatusProvisioning WorkspaceDisplayStatus = "provisioning"
+	WorkspaceDisplayStatusActive       WorkspaceDisplayStatus = "active"
+	WorkspaceDisplayStatusClosing      WorkspaceDisplayStatus = "closing"
+	WorkspaceDisplayStatusClosed       WorkspaceDisplayStatus = "closed"
+)
+
+// WorkspaceDisplay is the resolved display metadata for a currently linked workspace.
+type WorkspaceDisplay struct {
+	ID        string                 `json:"id"`
+	ProjectID string                 `json:"projectId"`
+	Name      string                 `json:"name"`
+	Kind      WorkspaceDisplayKind   `json:"kind"`
+	Status    WorkspaceDisplayStatus `json:"status"`
+}
+
+// ProjectDisplay is the resolved display metadata for a linked workspace's project.
+type ProjectDisplay struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Icon  string `json:"icon"`
+	Color string `json:"color"`
+}
+
+// ListProjection is the Task Hub-specific list response with task rows and resolved project display metadata.
+type ListProjection struct {
+	Tasks        []Task                    `json:"tasks"`
+	ProjectsByID map[string]ProjectDisplay `json:"projectsById"`
+	Total        int                       `json:"total"`
+}
+
+// Details is the detail-specific Local Task RPC projection.
+type Details struct {
+	Task       Task               `json:"task"`
+	Workspaces []WorkspaceDisplay `json:"workspaces"`
+	Project    *ProjectDisplay    `json:"project"`
+}
+
+// ProjectResolver resolves display metadata without exposing a remote adapter.
+type ProjectResolver interface {
+	ResolveTaskProject(context.Context, string, string) (ProjectDisplay, bool, error)
+	ResolveTaskProjects(context.Context, map[string][]string) (map[string]ProjectDisplay, error)
+}
+
+var ErrInvalidTemplates = errors.New("invalid task templates")
+
+// BuiltInTemplate returns the standard task template.
+func BuiltInTemplate() Template {
+	return Template{
+		ID:      "default",
+		Name:    "Standard task",
+		Content: "## Goal\n\n## Context\n\n## Acceptance Criteria\n\n- \n\n## Notes\n",
+	}
+}
+
+// Template is one personal Markdown task description template.
+type Template struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Content string `json:"content"`
+}
+
+// TemplatesData is the serialised profile/account preference file.
+type TemplatesData struct {
+	Version        int        `json:"version"`
+	Templates      []Template `json:"templates"`
+	AgentDefaultID string     `json:"agentDefaultId"`
 }

@@ -11,8 +11,6 @@ import (
 	"strings"
 )
 
-const copilotAgentKind = "copilot"
-
 type copilotACPResult struct {
 	ID     json.RawMessage `json:"id"`
 	Result json.RawMessage `json:"result"`
@@ -31,8 +29,6 @@ type copilotSessionNewResult struct {
 }
 
 type copilotFetcher struct{}
-
-func (f copilotFetcher) AgentKind() string { return copilotAgentKind }
 
 func (f copilotFetcher) Fetch() ([]ModelInfo, error) {
 	return discoverCopilotACP()
@@ -131,7 +127,7 @@ func parseCopilotSessionNewModels(raw json.RawMessage) []ModelInfo {
 	models := make([]ModelInfo, 0, len(resp.Models.AvailableModels))
 	seen := make(map[string]struct{})
 	for _, m := range resp.Models.AvailableModels {
-		id := strings.TrimSpace(m.ModelID)
+		id := m.ModelID
 		if id == "" {
 			continue
 		}
@@ -139,7 +135,7 @@ func parseCopilotSessionNewModels(raw json.RawMessage) []ModelInfo {
 			continue
 		}
 		seen[id] = struct{}{}
-		name := strings.TrimSpace(m.Name)
+		name := m.Name
 		if name == "" || strings.EqualFold(name, "unknown") {
 			name = id
 		}

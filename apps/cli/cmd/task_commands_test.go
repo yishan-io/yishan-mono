@@ -256,12 +256,12 @@ func TestRunTaskStart_SendsCreateRequestAndLinksWorkspace(t *testing.T) {
 	if len(methods) != 2 || methods[0] != rpc.MethodLocalTaskCreate || methods[1] != rpc.MethodLocalTaskLinkWorkspace {
 		t.Fatalf("calls = %#v", methods)
 	}
-	create := client.calls[0].params.(localtask.LocalTaskCreateParams)
+	create := client.calls[0].params.(localtask.CreateParams)
 	if create.Title != "Repair login" || create.Description != "## Goal\n\nRepair login" ||
 		create.ProjectID == nil || *create.ProjectID != "project-1" || create.Priority != localtask.PriorityHigh {
 		t.Fatalf("create params = %#v", create)
 	}
-	link := client.calls[1].params.(localtask.LocalTaskLinkWorkspaceParams)
+	link := client.calls[1].params.(localtask.LinkWorkspaceParams)
 	if link.TaskID != "task-1" || link.WorkspaceID != "workspace-1" {
 		t.Fatalf("link params = %#v", link)
 	}
@@ -295,7 +295,7 @@ func TestRunTaskRead_PrintsBriefAndDocuments(t *testing.T) {
 			task := out.(*localtask.Task)
 			*task = scopedTestTask()
 		case rpc.MethodLocalTaskReadDocument:
-			request := out.(*localtask.LocalTaskDocumentResult)
+			request := out.(*localtask.DocumentResult)
 			request.ID, request.Document, request.Content = "task-1", "plan", "# Plan\n"
 		}
 		return nil
@@ -321,7 +321,7 @@ func TestRunTaskRead_PrintsBriefAndDocuments(t *testing.T) {
 	if !strings.Contains(plan, "# Plan") {
 		t.Fatalf("plan output = %q", plan)
 	}
-	readParams := client.calls[len(client.calls)-1].params.(localtask.LocalTaskReadDocumentParams)
+	readParams := client.calls[len(client.calls)-1].params.(localtask.ReadDocumentParams)
 	if readParams.ID != "task-1" || readParams.Document != "plan" {
 		t.Fatalf("read params = %#v", readParams)
 	}
@@ -412,7 +412,7 @@ func TestRunTaskWrite_ResolvesContentSources(t *testing.T) {
 	if err := runTaskWrite(command, []string{"task-1"}); err != nil {
 		t.Fatalf("runTaskWrite file: %v", err)
 	}
-	writeParams := client.calls[len(client.calls)-1].params.(localtask.LocalTaskWriteDocumentParams)
+	writeParams := client.calls[len(client.calls)-1].params.(localtask.WriteDocumentParams)
 	if writeParams.Document != "plan" || writeParams.Content != "# Plan from file\n" {
 		t.Fatalf("write params = %#v", writeParams)
 	}
@@ -423,7 +423,7 @@ func TestRunTaskWrite_ResolvesContentSources(t *testing.T) {
 	if err := runTaskAppendNote(command, []string{"task-1"}); err != nil {
 		t.Fatalf("runTaskAppendNote stdin: %v", err)
 	}
-	appendParams := client.calls[len(client.calls)-1].params.(localtask.LocalTaskAppendNoteParams)
+	appendParams := client.calls[len(client.calls)-1].params.(localtask.AppendNoteParams)
 	if appendParams.Content != "note from stdin\n" {
 		t.Fatalf("append params = %#v", appendParams)
 	}
@@ -444,7 +444,7 @@ func TestRunTaskFinish_SendsOutcome(t *testing.T) {
 		case rpc.MethodLocalTaskGet:
 			*out.(*localtask.Task) = scopedTestTask()
 		case rpc.MethodLocalTaskFinish:
-			result := out.(*localtask.LocalTaskFinishResult)
+			result := out.(*localtask.FinishResult)
 			result.ID, result.Status = "task-1", localtask.StatusDone
 		}
 		return nil
@@ -456,7 +456,7 @@ func TestRunTaskFinish_SendsOutcome(t *testing.T) {
 	if err := runTaskFinish(command, []string{"task-1"}); err != nil {
 		t.Fatalf("runTaskFinish: %v", err)
 	}
-	finishParams := client.calls[len(client.calls)-1].params.(localtask.LocalTaskFinishParams)
+	finishParams := client.calls[len(client.calls)-1].params.(localtask.FinishParams)
 	if finishParams.Outcome != "Done; tests pass." {
 		t.Fatalf("finish params = %#v", finishParams)
 	}

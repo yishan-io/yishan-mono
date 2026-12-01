@@ -16,13 +16,13 @@ import (
 type Registry struct {
 	mu        sync.RWMutex
 	instances map[string]workspace.Workspace
-	files     *files.FileService
+	files     *files.Service
 	onRemoved func(workspaceID string, path string)
 }
 
 // NewRegistry creates an instance registry backed by the given file service
 // (shared path-keyed file cache).
-func NewRegistry(files *files.FileService) *Registry {
+func NewRegistry(files *files.Service) *Registry {
 	return &Registry{
 		instances: make(map[string]workspace.Workspace),
 		files:     files,
@@ -125,6 +125,25 @@ func (r *Registry) SetState(workspaceID string, state workspace.State, health wo
 	return nil
 }
 
+// ApplyRuntime fills the runtime-derived State and Health of persisted records
+// from the open instances. A workspace that is not open, or whose teardown is
+// in flight, reports active; only an error instance reports error plus its
+// health detail.
+func (r *Registry) ApplyRuntime(records []workspace.Record) []workspace.Record {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for i := range records {
+		records[i].State, records[i].Health = workspace.StateActive, nil
+		ws, ok := r.instances[records[i].ID]
+		if !ok || ws.State != workspace.StateError {
+			continue
+		}
+		health := string(ws.Health)
+		records[i].State, records[i].Health = workspace.StateError, &health
+	}
+	return records
+}
+
 // SetOrgID updates the organization of an open instance. It reports false
 // when the instance is not open, which callers treat as nothing to update.
 func (r *Registry) SetOrgID(workspaceID string, orgID string) bool {
@@ -139,7 +158,7 @@ func (r *Registry) SetOrgID(workspaceID string, orgID string) bool {
 	return true
 }
 
-func (r *Registry) SetPullRequest(workspaceID string, pr *workspace.WorkspacePullRequest) error {
+func (r *Registry) SetPullRequest(workspaceID string, pr *workspace.PullRequest) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ws, ok := r.instances[workspaceID]
@@ -170,7 +189,7 @@ func (r *Registry) InvalidateFileCache(worktreePath string, changedPaths []strin
 	r.files.InvalidateWorkspacePaths(worktreePath, changedPaths)
 }
 
-func (r *Registry) Files() *files.FileService {
+func (r *Registry) Files() *files.Service {
 	return r.files
 }
 

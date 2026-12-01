@@ -9,14 +9,11 @@ import (
 	"sort"
 	"strings"
 
-	agentenv "yishan/apps/cli/internal/agent/env"
 	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
 type piFetcher struct{}
-
-func (f piFetcher) AgentKind() string { return "pi" }
 
 func (f piFetcher) Fetch() ([]ModelInfo, error) {
 	env := enrichedCLIEnv()
@@ -28,7 +25,7 @@ func (f piFetcher) Fetch() ([]ModelInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("resolve managed pi agent dir: %w", err)
 	}
-	env = shellenv.UpsertEnv(env, agentenv.PiAgentDirEnvKey, piAgentDir)
+	env = shellenv.Upsert(env, home.PiAgentDirEnvKey, piAgentDir)
 	cmd := exec.Command(piPath, "--list-models")
 	isolateCmd(cmd)
 	cmd.Env = env
@@ -180,8 +177,6 @@ func splitModelID(id string) (provider string, key string, ok bool) {
 }
 
 type cursorFetcher struct{}
-
-func (f cursorFetcher) AgentKind() string { return "cursor" }
 
 func (f cursorFetcher) Fetch() ([]ModelInfo, error) {
 	cursorPath, err := resolveCLIBinary("cursor", enrichedCLIEnv())

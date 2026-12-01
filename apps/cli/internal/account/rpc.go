@@ -2,7 +2,6 @@ package account
 
 import (
 	"context"
-	"strings"
 
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/cloudapi"
@@ -35,10 +34,8 @@ func (s *Session) Register(router *rpc.Router) {
 }
 
 func (s *Session) AppPersistAuthTokens(ctx context.Context, req cloudapi.TokenUpdate) (rpc.OKResult, error) {
-	req.AccessToken = strings.TrimSpace(req.AccessToken)
-	req.RefreshToken = strings.TrimSpace(req.RefreshToken)
 	if req.AccessToken == "" {
-		return rpc.OKResult{}, rpc.NewRPCError(rpc.CodeInvalidParams, "accessToken is required")
+		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "accessToken is required")
 	}
 	if err := s.PersistAuthTokens(req); err != nil {
 		return rpc.OKResult{}, err

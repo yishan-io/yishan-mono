@@ -8,7 +8,7 @@ import (
 )
 
 func resolveCommand(req StartRequest, goos, shellEnv, bashRCFile string) (string, []string) {
-	command := strings.TrimSpace(req.Command)
+	command := req.Command
 	if command != "" {
 		return command, req.Args
 	}
@@ -23,7 +23,7 @@ func resolveCommand(req StartRequest, goos, shellEnv, bashRCFile string) (string
 
 func resolveDefaultCommand(goos string, shellEnv string) string {
 	if goos != "windows" {
-		resolvedShell := strings.TrimSpace(shellEnv)
+		resolvedShell := shellEnv
 		if resolvedShell != "" {
 			return resolvedShell
 		}
@@ -45,7 +45,7 @@ func resolveDefaultArgs(command, goos, bashRCFile string) []string {
 		return nil
 	}
 
-	shellName := strings.ToLower(strings.TrimSpace(command))
+	shellName := strings.ToLower(command)
 	if lastSlash := strings.LastIndexAny(shellName, "/\\"); lastSlash >= 0 {
 		shellName = shellName[lastSlash+1:]
 	}
@@ -65,13 +65,13 @@ func resolveDefaultArgs(command, goos, bashRCFile string) []string {
 
 func resolveEnv(baseEnv []string, requestEnv []string) []string {
 	env := append([]string{}, baseEnv...)
-	env = shellenv.UpsertEnv(env, "TERM", shellenv.EnvValueOrDefault(env, "TERM", "xterm-256color"))
-	env = shellenv.UpsertEnv(env, "COLORTERM", shellenv.EnvValueOrDefault(env, "COLORTERM", "truecolor"))
-	env = shellenv.UpsertEnv(env, "LANG", shellenv.EnvValueOrDefault(env, "LANG", "en_US.UTF-8"))
+	env = shellenv.Upsert(env, "TERM", shellenv.ValueOrDefault(env, "TERM", "xterm-256color"))
+	env = shellenv.Upsert(env, "COLORTERM", shellenv.ValueOrDefault(env, "COLORTERM", "truecolor"))
+	env = shellenv.Upsert(env, "LANG", shellenv.ValueOrDefault(env, "LANG", "en_US.UTF-8"))
 	env = mergeEnvOverrides(env, requestEnv)
 	env = shellenv.ResolveManagedRuntimeEnv(
 		env,
-		resolveDefaultCommand(runtime.GOOS, shellenv.EnvValueOrDefault(env, "SHELL", "")),
+		resolveDefaultCommand(runtime.GOOS, shellenv.ValueOrDefault(env, "SHELL", "")),
 	)
 	return env
 }
@@ -79,11 +79,11 @@ func resolveEnv(baseEnv []string, requestEnv []string) []string {
 func mergeEnvOverrides(env []string, overrides []string) []string {
 	for _, entry := range overrides {
 		key, value, ok := strings.Cut(entry, "=")
-		if !ok || strings.TrimSpace(key) == "" {
+		if !ok || key == "" {
 			env = append(env, entry)
 			continue
 		}
-		env = shellenv.UpsertEnv(env, key, value)
+		env = shellenv.Upsert(env, key, value)
 	}
 	return env
 }

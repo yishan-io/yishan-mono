@@ -28,7 +28,7 @@ func TestService_GetContextDetailsReturnsGlobalV1DocumentPaths(t *testing.T) {
 	deps, _, repository := testServiceDeps(t)
 	task := createServiceTask(t, repository, "Global context")
 	service := domain.NewService(deps)
-	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	contextValue, err := service.GetContextDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestService_GetContextDetailsResolvesMatchingOpenProjectWorkspace(t *testin
 		{ID: "matching", ProjectID: projectID, Path: worktreePath},
 	}}
 	service := domain.NewService(deps)
-	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	contextValue, err := service.GetContextDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestService_GetContextDetailsRejectsUnresolvableProjectContext(t *testing.T
 		ID: "matching", ProjectID: projectID, Path: t.TempDir(),
 	}}}
 	service := domain.NewService(deps)
-	_, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	_, err := service.GetContextDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if !errors.Is(err, domain.ErrContextUnavailable) {
 		t.Fatalf("GetContextDetails error = %v", err)
 	}
@@ -119,7 +119,7 @@ func TestService_GetContextDetailsListsOnlyExistingDocuments(t *testing.T) {
 	}
 
 	service := domain.NewService(deps)
-	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	contextValue, err := service.GetContextDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestService_GetContextDetailsResolvesFolderTaskByWorkspaceID(t *testing.T) 
 	}}}
 
 	service := domain.NewService(deps)
-	contextValue, err := service.GetContextDetails(context.Background(), domain.LocalTaskIDParams{ID: task.ID})
+	contextValue, err := service.GetContextDetails(context.Background(), domain.IDParams{ID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

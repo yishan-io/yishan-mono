@@ -18,6 +18,7 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 	"yishan/apps/cli/internal/memory/persona"
 	"yishan/apps/cli/internal/memory/summarize"
+	"yishan/apps/cli/internal/platform/config"
 )
 
 func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.T) {
@@ -55,7 +56,7 @@ func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.
 
 func TestHandleSummarizeResult_SuccessLogIncludesSourceAndSummarizerAgents(t *testing.T) {
 	worktreePath := t.TempDir()
-	contextRoot := filepath.Join(worktreePath, index.ContextDirectoryName)
+	contextRoot := filepath.Join(worktreePath, config.ContextDirName)
 	memoryPath := filepath.Join(contextRoot, "MEMORY.md")
 	if err := os.MkdirAll(contextRoot, 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
@@ -185,7 +186,7 @@ func newTestSummarizer(runAgent summarize.RunAgentFunc) *summarize.Summarizer {
 	reader := fakeSessionReader2{session: &transcript.Session{
 		Messages: []transcript.Message{{Role: "user", Content: "hello"}},
 	}}
-	return summarize.New(summarize.SummarizerConfig{Enabled: true}, runAgent, reader)
+	return summarize.New(summarize.Config{Enabled: true}, runAgent, reader)
 }
 
 type fakeSessionReader2 struct {
@@ -206,32 +207,21 @@ func TestService_MaybeRunDailyPersonaBatch_NilPersona(t *testing.T) {
 	svc.MaybeRunDailyPersonaBatch("opencode")
 }
 
-func TestService_ProjectMemoryEnabledFalseWhenDisabledByPolicy(t *testing.T) {
+func TestService_PersonaIgnoresSummarizerSwitch(t *testing.T) {
+	off := summarize.Config{Enabled: false}
+	runAgent := func(_ context.Context, _, _, _, _ string) (string, error) { return "", nil }
 	svc := &Service{
-		config:     summarize.SummarizerConfig{Enabled: true, DisableProjectMemory: true},
-		summarizer: summarize.New(summarize.SummarizerConfig{Enabled: true}, nil, nil),
+		config:     off,
+		summarizer: summarize.New(off, runAgent, nil),
+		persona:    persona.NewService(off, runAgent),
 	}
 
 	if svc.ProjectMemoryEnabled() {
-		t.Fatal("expected project memory to be disabled by policy")
+		t.Fatal("project memory should follow the summarizer switch")
 	}
-	if svc.SummarizerEnabled() {
-		t.Fatal("expected summarizer enabled status to follow project memory policy")
+	if !svc.PersonaEnabled() {
+		t.Fatal("persona should run even when the summarizer switch is off")
 	}
-}
-
-func TestService_PersonaEnabledFalseWhenDisabledByPolicy(t *testing.T) {
-	svc := &Service{
-		config: summarize.SummarizerConfig{Enabled: true, DisablePersona: true},
-		persona: persona.NewService(summarize.SummarizerConfig{Enabled: true},
-			func(_ context.Context, _, _, _, _ string) (string, error) { return "", nil }),
-	}
-
-	if svc.PersonaEnabled() {
-		t.Fatal("expected persona to be disabled by policy")
-	}
-	// Must remain a no-op when persona is policy-disabled.
-	svc.MaybeRunDailyPersonaBatch("opencode")
 }
 
 // ── shouldIndexPath ───────────────────────────────────────────────────────────
@@ -280,7 +270,7 @@ func TestShouldIndexPath(t *testing.T) {
 func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 	db := openTestDB(t)
 	worktree := t.TempDir()
-	contextRoot := filepath.Join(worktree, index.ContextDirectoryName)
+	contextRoot := filepath.Join(worktree, config.ContextDirName)
 	taskRoot := filepath.Join(contextRoot, "task-context", "task-1")
 	nestedPath := filepath.Join(contextRoot, "architecture", "task-context", "design.md")
 	managedPlan := filepath.Join(taskRoot, "plan.md")
@@ -322,7 +312,7 @@ func TestService_WatcherIncrementalFilteringUsesManagedTaskRoots(t *testing.T) {
 func TestService_IncrementalWatcherSkipsOrphanTopLevelTaskContext(t *testing.T) {
 	db := openTestDB(t)
 	worktree := t.TempDir()
-	contextRoot := filepath.Join(worktree, index.ContextDirectoryName)
+	contextRoot := filepath.Join(worktree, config.ContextDirName)
 	orphanRoot := filepath.Join(contextRoot, "task-context", "orphan-task")
 	nestedPath := filepath.Join(contextRoot, "architecture", "task-context", "design.md")
 	paths := []string{
@@ -362,10 +352,10 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 		t.Fatal(err)
 	}
 	worktree := t.TempDir()
-	if err := os.Symlink(canonicalRoot, filepath.Join(worktree, index.ContextDirectoryName)); err != nil {
+	if err := os.Symlink(canonicalRoot, filepath.Join(worktree, config.ContextDirName)); err != nil {
 		t.Fatal(err)
 	}
-	symlinkPlan := filepath.Join(worktree, index.ContextDirectoryName, "task-context", "task-delete", "plan.md")
+	symlinkPlan := filepath.Join(worktree, config.ContextDirName, "task-context", "task-delete", "plan.md")
 	service := &Service{db: db, taskContexts: make(map[string]index.TaskContextRef)}
 	service.registerTaskContexts(
 		[]index.TaskContextRef{{Directory: taskRoot, TaskID: "task-delete", ProjectID: "project-1"}},
@@ -389,7 +379,7 @@ func TestService_OnFileDeletedRemovesManagedTaskContextThroughSymlink(t *testing
 
 func openTestDB(t *testing.T) *index.DB {
 	t.Helper()
-	db, err := index.OpenDB(filepath.Join(t.TempDir(), "memory.db"))
+	db, err := index.Open(filepath.Join(t.TempDir(), "memory.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -77,11 +77,11 @@ func classifyRPCError(err error) string {
 // classifyMemoryError maps local memory file failures to CLI codes.
 func classifyMemoryError(err error) string {
 	switch {
-	case errors.Is(err, memoryfile.ErrMemoryFileNotFound):
+	case errors.Is(err, memoryfile.ErrNotFound):
 		return "not_found"
-	case errors.Is(err, memoryfile.ErrUnsafeMemoryPath):
+	case errors.Is(err, memoryfile.ErrUnsafePath):
 		return "permission_denied"
-	case errors.Is(err, memoryfile.ErrInvalidMemoryEntry):
+	case errors.Is(err, memoryfile.ErrInvalidEntry):
 		return "validation_error"
 	default:
 		return ""

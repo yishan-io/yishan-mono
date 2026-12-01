@@ -22,9 +22,9 @@ const (
 	openCodeMemoryPluginFileName = "ys-memory.ts"
 )
 
-type openCodeHookInstaller struct{}
+type openCodeInstaller struct{}
 
-func (openCodeHookInstaller) Install(ctx hookSetupContext) error {
+func (openCodeInstaller) Install(ctx installContext) error {
 	if err := ensureManagedOpenCodeConfigOverlay(ctx.configHome); err != nil {
 		return err
 	}
@@ -90,7 +90,7 @@ func buildOpenCodeMemoryPluginContent(pluginMarker string, disablePersona bool) 
 	return rendered.String()
 }
 
-func (openCodeHookInstaller) Remove(ctx hookSetupContext) error {
+func (openCodeInstaller) Remove(ctx installContext) error {
 	pluginPath := filepath.Join(ctx.configHome, "plugin", openCodePluginFileName)
 	if err := os.Remove(pluginPath); err != nil && !os.IsNotExist(err) {
 		return err

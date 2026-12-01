@@ -9,20 +9,20 @@ const (
 	codexManagedCommandMarker = "YISHAN_MANAGED_HOOK=codex"
 )
 
-type codexHookCommand struct {
+type codexCommand struct {
 	Type    string `json:"type"`
 	Command string `json:"command"`
 	Timeout *int   `json:"timeout,omitempty"`
 }
 
-type codexHookDefinition struct {
-	Matcher string             `json:"matcher,omitempty"`
-	Hooks   []codexHookCommand `json:"hooks,omitempty"`
+type codexDefinition struct {
+	Matcher string         `json:"matcher,omitempty"`
+	Hooks   []codexCommand `json:"hooks,omitempty"`
 }
 
-type codexHookInstaller struct{}
+type codexInstaller struct{}
 
-func (codexHookInstaller) Install(ctx hookSetupContext) error {
+func (codexInstaller) Install(ctx installContext) error {
 	return ensureCodexHookSettings(ctx.notifyScriptPath, ctx.homeDir, ctx.goos)
 }
 
@@ -57,41 +57,41 @@ func ensureCodexHookSettings(notifyScriptPath string, homeDir string, goos strin
 
 func buildManagedCodexEvents(notifyScriptPath string, goos string) []struct {
 	name       string
-	definition codexHookDefinition
+	definition codexDefinition
 } {
 	return []struct {
 		name       string
-		definition codexHookDefinition
+		definition codexDefinition
 	}{
 		{
 			name: "SessionStart",
-			definition: codexHookDefinition{
-				Hooks: []codexHookCommand{
+			definition: codexDefinition{
+				Hooks: []codexCommand{
 					{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "SessionStart")},
 				},
 			},
 		},
 		{
 			name: "UserPromptSubmit",
-			definition: codexHookDefinition{
-				Hooks: []codexHookCommand{
+			definition: codexDefinition{
+				Hooks: []codexCommand{
 					{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "UserPromptSubmit")},
 				},
 			},
 		},
 		{
 			name: "Stop",
-			definition: codexHookDefinition{
-				Hooks: []codexHookCommand{
+			definition: codexDefinition{
+				Hooks: []codexCommand{
 					{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "Stop")},
 				},
 			},
 		},
 		{
 			name: "Notification",
-			definition: codexHookDefinition{
+			definition: codexDefinition{
 				Matcher: "*approval_request*",
-				Hooks: []codexHookCommand{
+				Hooks: []codexCommand{
 					{Type: "command", Command: buildCodexManagedCommand(notifyScriptPath, goos, "PermissionRequest")},
 				},
 			},
@@ -111,7 +111,7 @@ func buildCodexManagedCommand(notifyScriptPath string, goos string, eventName st
 	) + " --agent codex --event " + eventName
 }
 
-func (codexHookInstaller) Remove(ctx hookSetupContext) error {
+func (codexInstaller) Remove(ctx installContext) error {
 	return removeManagedCommandsFromConfig(
 		filepath.Join(ctx.homeDir, ".codex", "hooks.json"),
 		[]string{"SessionStart", "UserPromptSubmit", "Stop", "Notification"},

@@ -31,13 +31,13 @@ func (s *Service) CheckHealth(ctx context.Context) {
 }
 
 // RefreshWorkspaceHealth re-checks a workspace's path/worktree health,
-// transitions its state (active → error), persists the change, and emits a
+// transitions its state (active → error), and emits a
 // workspace state changed event. Returns the resolved state, health detail,
 // and any health-check error message.
 func (s *Service) RefreshHealth(ctx context.Context, workspaceID string) (string, string, string, error) {
 	ws, ok := s.deps.Registry.Get(workspaceID)
 	if !ok {
-		return "", "", "", rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+		return "", "", "", rpc.NewError(rpc.CodeNotFound, "workspace not found")
 	}
 
 	state := workspace.StateActive
@@ -79,10 +79,6 @@ func (s *Service) RefreshHealth(ctx context.Context, workspaceID string) (string
 		if err := s.WatchAndTrack(ws); err != nil {
 			log.Warn().Err(err).Str("workspaceId", ws.ID).Msg("failed to re-watch recovered workspace")
 		}
-	}
-
-	if err := s.UpdateState(ctx, workspaceID, string(state), string(health)); err != nil {
-		return "", "", "", err
 	}
 
 	s.emitStateChanged(workspaceID, string(state), string(health), false)

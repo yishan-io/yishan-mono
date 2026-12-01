@@ -63,7 +63,7 @@ func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (Ru
 		return RunNowResult{}, err
 	}
 	if s.deps.LaunchRun == nil {
-		return RunNowResult{}, rpc.NewRPCError(rpc.CodeServerError, "the scheduled job runner is not available")
+		return RunNowResult{}, rpc.NewError(rpc.CodeServerError, "the scheduled job runner is not available")
 	}
 	now := s.now()
 	run := NewPendingRun(
@@ -120,7 +120,7 @@ func (s *Service) Execute(ctx context.Context, claim Claim) {
 }
 
 func (s *Service) runAgent(ctx context.Context, claim Claim) Result {
-	if strings.TrimSpace(claim.ProjectPath) == "" {
+	if claim.ProjectPath == "" {
 		return failure(errorCodePathMissing, "scheduled job project path is missing")
 	}
 	if _, err := os.Stat(claim.ProjectPath); errors.Is(err, os.ErrNotExist) {

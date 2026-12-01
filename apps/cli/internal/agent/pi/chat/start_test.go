@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	agentenv "yishan/apps/cli/internal/agent/env"
 	agentmanager "yishan/apps/cli/internal/agent/pi/chat/process"
+	"yishan/apps/cli/internal/agent/pi/home"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
 )
@@ -106,7 +106,7 @@ func TestPiStart_OverridesLegacyAgentDirEnv(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
 	legacyAgentDir := filepath.Join(homeDir, ".yishan")
-	t.Setenv(agentenv.PiAgentDirEnvKey, legacyAgentDir)
+	t.Setenv(home.PiAgentDirEnvKey, legacyAgentDir)
 
 	markerPath := filepath.Join(homeDir, "pi-agent-dir.txt")
 	installFakePiBinary(t, markerPath)
@@ -166,7 +166,7 @@ func TestPiStart_InjectsAuthoritativeWorkspaceIdentityEnv(t *testing.T) {
 	s := newTestHandler(t)
 	s.deps.Workspace = testWorkspaceResolver(func(workspaceID string) (workspace.Workspace, error) {
 		if workspaceID != "workspace-1" {
-			return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+			return workspace.Workspace{}, rpc.NewError(rpc.CodeNotFound, "workspace not found")
 		}
 		return workspace.Workspace{ID: workspaceID, ProjectID: "project-from-daemon", OrgID: "org-from-daemon"}, nil
 	})
@@ -203,7 +203,7 @@ func assertPiIdentityEnv(t *testing.T, markerPath, homeDir string) {
 	assertEnvValue(t, env, "YISHAN_ORG_ID", "org-from-daemon")
 	assertEnvValue(t, env, "YISHAN_TAB_ID", "tab-1")
 	assertEnvValue(t, env, "YISHAN_PANE_ID", "pane-1")
-	assertEnvValue(t, env, agentenv.PiAgentDirEnvKey, filepath.Join(homeDir, ".yishan", "pi", "agent"))
+	assertEnvValue(t, env, home.PiAgentDirEnvKey, filepath.Join(homeDir, ".yishan", "pi", "agent"))
 }
 
 func TestPiStart_RejectsUnknownWorkspace(t *testing.T) {
@@ -213,7 +213,7 @@ func TestPiStart_RejectsUnknownWorkspace(t *testing.T) {
 
 	s := newTestHandler(t)
 	s.deps.Workspace = testWorkspaceResolver(func(string) (workspace.Workspace, error) {
-		return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
+		return workspace.Workspace{}, rpc.NewError(rpc.CodeNotFound, "workspace not found")
 	})
 	cwd := filepath.Join(homeDir, "worktrees", "unknown")
 	if err := os.MkdirAll(cwd, 0o755); err != nil {

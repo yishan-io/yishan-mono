@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-func TestGitServiceBranchPullRequest(t *testing.T) {
+func TestGitServiceBranchPullRequestWithDetails(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")
@@ -51,7 +51,7 @@ func TestGitServiceBranchPullRequest(t *testing.T) {
 	oldPath := os.Getenv("PATH")
 	t.Setenv("PATH", ghBinDir+string(os.PathListSeparator)+oldPath)
 
-	status, err := svc.BranchPullRequest(context.Background(), root, "feature/alpha")
+	status, err := svc.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha")
 	if err != nil {
 		t.Fatalf("BranchPullRequest: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestGitServiceBranchPullRequest(t *testing.T) {
 		t.Fatalf("rewrite fake gh: %v", err)
 	}
 
-	none, err := svc.BranchPullRequest(context.Background(), root, "feature/no-pr")
+	none, err := svc.BranchPullRequestWithDetails(context.Background(), root, "feature/no-pr")
 	if err != nil {
 		t.Fatalf("BranchPullRequest without PR: %v", err)
 	}
@@ -90,7 +90,7 @@ func TestGitServiceBranchPullRequest(t *testing.T) {
 func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")
@@ -115,7 +115,7 @@ func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T)
 	}
 	t.Setenv("PATH", ghBinDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	status, err := svc.BranchPullRequest(context.Background(), root, "feature/alpha")
+	status, err := svc.BranchPullRequestWithDetails(context.Background(), root, "feature/alpha")
 	if err != nil {
 		t.Fatalf("BranchPullRequest: %v", err)
 	}
@@ -130,7 +130,7 @@ func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T)
 func TestGitServiceMergePullRequestRunsOutsideWorktreeWhenDeletingBranch(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")

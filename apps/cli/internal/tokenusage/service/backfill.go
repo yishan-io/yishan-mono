@@ -2,10 +2,11 @@ package service
 
 import (
 	"context"
-	"strings"
+	"slices"
 	"time"
 
 	"github.com/rs/zerolog/log"
+	agentkind "yishan/apps/cli/internal/agent/kind"
 	"yishan/apps/cli/internal/tokenusage"
 )
 
@@ -67,7 +68,6 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 	}
 	if updatedCount > 0 {
 		log.Info().Str("source", source).Int("rows", updatedCount).Msg("token usage historical cost backfill completed")
-		c.syncPending("cost-backfill")
 	}
 }
 
@@ -75,17 +75,9 @@ func (c *Collector) maybeBackfillHistoricalCost(source string, force bool) {
 // for cost estimation. Agents that report cached tokens separately subtract
 // them from the raw input count; other agents use the raw input count.
 func reconstructedUncachedInputTokens(row tokenusage.HourlyUsageRow) int64 {
-	switch strings.ToLower(strings.TrimSpace(row.AgentKind)) {
-	case "pi", "opencode", "codex", "claude":
-		uncachedInputTokens := row.InputTokens - row.CachedInputTokens - row.CachedWriteTokens
-		if uncachedInputTokens < 0 {
-			return 0
-		}
-		return uncachedInputTokens
-	default:
-		if row.InputTokens < 0 {
-			return 0
-		}
-		return row.InputTokens
+	inputTokens := row.InputTokens
+	if slices.Contains(agentkind.WithTokenTracking, row.AgentKind) {
+		inputTokens -= row.CachedInputTokens + row.CachedWriteTokens
 	}
+	return max(inputTokens, 0)
 }

@@ -37,7 +37,7 @@ func executeLogout(
 	revokeToken func(refreshToken string) error,
 	stderrWriter interface{ Write([]byte) (int, error) },
 ) error {
-	refreshToken := strings.TrimSpace(appConfig.API.RefreshToken)
+	refreshToken := appConfig.API.RefreshToken
 	if refreshToken != "" {
 		if err := revokeToken(refreshToken); err != nil {
 			_, _ = fmt.Fprintf(
@@ -85,10 +85,10 @@ func hasStoredLocalCredentials(configPath string) (bool, error) {
 		return false, err
 	}
 
-	return strings.TrimSpace(v.GetString(config.KeyAPIToken)) != "" ||
-		strings.TrimSpace(v.GetString(config.KeyAPIRefreshToken)) != "" ||
-		strings.TrimSpace(v.GetString(config.KeyAPIAccessTokenExpiresAt)) != "" ||
-		strings.TrimSpace(v.GetString(config.KeyAPIRefreshTokenExpiresAt)) != "", nil
+	return v.GetString(config.KeyAPIToken) != "" ||
+		v.GetString(config.KeyAPIRefreshToken) != "" ||
+		v.GetString(config.KeyAPIAccessTokenExpiresAt) != "" ||
+		v.GetString(config.KeyAPIRefreshTokenExpiresAt) != "", nil
 }
 
 func clearLocalCredentials() error {

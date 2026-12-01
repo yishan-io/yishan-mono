@@ -144,23 +144,26 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // HandleMessage decodes one JSON-RPC request, calls the handler, and builds
 // the response. Returns nil for notifications (no id).
-func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []byte) *response {
-	var req Request
+func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []byte) *relayprotocol.Response {
+	var req relayprotocol.Request
 	if err := json.Unmarshal(payload, &req); err != nil {
-		return &response{JSONRPC: "2.0", Error: &RPCError{Code: CodeParseError, Message: "parse error"}}
+		return &relayprotocol.Response{
+			JSONRPC: "2.0",
+			Error:   &relayprotocol.RPCError{Code: CodeParseError, Message: "parse error"},
+		}
 	}
 
 	if req.JSONRPC != "2.0" {
-		return &response{
+		return &relayprotocol.Response{
 			JSONRPC: "2.0",
 			ID:      asJSONID(req.ID),
-			Error:   &RPCError{Code: CodeInvalidRequest, Message: "invalid request"},
+			Error:   &relayprotocol.RPCError{Code: CodeInvalidRequest, Message: "invalid request"},
 		}
 	}
 
 	result, err := s.Handler.Call(ctx, conn, req.Method, req.Params)
 	if err != nil {
-		return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: MapRPCError(err)}
+		return &relayprotocol.Response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: MapError(err)}
 	}
 
 	if len(req.ID) == 0 {
@@ -170,9 +173,13 @@ func (s *Server) HandleMessage(ctx context.Context, conn *Connection, payload []
 	encoded, err := EncodeResult(result)
 	if err != nil {
 		log.Error().Err(err).Str("method", req.Method).Msg("rpc result encoding failed")
-		return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Error: MapRPCError(fmt.Errorf("encode result: %w", err))}
+		return &relayprotocol.Response{
+			JSONRPC: "2.0",
+			ID:      asJSONID(req.ID),
+			Error:   MapError(fmt.Errorf("encode result: %w", err)),
+		}
 	}
-	return &response{JSONRPC: "2.0", ID: asJSONID(req.ID), Result: encoded}
+	return &relayprotocol.Response{JSONRPC: "2.0", ID: asJSONID(req.ID), Result: encoded}
 }
 
 // HandleBinaryFrame parses a binary WebSocket frame for terminal I/O.

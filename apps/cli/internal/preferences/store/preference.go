@@ -1,0 +1,87 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"yishan/apps/cli/internal/preferences"
+)
+
+// ErrInvalidStored reports corrupt JSON without changing stored bytes.
+// Callers can recover by replacing the value with a normal Set.
+var ErrInvalidStored = errors.New("stored preference is not valid JSON; replace it to recover")
+
+// Preferences persists opaque JSON by the exact (scope, key) pair.
+type Preferences struct{ database *sql.DB }
+
+// NewPreferences creates a shared generic preference store.
+func NewPreferences(database *sql.DB) *Preferences {
+	return &Preferences{database: database}
+}
+
+// Get returns missing entries without synthesizing a value.
+func (store *Preferences) Get(ctx context.Context, scope, key string) (preferences.Preference, error) {
+	var raw []byte
+	err := store.database.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).
+		Scan(&raw)
+	if err == sql.ErrNoRows {
+		return preferences.Preference{}, nil
+	}
+	if err != nil {
+		return preferences.Preference{}, fmt.Errorf("read preference: %w", err)
+	}
+	return storedPreference(raw)
+}
+
+// Set replaces a value, or inserts only if absent. The read remains inside
+// the write transaction so initializeOnly returns the stored winner atomically.
+// Input validation belongs to the application boundary, not domain parsing.
+func (store *Preferences) Set(
+	ctx context.Context,
+	scope, key string,
+	value json.RawMessage,
+	initializeOnly bool,
+) (preferences.Preference, error) {
+	transaction, err := store.database.BeginTx(ctx, nil)
+	if err != nil {
+		return preferences.Preference{}, fmt.Errorf("begin preference write: %w", err)
+	}
+	defer transaction.Rollback() // best-effort cleanup after failed write; no-op after commit
+	conflict := "DO UPDATE SET value=excluded.value"
+	if initializeOnly {
+		conflict = "DO NOTHING"
+	}
+	_, err = transaction.ExecContext(
+		ctx,
+		`INSERT INTO preferences(scope,key,value) VALUES(?,?,?) ON CONFLICT(scope,key) `+conflict,
+		scope,
+		key,
+		string(value),
+	)
+	if err != nil {
+		return preferences.Preference{}, fmt.Errorf("write preference: %w", err)
+	}
+	var raw []byte
+	if err := transaction.QueryRowContext(ctx, `SELECT value FROM preferences WHERE scope=? AND key=?`, scope, key).
+		Scan(&raw); err != nil {
+		return preferences.Preference{}, fmt.Errorf("read stored preference: %w", err)
+	}
+	stored, err := storedPreference(raw)
+	if err != nil {
+		return preferences.Preference{}, err
+	}
+	if err := transaction.Commit(); err != nil {
+		return preferences.Preference{}, fmt.Errorf("commit preference: %w", err)
+	}
+	return stored, nil
+}
+
+func storedPreference(raw []byte) (preferences.Preference, error) {
+	if !json.Valid(raw) {
+		return preferences.Preference{}, ErrInvalidStored
+	}
+	return preferences.Preference{Found: true, Value: json.RawMessage(raw)}, nil
+}

@@ -9,10 +9,10 @@ import (
 // ListProjection returns Task Hub rows with project display metadata resolved in bulk.
 func (s *Service) ListProjection(
 	ctx context.Context,
-	req LocalTaskListProjectionParams,
+	req ListProjectionParams,
 ) (ListProjection, error) {
-	filter := taskFilter(req.LocalTaskListParams)
-	if err := s.validateFilter(ctx, filter); err != nil {
+	filter := taskFilter(req.ListParams)
+	if err := s.validateFilter(ctx, &filter); err != nil {
 		return ListProjection{}, err
 	}
 	tasks, err := s.listProjectionTasks(ctx, req, filter)
@@ -67,15 +67,12 @@ func projectIDsByOrganization(tasks []Task) map[string][]string {
 
 func (s *Service) listProjectionTasks(
 	ctx context.Context,
-	req LocalTaskListProjectionParams,
+	req ListProjectionParams,
 	filter TaskFilter,
 ) ([]Task, error) {
-	if strings.TrimSpace(req.Query) == "" {
+	query := strings.TrimSpace(req.Query)
+	if query == "" {
 		return s.deps.Repository.List(ctx, filter)
-	}
-	query, err := requireIdentifier(req.Query, "query")
-	if err != nil {
-		return nil, err
 	}
 	results, err := s.deps.Repository.Search(ctx, query, filter)
 	if err != nil {

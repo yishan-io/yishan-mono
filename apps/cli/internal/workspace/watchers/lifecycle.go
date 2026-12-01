@@ -73,7 +73,7 @@ func (w *worktreeWatcher) isClosing() bool {
 
 // Unwatch seals and drains notifications, including an already-closing entry.
 // Owning callbacks must not call this synchronously.
-func (ws *Watchers) Unwatch(worktreePath string) {
+func (ws *Manager) Unwatch(worktreePath string) {
 	ws.mu.Lock()
 	entry := ws.entries[worktreePath]
 	if entry != nil {
@@ -89,7 +89,7 @@ func (ws *Watchers) Unwatch(worktreePath string) {
 	}
 }
 
-func (ws *Watchers) removeClosedEntry(entry *worktreeWatcher) {
+func (ws *Manager) removeClosedEntry(entry *worktreeWatcher) {
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
 	if ws.entries[entry.path] == entry {
@@ -97,7 +97,7 @@ func (ws *Watchers) removeClosedEntry(entry *worktreeWatcher) {
 	}
 }
 
-func (ws *Watchers) detachContextWatcher(entry *worktreeWatcher) *fswatch.Watcher {
+func (ws *Manager) detachContextWatcher(entry *worktreeWatcher) *fswatch.Watcher {
 	registration := ws.contexts[entry.contextDir]
 	if registration == nil {
 		return nil
@@ -113,7 +113,7 @@ func (ws *Watchers) detachContextWatcher(entry *worktreeWatcher) *fswatch.Watche
 // Close seals all entries captured under the registry lock before draining any.
 // It also joins already-closing entries, but does not disable future Watch calls.
 // Owning callbacks must not call this synchronously.
-func (ws *Watchers) Close() {
+func (ws *Manager) Close() {
 	ws.mu.Lock()
 	entries := make([]*worktreeWatcher, 0, len(ws.entries))
 	for _, entry := range ws.entries {

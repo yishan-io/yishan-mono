@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/apperror"
@@ -29,7 +28,7 @@ func createWorkspace(
 			return
 		}
 		report(workspace.CreateProgressEvent{
-			WorkspaceID: strings.TrimSpace(req.ID),
+			WorkspaceID: req.ID,
 			StepID:      stepID,
 			Label:       label,
 			Status:      status,
@@ -54,7 +53,7 @@ func createWorkspace(
 	}
 
 	ws := workspace.Workspace{
-		ID:        strings.TrimSpace(req.ID),
+		ID:        req.ID,
 		Path:      paths.WorktreePath,
 		OrgID:     req.OrganizationID,
 		ProjectID: req.ProjectID,
@@ -91,7 +90,7 @@ func validateCreateRequest(req workspace.CreateRequest) error {
 		{name: "targetBranch", value: req.TargetBranch},
 		{name: "sourceBranch", value: req.SourceBranch},
 	} {
-		if strings.TrimSpace(field.value) == "" {
+		if field.value == "" {
 			return apperror.New(apperror.InvalidParams, field.name+" is required")
 		}
 	}
@@ -134,7 +133,7 @@ func makeContextStep(req workspace.CreateRequest, paths worktree.CreatePaths) cr
 				return workspace.CreateProgressSkipped, "Context link disabled", nil
 			}
 
-			identity, err := contextlink.ResolveContextIdentity(req.RepoKey, req.ProjectID, []string{req.SourcePath})
+			identity, err := contextlink.ResolveIdentity(req.RepoKey, req.ProjectID, []string{req.SourcePath})
 			if err != nil {
 				return workspace.CreateProgressFailed, err.Error(), err
 			}
@@ -142,11 +141,11 @@ func makeContextStep(req workspace.CreateRequest, paths worktree.CreatePaths) cr
 			if err != nil {
 				return workspace.CreateProgressFailed, err.Error(), err
 			}
-			contextPath, err := contextlink.DefaultContextPath(contextKey)
+			contextPath, err := contextlink.DefaultPath(contextKey)
 			if err != nil {
 				return workspace.CreateProgressFailed, err.Error(), err
 			}
-			if err := contextlink.EnsureContextLink(contextPath, paths.WorktreePath); err != nil {
+			if err := contextlink.EnsureLink(contextPath, paths.WorktreePath); err != nil {
 				wrappedErr := fmt.Errorf("create context link: %w", err)
 				return workspace.CreateProgressFailed, err.Error(), wrappedErr
 			}
@@ -163,7 +162,7 @@ func makeSetupHookStep(req workspace.CreateRequest, ws *workspace.Workspace) cre
 		Label:   "Run setup script",
 		Timeout: defaultCreateStepTimeouts["setup"],
 		Run: func(stepCtx context.Context) (workspace.CreateProgressStatus, string, error) {
-			hookResult, hookErr := hooks.RunHook(stepCtx, hooks.HookRequest{
+			hookResult, hookErr := hooks.Run(stepCtx, hooks.Request{
 				Command:       req.SetupHook,
 				WorkspaceID:   ws.ID,
 				WorkspacePath: ws.Path,

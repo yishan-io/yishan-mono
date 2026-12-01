@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/viper"
 )
 
-func TestEnsureUserIDForAccountResolution_BackfillsFromWhoAmI(t *testing.T) {
+func TestEnsureUserID_BackfillsFromWhoAmI(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/me" {
 			t.Fatalf("path = %q, want /me", r.URL.Path)
@@ -36,14 +36,14 @@ func TestEnsureUserIDForAccountResolution_BackfillsFromWhoAmI(t *testing.T) {
 		},
 	})
 
-	EnsureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserID(runtime, configPath)
 
 	if got := config.ReadUserIDFromConfig(configPath); got != "user_from_whoami" {
 		t.Fatalf("user_id = %q, want %q", got, "user_from_whoami")
 	}
 }
 
-func TestEnsureUserIDForAccountResolution_SwallowsWhoAmIError(t *testing.T) {
+func TestEnsureUserID_SwallowsWhoAmIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "boom", http.StatusInternalServerError)
 	}))
@@ -65,14 +65,14 @@ func TestEnsureUserIDForAccountResolution_SwallowsWhoAmIError(t *testing.T) {
 	})
 
 	// Must not error — boot proceeds with the env-root fallback.
-	EnsureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserID(runtime, configPath)
 
 	if got := config.ReadUserIDFromConfig(configPath); got != "" {
 		t.Fatalf("user_id = %q, want empty after failed backfill", got)
 	}
 }
 
-func TestEnsureUserIDForAccountResolution_SkipsWhenUserIDPresent(t *testing.T) {
+func TestEnsureUserID_SkipsWhenUserIDPresent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Fatal("WhoAmI should not be called when user_id is already known with stored tokens")
 	}))
@@ -94,14 +94,14 @@ func TestEnsureUserIDForAccountResolution_SkipsWhenUserIDPresent(t *testing.T) {
 		},
 	})
 
-	EnsureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserID(runtime, configPath)
 
 	if got := config.ReadUserIDFromConfig(configPath); got != "user_known" {
 		t.Fatalf("user_id = %q, want %q", got, "user_known")
 	}
 }
 
-func TestEnsureUserIDForAccountResolution_RevalidatesEnvCredentialUserID(t *testing.T) {
+func TestEnsureUserID_RevalidatesEnvCredentialUserID(t *testing.T) {
 	var authHeader string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/me" {
@@ -131,7 +131,7 @@ func TestEnsureUserIDForAccountResolution_RevalidatesEnvCredentialUserID(t *test
 		},
 	})
 
-	EnsureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserID(runtime, configPath)
 
 	if got := config.ReadUserIDFromConfig(configPath); got != "user_from_whoami_v2" {
 		t.Fatalf("user_id = %q, want revalidated %q", got, "user_from_whoami_v2")
@@ -141,7 +141,7 @@ func TestEnsureUserIDForAccountResolution_RevalidatesEnvCredentialUserID(t *test
 	}
 }
 
-func TestEnsureUserIDForAccountResolution_KeepsStaleUserIDWhenRevalidationFails(t *testing.T) {
+func TestEnsureUserID_KeepsStaleUserIDWhenRevalidationFails(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "boom", http.StatusInternalServerError)
 	}))
@@ -162,7 +162,7 @@ func TestEnsureUserIDForAccountResolution_KeepsStaleUserIDWhenRevalidationFails(
 		},
 	})
 
-	EnsureUserIDForAccountResolution(runtime, configPath)
+	EnsureUserID(runtime, configPath)
 
 	// Boot proceeds with the previous user_id (env-root fallback semantics);
 	// the revalidation is retried on the next boot.

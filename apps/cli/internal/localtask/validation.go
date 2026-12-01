@@ -3,42 +3,42 @@ package localtask
 import (
 	"context"
 	"fmt"
-	"strings"
 )
 
 func requireIdentifier(identifier string, field string) (string, error) {
-	identifier = strings.TrimSpace(identifier)
 	if identifier == "" {
 		return "", fmt.Errorf("%s is required: %w", field, ErrInvalidTask)
 	}
 	return identifier, nil
 }
 
-func taskFilter(req LocalTaskListParams) TaskFilter {
-	filter := TaskFilter{
-		ProjectID: req.ProjectID, Status: req.Status, Statuses: req.Statuses, Priority: req.Priority,
-	}
+func taskFilter(req ListParams) TaskFilter {
+	filter := TaskFilter{ProjectID: req.ProjectID, Statuses: req.Status, Priority: req.Priority}
 	if req.WorkspaceID != nil {
-		workspaceID := strings.TrimSpace(*req.WorkspaceID)
-		filter.WorkspaceID = &workspaceID
+		filter.WorkspaceID = req.WorkspaceID
 	}
 	filter.Tags = req.Tags
 	filter.TagIDs = req.TagIDs
 	return filter
 }
 
-func (s *Service) validateFilter(ctx context.Context, filter TaskFilter) error {
-	if _, err := NormalizeTags(filter.Tags); err != nil {
+// validateFilter validates a filter and rewrites its Tags into normalized tag keys.
+func (s *Service) validateFilter(ctx context.Context, filter *TaskFilter) error {
+	tags, err := NormalizeTags(filter.Tags)
+	if err != nil {
 		return err
 	}
-	if err := ValidateTagIDs(filter.TagIDs); err != nil {
-		return err
+	keys := make([]string, 0, len(tags))
+	for _, tag := range tags {
+		key, err := NormalizeTagKey(tag)
+		if err != nil {
+			return err
+		}
+		keys = append(keys, key)
 	}
+	filter.Tags = keys
 	if err := s.requireKnownTagIDs(ctx, filter.TagIDs); err != nil {
 		return err
-	}
-	if filter.Status != nil && !isValidStatus(*filter.Status) {
-		return fmt.Errorf("invalid status: %w", ErrInvalidTask)
 	}
 	for _, status := range filter.Statuses {
 		if !isValidStatus(status) {

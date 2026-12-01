@@ -38,14 +38,14 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	if err := sqlite.Migrate(database); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
-	workspaceStore := workspacestore.NewWorkspaceStore(database)
+	workspaceStore := workspacestore.NewWorkspaces(database)
 	if err := workspaceStore.Create(context.Background(), &workspace.Record{
 		ID: "workspace-1", Kind: "folder", Status: "active", LocalPath: t.TempDir(), State: "active",
 	}); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
 	localTaskService := domain.NewService(domain.Deps{
-		Repository: localtaskstore.NewLocalTaskStore(
+		Repository: localtaskstore.NewTasks(
 			database,
 		),
 		WorkspaceLookup: workspaceStore,
@@ -126,7 +126,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 		if err == nil {
 			t.Fatalf("invalid tag color params %s succeeded", params)
 		}
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 			t.Fatalf("invalid tag color params %s error = %v, mapped = %#v", params, err, mapped)
 		}
 	}
@@ -150,7 +150,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	if catalog = catalogValue.([]domain.Tag); len(catalog) != 1 || catalog[0].Color != nil {
 		t.Fatalf("cleared tag catalog = %#v", catalog)
 	}
-	if _, err := localtaskstore.NewLocalTaskStore(database).
+	if _, err := localtaskstore.NewTasks(database).
 		Get(context.Background(), "../../caller-id"); !errors.Is(
 		err,
 		domain.ErrTaskNotFound,
@@ -174,7 +174,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	link := linkedValue.(domain.WorkspaceLink)
 	_, err = router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskUpdateWorkspaceLinkStatus,
 		json.RawMessage(`{"linkId":"`+link.ID+`","status":"invalid"}`))
-	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+	if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 		t.Fatalf("update invalid link status error = %v, mapped = %#v", err, mapped)
 	}
 	if _, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskUnlinkWorkspace,
@@ -184,7 +184,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	for _, status := range []domain.Status{domain.StatusCancelled, domain.StatusDone} {
 		_, err = router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskUpdateWorkspaceLinkStatus,
 			json.RawMessage(`{"linkId":"`+link.ID+`","status":"`+string(status)+`"}`))
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 			t.Fatalf("update unlinked link to %q error = %v, mapped = %#v", status, err, mapped)
 		}
 	}
@@ -199,7 +199,7 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 	if err != nil {
 		t.Fatalf("merge stable tags: %v", err)
 	}
-	renamedTag := renamedTagValue.(domain.LocalTaskRenameTagResult)
+	renamedTag := renamedTagValue.(domain.RenameTagResult)
 	if renamedTag.Tag.ID != catalog[0].ID || renamedTag.RemovedTagID == nil ||
 		*renamedTag.RemovedTagID != createdTag.ID {
 		t.Fatalf("merge response = %#v", renamedTag)
@@ -218,16 +218,16 @@ func TestLocalTaskMethods_RoutesLocalTaskMethods(t *testing.T) {
 			staleMutation.method,
 			staleMutation.params,
 		); err == nil ||
-			rpc.MapRPCError(err).Code != rpc.CodeNotFound {
+			rpc.MapError(err).Code != rpc.CodeNotFound {
 			t.Fatalf("%s stale tag ID error = %v", staleMutation.method, err)
 		}
 	}
 	deletedTagValue, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskDeleteTag,
 		json.RawMessage(`{"id":"`+catalog[0].ID+`"}`))
-	if err != nil || deletedTagValue.(domain.LocalTaskDeleteTagResult).DeletedTagID != catalog[0].ID {
+	if err != nil || deletedTagValue.(domain.DeleteTagResult).DeletedTagID != catalog[0].ID {
 		t.Fatalf("delete stable tag response = %#v, %v", deletedTagValue, err)
 	}
-	history, err := localtaskstore.NewLocalTaskStore(database).ListTaskLinks(context.Background(), created.ID)
+	history, err := localtaskstore.NewTasks(database).ListTaskLinks(context.Background(), created.ID)
 	if err != nil || len(history) != 1 || history[0].Status != domain.StatusCancelled || history[0].UnlinkedAt == nil {
 		t.Fatalf("unlinked repository history = %#v, %v", history, err)
 	}
@@ -248,7 +248,7 @@ func TestAccountMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 	router := rpc.NewRouter()
 	service.Register(router)
 	expiry := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
-	payload, err := json.Marshal(cloudapi.TokenUpdate{AccessToken: " test-access ", AccessTokenExpiresAt: expiry})
+	payload, err := json.Marshal(cloudapi.TokenUpdate{AccessToken: "test-access", AccessTokenExpiresAt: expiry})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestAccountMethods_AuthRoundTripUsesTypedWireShapes(t *testing.T) {
 
 func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
 	router := rpc.NewRouter()
-	(*memory.Service)(nil).RegisterConfigRPC(router, "")
+	(*memory.Service)(nil).RegisterConfigRPC(router, nil)
 	for _, test := range []struct {
 		method string
 		params json.RawMessage
@@ -286,14 +286,14 @@ func TestMemoryMethods_MissingServiceAndRemovedEndpoints(t *testing.T) {
 		{rpc.MethodMemoryUpdateConfig, json.RawMessage(`{"enabled":true,"model":"test"}`)},
 	} {
 		_, err := router.Call(context.Background(), nil, test.method, test.params)
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeServerError ||
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeServerError ||
 			mapped.Message != "memory service not available" {
 			t.Fatalf("%s missing service: %v", test.method, err)
 		}
 	}
 	for _, method := range []string{"memory.search", "memory.reconcile", "memory.status"} {
 		_, err := router.Call(context.Background(), nil, method, nil)
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
 			t.Fatalf("removed %s: %v", method, err)
 		}
 	}
@@ -306,12 +306,12 @@ func TestHostRPC_RejectMissingRequiredValues(t *testing.T) {
 	(*account.Session)(nil).Register(router)
 	for _, test := range []struct{ method, params string }{
 		{rpc.MethodAgentListModels, `{}`},
-		{rpc.MethodAgentListModels, `{"agentKind":" "}`},
+		{rpc.MethodAgentListModels, `{"agentKind":""}`},
 		{rpc.MethodCLIToolInstall, `{"toolId":""}`},
-		{rpc.MethodAppPersistAuthTokens, `{"accessToken":" "}`},
+		{rpc.MethodAppPersistAuthTokens, `{"accessToken":""}`},
 	} {
 		_, err := router.Call(context.Background(), nil, test.method, json.RawMessage(test.params))
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 			t.Fatalf("%s %s: %v", test.method, test.params, err)
 		}
 	}
@@ -339,7 +339,7 @@ func TestHostRPC_RegistersRetainedMethodsAndRemovesUnusedOnes(t *testing.T) {
 	}
 	for _, name := range []string{"agent.listDetectionStatuses", "integration.githubStatus", "tokenUsage.debugState"} {
 		_, err := router.Call(context.Background(), nil, name, nil)
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
 			t.Errorf("removed %s: %v", name, err)
 		}
 	}
@@ -374,7 +374,7 @@ func TestMethodTable_AgentNamespacesHaveConcreteResults(t *testing.T) {
 	router := rpc.NewRouter()
 	(*nodeagent.Service)(nil).Register(router)
 	_, err := router.Call(context.Background(), nil, "skill.info", nil)
-	if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
+	if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeMethodNotFound {
 		t.Fatalf("removed skill.info: %v", err)
 	}
 }
@@ -392,7 +392,7 @@ func TestMethodTable_RegistersLocalTaskMethods(t *testing.T) {
 			t.Errorf("missing types for %s: %+v", method.Name, method)
 		}
 		_, err := router.Call(context.Background(), &rpc.Connection{}, method.Name, json.RawMessage(`{`))
-		if mapped := rpc.MapRPCError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
+		if mapped := rpc.MapError(err); mapped == nil || mapped.Code != rpc.CodeInvalidParams {
 			t.Errorf("%s malformed params: %v", method.Name, err)
 		}
 	}
@@ -420,7 +420,7 @@ func TestLocalTaskMethods_UpdateTagColorPreservesPresenceValidation(t *testing.T
 		t.Run(test.payload, func(t *testing.T) {
 			_, err := router.Call(context.Background(), &rpc.Connection{}, rpc.MethodLocalTaskUpdateTagColor,
 				json.RawMessage(test.payload))
-			mapped := rpc.MapRPCError(err)
+			mapped := rpc.MapError(err)
 			if mapped == nil || mapped.Code != rpc.CodeInvalidParams || mapped.Message != test.message {
 				t.Fatalf("error = %#v, want invalid params %q", mapped, test.message)
 			}

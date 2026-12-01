@@ -86,7 +86,7 @@ func awaitLifecycleJoin(t *testing.T, done <-chan struct{}, identity string) {
 			isParked := strings.Contains(caller, "[semacquire]") || strings.Contains(caller, "[sync.Mutex.Lock]") ||
 				strings.Contains(caller, "[sync.WaitGroup.Wait]") || strings.Contains(caller, "[chan receive]")
 			isJoin := strings.Contains(caller, "sync.(*WaitGroup).Wait(") ||
-				strings.Contains(caller, "sync.(*Once).doSlow(") || strings.Contains(caller, "(*Watchers).Watch(")
+				strings.Contains(caller, "sync.(*Once).doSlow(") || strings.Contains(caller, "(*Manager).Watch(")
 			if isParked && isJoin {
 				return
 			}
@@ -243,7 +243,7 @@ func TestLifecycle_SamePathReplacementWaitsAndRegistryReopens(t *testing.T) {
 
 func assertReplacementSurvivesCleanup(
 	t *testing.T,
-	ws *Watchers,
+	ws *Manager,
 	w *worktreeWatcher,
 	release chan struct{},
 	closed <-chan struct{},
@@ -283,7 +283,7 @@ func TestLifecycle_SharedContextRetainsOtherWorkspace(t *testing.T) {
 	}
 	ws.Close()
 }
-func newContextLifecycleEntry(t *testing.T, ws *Watchers, shared string) *worktreeWatcher {
+func newContextLifecycleEntry(t *testing.T, ws *Manager, shared string) *worktreeWatcher {
 	t.Helper()
 	root := t.TempDir()
 	initGitRepo(t, root)

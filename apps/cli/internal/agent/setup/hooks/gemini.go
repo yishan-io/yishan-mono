@@ -9,19 +9,19 @@ const (
 	geminiManagedCommandMarker = "YISHAN_MANAGED_HOOK=gemini"
 )
 
-type geminiHookCommand struct {
+type geminiCommand struct {
 	Type    string `json:"type"`
 	Command string `json:"command"`
 }
 
-type geminiHookDefinition struct {
-	Matcher string              `json:"matcher,omitempty"`
-	Hooks   []geminiHookCommand `json:"hooks,omitempty"`
+type geminiDefinition struct {
+	Matcher string          `json:"matcher,omitempty"`
+	Hooks   []geminiCommand `json:"hooks,omitempty"`
 }
 
-type geminiHookInstaller struct{}
+type geminiInstaller struct{}
 
-func (geminiHookInstaller) Install(ctx hookSetupContext) error {
+func (geminiInstaller) Install(ctx installContext) error {
 	return ensureGeminiHookSettings(ctx.notifyScriptPath, ctx.homeDir, ctx.goos)
 }
 
@@ -56,33 +56,33 @@ func ensureGeminiHookSettings(notifyScriptPath string, homeDir string, goos stri
 
 func buildManagedGeminiEvents(notifyScriptPath string, goos string) []struct {
 	name       string
-	definition geminiHookDefinition
+	definition geminiDefinition
 } {
 	return []struct {
 		name       string
-		definition geminiHookDefinition
+		definition geminiDefinition
 	}{
 		{
 			name: "BeforeAgent",
-			definition: geminiHookDefinition{
-				Hooks: []geminiHookCommand{
+			definition: geminiDefinition{
+				Hooks: []geminiCommand{
 					{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "Start")},
 				},
 			},
 		},
 		{
 			name: "AfterAgent",
-			definition: geminiHookDefinition{
-				Hooks: []geminiHookCommand{
+			definition: geminiDefinition{
+				Hooks: []geminiCommand{
 					{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "Stop")},
 				},
 			},
 		},
 		{
 			name: "Notification",
-			definition: geminiHookDefinition{
+			definition: geminiDefinition{
 				Matcher: "ToolPermission",
-				Hooks: []geminiHookCommand{
+				Hooks: []geminiCommand{
 					{Type: "command", Command: buildGeminiManagedCommand(notifyScriptPath, goos, "PermissionRequest")},
 				},
 			},
@@ -102,7 +102,7 @@ func buildGeminiManagedCommand(notifyScriptPath string, goos string, eventName s
 	) + " --agent gemini --event " + eventName
 }
 
-func (geminiHookInstaller) Remove(ctx hookSetupContext) error {
+func (geminiInstaller) Remove(ctx installContext) error {
 	return removeManagedCommandsFromConfig(
 		filepath.Join(ctx.homeDir, ".gemini", "settings.json"),
 		[]string{"BeforeAgent", "AfterAgent", "Notification"},
