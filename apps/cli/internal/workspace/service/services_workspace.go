@@ -30,8 +30,8 @@ func (s *Service) Close(ctx context.Context, req rpc.WorkspaceCloseParams) (rpc.
 		return rpc.WorkspaceCloseResult{}, err
 	}
 	return rpc.WorkspaceCloseResult{
-		Workspace:             rpc.WorkspaceClosedRef{ID: result.WorkspaceID, Status: result.Status},
-		WorkspaceID:           result.WorkspaceID,
+		Workspace:             rpc.WorkspaceClosedRef{ID: req.WorkspaceID, Status: string(workspace.StatusClosed)},
+		WorkspaceID:           req.WorkspaceID,
 		TerminalCleanupErrors: result.TerminalCleanupErrors,
 	}, nil
 }

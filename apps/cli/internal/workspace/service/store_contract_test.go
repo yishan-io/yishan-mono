@@ -143,7 +143,7 @@ func TestCloseWorkspace_ReplacedPathWithFileSucceeds(t *testing.T) {
 		t.Fatalf("replace path with file: %v", err)
 	}
 
-	if _, err := svc.CloseLocal(context.Background(), workspace.CloseRequest{WorkspaceID: "ws-1"}); err != nil {
+	if _, err := svc.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: "ws-1"}); err != nil {
 		t.Fatalf("close workspace with replaced path: %v", err)
 	}
 	if _, ok := svc.deps.Registry.Get("ws-1"); ok {
@@ -158,7 +158,7 @@ func TestCloseWorkspace_NotGitRepositorySucceeds(t *testing.T) {
 		t.Fatalf("open workspace: %v", err)
 	}
 
-	if _, err := svc.CloseLocal(context.Background(), workspace.CloseRequest{WorkspaceID: "ws-1"}); err != nil {
+	if _, err := svc.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: "ws-1"}); err != nil {
 		t.Fatalf("close workspace with non-git path: %v", err)
 	}
 	if _, ok := svc.deps.Registry.Get("ws-1"); ok {

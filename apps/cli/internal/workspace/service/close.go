@@ -14,21 +14,13 @@ import (
 // CloseLocal runs the complete close lifecycle for direct callers. The
 // application close wrapper uses closeWorkspace after it has installed its
 // own admission barrier, so a direct call can never remove a live Pi CWD.
-func (s *Service) CloseLocal(ctx context.Context, req workspace.CloseRequest) (workspace.CloseResult, error) {
-	result, err := s.app.CloseLocal(ctx, workspace.CloseCommand{
-		WorkspaceID: req.WorkspaceID, Branch: req.Branch, RemoveBranch: req.RemoveBranch,
-		ForceWorktree: req.ForceWorktree, ForceBranch: req.ForceBranch, PostHook: req.PostHook,
-	})
-	return workspace.CloseResult{
-		WorktreeRemoved:       result.Status == string(workspace.StatusClosed),
-		PostHookResult:        result.PostHookResult,
-		TerminalCleanupErrors: result.TerminalCleanupErrors,
-	}, err
+func (s *Service) CloseLocal(ctx context.Context, req workspace.CloseCommand) (workspace.CloseResult, error) {
+	return s.app.CloseLocal(ctx, req)
 }
 
 // closeWorkspace removes the runtime worktree after the application service
 // has stopped terminal/agent admission. It is intentionally private.
-func (s *Service) closeWorkspace(ctx context.Context, req workspace.CloseRequest) (workspace.CloseResult, error) {
+func (s *Service) closeWorkspace(ctx context.Context, req workspace.CloseCommand) (workspace.CloseResult, error) {
 	ws, err := s.registryWorkspace(req.WorkspaceID)
 	if err != nil {
 		return workspace.CloseResult{}, err

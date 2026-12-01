@@ -6,7 +6,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-func (s *Service) summarizeUsedAgents(workspaceID string, closeReq workspace.CloseRequest) {
+func (s *Service) summarizeUsedAgents(workspaceID string, closeReq workspace.CloseCommand) {
 	if s.deps.Memory == nil {
 		return
 	}

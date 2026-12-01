@@ -97,7 +97,7 @@ func (s *Service) newAppService() *application.Service {
 			}
 			return s.deps.CleanupStore.MarkFailure(workspaceID, cleanupErr)
 		},
-		SummarizeAgents: func(workspaceID string, req workspace.CloseRequest) {
+		SummarizeAgents: func(workspaceID string, req workspace.CloseCommand) {
 			s.summarizeUsedAgents(workspaceID, req)
 		},
 		ClearAgentUsage:   s.clearAgentUsage,
@@ -212,7 +212,7 @@ func (d *appDeps) StopWorkspaceTerminals(workspaceID string) []string {
 	return d.s.stopWorkspaceTerminals(workspaceID)
 }
 
-func (d *appDeps) CloseWorkspace(ctx context.Context, req workspace.CloseRequest) (workspace.CloseResult, error) {
+func (d *appDeps) CloseWorkspace(ctx context.Context, req workspace.CloseCommand) (workspace.CloseResult, error) {
 	return d.s.closeWorkspace(ctx, req)
 }
 

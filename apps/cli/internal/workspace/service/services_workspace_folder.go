@@ -180,7 +180,7 @@ func (s *Service) DeleteLocalFolder(
 	// Mirror the workspace-close teardown: summarize and clear any agent usage
 	// recorded against the folder before its row is deleted, so no in-flight
 	// usage is lost and no stale usage survives the delete.
-	s.summarizeUsedAgents(req.ID, workspace.CloseRequest{WorkspaceID: req.ID})
+	s.summarizeUsedAgents(req.ID, workspace.CloseCommand{WorkspaceID: req.ID})
 	s.clearAgentUsage(req.ID)
 	if err := sqlite.NewWorkspaceStore(s.deps.Database).Delete(ctx, req.ID); err != nil {
 		return rpc.OKResult{}, err

@@ -44,7 +44,7 @@ func (f *retryInstances) StopWorkspaceTerminals(string) []string {
 	f.calls = append(f.calls, "terminals")
 	return nil
 }
-func (f *retryInstances) CloseWorkspace(context.Context, workspace.CloseRequest) (workspace.CloseResult, error) {
+func (f *retryInstances) CloseWorkspace(context.Context, workspace.CloseCommand) (workspace.CloseResult, error) {
 	return workspace.CloseResult{}, nil
 }
 
@@ -112,7 +112,7 @@ func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
 			}, nil
 		},
 		ClaimAgentSummary:            func(string) (bool, error) { marks++; return true, nil },
-		SummarizeAgents:              func(string, workspace.CloseRequest) { summaryCalls++ },
+		SummarizeAgents:              func(string, workspace.CloseCommand) { summaryCalls++ },
 		ClearAgentUsage:              func(string) { usageClears++ },
 		MarkCleanupFailure:           func(string, error) error { return nil },
 		RemoveCleanup:                func(string) error { return nil },
@@ -252,7 +252,7 @@ func TestSummarizeCloseAgents_OnlyClaimantRunsSideEffect(t *testing.T) {
 			marker.claimed = true
 			return true, nil
 		},
-		SummarizeAgents: func(string, workspace.CloseRequest) {
+		SummarizeAgents: func(string, workspace.CloseCommand) {
 			marker.lock.Lock()
 			summaries++
 			marker.lock.Unlock()
@@ -260,7 +260,7 @@ func TestSummarizeCloseAgents_OnlyClaimantRunsSideEffect(t *testing.T) {
 	})
 	errs := make(chan error, 2)
 	for range 2 {
-		go func() { errs <- service.summarizeCloseAgents(workspace.CloseRequest{WorkspaceID: "ws"}, false) }()
+		go func() { errs <- service.summarizeCloseAgents(workspace.CloseCommand{WorkspaceID: "ws"}, false) }()
 	}
 	for range 2 {
 		if err := <-errs; err != nil {

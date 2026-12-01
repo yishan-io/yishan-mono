@@ -209,7 +209,7 @@ func TestBootstrap_WiresWorkspaceAgentCleanupLifecycle(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("start unrelated agent through composed service: %v", err)
 	}
-	result, err := app.workspaceSvc.CloseLocal(context.Background(), workspace.CloseRequest{
+	result, err := app.workspaceSvc.CloseLocal(context.Background(), workspace.CloseCommand{
 		WorkspaceID: "workspace-1",
 	})
 	if err != nil || !result.WorktreeRemoved {

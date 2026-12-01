@@ -55,7 +55,7 @@ type Instances interface {
 		report workspace.CreateProgressReporter,
 	) (workspace.Workspace, error)
 	StopWorkspaceTerminals(workspaceID string) []string
-	CloseWorkspace(ctx context.Context, req workspace.CloseRequest) (workspace.CloseResult, error)
+	CloseWorkspace(ctx context.Context, req workspace.CloseCommand) (workspace.CloseResult, error)
 	CloseWorkspacePath(ctx context.Context, req workspace.ClosePathRequest) (workspace.CloseResult, error)
 	SetState(workspaceID string, state instance.State, health instance.Health) error
 	Get(workspaceID string) (workspace.Workspace, error)
@@ -119,7 +119,7 @@ type Dependencies struct {
 	RemoveCleanup      func(workspaceID string) error
 	MarkCleanupFailure func(workspaceID string, cleanupErr error) error
 	ClaimAgentSummary  func(workspaceID string) (bool, error)
-	SummarizeAgents    func(workspaceID string, req workspace.CloseRequest)
+	SummarizeAgents    func(workspaceID string, req workspace.CloseCommand)
 	ClearAgentUsage    func(workspaceID string)
 	Warn               func(workspaceID string, path string, message string, err error)
 

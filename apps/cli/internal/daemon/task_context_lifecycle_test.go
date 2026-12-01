@@ -113,7 +113,7 @@ func closeTaskContextWorkspace(t *testing.T, app *App, workspaceID string) {
 	t.Helper()
 	if _, err := app.workspaceSvc.CloseLocal(
 		context.Background(),
-		workspace.CloseRequest{WorkspaceID: workspaceID},
+		workspace.CloseCommand{WorkspaceID: workspaceID},
 	); err != nil {
 		t.Fatalf("close workspace %q: %v", workspaceID, err)
 	}

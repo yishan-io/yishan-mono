@@ -92,8 +92,8 @@ func (s *Service) finishRetry(ctx context.Context, cleanup CleanupRequest, close
 	return errors.Join(closeErr, persistErr)
 }
 
-func retryCloseRequest(cleanup CleanupRequest) workspace.CloseRequest {
-	return workspace.CloseRequest{
+func retryCloseRequest(cleanup CleanupRequest) workspace.CloseCommand {
+	return workspace.CloseCommand{
 		WorkspaceID:   cleanup.WorkspaceID,
 		Branch:        cleanup.Branch,
 		RemoveBranch:  cleanup.RemoveBranch,

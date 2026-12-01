@@ -34,16 +34,6 @@ type CloseCommand struct {
 	PostHook       string `json:"postHook,omitempty"`
 }
 
-// CloseRequest closes a workspace by id.
-type CloseRequest struct {
-	WorkspaceID   string
-	Branch        string
-	RemoveBranch  bool
-	ForceWorktree bool
-	ForceBranch   bool
-	PostHook      string
-}
-
 // ClosePathRequest closes a workspace by id and explicit path (used by the
 // relay executor and the create-rollback cleanup).
 type ClosePathRequest struct {

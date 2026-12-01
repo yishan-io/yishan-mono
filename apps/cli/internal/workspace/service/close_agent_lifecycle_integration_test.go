@@ -51,7 +51,7 @@ func closeLifecycleCases() []closeLifecycleCase {
 }
 
 func closeDirectLifecycleWorkspace(svc *Service, _ string) error {
-	_, err := svc.CloseLocal(context.Background(), workspaceDomain.CloseRequest{WorkspaceID: "matching"})
+	_, err := svc.CloseLocal(context.Background(), workspaceDomain.CloseCommand{WorkspaceID: "matching"})
 	return err
 }
 
