@@ -1,7 +1,4 @@
-// Package ingestion owns source discovery and scan-input assembly: turning the
-// open workspace registry into the worktree refs a scan covers and building the
-// ScanInput bundle. The collector schedules; ingestion decides what to read.
-package ingestion
+package service
 
 import (
 	"strings"
@@ -13,9 +10,9 @@ import (
 	"yishan/apps/cli/internal/workspace/instance"
 )
 
-// WorktreeRefsFromRegistry derives the scan's worktree refs from the open
+// worktreeRefsFromRegistry derives the scan's worktree refs from the open
 // workspace instances. Unattributed project ids become "unknown".
-func WorktreeRefsFromRegistry(workspaces []workspace.Workspace) []record.WorktreeRef {
+func worktreeRefsFromRegistry(workspaces []workspace.Workspace) []record.WorktreeRef {
 	refs := make([]record.WorktreeRef, 0, len(workspaces))
 	for _, ws := range workspaces {
 		projectID := ws.ProjectID
@@ -31,9 +28,9 @@ func WorktreeRefsFromRegistry(workspaces []workspace.Workspace) []record.Worktre
 	return refs
 }
 
-// BuildScanInput assembles the scanner input for one agent scan: the registry
+// buildScanInput assembles the scanner input for one agent scan: the registry
 // worktree refs, the scan window, and the pricing catalog.
-func BuildScanInput(
+func buildScanInput(
 	registry *instance.Registry,
 	runID string,
 	scanSinceUnixMilli int64,
@@ -45,7 +42,7 @@ func BuildScanInput(
 		RunID:              runID,
 		IngestedAt:         ingestedAt,
 		ScanSinceUnixMilli: scanSinceUnixMilli,
-		Worktrees:          WorktreeRefsFromRegistry(registry.List()),
+		Worktrees:          worktreeRefsFromRegistry(registry.List()),
 		SessionRoot:        sessionRoot,
 		Catalog:            catalog,
 	}

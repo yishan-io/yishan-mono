@@ -42,7 +42,7 @@ import (
 	jobstore "yishan/apps/cli/internal/scheduledjob/store"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
-	"yishan/apps/cli/internal/tokenusage/collection"
+	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	usagestore "yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/application"
@@ -204,7 +204,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		prTracker.StopTracking(workspaceID)
 	})
 
-	var usageUploader collection.UsageUploader
+	var usageUploader usageservice.UsageUploader
 	var relayTokens relay.TokenSource
 	if cfg.Session != nil {
 		usageUploader = cfg.Session
@@ -212,7 +212,7 @@ func Bootstrap(cfg Config) (*App, error) {
 	}
 	tokenUsage := cfg.TokenUsage
 	if tokenUsage == nil {
-		tokenUsage = collection.NewCollectorWithRepository(
+		tokenUsage = usageservice.NewCollectorWithRepository(
 			registry,
 			usageUploader,
 			usagestore.NewHourlyUsageStore(cfg.Database),

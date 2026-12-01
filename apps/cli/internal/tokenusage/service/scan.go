@@ -1,4 +1,4 @@
-package collection
+package service
 
 import (
 	"context"
@@ -6,7 +6,6 @@ import (
 
 	"github.com/rs/zerolog/log"
 	"yishan/apps/cli/internal/tokenusage/attribution"
-	"yishan/apps/cli/internal/tokenusage/ingestion"
 	"yishan/apps/cli/internal/tokenusage/record"
 	"yishan/apps/cli/internal/tokenusage/repository"
 )
@@ -50,7 +49,7 @@ func (c *Collector) runScan(agentKind string, source string) {
 }
 
 func (c *Collector) scanAgentSince(agentKind string, scanSinceUnixMilli int64) ([]record.UsageRecord, error) {
-	scanInput := ingestion.BuildScanInput(
+	scanInput := buildScanInput(
 		c.registry,
 		"daemon-"+agentKind,
 		scanSinceUnixMilli,
