@@ -1,4 +1,4 @@
-package application
+package service
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 // summarization, usage cleanup, and persistence finalization as CloseLocal.
 func (s *Service) RetryClose(ctx context.Context, cleanup CleanupRequest) error {
 	ws, isRuntimeOpen := s.prepareRetryRuntime(cleanup)
-	terminalErrors := s.deps.Instances.StopWorkspaceTerminals(cleanup.WorkspaceID)
+	terminalErrors := s.stopWorkspaceTerminals(cleanup.WorkspaceID)
 	handle, err := s.beginAgentCleanup(ctx, cleanup.WorkspaceID)
 	if err != nil {
 		return s.abortRetry(cleanup, ws, isRuntimeOpen, handle, err)
@@ -22,24 +22,24 @@ func (s *Service) RetryClose(ctx context.Context, cleanup CleanupRequest) error 
 	if err := s.summarizeCloseAgents(closeReq, cleanup.AgentSummaryDone); err != nil {
 		return s.abortRetry(cleanup, ws, isRuntimeOpen, handle, err)
 	}
-	result, err := s.deps.Instances.CloseWorkspacePath(ctx, retryClosePathRequest(cleanup))
+	result, err := s.ClosePath(ctx, retryClosePathRequest(cleanup))
 	if err != nil && !result.WorktreeRemoved {
 		return s.abortRetry(cleanup, ws, isRuntimeOpen, handle, errors.Join(err, terminalErrorsError(terminalErrors)))
 	}
-	s.deps.Instances.RemoveFromMemory(cleanup.WorkspaceID)
+	s.removeFromMemory(cleanup.WorkspaceID)
 	s.notifyWorkspaceAvailabilityChanged()
 	s.commitAgentCleanup(handle)
 	return s.finishRetry(ctx, cleanup, err)
 }
 
 func (s *Service) prepareRetryRuntime(cleanup CleanupRequest) (workspace.Workspace, bool) {
-	ws, err := s.deps.Instances.Get(cleanup.WorkspaceID)
+	ws, err := s.lookupCloseWorkspace(cleanup.WorkspaceID)
 	if err != nil {
 		return workspace.Workspace{}, false
 	}
-	_ = s.deps.Instances.SetState(ws.ID, instance.StateClosing, instance.HealthOK)
-	s.deps.Instances.Unwatch(ws.Path)
-	s.deps.Instances.StopTracking(ws.ID)
+	_ = s.deps.Registry.SetState(ws.ID, instance.StateClosing, instance.HealthOK)
+	s.unwatch(ws.Path)
+	s.stopTracking(ws.ID)
 	return ws, true
 }
 
@@ -64,11 +64,11 @@ func (s *Service) restoreRetryRuntime(ws workspace.Workspace, isRuntimeOpen bool
 	if !isRuntimeOpen {
 		return nil
 	}
-	if err := s.deps.Instances.SetState(ws.ID, instance.StateActive, instance.HealthOK); err != nil {
+	if err := s.deps.Registry.SetState(ws.ID, instance.StateActive, instance.HealthOK); err != nil {
 		return fmt.Errorf("restore retry workspace state: %w", err)
 	}
-	if err := s.deps.Instances.WatchAndTrack(ws); err != nil {
-		if stateErr := s.deps.Instances.SetState(ws.ID, instance.StateClosing, instance.HealthOK); stateErr != nil {
+	if err := s.WatchAndTrack(ws); err != nil {
+		if stateErr := s.deps.Registry.SetState(ws.ID, instance.StateClosing, instance.HealthOK); stateErr != nil {
 			return errors.Join(
 				fmt.Errorf("restore retry workspace watchers: %w", err),
 				fmt.Errorf("return retry workspace to closing: %w", stateErr),
@@ -80,14 +80,10 @@ func (s *Service) restoreRetryRuntime(ws workspace.Workspace, isRuntimeOpen bool
 }
 
 func (s *Service) finishRetry(ctx context.Context, cleanup CleanupRequest, closeErr error) error {
-	persistErr := s.deps.Records.ClosePersisted(ctx, cleanup.WorkspaceID)
-	if s.deps.ClearAgentUsage != nil {
-		s.deps.ClearAgentUsage(cleanup.WorkspaceID)
-	}
-	if s.deps.RemoveCleanup != nil {
-		if err := s.deps.RemoveCleanup(cleanup.WorkspaceID); err != nil {
-			return errors.Join(closeErr, persistErr, err)
-		}
+	persistErr := s.MarkClosed(ctx, cleanup.WorkspaceID)
+	s.clearAgentUsage(cleanup.WorkspaceID)
+	if err := s.removeCleanup(cleanup.WorkspaceID); err != nil {
+		return errors.Join(closeErr, persistErr, err)
 	}
 	return errors.Join(closeErr, persistErr)
 }

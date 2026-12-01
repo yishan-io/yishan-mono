@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
 
@@ -28,8 +27,8 @@ func isLocalCreateAvailable(ctx context.Context, request workspace.CreateRequest
 
 func (s *Service) reserveAvailableCreate(
 	ctx context.Context,
-	plan application.CreatePlan,
-) (application.CreatePlan, error) {
+	plan workspace.CreatePlan,
+) (workspace.CreatePlan, error) {
 	if plan.LocalCreate == nil {
 		return plan, nil
 	}
@@ -43,7 +42,7 @@ func (s *Service) reserveAvailableCreate(
 		}
 		available, err := isLocalCreateAvailable(ctx, candidate)
 		if err != nil {
-			return application.CreatePlan{}, err
+			return workspace.CreatePlan{}, err
 		}
 		if !available {
 			continue
@@ -69,9 +68,9 @@ func (s *Service) hasCreateReservation(request workspace.CreateRequest) bool {
 }
 
 func (s *Service) reserveCreateCandidate(
-	plan application.CreatePlan,
+	plan workspace.CreatePlan,
 	request workspace.CreateRequest,
-) application.CreatePlan {
+) workspace.CreatePlan {
 	plan.LocalCreate = &request
 	plan.StartedEvent.WorkspaceName = request.WorkspaceName
 	plan.StartedEvent.Branch = request.TargetBranch
@@ -83,7 +82,7 @@ func (s *Service) reserveCreateCandidate(
 	return plan
 }
 
-func (s *Service) releaseCreateReservation(plan application.CreatePlan) {
+func (s *Service) releaseCreateReservation(plan workspace.CreatePlan) {
 	if plan.LocalCreate == nil {
 		return
 	}

@@ -1,9 +1,5 @@
 package workspace
 
-// Workspace open/close request types (previously defined on the removed
-// workspace.Manager facade; the close engine lives in workspace/application
-// and the composition root in internal/node).
-
 // OpenRequest opens an existing worktree as a workspace instance.
 type OpenRequest struct {
 	ID              string `json:"id"`

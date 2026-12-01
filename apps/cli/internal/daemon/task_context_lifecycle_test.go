@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
+	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/localtask"
@@ -18,7 +19,6 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 func TestBootstrap_RegistersPersistedTaskContextsAfterWorkspaceHydration(t *testing.T) {
@@ -87,7 +87,7 @@ func TestWorkspaceRetryClose_PurgesFinalProjectTaskContext(t *testing.T) {
 		t.Fatalf("index Task Context: %v", err)
 	}
 
-	if err := app.workspaceSvc.RetryClose(context.Background(), application.CleanupRequest{
+	if err := app.workspaceSvc.RetryClose(context.Background(), nodeworkspace.CleanupRequest{
 		WorkspaceID: "workspace-retry", Path: worktree,
 	}); err != nil {
 		t.Fatalf("retry close workspace: %v", err)

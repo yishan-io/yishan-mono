@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 type PreparedPlan struct {
@@ -15,7 +14,7 @@ type ExecutePreparedPlanDependencies struct {
 	Now                func() string
 	ExecuteLocalCreate func(context.Context, workspace.CreateProgressReporter) error
 	PublishProgress    func(workspace.CreateProgressEvent)
-	PublishFailed      func(application.FailedEvent)
+	PublishFailed      func(workspace.FailedEvent)
 }
 
 type ExecuteLocalCreateDependencies struct {
@@ -39,7 +38,7 @@ func ExecutePreparedPlan(ctx context.Context, plan PreparedPlan, deps ExecutePre
 	reportFailed := func(message string) {
 		reportProgress(BuildFailedProgressEvent(plan.WorkspaceID, message, deps.Now))
 		if deps.PublishFailed != nil {
-			deps.PublishFailed(application.FailedEvent{WorkspaceID: plan.WorkspaceID, Message: message})
+			deps.PublishFailed(workspace.FailedEvent{WorkspaceID: plan.WorkspaceID, Message: message})
 		}
 	}
 

@@ -2,17 +2,16 @@ package service
 
 import (
 	"testing"
-	"yishan/apps/cli/internal/workspace/application"
 
 	eventbus "yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/workspace"
 )
 
-func decodeCreateStartedEvent(t *testing.T, event eventbus.Event) application.StartedEvent {
+func decodeCreateStartedEvent(t *testing.T, event eventbus.Event) workspace.StartedEvent {
 	t.Helper()
-	started, ok := event.Payload.(application.StartedEvent)
+	started, ok := event.Payload.(workspace.StartedEvent)
 	if !ok {
-		t.Fatalf("workspaceCreateStarted payload = %T, want application.StartedEvent", event.Payload)
+		t.Fatalf("workspaceCreateStarted payload = %T, want workspace.StartedEvent", event.Payload)
 	}
 	return started
 }

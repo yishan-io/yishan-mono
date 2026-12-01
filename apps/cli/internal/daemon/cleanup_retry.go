@@ -3,9 +3,9 @@ package daemon
 import (
 	"context"
 	"time"
+	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 
 	"yishan/apps/cli/internal/platform/sqlite"
-	"yishan/apps/cli/internal/workspace/application"
 
 	"github.com/rs/zerolog/log"
 )
@@ -48,7 +48,7 @@ func (a *App) retryPendingCleanups(ctx context.Context) {
 }
 
 func (a *App) retryPendingCleanup(ctx context.Context, item sqlite.PendingWorkspaceCleanup) {
-	cleanupErr := a.workspaceSvc.RetryClose(ctx, application.CleanupRequest{
+	cleanupErr := a.workspaceSvc.RetryClose(ctx, nodeworkspace.CleanupRequest{
 		WorkspaceID: item.WorkspaceID, Path: item.Path, Branch: item.Branch, RemoveBranch: item.RemoveBranch,
 		ForceWorktree: item.ForceWorktree, ForceBranch: item.ForceBranch, PostHook: item.PostHook,
 		AgentSummaryDone: item.AgentSummaryDone,

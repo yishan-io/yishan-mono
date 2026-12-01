@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 func newTaskRunLifecycleTest(t *testing.T) (*Service, workspace.Workspace, string) {
@@ -46,7 +45,7 @@ func publishTaskRunStatus(t *testing.T, s *Service, created workspace.Workspace)
 	t.Helper()
 	subscriptionID, events := s.deps.Events.Subscribe()
 	defer s.deps.Events.Unsubscribe(subscriptionID)
-	s.PublishWorkspaceCreateCompleted(application.CreatePlan{
+	s.PublishWorkspaceCreateCompleted(workspace.CreatePlan{
 		LocalCreate: &workspace.CreateRequest{TaskRun: &workspace.TaskRunConfig{AgentKind: "pi", Prompt: "run"}},
 	}, created, nil)
 	for {

@@ -1,4 +1,4 @@
-package application
+package service
 
 import (
 	"context"
@@ -13,23 +13,23 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// Close handles a workspace.close request: validates the input and closes
+// closeCommand validates the workspace.close request and closes
 // the workspace on this machine, which owns every workspace it lists.
-func (s *Service) Close(ctx context.Context, command workspace.CloseCommand) (workspace.CloseResult, error) {
+func (s *Service) closeCommand(ctx context.Context, command workspace.CloseCommand) (workspace.CloseResult, error) {
 	if strings.TrimSpace(command.ProjectID) == "" {
 		return workspace.CloseResult{}, apperror.New(apperror.InvalidParams, "projectId is required")
 	}
 	return s.CloseLocal(ctx, command)
 }
 
-// CloseLocal runs the local close pipeline. Until CloseWorkspace reports a
+// CloseLocal runs the local close pipeline. Until closeWorkspace reports a
 // removed worktree every failure restores runtime before reopening admission.
 func (s *Service) CloseLocal(ctx context.Context, command workspace.CloseCommand) (workspace.CloseResult, error) {
 	ws, wsErr, err := s.prepareClose(command)
 	if err != nil {
 		return workspace.CloseResult{}, err
 	}
-	terminalErrors := s.deps.Instances.StopWorkspaceTerminals(command.WorkspaceID)
+	terminalErrors := s.stopWorkspaceTerminals(command.WorkspaceID)
 	handle, err := s.beginAgentCleanup(ctx, command.WorkspaceID)
 	if err != nil {
 		return s.abortAfterRestore(command.WorkspaceID, ws, wsErr, handle, terminalErrors, err)
@@ -37,7 +37,7 @@ func (s *Service) CloseLocal(ctx context.Context, command workspace.CloseCommand
 	if err := s.summarizeCloseAgents(command, false); err != nil {
 		return s.abortAfterRestore(command.WorkspaceID, ws, wsErr, handle, terminalErrors, err)
 	}
-	teardown, teardownErr := s.deps.Instances.CloseWorkspace(ctx, command)
+	teardown, teardownErr := s.closeWorkspace(ctx, command)
 	teardown.TerminalCleanupErrors = terminalErrors
 	if !teardown.WorktreeRemoved && teardownErr != nil {
 		return s.abortAfterRestore(command.WorkspaceID, ws, wsErr, handle, terminalErrors, teardownErr)
@@ -64,13 +64,13 @@ func (s *Service) abortAfterRestore(
 }
 
 func (s *Service) prepareClose(closeReq workspace.CloseCommand) (workspace.Workspace, error, error) {
-	if err := s.deps.Instances.SetState(closeReq.WorkspaceID, instance.StateClosing, instance.HealthOK); err != nil {
+	if err := s.deps.Registry.SetState(closeReq.WorkspaceID, instance.StateClosing, instance.HealthOK); err != nil {
 		log.Warn().Err(err).Str("workspaceId", closeReq.WorkspaceID).Msg("failed to mark workspace closing")
 	}
-	if s.deps.SyncUsage != nil {
-		s.deps.SyncUsage("close")
+	if s.deps.TokenUsage != nil {
+		s.deps.TokenUsage.SyncNow("close")
 	}
-	ws, wsErr := s.deps.Instances.Get(closeReq.WorkspaceID)
+	ws, wsErr := s.lookupCloseWorkspace(closeReq.WorkspaceID)
 	if wsErr != nil {
 		return ws, wsErr, nil
 	}
@@ -78,8 +78,8 @@ func (s *Service) prepareClose(closeReq workspace.CloseCommand) (workspace.Works
 		restoreErr := s.restoreCloseFailure(ws, wsErr)
 		return ws, wsErr, errors.Join(err, restoreErr)
 	}
-	s.deps.Instances.Unwatch(ws.Path)
-	s.deps.Instances.StopTracking(ws.ID)
+	s.unwatch(ws.Path)
+	s.stopTracking(ws.ID)
 	return ws, nil, nil
 }
 
@@ -90,26 +90,22 @@ func (s *Service) finishClose(
 	teardown workspace.CloseResult,
 	teardownErr error,
 ) (workspace.CloseResult, error) {
-	// The worktree/runtime are gone. Commit before persistence or remote work:
+	// The worktree and runtime are gone. Commit before updating persisted state:
 	// no post-removal error can reopen agent admission.
 	s.commitAgentCleanup(handle)
-	if s.deps.RemoveCleanup != nil {
-		if err := s.deps.RemoveCleanup(closeReq.WorkspaceID); err != nil {
-			log.Warn().
-				Err(err).
-				Str("workspaceId", closeReq.WorkspaceID).
-				Msg("failed to remove workspace cleanup entry after close")
-		}
+	if err := s.removeCleanup(closeReq.WorkspaceID); err != nil {
+		log.Warn().
+			Err(err).
+			Str("workspaceId", closeReq.WorkspaceID).
+			Msg("failed to remove workspace cleanup entry after close")
 	}
-	persistErr := s.deps.Records.ClosePersisted(ctx, closeReq.WorkspaceID)
+	persistErr := s.MarkClosed(ctx, closeReq.WorkspaceID)
 	var unlinkErr error
 	if s.deps.UnlinkLocalTaskWorkspace != nil {
 		unlinkErr = s.deps.UnlinkLocalTaskWorkspace(ctx, closeReq.WorkspaceID)
 	}
 	s.notifyWorkspaceAvailabilityChanged()
-	if s.deps.ClearAgentUsage != nil {
-		s.deps.ClearAgentUsage(closeReq.WorkspaceID)
-	}
+	s.clearAgentUsage(closeReq.WorkspaceID)
 	teardown.WorktreeRemoved = true
 	return teardown, errors.Join(teardownErr, persistErr, unlinkErr)
 }
@@ -128,27 +124,15 @@ func (s *Service) beginAgentCleanup(ctx context.Context, workspaceID string) (Ag
 }
 
 func (s *Service) summarizeCloseAgents(closeReq workspace.CloseCommand, agentSummaryDone bool) error {
-	if agentSummaryDone || s.deps.SummarizeAgents == nil {
+	if agentSummaryDone || s.deps.CleanupStore == nil {
 		return nil
 	}
-	if s.deps.ClaimAgentSummary != nil {
-		claimed, err := s.deps.ClaimAgentSummary(closeReq.WorkspaceID)
-		if err != nil {
-			return err
-		}
-		if !claimed {
-			return nil
-		}
+	claimed, err := s.deps.CleanupStore.ClaimAgentSummary(closeReq.WorkspaceID)
+	if err != nil || !claimed {
+		return err
 	}
-	s.deps.SummarizeAgents(closeReq.WorkspaceID, closeReq)
+	s.summarizeUsedAgents(closeReq.WorkspaceID, closeReq)
 	return nil
-}
-
-func (s *Service) markCleanupFailure(workspaceID string, cleanupErr error) error {
-	if s.deps.MarkCleanupFailure == nil {
-		return nil
-	}
-	return s.deps.MarkCleanupFailure(workspaceID, cleanupErr)
 }
 
 func (s *Service) abortAgentCleanup(handle AgentCleanup) {
@@ -167,13 +151,13 @@ func (s *Service) restoreCloseFailure(ws workspace.Workspace, wsErr error) error
 	if wsErr != nil {
 		return nil
 	}
-	if err := s.deps.Instances.SetState(ws.ID, instance.StateActive, instance.HealthOK); err != nil {
+	if err := s.deps.Registry.SetState(ws.ID, instance.StateActive, instance.HealthOK); err != nil {
 		return fmt.Errorf("restore workspace state: %w", err)
 	}
-	if err := s.deps.Instances.WatchAndTrack(ws); err != nil {
+	if err := s.WatchAndTrack(ws); err != nil {
 		// State active without watchers is not a valid restored runtime. Return it
 		// to closing and keep the agent cleanup marker installed.
-		if stateErr := s.deps.Instances.SetState(ws.ID, instance.StateClosing, instance.HealthOK); stateErr != nil {
+		if stateErr := s.deps.Registry.SetState(ws.ID, instance.StateClosing, instance.HealthOK); stateErr != nil {
 			return errors.Join(
 				fmt.Errorf("restore workspace watchers: %w", err),
 				fmt.Errorf("return workspace to closing: %w", stateErr),
@@ -185,10 +169,7 @@ func (s *Service) restoreCloseFailure(ws workspace.Workspace, wsErr error) error
 }
 
 func (s *Service) registerCloseCleanup(closeReq workspace.CloseCommand, ws workspace.Workspace) error {
-	if s.deps.RegisterCleanup == nil {
-		return nil
-	}
-	return s.deps.RegisterCleanup(CleanupRequest{
+	return s.registerCleanup(CleanupRequest{
 		WorkspaceID: closeReq.WorkspaceID, Path: ws.Path, Branch: closeReq.Branch,
 		RemoveBranch: closeReq.RemoveBranch, ForceWorktree: closeReq.ForceWorktree,
 		ForceBranch: closeReq.ForceBranch, PostHook: closeReq.PostHook,

@@ -7,16 +7,8 @@ import (
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 	"yishan/apps/cli/internal/workspace/worktree"
 )
-
-// CloseLocal runs the complete close lifecycle for direct callers. The
-// application close wrapper uses closeWorkspace after it has installed its
-// own admission barrier, so a direct call can never remove a live Pi CWD.
-func (s *Service) CloseLocal(ctx context.Context, req workspace.CloseCommand) (workspace.CloseResult, error) {
-	return s.app.CloseLocal(ctx, req)
-}
 
 // closeWorkspace removes the runtime worktree after the application service
 // has stopped terminal/agent admission. It is intentionally private.
@@ -56,12 +48,6 @@ func (s *Service) registryWorkspace(id string) (workspace.Workspace, error) {
 		return workspace.Workspace{}, rpc.NewRPCError(rpc.CodeNotFound, "workspace not found")
 	}
 	return ws, nil
-}
-
-// RetryClose completes a persisted cleanup through the workspace application
-// lifecycle rather than bypassing close finalization with a raw path removal.
-func (s *Service) RetryClose(ctx context.Context, cleanup application.CleanupRequest) error {
-	return s.app.RetryClose(ctx, cleanup)
 }
 
 // CloseWorkspacePath runs the post hook and tears down the worktree (and

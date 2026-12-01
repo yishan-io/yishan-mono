@@ -12,7 +12,6 @@ import (
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 // ============================= close =============================
@@ -93,7 +92,7 @@ func TestSuccessfulClose_UnlinksLocalTaskWorkspace(t *testing.T) {
 }
 
 func closeLocalTaskWorkspace(s *Service, workspaceID string) error {
-	_, err := s.app.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: workspaceID})
+	_, err := s.CloseLocal(context.Background(), workspace.CloseCommand{WorkspaceID: workspaceID})
 	return err
 }
 
@@ -166,14 +165,14 @@ func TestCloseLocalNode_UsesAgentCleanupLifecycle(t *testing.T) {
 	openLocalWorkspace(t, s, "ws-agent-close", path)
 
 	var calls []string
-	s.SetAgentCleanupLifecycle(func(context.Context, string) (application.AgentCleanup, error) {
+	s.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
 		calls = append(calls, "begin")
 		return testAgentCleanup{
 			abort:  func() { calls = append(calls, "abort") },
 			commit: func() { calls = append(calls, "commit") },
 		}, nil
 	})
-	if _, err := s.app.CloseLocal(
+	if _, err := s.CloseLocal(
 		context.Background(),
 		workspace.CloseCommand{WorkspaceID: "ws-agent-close"},
 	); err != nil {

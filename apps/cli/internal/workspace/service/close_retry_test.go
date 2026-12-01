@@ -6,7 +6,6 @@ import (
 
 	"yishan/apps/cli/internal/platform/sqlite"
 	workspaceDomain "yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
@@ -24,7 +23,7 @@ func TestRetryClose_PersistedWorkspaceWithoutHydratedRuntime(t *testing.T) {
 
 	// Startup retries can run before this persisted workspace is hydrated.
 	svc.deps.Registry = nil
-	if err := svc.RetryClose(context.Background(), application.CleanupRequest{
+	if err := svc.RetryClose(context.Background(), CleanupRequest{
 		WorkspaceID: workspaceID,
 		Path:        path,
 	}); err != nil {

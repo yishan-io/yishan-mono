@@ -1,0 +1,190 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"yishan/apps/cli/internal/events"
+	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/platform/sqlite"
+	"yishan/apps/cli/internal/workspace"
+	"yishan/apps/cli/internal/workspace/instance"
+)
+
+func newRetryFixture(t *testing.T, path string) (*Service, *sqlite.WorkspaceStore, CleanupRequest) {
+	t.Helper()
+	db := openMigratedTestDB(t)
+	store := sqlite.NewWorkspaceStore(db)
+	ctx := context.Background()
+	request := CleanupRequest{WorkspaceID: "ws", Path: path}
+	if err := store.Create(ctx, &sqlite.Workspace{
+		ID:        request.WorkspaceID,
+		LocalPath: path,
+		Kind: string(
+			workspace.KindWorktree,
+		),
+		Status: string(workspace.StatusActive),
+		State:  string(workspace.StateActive),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	registry := instance.NewRegistry(files.NewFileService())
+	registry.Open(workspace.Workspace{
+		ID: request.WorkspaceID, Path: path, State: workspace.StateActive, Kind: workspace.KindWorktree,
+	})
+	watchers := NewWatchers(eventbus.NewHub(), nil)
+	t.Cleanup(watchers.Close)
+	svc := NewService(Deps{Database: db, CleanupStore: sqlite.NewWorkspaceCleanupStore(db),
+		Registry: registry, Watchers: watchers, Memory: &memory.Service{}, Usage: &retryAgentUsage{},
+	})
+	if err := svc.registerCleanup(request); err != nil {
+		t.Fatal(err)
+	}
+	return svc, store, request
+}
+
+type retryAgentUsage struct {
+	lists  atomic.Int32
+	clears int
+}
+
+func (u *retryAgentUsage) List(string) []string { u.lists.Add(1); return []string{"pi"} }
+func (u *retryAgentUsage) Clear(string)         { u.clears++ }
+
+func TestRetryClose_FinalizesOnceAfterFailure(t *testing.T) {
+	root, path := t.TempDir(), filepath.Join(t.TempDir(), "worktree")
+	initTestGitRepoWithCommit(t, root)
+	runGitCmd(t, root, "worktree", "add", "-b", "retry-test", path)
+	svc, store, request := newRetryFixture(t, path)
+	usage := &retryAgentUsage{}
+	svc.deps.Usage = usage
+	var aborts, commits, refreshes int
+	svc.deps.WorkspaceAvailabilityChanged = func() { refreshes++ }
+	svc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
+		return testAgentCleanup{abort: func() {
+			aborts++
+			assertRetryRuntime(t, svc, request, workspace.StateActive, true)
+		}, commit: func() {
+			commits++
+			if _, found := svc.deps.Registry.Get(request.WorkspaceID); found {
+				t.Error("runtime still registered at agent commit")
+			}
+			if _, err := os.Stat(path); !os.IsNotExist(err) {
+				t.Errorf("worktree not removed before agent commit: %v", err)
+			}
+		}}, nil
+	})
+	failed := request
+	failed.Path += "\x00" // Stat must fail before teardown, leaving the real worktree intact.
+	ctx := context.Background()
+	if err := svc.RetryClose(ctx, failed); err == nil {
+		t.Fatal("retry with invalid path succeeded")
+	}
+	if aborts != 1 || commits != 0 || refreshes != 0 || usage.lists.Load() != 1 || usage.clears != 0 {
+		t.Fatalf(
+			"unexpected failed retry side effects: abort %d commit %d refresh %d usage %+v",
+			aborts,
+			commits,
+			refreshes,
+			usage,
+		)
+	}
+	assertRetryPending(t, svc)
+	if err := svc.RetryClose(ctx, request); err != nil {
+		t.Fatal(err)
+	}
+	if aborts != 1 || commits != 1 || refreshes != 1 || usage.lists.Load() != 1 || usage.clears != 1 {
+		t.Fatalf(
+			"unexpected successful retry side effects: abort %d commit %d refresh %d usage %+v",
+			aborts,
+			commits,
+			refreshes,
+			usage,
+		)
+	}
+	row, err := store.Get(ctx, request.WorkspaceID)
+	if err != nil || row.Status != string(workspace.StatusClosed) {
+		t.Fatalf("workspace not marked closed: %q, %v", row.Status, err)
+	}
+	if pending, err := svc.deps.CleanupStore.List(); err != nil || len(pending) != 0 {
+		t.Fatalf("cleanup still pending: %+v, %v", pending, err)
+	}
+}
+
+func assertRetryPending(t *testing.T, svc *Service) {
+	t.Helper()
+	pending, err := svc.deps.CleanupStore.List()
+	if err != nil || len(pending) != 1 || !pending[0].AgentSummaryDone || pending[0].Attempts != 1 {
+		t.Fatalf("failed retry must persist the summary claim and retry attempt: %+v, %v", pending, err)
+	}
+}
+
+func assertRetryRuntime(t *testing.T, svc *Service, request CleanupRequest, state workspace.State, watching bool) {
+	t.Helper()
+	ws, found := svc.deps.Registry.Get(request.WorkspaceID)
+	if !found || ws.State != state || svc.deps.Watchers.IsWatching(request.Path) != watching {
+		t.Fatalf("runtime state = %s, found = %t, want %s and watching = %t", ws.State, found, state, watching)
+	}
+}
+
+func TestRetryClose_RestoreFailureKeepsAgentCleanupBlocked(t *testing.T) {
+	svc, _, request := newRetryFixture(t, t.TempDir()) // No .git, so watcher restoration fails.
+	svc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
+		return testAgentCleanup{abort: func() { t.Error("must not abort if restoration fails") },
+			commit: func() { t.Error("must not commit on failure") }}, nil
+	})
+	failed := request
+	failed.Path += "\x00"
+	if err := svc.RetryClose(context.Background(), failed); err == nil ||
+		!strings.Contains(err.Error(), "restore retry workspace watchers") {
+		t.Fatalf("expected watcher restore failure, got %v", err)
+	}
+	assertRetryRuntime(t, svc, request, workspace.StateClosing, false)
+}
+
+func TestSummarizeCloseAgents_OnlyClaimantRunsSideEffect(t *testing.T) {
+	svc, _, request := newRetryFixture(t, t.TempDir())
+	usage := &retryAgentUsage{}
+	svc.deps.Usage = usage
+	errs := make(chan error, 2)
+	for range 2 {
+		go func() {
+			errs <- svc.summarizeCloseAgents(workspace.CloseCommand{WorkspaceID: request.WorkspaceID}, false)
+		}()
+	}
+	for range 2 {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls := usage.lists.Load(); calls != 1 {
+		t.Fatalf("summary paths called %d times, want one claimant", calls)
+	}
+}
+
+func TestRetryClose_StopFailureRetainsWorktreeAndReopensAdmissionAfterRestore(t *testing.T) {
+	path := t.TempDir()
+	initTestGitRepoWithCommit(t, path)
+	svc, _, request := newRetryFixture(t, path)
+	stopErr := errors.New("stop failed")
+	aborts := 0
+	svc.SetAgentCleanupLifecycle(func(context.Context, string) (AgentCleanup, error) {
+		assertRetryRuntime(t, svc, request, workspace.StateClosing, false)
+		return testAgentCleanup{abort: func() {
+			aborts++
+			assertRetryRuntime(t, svc, request, workspace.StateActive, true)
+		}, commit: func() { t.Error("must not commit when stop fails") }}, stopErr
+	})
+	if err := svc.RetryClose(context.Background(), request); !errors.Is(err, stopErr) {
+		t.Fatalf("retry error = %v, want %v", err, stopErr)
+	}
+	if _, err := os.Stat(path); err != nil || aborts != 1 {
+		t.Fatalf("stop failure did not retain worktree or reopen admission: stat %v, aborts %d", err, aborts)
+	}
+}

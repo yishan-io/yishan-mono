@@ -25,7 +25,7 @@ func (s *Service) Create(ctx context.Context, req rpc.WorkspaceCreateParams) (rp
 
 // Close closes a workspace.
 func (s *Service) Close(ctx context.Context, req rpc.WorkspaceCloseParams) (rpc.WorkspaceCloseResult, error) {
-	result, err := s.app.Close(ctx, req)
+	result, err := s.closeCommand(ctx, req)
 	if err != nil {
 		return rpc.WorkspaceCloseResult{}, err
 	}

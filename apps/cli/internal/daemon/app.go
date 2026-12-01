@@ -44,7 +44,6 @@ import (
 	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	usagestore "yishan/apps/cli/internal/tokenusage/store"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
@@ -279,7 +278,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		NodeID:       cfg.NodeID,
 		LogFilePath:  cfg.LogFilePath,
 		ServerCtx:    context.Background(),
-		CreateCompleted: func(plan application.CreatePlan, created workspace.Workspace, warnings []any) {
+		CreateCompleted: func(plan workspace.CreatePlan, created workspace.Workspace, warnings []any) {
 			agentSvc.PublishWorkspaceCreateCompleted(plan, created, warnings)
 		},
 		Usage: usage,
@@ -309,7 +308,7 @@ func Bootstrap(cfg Config) (*App, error) {
 		ServerCtx:            context.Background(),
 	})
 	workspaceSvc.SetAgentCleanupLifecycle(
-		func(ctx context.Context, workspaceID string) (application.AgentCleanup, error) {
+		func(ctx context.Context, workspaceID string) (nodeworkspace.AgentCleanup, error) {
 			handle, err := agentSvc.BeginWorkspaceAgentCleanup(ctx, workspaceID)
 			return workspaceAgentCleanup{service: agentSvc, handle: handle}, err
 		},

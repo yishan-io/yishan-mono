@@ -1,7 +1,7 @@
 package workspace
 
 // Workspace create domain types: the runtime create request and its progress
-// vocabulary. The provision engine (workspace/application) consumes these; the
+// vocabulary. The provision engine (workspace/service) consumes these; the
 // JSON-RPC layer converts its transport params into a CreateRequest.
 
 // TaskRunConfig carries the optional agent task run attached to a workspace
@@ -85,3 +85,30 @@ type CreateProgressEvent struct {
 
 // CreateProgressReporter receives step progress events.
 type CreateProgressReporter func(CreateProgressEvent)
+
+// CreatePlan is a prepared create: all state needed to execute a create
+// request, produced by prepare and consumed by execute.
+type CreatePlan struct {
+	WorkspaceID    string
+	LocalTaskID    string
+	OrganizationID string
+	ProjectID      string
+	StartedEvent   StartedEvent
+	LocalCreate    *CreateRequest
+	Registration   *Registration
+}
+
+type StartedEvent struct {
+	WorkspaceID    string `json:"workspaceId"`
+	OrganizationID string `json:"organizationId"`
+	ProjectID      string `json:"projectId"`
+	WorkspaceName  string `json:"workspaceName"`
+	SourceBranch   string `json:"sourceBranch"`
+	Branch         string `json:"branch"`
+	NodeID         string `json:"nodeId,omitempty"`
+}
+
+type FailedEvent struct {
+	WorkspaceID string `json:"workspaceId"`
+	Message     string `json:"message"`
+}

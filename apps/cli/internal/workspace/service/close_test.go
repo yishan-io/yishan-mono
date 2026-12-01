@@ -53,7 +53,7 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 	}
 	handler.setTestDatabase(database)
 
-	_, err = handler.app.CloseLocal(context.Background(), workspace.CloseCommand{
+	_, err = handler.CloseLocal(context.Background(), workspace.CloseCommand{
 		WorkspaceID: "ws-1", OrganizationID: "org-1", ProjectID: "project-1",
 	})
 	if err == nil {

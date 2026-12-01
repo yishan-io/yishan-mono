@@ -44,7 +44,6 @@ import (
 	term "yishan/apps/cli/internal/terminal"
 	usageservice "yishan/apps/cli/internal/tokenusage/service"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 )
@@ -159,7 +158,7 @@ func newTestServiceWithAgentAndInspectResolver(
 		NodeID:      nodeID,
 		LogFilePath: filepath.Join(root, "daemon.log"),
 		ServerCtx:   context.Background(),
-		CreateCompleted: func(plan application.CreatePlan, created workspace.Workspace, warnings []any) {
+		CreateCompleted: func(plan workspace.CreatePlan, created workspace.Workspace, warnings []any) {
 			agentSvc.PublishWorkspaceCreateCompleted(plan, created, warnings)
 		},
 		Usage: usageservice.NewUsageTracker(),

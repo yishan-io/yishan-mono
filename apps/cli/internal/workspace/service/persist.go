@@ -9,7 +9,6 @@ import (
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 // PublishWorkspaceSnapshotChanged emits the snapshot-changed frontend event
@@ -37,7 +36,7 @@ func (s *Service) PublishSnapshotChanged(organizationID string, projectID string
 
 // PersistPrepared writes the provisioning row for a prepared create before the
 // worktree is provisioned, so the workspace survives a crash mid-create.
-func (s *Service) PersistPlan(ctx context.Context, prepared application.CreatePlan) error {
+func (s *Service) PersistPlan(ctx context.Context, prepared workspace.CreatePlan) error {
 	if s.deps.Database == nil || prepared.Registration == nil {
 		return nil
 	}
@@ -48,7 +47,7 @@ func (s *Service) PersistPlan(ctx context.Context, prepared application.CreatePl
 // Finalize transitions the persisted row to active once the local worktree
 // has been provisioned. A missing row (a direct create without project
 // registration) is tolerated.
-func (s *Service) Finalize(ctx context.Context, prepared application.CreatePlan, created workspace.Workspace) error {
+func (s *Service) Finalize(ctx context.Context, prepared workspace.CreatePlan, created workspace.Workspace) error {
 	if s.deps.Database == nil || prepared.Registration == nil {
 		return nil
 	}

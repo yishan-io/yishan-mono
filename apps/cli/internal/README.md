@@ -26,7 +26,7 @@ platform/*     config, shell environment, logging, version, lock files
 Rules on top of the layering:
 
 - Any package can import the shared agent kinds from `agent/kind`.
-- Adapters use domain vocabulary, never `workspace/application` orchestration.
+- Adapters use domain vocabulary, never `workspace/service` orchestration.
 - `daemon` supplies stores, clients, and other dependencies to services.
 - Domain owners may use each other and capabilities (for example `tokenusage`
   reads `workspace/instance`).
@@ -54,7 +54,7 @@ layout, `depguard` will check imports against the new rules.
 | `preferences/store` | Storage | SQLite preferences |
 | `agent/hook` | Application | Agent hook HTTP ingress (pi notify bridge) |
 | `desktopcontext` | Application | `context.*`: active project, workspace, file, and organization |
-| `workspace` | Domain | Workspace types and rules; `application/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
+| `workspace` | Domain | Workspace types and rules; `service/` (create and close orchestration), `instance/` (open-workspace registry), `pr/` (PR observation), `watchers/` (filesystem watching), `worktree/` (git worktree provisioning) |
 | `agent` | Domain | `command/`, `setup/` (managed environment and hooks), `catalog/` (model lists, CLI detection and install), `kind/` (agent kind constants) |
 | `agent/catalog` | Application | `agent.listModels` and detection and installation of agent CLIs |
 | `agent/env` | Domain | Environment rules for managed child processes. The daemon supplies these rules to `terminal`. |

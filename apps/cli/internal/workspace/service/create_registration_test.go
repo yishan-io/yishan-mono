@@ -9,7 +9,7 @@ import (
 	"yishan/apps/cli/internal/account"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
-	"yishan/apps/cli/internal/workspace/application"
+	"yishan/apps/cli/internal/workspace"
 )
 
 func TestWorkspaceCreate_ReturnsPendingWhenAPIRegistrationIsSkipped(t *testing.T) {
@@ -99,7 +99,7 @@ func TestWorkspaceCreate_UsesAuthoritativeAPIWorkspaceID(t *testing.T) {
 	if startedEvent.Topic != "workspace.create.started" {
 		t.Fatalf("expected second event topic %q, got %q", "workspace.create.started", startedEvent.Topic)
 	}
-	payload, ok := startedEvent.Payload.(application.StartedEvent)
+	payload, ok := startedEvent.Payload.(workspace.StartedEvent)
 	if !ok {
 		t.Fatalf("expected workspaceCreateStarted payload, got %T", startedEvent.Payload)
 	}

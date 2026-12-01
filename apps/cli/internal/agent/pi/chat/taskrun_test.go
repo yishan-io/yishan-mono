@@ -13,7 +13,6 @@ import (
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 func TestBuildTaskRunTerminalTitle(t *testing.T) {
@@ -189,7 +188,7 @@ func publishTaskRunChatSession(t *testing.T, s *Service) map[string]any {
 
 	root := t.TempDir()
 	s.PublishWorkspaceCreateCompleted(
-		application.CreatePlan{
+		workspace.CreatePlan{
 			LocalCreate: &workspace.CreateRequest{
 				TaskRun: &workspace.TaskRunConfig{
 					AgentKind: "opencode",

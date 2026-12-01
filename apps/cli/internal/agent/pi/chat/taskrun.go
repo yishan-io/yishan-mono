@@ -10,7 +10,6 @@ import (
 	"yishan/apps/cli/internal/agent/pi/chat/session"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 
 	"github.com/rs/zerolog/log"
 )
@@ -23,7 +22,7 @@ type taskRunSessionInfo struct {
 }
 
 func (s *Service) PublishWorkspaceCreateCompleted(
-	prepared application.CreatePlan,
+	prepared workspace.CreatePlan,
 	created workspace.Workspace,
 	warnings []any,
 ) {
@@ -47,7 +46,7 @@ func (s *Service) PublishWorkspaceCreateCompleted(
 //
 // Every task run uses a Pi RPC session, including on headless nodes.
 func (s *Service) maybeStartTaskRun(
-	prepared application.CreatePlan,
+	prepared workspace.CreatePlan,
 	created workspace.Workspace,
 ) (string, *taskRunSessionInfo) {
 	if prepared.LocalCreate == nil || prepared.LocalCreate.TaskRun == nil {

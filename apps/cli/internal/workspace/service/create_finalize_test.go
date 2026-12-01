@@ -7,7 +7,6 @@ import (
 
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 func TestFinalizeLocalCreate_RefreshesOnlyAfterSuccessfulPersistence(t *testing.T) {
@@ -33,7 +32,7 @@ func testFinalizeLocalCreate(t *testing.T, fail bool) {
 		}
 		refreshes++
 	}})
-	plan := application.CreatePlan{WorkspaceID: "workspace-1", Registration: &workspace.Registration{
+	plan := workspace.CreatePlan{WorkspaceID: "workspace-1", Registration: &workspace.Registration{
 		ID:             "workspace-1",
 		NodeID:         "node-local",
 		OrganizationID: "org-1",

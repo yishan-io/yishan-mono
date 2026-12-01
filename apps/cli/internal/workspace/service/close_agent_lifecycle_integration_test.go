@@ -11,7 +11,6 @@ import (
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/rpc"
 	workspaceDomain "yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 )
 
 func TestCloseLifecycle_StopsOnlyMatchingRealAgentSession(t *testing.T) {
@@ -58,7 +57,7 @@ func closeDirectLifecycleWorkspace(svc *Service, _ string) error {
 func closeRetryLifecycleWorkspace(svc *Service, path string) error {
 	if err := svc.RetryClose(
 		context.Background(),
-		application.CleanupRequest{WorkspaceID: "matching", Path: path},
+		CleanupRequest{WorkspaceID: "matching", Path: path},
 	); err != nil {
 		return err
 	}
@@ -70,7 +69,7 @@ func closeRetryLifecycleWorkspace(svc *Service, path string) error {
 }
 
 func wireRealAgentCleanup(svc *Service, agents *nodeagent.Service) {
-	svc.SetAgentCleanupLifecycle(func(ctx context.Context, workspaceID string) (application.AgentCleanup, error) {
+	svc.SetAgentCleanupLifecycle(func(ctx context.Context, workspaceID string) (AgentCleanup, error) {
 		handle, err := agents.BeginWorkspaceAgentCleanup(ctx, workspaceID)
 		return testAgentCleanup{
 			abort:  func() { agents.AbortWorkspaceAgentCleanup(handle) },

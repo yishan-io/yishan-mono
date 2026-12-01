@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"yishan/apps/cli/internal/events"
-	"yishan/apps/cli/internal/workspace/application"
 
 	"yishan/apps/cli/internal/workspace"
 
@@ -13,7 +12,7 @@ import (
 
 // executePlan runs the create engine for a prepared plan and applies the
 // rollback policy on failure.
-func (s *Service) executePlan(ctx context.Context, prepared application.CreatePlan) {
+func (s *Service) executePlan(ctx context.Context, prepared workspace.CreatePlan) {
 	ExecutePreparedPlan(ctx, PreparedPlan{
 		WorkspaceID: prepared.WorkspaceID,
 		LocalCreate: prepared.LocalCreate,
@@ -25,7 +24,7 @@ func (s *Service) executePlan(ctx context.Context, prepared application.CreatePl
 		PublishProgress: func(event workspace.CreateProgressEvent) {
 			s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateProgress, Payload: event})
 		},
-		PublishFailed: func(failed application.FailedEvent) {
+		PublishFailed: func(failed workspace.FailedEvent) {
 			s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateFailed, Payload: failed})
 		},
 	})
@@ -35,7 +34,7 @@ func (s *Service) executePlan(ctx context.Context, prepared application.CreatePl
 // step (watcher registration, local+cloud record finalization, completion).
 func (s *Service) executeLocalCreate(
 	ctx context.Context,
-	prepared application.CreatePlan,
+	prepared workspace.CreatePlan,
 	reportProgress workspace.CreateProgressReporter,
 ) error {
 	return ExecuteLocalCreate(ctx, prepared.WorkspaceID, *prepared.LocalCreate, ExecuteLocalCreateDependencies{
@@ -67,7 +66,7 @@ func (s *Service) executeLocalCreate(
 
 // rollbackRegistration closes the local row when a create fails before a
 // worktree exists (provision step failure).
-func (s *Service) rollbackRegistration(ctx context.Context, prepared application.CreatePlan) {
+func (s *Service) rollbackRegistration(ctx context.Context, prepared workspace.CreatePlan) {
 	s.unlinkLocalTaskWorkspace(ctx, prepared)
 	_ = s.MarkClosed(ctx, prepared.WorkspaceID) // Best-effort: rollback continues regardless.
 }
@@ -76,7 +75,7 @@ func (s *Service) rollbackRegistration(ctx context.Context, prepared application
 // records and tears down the partially created worktree.
 func (s *Service) rollbackCreateFailure(
 	ctx context.Context,
-	prepared application.CreatePlan,
+	prepared workspace.CreatePlan,
 	created workspace.Workspace,
 ) {
 	s.unlinkLocalTaskWorkspace(ctx, prepared)
@@ -95,7 +94,7 @@ func (s *Service) cleanupCreateFailure(ctx context.Context, closeReq workspace.C
 		Unwatch:      s.unwatch,
 		StopTracking: s.stopTracking,
 		RegisterCleanup: func(req workspace.ClosePathRequest) error {
-			return s.registerCleanup(application.CleanupRequest{
+			return s.registerCleanup(CleanupRequest{
 				WorkspaceID: req.WorkspaceID, Path: req.Path, Branch: req.Branch,
 				RemoveBranch: req.RemoveBranch, ForceWorktree: req.ForceWorktree,
 				ForceBranch: req.ForceBranch, PostHook: req.PostHook,
@@ -121,14 +120,14 @@ func (s *Service) cleanupCreateFailure(ctx context.Context, closeReq workspace.C
 // → created events → async execution.
 // The synchronous part mirrors today's handleWorkspaceCreate; the goroutine
 // mirrors executeWorkspaceCreate.
-func (s *Service) create(ctx context.Context, command workspace.CreateCommand) (application.CreateResult, error) {
+func (s *Service) create(ctx context.Context, command workspace.CreateCommand) (CreateResult, error) {
 	prepared, err := s.prepare(ctx, command)
 	if err != nil {
-		return application.CreateResult{}, err
+		return CreateResult{}, err
 	}
 	prepared, err = s.reserveAvailableCreate(ctx, prepared)
 	if err != nil {
-		return application.CreateResult{}, err
+		return CreateResult{}, err
 	}
 	shouldReleaseReservation := true
 	defer func() {
@@ -137,11 +136,11 @@ func (s *Service) create(ctx context.Context, command workspace.CreateCommand) (
 		}
 	}()
 	if err := s.PersistPlan(ctx, prepared); err != nil {
-		return application.CreateResult{}, err
+		return CreateResult{}, err
 	}
 	if err := s.linkLocalTaskWorkspace(ctx, prepared); err != nil {
 		s.rollbackRegistration(ctx, prepared)
-		return application.CreateResult{}, err
+		return CreateResult{}, err
 	}
 	s.PublishSnapshotChanged(prepared.OrganizationID, prepared.ProjectID, prepared.WorkspaceID, "created")
 	s.deps.Events.Publish(eventbus.Event{Topic: eventbus.TopicWorkspaceCreateStarted, Payload: prepared.StartedEvent})
@@ -149,13 +148,13 @@ func (s *Service) create(ctx context.Context, command workspace.CreateCommand) (
 	go s.execute(context.Background(), prepared)
 	shouldReleaseReservation = false
 
-	return application.CreateResult{
+	return CreateResult{
 		ID: prepared.WorkspaceID, Status: "pending",
 		WorkspaceName: prepared.StartedEvent.WorkspaceName, Branch: prepared.StartedEvent.Branch,
 	}, nil
 }
 
-func (s *Service) linkLocalTaskWorkspace(ctx context.Context, prepared application.CreatePlan) error {
+func (s *Service) linkLocalTaskWorkspace(ctx context.Context, prepared workspace.CreatePlan) error {
 	if prepared.LocalTaskID == "" {
 		return nil
 	}
@@ -165,7 +164,7 @@ func (s *Service) linkLocalTaskWorkspace(ctx context.Context, prepared applicati
 	return s.deps.LinkLocalTaskWorkspace(ctx, prepared.LocalTaskID, prepared.WorkspaceID)
 }
 
-func (s *Service) unlinkLocalTaskWorkspace(ctx context.Context, prepared application.CreatePlan) {
+func (s *Service) unlinkLocalTaskWorkspace(ctx context.Context, prepared workspace.CreatePlan) {
 	if prepared.LocalTaskID == "" || s.deps.UnlinkLocalTaskWorkspace == nil {
 		return
 	}
@@ -175,7 +174,7 @@ func (s *Service) unlinkLocalTaskWorkspace(ctx context.Context, prepared applica
 	) // best-effort rollback; the create failure is authoritative
 }
 
-func (s *Service) execute(ctx context.Context, prepared application.CreatePlan) {
+func (s *Service) execute(ctx context.Context, prepared workspace.CreatePlan) {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Error().
@@ -190,7 +189,7 @@ func (s *Service) execute(ctx context.Context, prepared application.CreatePlan) 
 
 func (s *Service) finalizeLocalCreate(
 	ctx context.Context,
-	prepared application.CreatePlan,
+	prepared workspace.CreatePlan,
 	created workspace.Workspace,
 ) error {
 	if err := s.WatchAndTrack(created); err != nil {

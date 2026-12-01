@@ -19,7 +19,6 @@ import (
 	term "yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/workspace"
-	"yishan/apps/cli/internal/workspace/application"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspaceprtracker "yishan/apps/cli/internal/workspace/pr"
 	workspacewatchers "yishan/apps/cli/internal/workspace/watchers"
@@ -56,7 +55,7 @@ type Deps struct {
 	// CreateCompleted completes a workspace create with its task run (agent
 	// chat tab or pi CLI terminal) and publishes the create-completed event;
 	// wired by the composition root to the agent application service.
-	CreateCompleted func(plan application.CreatePlan, created workspace.Workspace, warnings []any)
+	CreateCompleted func(plan workspace.CreatePlan, created workspace.Workspace, warnings []any)
 	// Usage tracks which agents ran per workspace for close-time summarization.
 	Usage AgentUsage
 
@@ -70,7 +69,7 @@ type Deps struct {
 	UnlinkLocalTaskWorkspace func(context.Context, string) error
 
 	// BeginAgentCleanup is attached after the agent service is composed.
-	BeginAgentCleanup func(context.Context, string) (application.AgentCleanup, error)
+	BeginAgentCleanup func(context.Context, string) (AgentCleanup, error)
 
 	// ServerCtx is the long-lived context RPC handlers use for server-side
 	// work.
@@ -78,9 +77,7 @@ type Deps struct {
 }
 
 // Service serves the list, workspace.*, file.* and git.* RPC methods (see
-// Register) and owns the workspace lifecycle application service
-// (application.Service) and the relay client. Each method is named after the
-// wire method tail; the service type already carries the namespace.
+// Register) and owns the workspace lifecycle.
 type Service struct {
 	deps Deps
 
@@ -91,17 +88,13 @@ type Service struct {
 	reservedCreateNames    map[string]struct{}
 	reservedCreateBranches map[string]struct{}
 
-	// app is the application service for workspace close orchestration.
-	app *application.Service
-
 	// router is the namespace routing table for tests (callRPCForTest routes
 	// through the same path rpc.Server uses for live connections). Production
 	// composes the router in internal/daemon and leaves this nil.
 	router *rpc.Router
 }
 
-// NewService builds the workspace application service and wires the
-// workspace close application service.
+// NewService builds the workspace application service.
 func NewService(deps Deps) *Service {
 	if deps.ServerCtx == nil {
 		deps.ServerCtx = context.Background()
@@ -111,12 +104,11 @@ func NewService(deps Deps) *Service {
 		reservedCreateNames:    make(map[string]struct{}),
 		reservedCreateBranches: make(map[string]struct{}),
 	}
-	service.app = service.newAppService()
 	return service
 }
 
 // SetAgentCleanupLifecycle attaches agent cleanup after the agent service is composed.
-func (s *Service) SetAgentCleanupLifecycle(begin func(context.Context, string) (application.AgentCleanup, error)) {
+func (s *Service) SetAgentCleanupLifecycle(begin func(context.Context, string) (AgentCleanup, error)) {
 	s.deps.BeginAgentCleanup = begin
 }
 
@@ -138,4 +130,32 @@ func (s *Service) serverContext() context.Context {
 		return s.deps.ServerCtx
 	}
 	return context.Background()
+}
+
+// CreateResult is the synchronous result of a create request; the actual
+// create executes asynchronously.
+type CreateResult struct {
+	ID            string
+	Status        string
+	WorkspaceName string
+	Branch        string
+}
+
+// CleanupRequest mirrors workspace.ClosePathRequest for the daemon's pending
+// cleanup store (create rollback / close retry).
+type CleanupRequest struct {
+	WorkspaceID      string
+	Path             string
+	Branch           string
+	RemoveBranch     bool
+	ForceWorktree    bool
+	ForceBranch      bool
+	PostHook         string
+	AgentSummaryDone bool
+}
+
+// AgentCleanup finishes the admission barrier for a workspace close.
+type AgentCleanup interface {
+	Abort()
+	Commit()
 }
