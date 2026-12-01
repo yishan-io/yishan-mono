@@ -10,6 +10,7 @@ import (
 	pihome "yishan/apps/cli/internal/agent/pi/home"
 	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/analytics"
+	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/preferences"
@@ -23,6 +24,9 @@ import (
 
 	"github.com/rs/zerolog/log"
 )
+
+// fileChangeBacklog bounds the file change events waiting for memory indexing.
+const fileChangeBacklog = 128
 
 // services holds the feature services. Each one serves RPC methods or a use
 // case and depends on stores, infra, state, and the services built before it.
@@ -63,7 +67,7 @@ func newServices(cfg Config, st stores, in infra, s state, lc *lifecycle) (*serv
 	svc.Agents = newAgents(cfg, in, svc, lc)
 	linkWorkspaceAgents(svc.Workspaces, svc.Agents)
 	svc.Terminals = newTerminalService(in, svc.Workspaces)
-	consumeFileChanges(in, s, svc.Memory, lc)
+	indexFileChanges(in, s, svc.Memory, lc)
 	jobs, err := newScheduledJobs(cfg, st, svc.Projects, lc)
 	if err != nil {
 		return nil, err
@@ -133,7 +137,7 @@ func newWorkspaces(
 	cfg Config, st stores, in infra, s state, svc *services, lc *lifecycle,
 ) *workspacesvc.Service {
 	workspaces := workspacesvc.New(workspacesvc.Deps{
-		Registry: s.Registry, Watchers: s.Watchers, PRTracker: s.PRTracker,
+		Registry: s.Registry, Watchers: in.Watcher, PRTracker: s.PRTracker,
 		WorkspaceStore: st.Workspaces, PullRequestStore: st.PullRequests, CleanupStore: st.Cleanups,
 		Files: in.Files, Git: in.Git, Terminals: in.Terminals, Events: in.Events,
 		Memory: svc.Memory, TokenUsage: svc.TokenUsage, Usage: svc.AgentUsage,
@@ -148,6 +152,9 @@ func newWorkspaces(
 		},
 		UnlinkLocalTaskWorkspace: svc.LocalTasks.UnlinkWorkspaceAssociations,
 	})
+	frontend := workspacesvc.NewWatchEventSink(in.Events)
+	in.Watcher.OnFilesChanged(frontend.FilesChanged)
+	in.Watcher.OnGitChanged(frontend.GitChanged)
 	lc.OnStart("workspace background", func() error { workspaces.StartBackground(); return nil })
 	lc.OnStop(workspaces.StopBackground)
 	return workspaces
@@ -188,24 +195,49 @@ func newTerminalService(in infra, workspaces *workspacesvc.Service) *terminal.Se
 	})
 }
 
-// consumeFileChanges invalidates the file cache and feeds memory indexing on
-// workspace file changes.
-func consumeFileChanges(in infra, s state, mem *memory.Service, lc *lifecycle) {
-	var subscriptionID uint64
-	lc.OnStart("file change consumer", func() error {
-		subscriptionID = in.Files.SubscribeToWorkspaceChanges(in.Events, func(worktreePath string, paths []string) {
-			if mem == nil {
-				return
-			}
-			var projectID string
-			if ws, ok := s.Registry.GetByPath(worktreePath); ok {
-				projectID = ws.ProjectID
-			}
-			mem.OnWorkspaceFilesChanged(worktreePath, projectID, paths)
-		})
+// indexFileChanges feeds workspace file changes to memory indexing on its own
+// goroutine, so slow indexing never holds up the watcher.
+func indexFileChanges(in infra, s state, mem *memory.Service, lc *lifecycle) {
+	if mem == nil {
+		return
+	}
+	changes := make(chan watch.FilesChanged, fileChangeBacklog)
+	stop, done := make(chan struct{}), make(chan struct{})
+	in.Watcher.OnFilesChanged(func(event watch.FilesChanged) {
+		if len(event.Paths) == 0 {
+			return // a full refresh names no files to index
+		}
+		select {
+		case changes <- event:
+		case <-stop:
+		default:
+			log.Warn().Str("root", event.Root).Msg("memory indexing backlog full; dropping file changes")
+		}
+	})
+	lc.OnStart("memory file indexing", func() error {
+		go indexChanges(s, mem, changes, stop, done)
 		return nil
 	})
-	lc.OnStop(func() { in.Events.Unsubscribe(subscriptionID) })
+	lc.OnStop(func() {
+		close(stop)
+		<-done
+	})
+}
+
+func indexChanges(s state, mem *memory.Service, changes <-chan watch.FilesChanged, stop, done chan struct{}) {
+	defer close(done)
+	for {
+		select {
+		case <-stop:
+			return
+		case event := <-changes:
+			var projectID string
+			if ws, ok := s.Registry.GetByPath(event.Root); ok {
+				projectID = ws.ProjectID
+			}
+			mem.OnWorkspaceFilesChanged(event.Root, projectID, event.Paths)
+		}
+	}
 }
 
 func newScheduledJobs(cfg Config, st stores, projects *project.Service, lc *lifecycle) (*scheduledjob.Runtime, error) {

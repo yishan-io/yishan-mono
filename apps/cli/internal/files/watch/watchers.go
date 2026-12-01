@@ -38,18 +38,32 @@ type GitChanged struct {
 	Branch string
 }
 
-// Sink callbacks must not synchronously call Watch, Unwatch, or Close on their
-// owning Manager. Request lifecycle work asynchronously without waiting.
-type Sink interface {
+// notifier receives the debounced events of one root.
+type notifier interface {
 	FilesChanged(FilesChanged)
 	GitChanged(GitChanged)
 }
 
+// listeners fans events out to the functions registered on the Manager.
+type listeners struct {
+	files []func(FilesChanged)
+	git   []func(GitChanged)
+}
+
+func (l *listeners) FilesChanged(event FilesChanged) {
+	for _, listener := range l.files {
+		listener(event)
+	}
+}
+
+func (l *listeners) GitChanged(event GitChanged) {
+	for _, listener := range l.git {
+		listener(event)
+	}
+}
+
 // Config configures a Manager.
 type Config struct {
-	Sink Sink
-	// OnGitChanged runs after Git metadata under a root changes.
-	OnGitChanged func(root string)
 	// Git classifies ignored paths and reads HEAD. Nil uses git.New().
 	Git Git
 	// LinkName names a symlinked directory inside each root that is followed
@@ -78,7 +92,7 @@ type worktreeWatcher struct {
 	path                    string
 	contextDir              string
 	resolvedGitDir          string
-	sink                    Sink
+	sink                    notifier
 	fileTimer               *time.Timer
 	gitTimer                *time.Timer
 	pendingAffectsBranch    bool
@@ -86,7 +100,6 @@ type worktreeWatcher struct {
 	changedPaths            []string
 	hasChangedPathsOverflow bool
 	done                    chan struct{}
-	onGitChanged            func(worktreePath string)
 	ignoredPaths            map[string]bool
 	gitIgnoreUsable         *bool
 	ignoreGeneration        uint64
@@ -111,30 +124,43 @@ type contextWatchRegistration struct {
 }
 
 type Manager struct {
-	mu           sync.Mutex
-	entries      map[string]*worktreeWatcher
-	contexts     map[string]*contextWatchRegistration
-	sink         Sink
-	onGitChanged func(worktreePath string)
-	git          Git
-	linkName     string
+	mu        sync.Mutex
+	entries   map[string]*worktreeWatcher
+	contexts  map[string]*contextWatchRegistration
+	listeners listeners
+	git       Git
+	linkName  string
 }
 
-// New builds a Manager. Callbacks must not synchronously call owning Manager
-// lifecycle methods; asynchronous requests must not wait.
+// New builds a Manager. Register listeners before the first Watch.
 func New(cfg Config) *Manager {
 	gitService := cfg.Git
 	if gitService == nil {
 		gitService = git.New()
 	}
 	return &Manager{
-		entries:      make(map[string]*worktreeWatcher),
-		contexts:     make(map[string]*contextWatchRegistration),
-		sink:         cfg.Sink,
-		onGitChanged: cfg.OnGitChanged,
-		git:          gitService,
-		linkName:     cfg.LinkName,
+		entries:  make(map[string]*worktreeWatcher),
+		contexts: make(map[string]*contextWatchRegistration),
+		git:      gitService,
+		linkName: cfg.LinkName,
 	}
+}
+
+// OnFilesChanged registers a listener for debounced file changes. Call it
+// before the first Watch. Listeners run on watcher goroutines one after another
+// and must not synchronously call Watch, Unwatch, or Close.
+func (ws *Manager) OnFilesChanged(listener func(FilesChanged)) {
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+	ws.listeners.files = append(ws.listeners.files, listener)
+}
+
+// OnGitChanged registers a listener for debounced Git metadata changes. The
+// rules of OnFilesChanged apply.
+func (ws *Manager) OnGitChanged(listener func(GitChanged)) {
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+	ws.listeners.git = append(ws.listeners.git, listener)
 }
 
 // IsWatching reports whether a watcher is currently registered for the given
@@ -197,8 +223,9 @@ func (ws *Manager) buildWorktreeWatcher(id string, worktreePath string) *worktre
 	gitContext, cancelGit := context.WithCancel(context.Background())
 	entry := &worktreeWatcher{
 		gitContext: gitContext, gitCancel: cancelGit,
-		id: id, linkName: ws.linkName, path: worktreePath, resolvedGitDir: ResolveGitDir(worktreePath), sink: ws.sink,
-		readyAt: time.Now().Add(watcherStartupLag), done: make(chan struct{}), onGitChanged: ws.onGitChanged,
+		id: id, linkName: ws.linkName, path: worktreePath, resolvedGitDir: ResolveGitDir(worktreePath),
+		sink:    &ws.listeners,
+		readyAt: time.Now().Add(watcherStartupLag), done: make(chan struct{}),
 		ignoredPaths: make(map[string]bool), gitService: ws.git,
 	}
 

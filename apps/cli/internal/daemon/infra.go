@@ -5,26 +5,37 @@ import (
 	agentprocess "yishan/apps/cli/internal/agent/pi/chat/process"
 	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/files"
+	"yishan/apps/cli/internal/files/watch"
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/terminal"
+	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/contextlink"
 )
 
 // infra holds the technical capabilities. They know no feature types,
 // register no RPC methods, and depend only on Config.
 type infra struct {
-	Events     *eventbus.Hub
-	Files      *files.Service
+	Events *eventbus.Hub
+	Files  *files.Service
+	// Watcher watches open workspace roots. Its first listener drops the
+	// changed listings from the Files cache.
+	Watcher    *watch.Manager
 	Git        *git.Service
 	Terminals  *terminal.Manager
 	AgentProcs *agentprocess.Manager
 }
 
-func newInfra(cfg Config) infra {
+func newInfra(cfg Config, lc *lifecycle) infra {
+	fileService := files.New(contextlink.MergeEntries)
+	gitService := git.New()
+	watcher := watch.New(watch.Config{Git: gitService, LinkName: workspace.ContextLinkName})
+	watcher.OnFilesChanged(fileService.InvalidateWatched)
+	lc.OnStop(watcher.Close)
 	return infra{
 		Events:     eventbus.NewHub(),
-		Files:      files.New(contextlink.MergeEntries),
-		Git:        git.New(),
+		Files:      fileService,
+		Watcher:    watcher,
+		Git:        gitService,
 		Terminals:  newTerminalManager(cfg.WSEndpoint),
 		AgentProcs: agentprocess.NewManagerWithStderr(cfg.AgentStderr),
 	}

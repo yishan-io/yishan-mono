@@ -8,7 +8,6 @@ import (
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/instance"
 	workspacepr "yishan/apps/cli/internal/workspace/pr"
-	workspacesvc "yishan/apps/cli/internal/workspace/service"
 )
 
 // state holds the shared runtime state of the workspace domain and the
@@ -17,7 +16,6 @@ import (
 type state struct {
 	// Registry holds the workspaces open on this node.
 	Registry  *instance.Registry
-	Watchers  *watch.Manager
 	PRTracker *workspacepr.Tracker
 }
 
@@ -38,14 +36,11 @@ func newState(st stores, in infra, lc *lifecycle) state {
 		},
 	})
 	lc.OnStop(prTracker.Stop)
-	watchers := watch.New(watch.Config{
-		Sink: workspacesvc.NewWatchEventSink(in.Events), OnGitChanged: prTracker.RefreshByPath,
-		Git: in.Git, LinkName: workspace.ContextLinkName,
-	})
+	in.Watcher.OnGitChanged(func(event watch.GitChanged) { prTracker.RefreshByPath(event.Root) })
 	// Watcher and PR tracker cleanup follows instance removal, including replacement.
 	registry.SetOnRemoved(func(workspaceID string, path string) {
-		watchers.Unwatch(path)
+		in.Watcher.Unwatch(path)
 		prTracker.StopTracking(workspaceID)
 	})
-	return state{Registry: registry, Watchers: watchers, PRTracker: prTracker}
+	return state{Registry: registry, PRTracker: prTracker}
 }

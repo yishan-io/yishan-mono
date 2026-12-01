@@ -5,19 +5,19 @@ import (
 	"yishan/apps/cli/internal/files/watch"
 )
 
-// watchEventSink publishes workspace watcher events to the frontend event hub.
-type watchEventSink struct {
+// WatchEventSink publishes workspace watcher events to the frontend event hub.
+type WatchEventSink struct {
 	events *eventbus.Hub
 }
 
-// NewWatchEventSink returns a watch.Sink that publishes workspace file and Git
+// NewWatchEventSink returns a sink that publishes workspace file and Git
 // changes to events. The watch root ID is the workspace ID.
-func NewWatchEventSink(events *eventbus.Hub) watch.Sink {
-	return watchEventSink{events: events}
+func NewWatchEventSink(events *eventbus.Hub) WatchEventSink {
+	return WatchEventSink{events: events}
 }
 
 // FilesChanged publishes workspace.files.changed.
-func (s watchEventSink) FilesChanged(event watch.FilesChanged) {
+func (s WatchEventSink) FilesChanged(event watch.FilesChanged) {
 	if s.events == nil {
 		return
 	}
@@ -32,7 +32,7 @@ func (s watchEventSink) FilesChanged(event watch.FilesChanged) {
 }
 
 // GitChanged publishes git.changed.
-func (s watchEventSink) GitChanged(event watch.GitChanged) {
+func (s WatchEventSink) GitChanged(event watch.GitChanged) {
 	if s.events == nil {
 		return
 	}

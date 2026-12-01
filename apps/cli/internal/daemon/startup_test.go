@@ -104,7 +104,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	}
 	// Watch registration followed hydration (no watcher exists before the
 	// explicit watch step — the regression this guards).
-	if !app.state.Watchers.IsWatching(root) {
+	if !app.infra.Watcher.IsWatching(root) {
 		t.Fatal("expected filesystem watcher registered for hydrated active workspace")
 	}
 	// Service graph is fully composed.
@@ -114,7 +114,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 	if app.infra.AgentProcs == nil || app.svc.Models == nil || app.infra.Events == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
-	if app.state.PRTracker == nil || app.state.Watchers == nil {
+	if app.state.PRTracker == nil || app.infra.Watcher == nil {
 		t.Fatal("expected full service graph after Bootstrap")
 	}
 	// The startup scan ran exactly once (background tasks start after hydrate

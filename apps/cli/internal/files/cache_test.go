@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"yishan/apps/cli/internal/files/watch"
 )
 
 func TestFileServiceListUsesCachedDirectoryEntriesUntilInvalidated(t *testing.T) {
@@ -125,5 +127,24 @@ func TestFileServiceMoveInvalidatesSourceAndDestinationCaches(t *testing.T) {
 	}
 	if len(toEntries) != 1 || toEntries[0].Path != "to/item.txt" {
 		t.Fatalf("expected destination file after move, got %+v", toEntries)
+	}
+}
+
+func TestInvalidateWatched_EmptyPathsDropsWholeRoot(t *testing.T) {
+	root := t.TempDir()
+	svc := New(nil)
+	if err := os.MkdirAll(filepath.Join(root, "nested"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.List(context.Background(), root, "nested", false); err != nil {
+		t.Fatalf("prime nested listing: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "nested", "new.txt"), []byte("n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	svc.InvalidateWatched(watch.FilesChanged{Root: root})
+	entries, err := svc.List(context.Background(), root, "nested", false)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("entries after full invalidation = %+v, %v", entries, err)
 	}
 }

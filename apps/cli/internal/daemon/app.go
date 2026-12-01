@@ -83,7 +83,7 @@ func build(cfg Config) (*App, error) {
 	// Registered first, so the database closes after every component.
 	lc.OnStop(func() { closeDatabase(cfg.Database) })
 	st := newStores(cfg.Database)
-	in := newInfra(cfg)
+	in := newInfra(cfg, lc)
 	s := newState(st, in, lc)
 	svc, err := newServices(cfg, st, in, s, lc)
 	if err != nil {

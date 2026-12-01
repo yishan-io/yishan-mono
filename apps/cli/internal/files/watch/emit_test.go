@@ -96,47 +96,18 @@ func TestWorktreeWatcher_ScheduleGitEmitSkipsMissingWorktree(t *testing.T) {
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			worktreePath := t.TempDir()
-			callbackPaths := make(chan string, 1)
 			hub := newEventHub()
 			watcher := &worktreeWatcher{
 				id:   "workspace-1",
 				path: worktreePath,
 				sink: eventHubWatcherSink{events: hub},
-				onGitChanged: func(path string) {
-					callbackPaths <- path
-				},
 			}
 
 			watcher.scheduleGitEmit(true)
 			testCase.invalidate(t, worktreePath)
 
 			expectNoEvent(t, hub.events, watcherDebounce+100*time.Millisecond)
-			select {
-			case path := <-callbackPaths:
-				t.Fatalf("unexpected git callback for %q", path)
-			default:
-			}
 		})
-	}
-}
-
-func TestWorktreeWatcher_NotifyGitChangedSkipsMissingWorktree(t *testing.T) {
-	worktreePath := t.TempDir()
-	callbackPaths := make(chan string, 1)
-	watcher := &worktreeWatcher{
-		path: worktreePath,
-		onGitChanged: func(path string) {
-			callbackPaths <- path
-		},
-	}
-
-	removeWorktree(t, worktreePath)
-	watcher.notifyGitChanged()
-
-	select {
-	case path := <-callbackPaths:
-		t.Fatalf("unexpected git callback for %q", path)
-	case <-time.After(100 * time.Millisecond):
 	}
 }
 

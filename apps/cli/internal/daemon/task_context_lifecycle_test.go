@@ -11,7 +11,6 @@ import (
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
-	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
@@ -31,13 +30,11 @@ func TestBootstrap_RegistersPersistedTaskContextsAfterWorkspaceHydration(t *test
 	if err := os.Remove(filepath.Join(worktree, ".my-context", "task-context", "startup-task", "plan.md")); err != nil {
 		t.Fatal(err)
 	}
-	app.infra.Events.Publish(eventbus.Event{
-		Topic: eventbus.TopicWorkspaceFilesChanged,
-		Payload: map[string]any{
-			"workspaceWorktreePath": worktree,
-			"changedRelativePaths":  []string{filepath.Join(".my-context", "task-context", "startup-task", "plan.md")},
-		},
-	})
+	// Deliver the deletion the way the watcher's memory listener does, without
+	// depending on watcher timing.
+	app.svc.Memory.OnWorkspaceFilesChanged(
+		worktree, "project-1", []string{filepath.Join(".my-context", "task-context", "startup-task", "plan.md")},
+	)
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		results, err := app.svc.Memory.Search(context.Background(), "lifecycle registration phrase", "", "", 10)

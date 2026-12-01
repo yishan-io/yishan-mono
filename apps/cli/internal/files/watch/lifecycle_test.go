@@ -108,7 +108,7 @@ func newLifecycleEntry(t *testing.T) *worktreeWatcher {
 }
 
 func TestLifecycle_ActiveStagesDrainRepeatedClose(t *testing.T) {
-	for _, stage := range []string{"file", "git", "callback"} {
+	for _, stage := range []string{"file", "git"} {
 		t.Run(stage, func(t *testing.T) { testLifecycleStage(t, stage) })
 	}
 }
@@ -124,16 +124,13 @@ func testLifecycleStage(t *testing.T, stage string) {
 		}
 	}
 	var callbacks atomic.Int32
-	w.onGitChanged = func(string) { callbacks.Add(1); completed.Store(true) }
 	emit := w.emitGitChanged
 	switch stage {
 	case "file":
 		w.sink = lifecycleSink{file: gate}
 		emit = w.emitFilesChanged
 	case "git":
-		w.sink = lifecycleSink{git: gate}
-	case "callback":
-		w.onGitChanged = func(string) { gate(); callbacks.Add(1); completed.Store(true) }
+		w.sink = lifecycleSink{git: func() { gate(); callbacks.Add(1); completed.Store(true) }}
 	}
 	emitted := startLifecycle(emit)
 	awaitLifecycle(t, entered)
@@ -189,11 +186,9 @@ func testRegistryCallers(t *testing.T, pair string) {
 func TestLifecycle_CloseFirstRejectsDelivery(t *testing.T) {
 	w := newLifecycleEntry(t)
 	w.sink = lifecycleSink{file: func() { t.Error("late file") }, git: func() { t.Error("late Git") }}
-	w.onGitChanged = func(string) { t.Error("late callback") }
 	w.close()
 	w.emitFilesChanged()
 	w.emitGitChanged()
-	w.notifyGitChanged()
 }
 
 func TestLifecycle_BranchLookupCancelledWithoutLateDelivery(t *testing.T) {
@@ -206,7 +201,6 @@ func TestLifecycle_BranchLookupCancelledWithoutLateDelivery(t *testing.T) {
 		return exec.CommandContext(ctx, "git", args...), true
 	})
 	w.sink = lifecycleSink{git: func() { t.Error("late Git") }}
-	w.onGitChanged = func(string) { t.Error("late callback") }
 	emitted := startLifecycle(w.emitGitChanged)
 	awaitLifecycle(t, entered)
 	w.close()

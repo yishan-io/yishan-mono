@@ -61,7 +61,14 @@ func (s eventHubWatcherSink) GitChanged(event GitChanged) {
 }
 
 func newWorkspaceWatchersForEventHub(events *eventHub, onGitChanged func(worktreePath string)) *Manager {
-	return New(Config{Sink: eventHubWatcherSink{events: events}, OnGitChanged: onGitChanged, LinkName: testLinkName})
+	manager := New(Config{LinkName: testLinkName})
+	sink := eventHubWatcherSink{events: events}
+	manager.OnFilesChanged(sink.FilesChanged)
+	manager.OnGitChanged(sink.GitChanged)
+	if onGitChanged != nil {
+		manager.OnGitChanged(func(event GitChanged) { onGitChanged(event.Root) })
+	}
+	return manager
 }
 
 func resolveGitDir(worktreePath string) string {

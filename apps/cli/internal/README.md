@@ -43,6 +43,11 @@ feature's subpackages fall into different layers.
 | services | Use cases. Register RPC methods | feature root packages, `<feature>/service`, `terminal.Service`, `agent/catalog` |
 | transport | Entry points | `rpc`, `rpc/relay`, `agent/hook` ingress |
 
+File changes flow from `files/watch` to typed listeners registered in build
+order: the `files` cache first, then the PR tracker, the frontend publisher,
+and memory indexing. The `events` hub carries only frontend events; internal
+components do not subscribe to it.
+
 Each component registers its start and stop steps with the daemon lifecycle
 where it is built. Start runs in build order after persisted workspaces are
 restored; stop runs in reverse build order, and the database closes last.

@@ -142,9 +142,11 @@ func newTestServiceWithAgentAndInspectResolver(
 		},
 		InspectResolver: inspectResolver,
 	})
-	watchers := watch.New(watch.Config{
-		Sink: NewWatchEventSink(events), OnGitChanged: prTracker.RefreshByPath, LinkName: workspace.ContextLinkName,
-	})
+	watchers := watch.New(watch.Config{LinkName: workspace.ContextLinkName})
+	sink := NewWatchEventSink(events)
+	watchers.OnFilesChanged(sink.FilesChanged)
+	watchers.OnGitChanged(sink.GitChanged)
+	watchers.OnGitChanged(func(event watch.GitChanged) { prTracker.RefreshByPath(event.Root) })
 	registry.SetOnRemoved(func(workspaceID string, path string) {
 		watchers.Unwatch(path)
 		prTracker.StopTracking(workspaceID)

@@ -128,21 +128,6 @@ func (w *worktreeWatcher) emitGitChanged() {
 	if w.sink != nil {
 		w.sink.GitChanged(event)
 	}
-	w.invokeGitChanged()
-}
-
-func (w *worktreeWatcher) notifyGitChanged() {
-	if !w.hasWorktreeDirectory() || !w.admitNotification() {
-		return
-	}
-	defer w.finishNotification()
-	w.invokeGitChanged()
-}
-
-func (w *worktreeWatcher) invokeGitChanged() {
-	if w.onGitChanged != nil && w.hasWorktreeDirectory() {
-		w.onGitChanged(w.path)
-	}
 }
 
 // Keep the timer occupied through sink execution: slow sinks cannot spawn an
