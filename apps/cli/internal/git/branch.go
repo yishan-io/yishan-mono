@@ -11,13 +11,13 @@ import (
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-func (s *GitService) BranchStatus(ctx context.Context, root string) (GitBranchStatus, error) {
+func (s *Service) BranchStatus(ctx context.Context, root string) (BranchStatus, error) {
 	// `git status --branch --porcelain=v2` returns both the upstream tracking
 	// branch and the ahead/behind counts in a single subprocess call, replacing
 	// two sequential rev-parse + rev-list calls.
 	out, err := gitexec.Output(ctx, root, "status", "--branch", "--porcelain=v2")
 	if err != nil {
-		return GitBranchStatus{}, err
+		return BranchStatus{}, err
 	}
 
 	var hasUpstream bool
@@ -38,10 +38,10 @@ func (s *GitService) BranchStatus(ctx context.Context, root string) (GitBranchSt
 		}
 	}
 
-	return GitBranchStatus{HasUpstream: hasUpstream, AheadCount: ahead}, nil
+	return BranchStatus{HasUpstream: hasUpstream, AheadCount: ahead}, nil
 }
 
-func (s *GitService) CurrentBranch(ctx context.Context, root string) (string, error) {
+func (s *Service) CurrentBranch(ctx context.Context, root string) (string, error) {
 	branch, err := s.HeadName(ctx, root)
 	if err != nil {
 		return "", err
@@ -53,7 +53,7 @@ func (s *GitService) CurrentBranch(ctx context.Context, root string) (string, er
 }
 
 // HeadName returns the branch name or literal HEAD for a detached checkout.
-func (s *GitService) HeadName(ctx context.Context, root string) (string, error) {
+func (s *Service) HeadName(ctx context.Context, root string) (string, error) {
 	out, err := s.runReadCommand(ctx, root, "", false, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
 		return "", err
@@ -61,7 +61,7 @@ func (s *GitService) HeadName(ctx context.Context, root string) (string, error) 
 	return strings.TrimSpace(out), nil
 }
 
-func (s *GitService) AuthorName(ctx context.Context, root string) (string, error) {
+func (s *Service) AuthorName(ctx context.Context, root string) (string, error) {
 	out, err := gitexec.Output(ctx, root, "config", "user.name")
 	if err != nil {
 		return "", err
@@ -69,7 +69,7 @@ func (s *GitService) AuthorName(ctx context.Context, root string) (string, error
 	return strings.TrimSpace(out), nil
 }
 
-func (s *GitService) ListBranches(ctx context.Context, root string) (GitBranchList, error) {
+func (s *Service) ListBranches(ctx context.Context, root string) (BranchList, error) {
 	s.mu.RLock()
 	entry, ok := s.branchCache[root]
 	s.mu.RUnlock()
@@ -79,7 +79,7 @@ func (s *GitService) ListBranches(ctx context.Context, root string) (GitBranchLi
 
 	list, err := s.listBranchesFromGit(ctx, root)
 	if err != nil {
-		return GitBranchList{}, err
+		return BranchList{}, err
 	}
 
 	s.mu.Lock()
@@ -91,16 +91,16 @@ func (s *GitService) ListBranches(ctx context.Context, root string) (GitBranchLi
 	return list, nil
 }
 
-func (s *GitService) backgroundFetchBranches(root string) {
+func (s *Service) backgroundFetchBranches(root string) {
 	ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
 	defer cancel()
 	_ = s.FetchRef(ctx, root, "")
 }
 
-func (s *GitService) listBranchesFromGit(ctx context.Context, root string) (GitBranchList, error) {
+func (s *Service) listBranchesFromGit(ctx context.Context, root string) (BranchList, error) {
 	out, err := gitexec.Output(ctx, root, "branch", "--all", "--no-color")
 	if err != nil {
-		return GitBranchList{}, err
+		return BranchList{}, err
 	}
 	currentOut, _ := gitexec.Output(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
 	current := strings.TrimSpace(currentOut)
@@ -159,7 +159,7 @@ func (s *GitService) listBranchesFromGit(ctx context.Context, root string) (GitB
 		branches = append([]string{current}, branches...)
 		localBranches = append([]string{current}, localBranches...)
 	}
-	return GitBranchList{
+	return BranchList{
 		CurrentBranch:    current,
 		Branches:         branches,
 		LocalBranches:    localBranches,
@@ -168,26 +168,26 @@ func (s *GitService) listBranchesFromGit(ctx context.Context, root string) (GitB
 	}, nil
 }
 
-func (s *GitService) ListCommitsToTarget(
+func (s *Service) ListCommitsToTarget(
 	ctx context.Context,
 	root string,
 	targetBranch string,
-) (GitCommitComparison, error) {
+) (CommitComparison, error) {
 	if strings.TrimSpace(targetBranch) == "" {
-		return GitCommitComparison{}, apperror.New(apperror.InvalidParams, "targetBranch is required")
+		return CommitComparison{}, apperror.New(apperror.InvalidParams, "targetBranch is required")
 	}
 	resolvedTargetBranch, err := resolveCommitComparisonTarget(ctx, root, strings.TrimSpace(targetBranch))
 	if err != nil {
-		return GitCommitComparison{}, err
+		return CommitComparison{}, err
 	}
 
 	currentBranch, _ := gitexec.Output(ctx, root, "rev-parse", "--abbrev-ref", "HEAD")
 	if !refExists(ctx, root, resolvedTargetBranch) {
-		return GitCommitComparison{
+		return CommitComparison{
 			CurrentBranch:   strings.TrimSpace(currentBranch),
 			TargetBranch:    resolvedTargetBranch,
-			AllChangedFiles: []gitCommitFile{},
-			Commits:         []gitCommit{},
+			AllChangedFiles: []commitFile{},
+			Commits:         []commit{},
 		}, nil
 	}
 	logOut, err := gitexec.Output(
@@ -201,7 +201,7 @@ func (s *GitService) ListCommitsToTarget(
 		fmt.Sprintf("%s..HEAD", resolvedTargetBranch),
 	)
 	if err != nil {
-		return GitCommitComparison{}, err
+		return CommitComparison{}, err
 	}
 	allChanged, err := gitexec.Output(
 		ctx,
@@ -211,10 +211,10 @@ func (s *GitService) ListCommitsToTarget(
 		fmt.Sprintf("%s...HEAD", resolvedTargetBranch),
 	)
 	if err != nil {
-		return GitCommitComparison{}, err
+		return CommitComparison{}, err
 	}
 
-	commits := make([]gitCommit, 0)
+	commits := make([]commit, 0)
 	for record := range strings.SplitSeq(logOut, "\x1e") {
 		record = strings.TrimSpace(record)
 		if record == "" {
@@ -229,7 +229,7 @@ func (s *GitService) ListCommitsToTarget(
 			continue
 		}
 		fileLines := strings.Join(lines[1:], "\n")
-		commits = append(commits, gitCommit{
+		commits = append(commits, commit{
 			Hash:         meta[0],
 			ShortHash:    meta[1],
 			AuthorName:   meta[2],
@@ -239,7 +239,7 @@ func (s *GitService) ListCommitsToTarget(
 		})
 	}
 
-	return GitCommitComparison{
+	return CommitComparison{
 		CurrentBranch:   strings.TrimSpace(currentBranch),
 		TargetBranch:    resolvedTargetBranch,
 		AllChangedFiles: parseNameStatusLines(allChanged),
@@ -250,8 +250,8 @@ func (s *GitService) ListCommitsToTarget(
 // parseNameStatusLines parses output from git --name-status into gitCommitFile
 // entries. Rename/copy lines have three tab-separated fields: status, old path,
 // new path. All other lines have two fields: status, path.
-func parseNameStatusLines(output string) []gitCommitFile {
-	files := make([]gitCommitFile, 0)
+func parseNameStatusLines(output string) []commitFile {
+	files := make([]commitFile, 0)
 	for line := range strings.SplitSeq(output, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
@@ -266,7 +266,7 @@ func parseNameStatusLines(output string) []gitCommitFile {
 		if len(status) > 1 && (status[0] == 'R' || status[0] == 'C') {
 			status = string(status[0])
 		}
-		f := gitCommitFile{Path: parts[1], Status: status}
+		f := commitFile{Path: parts[1], Status: status}
 		if (status == "R" || status == "C") && len(parts) >= 3 {
 			f.OldPath = parts[1]
 			f.Path = parts[2]
@@ -315,20 +315,20 @@ func refExists(ctx context.Context, root string, ref string) bool {
 	return err == nil
 }
 
-func (s *GitService) BranchDiffSummary(
+func (s *Service) BranchDiffSummary(
 	ctx context.Context,
 	root string,
 	targetBranch string,
-) (GitBranchDiffSummary, error) {
+) (BranchDiffSummary, error) {
 	if strings.TrimSpace(targetBranch) == "" {
-		return GitBranchDiffSummary{}, apperror.New(apperror.InvalidParams, "targetBranch is required")
+		return BranchDiffSummary{}, apperror.New(apperror.InvalidParams, "targetBranch is required")
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, branchDiffSummaryTimeout)
 	defer cancel()
 	numstat, err := s.readBranchNumstat(ctx, root, targetBranch)
 	if err != nil {
-		return GitBranchDiffSummary{}, err
+		return BranchDiffSummary{}, err
 	}
 
 	stats := parseNumstat(numstat)
@@ -342,42 +342,42 @@ func (s *GitService) BranchDiffSummary(
 	}
 	sort.Strings(files)
 
-	return GitBranchDiffSummary{FileCount: len(files), Additions: additions, Deletions: deletions, Files: files}, nil
+	return BranchDiffSummary{FileCount: len(files), Additions: additions, Deletions: deletions, Files: files}, nil
 }
 
-func (s *GitService) ReadCommitDiff(
+func (s *Service) ReadCommitDiff(
 	ctx context.Context,
 	root string,
 	commitHash string,
 	path string,
-) (GitDiffContent, error) {
+) (DiffContent, error) {
 	if strings.TrimSpace(commitHash) == "" || strings.TrimSpace(path) == "" {
-		return GitDiffContent{}, apperror.New(apperror.InvalidParams, "commitHash and path are required")
+		return DiffContent{}, apperror.New(apperror.InvalidParams, "commitHash and path are required")
 	}
 	oldContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s^:%s", commitHash, path))
 	newContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s:%s", commitHash, path))
-	return GitDiffContent{OldContent: oldContent, NewContent: newContent}, nil
+	return DiffContent{OldContent: oldContent, NewContent: newContent}, nil
 }
 
-func (s *GitService) ReadBranchComparisonDiff(
+func (s *Service) ReadBranchComparisonDiff(
 	ctx context.Context,
 	root string,
 	targetBranch string,
 	path string,
-) (GitDiffContent, error) {
+) (DiffContent, error) {
 	if strings.TrimSpace(targetBranch) == "" || strings.TrimSpace(path) == "" {
-		return GitDiffContent{}, apperror.New(apperror.InvalidParams, "targetBranch and path are required")
+		return DiffContent{}, apperror.New(apperror.InvalidParams, "targetBranch and path are required")
 	}
 	oldContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("%s:%s", targetBranch, path))
 	newContent, _ := gitexec.Output(ctx, root, "show", fmt.Sprintf("HEAD:%s", path))
-	return GitDiffContent{OldContent: oldContent, NewContent: newContent}, nil
+	return DiffContent{OldContent: oldContent, NewContent: newContent}, nil
 }
 
 // readBranchNumstat diffs HEAD against targetBranch. When git does not know
 // the target (no such remote, branch never fetched, different default branch),
 // it retries with the same fallbacks as ListCommitsToTarget and returns empty
 // output when no candidate exists, so callers see "no branch changes".
-func (s *GitService) readBranchNumstat(ctx context.Context, root string, targetBranch string) (string, error) {
+func (s *Service) readBranchNumstat(ctx context.Context, root string, targetBranch string) (string, error) {
 	numstat, err := s.runReadCommand(ctx, root, "", false, "diff", "--numstat", fmt.Sprintf("%s...HEAD", targetBranch))
 	if err == nil || !isUnknownRevisionError(err) {
 		return numstat, err

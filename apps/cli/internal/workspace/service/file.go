@@ -50,7 +50,7 @@ func (s *Service) makeDirectory(_ context.Context, root string, req rpc.FileMkdi
 	return rpc.FileMkdirResult{Created: true}, s.deps.Files.Mkdir(root, req.Path, req.Parents, req.Mode)
 }
 
-func (s *Service) readFileDiff(ctx context.Context, root string, req rpc.FileReadParams) (git.GitDiffContent, error) {
+func (s *Service) readFileDiff(ctx context.Context, root string, req rpc.FileReadParams) (git.DiffContent, error) {
 	return s.deps.Files.ReadDiff(ctx, root, req.Path)
 }
 

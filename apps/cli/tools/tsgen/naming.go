@@ -31,6 +31,19 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/workspace.Workspace": "Workspace",       // the runtime workspace
 	// Distinguish the pi chat summary from the terminal session summary.
 	"yishan/apps/cli/internal/agent/pi/chat/process.SessionSummary": "PiSessionSummary",
+	// git: types renamed to drop the package prefix keep their TS names.
+	"yishan/apps/cli/internal/git.fileChange":            "GitChange",
+	"yishan/apps/cli/internal/git.ChangesBySection":      "GitChangesBySection",
+	"yishan/apps/cli/internal/git.BranchStatus":          "GitBranchStatus",
+	"yishan/apps/cli/internal/git.PullRequestCheck":      "GitPullRequestCheck",
+	"yishan/apps/cli/internal/git.PullRequestDeployment": "GitPullRequestDeployment",
+	"yishan/apps/cli/internal/git.commitFile":            "GitCommitFile",
+	"yishan/apps/cli/internal/git.commit":                "GitCommit",
+	"yishan/apps/cli/internal/git.CommitComparison":      "GitCommitComparison",
+	"yishan/apps/cli/internal/git.BranchDiffSummary":     "GitBranchDiffSummary",
+	"yishan/apps/cli/internal/git.DiffContent":           "GitDiffContent",
+	"yishan/apps/cli/internal/git.BranchList":            "GitBranchList",
+	"yishan/apps/cli/internal/git.InspectResult":         "GitInspectResult",
 }
 
 // goKey is the key of t in tsNames.

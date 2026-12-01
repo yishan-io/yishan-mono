@@ -28,7 +28,7 @@ func TestCheckIgnoredPaths_RealGit(t *testing.T) {
 	initGitRepo(t, root)
 	writeIgnoreFixture(t, root)
 	runGit(t, root, "add", "-f", "tracked/child")
-	svc := NewGitService()
+	svc := New()
 	paths := []string{" spaced ", "line\nbreak", "-dash", "ignored/child", "tracked/child", "plain", " spaced ", ""}
 	got, err := svc.CheckIgnoredPaths(context.Background(), root, paths)
 	want := map[string]bool{
@@ -127,7 +127,7 @@ func TestGitCommandProcess(t *testing.T) {
 
 func TestCheckIgnoredPaths_CommandContract(t *testing.T) {
 	calls := 0
-	svc := NewGitServiceWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
+	svc := NewWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 		calls++
 		want := []string{"-C", "workspace", "check-ignore", "-z", "--stdin"}
 		if !reflect.DeepEqual(args, want) {
@@ -150,7 +150,7 @@ func TestCheckIgnoredPaths_CommandContract(t *testing.T) {
 func TestWorktreeReady_Output(t *testing.T) {
 	for _, output := range []string{" true \n", "false\n", "", "true extra"} {
 		t.Run("ready/"+output, func(t *testing.T) {
-			svc := NewGitServiceWithRunner(
+			svc := NewWithRunner(
 				commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 					if !reflect.DeepEqual(args, []string{"-C", "root", "rev-parse", "--is-inside-work-tree"}) {
 						t.Fatalf("args %q", args)
@@ -174,7 +174,7 @@ func TestHeadName_Output(t *testing.T) {
 	for _, output := range []string{" branch \n", " HEAD\n", " \n"} {
 		t.Run("head/"+output, func(t *testing.T) {
 			calls := 0
-			svc := NewGitServiceWithRunner(
+			svc := NewWithRunner(
 				commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 					calls++
 					if !reflect.DeepEqual(args, []string{"-C", "root", "rev-parse", "--abbrev-ref", "HEAD"}) {
@@ -200,7 +200,7 @@ func TestHeadName_Output(t *testing.T) {
 	}
 }
 
-func gitReadOperations(svc *GitService) map[string]func(context.Context) error {
+func gitReadOperations(svc *Service) map[string]func(context.Context) error {
 	return map[string]func(context.Context) error{
 		"ready":  func(ctx context.Context) error { return svc.WorktreeReady(ctx, "root") },
 		"head":   func(ctx context.Context) error { _, err := svc.HeadName(ctx, "root"); return err },
@@ -214,7 +214,7 @@ func gitReadOperations(svc *GitService) map[string]func(context.Context) error {
 
 func TestGitReadOperations_Failures(t *testing.T) {
 	for _, code := range []int{1, 2, 128} {
-		svc := NewGitServiceWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
+		svc := NewWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 			stdin := ""
 			if args[2] == "check-ignore" {
 				stdin = "plain|"
@@ -236,7 +236,7 @@ func TestGitReadOperations_Failures(t *testing.T) {
 		}
 	}
 	for _, isAvailable := range []bool{false, true} {
-		svc := NewGitServiceWithRunner(commandContextFunc(func(ctx context.Context, _ ...string) (*exec.Cmd, bool) {
+		svc := NewWithRunner(commandContextFunc(func(ctx context.Context, _ ...string) (*exec.Cmd, bool) {
 			return exec.CommandContext(ctx, filepath.Join(t.TempDir(), "missing-git")), isAvailable
 		}))
 		for name, operation := range gitReadOperations(svc) {
@@ -250,7 +250,7 @@ func TestGitReadOperations_Failures(t *testing.T) {
 
 func TestGitReadOperations_ContextPrecedence(t *testing.T) {
 	for _, isDeadline := range []bool{false, true} {
-		svc := NewGitServiceWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
+		svc := NewWithRunner(commandContextFunc(func(ctx context.Context, args ...string) (*exec.Cmd, bool) {
 			stdin := ""
 			if args[2] == "check-ignore" {
 				stdin = "plain|"
@@ -281,7 +281,7 @@ func TestGitReadOperations_ContextPrecedence(t *testing.T) {
 func TestGitReadOperations_NilRunnerDefault(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	for _, svc := range []*GitService{NewGitServiceWithRunner(nil), {}, nil} {
+	for _, svc := range []*Service{NewWithRunner(nil), {}, nil} {
 		if err := svc.WorktreeReady(context.Background(), root); err != nil {
 			t.Fatal(err)
 		}

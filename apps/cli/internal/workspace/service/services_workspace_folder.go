@@ -72,7 +72,7 @@ func (s *Service) ImportLocalPath(
 	}}, nil
 }
 
-func (s *Service) inspectLocalPath(ctx context.Context, path string) (git.GitInspectResult, error) {
+func (s *Service) inspectLocalPath(ctx context.Context, path string) (git.InspectResult, error) {
 	if s.deps.InspectLocalPath != nil {
 		return s.deps.InspectLocalPath(ctx, path)
 	}

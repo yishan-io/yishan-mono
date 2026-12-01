@@ -10,14 +10,13 @@ import (
 	"strings"
 
 	"yishan/apps/cli/internal/apperror"
-	gitexec "yishan/apps/cli/internal/git/exec"
 	"yishan/apps/cli/internal/platform/shellenv"
 )
 
 // resolveGH resolves the gh CLI binary path and environment once per GitService
 // lifetime using sync.Once. Every call after the first returns the cached result
 // without spawning a login shell subprocess.
-func (s *GitService) resolveGH() (path string, env []string) {
+func (s *Service) resolveGH() (path string, env []string) {
 	s.ghOnce.Do(func() {
 		s.ghEnv = shellenv.ResolveEnvWithUserPath(os.Environ(), os.Getenv("SHELL"))
 		s.ghPath = shellenv.ResolveExecutablePathFromEnv("gh", s.ghEnv)
@@ -26,7 +25,7 @@ func (s *GitService) resolveGH() (path string, env []string) {
 }
 
 // ghCommand runs the gh CLI in the given directory using the cached environment.
-func (s *GitService) ghCommand(ctx context.Context, cwd string, args ...string) (string, error) {
+func (s *Service) ghCommand(ctx context.Context, cwd string, args ...string) (string, error) {
 	ghPath, env := s.resolveGH()
 	if ghPath == "" {
 		return "", apperror.New(apperror.ToolUnavailable, "GitHub CLI (gh) is not installed")
@@ -46,7 +45,7 @@ func (s *GitService) ghCommand(ctx context.Context, cwd string, args ...string) 
 }
 
 // ghJSON runs gh and JSON-decodes the output into target.
-func (s *GitService) ghJSON(ctx context.Context, cwd string, target any, args ...string) error {
+func (s *Service) ghJSON(ctx context.Context, cwd string, target any, args ...string) error {
 	out, err := s.ghCommand(ctx, cwd, args...)
 	if err != nil {
 		return err
@@ -74,10 +73,6 @@ func parseNumstat(raw string) map[string][2]int {
 		out[parts[2]] = [2]int{add, del}
 	}
 	return out
-}
-
-func statValue(v [2]int) (int, int) {
-	return v[0], v[1]
 }
 
 func normalizeStatusPath(path string) string {
@@ -110,8 +105,4 @@ func mapStatusToKind(status byte) string {
 	default:
 		return "modified"
 	}
-}
-
-func coalesceNonEmpty(values ...string) string {
-	return gitexec.CoalesceNonEmpty(values...)
 }

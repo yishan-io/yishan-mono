@@ -11,7 +11,7 @@ import (
 func TestGitServiceBranchPullRequestWithDetails(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")
@@ -90,7 +90,7 @@ func TestGitServiceBranchPullRequestWithDetails(t *testing.T) {
 func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")
@@ -130,7 +130,7 @@ func TestGitServiceBranchPullRequest_TreatsNoChecksReportedAsEmpty(t *testing.T)
 func TestGitServiceMergePullRequestRunsOutsideWorktreeWhenDeletingBranch(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	ghBinDir := t.TempDir()
 	ghBinPath := filepath.Join(ghBinDir, "gh")

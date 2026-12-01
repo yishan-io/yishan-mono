@@ -45,8 +45,8 @@ type Deps struct {
 		ListPRsByWorkspace(context.Context, string) ([]workspace.PullRequestHistory, error)
 	}
 	Files            *files.FileService
-	Git              *git.GitService
-	InspectLocalPath func(context.Context, string) (git.GitInspectResult, error)
+	Git              *git.Service
+	InspectLocalPath func(context.Context, string) (git.InspectResult, error)
 	Terminals        *term.Manager
 
 	Memory       *memory.Service

@@ -9,7 +9,7 @@ import (
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-func (s *GitService) PushBranch(ctx context.Context, root string) (string, error) {
+func (s *Service) PushBranch(ctx context.Context, root string) (string, error) {
 	out, err := gitexec.CombinedOutput(ctx, root, "push")
 	if err != nil {
 		return "", err
@@ -17,7 +17,7 @@ func (s *GitService) PushBranch(ctx context.Context, root string) (string, error
 	return strings.TrimSpace(out), nil
 }
 
-func (s *GitService) PublishBranch(ctx context.Context, root string) (string, error) {
+func (s *Service) PublishBranch(ctx context.Context, root string) (string, error) {
 	remote := "origin"
 	remotesOut, err := gitexec.Output(ctx, root, "remote")
 	if err == nil {
@@ -37,7 +37,7 @@ func (s *GitService) PublishBranch(ctx context.Context, root string) (string, er
 	return strings.TrimSpace(out), nil
 }
 
-func (s *GitService) RenameBranch(ctx context.Context, root string, nextBranch string) error {
+func (s *Service) RenameBranch(ctx context.Context, root string, nextBranch string) error {
 	if strings.TrimSpace(nextBranch) == "" {
 		return apperror.New(apperror.InvalidParams, "nextBranch is required")
 	}
@@ -45,7 +45,7 @@ func (s *GitService) RenameBranch(ctx context.Context, root string, nextBranch s
 	return err
 }
 
-func (s *GitService) FetchRefShallow(ctx context.Context, root string, ref string) error {
+func (s *Service) FetchRefShallow(ctx context.Context, root string, ref string) error {
 	remote, err := resolveRemote(ctx, root)
 	if err != nil {
 		return err
@@ -63,7 +63,7 @@ func (s *GitService) FetchRefShallow(ctx context.Context, root string, ref strin
 	return err
 }
 
-func (s *GitService) FetchRef(ctx context.Context, root string, ref string) error {
+func (s *Service) FetchRef(ctx context.Context, root string, ref string) error {
 	remote, err := resolveRemote(ctx, root)
 	if err != nil {
 		return err

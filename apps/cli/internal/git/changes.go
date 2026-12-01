@@ -8,33 +8,33 @@ import (
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-func (s *GitService) ListChanges(ctx context.Context, root string) (GitChangesBySection, error) {
+func (s *Service) ListChanges(ctx context.Context, root string) (ChangesBySection, error) {
 	ctx, cancel := context.WithTimeout(ctx, listChangesTimeout)
 	defer cancel()
 	porcelain, err := s.runReadCommand(ctx, root, "", false, "status", "--porcelain", "--untracked-files=all")
 	if err != nil {
-		return GitChangesBySection{}, err
+		return ChangesBySection{}, err
 	}
 	unstagedNumstat, err := s.runReadCommand(ctx, root, "", false, "diff", "--numstat")
 	if err != nil {
-		return GitChangesBySection{}, err
+		return ChangesBySection{}, err
 	}
 	stagedNumstat, err := s.runReadCommand(ctx, root, "", false, "diff", "--cached", "--numstat")
 	if err != nil {
-		return GitChangesBySection{}, err
+		return ChangesBySection{}, err
 	}
 
 	return parseChangesSections(porcelain, unstagedNumstat, stagedNumstat), nil
 }
 
-func parseChangesSections(porcelain, unstagedNumstat, stagedNumstat string) GitChangesBySection {
+func parseChangesSections(porcelain, unstagedNumstat, stagedNumstat string) ChangesBySection {
 	unstagedStats := parseNumstat(unstagedNumstat)
 	stagedStats := parseNumstat(stagedNumstat)
 
-	sections := GitChangesBySection{
-		Unstaged:  []gitChange{},
-		Staged:    []gitChange{},
-		Untracked: []gitChange{},
+	sections := ChangesBySection{
+		Unstaged:  []fileChange{},
+		Staged:    []fileChange{},
+		Untracked: []fileChange{},
 	}
 
 	for line := range strings.SplitSeq(porcelain, "\n") {
@@ -43,7 +43,7 @@ func parseChangesSections(porcelain, unstagedNumstat, stagedNumstat string) GitC
 	return reconcileUnstagedDeleteUntrackedAddPairs(sections)
 }
 
-func appendStatusChanges(sections *GitChangesBySection, line string, unstagedStats, stagedStats map[string][2]int) {
+func appendStatusChanges(sections *ChangesBySection, line string, unstagedStats, stagedStats map[string][2]int) {
 	if strings.TrimSpace(line) == "" || len(line) < 3 {
 		return
 	}
@@ -53,28 +53,30 @@ func appendStatusChanges(sections *GitChangesBySection, line string, unstagedSta
 		return
 	}
 	if indexStatus == '?' && worktreeStatus == '?' {
-		sections.Untracked = append(sections.Untracked, gitChange{Path: path, Kind: "added"})
+		sections.Untracked = append(sections.Untracked, fileChange{Path: path, Kind: "added"})
 		return
 	}
 	if indexStatus != ' ' && indexStatus != '?' {
-		add, del := statValue(stagedStats[path])
+		stat := stagedStats[path]
+		add, del := stat[0], stat[1]
 		sections.Staged = append(
 			sections.Staged,
-			gitChange{Path: path, Kind: mapStatusToKind(indexStatus), Additions: add, Deletions: del},
+			fileChange{Path: path, Kind: mapStatusToKind(indexStatus), Additions: add, Deletions: del},
 		)
 	}
 	if worktreeStatus != ' ' && worktreeStatus != '?' {
-		add, del := statValue(unstagedStats[path])
+		stat := unstagedStats[path]
+		add, del := stat[0], stat[1]
 		sections.Unstaged = append(
 			sections.Unstaged,
-			gitChange{Path: path, Kind: mapStatusToKind(worktreeStatus), Additions: add, Deletions: del},
+			fileChange{Path: path, Kind: mapStatusToKind(worktreeStatus), Additions: add, Deletions: del},
 		)
 	}
 }
 
-func reconcileUnstagedDeleteUntrackedAddPairs(input GitChangesBySection) GitChangesBySection {
-	deletedUnstaged := make([]gitChange, 0)
-	addedUntracked := make([]gitChange, 0)
+func reconcileUnstagedDeleteUntrackedAddPairs(input ChangesBySection) ChangesBySection {
+	deletedUnstaged := make([]fileChange, 0)
+	addedUntracked := make([]fileChange, 0)
 	for _, file := range input.Unstaged {
 		if file.Kind == "deleted" {
 			deletedUnstaged = append(deletedUnstaged, file)
@@ -89,7 +91,7 @@ func reconcileUnstagedDeleteUntrackedAddPairs(input GitChangesBySection) GitChan
 		return input
 	}
 
-	renamesByNewPath := map[string]gitChange{}
+	renamesByNewPath := map[string]fileChange{}
 	consumedDeletedPaths := map[string]bool{}
 	consumedAddedPaths := map[string]bool{}
 
@@ -97,7 +99,7 @@ func reconcileUnstagedDeleteUntrackedAddPairs(input GitChangesBySection) GitChan
 		deletedExt := fileExtension(deletedFile.Path)
 		deletedParent := parentPath(deletedFile.Path)
 
-		var sameDirectoryCandidate *gitChange
+		var sameDirectoryCandidate *fileChange
 		for i := range addedUntracked {
 			candidate := addedUntracked[i]
 			if consumedAddedPaths[candidate.Path] {
@@ -135,17 +137,17 @@ func reconcileUnstagedDeleteUntrackedAddPairs(input GitChangesBySection) GitChan
 
 		existingRename, hasExisting := renamesByNewPath[fallbackCandidate.Path]
 		if hasExisting {
-			existingRename.Additions = maxInt(existingRename.Additions, fallbackCandidate.Additions)
-			existingRename.Deletions = maxInt(existingRename.Deletions, fallbackCandidate.Deletions)
+			existingRename.Additions = max(existingRename.Additions, fallbackCandidate.Additions)
+			existingRename.Deletions = max(existingRename.Deletions, fallbackCandidate.Deletions)
 			renamesByNewPath[fallbackCandidate.Path] = existingRename
 			continue
 		}
 
-		renamesByNewPath[fallbackCandidate.Path] = gitChange{
+		renamesByNewPath[fallbackCandidate.Path] = fileChange{
 			Path:      fallbackCandidate.Path,
 			Kind:      "renamed",
-			Additions: maxInt(0, fallbackCandidate.Additions),
-			Deletions: maxInt(0, fallbackCandidate.Deletions),
+			Additions: max(0, fallbackCandidate.Additions),
+			Deletions: max(0, fallbackCandidate.Deletions),
 		}
 	}
 
@@ -153,7 +155,7 @@ func reconcileUnstagedDeleteUntrackedAddPairs(input GitChangesBySection) GitChan
 		return input
 	}
 
-	nextUnstaged := make([]gitChange, 0, len(input.Unstaged)+len(renamesByNewPath))
+	nextUnstaged := make([]fileChange, 0, len(input.Unstaged)+len(renamesByNewPath))
 	for _, file := range input.Unstaged {
 		if consumedDeletedPaths[file.Path] {
 			continue
@@ -164,7 +166,7 @@ func reconcileUnstagedDeleteUntrackedAddPairs(input GitChangesBySection) GitChan
 		nextUnstaged = append(nextUnstaged, renamed)
 	}
 
-	nextUntracked := make([]gitChange, 0, len(input.Untracked))
+	nextUntracked := make([]fileChange, 0, len(input.Untracked))
 	for _, file := range input.Untracked {
 		if consumedAddedPaths[file.Path] {
 			continue
@@ -177,7 +179,7 @@ func reconcileUnstagedDeleteUntrackedAddPairs(input GitChangesBySection) GitChan
 	return input
 }
 
-func (s *GitService) TrackChanges(ctx context.Context, root string, paths []string) error {
+func (s *Service) TrackChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
 		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
@@ -185,7 +187,7 @@ func (s *GitService) TrackChanges(ctx context.Context, root string, paths []stri
 	return err
 }
 
-func (s *GitService) UnstageChanges(ctx context.Context, root string, paths []string) error {
+func (s *Service) UnstageChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
 		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
@@ -193,7 +195,7 @@ func (s *GitService) UnstageChanges(ctx context.Context, root string, paths []st
 	return err
 }
 
-func (s *GitService) RevertChanges(ctx context.Context, root string, paths []string) error {
+func (s *Service) RevertChanges(ctx context.Context, root string, paths []string) error {
 	if len(paths) == 0 {
 		return apperror.New(apperror.InvalidParams, "paths are required")
 	}
@@ -233,7 +235,7 @@ func (s *GitService) RevertChanges(ctx context.Context, root string, paths []str
 	return nil
 }
 
-func (s *GitService) CommitChanges(
+func (s *Service) CommitChanges(
 	ctx context.Context,
 	root string,
 	message string,
@@ -262,7 +264,7 @@ func (s *GitService) CommitChanges(
 	return strings.TrimSpace(hash), nil
 }
 
-func (s *GitService) listUntrackedPaths(ctx context.Context, root string, paths []string) (map[string]bool, error) {
+func (s *Service) listUntrackedPaths(ctx context.Context, root string, paths []string) (map[string]bool, error) {
 	if len(paths) == 0 {
 		return map[string]bool{}, nil
 	}
@@ -299,17 +301,4 @@ func fileExtension(path string) string {
 		return ""
 	}
 	return strings.ToLower(fileName[dotIndex+1:])
-}
-
-func maxInt(values ...int) int {
-	if len(values) == 0 {
-		return 0
-	}
-	maxValue := values[0]
-	for _, value := range values[1:] {
-		if value > maxValue {
-			maxValue = value
-		}
-	}
-	return maxValue
 }

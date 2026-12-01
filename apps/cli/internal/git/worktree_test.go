@@ -12,7 +12,7 @@ import (
 func TestGitServiceCreateAndRemoveWorktree(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	if err := os.WriteFile(filepath.Join(root, "seed.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed: %v", err)

@@ -37,7 +37,7 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	store := workspacestore.NewWorkspaceStore(cfg.Database)
 	a.store = store
 	pullRequests := workspacestore.NewPullRequests(cfg.Database)
-	a.git = git.NewGitService()
+	a.git = git.New()
 	a.terminals = newTerminalManager(cfg.DaemonWSEndpoint)
 	cleanupStore := workspacestore.NewWorkspaceCleanupStore(cfg.Database)
 	a.events = eventbus.NewHub()

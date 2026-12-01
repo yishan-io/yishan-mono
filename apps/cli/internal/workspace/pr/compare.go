@@ -36,7 +36,7 @@ func prMeaningfullyChanged(prev, next *workspace.WorkspacePullRequest) bool {
 
 // checksEqual compares two check slices field-by-field.
 // Length-first comparison short-circuits the common case of different counts.
-func checksEqual(a, b []git.GitPullRequestCheck) bool {
+func checksEqual(a, b []git.PullRequestCheck) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -54,7 +54,7 @@ func checksEqual(a, b []git.GitPullRequestCheck) bool {
 
 // deploymentsEqual compares two deployment slices field-by-field.
 // Length-first comparison short-circuits the common case of different counts.
-func deploymentsEqual(a, b []git.GitPullRequestDeployment) bool {
+func deploymentsEqual(a, b []git.PullRequestDeployment) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -72,7 +72,7 @@ func deploymentsEqual(a, b []git.GitPullRequestDeployment) bool {
 
 // normalizeWorkspacePullRequestStatus maps the git provider's raw PR state
 // into the daemon's status vocabulary (merged|draft|review|open|closed).
-func normalizeWorkspacePullRequestStatus(pr git.GitBranchPullRequestStatus) string {
+func normalizeWorkspacePullRequestStatus(pr git.BranchPullRequestStatus) string {
 	state := strings.ToUpper(strings.TrimSpace(pr.State))
 	if state == "MERGED" || strings.TrimSpace(pr.MergedAt) != "" {
 		return "merged"

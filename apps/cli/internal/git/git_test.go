@@ -13,7 +13,7 @@ import (
 func TestGitServiceStatusTrackUnstageRevert(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed file: %v", err)
@@ -68,7 +68,7 @@ func TestGitServiceStatusTrackUnstageRevert(t *testing.T) {
 func TestGitServiceCommitAndQueries(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	if err := os.WriteFile(filepath.Join(root, "note.txt"), []byte("v1\n"), 0o644); err != nil {
 		t.Fatalf("write file: %v", err)
@@ -169,7 +169,7 @@ func TestGitServiceCommitAndQueries(t *testing.T) {
 func TestGitServiceValidation(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	if err := svc.TrackChanges(context.Background(), root, nil); err == nil {
 		t.Fatal("expected error for empty paths")

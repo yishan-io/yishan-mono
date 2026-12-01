@@ -114,9 +114,9 @@ func TestWorkspaceImportLocalPath_RejectsFilePath(t *testing.T) {
 func TestWorkspaceImportLocalPath_ReturnsGitClassification(t *testing.T) {
 	s, store := newFolderHandler(t)
 	inspectionCalls := 0
-	s.deps.InspectLocalPath = func(context.Context, string) (git.GitInspectResult, error) {
+	s.deps.InspectLocalPath = func(context.Context, string) (git.InspectResult, error) {
 		inspectionCalls++
-		return git.GitInspectResult{
+		return git.InspectResult{
 			IsGitRepository: true,
 			RemoteURL:       "https://github.com/yishan-io/project.git",
 			CurrentBranch:   "main",

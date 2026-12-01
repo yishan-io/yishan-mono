@@ -292,9 +292,9 @@ func TestWorkspaceOpenProject_FolderSkipsGitInspection(t *testing.T) {
 
 func TestWorkspaceOpenProject_FolderReplacesKindlessTrackedRuntimeEntry(t *testing.T) {
 	inspectionCalls := 0
-	s := newTestHandlerWithInspectResolver(t, func(context.Context, string) (git.GitInspectResult, error) {
+	s := newTestHandlerWithInspectResolver(t, func(context.Context, string) (git.InspectResult, error) {
 		inspectionCalls++
-		return git.GitInspectResult{
+		return git.InspectResult{
 			IsGitRepository: true,
 			CurrentBranch:   "feature/legacy",
 			RemoteURL:       "https://github.com/acme/legacy.git",
@@ -363,9 +363,9 @@ func TestWorkspaceOpenProject_NormalWorkspaceInspectsGit(t *testing.T) {
 func newGitInspectionProbeHandler(t *testing.T) (*Service, *int) {
 	t.Helper()
 	inspectionCalls := 0
-	s := newTestHandlerWithInspectResolver(t, func(context.Context, string) (git.GitInspectResult, error) {
+	s := newTestHandlerWithInspectResolver(t, func(context.Context, string) (git.InspectResult, error) {
 		inspectionCalls++
-		return git.GitInspectResult{}, nil
+		return git.InspectResult{}, nil
 	})
 	return s, &inspectionCalls
 }

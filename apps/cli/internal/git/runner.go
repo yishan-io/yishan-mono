@@ -16,7 +16,7 @@ type CommandRunner interface {
 	CommandContext(context.Context, ...string) (*exec.Cmd, bool)
 }
 
-func (s *GitService) commandRunner() CommandRunner {
+func (s *Service) commandRunner() CommandRunner {
 	if s != nil && s.runner != nil {
 		return s.runner
 	}
@@ -24,7 +24,7 @@ func (s *GitService) commandRunner() CommandRunner {
 }
 
 // runReadCommand accepts exit 1 only for the native check-ignore protocol.
-func (s *GitService) runReadCommand(
+func (s *Service) runReadCommand(
 	ctx context.Context,
 	root, stdin string,
 	allowNoMatch bool,

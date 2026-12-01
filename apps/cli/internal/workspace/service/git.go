@@ -13,7 +13,7 @@ import (
 // Resolve the Git service on invocation: contract generation only registers methods.
 func onWorkspace[Req rpc.WorkspaceScoped, Res any](
 	s *Service,
-	fn func(*git.GitService, context.Context, string) (Res, error),
+	fn func(*git.Service, context.Context, string) (Res, error),
 ) func(context.Context, Req) (Res, error) {
 	return onWorkspaceWith(s, func(ctx context.Context, root string, _ Req) (Res, error) {
 		return fn(s.deps.Git, ctx, root)
@@ -43,22 +43,22 @@ func (s *Service) registerGit(router *rpc.Router) {
 }
 
 func (s *Service) registerGitReads(router *rpc.Router) {
-	rpc.Register(router, rpc.MethodGitInspect, onWorkspace[rpc.GitInspectParams](s, (*git.GitService).Inspect))
+	rpc.Register(router, rpc.MethodGitInspect, onWorkspace[rpc.GitInspectParams](s, (*git.Service).Inspect))
 	rpc.Register(
 		router,
 		rpc.MethodGitInspectPath,
-		func(ctx context.Context, req rpc.GitInspectPathParams) (git.GitInspectResult, error) {
+		func(ctx context.Context, req rpc.GitInspectPathParams) (git.InspectResult, error) {
 			return s.deps.Git.Inspect(ctx, req.Path)
 		},
 	)
-	rpc.Register(router, rpc.MethodGitListChanges, onWorkspace[rpc.GitStatusParams](s, (*git.GitService).ListChanges))
+	rpc.Register(router, rpc.MethodGitListChanges, onWorkspace[rpc.GitStatusParams](s, (*git.Service).ListChanges))
 	rpc.Register(
 		router,
 		rpc.MethodGitBranchStatus,
-		onWorkspace[rpc.GitStatusParams](s, (*git.GitService).BranchStatus),
+		onWorkspace[rpc.GitStatusParams](s, (*git.Service).BranchStatus),
 	)
-	rpc.Register(router, rpc.MethodGitBranches, onWorkspace[rpc.GitStatusParams](s, (*git.GitService).ListBranches))
-	rpc.Register(router, rpc.MethodGitAuthorName, onWorkspace[rpc.GitStatusParams](s, (*git.GitService).AuthorName))
+	rpc.Register(router, rpc.MethodGitBranches, onWorkspace[rpc.GitStatusParams](s, (*git.Service).ListBranches))
+	rpc.Register(router, rpc.MethodGitAuthorName, onWorkspace[rpc.GitStatusParams](s, (*git.Service).AuthorName))
 	rpc.Register(
 		router,
 		rpc.MethodGitCommitsToTarget,
@@ -66,7 +66,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 			s,
 			func(
 				ctx context.Context, root string, req rpc.GitTargetBranchParams,
-			) (git.GitCommitComparison, error) {
+			) (git.CommitComparison, error) {
 				return s.deps.Git.ListCommitsToTarget(ctx, root, req.TargetBranch)
 			},
 		),
@@ -78,7 +78,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 			s,
 			func(
 				ctx context.Context, root string, req rpc.GitTargetBranchParams,
-			) (git.GitBranchDiffSummary, error) {
+			) (git.BranchDiffSummary, error) {
 				return s.deps.Git.BranchDiffSummary(ctx, root, req.TargetBranch)
 			},
 		),
@@ -88,7 +88,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 		rpc.MethodGitCommitDiff,
 		onWorkspaceWith(
 			s,
-			func(ctx context.Context, root string, req rpc.GitCommitDiffParams) (git.GitDiffContent, error) {
+			func(ctx context.Context, root string, req rpc.GitCommitDiffParams) (git.DiffContent, error) {
 				return s.deps.Git.ReadCommitDiff(ctx, root, req.CommitHash, req.Path)
 			},
 		),
@@ -98,7 +98,7 @@ func (s *Service) registerGitReads(router *rpc.Router) {
 		rpc.MethodGitBranchDiff,
 		onWorkspaceWith(
 			s,
-			func(ctx context.Context, root string, req rpc.GitBranchDiffParams) (git.GitDiffContent, error) {
+			func(ctx context.Context, root string, req rpc.GitBranchDiffParams) (git.DiffContent, error) {
 				return s.deps.Git.ReadBranchComparisonDiff(ctx, root, req.TargetBranch, req.Path)
 			},
 		),
@@ -143,8 +143,8 @@ func (s *Service) registerGitChanges(router *rpc.Router) {
 			return s.deps.Git.CommitChanges(ctx, root, req.Message, req.Amend, req.Signoff)
 		}),
 	)
-	rpc.Register(router, rpc.MethodGitPush, onWorkspace[rpc.GitStatusParams](s, (*git.GitService).PushBranch))
-	rpc.Register(router, rpc.MethodGitPublish, onWorkspace[rpc.GitStatusParams](s, (*git.GitService).PublishBranch))
+	rpc.Register(router, rpc.MethodGitPush, onWorkspace[rpc.GitStatusParams](s, (*git.Service).PushBranch))
+	rpc.Register(router, rpc.MethodGitPublish, onWorkspace[rpc.GitStatusParams](s, (*git.Service).PublishBranch))
 }
 
 func (s *Service) registerGitBranches(router *rpc.Router) {

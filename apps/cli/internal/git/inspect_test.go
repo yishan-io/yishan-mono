@@ -20,7 +20,7 @@ func TestGitServiceInspect_CanonicalCheckoutRoot(t *testing.T) {
 		filepath.Join(alias, "subdir"),
 	} {
 		t.Run(path, func(t *testing.T) {
-			inspection, err := NewGitService().Inspect(context.Background(), path)
+			inspection, err := New().Inspect(context.Background(), path)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -75,7 +75,7 @@ func mustWorkingDirectory(t *testing.T) string {
 }
 
 func TestGitServiceInspect_NonRepositoryOmitsRoot(t *testing.T) {
-	inspection, err := NewGitService().Inspect(context.Background(), t.TempDir())
+	inspection, err := New().Inspect(context.Background(), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -270,7 +270,7 @@ func newWatchTestApp(t *testing.T, store *workspacestore.WorkspaceStore) *App {
 	events := eventbus.NewHub()
 	filesService := files.NewFileService()
 	registry := instance.NewRegistry(filesService)
-	gitService := git.NewGitService()
+	gitService := git.New()
 	terminals := terminal.NewManager()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,

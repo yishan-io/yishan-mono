@@ -8,41 +8,41 @@ const fetchTimeout = 30 * time.Second
 const branchCacheTTL = 30 * time.Second
 const branchPullRequestCacheTTL = 30 * time.Second
 
-type gitChange struct {
+type fileChange struct {
 	Path      string `json:"path"`
 	Kind      string `json:"kind"`
 	Additions int    `json:"additions"`
 	Deletions int    `json:"deletions"`
 }
 
-type GitChangesBySection struct {
-	Unstaged  []gitChange `json:"unstaged"`
-	Staged    []gitChange `json:"staged"`
-	Untracked []gitChange `json:"untracked"`
+type ChangesBySection struct {
+	Unstaged  []fileChange `json:"unstaged"`
+	Staged    []fileChange `json:"staged"`
+	Untracked []fileChange `json:"untracked"`
 }
 
-type GitBranchStatus struct {
+type BranchStatus struct {
 	HasUpstream bool `json:"hasUpstream"`
 	AheadCount  int  `json:"aheadCount"`
 }
 
-type GitBranchPullRequestStatus struct {
-	Found          bool                       `json:"found"`
-	Branch         string                     `json:"branch"`
-	Number         int                        `json:"number,omitempty"`
-	Title          string                     `json:"title,omitempty"`
-	URL            string                     `json:"url,omitempty"`
-	State          string                     `json:"state,omitempty"`
-	ReviewDecision string                     `json:"reviewDecision,omitempty"`
-	IsDraft        bool                       `json:"isDraft,omitempty"`
-	MergedAt       string                     `json:"mergedAt,omitempty"`
-	HeadRefName    string                     `json:"headRefName,omitempty"`
-	BaseRefName    string                     `json:"baseRefName,omitempty"`
-	Checks         []GitPullRequestCheck      `json:"checks,omitempty"`
-	Deployments    []GitPullRequestDeployment `json:"deployments,omitempty"`
+type BranchPullRequestStatus struct {
+	Found          bool                    `json:"found"`
+	Branch         string                  `json:"branch"`
+	Number         int                     `json:"number,omitempty"`
+	Title          string                  `json:"title,omitempty"`
+	URL            string                  `json:"url,omitempty"`
+	State          string                  `json:"state,omitempty"`
+	ReviewDecision string                  `json:"reviewDecision,omitempty"`
+	IsDraft        bool                    `json:"isDraft,omitempty"`
+	MergedAt       string                  `json:"mergedAt,omitempty"`
+	HeadRefName    string                  `json:"headRefName,omitempty"`
+	BaseRefName    string                  `json:"baseRefName,omitempty"`
+	Checks         []PullRequestCheck      `json:"checks,omitempty"`
+	Deployments    []PullRequestDeployment `json:"deployments,omitempty"`
 }
 
-type GitPullRequestCheck struct {
+type PullRequestCheck struct {
 	Name        string `json:"name"`
 	Workflow    string `json:"workflow,omitempty"`
 	State       string `json:"state"`
@@ -50,7 +50,7 @@ type GitPullRequestCheck struct {
 	URL         string `json:"url,omitempty"`
 }
 
-type GitPullRequestDeployment struct {
+type PullRequestDeployment struct {
 	ID              int64  `json:"id"`
 	Environment     string `json:"environment,omitempty"`
 	State           string `json:"state,omitempty"`
@@ -61,42 +61,42 @@ type GitPullRequestDeployment struct {
 	OriginalPayload string `json:"originalPayload,omitempty"`
 }
 
-type gitCommitFile struct {
+type commitFile struct {
 	Path    string `json:"path"`
 	OldPath string `json:"oldPath,omitempty"` // populated for renames/copies
 	Status  string `json:"status"`            // A, M, D, R, C, T, U, X
 }
 
-type gitCommit struct {
-	Hash         string          `json:"hash"`
-	ShortHash    string          `json:"shortHash"`
-	AuthorName   string          `json:"authorName"`
-	CommittedAt  string          `json:"committedAt"`
-	Subject      string          `json:"subject"`
-	ChangedFiles []gitCommitFile `json:"changedFiles"`
+type commit struct {
+	Hash         string       `json:"hash"`
+	ShortHash    string       `json:"shortHash"`
+	AuthorName   string       `json:"authorName"`
+	CommittedAt  string       `json:"committedAt"`
+	Subject      string       `json:"subject"`
+	ChangedFiles []commitFile `json:"changedFiles"`
 }
 
-type GitCommitComparison struct {
-	CurrentBranch   string          `json:"currentBranch"`
-	TargetBranch    string          `json:"targetBranch"`
-	AllChangedFiles []gitCommitFile `json:"allChangedFiles"`
-	Commits         []gitCommit     `json:"commits"`
+type CommitComparison struct {
+	CurrentBranch   string       `json:"currentBranch"`
+	TargetBranch    string       `json:"targetBranch"`
+	AllChangedFiles []commitFile `json:"allChangedFiles"`
+	Commits         []commit     `json:"commits"`
 }
 
-type GitBranchDiffSummary struct {
+type BranchDiffSummary struct {
 	FileCount int      `json:"fileCount"`
 	Additions int      `json:"additions"`
 	Deletions int      `json:"deletions"`
 	Files     []string `json:"files"`
 }
 
-type GitDiffContent struct {
+type DiffContent struct {
 	OldContent            string `json:"oldContent"`
 	NewContent            string `json:"newContent"`
 	ShouldSkipDecorations bool   `json:"shouldSkipDecorations,omitempty"`
 }
 
-type GitBranchList struct {
+type BranchList struct {
 	CurrentBranch    string   `json:"currentBranch"`
 	Branches         []string `json:"branches"`
 	LocalBranches    []string `json:"localBranches,omitempty"`
@@ -104,7 +104,7 @@ type GitBranchList struct {
 	WorktreeBranches []string `json:"worktreeBranches,omitempty"`
 }
 
-type GitInspectResult struct {
+type InspectResult struct {
 	RepositoryRoot  string `json:"repositoryRoot,omitempty"`
 	IsGitRepository bool   `json:"isGitRepository"`
 	RemoteURL       string `json:"remoteUrl,omitempty"`
@@ -112,11 +112,11 @@ type GitInspectResult struct {
 }
 
 type branchCacheEntry struct {
-	data GitBranchList
+	data BranchList
 	at   time.Time
 }
 
 type branchPullRequestCacheEntry struct {
-	data GitBranchPullRequestStatus
+	data BranchPullRequestStatus
 	at   time.Time
 }

@@ -113,7 +113,7 @@ func newTestServiceWithInspectResolver(
 	t *testing.T,
 	runtime *account.Session,
 	nodeID string,
-	inspectResolver func(context.Context, string) (git.GitInspectResult, error),
+	inspectResolver func(context.Context, string) (git.InspectResult, error),
 ) *Service {
 	svc, _ := newTestServiceWithAgentAndInspectResolver(t, runtime, nodeID, inspectResolver)
 	return svc
@@ -123,14 +123,14 @@ func newTestServiceWithAgentAndInspectResolver(
 	t *testing.T,
 	runtime *account.Session,
 	nodeID string,
-	inspectResolver func(context.Context, string) (git.GitInspectResult, error),
+	inspectResolver func(context.Context, string) (git.InspectResult, error),
 ) (*Service, *nodeagent.Service) {
 	t.Helper()
 	root := t.TempDir()
 	events := eventbus.NewHub()
 	filesService := files.NewFileService()
 	registry := instance.NewRegistry(filesService)
-	gitService := git.NewGitService()
+	gitService := git.New()
 	terminals := term.NewManager()
 	prTracker := workspaceprtracker.New(workspaceprtracker.TrackerDeps{
 		Instances: registry,
@@ -184,7 +184,7 @@ func newTestHandler(t *testing.T) *Service {
 
 func newTestHandlerWithInspectResolver(
 	t *testing.T,
-	inspectResolver func(context.Context, string) (git.GitInspectResult, error),
+	inspectResolver func(context.Context, string) (git.InspectResult, error),
 ) *Service {
 	t.Helper()
 	return newTestServiceWithInspectResolver(t, nil, "node-1", inspectResolver)

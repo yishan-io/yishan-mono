@@ -12,19 +12,11 @@ import (
 	gitexec "yishan/apps/cli/internal/git/exec"
 )
 
-// GitService provides git operations for workspaces.
-// Methods are grouped into focused files:
-//   - git_changes.go  — ListChanges, TrackChanges, UnstageChanges, RevertChanges, CommitChanges
-//   - git_branch.go   — BranchStatus, ListBranches, CurrentBranch, AuthorName, MainWorktreePath,
-//     ListCommitsToTarget, BranchDiffSummary, ReadCommitDiff, ReadBranchComparisonDiff
-//   - git_push.go     — PushBranch, PublishBranch, RenameBranch, RemoveBranch, FetchRefShallow,
-//     FetchRef, resolveRemote
-//   - git_pr.go       — BranchPullRequest, BranchPullRequestWithDetails, branchPullRequest,
-//     getPullRequestChecks, getPullRequestDeployments, getDeploymentStatus
-//   - git_worktree.go — CreateWorktree, RemoveWorktree
-//   - git_exec.go     — gitCommand, gitCommandCombined, ghCommand, ghJSON, parseNumstat,
-//     parseStatusOutput, helper functions
-type GitService struct {
+// Service provides git operations for workspaces. Methods are grouped by file:
+// changes.go (stage, revert, commit), branch.go (branches, commits, diffs),
+// push.go (push, rename, fetch), pr.go (pull requests via gh), ignore.go
+// (worktree readiness, ignore checks) and exec.go (gh and output parsing helpers).
+type Service struct {
 	runner                 CommandRunner
 	mu                     sync.RWMutex
 	branchCache            map[string]branchCacheEntry
@@ -38,29 +30,29 @@ type GitService struct {
 	ghEnv  []string
 }
 
-func NewGitService() *GitService {
-	return &GitService{
+func New() *Service {
+	return &Service{
 		branchCache:            make(map[string]branchCacheEntry),
 		branchPullRequestCache: make(map[string]branchPullRequestCacheEntry),
 	}
 }
 
-// NewGitServiceWithRunner injects command creation for worktree readiness,
+// NewWithRunner injects command creation for worktree readiness,
 // ignore checks, and head names (including CurrentBranch). Nil uses the shared runner.
-func NewGitServiceWithRunner(runner CommandRunner) *GitService {
-	s := NewGitService()
+func NewWithRunner(runner CommandRunner) *Service {
+	s := New()
 	s.runner = runner
 	return s
 }
 
-func (s *GitService) Inspect(ctx context.Context, path string) (GitInspectResult, error) {
+func (s *Service) Inspect(ctx context.Context, path string) (InspectResult, error) {
 	candidatePath := strings.TrimSpace(path)
 	if candidatePath == "" {
-		return GitInspectResult{}, apperror.New(apperror.InvalidParams, "path is required")
+		return InspectResult{}, apperror.New(apperror.InvalidParams, "path is required")
 	}
 	absPath, err := filepath.Abs(candidatePath)
 	if err != nil {
-		return GitInspectResult{}, err
+		return InspectResult{}, err
 	}
 	statInfo, err := os.Stat(absPath)
 	if err == nil && !statInfo.IsDir() {
@@ -68,19 +60,19 @@ func (s *GitService) Inspect(ctx context.Context, path string) (GitInspectResult
 	}
 	topLevel, err := gitexec.Output(ctx, absPath, "rev-parse", "--show-toplevel")
 	if err != nil || strings.TrimSpace(topLevel) == "" {
-		return GitInspectResult{IsGitRepository: false}, nil
+		return InspectResult{IsGitRepository: false}, nil
 	}
 	repoRoot, err := filepath.Abs(strings.TrimSpace(topLevel))
 	if err != nil {
-		return GitInspectResult{}, fmt.Errorf("resolve repository root: %w", err)
+		return InspectResult{}, fmt.Errorf("resolve repository root: %w", err)
 	}
 	repoRoot, err = filepath.EvalSymlinks(repoRoot)
 	if err != nil {
-		return GitInspectResult{}, fmt.Errorf("canonicalize repository root: %w", err)
+		return InspectResult{}, fmt.Errorf("canonicalize repository root: %w", err)
 	}
 	remoteURL, _ := gitexec.Output(ctx, repoRoot, "config", "--get", "remote.origin.url")
 	currentBranch, _ := gitexec.Output(ctx, repoRoot, "rev-parse", "--abbrev-ref", "HEAD")
-	return GitInspectResult{
+	return InspectResult{
 		IsGitRepository: true,
 		RepositoryRoot:  repoRoot,
 		RemoteURL:       strings.TrimSpace(remoteURL),

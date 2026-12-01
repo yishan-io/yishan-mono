@@ -57,7 +57,7 @@ func TestGitBranchStatusUsesWorkspacePath(t *testing.T) {
 		rpc.MethodGitBranchStatus,
 		json.RawMessage(`{"workspaceId":"ws-1"}`),
 	)
-	status, ok := result.(git.GitBranchStatus)
+	status, ok := result.(git.BranchStatus)
 	if err != nil || !ok || status.HasUpstream {
 		t.Fatalf("git.branchStatus = %+v, %v; want no upstream", result, err)
 	}

@@ -10,7 +10,7 @@ import (
 func TestGitServiceListChangesRenameScenarios(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("seed\n"), 0o644); err != nil {
 		t.Fatalf("write seed file: %v", err)
@@ -52,7 +52,7 @@ func TestGitServiceListChangesRenameScenarios(t *testing.T) {
 func TestGitServiceListChangesReconcilesDeleteAndUntrackedAsRename(t *testing.T) {
 	root := t.TempDir()
 	initGitRepo(t, root)
-	svc := NewGitService()
+	svc := New()
 
 	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("v1\n"), 0o644); err != nil {
 		t.Fatalf("write AGENTS.md: %v", err)
@@ -87,17 +87,17 @@ func TestParseNameStatusLines(t *testing.T) {
 	tests := []struct {
 		name   string
 		input  string
-		expect []gitCommitFile
+		expect []commitFile
 	}{
 		{
 			name:   "empty",
 			input:  "",
-			expect: []gitCommitFile{},
+			expect: []commitFile{},
 		},
 		{
 			name:  "modified and added",
 			input: "M\tsrc/foo.ts\nA\tsrc/bar.ts\n",
-			expect: []gitCommitFile{
+			expect: []commitFile{
 				{Path: "src/foo.ts", Status: "M"},
 				{Path: "src/bar.ts", Status: "A"},
 			},
@@ -105,28 +105,28 @@ func TestParseNameStatusLines(t *testing.T) {
 		{
 			name:  "deleted",
 			input: "D\told.ts",
-			expect: []gitCommitFile{
+			expect: []commitFile{
 				{Path: "old.ts", Status: "D"},
 			},
 		},
 		{
 			name:  "rename with similarity score",
 			input: "R100\told.ts\tnew.ts",
-			expect: []gitCommitFile{
+			expect: []commitFile{
 				{Path: "new.ts", OldPath: "old.ts", Status: "R"},
 			},
 		},
 		{
 			name:  "copy",
 			input: "C085\tsrc.ts\tdst.ts",
-			expect: []gitCommitFile{
+			expect: []commitFile{
 				{Path: "dst.ts", OldPath: "src.ts", Status: "C"},
 			},
 		},
 		{
 			name:  "ignores blank lines",
 			input: "\nM\ta.ts\n\nD\tb.ts\n",
-			expect: []gitCommitFile{
+			expect: []commitFile{
 				{Path: "a.ts", Status: "M"},
 				{Path: "b.ts", Status: "D"},
 			},

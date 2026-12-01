@@ -8,7 +8,7 @@ import (
 )
 
 // WorktreeReady checks that root is inside a Git working tree.
-func (s *GitService) WorktreeReady(ctx context.Context, root string) error {
+func (s *Service) WorktreeReady(ctx context.Context, root string) error {
 	out, err := s.runReadCommand(ctx, root, "", false, "rev-parse", "--is-inside-work-tree")
 	if err != nil {
 		return err
@@ -22,7 +22,7 @@ func (s *GitService) WorktreeReady(ctx context.Context, root string) error {
 // CheckIgnoredPaths reports Git's ignore decision for each nonempty, workspace-relative
 // path. Keys are preserved exactly, duplicates are checked once, and tracked files
 // retain native Git semantics.
-func (s *GitService) CheckIgnoredPaths(ctx context.Context, root string, paths []string) (map[string]bool, error) {
+func (s *Service) CheckIgnoredPaths(ctx context.Context, root string, paths []string) (map[string]bool, error) {
 	ignored := make(map[string]bool, len(paths))
 	var stdin strings.Builder
 	for _, path := range paths {

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func projectionReadOperations(svc *GitService) map[string]func(context.Context) error {
+func projectionReadOperations(svc *Service) map[string]func(context.Context) error {
 	return map[string]func(context.Context) error{
 		"changes": func(ctx context.Context) error { _, err := svc.ListChanges(ctx, "root"); return err },
 		"summary": func(ctx context.Context) error { _, err := svc.BranchDiffSummary(ctx, "root", "main"); return err },
@@ -49,7 +49,7 @@ func assertProjectionDeadline(t *testing.T, ctx context.Context, name string, pa
 	started := time.Now()
 	calls := 0
 	var sharedDeadline time.Time
-	svc := NewGitServiceWithRunner(
+	svc := NewWithRunner(
 		commandContextFunc(func(commandCtx context.Context, args ...string) (*exec.Cmd, bool) {
 			deadline, hasDeadline := commandCtx.Deadline()
 			if !hasDeadline || deadline.Before(started) || deadline.After(time.Now().Add(budget)) {
@@ -107,7 +107,7 @@ func assertProjectionStops(t *testing.T, name string, stopAt int, isDeadline boo
 	}
 	defer cancel()
 	calls := 0
-	svc := NewGitServiceWithRunner(commandContextFunc(func(commandCtx context.Context, _ ...string) (*exec.Cmd, bool) {
+	svc := NewWithRunner(commandContextFunc(func(commandCtx context.Context, _ ...string) (*exec.Cmd, bool) {
 		calls++
 		output := ""
 		if calls == stopAt {
@@ -133,14 +133,14 @@ func assertProjectionStops(t *testing.T, name string, stopAt int, isDeadline boo
 	}
 }
 
-func assertProjectionOutput(t *testing.T, svc *GitService, ctx context.Context, name string) {
+func assertProjectionOutput(t *testing.T, svc *Service, ctx context.Context, name string) {
 	t.Helper()
 	if name == "changes" {
 		sections, err := svc.ListChanges(ctx, "root")
 		if err != nil || len(sections.Unstaged) != 1 || len(sections.Staged) != 0 || len(sections.Untracked) != 0 {
 			t.Fatalf("sections=%+v err=%v", sections, err)
 		}
-		if sections.Unstaged[0] != (gitChange{Path: "file.ts", Kind: "modified", Additions: 2, Deletions: 1}) {
+		if sections.Unstaged[0] != (fileChange{Path: "file.ts", Kind: "modified", Additions: 2, Deletions: 1}) {
 			t.Fatalf("change=%+v", sections.Unstaged[0])
 		}
 		return

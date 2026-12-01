@@ -60,10 +60,10 @@ var skippedDiffExtensions = map[string]struct{}{
 	".zip":   {},
 }
 
-func (s *FileService) ReadDiff(ctx context.Context, root string, path string) (git.GitDiffContent, error) {
+func (s *FileService) ReadDiff(ctx context.Context, root string, path string) (git.DiffContent, error) {
 	fullPath, err := safeJoin(root, path, false)
 	if err != nil {
-		return git.GitDiffContent{}, err
+		return git.DiffContent{}, err
 	}
 
 	fileInfo, err := os.Stat(fullPath)
@@ -71,16 +71,16 @@ func (s *FileService) ReadDiff(ctx context.Context, root string, path string) (g
 		if os.IsNotExist(err) {
 			return s.readDiffForDeletedFile(ctx, root, fullPath)
 		}
-		return git.GitDiffContent{}, err
+		return git.DiffContent{}, err
 	}
 
 	if shouldSkipDiff(fullPath, fileInfo) {
-		return git.GitDiffContent{ShouldSkipDecorations: true}, nil
+		return git.DiffContent{ShouldSkipDecorations: true}, nil
 	}
 
 	relPath, err := filepath.Rel(root, fullPath)
 	if err != nil {
-		return git.GitDiffContent{}, err
+		return git.DiffContent{}, err
 	}
 
 	oldContent := gitCommandOutput(ctx, root, "show", fmt.Sprintf("HEAD:%s", relPath))
@@ -88,30 +88,30 @@ func (s *FileService) ReadDiff(ctx context.Context, root string, path string) (g
 	newBytes, readErr := os.ReadFile(fullPath)
 	if readErr != nil {
 		if os.IsNotExist(readErr) {
-			return git.GitDiffContent{OldContent: oldContent, NewContent: ""}, nil
+			return git.DiffContent{OldContent: oldContent, NewContent: ""}, nil
 		}
-		return git.GitDiffContent{}, readErr
+		return git.DiffContent{}, readErr
 	}
 
 	if bytes.IndexByte(newBytes, 0) >= 0 {
-		return git.GitDiffContent{ShouldSkipDecorations: true}, nil
+		return git.DiffContent{ShouldSkipDecorations: true}, nil
 	}
 
-	return git.GitDiffContent{OldContent: oldContent, NewContent: string(newBytes)}, nil
+	return git.DiffContent{OldContent: oldContent, NewContent: string(newBytes)}, nil
 }
 
 func (s *FileService) readDiffForDeletedFile(
 	ctx context.Context,
 	root string,
 	fullPath string,
-) (git.GitDiffContent, error) {
+) (git.DiffContent, error) {
 	relPath, err := filepath.Rel(root, fullPath)
 	if err != nil {
-		return git.GitDiffContent{}, err
+		return git.DiffContent{}, err
 	}
 
 	oldContent := gitCommandOutput(ctx, root, "show", fmt.Sprintf("HEAD:%s", relPath))
-	return git.GitDiffContent{OldContent: oldContent, NewContent: ""}, nil
+	return git.DiffContent{OldContent: oldContent, NewContent: ""}, nil
 }
 
 func shouldSkipDiff(fullPath string, fileInfo os.FileInfo) bool {

@@ -174,7 +174,7 @@ func (ws *Watchers) buildWorktreeWatcher(workspaceID string, worktreePath string
 		gitContext: gitContext, gitCancel: cancelGit,
 		workspaceID: workspaceID, path: worktreePath, resolvedGitDir: ResolveGitDir(worktreePath), sink: ws.sink,
 		readyAt: time.Now().Add(watcherStartupLag), done: make(chan struct{}), onGitChanged: ws.onGitChanged,
-		ignoredPaths: make(map[string]bool), gitService: git.NewGitService(),
+		ignoredPaths: make(map[string]bool), gitService: git.New(),
 	}
 
 	contextLinkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
