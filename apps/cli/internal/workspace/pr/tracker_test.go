@@ -275,6 +275,24 @@ func TestWorkspacePRTracker_ClearsPullRequestWhenHeadCannotBeResolved(t *testing
 	}
 }
 
+// waitForUntracked polls until the workspace is absent from the active set
+// (the immediate refresh drops unsupported workspaces) or a deadline passes.
+func waitForUntracked(tracker *Tracker, workspaceID string) bool {
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		tracker.mu.Lock()
+		_, tracked := tracker.active[workspaceID]
+		tracker.mu.Unlock()
+		if !tracked {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
 func TestWorkspacePRTracker_EnsureTrackedSkipsUnsupportedProvider(t *testing.T) {
 	manager, ws := openTrackedWorkspace(t)
 	tracker := New(TrackerDeps{Instances: manager, Git: git.NewClient()})
@@ -287,13 +305,8 @@ func TestWorkspacePRTracker_EnsureTrackedSkipsUnsupportedProvider(t *testing.T) 
 	}
 
 	tracker.EnsureTracked(ws.Path, true)
-	time.Sleep(30 * time.Millisecond)
 
-	trackerHasWorkspace := false
-	tracker.mu.Lock()
-	_, trackerHasWorkspace = tracker.active[ws.ID]
-	tracker.mu.Unlock()
-	if trackerHasWorkspace {
+	if !waitForUntracked(tracker, ws.ID) {
 		t.Fatalf("expected workspace %q to remain untracked for unsupported provider", ws.ID)
 	}
 }
@@ -309,12 +322,8 @@ func TestWorkspacePRTracker_EnsureTrackedSkipsWorkspaceWithoutRemote(t *testing.
 	}
 
 	tracker.EnsureTracked(ws.Path, true)
-	time.Sleep(30 * time.Millisecond)
 
-	tracker.mu.Lock()
-	_, tracked := tracker.active[ws.ID]
-	tracker.mu.Unlock()
-	if tracked {
+	if !waitForUntracked(tracker, ws.ID) {
 		t.Fatalf("expected workspace %q to remain untracked without remote", ws.ID)
 	}
 }

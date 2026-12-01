@@ -20,6 +20,14 @@ const (
 type branchLists struct {
 	mu      sync.Mutex
 	entries map[string]branchListEntry
+	now     func() time.Time // test seam; nil means time.Now
+}
+
+func (b *branchLists) clock() time.Time {
+	if b.now != nil {
+		return b.now()
+	}
+	return time.Now()
 }
 
 type branchListEntry struct {
@@ -31,7 +39,7 @@ func (b *branchLists) get(root string) (git.BranchList, bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	entry, ok := b.entries[root]
-	if !ok || time.Since(entry.at) >= branchListTTL {
+	if !ok || b.clock().Sub(entry.at) >= branchListTTL {
 		return git.BranchList{}, false
 	}
 	return entry.list, true
@@ -43,7 +51,7 @@ func (b *branchLists) put(root string, list git.BranchList) {
 	if b.entries == nil {
 		b.entries = make(map[string]branchListEntry)
 	}
-	b.entries[root] = branchListEntry{list: list, at: time.Now()}
+	b.entries[root] = branchListEntry{list: list, at: b.clock()}
 }
 
 // ListBranches serves git.branches. A fresh listing also starts a background

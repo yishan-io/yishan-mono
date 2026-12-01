@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"yishan/apps/cli/internal/account"
@@ -25,10 +26,13 @@ import (
 // a close, even a failing one, never writes a workspace record to api-service:
 // workspace records are local only.
 func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T) {
+	var callsMu sync.Mutex
 	var calls []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
+		callsMu.Lock()
 		calls = append(calls, r.Method+" "+r.URL.Path+" "+string(body))
+		callsMu.Unlock()
 		_, _ = w.Write(
 			[]byte(
 				`{"workspace":{"id":"ws-1","organizationId":"org-1","projectId":"project-1","userId":"user-1","nodeId":"node-1","kind":"worktree","status":"closing","branch":"feature-a","sourceBranch":"main","localPath":"/tmp/ws","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z"}}`,
@@ -66,6 +70,9 @@ func TestCloseWorkspaceLocally_MakesNoRemoteCallsOnTeardownFailure(t *testing.T)
 		t.Fatalf("expected teardown failure (workspace not registered in manager)")
 	}
 
+	server.Close() // waits for in-flight handlers before calls is read
+	callsMu.Lock()
+	defer callsMu.Unlock()
 	if len(calls) != 0 {
 		t.Fatalf("workspace records are local; expected no api-service calls, got %v", calls)
 	}
@@ -80,8 +87,19 @@ func TestWorkspaceClose_LocalNode_TakesLocalClosePath(t *testing.T) {
 		t.Fatalf("marshal: %v", err)
 	}
 	_, err = s.callRPCForTest(context.Background(), rpc.MethodWorkspaceClose, params)
-	if err == nil || strings.Contains(err.Error(), "relay not connected") {
-		t.Fatalf("expected local close path (not relay), got err=%v", err)
+	// The workspace row is persisted but not registered in the local manager,
+	// so the local close path fails with the manager's not-found error rather
+	// than a relay-routing error, and the persisted row stays untouched.
+	if err == nil || !strings.Contains(err.Error(), "workspace not found") ||
+		strings.Contains(err.Error(), "relay not connected") {
+		t.Fatalf("expected local close failure (workspace not found), got err=%v", err)
+	}
+	row, getErr := workspacestore.NewWorkspaces(s.testDatabase()).Get(context.Background(), "ws-1")
+	if getErr != nil {
+		t.Fatalf("get persisted workspace: %v", getErr)
+	}
+	if row.Status != "active" {
+		t.Fatalf("persisted status = %q, want active after failed local close", row.Status)
 	}
 }
 
