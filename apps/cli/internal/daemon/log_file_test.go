@@ -31,7 +31,7 @@ func TestResolveRuntimeLogFilePath_UsesAccountPathAfterUserIDResolves(t *testing
 		config.AccountDirName,
 		"user_123",
 		daemonruntime.LogDirName,
-		daemonruntime.RuntimeLogFileName,
+		daemonruntime.AccountLogFileName,
 	)
 	if got != want {
 		t.Fatalf("runtime log path = %q, want %q", got, want)
@@ -123,7 +123,7 @@ func TestSwitchRuntimeLogFile_ChangesWriterAfterAccountResolution(t *testing.T) 
 		config.AccountDirName,
 		"user_123",
 		daemonruntime.LogDirName,
-		daemonruntime.RuntimeLogFileName,
+		daemonruntime.AccountLogFileName,
 	)
 	if cfg.LogFilePath != want {
 		t.Fatalf("config log path = %q, want %q", cfg.LogFilePath, want)

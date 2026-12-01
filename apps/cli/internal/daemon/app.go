@@ -40,9 +40,9 @@ type Config struct {
 	// AgentStderr captures managed agent process stderr. It follows the active
 	// daemon log writer when account-scoped logging is enabled.
 	AgentStderr io.Writer
-	// DaemonWSEndpoint is the loopback endpoint injected into managed children.
-	DaemonWSEndpoint string
-	Database         *sql.DB
+	// WSEndpoint is the loopback endpoint injected into managed children.
+	WSEndpoint string
+	Database   *sql.DB
 	// EnvDir is the profile (env root) directory: the token-usage pricing
 	// cache stays machine/runtime-level and does not move with the account.
 	EnvDir string

@@ -28,7 +28,7 @@ func (a *App) wireScheduledJobs(cfg Config, projects *nodeproject.Service) error
 // newScheduledJobRuntime wires the scheduled job service and scheduler.
 func newScheduledJobRuntime(cfg Config, projectSvc *nodeproject.Service) (*scheduledjob.Runtime, error) {
 	workspaces := workspacestore.NewWorkspaces(cfg.Database)
-	runner := agentrun.Runner{DaemonWSEndpoint: cfg.DaemonWSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
+	runner := agentrun.Runner{DaemonWSEndpoint: cfg.WSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
 	return scheduledjob.NewRuntime(scheduledjob.Deps{
 		Store: jobstore.NewJobs(cfg.Database), NodeID: cfg.NodeID,
 		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {

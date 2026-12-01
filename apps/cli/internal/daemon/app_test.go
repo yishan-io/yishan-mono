@@ -12,11 +12,11 @@ import (
 	"yishan/apps/cli/internal/terminal"
 )
 
-func TestBootstrapPropagatesDaemonEndpoint(t *testing.T) {
+func TestBootstrap_PropagatesWSEndpoint(t *testing.T) {
 	database := openTestDB(t)
 	endpoint := "ws://127.0.0.1:4312/ws"
 	application, err := Bootstrap(Config{
-		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(), DaemonWSEndpoint: endpoint,
+		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(), WSEndpoint: endpoint,
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)

@@ -15,9 +15,9 @@ import (
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
 )
 
-func TestFindDaemon(t *testing.T) {
+func TestFind(t *testing.T) {
 	configPath := filepath.Join(t.TempDir(), "credential.yaml")
-	if _, err := FindDaemon(configPath); !errors.Is(err, ErrNotRunning) {
+	if _, err := Find(configPath); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("without state: %v", err)
 	}
 	for _, status := range []int{http.StatusOK, http.StatusServiceUnavailable} {
@@ -38,12 +38,12 @@ func TestFindDaemon(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			state := daemonruntime.RuntimeState{PID: os.Getpid(), Host: host, Port: port}
+			state := daemonruntime.State{PID: os.Getpid(), Host: host, Port: port}
 			path := filepath.Join(filepath.Dir(configPath), daemonruntime.StateFileName)
 			if err := daemonruntime.SaveState(path, state); err != nil {
 				t.Fatal(err)
 			}
-			got, err := FindDaemon(configPath)
+			got, err := Find(configPath)
 			if status == http.StatusOK && (err != nil || got != "ws://"+addr+"/ws") {
 				t.Fatalf("FindDaemon = %q, %v", got, err)
 			}
@@ -54,41 +54,41 @@ func TestFindDaemon(t *testing.T) {
 	}
 }
 
-func TestLocateDaemon(t *testing.T) {
+func TestLocate(t *testing.T) {
 	configPath := filepath.Join(t.TempDir(), "credential.yaml")
 	statePath := filepath.Join(filepath.Dir(configPath), daemonruntime.StateFileName)
-	if _, err := LocateDaemon(configPath); !errors.Is(err, ErrNotRunning) {
+	if _, err := Locate(configPath); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("without state: %v", err)
 	}
 
 	// A live process that does not answer /healthz is still located: one-shot
 	// calls must not fail just because the daemon is busy.
-	state := daemonruntime.RuntimeState{PID: os.Getpid(), Host: "127.0.0.1", Port: 1}
+	state := daemonruntime.State{PID: os.Getpid(), Host: "127.0.0.1", Port: 1}
 	if err := daemonruntime.SaveState(statePath, state); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := LocateDaemon(configPath); err != nil || got != "ws://127.0.0.1:1/ws" {
+	if got, err := Locate(configPath); err != nil || got != "ws://127.0.0.1:1/ws" {
 		t.Fatalf("LocateDaemon = %q, %v", got, err)
 	}
 
 	if err := os.WriteFile(statePath, []byte("{not json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := LocateDaemon(configPath); !errors.Is(err, ErrNotRunning) {
+	if _, err := Locate(configPath); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("corrupt state: %v", err)
 	}
 }
 
 func TestPlanStartDecisions(t *testing.T) {
-	liveState := &daemonruntime.RuntimeState{PID: 200, Host: "127.0.0.1", Port: 43123}
-	otherState := &daemonruntime.RuntimeState{PID: 300, Host: "127.0.0.1", Port: 43124}
+	liveState := &daemonruntime.State{PID: 200, Host: "127.0.0.1", Port: 43123}
+	otherState := &daemonruntime.State{PID: 300, Host: "127.0.0.1", Port: 43124}
 
 	tests := []struct {
 		name         string
 		lockHeld     bool
 		holderPID    int
 		holderAlive  bool
-		state        *daemonruntime.RuntimeState
+		state        *daemonruntime.State
 		stateHealthy bool
 		wantDecision startDecision
 		wantPID      int
@@ -247,7 +247,7 @@ func TestResolveStopPIDIgnoresStateRecordWithoutLock(t *testing.T) {
 	statePath := dir + "/" + daemonruntime.StateFileName
 	lockPath := daemonruntime.LockFilePathForState(statePath)
 
-	state := daemonruntime.RuntimeState{PID: os.Getpid(), Host: "127.0.0.1", Port: 43123}
+	state := daemonruntime.State{PID: os.Getpid(), Host: "127.0.0.1", Port: 43123}
 	if err := daemonruntime.SaveState(statePath, state); err != nil {
 		t.Fatalf("save state: %v", err)
 	}

@@ -18,7 +18,7 @@ import (
 )
 
 func saveDaemonState(cfg RunConfig, dr *daemonRuntime) error {
-	if err := daemonruntime.SaveState(dr.statePath, daemonruntime.RuntimeState{
+	if err := daemonruntime.SaveState(dr.statePath, daemonruntime.State{
 		PID:       os.Getpid(),
 		Host:      cfg.Host,
 		Port:      dr.actualPort,

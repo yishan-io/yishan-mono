@@ -18,7 +18,7 @@ const StateFileName = "daemon.state.json"
 // DetachedEnvKey marks a daemon started in the background.
 const DetachedEnvKey = "YISHAN_DAEMON_DETACHED"
 
-type RuntimeState struct {
+type State struct {
 	PID       int       `json:"pid"`
 	Host      string    `json:"host"`
 	Port      int       `json:"port"`
@@ -38,31 +38,31 @@ func ResolveStateFilePath(configPath string) (string, error) {
 	return filepath.Join(yishanHome, StateFileName), nil
 }
 
-func LoadState(path string) (RuntimeState, error) {
+func LoadState(path string) (State, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return RuntimeState{}, err
+		return State{}, err
 	}
 
-	var state RuntimeState
+	var state State
 	if err := json.Unmarshal(raw, &state); err != nil {
-		return RuntimeState{}, fmt.Errorf("parse daemon state file %q: %w", path, err)
+		return State{}, fmt.Errorf("parse daemon state file %q: %w", path, err)
 	}
 
 	if state.PID <= 0 || strings.TrimSpace(state.Host) == "" || state.Port <= 0 {
-		return RuntimeState{}, fmt.Errorf("invalid daemon state file %q", path)
+		return State{}, fmt.Errorf("invalid daemon state file %q", path)
 	}
 	if !IsProcessRunning(state.PID) {
 		if err := RemoveState(path); err != nil {
-			return RuntimeState{}, fmt.Errorf("remove stale daemon state file %q: %w", path, err)
+			return State{}, fmt.Errorf("remove stale daemon state file %q: %w", path, err)
 		}
-		return RuntimeState{}, &os.PathError{Op: "open", Path: path, Err: os.ErrNotExist}
+		return State{}, &os.PathError{Op: "open", Path: path, Err: os.ErrNotExist}
 	}
 
 	return state, nil
 }
 
-func SaveState(path string, state RuntimeState) error {
+func SaveState(path string, state State) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("create daemon state dir for %q: %w", path, err)
 	}
@@ -109,7 +109,7 @@ func RemoveOwnedState(path string, pid int) {
 		return
 	}
 
-	var state RuntimeState
+	var state State
 	if err := json.Unmarshal(raw, &state); err != nil {
 		return
 	}

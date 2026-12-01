@@ -9,7 +9,7 @@ import (
 
 func TestLoadState_AllowsRunningCurrentProcess(t *testing.T) {
 	statePath := filepath.Join(t.TempDir(), StateFileName)
-	state := RuntimeState{
+	state := State{
 		PID:       os.Getpid(),
 		Host:      "127.0.0.1",
 		Port:      43123,
@@ -30,7 +30,7 @@ func TestLoadState_AllowsRunningCurrentProcess(t *testing.T) {
 
 func TestLoadState_RemovesStaleStateFileForDeadProcess(t *testing.T) {
 	statePath := filepath.Join(t.TempDir(), StateFileName)
-	state := RuntimeState{
+	state := State{
 		PID:       999999,
 		Host:      "127.0.0.1",
 		Port:      43123,
@@ -54,7 +54,7 @@ func TestRemoveOwnedState_RemovesOnlyOwnedState(t *testing.T) {
 
 	// State records a different daemon's pid (e.g. a twin that took over the
 	// profile before this one exited) — the file must be left in place.
-	other := RuntimeState{
+	other := State{
 		PID:       999999,
 		Host:      "127.0.0.1",
 		Port:      43123,
@@ -69,7 +69,7 @@ func TestRemoveOwnedState_RemovesOnlyOwnedState(t *testing.T) {
 	}
 
 	// State records this process's pid — removed.
-	owned := RuntimeState{
+	owned := State{
 		PID:       os.Getpid(),
 		Host:      "127.0.0.1",
 		Port:      43124,

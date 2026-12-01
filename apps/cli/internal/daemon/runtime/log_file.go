@@ -10,7 +10,7 @@ import (
 const (
 	LogDirName         = "logs"
 	SystemLogFileName  = "system.log"
-	RuntimeLogFileName = "runtime.log"
+	AccountLogFileName = "runtime.log"
 )
 
 // ResolveLogFilePath returns the default daemon log file path based on the

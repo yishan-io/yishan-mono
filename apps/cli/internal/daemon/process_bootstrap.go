@@ -124,17 +124,17 @@ func buildHandler(
 	}
 
 	app, err := Bootstrap(Config{
-		Session:          runtime,
-		NodeID:           daemonID,
-		DaemonWSEndpoint: daemonWSEndpoint,
-		LogFilePath:      cfg.LogFilePath,
-		AgentStderr:      cfg.LogFileWriter,
-		Database:         database,
-		EnvDir:           envDir,
-		DataDir:          dataDir,
-		RelayEnabled:     cfg.RelayEnabled,
-		RelayURL:         cfg.RelayURL,
-		RelayToken:       cfg.RelayToken,
+		Session:      runtime,
+		NodeID:       daemonID,
+		WSEndpoint:   daemonWSEndpoint,
+		LogFilePath:  cfg.LogFilePath,
+		AgentStderr:  cfg.LogFileWriter,
+		Database:     database,
+		EnvDir:       envDir,
+		DataDir:      dataDir,
+		RelayEnabled: cfg.RelayEnabled,
+		RelayURL:     cfg.RelayURL,
+		RelayToken:   cfg.RelayToken,
 	})
 	if err != nil {
 		_ = database.Close() // cleanup after failed daemon bootstrap

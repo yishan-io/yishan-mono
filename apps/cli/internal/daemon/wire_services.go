@@ -38,7 +38,7 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	a.store = store
 	pullRequests := workspacestore.NewPullRequests(cfg.Database)
 	a.git = git.New()
-	a.terminals = newTerminalManager(cfg.DaemonWSEndpoint)
+	a.terminals = newTerminalManager(cfg.WSEndpoint)
 	cleanupStore := workspacestore.NewCleanups(cfg.Database)
 	a.events = eventbus.NewHub()
 	a.wireWorkspaceObservers(pullRequests)
@@ -52,7 +52,7 @@ func (a *App) wireServices(cfg Config) (*nodeproject.Service, *terminal.Service,
 	a.memory = initMemoryService(
 		cfg.DataDir,
 		memory.LoadConfig(agentCtx, preferenceStore(cfg.Database)),
-		cfg.DaemonWSEndpoint,
+		cfg.WSEndpoint,
 	)
 	usage := usageservice.NewUsageTracker()
 
@@ -183,7 +183,7 @@ func (a *App) wireWorkspaceAgent(cfg Config, ctx context.Context, cancel context
 	agentSvc := nodeagent.NewService(nodeagent.Deps{
 		Workspace: a.workspaceSvc, AgentMgr: a.agentMgr, ModelList: a.modelList,
 		Events: a.events, Terminals: a.terminals, AgentLifecycleCtx: ctx, AgentLifecycleCancel: cancel,
-		DaemonWSEndpoint: cfg.DaemonWSEndpoint, ServerCtx: context.Background(),
+		DaemonWSEndpoint: cfg.WSEndpoint, ServerCtx: context.Background(),
 	})
 	a.agentSvc = agentSvc
 	a.workspaceSvc.SetCreateFollowUp(agentSvc)

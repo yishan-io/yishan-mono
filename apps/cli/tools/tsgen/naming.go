@@ -88,6 +88,8 @@ var tsNames = map[string]string{
 	"yishan/apps/cli/internal/memory.ConfigResult": "MemoryConfigResult",
 	// clitools: the mutation result renamed to drop the CLITool prefix keeps its TS name.
 	"yishan/apps/cli/internal/clitools.MutationResult": "CLIToolMutationResult",
+	// daemon: the ping result renamed to drop the Daemon prefix keeps its TS name.
+	"yishan/apps/cli/internal/daemon.PingResult": "DaemonPingResult",
 }
 
 // goKey is the key of t in tsNames.

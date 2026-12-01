@@ -7,8 +7,8 @@ import (
 	"yishan/apps/cli/internal/rpc"
 )
 
-// DaemonPingResult acknowledges that the daemon is reachable.
-type DaemonPingResult struct {
+// PingResult acknowledges that the daemon is reachable.
+type PingResult struct {
 	Status string `json:"status"`
 }
 
@@ -18,8 +18,8 @@ type FrontendEventsStreamResult struct {
 }
 
 func registerHostRPC(router *rpc.Router, hub *eventbus.Hub) {
-	rpc.RegisterNoParams(router, rpc.MethodDaemonPing, func(context.Context) (DaemonPingResult, error) {
-		return DaemonPingResult{Status: "ok"}, nil
+	rpc.RegisterNoParams(router, rpc.MethodDaemonPing, func(context.Context) (PingResult, error) {
+		return PingResult{Status: "ok"}, nil
 	})
 	rpc.RegisterConnNoParams(router, rpc.MethodFrontendEventsStream,
 		func(_ context.Context, connection *rpc.Connection) (FrontendEventsStreamResult, error) {
