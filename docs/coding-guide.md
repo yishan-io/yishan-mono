@@ -357,6 +357,12 @@ allowed imports and existing exceptions.
 - **No leftovers.** Do not keep one-line functions that only forward to another
   function, plain aliases (`spec := source`), or a variable assigned only to be
   returned on the next line.
+- **Trim only what a user typed.** Trim user-entered text (names, branch names, titles,
+  tags, prompts, CLI flags and arguments) once where it enters: the CLI flag parser or
+  the RPC handler. Do not trim or re-normalize IDs, kinds, statuses or paths that come
+  from the desktop, the database, the instance registry or another service; check
+  only that a required value is not empty. Trimming process output or file content
+  is parsing, not defence — do it only where the format needs it.
 - **RPC type names are the TS contract.** `tools/tsgen` uses the Go type name as the
   TS name. When renaming a type that is on the wire, add its old TS name to
   `tsNames` in `tools/tsgen/naming.go` so the generated contract stays the same;
