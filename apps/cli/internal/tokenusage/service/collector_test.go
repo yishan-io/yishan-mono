@@ -43,9 +43,11 @@ func TestCloseIsIdempotent(t *testing.T) {
 func TestScanNowSkipsRunningAgents(t *testing.T) {
 	repo := &countingHourlyUsageRepository{}
 	collector := newTestCollector(t, repo)
+	collector.mu.Lock()
 	for _, kind := range tokenUsageScannableAgentKinds {
 		collector.stateLocked(kind).running = true
 	}
+	collector.mu.Unlock()
 
 	collector.ScanNow("test")
 
