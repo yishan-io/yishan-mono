@@ -26,53 +26,7 @@ func New(cfg *config.Config) *Session {
 	return &Session{appCfg: cfg}
 }
 
-var defaultSession = New(nil)
-
-func Default() *Session {
-	return defaultSession
-}
-
-func Configure(cfg *config.Config) {
-	defaultSession = New(cfg)
-}
-
-func APIClient() *cloudapi.Client {
-	return defaultSession.APIClient()
-}
-
-func APIConfigured() bool {
-	return defaultSession.APIConfigured()
-}
-
-func APIToken() string {
-	return defaultSession.APIToken()
-}
-
-func PersistAuthTokens(update cloudapi.TokenUpdate) error {
-	return defaultSession.PersistAuthTokens(update)
-}
-
-func GetAccessToken() (accessToken string, accessTokenExpiresAt string, err error) {
-	return defaultSession.GetAccessToken()
-}
-
 const accessTokenEarlyRefreshWindow = 30 * time.Second
-
-func EnsureFreshAccessToken() (accessToken string, accessTokenExpiresAt string, err error) {
-	return defaultSession.EnsureFreshAccessToken()
-}
-
-func CheckAuthStatus() (authenticated bool, expiresAt string, err error) {
-	return defaultSession.CheckAuthStatus()
-}
-
-func ClearAuthState() error {
-	return defaultSession.ClearAuthState()
-}
-
-func ReloadAuthConfig() error {
-	return defaultSession.ReloadAuthConfig()
-}
 
 func (r *Session) APIClient() *cloudapi.Client {
 	r.mu.RLock()

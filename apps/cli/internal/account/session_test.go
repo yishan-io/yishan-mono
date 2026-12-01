@@ -26,12 +26,9 @@ func TestPersistAuthTokensRejectsStaleExpiryUpdate(t *testing.T) {
 			RefreshTokenExpiresAt: "2026-05-11T11:10:00Z",
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() {
-		Configure(nil)
-	})
+	session := New(cfg)
 
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:           cfg.API.Token,
 		RefreshToken:          cfg.API.RefreshToken,
 		AccessTokenExpiresAt:  cfg.API.AccessTokenExpiresAt,
@@ -40,7 +37,7 @@ func TestPersistAuthTokensRejectsStaleExpiryUpdate(t *testing.T) {
 		t.Fatalf("seed config: %v", err)
 	}
 
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:           "stale-access",
 		RefreshToken:          "stale-refresh",
 		AccessTokenExpiresAt:  "2026-05-11T09:10:00Z",
@@ -77,12 +74,9 @@ func TestPersistAuthTokensAcceptsNewerExpiryUpdate(t *testing.T) {
 			RefreshTokenExpiresAt: "2026-05-11T10:10:00Z",
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() {
-		Configure(nil)
-	})
+	session := New(cfg)
 
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:           "new-access",
 		RefreshToken:          "new-refresh",
 		AccessTokenExpiresAt:  "2026-05-11T10:10:00Z",
@@ -119,12 +113,9 @@ func TestPersistAuthTokensClearsRefreshFieldsWhenUpdateOmitsThem(t *testing.T) {
 			RefreshTokenExpiresAt: "2026-05-11T10:10:00Z",
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() {
-		Configure(nil)
-	})
+	session := New(cfg)
 
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{AccessToken: "service-token"}); err != nil {
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{AccessToken: "service-token"}); err != nil {
 		t.Fatalf("persist service token update: %v", err)
 	}
 
@@ -176,10 +167,9 @@ func TestGetAccessTokenReturnsInMemoryToken(t *testing.T) {
 			AccessTokenExpiresAt: "2026-05-11T10:00:00Z",
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() { Configure(nil) })
+	session := New(cfg)
 
-	token, expiresAt, err := GetAccessToken()
+	token, expiresAt, err := session.GetAccessToken()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -192,8 +182,8 @@ func TestGetAccessTokenReturnsInMemoryToken(t *testing.T) {
 }
 
 func TestGetAccessTokenErrorsWhenNotConfigured(t *testing.T) {
-	Configure(nil)
-	token, _, err := GetAccessToken()
+	session := New(nil)
+	token, _, err := session.GetAccessToken()
 	if err == nil {
 		t.Fatal("expected error when not configured")
 	}
@@ -209,10 +199,9 @@ func TestGetAccessTokenErrorsWhenNoToken(t *testing.T) {
 			BaseURL: "https://api.yishan.io",
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() { Configure(nil) })
+	session := New(cfg)
 
-	token, _, err := GetAccessToken()
+	token, _, err := session.GetAccessToken()
 	if err == nil {
 		t.Fatal("expected error when token is empty")
 	}
@@ -232,10 +221,9 @@ func TestEnsureFreshAccessTokenReturnsFreshTokenWithoutAPICall(t *testing.T) {
 			AccessTokenExpiresAt: futureExpiry,
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() { Configure(nil) })
+	session := New(cfg)
 
-	token, expiresAt, err := EnsureFreshAccessToken()
+	token, expiresAt, err := session.EnsureFreshAccessToken()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -282,10 +270,9 @@ func TestEnsureFreshAccessTokenRefreshesExpiredToken(t *testing.T) {
 			RefreshTokenExpiresAt: time.Now().Add(24 * time.Hour).Format(time.RFC3339Nano),
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() { Configure(nil) })
+	session := New(cfg)
 
-	token, _, err := EnsureFreshAccessToken()
+	token, _, err := session.EnsureFreshAccessToken()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -298,8 +285,8 @@ func TestEnsureFreshAccessTokenRefreshesExpiredToken(t *testing.T) {
 }
 
 func TestEnsureFreshAccessTokenErrorsWhenNotConfigured(t *testing.T) {
-	Configure(nil)
-	token, _, err := EnsureFreshAccessToken()
+	session := New(nil)
+	token, _, err := session.EnsureFreshAccessToken()
 	if err == nil {
 		t.Fatal("expected error when not configured")
 	}
@@ -346,10 +333,9 @@ func TestCheckAuthStatusReturnsTrueForValidSession(t *testing.T) {
 			RefreshTokenExpiresAt: time.Now().Add(24 * time.Hour).Format(time.RFC3339Nano),
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() { Configure(nil) })
+	session := New(cfg)
 
-	authenticated, _, err := CheckAuthStatus()
+	authenticated, _, err := session.CheckAuthStatus()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -359,8 +345,8 @@ func TestCheckAuthStatusReturnsTrueForValidSession(t *testing.T) {
 }
 
 func TestCheckAuthStatusReturnsFalseWhenNotConfigured(t *testing.T) {
-	Configure(nil)
-	authenticated, _, err := CheckAuthStatus()
+	session := New(nil)
+	authenticated, _, err := session.CheckAuthStatus()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -396,10 +382,9 @@ func TestCheckAuthStatusReturnsFalseWhenTokenInvalid(t *testing.T) {
 			RefreshTokenExpiresAt: time.Now().Add(24 * time.Hour).Format(time.RFC3339Nano),
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() { Configure(nil) })
+	session := New(cfg)
 
-	authenticated, _, err := CheckAuthStatus()
+	authenticated, _, err := session.CheckAuthStatus()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -432,10 +417,9 @@ func TestCheckAuthStatus_ClearsPersistedCredentialsWhenRefreshTokenInvalid(t *te
 			RefreshTokenExpiresAt: time.Now().Add(24 * time.Hour).Format(time.RFC3339Nano),
 		},
 	}
-	Configure(cfg)
-	t.Cleanup(func() { Configure(nil) })
+	session := New(cfg)
 
-	if err := PersistAuthTokens(cloudapi.TokenUpdate{
+	if err := session.PersistAuthTokens(cloudapi.TokenUpdate{
 		AccessToken:           cfg.API.Token,
 		RefreshToken:          cfg.API.RefreshToken,
 		AccessTokenExpiresAt:  cfg.API.AccessTokenExpiresAt,
@@ -444,7 +428,7 @@ func TestCheckAuthStatus_ClearsPersistedCredentialsWhenRefreshTokenInvalid(t *te
 		t.Fatalf("seed credential file: %v", err)
 	}
 
-	authenticated, _, err := CheckAuthStatus()
+	authenticated, _, err := session.CheckAuthStatus()
 	if err != nil {
 		t.Fatalf("check auth status: %v", err)
 	}

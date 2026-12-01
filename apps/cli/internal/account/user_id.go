@@ -8,7 +8,7 @@ import (
 	"yishan/apps/cli/internal/platform/config"
 )
 
-// EnsureUserIDForAccountResolution backfills a missing user_id in
+// EnsureUserID backfills a missing user_id in
 // credential.yaml from WhoAmI when tokens are present (env-var credentials
 // carry no cached user_id), and revalidates a user_id
 // that was backfilled from env-var credentials: env tokens are never
@@ -16,7 +16,7 @@ import (
 // otherwise pin the current env account to the wrong data dir. Errors are
 // swallowed so boot proceeds with the env-root fallback; the backfill is
 // retried on the next boot.
-func EnsureUserIDForAccountResolution(runtime *Session, configPath string) {
+func EnsureUserID(runtime *Session, configPath string) {
 	if runtime == nil || !runtime.APIConfigured() {
 		return
 	}

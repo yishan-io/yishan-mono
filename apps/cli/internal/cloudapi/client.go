@@ -133,12 +133,8 @@ func (c *Client) requiresLogin(path string) bool {
 	return c.accessToken == "" && c.refreshToken == "" && !publicPaths[strings.TrimSpace(path)]
 }
 
-func (c *Client) DoRaw(method string, path string, body any) ([]byte, error) {
-	return c.DoRawContext(context.Background(), method, path, body)
-}
-
-// DoRawContext sends a request bound to ctx while preserving DoRaw's authentication behavior.
-func (c *Client) DoRawContext(ctx context.Context, method string, path string, body any) ([]byte, error) {
+// DoRaw sends an authenticated request bound to ctx and returns the raw response body.
+func (c *Client) DoRaw(ctx context.Context, method string, path string, body any) ([]byte, error) {
 	if c.requiresLogin(path) {
 		return nil, ErrNotLoggedIn
 	}
@@ -226,13 +222,9 @@ func (c *Client) isRefreshTokenExpiredOrNearExpiry() bool {
 	return time.Now().After(refreshExpiry.Add(-refreshTokenExpiryGuardWindow))
 }
 
-func (c *Client) DoDecode(method string, path string, body any, out any) error {
-	return c.DoDecodeContext(context.Background(), method, path, body, out)
-}
-
-// DoDecodeContext sends and decodes a request bound to ctx.
-func (c *Client) DoDecodeContext(ctx context.Context, method string, path string, body any, out any) error {
-	responseBody, err := c.DoRawContext(ctx, method, path, body)
+// DoDecode sends a request bound to ctx and decodes the JSON response into out.
+func (c *Client) DoDecode(ctx context.Context, method string, path string, body any, out any) error {
+	responseBody, err := c.DoRaw(ctx, method, path, body)
 	if err != nil {
 		return err
 	}
@@ -328,21 +320,21 @@ func (c *Client) refreshAccessTokenContext(ctx context.Context) error {
 // Health reports API availability.
 func (c *Client) Health() (HealthResponse, error) {
 	var response HealthResponse
-	err := c.DoDecode("GET", "/health", nil, &response)
+	err := c.DoDecode(context.Background(), "GET", "/health", nil, &response)
 	return response, err
 }
 
 // WhoAmI returns the authenticated user's identity.
 func (c *Client) WhoAmI() (MeResponse, error) {
 	var response MeResponse
-	err := c.DoDecode("GET", "/me", nil, &response)
+	err := c.DoDecode(context.Background(), "GET", "/me", nil, &response)
 	return response, err
 }
 
 // RefreshToken exchanges a refresh token for a fresh token pair.
 func (c *Client) RefreshToken(refreshToken string) (RefreshTokenResponse, error) {
 	var response RefreshTokenResponse
-	err := c.DoDecode("POST", "/auth/refresh", map[string]string{
+	err := c.DoDecode(context.Background(), "POST", "/auth/refresh", map[string]string{
 		"refreshToken": refreshToken,
 	}, &response)
 	return response, err
@@ -351,7 +343,7 @@ func (c *Client) RefreshToken(refreshToken string) (RefreshTokenResponse, error)
 // RevokeToken invalidates a refresh token server-side.
 func (c *Client) RevokeToken(refreshToken string) (OKResponse, error) {
 	var response OKResponse
-	err := c.DoDecode("POST", "/auth/revoke", map[string]string{
+	err := c.DoDecode(context.Background(), "POST", "/auth/revoke", map[string]string{
 		"refreshToken": refreshToken,
 	}, &response)
 	return response, err

@@ -1,6 +1,7 @@
 package account
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -65,7 +66,9 @@ func TestRuntimeAPIClient_ClearsPersistedCredentialsAfterPermanentRefreshFailure
 	}
 
 	if _, err := session.APIClient().
-		DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"}); err == nil {
+		DoRaw(
+			context.Background(), http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"},
+		); err == nil {
 		t.Fatal("expected permanent refresh failure")
 	}
 	if cfg.API.Token != "" || cfg.API.RefreshToken != "" {
@@ -121,14 +124,14 @@ func TestRuntimeClearAuthState_DoesNotAllowStaleClientToRestoreCredentials(t *te
 		t.Fatalf("clear auth state: %v", err)
 	}
 	if _, err := staleClient.DoRaw(
-		http.MethodPost,
+		context.Background(), http.MethodPost,
 		"/nodes/register",
 		map[string]string{"nodeId": "node-1"},
 	); err == nil {
 		t.Fatal("expected stale client refresh to be rejected")
 	}
 	if _, err := staleClient.DoRaw(
-		http.MethodPost,
+		context.Background(), http.MethodPost,
 		"/nodes/register",
 		map[string]string{"nodeId": "node-1"},
 	); err == nil {
@@ -214,7 +217,12 @@ func TestRuntimeAPIClient_AllowsConcurrentRefreshesFromSameAuthGeneration(t *tes
 		go func(client *cloudapi.Client) {
 			defer wg.Done()
 			<-start
-			_, err := client.DoRaw(http.MethodPost, "/nodes/register", map[string]string{"nodeId": "node-1"})
+			_, err := client.DoRaw(
+				context.Background(),
+				http.MethodPost,
+				"/nodes/register",
+				map[string]string{"nodeId": "node-1"},
+			)
 			errs <- err
 		}(client)
 	}
