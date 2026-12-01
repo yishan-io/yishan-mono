@@ -12,15 +12,14 @@ import (
 )
 
 func ensureSharedRepoClone(ctx context.Context, repoKey string, repoURL string) (string, error) {
-	normalizedKey := strings.TrimSpace(repoKey)
-	if normalizedKey == "" {
+	if repoKey == "" {
 		return "", fmt.Errorf("repoKey is required to clone the project repository")
 	}
 	yishanHome, err := config.HomeDir()
 	if err != nil {
 		return "", err
 	}
-	repoPath := filepath.Join(yishanHome, "repos", normalizedKey)
+	repoPath := filepath.Join(yishanHome, "repos", repoKey)
 	if err := os.MkdirAll(filepath.Dir(repoPath), 0o755); err != nil {
 		return "", fmt.Errorf("create shared repo directory: %w", err)
 	}

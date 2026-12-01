@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 	workspacestore "yishan/apps/cli/internal/workspace/store"
 
@@ -15,8 +14,8 @@ import (
 // PublishWorkspaceSnapshotChanged emits the snapshot-changed frontend event
 // that drives the desktop's workspace list refresh.
 func (s *Service) PublishSnapshotChanged(organizationID string, projectID string, workspaceID string, change string) {
-	if strings.TrimSpace(organizationID) == "" || strings.TrimSpace(projectID) == "" ||
-		strings.TrimSpace(workspaceID) == "" {
+	if organizationID == "" || projectID == "" ||
+		workspaceID == "" {
 		return
 	}
 	if s.deps.Events == nil {
@@ -62,7 +61,7 @@ func (s *Service) Finalize(ctx context.Context, prepared workspace.CreatePlan, c
 
 // MarkClosed marks the workspace record closed.
 func (s *Service) MarkClosed(ctx context.Context, workspaceID string) error {
-	if s.deps.Store == nil || strings.TrimSpace(workspaceID) == "" {
+	if s.deps.Store == nil || workspaceID == "" {
 		return nil
 	}
 	err := s.deps.Store.

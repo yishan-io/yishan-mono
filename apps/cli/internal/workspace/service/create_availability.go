@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
 
 	"yishan/apps/cli/internal/workspace"
 	"yishan/apps/cli/internal/workspace/worktree"
@@ -56,8 +55,8 @@ func createCandidate(request workspace.CreateRequest, suffix int) workspace.Crea
 		return request
 	}
 	resolvedSuffix := fmt.Sprintf("-%d", suffix)
-	request.WorkspaceName = strings.TrimSpace(request.WorkspaceName) + resolvedSuffix
-	request.TargetBranch = strings.TrimSpace(request.TargetBranch) + resolvedSuffix
+	request.WorkspaceName = request.WorkspaceName + resolvedSuffix
+	request.TargetBranch = request.TargetBranch + resolvedSuffix
 	return request
 }
 
@@ -93,9 +92,9 @@ func (s *Service) releaseCreateReservation(plan workspace.CreatePlan) {
 }
 
 func createNameReservationKey(request workspace.CreateRequest) string {
-	return strings.TrimSpace(request.RepoKey) + "\x00" + strings.TrimSpace(request.WorkspaceName)
+	return request.RepoKey + "\x00" + request.WorkspaceName
 }
 
 func createBranchReservationKey(request workspace.CreateRequest) string {
-	return strings.TrimSpace(request.RepoKey) + "\x00" + strings.TrimSpace(request.TargetBranch)
+	return request.RepoKey + "\x00" + request.TargetBranch
 }

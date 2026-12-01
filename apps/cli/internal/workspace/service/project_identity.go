@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
@@ -49,7 +48,7 @@ func (s *Service) reconcileOpenedProjectIdentity(ctx context.Context, req *works
 
 func reconcileOpenedProjectOwner(req *workspace.OpenRequest, path, id, ownedPath, projectID, orgID string) error {
 	if id != req.ID {
-		if strings.TrimSpace(ownedPath) != "" && normalizeWorkspaceOpenProjectPath(ownedPath) == path {
+		if ownedPath != "" && normalizeWorkspaceOpenProjectPath(ownedPath) == path {
 			return apperror.New(apperror.InvalidParams, "workspace path belongs to another workspace")
 		}
 		return nil
@@ -60,7 +59,7 @@ func reconcileOpenedProjectOwner(req *workspace.OpenRequest, path, id, ownedPath
 	}{
 		{&req.ProjectID, projectID}, {&req.OrgID, orgID},
 	} {
-		requested, existing := strings.TrimSpace(*ownership.requested), strings.TrimSpace(ownership.existing)
+		requested, existing := *ownership.requested, ownership.existing
 		if requested != "" && existing != "" && requested != existing {
 			return apperror.New(
 				apperror.InvalidParams,

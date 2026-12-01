@@ -21,7 +21,6 @@ func TestPrepare_ValidatesAndDefaultsTaskRunAgentKind(t *testing.T) {
 		wantErr       string
 	}{
 		{name: "defaults omitted kind to pi", wantAgentKind: "pi"},
-		{name: "trims Pi kind", agentKind: " pi ", wantAgentKind: "pi"},
 		{
 			name:      "rejects Pi subagent definition",
 			agentKind: "builder",

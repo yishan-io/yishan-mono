@@ -49,10 +49,10 @@ func (store *Workspaces) CreateFolder(ctx context.Context, input FolderInput) (w
 		id = uuid.NewString()
 	}
 	var name any
-	if trimmedName := strings.TrimSpace(input.Name); trimmedName != "" {
-		name = trimmedName
+	if input.Name != "" {
+		name = input.Name
 	}
-	organizationID := strings.TrimSpace(input.OrganizationID)
+	organizationID := input.OrganizationID
 	var organizationValue any
 	if organizationID != "" {
 		organizationValue = organizationID
@@ -66,8 +66,8 @@ func (store *Workspaces) CreateFolder(ctx context.Context, input FolderInput) (w
 		return workspace.Record{}, fmt.Errorf("create folder workspace: %w", err)
 	}
 	var createdName *string
-	if trimmedName := strings.TrimSpace(input.Name); trimmedName != "" {
-		createdName = stringPointer(trimmedName)
+	if input.Name != "" {
+		createdName = stringPointer(input.Name)
 	}
 	return workspace.Record{
 		ID: id, OrganizationID: organizationID, ProjectID: "", NodeID: input.NodeID, Kind: "folder",

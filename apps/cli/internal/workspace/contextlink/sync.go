@@ -66,18 +66,17 @@ func Sync(req SyncRequest) (syncResult, error) {
 	paths := make([]string, 0, len(req.WorktreePaths))
 	seen := make(map[string]struct{}, len(req.WorktreePaths))
 	for _, raw := range req.WorktreePaths {
-		trimmed := strings.TrimSpace(raw)
-		if trimmed == "" {
+		if raw == "" {
 			result.Skipped = append(result.Skipped, raw)
 			continue
 		}
 		// Require an absolute or `~`-rooted path so a malformed caller cannot
 		// trick the daemon into operating on its current working directory.
-		if !filepath.IsAbs(trimmed) && trimmed != "~" && !strings.HasPrefix(trimmed, "~/") {
+		if !filepath.IsAbs(raw) && raw != "~" && !strings.HasPrefix(raw, "~/") {
 			result.Errors[raw] = "worktree path must be absolute"
 			continue
 		}
-		path, err := worktree.AbsUserPath(trimmed)
+		path, err := worktree.AbsUserPath(raw)
 		if err != nil {
 			result.Errors[raw] = fmt.Sprintf("invalid worktree path: %v", err)
 			continue

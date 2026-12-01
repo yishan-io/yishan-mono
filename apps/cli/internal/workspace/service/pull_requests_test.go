@@ -36,7 +36,7 @@ func TestWorkspaceListPullRequests_ReturnsRecordedHistoryNewestFirst(t *testing.
 		t.Fatalf("insert new pull request: %v", err)
 	}
 
-	params, err := json.Marshal(rpc.WorkspaceListPullRequestsParams{WorkspaceID: " workspace-1 "})
+	params, err := json.Marshal(rpc.WorkspaceListPullRequestsParams{WorkspaceID: "workspace-1"})
 	if err != nil {
 		t.Fatalf("marshal params: %v", err)
 	}

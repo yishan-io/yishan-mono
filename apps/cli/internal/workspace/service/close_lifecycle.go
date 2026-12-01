@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"yishan/apps/cli/internal/apperror"
 	"yishan/apps/cli/internal/workspace"
@@ -15,7 +14,7 @@ import (
 // closeCommand validates the workspace.close request and closes
 // the workspace on this machine, which owns every workspace it lists.
 func (s *Service) closeCommand(ctx context.Context, command workspace.CloseCommand) (workspace.CloseResult, error) {
-	if strings.TrimSpace(command.ProjectID) == "" {
+	if command.ProjectID == "" {
 		return workspace.CloseResult{}, apperror.New(apperror.InvalidParams, "projectId is required")
 	}
 	return s.CloseLocal(ctx, command)

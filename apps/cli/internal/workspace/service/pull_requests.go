@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"strings"
 
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/workspace"
@@ -20,7 +19,7 @@ func (s *Service) ListPullRequests(
 	ctx context.Context,
 	req rpc.WorkspaceListPullRequestsParams,
 ) (ListPullRequestsResult, error) {
-	workspaceID := strings.TrimSpace(req.WorkspaceID)
+	workspaceID := req.WorkspaceID
 	if workspaceID == "" {
 		return ListPullRequestsResult{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId is required")
 	}

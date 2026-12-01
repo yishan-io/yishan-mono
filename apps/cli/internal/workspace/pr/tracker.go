@@ -2,7 +2,6 @@ package pr
 
 import (
 	"context"
-	"strings"
 	"sync"
 	"time"
 
@@ -96,7 +95,7 @@ func New(deps TrackerDeps) *Tracker {
 // continuous PR observation. Unsupported workspaces (non-git, no remote,
 // unsupported provider) are rejected by the eligibility gate.
 func (t *Tracker) EnsureTracked(worktreePath string, refreshImmediately bool) {
-	if strings.TrimSpace(worktreePath) == "" {
+	if worktreePath == "" {
 		return
 	}
 

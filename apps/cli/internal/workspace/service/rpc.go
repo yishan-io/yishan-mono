@@ -88,8 +88,8 @@ func (s *Service) RefreshPullRequest(
 	_ context.Context,
 	req workspace.RefreshPullRequestRequest,
 ) (workspace.Workspace, error) {
-	workspaceID := strings.TrimSpace(req.WorkspaceID)
-	workspacePath := strings.TrimSpace(req.Path)
+	workspaceID := req.WorkspaceID
+	workspacePath := req.Path
 	if workspaceID == "" && workspacePath == "" {
 		return workspace.Workspace{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId or path is required")
 	}
@@ -119,7 +119,7 @@ func (s *Service) RefreshPullRequest(
 // Rename stores a workspace's display name; the list returns it as name.
 func (s *Service) Rename(ctx context.Context, req rpc.WorkspaceRenameParams) (rpc.WorkspaceRenameResult, error) {
 	name := strings.TrimSpace(req.Name)
-	if strings.TrimSpace(req.WorkspaceID) == "" || name == "" {
+	if req.WorkspaceID == "" || name == "" {
 		return rpc.WorkspaceRenameResult{}, rpc.NewError(rpc.CodeInvalidParams, "workspaceId and name are required")
 	}
 	if s.deps.Store == nil {
@@ -165,7 +165,7 @@ func (s *Service) OpenProject(
 		workspaceID, didOpenWorkspace, err := s.openProjectWorkspace(ctx, entry)
 		if err != nil {
 			if workspaceID != "" {
-				log.Warn().Err(err).Str("workspaceId", workspaceID).Str("path", strings.TrimSpace(entry.WorktreePath)).
+				log.Warn().Err(err).Str("workspaceId", workspaceID).Str("path", entry.WorktreePath).
 					Msg("workspace.openProject: failed to open workspace")
 				openErrors = append(openErrors, workspaceID+": "+err.Error())
 				continue
@@ -197,7 +197,6 @@ func (s *Service) CloseProject(
 ) (rpc.WorkspaceCloseProjectResult, error) {
 	stopped := []string{}
 	for _, wsID := range req.WorkspaceIDs {
-		wsID = strings.TrimSpace(wsID)
 		if wsID == "" {
 			continue
 		}

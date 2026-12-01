@@ -42,7 +42,6 @@ func (t *Tracker) refreshWorkspace(ws workspace.Workspace) error {
 			Msg("workspace PR refresh failed to resolve branch")
 		return err
 	}
-	branch = strings.TrimSpace(branch)
 	log.Debug().
 		Str("workspaceId", ws.ID).
 		Str("path", ws.Path).
@@ -223,7 +222,7 @@ func shouldErrDisableTracking(err error) bool {
 	if err == nil {
 		return false
 	}
-	message := strings.ToLower(strings.TrimSpace(err.Error()))
+	message := strings.ToLower(err.Error())
 	return strings.Contains(message, ghUnknownGitHubHostErrorFragment) ||
 		strings.Contains(message, "no git remote") ||
 		strings.Contains(message, "no remotes")
@@ -236,7 +235,7 @@ func shouldDisableTrackingForBranchError(err error) bool {
 	if err == nil {
 		return false
 	}
-	message := strings.ToLower(strings.TrimSpace(err.Error()))
+	message := strings.ToLower(err.Error())
 	return strings.Contains(message, "workspace is not on a branch") ||
 		strings.Contains(message, "ambiguous argument 'head'") ||
 		strings.Contains(message, "unknown revision or path not in the working tree")

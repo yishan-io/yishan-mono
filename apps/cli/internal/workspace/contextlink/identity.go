@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"yishan/apps/cli/internal/workspace"
 
 	"yishan/apps/cli/internal/apperror"
@@ -60,11 +59,10 @@ func contextIdentityFromLinks(basePath string, candidateWorktreePaths []string) 
 }
 
 func contextIdentityFromLink(basePath string, worktreePath string) (string, bool) {
-	trimmedPath := strings.TrimSpace(worktreePath)
-	if trimmedPath == "" {
+	if worktreePath == "" {
 		return "", false
 	}
-	linkPath := filepath.Join(trimmedPath, workspace.ContextLinkName)
+	linkPath := filepath.Join(worktreePath, workspace.ContextLinkName)
 	linkInfo, err := os.Lstat(linkPath)
 	if err != nil || linkInfo.Mode()&os.ModeSymlink == 0 {
 		return "", false
@@ -101,11 +99,10 @@ func contextIdentityFromProjectDirectory(basePath string, projectID string) (str
 
 func contextIdentityFromKeys(repoKey string, projectID string) (string, error) {
 	for _, candidate := range []string{repoKey, projectID} {
-		trimmed := strings.TrimSpace(candidate)
-		if trimmed == "" {
+		if candidate == "" {
 			continue
 		}
-		identity, err := worktree.SafeRelativePath(trimmed, "contextKey")
+		identity, err := worktree.SafeRelativePath(candidate, "contextKey")
 		if err != nil {
 			return "", err
 		}

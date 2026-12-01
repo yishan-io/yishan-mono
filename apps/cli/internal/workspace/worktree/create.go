@@ -61,7 +61,7 @@ func ResolveCreatePaths(req CreateRequest) (CreatePaths, error) {
 // fetches it with a shallow, blobless fetch before creating the worktree.
 // Returns the created worktree path.
 func Create(ctx context.Context, req CreateRequest, paths CreatePaths) (string, error) {
-	sourceBranch := strings.TrimSpace(req.SourceBranch)
+	sourceBranch := req.SourceBranch
 
 	// Fast path: ref already available locally — no network round-trip.
 	if RefExists(ctx, paths.SourcePath, sourceBranch) {
@@ -107,10 +107,10 @@ func Add(
 	createBranch bool,
 	fromRef string,
 ) error {
-	if strings.TrimSpace(branch) == "" {
+	if branch == "" {
 		return apperror.New(apperror.InvalidParams, "branch is required")
 	}
-	if strings.TrimSpace(worktreePath) == "" {
+	if worktreePath == "" {
 		return apperror.New(apperror.InvalidParams, "worktreePath is required")
 	}
 
@@ -123,7 +123,7 @@ func Add(
 	}
 
 	if createBranch {
-		ref := strings.TrimSpace(fromRef)
+		ref := fromRef
 		if ref == "" {
 			ref = "HEAD"
 		}
@@ -137,7 +137,7 @@ func Add(
 
 // RefExists reports whether a ref exists in the repository at root.
 func RefExists(ctx context.Context, root string, ref string) bool {
-	if strings.TrimSpace(ref) == "" || ref == "HEAD" {
+	if ref == "" || ref == "HEAD" {
 		return false
 	}
 	_, err := gitexec.Output(ctx, root, "rev-parse", "--verify", ref)
@@ -158,7 +158,7 @@ func FetchRefShallow(ctx context.Context, root string, ref string) error {
 	}
 
 	args := []string{"fetch", remote, "--quiet", "--no-tags", "--depth=1", "--filter=blob:none"}
-	if strings.TrimSpace(ref) != "" && ref != "HEAD" {
+	if ref != "" && ref != "HEAD" {
 		args = append(args, ref)
 	}
 
@@ -183,7 +183,7 @@ func FetchRefShallow(ctx context.Context, root string, ref string) error {
 // form. If no unambiguous resolution is possible the original ref is returned
 // so callers still get a best-effort result.
 func resolveRef(ctx context.Context, root string, ref string) string {
-	if strings.TrimSpace(ref) == "" || ref == "HEAD" {
+	if ref == "" || ref == "HEAD" {
 		return ref
 	}
 	if strings.Contains(ref, "/") && !strings.HasPrefix(ref, "refs/") {

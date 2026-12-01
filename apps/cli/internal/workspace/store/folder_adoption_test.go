@@ -14,13 +14,13 @@ func TestWorkspaces_CreateFolderPersistsOrganizationAndListsByOrganization(t *te
 	workspaceStore := openTestWorkspaces(t)
 	orgFolder, err := workspaceStore.CreateFolder(
 		ctx,
-		FolderInput{LocalPath: "/tmp/org-a", NodeID: "node-1", OrganizationID: " org-a "},
+		FolderInput{LocalPath: "/tmp/org-a", NodeID: "node-1", OrganizationID: "org-a"},
 	)
 	if err != nil {
 		t.Fatalf("create org folder: %v", err)
 	}
 	if orgFolder.OrganizationID != "org-a" {
-		t.Fatalf("expected trimmed organization id, got %q", orgFolder.OrganizationID)
+		t.Fatalf("expected organization id, got %q", orgFolder.OrganizationID)
 	}
 	if _, err := workspaceStore.CreateFolder(
 		ctx,
@@ -106,7 +106,7 @@ func TestWorkspaces_AdoptUnownedFoldersAssignsFoldersAndTheirUsage(t *testing.T)
 
 func TestWorkspaces_AdoptUnownedFoldersRequiresOrganization(t *testing.T) {
 	workspaceStore := openTestWorkspaces(t)
-	if _, err := workspaceStore.AdoptUnownedFolders(context.Background(), "  "); err == nil {
+	if _, err := workspaceStore.AdoptUnownedFolders(context.Background(), ""); err == nil {
 		t.Fatal("expected an empty organization id to be rejected")
 	}
 }

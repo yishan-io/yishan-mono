@@ -33,7 +33,7 @@ type RemovalPlan struct {
 
 // PrepareRemoval validates a removal and resolves its branch before deletion.
 func PrepareRemoval(ctx context.Context, req RemoveRequest) (RemovalPlan, error) {
-	if strings.TrimSpace(req.Path) == "" {
+	if req.Path == "" {
 		return RemovalPlan{}, apperror.New(apperror.InvalidParams, "path is required")
 	}
 	mainWorktreePath, err := MainPath(ctx, req.Path)
@@ -87,7 +87,7 @@ func Remove(ctx context.Context, req RemoveRequest) error {
 // RemoveAt removes a git worktree at the given path (run from its main
 // worktree/repo root).
 func RemoveAt(ctx context.Context, root string, worktreePath string, force bool) error {
-	if strings.TrimSpace(worktreePath) == "" {
+	if worktreePath == "" {
 		return apperror.New(apperror.InvalidParams, "worktreePath is required")
 	}
 
@@ -128,7 +128,7 @@ func MainPath(ctx context.Context, root string) (string, error) {
 // from accumulating when a creation step fails after the worktree step
 // succeeded. Uses the same removal primitives as the normal close path.
 func CleanupPartial(ctx context.Context, repoRoot string, worktreePath string, branch string) {
-	if strings.TrimSpace(worktreePath) == "" {
+	if worktreePath == "" {
 		return
 	}
 	// Try to remove the worktree first (this also cleans up .git/worktrees entry).
@@ -140,7 +140,7 @@ func CleanupPartial(ctx context.Context, repoRoot string, worktreePath string, b
 	}
 
 	// Remove the branch that was created by `git worktree add -b`.
-	if strings.TrimSpace(branch) != "" && RefExists(ctx, repoRoot, branch) {
+	if branch != "" && RefExists(ctx, repoRoot, branch) {
 		_ = RemoveBranch(ctx, repoRoot, branch, true)
 	}
 }

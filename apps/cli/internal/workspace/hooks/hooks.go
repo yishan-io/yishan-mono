@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strings"
 	"time"
 
 	agentenv "yishan/apps/cli/internal/agent/env"
@@ -58,7 +57,7 @@ type Request struct {
 // only unexpected system-level problems (e.g. cannot start shell) are returned
 // as errors.
 func Run(ctx context.Context, req Request) (workspace.HookResult, error) {
-	command := strings.TrimSpace(req.Command)
+	command := req.Command
 	if command == "" {
 		return workspace.HookResult{Skipped: true}, nil
 	}

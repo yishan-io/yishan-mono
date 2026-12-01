@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/apperror"
@@ -29,7 +28,7 @@ func createWorkspace(
 			return
 		}
 		report(workspace.CreateProgressEvent{
-			WorkspaceID: strings.TrimSpace(req.ID),
+			WorkspaceID: req.ID,
 			StepID:      stepID,
 			Label:       label,
 			Status:      status,
@@ -54,7 +53,7 @@ func createWorkspace(
 	}
 
 	ws := workspace.Workspace{
-		ID:        strings.TrimSpace(req.ID),
+		ID:        req.ID,
 		Path:      paths.WorktreePath,
 		OrgID:     req.OrganizationID,
 		ProjectID: req.ProjectID,
@@ -91,7 +90,7 @@ func validateCreateRequest(req workspace.CreateRequest) error {
 		{name: "targetBranch", value: req.TargetBranch},
 		{name: "sourceBranch", value: req.SourceBranch},
 	} {
-		if strings.TrimSpace(field.value) == "" {
+		if field.value == "" {
 			return apperror.New(apperror.InvalidParams, field.name+" is required")
 		}
 	}

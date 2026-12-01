@@ -48,7 +48,7 @@ func TestSync_RejectsEmptyAndRelativePaths(t *testing.T) {
 	res, err := Sync(SyncRequest{
 		RepoKey:       "repo_abc",
 		Enabled:       true,
-		WorktreePaths: []string{"", "   ", "relative/path", "./also-relative"},
+		WorktreePaths: []string{"", "relative/path", "./also-relative"},
 	})
 	if err != nil {
 		t.Fatalf("sync: %v", err)
@@ -56,8 +56,8 @@ func TestSync_RejectsEmptyAndRelativePaths(t *testing.T) {
 	if len(res.Updated) != 0 {
 		t.Fatalf("expected no updates for invalid inputs, got %+v", res)
 	}
-	if len(res.Skipped) != 2 {
-		t.Fatalf("expected 2 skipped (empty + whitespace), got %+v", res)
+	if len(res.Skipped) != 1 {
+		t.Fatalf("expected 1 skipped (empty), got %+v", res)
 	}
 	for _, raw := range []string{"relative/path", "./also-relative"} {
 		if msg, ok := res.Errors[raw]; !ok || msg == "" {

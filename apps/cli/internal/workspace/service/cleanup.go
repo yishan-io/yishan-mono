@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"yishan/apps/cli/internal/workspace"
@@ -97,7 +96,7 @@ func (s *Service) markCleanupFailure(workspaceID string, cleanupErr error) error
 
 func warnCreateCleanup(workspaceID, path, message string, err error) {
 	entry := log.Warn().Err(err).Str("workspaceId", workspaceID)
-	if strings.TrimSpace(path) != "" {
+	if path != "" {
 		entry = entry.Str("path", path)
 	}
 	entry.Msg(message)

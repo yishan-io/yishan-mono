@@ -37,11 +37,10 @@ func AbsUserPath(path string) (string, error) {
 
 // SafeRelativePath validates a relative path stays inside .yishan.
 func SafeRelativePath(input string, field string) (string, error) {
-	trimmed := strings.TrimSpace(input)
-	if trimmed == "" || filepath.IsAbs(trimmed) {
+	if input == "" || filepath.IsAbs(input) {
 		return "", apperror.New(apperror.InvalidParams, field+" must be relative")
 	}
-	cleaned := filepath.Clean(trimmed)
+	cleaned := filepath.Clean(input)
 	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
 		return "", apperror.New(apperror.InvalidParams, field+" must not escape .yishan")
 	}

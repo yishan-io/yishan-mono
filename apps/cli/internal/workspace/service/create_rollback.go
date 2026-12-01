@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"strings"
 
 	"yishan/apps/cli/internal/workspace"
 )
@@ -35,7 +34,7 @@ func rollbackLocalCreate(
 	deps rollbackDeps,
 	closeReq workspace.ClosePathRequest,
 ) {
-	if strings.TrimSpace(closeReq.Path) == "" {
+	if closeReq.Path == "" {
 		return
 	}
 

@@ -73,14 +73,14 @@ func deploymentsEqual(a, b []git.PullRequestDeployment) bool {
 // normalizeWorkspacePullRequestStatus maps the git provider's raw PR state
 // into the daemon's status vocabulary (merged|draft|review|open|closed).
 func normalizeWorkspacePullRequestStatus(pr git.BranchPullRequestStatus) string {
-	state := strings.ToUpper(strings.TrimSpace(pr.State))
-	if state == "MERGED" || strings.TrimSpace(pr.MergedAt) != "" {
+	state := strings.ToUpper(pr.State)
+	if state == "MERGED" || pr.MergedAt != "" {
 		return "merged"
 	}
 	if pr.IsDraft {
 		return "draft"
 	}
-	if strings.EqualFold(strings.TrimSpace(pr.ReviewDecision), "REVIEW_REQUIRED") {
+	if strings.EqualFold(pr.ReviewDecision, "REVIEW_REQUIRED") {
 		return "review"
 	}
 	if state == "OPEN" {

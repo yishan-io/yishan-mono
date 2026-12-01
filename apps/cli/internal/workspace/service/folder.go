@@ -52,7 +52,8 @@ func (s *Service) ImportLocalPath(
 		return rpc.WorkspaceImportLocalPathResult{}, err
 	}
 	created, err := store.CreateFolder(ctx, workspacestore.FolderInput{
-		LocalPath: resolvedPath, NodeID: s.deps.NodeID, Name: req.Name, OrganizationID: req.OrganizationID,
+		LocalPath: resolvedPath, NodeID: s.deps.NodeID, Name: strings.TrimSpace(req.Name),
+		OrganizationID: req.OrganizationID,
 	})
 	if err != nil {
 		if isFolderPathUniqueViolation(err) {
@@ -122,7 +123,7 @@ func (s *Service) ListLocalFolders(
 		return nil, errLocalDatabase()
 	}
 	store := s.deps.Store
-	if organizationID := strings.TrimSpace(req.OrganizationID); organizationID != "" {
+	if organizationID := req.OrganizationID; organizationID != "" {
 		folders, err := store.ListFoldersByOrganization(ctx, organizationID)
 		return s.deps.Registry.ApplyRuntime(folders), err
 	}
@@ -140,7 +141,7 @@ func (s *Service) AdoptLocalFolders(
 	if s.deps.Store == nil {
 		return rpc.WorkspaceAdoptLocalFoldersResult{}, errLocalDatabase()
 	}
-	organizationID := strings.TrimSpace(req.OrganizationID)
+	organizationID := req.OrganizationID
 	if organizationID == "" {
 		err := rpc.NewError(rpc.CodeInvalidParams, "organizationId is required")
 		return rpc.WorkspaceAdoptLocalFoldersResult{}, err
@@ -169,7 +170,7 @@ func (s *Service) DeleteLocalFolder(
 	if s.deps.Store == nil {
 		return rpc.OKResult{}, errLocalDatabase()
 	}
-	if strings.TrimSpace(req.ID) == "" {
+	if req.ID == "" {
 		return rpc.OKResult{}, rpc.NewError(rpc.CodeInvalidParams, "id is required")
 	}
 	// If the folder is currently open, stop its terminals and drop it from the

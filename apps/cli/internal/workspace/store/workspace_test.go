@@ -163,13 +163,13 @@ func TestWorkspaces_CreateFolder_PersistsName(t *testing.T) {
 	folder, err := workspaceStore.CreateFolder(ctx, FolderInput{
 		LocalPath: "/tmp/folder-named",
 		NodeID:    "node-1",
-		Name:      "  My Folder  ",
+		Name:      "My Folder",
 	})
 	if err != nil {
 		t.Fatalf("create named folder workspace: %v", err)
 	}
 	if folder.Name == nil || *folder.Name != "My Folder" {
-		t.Fatalf("expected trimmed name persisted on create result, got %#v", folder.Name)
+		t.Fatalf("expected name persisted on create result, got %#v", folder.Name)
 	}
 
 	folders, err := workspaceStore.ListFolders(ctx)

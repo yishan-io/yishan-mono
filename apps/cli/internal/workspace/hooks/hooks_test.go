@@ -29,21 +29,6 @@ func TestRun_SkipsEmptyCommand(t *testing.T) {
 	}
 }
 
-func TestRun_SkipsWhitespaceOnlyCommand(t *testing.T) {
-	result, err := Run(context.Background(), Request{
-		Command:       "   \t  ",
-		WorkspaceID:   "ws-1",
-		WorkspacePath: t.TempDir(),
-		HookName:      "setup",
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if !result.Skipped {
-		t.Fatalf("expected Skipped=true for whitespace-only command")
-	}
-}
-
 func TestRun_SuccessfulExecution(t *testing.T) {
 	dir := t.TempDir()
 	result, err := Run(context.Background(), Request{

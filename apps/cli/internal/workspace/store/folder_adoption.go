@@ -15,7 +15,6 @@ import (
 // It runs in one transaction and returns the adopted folder IDs. Calling it
 // again is a no-op once no unowned folders remain.
 func (store *Workspaces) AdoptUnownedFolders(ctx context.Context, organizationID string) ([]string, error) {
-	organizationID = strings.TrimSpace(organizationID)
 	if organizationID == "" {
 		return nil, fmt.Errorf("adopt unowned folders: organization id is required")
 	}

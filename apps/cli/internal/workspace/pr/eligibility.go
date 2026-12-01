@@ -34,7 +34,7 @@ func (t *Tracker) shouldTrackWorkspacePullRequest(ws workspace.Workspace) bool {
 			Msg("workspace PR tracking disabled because workspace is not a git repository")
 		return false
 	}
-	branch := strings.TrimSpace(inspect.CurrentBranch)
+	branch := inspect.CurrentBranch
 	if branch == "" || branch == "HEAD" {
 		log.Debug().
 			Str("workspaceId", ws.ID).
@@ -43,7 +43,7 @@ func (t *Tracker) shouldTrackWorkspacePullRequest(ws workspace.Workspace) bool {
 			Msg("workspace PR tracking disabled because current branch is unavailable")
 		return false
 	}
-	remoteURL := strings.TrimSpace(inspect.RemoteURL)
+	remoteURL := inspect.RemoteURL
 	if remoteURL == "" {
 		log.Debug().
 			Str("workspaceId", ws.ID).
@@ -64,7 +64,7 @@ func (t *Tracker) shouldTrackWorkspacePullRequest(ws workspace.Workspace) bool {
 
 func isSupportedPullRequestProviderRemote(remoteURL string) bool {
 	host := gitRemoteHost(remoteURL)
-	host = strings.ToLower(strings.TrimSpace(host))
+	host = strings.ToLower(host)
 	if host == "" {
 		return false
 	}
@@ -72,17 +72,16 @@ func isSupportedPullRequestProviderRemote(remoteURL string) bool {
 }
 
 func gitRemoteHost(remoteURL string) string {
-	trimmed := strings.TrimSpace(remoteURL)
-	if trimmed == "" {
+	if remoteURL == "" {
 		return ""
 	}
-	if strings.Contains(trimmed, "://") {
-		parsed, err := url.Parse(trimmed)
+	if strings.Contains(remoteURL, "://") {
+		parsed, err := url.Parse(remoteURL)
 		if err == nil {
 			return parsed.Hostname()
 		}
 	}
-	if withoutUser, ok := strings.CutPrefix(trimmed, "git@"); ok {
+	if withoutUser, ok := strings.CutPrefix(remoteURL, "git@"); ok {
 		host, _, ok := strings.Cut(withoutUser, ":")
 		if ok {
 			return host
