@@ -8,13 +8,14 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/config"
 	"yishan/apps/cli/internal/rpc"
 )
 
 func newMemoryConfigRouter(t *testing.T, settingsPath string) (*memory.Service, *rpc.Router) {
 	t.Helper()
-	mem, err := memory.NewService(filepath.Join(t.TempDir(), "memory.db"), memory.SummarizerConfig{
+	mem, err := memory.NewService(filepath.Join(t.TempDir(), "memory.db"), summarize.SummarizerConfig{
 		DisableProjectMemory: true, DisablePersona: true, Model: "before",
 	}, nil)
 	if err != nil {
@@ -86,7 +87,7 @@ func TestInitMemory_NewPathOnly(t *testing.T) {
 	oldPath := filepath.Join(root, "memory.db")
 	newPath := filepath.Join(root, "memory", "memory.db")
 
-	_ = initMemoryService(root, memory.SummarizerConfig{}, "")
+	_ = initMemoryService(root, summarize.SummarizerConfig{}, "")
 
 	if _, err := os.Stat(oldPath); !os.IsNotExist(err) {
 		t.Fatal("expected old memory.db to not exist")

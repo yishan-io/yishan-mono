@@ -17,16 +17,17 @@ import (
 	"yishan/apps/cli/internal/agent/transcript"
 
 	"yishan/apps/cli/internal/memory/index"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.T) {
 	service := &Service{}
-	req := summarizeRequest{agent: "pi", worktreePath: "/tmp/workspace"}
+	req := summarize.Request{Agent: "pi", WorktreePath: "/tmp/workspace"}
 
 	skippedLogs := captureMemoryLogs(t, func() {
 		service.handleSummarizeResult(
 			req,
-			summarizeResult{Skipped: true, SourceAgent: "pi", SummarizerAgent: "opencode"},
+			summarize.Result{Skipped: true, SourceAgent: "pi", SummarizerAgent: "opencode"},
 		)
 	})
 	if strings.Contains(skippedLogs, "session summarization produced no output") {
@@ -41,7 +42,7 @@ func TestHandleSummarizeResult_UsesDistinctLogsForSkippedAndNoOutput(t *testing.
 	}
 
 	noOutputLogs := captureMemoryLogs(t, func() {
-		service.handleSummarizeResult(req, summarizeResult{SourceAgent: "pi", SummarizerAgent: "opencode"})
+		service.handleSummarizeResult(req, summarize.Result{SourceAgent: "pi", SummarizerAgent: "opencode"})
 	})
 	if !strings.Contains(noOutputLogs, "session summarization produced no output") {
 		t.Fatal("expected no-output log")
@@ -64,9 +65,9 @@ func TestHandleSummarizeResult_SuccessLogIncludesSourceAndSummarizerAgents(t *te
 	}
 
 	service := &Service{db: openTestDB(t)}
-	req := summarizeRequest{agent: "pi", worktreePath: worktreePath, projectID: "proj-1"}
+	req := summarize.Request{Agent: "pi", WorktreePath: worktreePath, ProjectID: "proj-1"}
 	logs := captureMemoryLogs(t, func() {
-		service.handleSummarizeResult(req, summarizeResult{
+		service.handleSummarizeResult(req, summarize.Result{
 			WrittenPaths:    []string{memoryPath},
 			SourceAgent:     "pi",
 			SummarizerAgent: "opencode",
@@ -82,23 +83,15 @@ func TestHandleSummarizeResult_SuccessLogIncludesSourceAndSummarizerAgents(t *te
 }
 
 func TestSummarizeSession_BinaryNotFoundLogsDebugNotWarn(t *testing.T) {
-	// RunAgentFunc that returns ErrAgentNotFound (as buildRunAgentFunc does when
+	// summarize.RunAgentFunc that returns summarize.ErrAgentNotFound (as buildRunAgentFunc does when
 	// ResolveCommand cannot locate the binary).
-	runAgent := RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
-		return "", fmt.Errorf("%w: %s", ErrAgentNotFound, builtInSummarizerAgentKind)
+	runAgent := summarize.RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
+		return "", fmt.Errorf("%w: %s", summarize.ErrAgentNotFound, "pi")
 	})
 
-	svc := &Service{
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
-	}
-	// Inject a fake reader that returns a real session so runAgent is reached.
-	svc.summarizer.dbReader = fakeSessionReader2{
-		session: &transcript.Session{
-			Messages: []transcript.Message{{Role: "user", Content: "hello"}},
-		},
-	}
+	svc := &Service{summarizer: newTestSummarizer(runAgent)}
 
-	req := summarizeRequest{agent: "pi", worktreePath: t.TempDir()}
+	req := summarize.Request{Agent: "pi", WorktreePath: t.TempDir()}
 
 	var debugLogs, warnLogs string
 	captureMemoryLogsLevel(t, zerolog.DebugLevel, func() {
@@ -117,21 +110,14 @@ func TestSummarizeSession_BinaryNotFoundLogsDebugNotWarn(t *testing.T) {
 }
 
 func TestRunSummarize_FailureLogIncludesSourceAndSummarizerAgents(t *testing.T) {
-	runAgent := RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
+	runAgent := summarize.RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
 		return "", errors.New("stderr: authentication failed")
 	})
 
-	svc := &Service{
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, runAgent),
-	}
-	svc.summarizer.dbReader = fakeSessionReader2{
-		session: &transcript.Session{
-			Messages: []transcript.Message{{Role: "user", Content: "hello"}},
-		},
-	}
+	svc := &Service{summarizer: newTestSummarizer(runAgent)}
 
 	warnLogs := captureMemoryLogs(t, func() {
-		svc.runSummarize(summarizeRequest{agent: "pi", worktreePath: t.TempDir()})
+		svc.runSummarize(summarize.Request{Agent: "pi", WorktreePath: t.TempDir()})
 	})
 
 	if !strings.Contains(warnLogs, "session summarization failed") {
@@ -195,6 +181,13 @@ func (f levelFilter) WriteLevel(l zerolog.Level, p []byte) (int, error) {
 	return f.w.Write(p)
 }
 
+func newTestSummarizer(runAgent summarize.RunAgentFunc) *summarize.Summarizer {
+	reader := fakeSessionReader2{session: &transcript.Session{
+		Messages: []transcript.Message{{Role: "user", Content: "hello"}},
+	}}
+	return summarize.New(summarize.SummarizerConfig{Enabled: true}, runAgent, reader)
+}
+
 type fakeSessionReader2 struct {
 	session *transcript.Session
 	err     error
@@ -250,8 +243,8 @@ func TestService_MaybeRunDailyPersonaBatch_NilPersona(t *testing.T) {
 
 func TestService_ProjectMemoryEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	svc := &Service{
-		config:     SummarizerConfig{Enabled: true, DisableProjectMemory: true},
-		summarizer: newSummarizer(SummarizerConfig{Enabled: true}, nil),
+		config:     summarize.SummarizerConfig{Enabled: true, DisableProjectMemory: true},
+		summarizer: summarize.New(summarize.SummarizerConfig{Enabled: true}, nil, nil),
 	}
 
 	if svc.ProjectMemoryEnabled() {
@@ -264,11 +257,11 @@ func TestService_ProjectMemoryEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 
 func TestService_PersonaEnabledFalseWhenDisabledByPolicy(t *testing.T) {
 	svc := &Service{
-		config: SummarizerConfig{Enabled: true, DisablePersona: true},
+		config: summarize.SummarizerConfig{Enabled: true, DisablePersona: true},
 		persona: &personaService{
 			summarizer: &personaSummarizer{
 				enabled: true,
-				runAgent: RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
+				runAgent: summarize.RunAgentFunc(func(_ context.Context, _, _, _, _ string) (string, error) {
 					return "", nil
 				}),
 			},

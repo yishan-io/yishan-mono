@@ -11,6 +11,7 @@ import (
 	agentrun "yishan/apps/cli/internal/agent/run"
 	"yishan/apps/cli/internal/agent/transcript"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 var personaCmd = &cobra.Command{
@@ -56,7 +57,7 @@ Requires the summarizer to be configured (memory.summarizer.enabled = true in pr
 			)
 		}
 
-		cfg := memory.SummarizerConfig{
+		cfg := summarize.SummarizerConfig{
 			Enabled: appConfig.Memory.SummarizerEnabled,
 			Model:   appConfig.Memory.SummarizerModel,
 		}

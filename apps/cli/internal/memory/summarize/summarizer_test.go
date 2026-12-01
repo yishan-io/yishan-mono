@@ -1,4 +1,4 @@
-package memory
+package summarize
 
 import (
 	"os"
@@ -96,19 +96,19 @@ func TestContainsEntry(t *testing.T) {
 		"hello world",
 	}
 
-	if !containsEntry(entries, "hello world") {
+	if !ContainsEntry(entries, "hello world") {
 		t.Error("exact match should return true")
 	}
-	if !containsEntry(entries, "  HELLO WORLD  ") {
+	if !ContainsEntry(entries, "  HELLO WORLD  ") {
 		t.Error("case-insensitive trimmed match should return true")
 	}
-	if !containsEntry(entries, "duplicate tab came from stale session id") {
+	if !ContainsEntry(entries, "duplicate tab came from stale session id") {
 		t.Error("containment match should return true")
 	}
-	if containsEntry(entries, "not found") {
+	if ContainsEntry(entries, "not found") {
 		t.Error("missing entry should return false")
 	}
-	if containsEntry(nil, "anything") {
+	if ContainsEntry(nil, "anything") {
 		t.Error("nil slice should return false")
 	}
 }

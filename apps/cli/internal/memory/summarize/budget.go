@@ -1,4 +1,4 @@
-package memory
+package summarize
 
 import (
 	"os"
@@ -117,7 +117,7 @@ func overflowEntries(contextRoot string, category string, entries []string) stri
 
 	allEntries := parseArchiveEntries(existingContent)
 	for _, entry := range entries {
-		if !containsEntry(allEntries, entry) {
+		if !ContainsEntry(allEntries, entry) {
 			allEntries = append(allEntries, entry)
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"yishan/apps/cli/internal/agent/transcript"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 // failingDateReader simulates a session-read failure inside the persona batch.
@@ -71,7 +72,7 @@ func TestPersonaBatchAgentNotFoundIsHandled(t *testing.T) {
 		summarizer: &personaSummarizer{
 			enabled: true,
 			runAgent: func(context.Context, string, string, string, string) (string, error) {
-				return "", ErrAgentNotFound
+				return "", summarize.ErrAgentNotFound
 			},
 		},
 		dbReader: stubSessionReader{

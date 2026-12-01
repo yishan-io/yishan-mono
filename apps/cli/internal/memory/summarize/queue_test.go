@@ -1,4 +1,4 @@
-package memory
+package summarize
 
 import (
 	"sync"
@@ -9,12 +9,12 @@ import (
 // TestSummarizeQueueSerializesRuns covers the queue's core contract: at most
 // one run is in flight per queue even with concurrent submits.
 func TestSummarizeQueueSerializesRuns(t *testing.T) {
-	q := &summarizeQueue{}
+	q := &Queue{}
 	var mu sync.Mutex
 	inFlight := 0
 	maxInFlight := 0
 
-	run := func(req summarizeRequest) {
+	run := func(req Request) {
 		mu.Lock()
 		inFlight++
 		if inFlight > maxInFlight {
@@ -34,7 +34,7 @@ func TestSummarizeQueueSerializesRuns(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			q.submit(summarizeRequest{agent: "pi", worktreePath: "/ws"}, run)
+			q.Submit(Request{Agent: "pi", WorktreePath: "/ws"}, run)
 		}(i)
 	}
 	wg.Wait()
@@ -61,30 +61,30 @@ func TestSummarizeQueueSerializesRuns(t *testing.T) {
 // a run is in flight, newer requests replace the pending one instead of
 // stacking.
 func TestSummarizeQueueCoalescesPending(t *testing.T) {
-	q := &summarizeQueue{}
+	q := &Queue{}
 
 	var mu sync.Mutex
 	ran := make([]string, 0)
 	block := make(chan struct{})
 	started := make(chan struct{})
 
-	run := func(req summarizeRequest) {
+	run := func(req Request) {
 		mu.Lock()
-		ran = append(ran, req.worktreePath)
+		ran = append(ran, req.WorktreePath)
 		mu.Unlock()
-		if req.worktreePath == "first" {
+		if req.WorktreePath == "first" {
 			close(started)
 			<-block
 		}
 	}
 
-	go q.submit(summarizeRequest{worktreePath: "first"}, run)
+	go q.Submit(Request{WorktreePath: "first"}, run)
 
-	// Wait for the first run to start, then submit two successors while it is
+	// Wait for the first run to start, then Submit two successors while it is
 	// blocked: only the newest should run afterward.
 	<-started
-	q.submit(summarizeRequest{worktreePath: "second"}, run)
-	q.submit(summarizeRequest{worktreePath: "third"}, run)
+	q.Submit(Request{WorktreePath: "second"}, run)
+	q.Submit(Request{WorktreePath: "third"}, run)
 
 	close(block)
 	time.Sleep(50 * time.Millisecond)
@@ -100,14 +100,14 @@ func TestSummarizeQueueCoalescesPending(t *testing.T) {
 // request is pending and the in-flight run finishes, the queue returns to
 // idle (inFlight false) and holds no goroutine.
 func TestSummarizeQueueDrainsAfterIdle(t *testing.T) {
-	q := &summarizeQueue{}
+	q := &Queue{}
 	ran := make(chan struct{}, 1)
 
-	run := func(req summarizeRequest) {
+	run := func(req Request) {
 		ran <- struct{}{}
 	}
 
-	q.submit(summarizeRequest{worktreePath: "one"}, run)
+	q.Submit(Request{WorktreePath: "one"}, run)
 	<-ran
 
 	// Poll until the queue drains (the run goroutine releases inFlight).
@@ -125,16 +125,16 @@ func TestSummarizeQueueDrainsAfterIdle(t *testing.T) {
 }
 
 // TestSummarizeQueueAcceptsNewWorkAfterDrain covers restart after shutdown:
-// a fresh submit after the queue drained starts a new run normally.
+// a fresh Submit after the queue drained starts a new run normally.
 func TestSummarizeQueueAcceptsNewWorkAfterDrain(t *testing.T) {
-	q := &summarizeQueue{}
+	q := &Queue{}
 	ran := make(chan struct{}, 2)
 
-	run := func(req summarizeRequest) {
+	run := func(req Request) {
 		ran <- struct{}{}
 	}
 
-	q.submit(summarizeRequest{worktreePath: "one"}, run)
+	q.Submit(Request{WorktreePath: "one"}, run)
 	<-ran
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
@@ -147,7 +147,7 @@ func TestSummarizeQueueAcceptsNewWorkAfterDrain(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 
-	q.submit(summarizeRequest{worktreePath: "two"}, run)
+	q.Submit(Request{WorktreePath: "two"}, run)
 	select {
 	case <-ran:
 		// ok

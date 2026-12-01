@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"yishan/apps/cli/internal/agent/transcript"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
@@ -22,7 +23,7 @@ func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
 	var gotAgentKind string
 	var gotModel string
 	ps := NewPersonaSummarizer(
-		SummarizerConfig{Enabled: true, Model: "openai/gpt-5"},
+		summarize.SummarizerConfig{Enabled: true, Model: "openai/gpt-5"},
 		func(_ context.Context, agentKind, model, prompt, workDir string) (string, error) {
 			gotAgentKind = agentKind
 			gotModel = model
@@ -40,8 +41,8 @@ func TestPersonaSummarizeForPersona_UsesBuiltInPiAgent(t *testing.T) {
 	if result.Skipped {
 		t.Fatal("expected persona summarize run, got skipped")
 	}
-	if gotAgentKind != builtInSummarizerAgentKind {
-		t.Fatalf("agentKind = %q, want %q", gotAgentKind, builtInSummarizerAgentKind)
+	if gotAgentKind != "pi" {
+		t.Fatalf("agentKind = %q, want %q", gotAgentKind, "pi")
 	}
 	if gotModel != "openai/gpt-5" {
 		t.Fatalf("model = %q, want %q", gotModel, "openai/gpt-5")

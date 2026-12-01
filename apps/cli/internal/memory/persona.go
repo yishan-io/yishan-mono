@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/agent/transcript"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 // personaFilePath returns the canonical path to the user's global PERSONA.md file.
@@ -48,7 +49,7 @@ type personaService struct {
 	lastExtractionDate string // "YYYY-MM-DD" UTC, empty = never run
 }
 
-func newPersonaService(cfg SummarizerConfig, runAgent RunAgentFunc) *personaService {
+func newPersonaService(cfg summarize.SummarizerConfig, runAgent summarize.RunAgentFunc) *personaService {
 	return &personaService{
 		summarizer: NewPersonaSummarizer(cfg, runAgent),
 		dbReader:   transcript.NewReader(),
@@ -93,7 +94,7 @@ func (p *personaService) runBatch(agent string, date time.Time) {
 
 	result, err := p.summarizer.SummarizeForPersona(agent, sessions)
 	if err != nil {
-		if errors.Is(err, ErrAgentNotFound) {
+		if errors.Is(err, summarize.ErrAgentNotFound) {
 			log.Debug().Err(err).Str("agent", agent).Msg("persona batch: agent binary not found, skipping")
 		} else {
 			log.Warn().Err(err).Str("agent", agent).Msg("persona batch: extraction failed")

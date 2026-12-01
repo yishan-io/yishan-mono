@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/tokenusage/collection"
@@ -91,7 +91,7 @@ func TestBootstrap_StartupSequence(t *testing.T) {
 		EnvDir:           t.TempDir(),
 		DataDir:          dataDir,
 		SettingsPath:     "",
-		MemorySummarizer: memory.SummarizerConfig{},
+		MemorySummarizer: summarize.SummarizerConfig{},
 		TokenUsage:       fake,
 	})
 	if err != nil {
@@ -158,7 +158,7 @@ func TestAppClose_ShutdownOrder(t *testing.T) {
 		EnvDir:           t.TempDir(),
 		DataDir:          t.TempDir(),
 		SettingsPath:     "",
-		MemorySummarizer: memory.SummarizerConfig{},
+		MemorySummarizer: summarize.SummarizerConfig{},
 		TokenUsage:       fake,
 	})
 	if err != nil {

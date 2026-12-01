@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"yishan/apps/cli/internal/agent/transcript"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 // personaSummarizeResult is returned by personaSummarizer.SummarizeForPersona.
@@ -25,11 +26,11 @@ type personaSummarizeResult struct {
 type personaSummarizer struct {
 	enabled  bool
 	model    string
-	runAgent RunAgentFunc
+	runAgent summarize.RunAgentFunc
 }
 
 // NewPersonaSummarizer creates a personaSummarizer with the given config.
-func NewPersonaSummarizer(cfg SummarizerConfig, runAgent RunAgentFunc) *personaSummarizer {
+func NewPersonaSummarizer(cfg summarize.SummarizerConfig, runAgent summarize.RunAgentFunc) *personaSummarizer {
 	return &personaSummarizer{
 		enabled:  cfg.Enabled,
 		model:    cfg.Model,
@@ -43,7 +44,7 @@ func (p *personaSummarizer) Enabled() bool {
 }
 
 // UpdateConfig refreshes the summarizer's config at runtime.
-func (p *personaSummarizer) UpdateConfig(cfg SummarizerConfig) {
+func (p *personaSummarizer) UpdateConfig(cfg summarize.SummarizerConfig) {
 	p.enabled = cfg.Enabled
 	p.model = cfg.Model
 }
@@ -94,18 +95,18 @@ func (p *personaSummarizer) SummarizeForPersona(
 
 	log.Info().
 		Str("sourceAgent", sourceAgent).
-		Str("summarizerAgent", builtInSummarizerAgentKind).
+		Str("summarizerAgent", summarize.BuiltInAgentKind).
 		Int("sessions", len(sessions)).
 		Msg("starting persona extraction")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
-	output, err := p.runAgent(ctx, builtInSummarizerAgentKind, p.model, prompt, "")
+	output, err := p.runAgent(ctx, summarize.BuiltInAgentKind, p.model, prompt, "")
 	if err != nil {
 		return personaSummarizeResult{}, fmt.Errorf(
 			"llm persona extraction via %s: %w",
-			builtInSummarizerAgentKind,
+			summarize.BuiltInAgentKind,
 			err,
 		)
 	}

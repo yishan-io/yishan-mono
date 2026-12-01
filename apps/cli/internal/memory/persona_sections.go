@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"yishan/apps/cli/internal/memory/summarize"
 )
 
 // MaxPersonaChars is the PERSONA.md size budget.
@@ -113,16 +114,16 @@ func mergePersonaSection(existing []string, newEntries []string) []string {
 
 	for _, newEntry := range newEntries {
 		replaced := false
-		newWords := wordSet(normalizeEntry(newEntry))
+		newWords := wordSet(summarize.NormalizeEntry(newEntry))
 		for i, ex := range result {
-			exWords := wordSet(normalizeEntry(ex))
+			exWords := wordSet(summarize.NormalizeEntry(ex))
 			if wordOverlapRatio(newWords, exWords) >= 0.6 {
 				result[i] = newEntry
 				replaced = true
 				break
 			}
 		}
-		if !replaced && !containsEntry(result, newEntry) {
+		if !replaced && !summarize.ContainsEntry(result, newEntry) {
 			result = append(result, newEntry)
 		}
 	}
@@ -196,7 +197,7 @@ func parseExtractedPersona(text string) (extractedPersona, error) {
 		CommunicationStyle []string `json:"communicationStyle"`
 	}
 	if err := json.Unmarshal([]byte(text), &raw); err != nil {
-		return extractedPersona{}, fmt.Errorf("parse persona json: %w (%s)", err, truncate(text, 200))
+		return extractedPersona{}, fmt.Errorf("parse persona json: %w (%s)", err, summarize.Truncate(text, 200))
 	}
 	return extractedPersona{
 		CodeStyle:          raw.CodeStyle,

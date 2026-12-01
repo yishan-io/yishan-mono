@@ -1,4 +1,4 @@
-package memory
+package summarize
 
 import (
 	"context"
@@ -15,14 +15,14 @@ import (
 )
 
 func TestSummarizeSession_SkipsWhenReaderFails(t *testing.T) {
-	summarizer := newSummarizer(
+	summarizer := New(
 		SummarizerConfig{Enabled: true},
 		func(context.Context, string, string, string, string) (string, error) {
 			t.Fatal("runAgent should not be called when reader fails")
 			return "", nil
 		},
+		fakeSessionReader{err: errors.New("boom")},
 	)
-	summarizer.dbReader = fakeSessionReader{err: errors.New("boom")}
 
 	result, err := summarizer.SummarizeSession("opencode", t.TempDir())
 	if err != nil {
@@ -42,25 +42,25 @@ func TestSummarizeSession_BuildsConversationAndWritesMemory(t *testing.T) {
 	memoryPath := filepath.Join(contextRoot, "MEMORY.md")
 	var prompt string
 
-	summarizer := newSummarizer(
+	summarizer := New(
 		SummarizerConfig{Enabled: true},
 		func(_ context.Context, agentKind string, model string, gotPrompt string, workDir string) (string, error) {
 			prompt = gotPrompt
-			if agentKind != builtInSummarizerAgentKind {
+			if agentKind != BuiltInAgentKind {
 				t.Fatalf("unexpected agent kind: %q", agentKind)
 			}
 			return `{"lockedDecisions":["2026-06-16 — Fixed reader. Why: reader was broken."],"durableDiscoveries":["[Workflow Trap] 2026-06-16 — summarizer writes MEMORY.md on normal runs"],"openQuestions":[]}`,
 				nil
 		},
-	)
-	summarizer.dbReader = fakeSessionReader{
-		session: &transcript.Session{
-			Messages: []transcript.Message{
-				{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)},
-				{Role: "assistant", Content: "world", Timestamp: time.UnixMilli(2000)},
+		fakeSessionReader{
+			session: &transcript.Session{
+				Messages: []transcript.Message{
+					{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)},
+					{Role: "assistant", Content: "world", Timestamp: time.UnixMilli(2000)},
+				},
 			},
 		},
-	}
+	)
 
 	result, err := summarizer.SummarizeSession("pi", workspacePath)
 	if err != nil {
@@ -72,8 +72,8 @@ func TestSummarizeSession_BuildsConversationAndWritesMemory(t *testing.T) {
 	if result.SourceAgent != "pi" {
 		t.Fatalf("expected source agent pi, got %q", result.SourceAgent)
 	}
-	if result.SummarizerAgent != builtInSummarizerAgentKind {
-		t.Fatalf("expected summarizer agent %q, got %q", builtInSummarizerAgentKind, result.SummarizerAgent)
+	if result.SummarizerAgent != BuiltInAgentKind {
+		t.Fatalf("expected summarizer agent %q, got %q", BuiltInAgentKind, result.SummarizerAgent)
 	}
 	if len(result.WrittenPaths) == 0 || result.WrittenPaths[0] != memoryPath {
 		t.Fatalf("unexpected written paths: %v", result.WrittenPaths)
@@ -90,19 +90,17 @@ func TestSummarizeSession_UsesPiWhenNoAgentOverrideConfigured(t *testing.T) {
 	workspacePath := t.TempDir()
 	var gotAgentKind string
 
-	summarizer := newSummarizer(
+	summarizer := New(
 		SummarizerConfig{Enabled: true},
 		func(_ context.Context, agentKind string, model string, gotPrompt string, workDir string) (string, error) {
 			gotAgentKind = agentKind
 			return `{"lockedDecisions":["2026-08-03 — Summaries always run with Pi. Why: Pi is built in."],"durableDiscoveries":[],"openQuestions":[]}`,
 				nil
 		},
-	)
-	summarizer.dbReader = fakeSessionReader{
-		session: &transcript.Session{
+		fakeSessionReader{session: &transcript.Session{
 			Messages: []transcript.Message{{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)}},
-		},
-	}
+		}},
+	)
 
 	result, err := summarizer.SummarizeSession("opencode", workspacePath)
 	if err != nil {
@@ -111,11 +109,11 @@ func TestSummarizeSession_UsesPiWhenNoAgentOverrideConfigured(t *testing.T) {
 	if result.Skipped {
 		t.Fatal("expected summarize run, got skipped")
 	}
-	if gotAgentKind != builtInSummarizerAgentKind {
-		t.Fatalf("expected summarize run to use %q, got %q", builtInSummarizerAgentKind, gotAgentKind)
+	if gotAgentKind != BuiltInAgentKind {
+		t.Fatalf("expected summarize run to use %q, got %q", BuiltInAgentKind, gotAgentKind)
 	}
-	if result.SummarizerAgent != builtInSummarizerAgentKind {
-		t.Fatalf("expected result summarizer agent %q, got %q", builtInSummarizerAgentKind, result.SummarizerAgent)
+	if result.SummarizerAgent != BuiltInAgentKind {
+		t.Fatalf("expected result summarizer agent %q, got %q", BuiltInAgentKind, result.SummarizerAgent)
 	}
 }
 
@@ -138,16 +136,16 @@ func TestSummarizeSession_WorktreeGone(t *testing.T) {
 	}
 
 	var gotWorkDir string
-	summarizer := newSummarizer(
+	summarizer := New(
 		SummarizerConfig{Enabled: true},
 		func(_ context.Context, _ string, _ string, _ string, workDir string) (string, error) {
 			gotWorkDir = workDir
 			return `{"lockedDecisions":["2026-06-23 — Worktree gone. Why: test."],"durableDiscoveries":[],"openQuestions":[]}`, nil
 		},
+		fakeSessionReader{session: &transcript.Session{Messages: []transcript.Message{
+			{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)},
+		}}},
 	)
-	summarizer.dbReader = fakeSessionReader{session: &transcript.Session{Messages: []transcript.Message{
-		{Role: "user", Content: "hello", Timestamp: time.UnixMilli(1000)},
-	}}}
 
 	result, err := summarizer.SummarizeSession("opencode", workspacePath)
 	if err != nil {

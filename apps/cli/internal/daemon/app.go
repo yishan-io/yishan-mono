@@ -29,6 +29,7 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/summarize"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/preferences"
@@ -70,7 +71,7 @@ type Config struct {
 	DataDir      string
 	SettingsPath string
 
-	MemorySummarizer memory.SummarizerConfig
+	MemorySummarizer summarize.SummarizerConfig
 
 	// TokenUsage overrides the default token-usage collector. Tests inject a
 	// fake to record startup/shutdown calls. Nil builds the default collector.

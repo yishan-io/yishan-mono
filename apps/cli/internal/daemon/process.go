@@ -11,7 +11,7 @@ import (
 
 	"yishan/apps/cli/internal/account"
 	daemonruntime "yishan/apps/cli/internal/daemon/runtime"
-	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/platform/logging"
 	"yishan/apps/cli/internal/rpc/relay"
 
@@ -59,8 +59,8 @@ type shutdownContext struct {
 	serverErr <-chan error
 }
 
-func buildMemorySummarizerConfig(cfg RunConfig) memory.SummarizerConfig {
-	memoryCfg := memory.SummarizerConfig{
+func buildMemorySummarizerConfig(cfg RunConfig) summarize.SummarizerConfig {
+	memoryCfg := summarize.SummarizerConfig{
 		Enabled: cfg.MemorySummarizer,
 		Model:   cfg.MemorySummarizerModel,
 	}

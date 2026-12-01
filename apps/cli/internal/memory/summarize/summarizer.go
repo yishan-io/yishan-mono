@@ -1,4 +1,4 @@
-package memory
+package summarize
 
 import (
 	"context"
@@ -18,8 +18,8 @@ import (
 	"yishan/apps/cli/internal/memory/index"
 )
 
-// builtInSummarizerAgentKind is the fixed agent used for post-session memory summarization.
-const builtInSummarizerAgentKind = "pi"
+// BuiltInAgentKind is the fixed agent used for memory and persona summarization.
+const BuiltInAgentKind = "pi"
 
 // memorySection identifies a section heading in MEMORY.md.
 type memorySection string
@@ -36,76 +36,81 @@ type extractedKnowledge struct {
 	DurableDiscoveries []string
 }
 
-// sessionReader reads one session transcript for summarization.
-type sessionReader interface {
+// SessionReader reads one session transcript for summarization.
+type SessionReader interface {
 	ReadRecentSession(agent string, workspacePath string) (*transcript.Session, error)
 }
 
-// summarizeResult is the outcome of one session summarization run.
-type summarizeResult struct {
+// Result is the outcome of one session summarization run.
+type Result struct {
 	WrittenPaths    []string
 	Skipped         bool
 	SourceAgent     string
 	SummarizerAgent string
 }
 
-// summarizeSessionError wraps a summarization failure with the agent
+// SessionError wraps a summarization failure with the agent
 // identities involved, so the facade can log them without re-parsing.
-type summarizeSessionError struct {
+type SessionError struct {
 	SourceAgent     string
 	SummarizerAgent string
 	Err             error
 }
 
-func (e *summarizeSessionError) Error() string {
+func (e *SessionError) Error() string {
 	if e == nil || e.Err == nil {
 		return ""
 	}
 	return e.Err.Error()
 }
 
-func (e *summarizeSessionError) Unwrap() error {
+func (e *SessionError) Unwrap() error {
 	if e == nil {
 		return nil
 	}
 	return e.Err
 }
 
-type summarizer struct {
+// Summarizer extracts project memory from one session.
+type Summarizer struct {
 	enabled  bool
 	model    string // optional model override
 	runAgent RunAgentFunc
-	dbReader sessionReader
+	dbReader SessionReader
 }
 
-func newSummarizer(cfg SummarizerConfig, runAgent RunAgentFunc) *summarizer {
-	return &summarizer{
+// New creates a summarizer. If reader is nil, it reads local agent transcripts.
+func New(cfg SummarizerConfig, runAgent RunAgentFunc, reader SessionReader) *Summarizer {
+	if reader == nil {
+		reader = transcript.NewReader()
+	}
+	return &Summarizer{
 		enabled:  cfg.Enabled,
 		model:    cfg.Model,
 		runAgent: runAgent,
-		dbReader: transcript.NewReader(),
+		dbReader: reader,
 	}
 }
 
-func (s *summarizer) Enabled() bool {
+func (s *Summarizer) Enabled() bool {
 	return s.enabled && s.runAgent != nil
 }
 
-func (s *summarizer) UpdateConfig(cfg SummarizerConfig) {
+func (s *Summarizer) UpdateConfig(cfg SummarizerConfig) {
 	s.enabled = cfg.Enabled
 	s.model = cfg.Model
 }
 
-func (s *summarizer) resolveSummarizeAgent() string {
-	return builtInSummarizerAgentKind
+func (s *Summarizer) resolveSummarizeAgent() string {
+	return BuiltInAgentKind
 }
 
 // SummarizeSession runs the full summarize pipeline for the given workspace.
 // Skipped sessions are returned explicitly so callers can distinguish them
 // from real summarize runs that wrote no files.
-func (s *summarizer) SummarizeSession(sessionAgent string, workspacePath string) (summarizeResult, error) {
+func (s *Summarizer) SummarizeSession(sessionAgent string, workspacePath string) (Result, error) {
 	summarizeAgent := s.resolveSummarizeAgent()
-	result := summarizeResult{
+	result := Result{
 		Skipped:         true,
 		SourceAgent:     sessionAgent,
 		SummarizerAgent: summarizeAgent,
@@ -163,7 +168,7 @@ func (s *summarizer) SummarizeSession(sessionAgent string, workspacePath string)
 
 	output, err := s.runAgent(ctx, summarizeAgent, s.model, prompt, agentWorkDir)
 	if err != nil {
-		return summarizeResult{}, &summarizeSessionError{
+		return Result{}, &SessionError{
 			SourceAgent:     sessionAgent,
 			SummarizerAgent: summarizeAgent,
 			Err:             fmt.Errorf("llm summarization via %s: %w", summarizeAgent, err),
@@ -172,7 +177,7 @@ func (s *summarizer) SummarizeSession(sessionAgent string, workspacePath string)
 
 	extracted, err := parseExtractedJSON(output)
 	if err != nil {
-		return summarizeResult{}, &summarizeSessionError{
+		return Result{}, &SessionError{
 			SourceAgent:     sessionAgent,
 			SummarizerAgent: summarizeAgent,
 			Err:             fmt.Errorf("parse summarization output: %w", err),
@@ -181,7 +186,7 @@ func (s *summarizer) SummarizeSession(sessionAgent string, workspacePath string)
 
 	writtenPaths, err := mergeAndWrite(memoryPath, existingContent, extracted, contextRoot)
 	if err != nil {
-		return summarizeResult{}, &summarizeSessionError{
+		return Result{}, &SessionError{
 			SourceAgent:     sessionAgent,
 			SummarizerAgent: summarizeAgent,
 			Err:             err,
@@ -246,7 +251,7 @@ func parseExtractedJSON(text string) (extractedKnowledge, error) {
 		DurableDiscoveries []string `json:"durableDiscoveries"`
 	}
 	if err := json.Unmarshal([]byte(text), &raw); err != nil {
-		return extractedKnowledge{}, fmt.Errorf("parse extracted json: %w (%s)", err, truncate(text, 200))
+		return extractedKnowledge{}, fmt.Errorf("parse extracted json: %w (%s)", err, Truncate(text, 200))
 	}
 
 	return extractedKnowledge{
@@ -255,7 +260,8 @@ func parseExtractedJSON(text string) (extractedKnowledge, error) {
 	}, nil
 }
 
-func truncate(s string, maxLen int) string {
+// Truncate limits a string for an error message.
+func Truncate(s string, maxLen int) string {
 	if len(s) <= maxLen {
 		return s
 	}
@@ -309,12 +315,12 @@ func mergeContentAndWrite(
 	existing := parseMemorySections(existingContent)
 
 	for _, d := range extracted.LockedDecisions {
-		if !containsEntry(existing.LockedDecisions, d) {
+		if !ContainsEntry(existing.LockedDecisions, d) {
 			existing.LockedDecisions = append(existing.LockedDecisions, d)
 		}
 	}
 	for _, discovery := range extracted.DurableDiscoveries {
-		if !containsEntry(existing.DurableDiscoveries, discovery) {
+		if !ContainsEntry(existing.DurableDiscoveries, discovery) {
 			existing.DurableDiscoveries = append(existing.DurableDiscoveries, discovery)
 		}
 	}
@@ -418,10 +424,11 @@ func buildMemoryMarkdown(sections memorySections) string {
 	return buf.String()
 }
 
-func containsEntry(entries []string, entry string) bool {
-	normalized := normalizeEntry(entry)
+// ContainsEntry reports whether an equivalent entry is already present.
+func ContainsEntry(entries []string, entry string) bool {
+	normalized := NormalizeEntry(entry)
 	for _, e := range entries {
-		existingNormalized := normalizeEntry(e)
+		existingNormalized := NormalizeEntry(e)
 		if existingNormalized == normalized {
 			return true
 		}
@@ -432,7 +439,8 @@ func containsEntry(entries []string, entry string) bool {
 	return false
 }
 
-func normalizeEntry(entry string) string {
+// NormalizeEntry prepares a memory entry for comparison.
+func NormalizeEntry(entry string) string {
 	replacer := strings.NewReplacer(
 		"`", "",
 		"\"", "",

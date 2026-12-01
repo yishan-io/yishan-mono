@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"yishan/apps/cli/internal/memory"
+	"yishan/apps/cli/internal/memory/summarize"
 	"yishan/apps/cli/internal/terminal"
 )
 
@@ -18,7 +18,7 @@ func TestBootstrapPropagatesDaemonEndpoint(t *testing.T) {
 	endpoint := "ws://127.0.0.1:4312/ws"
 	application, err := Bootstrap(Config{
 		NodeID: "node-1", Database: database, EnvDir: t.TempDir(), DataDir: t.TempDir(),
-		MemorySummarizer: memory.SummarizerConfig{}, DaemonWSEndpoint: endpoint,
+		MemorySummarizer: summarize.SummarizerConfig{}, DaemonWSEndpoint: endpoint,
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
