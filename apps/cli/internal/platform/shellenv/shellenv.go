@@ -47,7 +47,7 @@ func ResolveManagedRuntimeEnv(baseEnv []string, command string) []string {
 		prependPathValue(ValueOrDefault(baseEnv, "PATH", os.Getenv("PATH")), managedBinDir),
 	)
 
-	if filepath.Base(strings.TrimSpace(command)) == "zsh" {
+	if filepath.Base(command) == "zsh" {
 		managedZshDir := filepath.Join(managedRootDir, "shell", "zsh")
 		origZdotdir := resolveOrigZdotdir(env, managedZshDir, homeDir)
 		env = Upsert(env, ManagedRuntimeOrigZdotdirEnvKey, origZdotdir)
@@ -65,7 +65,7 @@ func ResolveEnvWithUserPath(env []string, shellCommand string) []string {
 	pathValues := []string{normalizePathValue(ValueOrDefault(env, "PATH", os.Getenv("PATH")), homeDir)}
 
 	if runtime.GOOS != "windows" {
-		if loginPath := resolveLoginShellPath(shellCommand); strings.TrimSpace(loginPath) != "" {
+		if loginPath := resolveLoginShellPath(shellCommand); loginPath != "" {
 			pathValues = append(pathValues, normalizePathValue(loginPath, homeDir))
 		}
 	}
@@ -76,8 +76,7 @@ func ResolveEnvWithUserPath(env []string, shellCommand string) []string {
 }
 
 func ResolveExecutablePathFromEnv(command string, env []string) string {
-	commandName := strings.TrimSpace(command)
-	if commandName == "" {
+	if command == "" {
 		return ""
 	}
 
@@ -87,17 +86,16 @@ func ResolveExecutablePathFromEnv(command string, env []string) string {
 	}
 
 	pathValue := normalizePathValue(ValueOrDefault(env, "PATH", ""), homeDir)
-	if strings.TrimSpace(pathValue) == "" {
+	if pathValue == "" {
 		return ""
 	}
 
-	for segment := range strings.SplitSeq(pathValue, string(os.PathListSeparator)) {
-		dir := strings.TrimSpace(segment)
+	for dir := range strings.SplitSeq(pathValue, string(os.PathListSeparator)) {
 		if dir == "" {
 			continue
 		}
 
-		candidate := filepath.Join(dir, commandName)
+		candidate := filepath.Join(dir, command)
 		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
 			if runtime.GOOS == "windows" || info.Mode().Perm()&0o111 != 0 {
 				return candidate
@@ -110,7 +108,7 @@ func ResolveExecutablePathFromEnv(command string, env []string) string {
 
 func resolveLoginShellPath(shellCommand string) string {
 	if sh, err := GetLoginShell(); err == nil {
-		if loginPath := sh.Path(); strings.TrimSpace(loginPath) != "" {
+		if loginPath := sh.Path(); loginPath != "" {
 			return loginPath
 		}
 	}

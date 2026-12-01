@@ -16,7 +16,7 @@ func EnsurePathHasExistingDirectories(env []string, directories []string) []stri
 
 	var toAppend []string
 	for _, dir := range directories {
-		if strings.TrimSpace(dir) == "" || pathSet[dir] {
+		if dir == "" || pathSet[dir] {
 			continue
 		}
 		if info, err := os.Stat(dir); err == nil && info.IsDir() {
@@ -30,14 +30,14 @@ func EnsurePathHasExistingDirectories(env []string, directories []string) []stri
 	}
 
 	newPath := strings.Join(append(pathDirs, toAppend...), string(os.PathListSeparator))
-	if strings.TrimSpace(currentPath) == "" {
+	if currentPath == "" {
 		newPath = strings.Join(toAppend, string(os.PathListSeparator))
 	}
 	return Upsert(env, "PATH", newPath)
 }
 
 func normalizePathValue(pathValue string, homeDir string) string {
-	if strings.TrimSpace(pathValue) == "" {
+	if pathValue == "" {
 		return ""
 	}
 

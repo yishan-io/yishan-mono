@@ -9,7 +9,7 @@ import (
 
 func readLoginShellPath(shellCommand string, timeout time.Duration) string {
 	shellPath := ResolveUserShell(shellCommand)
-	if strings.TrimSpace(shellPath) == "" {
+	if shellPath == "" {
 		return ""
 	}
 

@@ -9,7 +9,7 @@ import (
 func ValueOrDefault(env []string, key string, fallback string) string {
 	prefix := key + "="
 	for _, entry := range env {
-		if strings.HasPrefix(entry, prefix) && strings.TrimSpace(strings.TrimPrefix(entry, prefix)) != "" {
+		if strings.HasPrefix(entry, prefix) && len(entry) > len(prefix) {
 			return strings.TrimPrefix(entry, prefix)
 		}
 	}
@@ -28,10 +28,10 @@ func Upsert(env []string, key string, value string) []string {
 }
 
 func prependPathValue(pathValue string, directory string) string {
-	if strings.TrimSpace(directory) == "" {
+	if directory == "" {
 		return pathValue
 	}
-	if strings.TrimSpace(pathValue) == "" {
+	if pathValue == "" {
 		return directory
 	}
 	return directory + string(os.PathListSeparator) + pathValue
@@ -40,7 +40,7 @@ func prependPathValue(pathValue string, directory string) string {
 func CommonUserBinDirectories() []string {
 	directories := []string{"/opt/homebrew/bin", "/usr/local/bin"}
 	homeDir, err := os.UserHomeDir()
-	if err != nil || strings.TrimSpace(homeDir) == "" {
+	if err != nil || homeDir == "" {
 		return directories
 	}
 

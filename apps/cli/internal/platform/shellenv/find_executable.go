@@ -22,15 +22,14 @@ func FindExecutable(command string, env []string, excludedDirs ...string) (strin
 func findExecutable(command, pathValue, pathExt string, isWindows bool, excludedDirs []string) (string, bool) {
 	excluded := map[string]struct{}{}
 	for _, dir := range excludedDirs {
-		if strings.TrimSpace(dir) == "" {
+		if dir == "" {
 			continue
 		}
 		excluded[absDir(dir)] = struct{}{}
 	}
 	extensions := executableExtensions(command, pathExt, isWindows)
 
-	for segment := range strings.SplitSeq(pathValue, string(os.PathListSeparator)) {
-		dir := strings.TrimSpace(segment)
+	for dir := range strings.SplitSeq(pathValue, string(os.PathListSeparator)) {
 		if dir == "" {
 			continue
 		}
@@ -51,7 +50,7 @@ func executableExtensions(command, pathExt string, isWindows bool) []string {
 	if !isWindows || filepath.Ext(command) != "" {
 		return []string{""}
 	}
-	if strings.TrimSpace(pathExt) == "" {
+	if pathExt == "" {
 		pathExt = defaultPathExt
 	}
 

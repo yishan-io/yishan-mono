@@ -2,7 +2,6 @@ package clitools
 
 import (
 	"context"
-	"strings"
 
 	clidetector "yishan/apps/cli/internal/clitools/detect"
 	"yishan/apps/cli/internal/rpc"
@@ -25,7 +24,7 @@ func Register(router *rpc.Router) {
 }
 
 func installRPC(ctx context.Context, req rpc.SystemCLIToolInstallParams) (MutationResult, error) {
-	toolID := strings.TrimSpace(req.ToolID)
+	toolID := req.ToolID
 	if toolID == "" {
 		return MutationResult{}, rpc.NewError(rpc.CodeInvalidParams, "toolId is required")
 	}
@@ -37,7 +36,7 @@ func installRPC(ctx context.Context, req rpc.SystemCLIToolInstallParams) (Mutati
 }
 
 func uninstallRPC(ctx context.Context, req rpc.SystemCLIToolUninstallParams) (MutationResult, error) {
-	toolID := strings.TrimSpace(req.ToolID)
+	toolID := req.ToolID
 	if toolID == "" {
 		return MutationResult{}, rpc.NewError(rpc.CodeInvalidParams, "toolId is required")
 	}

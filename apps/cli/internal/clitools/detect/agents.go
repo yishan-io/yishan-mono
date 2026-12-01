@@ -85,7 +85,7 @@ func detectAgentCLI(kind string, env []string) AgentStatus {
 	}
 	status := AgentStatus{AgentKind: kind}
 
-	managedBinDir := strings.TrimSpace(shellenv.ValueOrDefault(env, managedBinDirEnvKey, ""))
+	managedBinDir := shellenv.ValueOrDefault(env, managedBinDirEnvKey, "")
 	binaryPath, ok := shellenv.FindExecutable(command, env, managedBinDir)
 	if !ok {
 		return status

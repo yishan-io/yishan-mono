@@ -173,7 +173,7 @@ func IsSafeAccountUserID(userID string) bool {
 // ReadUserIDFromConfig returns the user_id recorded in the credential file at
 // configPath, or "" when it is absent or the file cannot be read.
 func ReadUserIDFromConfig(configPath string) string {
-	if strings.TrimSpace(configPath) == "" {
+	if configPath == "" {
 		return ""
 	}
 	v := viper.New()
