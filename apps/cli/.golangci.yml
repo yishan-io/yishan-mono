@@ -192,6 +192,13 @@ linters:
           deny:
             - pkg: yishan/apps/cli/internal/scheduledjob/store
               desc: Inject scheduled job storage from daemon.
+        nativeagent-ownership:
+          files: ['**/internal/**/*.go', '!$test', '!**/internal/daemon/**', '!**/internal/nativeagent/**']
+          deny:
+            - pkg: yishan/apps/cli/internal/nativeagent/service
+              desc: Compose the Yishan agent service in daemon.
+            - pkg: yishan/apps/cli/internal/nativeagent/store
+              desc: Inject agent credential storage from daemon.
         pig-sdk:
           files: ['!**/internal/nativeagent/**']
           deny:
@@ -241,6 +248,11 @@ linters:
       - linters:
           - lll
         source: '\x60(json|yaml|jsonschema):"'
+      # The Yishan agent's prompt text is prose; one instruction per string
+      # keeps it readable and diffable (the golden files pin the output).
+      - path: internal/nativeagent/prompt/content\.go
+        linters:
+          - lll
       # A go:generate directive must stay on one line.
       - linters:
           - lll
