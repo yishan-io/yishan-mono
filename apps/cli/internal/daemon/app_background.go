@@ -10,12 +10,25 @@ import (
 // background tasks owned by the app: file-cache consumer, token-usage startup
 // scan, pending-cleanup retry, and the workspace health monitor.
 func (a *App) Start() {
-	a.StartFileCacheConsumer()
+	a.startFileCacheConsumer()
 	if a.tokenUsage != nil {
 		a.tokenUsage.StartStartupScan()
 	}
 	a.StartCleanupRetry()
 	a.StartHealthMonitor()
+}
+
+func (a *App) startFileCacheConsumer() {
+	a.fileCacheSubID = a.files.SubscribeToWorkspaceChanges(a.events, func(worktreePath string, changedPaths []string) {
+		if a.memory == nil {
+			return
+		}
+		var projectID string
+		if ws, ok := a.registry.GetByPath(worktreePath); ok {
+			projectID = ws.ProjectID
+		}
+		a.memory.OnWorkspaceFilesChanged(worktreePath, projectID, changedPaths)
+	})
 }
 
 // Close stops the service graph in the daemon's historical shutdown order:

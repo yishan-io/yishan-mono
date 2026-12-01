@@ -133,7 +133,7 @@ func TestApp_InvalidatesFileCacheOnWorkspaceFilesChanged(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open workspace: %v", err)
 	}
-	app.StartFileCacheConsumer()
+	app.startFileCacheConsumer()
 
 	handle := instance.NewHandle(openedWorkspace, app.files, app.git, app.terminals)
 

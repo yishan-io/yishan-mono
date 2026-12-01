@@ -11,6 +11,7 @@ import (
 	"time"
 	localtaskstore "yishan/apps/cli/internal/localtask/store"
 
+	"yishan/apps/cli/internal/events"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
 	"yishan/apps/cli/internal/memory/index"
@@ -32,16 +33,26 @@ func TestBootstrap_RegistersPersistedTaskContextsAfterWorkspaceHydration(t *test
 	if err := os.Remove(filepath.Join(worktree, ".my-context", "task-context", "startup-task", "plan.md")); err != nil {
 		t.Fatal(err)
 	}
-	app.forwardMemoryFileChanges(
-		worktree,
-		[]string{filepath.Join(".my-context", "task-context", "startup-task", "plan.md")},
-	)
-	results, err := app.memory.Search(context.Background(), "lifecycle registration phrase", "", "", 10)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(results) != 0 {
-		t.Fatalf("deleted Task Context result remained indexed: %#v", results)
+	app.events.Publish(eventbus.Event{
+		Topic: eventbus.TopicWorkspaceFilesChanged,
+		Payload: map[string]any{
+			"workspaceWorktreePath": worktree,
+			"changedRelativePaths":  []string{filepath.Join(".my-context", "task-context", "startup-task", "plan.md")},
+		},
+	})
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		results, err := app.memory.Search(context.Background(), "lifecycle registration phrase", "", "", 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(results) == 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("deleted Task Context result remained indexed: %#v", results)
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 
