@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	domain "yishan/apps/cli/internal/scheduledjob"
-
 	"github.com/google/uuid"
 )
 
@@ -24,16 +22,16 @@ func (s *Service) Snapshot(ctx context.Context, protected []ScheduledOccurrence)
 	for _, occurrence := range protected {
 		protectedIDs[occurrence.JobID] = true
 	}
-	if err := s.store().FastForwardOverdue(ctx, s.deps.NodeID, s.now(), protectedIDs, nextRunOf); err != nil {
+	if err := s.deps.Store.FastForwardOverdue(ctx, s.deps.NodeID, s.now(), protectedIDs, nextRunOf); err != nil {
 		return nil, err
 	}
-	jobs, err := s.store().ListActiveJobs(ctx, s.deps.NodeID)
+	jobs, err := s.deps.Store.ListActiveJobs(ctx, s.deps.NodeID)
 	if err != nil {
 		return nil, err
 	}
 	occurrences := make([]ScheduledOccurrence, 0, len(jobs))
 	for _, job := range jobs {
-		nextRunAt, err := domain.ParseTime(job.NextRunAt)
+		nextRunAt, err := ParseTime(job.NextRunAt)
 		if err != nil {
 			return nil, fmt.Errorf("parse next run of scheduled job %q: %w", job.ID, err)
 		}
@@ -47,13 +45,13 @@ func (s *Service) Snapshot(ctx context.Context, protected []ScheduledOccurrence)
 // no longer due, was already claimed, or the job changed.
 func (s *Service) ClaimOccurrence(ctx context.Context, jobID string, expected time.Time) (Claim, error) {
 	runID := uuid.Must(uuid.NewV7()).String()
-	job, _, err := s.store().ClaimOccurrence(ctx, jobID, expected, s.now(), runID, nextRunOf)
+	job, _, err := s.deps.Store.ClaimOccurrence(ctx, jobID, expected, s.now(), runID, nextRunOf)
 	if err != nil {
 		return Claim{}, err
 	}
 	return s.claimFor(ctx, job, runID, expected), nil
 }
 
-func nextRunOf(job domain.Job, from time.Time) (time.Time, error) {
-	return domain.NextRunAt(job.CronExpression, job.Timezone, from)
+func nextRunOf(job Job, from time.Time) (time.Time, error) {
+	return NextRunAt(job.CronExpression, job.Timezone, from)
 }

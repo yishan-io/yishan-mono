@@ -18,9 +18,6 @@ const scheduledJobColumns = `id, organization_id, project_id, node_id, name, age
 // be claimed; later occurrences are skipped, never caught up.
 const scheduleClaimWindow = time.Minute
 
-// NextRunFunc computes a job's next occurrence after from.
-type NextRunFunc func(job scheduledjob.Job, from time.Time) (time.Time, error)
-
 // ScheduledJobStore persists scheduled jobs and their runs.
 type ScheduledJobStore struct {
 	database *sql.DB
@@ -102,7 +99,7 @@ func (store *ScheduledJobStore) ClaimOccurrence(
 	expected time.Time,
 	now time.Time,
 	runID string,
-	nextRun NextRunFunc,
+	nextRun scheduledjob.NextRunFunc,
 ) (scheduledjob.Job, scheduledjob.Run, error) {
 	tx, err := store.database.BeginTx(ctx, nil)
 	if err != nil {
@@ -126,7 +123,7 @@ func claimInTx(
 	expected time.Time,
 	now time.Time,
 	runID string,
-	nextRun NextRunFunc,
+	nextRun scheduledjob.NextRunFunc,
 ) (scheduledjob.Job, scheduledjob.Run, error) {
 	job, err := scanScheduledJob(
 		tx.QueryRowContext(ctx, `SELECT `+scheduledJobColumns+` FROM scheduled_jobs WHERE id = ?`, jobID),
@@ -158,7 +155,7 @@ func claimInTx(
 	); err != nil {
 		return scheduledjob.Job{}, scheduledjob.Run{}, fmt.Errorf("advance scheduled job: %w", err)
 	}
-	run := NewPendingRun(job, runID, scheduledFor, scheduledjob.TriggerSchedule, now)
+	run := scheduledjob.NewPendingRun(job, runID, scheduledFor, scheduledjob.TriggerSchedule, now)
 	if err := insertScheduledJobRun(ctx, tx, run, false); err != nil {
 		return scheduledjob.Job{}, scheduledjob.Run{}, scheduledjob.ErrClaimRejected
 	}
@@ -172,7 +169,7 @@ func (store *ScheduledJobStore) FastForwardOverdue(
 	nodeID string,
 	now time.Time,
 	protected map[string]bool,
-	nextRun NextRunFunc,
+	nextRun scheduledjob.NextRunFunc,
 ) error {
 	jobs, err := store.ListActiveJobs(ctx, nodeID)
 	if err != nil {

@@ -18,27 +18,6 @@ const keptRunsPerJob = 200
 // interruptedErrorCode marks runs a daemon stop left unfinished.
 const interruptedErrorCode = "DAEMON_INTERRUPTED"
 
-// NewPendingRun builds a pending run of job.
-func NewPendingRun(
-	job scheduledjob.Job,
-	runID string,
-	scheduledFor string,
-	trigger string,
-	now time.Time,
-) scheduledjob.Run {
-	return scheduledjob.Run{
-		ID:             runID,
-		JobID:          job.ID,
-		OrganizationID: job.OrganizationID,
-		ProjectID:      job.ProjectID,
-		NodeID:         job.NodeID,
-		ScheduledFor:   scheduledFor,
-		Trigger:        trigger,
-		Status:         scheduledjob.RunPending,
-		CreatedAt:      scheduledjob.FormatTime(now),
-	}
-}
-
 // CreateRun inserts a run (used for manual runs).
 func (store *ScheduledJobStore) CreateRun(ctx context.Context, run scheduledjob.Run) error {
 	return insertScheduledJobRun(ctx, store.database, run, false)

@@ -7,14 +7,14 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	nodescheduledjob "yishan/apps/cli/internal/node/scheduledjob"
 	nodesystem "yishan/apps/cli/internal/node/system"
+	"yishan/apps/cli/internal/scheduledjob"
 )
 
 // scheduledJobsRuntime owns the local scheduler and the background runs for
 // one daemon lifetime. Everything it needs is local, so it starts at once.
 type scheduledJobsRuntime struct {
-	service   *nodescheduledjob.Service
+	service   *scheduledjob.Service
 	scheduler *nodesystem.LocalScheduler
 
 	ctx       context.Context
@@ -24,7 +24,7 @@ type scheduledJobsRuntime struct {
 	closeOnce sync.Once
 }
 
-func newScheduledJobs(service *nodescheduledjob.Service) (*scheduledJobsRuntime, error) {
+func newScheduledJobs(service *scheduledjob.Service) (*scheduledJobsRuntime, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	runtime := &scheduledJobsRuntime{service: service, ctx: ctx, cancel: cancel}
 	scheduler, err := nodesystem.NewLocalScheduler(nodesystem.LocalSchedulerOptions{
@@ -72,7 +72,7 @@ func (r *scheduledJobsRuntime) requestRefresh() {
 }
 
 // launchRun executes a manual run in the background, bound to the runtime.
-func (r *scheduledJobsRuntime) launchRun(claim nodescheduledjob.Claim) {
+func (r *scheduledJobsRuntime) launchRun(claim scheduledjob.Claim) {
 	if r.ctx.Err() != nil {
 		return
 	}
@@ -87,9 +87,9 @@ func (r *scheduledJobsRuntime) snapshot(
 	ctx context.Context,
 	protected []nodesystem.LocalScheduledJob,
 ) ([]nodesystem.LocalScheduledJob, error) {
-	occurrences := make([]nodescheduledjob.ScheduledOccurrence, len(protected))
+	occurrences := make([]scheduledjob.ScheduledOccurrence, len(protected))
 	for index, job := range protected {
-		occurrences[index] = nodescheduledjob.ScheduledOccurrence{JobID: job.ID, NextRunAt: job.NextRunAt}
+		occurrences[index] = scheduledjob.ScheduledOccurrence{JobID: job.ID, NextRunAt: job.NextRunAt}
 	}
 	active, err := r.service.Snapshot(ctx, occurrences)
 	if err != nil {
@@ -130,7 +130,7 @@ func (r *scheduledJobsRuntime) claim(
 func (r *scheduledJobsRuntime) execute(ctx context.Context, result nodesystem.LocalSchedulerClaimResult) {
 	r.service.Execute(
 		ctx,
-		nodescheduledjob.Claim{
+		scheduledjob.Claim{
 			JobID:        result.JobID,
 			RunID:        result.RunID,
 			ScheduledFor: result.ScheduledFor,

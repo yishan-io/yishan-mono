@@ -1,4 +1,4 @@
-package scheduledjob
+package scheduledjob_test
 
 import (
 	"context"
@@ -22,10 +22,10 @@ type testClock struct{ now time.Time }
 func (clock *testClock) Now() time.Time { return clock.now }
 
 type testHarness struct {
-	svc       *Service
+	svc       *domain.Service
 	database  *sql.DB
 	clock     *testClock
-	launched  []Claim
+	launched  []domain.Claim
 	refreshes int
 	agentRuns []string
 	mu        sync.Mutex
@@ -54,7 +54,23 @@ func newHarness(t *testing.T) *testHarness {
 		&sqlite.PrimaryWorkspaceInput{ID: "primary-1", NodeID: "node-1", LocalPath: projectPath}); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
-	harness.svc = NewService(Deps{Database: database, NodeID: "node-1", Now: harness.clock.Now,
+	projects := sqlite.NewProjectStore(database)
+	harness.svc = domain.NewService(domain.Deps{
+		Store: jobstore.NewScheduledJobStore(database), NodeID: "node-1", Now: harness.clock.Now,
+		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
+			project, err := projects.Get(ctx, projectID)
+			if errors.Is(err, sqlite.ErrProjectNotFound) {
+				return "", false, nil
+			}
+			return project.OrganizationID, err == nil, err
+		},
+		ProjectPath: func(ctx context.Context, projectID string) string {
+			primary, found, err := projects.PrimaryWorkspace(ctx, projectID, "node-1")
+			if err != nil || !found {
+				return ""
+			}
+			return primary.LocalPath
+		},
 		RunAgent: func(_ context.Context, agentKind, prompt, _ string, path string) (string, error) {
 			harness.mu.Lock()
 			defer harness.mu.Unlock()
@@ -66,7 +82,7 @@ func newHarness(t *testing.T) *testHarness {
 		}})
 	harness.svc.SetRuntime(
 		func() { harness.refreshes++ },
-		func(claim Claim) { harness.launched = append(harness.launched, claim) },
+		func(claim domain.Claim) { harness.launched = append(harness.launched, claim) },
 	)
 	return harness
 }
@@ -85,7 +101,7 @@ func (h *testHarness) create(t *testing.T, req rpc.ScheduledJobCreateParams) dom
 
 func TestRegister_RegistersTypedScheduledJobMethods(t *testing.T) {
 	router := rpc.NewRouter()
-	var service *Service
+	var service *domain.Service
 	service.Register(router)
 	methods := router.Methods()
 	if len(methods) != 8 {
@@ -139,7 +155,7 @@ func TestRegisteredUpdate_PreservesNullableFields(t *testing.T) {
 
 func TestRegisteredUpdate_RejectsInvalidNullableValues(t *testing.T) {
 	router := rpc.NewRouter()
-	var service *Service
+	var service *domain.Service
 	service.Register(router)
 	for _, field := range []string{`"model":true`, `"command":[]`} {
 		payload := `{"organizationId":"org-1","jobId":"job-1",` + field + `}`
@@ -279,7 +295,7 @@ func TestSnapshot_FastForwardsOverdueJobsUnlessProtected(t *testing.T) {
 	protectedDue, _ := domain.ParseTime(protected.NextRunAt)
 	occurrences, err := h.svc.Snapshot(
 		context.Background(),
-		[]ScheduledOccurrence{{JobID: protected.ID, NextRunAt: protectedDue}},
+		[]domain.ScheduledOccurrence{{JobID: protected.ID, NextRunAt: protectedDue}},
 	)
 	if err != nil {
 		t.Fatalf("snapshot: %v", err)
@@ -328,7 +344,7 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 		rpc.ScheduledJobListRunsParams{OrganizationID: "org-1", JobID: job.ID},
 	)
 	run := runs[0]
-	if run.Status != domain.RunFailed || *run.ErrorCode != errorCodeAgentFailed || *run.ResponseBody != "partial" ||
+	if run.Status != domain.RunFailed || *run.ErrorCode != "AGENT_EXECUTION_FAILED" || *run.ResponseBody != "partial" ||
 		run.Trigger != domain.TriggerManual {
 		t.Fatalf("unexpected run: %#v", run)
 	}
@@ -341,13 +357,13 @@ func TestRunNowExecutesAndRecordsTheResult(t *testing.T) {
 func TestExecute_FailsWhenTheProjectHasNoCheckoutHere(t *testing.T) {
 	h := newHarness(t)
 	job := h.create(t, rpc.ScheduledJobCreateParams{Name: "Job", Prompt: "p", CronExpression: "0 9 * * *"})
-	run := jobstore.NewPendingRun(job, "run-1", job.NextRunAt, domain.TriggerManual, h.clock.now)
+	run := domain.NewPendingRun(job, "run-1", job.NextRunAt, domain.TriggerManual, h.clock.now)
 	if err := jobstore.NewScheduledJobStore(h.database).CreateRun(context.Background(), run); err != nil {
 		t.Fatalf("seed run: %v", err)
 	}
-	h.svc.Execute(context.Background(), Claim{JobID: job.ID, RunID: "run-1", Prompt: "p", AgentKind: "pi"})
+	h.svc.Execute(context.Background(), domain.Claim{JobID: job.ID, RunID: "run-1", Prompt: "p", AgentKind: "pi"})
 	runs, _ := jobstore.NewScheduledJobStore(h.database).ListRuns(context.Background(), job.ID, 5)
-	if runs[0].Status != domain.RunFailed || *runs[0].ErrorCode != errorCodePathMissing || len(h.agentRuns) != 0 {
+	if runs[0].Status != domain.RunFailed || *runs[0].ErrorCode != "PROJECT_PATH_MISSING" || len(h.agentRuns) != 0 {
 		t.Fatalf("expected a path failure without running the agent: %#v", runs[0])
 	}
 }
@@ -359,7 +375,7 @@ func TestRecover_FailsUnfinishedRuns(t *testing.T) {
 	for _, runID := range []string{"pending", "running"} {
 		if err := store.CreateRun(
 			context.Background(),
-			jobstore.NewPendingRun(job, runID, domain.FormatTime(h.clock.now)+runID, domain.TriggerManual, h.clock.now),
+			domain.NewPendingRun(job, runID, domain.FormatTime(h.clock.now)+runID, domain.TriggerManual, h.clock.now),
 		); err != nil {
 			t.Fatalf("seed: %v", err)
 		}

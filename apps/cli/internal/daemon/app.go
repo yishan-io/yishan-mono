@@ -25,7 +25,6 @@ import (
 	"yishan/apps/cli/internal/git"
 	"yishan/apps/cli/internal/localtask"
 	"yishan/apps/cli/internal/memory"
-	nodescheduledjob "yishan/apps/cli/internal/node/scheduledjob"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	nodeoverview "yishan/apps/cli/internal/overview"
@@ -33,6 +32,8 @@ import (
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
 	"yishan/apps/cli/internal/rpc/relay"
+	"yishan/apps/cli/internal/scheduledjob"
+	jobstore "yishan/apps/cli/internal/scheduledjob/store"
 	"yishan/apps/cli/internal/terminal"
 	"yishan/apps/cli/internal/tokenusage"
 	"yishan/apps/cli/internal/tokenusage/collection"
@@ -424,10 +425,22 @@ func (a *App) ServeAgentHook(w http.ResponseWriter, r *http.Request) {
 
 // newScheduledJobService composes the scheduled job service; its scheduler
 // hooks are attached by newScheduledJobs.
-func newScheduledJobService(cfg Config, projectSvc *nodeproject.Service) *nodescheduledjob.Service {
+func newScheduledJobService(cfg Config, projectSvc *nodeproject.Service) *scheduledjob.Service {
+	projects := sqlite.NewProjectStore(cfg.Database)
 	runner := agentrun.Runner{DaemonWSEndpoint: cfg.DaemonWSEndpoint, Timeout: 5 * time.Minute, Scheduled: true}
-	return nodescheduledjob.NewService(nodescheduledjob.Deps{
-		Database: cfg.Database, NodeID: cfg.NodeID,
+	return scheduledjob.NewService(scheduledjob.Deps{
+		Store: jobstore.NewScheduledJobStore(cfg.Database), NodeID: cfg.NodeID,
+		ProjectOrganization: func(ctx context.Context, projectID string) (string, bool, error) {
+			project, found, err := projectSvc.Project(ctx, projectID)
+			return project.OrganizationID, found, err
+		},
+		ProjectPath: func(ctx context.Context, projectID string) string {
+			primary, found, err := projects.PrimaryWorkspace(ctx, projectID, cfg.NodeID)
+			if err != nil || !found {
+				return ""
+			}
+			return primary.LocalPath
+		},
 		RunAgent: func(ctx context.Context, agentKind, prompt, model, projectPath string) (string, error) {
 			return runner.Run(ctx, agentKind, model, prompt, projectPath)
 		},

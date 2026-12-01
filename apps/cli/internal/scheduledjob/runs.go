@@ -7,10 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
-	domain "yishan/apps/cli/internal/scheduledjob"
-	jobstore "yishan/apps/cli/internal/scheduledjob/store"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -41,12 +38,12 @@ type Claim struct {
 
 // RunNowResult acknowledges a manual run and returns its persisted record.
 type RunNowResult struct {
-	OK  bool       `json:"ok"`
-	Run domain.Run `json:"run"`
+	OK  bool `json:"ok"`
+	Run Run  `json:"run"`
 }
 
 // ListRuns returns a job's recent runs.
-func (s *Service) ListRuns(ctx context.Context, req rpc.ScheduledJobListRunsParams) ([]domain.Run, error) {
+func (s *Service) ListRuns(ctx context.Context, req rpc.ScheduledJobListRunsParams) ([]Run, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
 		return nil, err
@@ -55,7 +52,7 @@ func (s *Service) ListRuns(ctx context.Context, req rpc.ScheduledJobListRunsPara
 	if limit <= 0 {
 		limit = defaultRunListLimit
 	}
-	return s.store().ListRuns(ctx, job.ID, min(limit, maxRunListLimit))
+	return s.deps.Store.ListRuns(ctx, job.ID, min(limit, maxRunListLimit))
 }
 
 // RunNow records a manual run and starts it in the background. Paused jobs
@@ -69,22 +66,22 @@ func (s *Service) RunNow(ctx context.Context, req rpc.ScheduledJobRefParams) (Ru
 		return RunNowResult{}, rpc.NewRPCError(rpc.CodeServerError, "the scheduled job runner is not available")
 	}
 	now := s.now()
-	run := jobstore.NewPendingRun(
+	run := NewPendingRun(
 		job,
 		uuid.Must(uuid.NewV7()).String(),
-		domain.FormatTime(now),
-		domain.TriggerManual,
+		FormatTime(now),
+		TriggerManual,
 		now,
 	)
-	if err := s.store().CreateRun(ctx, run); err != nil {
+	if err := s.deps.Store.CreateRun(ctx, run); err != nil {
 		return RunNowResult{}, err
 	}
 	s.deps.LaunchRun(s.claimFor(ctx, job, run.ID, now))
 	return RunNowResult{OK: true, Run: run}, nil
 }
 
-func (s *Service) claimFor(ctx context.Context, job domain.Job, runID string, scheduledFor time.Time) Claim {
-	nextRunAt, _ := domain.ParseTime(job.NextRunAt)
+func (s *Service) claimFor(ctx context.Context, job Job, runID string, scheduledFor time.Time) Claim {
+	nextRunAt, _ := ParseTime(job.NextRunAt)
 	claim := Claim{
 		JobID:        job.ID,
 		RunID:        runID,
@@ -102,17 +99,13 @@ func (s *Service) claimFor(ctx context.Context, job domain.Job, runID string, sc
 
 // projectPath returns the project's primary checkout on this node.
 func (s *Service) projectPath(ctx context.Context, projectID string) string {
-	primary, found, err := sqlite.NewProjectStore(s.deps.Database).PrimaryWorkspace(ctx, projectID, s.deps.NodeID)
-	if err != nil || !found {
-		return ""
-	}
-	return primary.LocalPath
+	return s.deps.ProjectPath(ctx, projectID)
 }
 
 // Execute runs a claimed occurrence to completion and records its result.
 // A run that is no longer pending (already started elsewhere) is skipped.
 func (s *Service) Execute(ctx context.Context, claim Claim) {
-	started, err := s.store().MarkRunStarted(ctx, claim.RunID, s.now())
+	started, err := s.deps.Store.MarkRunStarted(ctx, claim.RunID, s.now())
 	if err != nil || !started {
 		if err != nil {
 			log.Warn().Err(err).Str("runId", claim.RunID).Msg("start scheduled job run failed")
@@ -121,12 +114,12 @@ func (s *Service) Execute(ctx context.Context, claim Claim) {
 	}
 	result := normalizeResult(s.runAgent(ctx, claim))
 	// Record the result even when ctx was canceled mid-run.
-	if err := s.store().CompleteRun(context.WithoutCancel(ctx), claim.RunID, result, s.now()); err != nil {
+	if err := s.deps.Store.CompleteRun(context.WithoutCancel(ctx), claim.RunID, result, s.now()); err != nil {
 		log.Warn().Err(err).Str("runId", claim.RunID).Msg("record scheduled job run result failed")
 	}
 }
 
-func (s *Service) runAgent(ctx context.Context, claim Claim) domain.Result {
+func (s *Service) runAgent(ctx context.Context, claim Claim) Result {
 	if strings.TrimSpace(claim.ProjectPath) == "" {
 		return failure(errorCodePathMissing, "scheduled job project path is missing")
 	}
@@ -139,19 +132,19 @@ func (s *Service) runAgent(ctx context.Context, claim Claim) domain.Result {
 		result.ResponseBody = output
 		return result
 	}
-	return domain.Result{Status: domain.RunSucceeded, ResponseBody: output}
+	return Result{Status: RunSucceeded, ResponseBody: output}
 }
 
 // Recover fails runs a previous daemon process left unfinished.
 func (s *Service) Recover(ctx context.Context) error {
-	return s.store().InterruptUnfinishedRuns(ctx, s.deps.NodeID, s.now())
+	return s.deps.Store.InterruptUnfinishedRuns(ctx, s.deps.NodeID, s.now())
 }
 
-func failure(code string, message string) domain.Result {
-	return domain.Result{Status: domain.RunFailed, ErrorCode: code, ErrorMessage: message}
+func failure(code string, message string) Result {
+	return Result{Status: RunFailed, ErrorCode: code, ErrorMessage: message}
 }
 
-func normalizeResult(result domain.Result) domain.Result {
+func normalizeResult(result Result) Result {
 	result.ResponseBody = truncateUTF16(result.ResponseBody, maxResponseBody)
 	result.ErrorMessage = truncateUTF16(result.ErrorMessage, maxErrorMessage)
 	return result

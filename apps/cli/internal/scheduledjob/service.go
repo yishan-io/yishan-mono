@@ -7,26 +7,56 @@ package scheduledjob
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
-	"yishan/apps/cli/internal/platform/sqlite"
 	"yishan/apps/cli/internal/rpc"
-	domain "yishan/apps/cli/internal/scheduledjob"
-	jobstore "yishan/apps/cli/internal/scheduledjob/store"
 
 	"github.com/google/uuid"
 )
+
+// NextRunFunc computes a job's next occurrence after from.
+type NextRunFunc func(job Job, from time.Time) (time.Time, error)
+
+// Store persists scheduled jobs and the lifecycle of their runs.
+type Store interface {
+	CreateJob(ctx context.Context, job Job) error
+	GetJob(ctx context.Context, jobID string) (Job, error)
+	ListJobs(ctx context.Context, organizationID, projectID string) ([]Job, error)
+	ListActiveJobs(ctx context.Context, nodeID string) ([]Job, error)
+	SaveJob(ctx context.Context, job Job) error
+	DeleteJob(ctx context.Context, jobID string) error
+	ClaimOccurrence(
+		ctx context.Context,
+		jobID string,
+		expected, now time.Time,
+		runID string,
+		next NextRunFunc,
+	) (Job, Run, error)
+	FastForwardOverdue(
+		ctx context.Context,
+		nodeID string,
+		now time.Time,
+		protected map[string]bool,
+		next NextRunFunc,
+	) error
+	CreateRun(ctx context.Context, run Run) error
+	ListRuns(ctx context.Context, jobID string, limit int) ([]Run, error)
+	MarkRunStarted(ctx context.Context, runID string, at time.Time) (bool, error)
+	CompleteRun(ctx context.Context, runID string, result Result, at time.Time) error
+	InterruptUnfinishedRuns(ctx context.Context, nodeID string, at time.Time) error
+}
 
 // RunAgentFunc runs one agent prompt in projectPath and returns its output.
 type RunAgentFunc func(ctx context.Context, agentKind, prompt, model, projectPath string) (string, error)
 
 // Deps are the explicit dependencies of the scheduled job service.
 type Deps struct {
-	Database *sql.DB
+	Store               Store
+	ProjectOrganization func(ctx context.Context, projectID string) (organizationID string, found bool, err error)
+	ProjectPath         func(ctx context.Context, projectID string) string
 	// NodeID identifies this daemon; jobs only run on their own node.
 	NodeID string
 	// RunAgent executes a run's agent.
@@ -71,10 +101,6 @@ func (s *Service) SetRuntime(scheduleChanged func(), launchRun func(Claim)) {
 	s.deps.ScheduleChanged, s.deps.LaunchRun = scheduleChanged, launchRun
 }
 
-func (s *Service) store() *jobstore.ScheduledJobStore {
-	return jobstore.NewScheduledJobStore(s.deps.Database)
-}
-
 func (s *Service) now() time.Time {
 	return s.deps.Now().UTC()
 }
@@ -86,42 +112,42 @@ func (s *Service) scheduleChanged() {
 }
 
 // List returns an organization's jobs.
-func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]domain.Job, error) {
+func (s *Service) List(ctx context.Context, req rpc.ScheduledJobListParams) ([]Job, error) {
 	if strings.TrimSpace(req.OrganizationID) == "" {
 		return nil, invalidParams("organizationId is required")
 	}
-	return s.store().ListJobs(ctx, req.OrganizationID, strings.TrimSpace(req.ProjectID))
+	return s.deps.Store.ListJobs(ctx, req.OrganizationID, strings.TrimSpace(req.ProjectID))
 }
 
 // Create adds a job for a project of this node and schedules its first run.
-func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) (domain.Job, error) {
+func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) (Job, error) {
 	if err := s.requireLocalNode(req.NodeID); err != nil {
-		return domain.Job{}, err
+		return Job{}, err
 	}
 	if err := s.requireProject(ctx, req.OrganizationID, req.ProjectID); err != nil {
-		return domain.Job{}, err
+		return Job{}, err
 	}
-	definition, err := domain.Definition{Name: req.Name, AgentKind: req.AgentKind, Prompt: req.Prompt, Model: req.Model,
+	definition, err := Definition{Name: req.Name, AgentKind: req.AgentKind, Prompt: req.Prompt, Model: req.Model,
 		Command: req.Command, CronExpression: req.CronExpression, Timezone: req.Timezone}.Normalize()
 	if err != nil {
-		return domain.Job{}, invalidParams(err.Error())
+		return Job{}, invalidParams(err.Error())
 	}
 	now := s.now()
-	job := domain.Job{
+	job := Job{
 		ID:             uuid.Must(uuid.NewV7()).String(),
 		OrganizationID: req.OrganizationID,
 		ProjectID:      req.ProjectID,
 		NodeID:         s.deps.NodeID,
-		Status:         domain.StatusActive,
-		CreatedAt:      domain.FormatTime(now),
-		UpdatedAt:      domain.FormatTime(now),
+		Status:         StatusActive,
+		CreatedAt:      FormatTime(now),
+		UpdatedAt:      FormatTime(now),
 	}
 	applyDefinition(&job, definition)
 	if err := s.scheduleNext(&job, now); err != nil {
-		return domain.Job{}, err
+		return Job{}, err
 	}
-	if err := s.store().CreateJob(ctx, job); err != nil {
-		return domain.Job{}, err
+	if err := s.deps.Store.CreateJob(ctx, job); err != nil {
+		return Job{}, err
 	}
 	s.scheduleChanged()
 	return job, nil
@@ -129,49 +155,49 @@ func (s *Service) Create(ctx context.Context, req rpc.ScheduledJobCreateParams) 
 
 // Update edits a job's definition. The next run is recomputed when the
 // schedule changed or the job is active.
-func (s *Service) Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) (domain.Job, error) {
+func (s *Service) Update(ctx context.Context, req rpc.ScheduledJobUpdateParams) (Job, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
-		return domain.Job{}, err
+		return Job{}, err
 	}
 	if req.NodeID != nil {
 		if err := s.requireLocalNode(*req.NodeID); err != nil {
-			return domain.Job{}, err
+			return Job{}, err
 		}
 	}
 	definition, err := mergeDefinition(job, req).Normalize()
 	if err != nil {
-		return domain.Job{}, invalidParams(err.Error())
+		return Job{}, invalidParams(err.Error())
 	}
 	scheduleChanged := definition.CronExpression != job.CronExpression || definition.Timezone != job.Timezone
 	applyDefinition(&job, definition)
-	if scheduleChanged || job.Status == domain.StatusActive {
+	if scheduleChanged || job.Status == StatusActive {
 		if err := s.scheduleNext(&job, s.now()); err != nil {
-			return domain.Job{}, err
+			return Job{}, err
 		}
 	}
 	return s.save(ctx, job)
 }
 
 // Pause stops a job from being scheduled; manual runs stay possible.
-func (s *Service) Pause(ctx context.Context, req rpc.ScheduledJobRefParams) (domain.Job, error) {
+func (s *Service) Pause(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
-		return domain.Job{}, err
+		return Job{}, err
 	}
-	job.Status = domain.StatusPaused
+	job.Status = StatusPaused
 	return s.save(ctx, job)
 }
 
 // Resume reactivates a job from its next future occurrence.
-func (s *Service) Resume(ctx context.Context, req rpc.ScheduledJobRefParams) (domain.Job, error) {
+func (s *Service) Resume(ctx context.Context, req rpc.ScheduledJobRefParams) (Job, error) {
 	job, err := s.ownedJob(ctx, req.OrganizationID, req.JobID)
 	if err != nil {
-		return domain.Job{}, err
+		return Job{}, err
 	}
-	job.Status = domain.StatusActive
+	job.Status = StatusActive
 	if err := s.scheduleNext(&job, s.now()); err != nil {
-		return domain.Job{}, err
+		return Job{}, err
 	}
 	return s.save(ctx, job)
 }
@@ -182,39 +208,39 @@ func (s *Service) Delete(ctx context.Context, req rpc.ScheduledJobRefParams) (rp
 	if err != nil {
 		return rpc.OKResult{}, err
 	}
-	if err := s.store().DeleteJob(ctx, job.ID); err != nil {
+	if err := s.deps.Store.DeleteJob(ctx, job.ID); err != nil {
 		return rpc.OKResult{}, toRPCError(err, job.ID)
 	}
 	s.scheduleChanged()
 	return rpc.OKResult{OK: true}, nil
 }
 
-func (s *Service) save(ctx context.Context, job domain.Job) (domain.Job, error) {
-	job.UpdatedAt = domain.FormatTime(s.now())
-	if err := s.store().SaveJob(ctx, job); err != nil {
-		return domain.Job{}, toRPCError(err, job.ID)
+func (s *Service) save(ctx context.Context, job Job) (Job, error) {
+	job.UpdatedAt = FormatTime(s.now())
+	if err := s.deps.Store.SaveJob(ctx, job); err != nil {
+		return Job{}, toRPCError(err, job.ID)
 	}
 	s.scheduleChanged()
 	return job, nil
 }
 
-func (s *Service) scheduleNext(job *domain.Job, from time.Time) error {
-	next, err := domain.NextRunAt(job.CronExpression, job.Timezone, from)
+func (s *Service) scheduleNext(job *Job, from time.Time) error {
+	next, err := NextRunAt(job.CronExpression, job.Timezone, from)
 	if err != nil {
 		return invalidParams(err.Error())
 	}
-	job.NextRunAt = domain.FormatTime(next)
+	job.NextRunAt = FormatTime(next)
 	return nil
 }
 
-func applyDefinition(job *domain.Job, definition domain.Definition) {
+func applyDefinition(job *Job, definition Definition) {
 	job.Name, job.AgentKind, job.Prompt = definition.Name, definition.AgentKind, definition.Prompt
 	job.Model, job.Command = definition.Model, definition.Command
 	job.CronExpression, job.Timezone = definition.CronExpression, definition.Timezone
 }
 
-func mergeDefinition(job domain.Job, req rpc.ScheduledJobUpdateParams) domain.Definition {
-	definition := domain.Definition{Name: job.Name, AgentKind: job.AgentKind, Prompt: job.Prompt, Model: job.Model,
+func mergeDefinition(job Job, req rpc.ScheduledJobUpdateParams) Definition {
+	definition := Definition{Name: job.Name, AgentKind: job.AgentKind, Prompt: job.Prompt, Model: job.Model,
 		Command: job.Command, CronExpression: job.CronExpression, Timezone: job.Timezone}
 	for _, field := range []struct {
 		value  *string
@@ -247,21 +273,21 @@ func (s *Service) requireProject(ctx context.Context, organizationID string, pro
 	if strings.TrimSpace(organizationID) == "" || strings.TrimSpace(projectID) == "" {
 		return invalidParams("organizationId and projectId are required")
 	}
-	project, err := sqlite.NewProjectStore(s.deps.Database).Get(ctx, projectID)
-	if errors.Is(err, sqlite.ErrProjectNotFound) || (err == nil && project.OrganizationID != organizationID) {
+	owner, found, err := s.deps.ProjectOrganization(ctx, projectID)
+	if err == nil && (!found || owner != organizationID) {
 		return rpc.NewRPCError(rpc.CodeNotFound, "project not found: "+projectID)
 	}
 	return err
 }
 
 // ownedJob loads a job and checks it belongs to organizationID.
-func (s *Service) ownedJob(ctx context.Context, organizationID string, jobID string) (domain.Job, error) {
-	job, err := s.store().GetJob(ctx, strings.TrimSpace(jobID))
+func (s *Service) ownedJob(ctx context.Context, organizationID string, jobID string) (Job, error) {
+	job, err := s.deps.Store.GetJob(ctx, strings.TrimSpace(jobID))
 	if err != nil {
-		return domain.Job{}, toRPCError(err, jobID)
+		return Job{}, toRPCError(err, jobID)
 	}
 	if strings.TrimSpace(organizationID) != "" && job.OrganizationID != organizationID {
-		return domain.Job{}, toRPCError(domain.ErrJobNotFound, jobID)
+		return Job{}, toRPCError(ErrJobNotFound, jobID)
 	}
 	return job, nil
 }
@@ -271,7 +297,7 @@ func invalidParams(message string) error {
 }
 
 func toRPCError(err error, jobID string) error {
-	if errors.Is(err, domain.ErrJobNotFound) {
+	if errors.Is(err, ErrJobNotFound) {
 		return rpc.NewRPCError(rpc.CodeNotFound, "scheduled job not found: "+jobID)
 	}
 	if err != nil {

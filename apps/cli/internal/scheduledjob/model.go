@@ -195,3 +195,24 @@ func trimOptional(value *string) *string {
 	}
 	return &trimmed
 }
+
+// NewPendingRun builds a pending run of job.
+func NewPendingRun(
+	job Job,
+	runID string,
+	scheduledFor string,
+	trigger string,
+	now time.Time,
+) Run {
+	return Run{
+		ID:             runID,
+		JobID:          job.ID,
+		OrganizationID: job.OrganizationID,
+		ProjectID:      job.ProjectID,
+		NodeID:         job.NodeID,
+		ScheduledFor:   scheduledFor,
+		Trigger:        trigger,
+		Status:         RunPending,
+		CreatedAt:      FormatTime(now),
+	}
+}

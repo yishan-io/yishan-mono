@@ -4,12 +4,12 @@ import (
 	"yishan/apps/cli/internal/account"
 	nodeagent "yishan/apps/cli/internal/agent/pi/chat"
 	"yishan/apps/cli/internal/localtask"
-	nodescheduledjob "yishan/apps/cli/internal/node/scheduledjob"
 	nodesystem "yishan/apps/cli/internal/node/system"
 	nodeterminal "yishan/apps/cli/internal/node/terminal"
 	nodeoverview "yishan/apps/cli/internal/overview"
 	nodeproject "yishan/apps/cli/internal/project"
 	"yishan/apps/cli/internal/rpc"
+	"yishan/apps/cli/internal/scheduledjob"
 	nodeworkspace "yishan/apps/cli/internal/workspace/service"
 )
 
@@ -25,7 +25,7 @@ func MethodTable() []rpc.MethodInfo {
 	(*nodeproject.Service)(nil).Register(router)
 	(*localtask.Service)(nil).Register(router)
 	(*nodeoverview.Service)(nil).Register(router)
-	(*nodescheduledjob.Service)(nil).Register(router)
+	(*scheduledjob.Service)(nil).Register(router)
 	(*nodeagent.Service)(nil).Register(router)
 	return router.Methods()
 }
