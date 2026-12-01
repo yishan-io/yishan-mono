@@ -71,10 +71,6 @@ func newManagerForEventHub(events *eventHub, onGitChanged func(worktreePath stri
 	return manager
 }
 
-func resolveGitDir(worktreePath string) string {
-	return ResolveGitDir(worktreePath)
-}
-
 func initGitRepo(t *testing.T, root string) {
 	t.Helper()
 	cmd := exec.Command("git", "init", root)

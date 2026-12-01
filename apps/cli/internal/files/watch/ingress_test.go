@@ -13,7 +13,7 @@ import (
 func newIngressWatcher(t *testing.T) (*rootWatcher, *eventHub) {
 	t.Helper()
 	w := newIgnoreTestWatcher(t)
-	w.resolvedGitDir = ResolveGitDir(w.path)
+	w.layout = resolveLayout(w.path)
 	hub := newEventHub()
 	w.sink = eventHubWatcherSink{events: hub}
 	w.done = make(chan struct{})

@@ -161,7 +161,7 @@ func (m *Manager) buildRootWatcher(id string, root string) *rootWatcher {
 	gitContext, cancelGit := context.WithCancel(context.Background())
 	entry := &rootWatcher{
 		gitContext: gitContext, gitCancel: cancelGit,
-		id: id, linkName: m.linkName, path: root, resolvedGitDir: ResolveGitDir(root),
+		id: id, linkName: m.linkName, path: root, layout: resolveLayout(root),
 		sink:    &m.listeners,
 		readyAt: time.Now().Add(watcherStartupLag), done: make(chan struct{}),
 		ignoredPaths: make(map[string]bool), gitService: m.git,
@@ -180,12 +180,19 @@ func (m *Manager) buildRootWatcher(id string, root string) *rootWatcher {
 }
 
 func nonRecursiveWatchPaths(entry *rootWatcher) []string {
-	paths := []string{entry.resolvedGitDir}
-	gitRefsDir := filepath.Join(entry.resolvedGitDir, "refs")
+	paths := []string{entry.layout.GitDir}
+	gitRefsDir := filepath.Join(entry.layout.GitDir, "refs")
 	if info, err := os.Stat(gitRefsDir); err == nil && info.IsDir() {
 		paths = append(paths, gitRefsDir)
 	}
 	return paths
+}
+
+// resolveLayout keeps the root/.git fallback when root has no readable Git
+// metadata, so the watcher still classifies paths under .git.
+func resolveLayout(root string) git.Layout {
+	layout, _ := git.ResolveLayout(root)
+	return layout
 }
 
 func (m *Manager) removeClosedEntry(entry *rootWatcher) {

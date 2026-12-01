@@ -4,38 +4,19 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"yishan/apps/cli/internal/git"
 )
 
-// EnsureGitExclude appends pattern to the repository's .git/info/exclude so
-// the entry stays local (not committed via .gitignore). It resolves the common
-// git directory for both regular repos and worktrees, and is idempotent.
+// EnsureGitExclude appends pattern to the repository's info/exclude so the
+// entry stays local (not committed via .gitignore). Linked worktrees share the
+// exclude file of their common Git directory. It is idempotent and does
+// nothing outside a Git working tree.
 func EnsureGitExclude(worktreePath string, pattern string) {
-	gitEntry := filepath.Join(worktreePath, ".git")
-
-	info, err := os.Lstat(gitEntry)
-	if err != nil {
+	layout, ok := git.ResolveLayout(worktreePath)
+	if !ok {
 		return
 	}
-
-	var commonDir string
-	if info.Mode().IsRegular() {
-		content, err := os.ReadFile(gitEntry)
-		if err != nil {
-			return
-		}
-		line := strings.TrimSpace(string(content))
-		gitDirPath, ok := strings.CutPrefix(line, "gitdir: ")
-		if !ok {
-			return
-		}
-		commonDir = filepath.Clean(filepath.Join(gitDirPath, "..", ".."))
-	} else if info.IsDir() {
-		commonDir = gitEntry
-	} else {
-		return
-	}
-
-	appendExcludePattern(filepath.Join(commonDir, "info", "exclude"), pattern)
+	appendExcludePattern(layout.ExcludeFile(), pattern)
 }
 
 // appendExcludePattern appends a single pattern line to the exclude file if it

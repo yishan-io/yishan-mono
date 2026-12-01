@@ -41,7 +41,7 @@ func (w *rootWatcher) handleChangedPath(changedPath string) {
 func (w *rootWatcher) isGitPath(changedPath string) bool {
 	gitEntry := filepath.Join(w.path, ".git")
 	return strings.HasPrefix(changedPath, gitEntry) ||
-		(w.resolvedGitDir != gitEntry && strings.HasPrefix(changedPath, w.resolvedGitDir))
+		(w.layout.GitDir != gitEntry && strings.HasPrefix(changedPath, w.layout.GitDir))
 }
 
 func (w *rootWatcher) linkRelativePath(changedPath string) (string, bool) {
@@ -154,7 +154,7 @@ func (w *rootWatcher) shouldAlwaysWatchRelativePath(relativePath string) bool {
 }
 
 func (w *rootWatcher) isBranchRelevantGitPath(changedPath string) bool {
-	gitDir := w.resolvedGitDir
+	gitDir := w.layout.GitDir
 	if changedPath == filepath.Join(gitDir, "HEAD") {
 		return true
 	}

@@ -113,7 +113,6 @@ A callback that never returns also prevents notification shutdown from completin
 | `ignore.go` | Git operation batching, readiness policy, cache generation checks |
 | `ingress.go` | Ordinary queue, serialization, overflow and retry fallback |
 | `emit.go` | Bounded notification scheduling and payloads |
-| `gitdir.go` | `.git` file and directory resolution |
 | `manager_test.go` | Overlapping Close and Unwatch, same-root replacement, shared link targets |
 | `root_test.go` | Notification drains, close ordering, and cancellation |
 | `ignore_test.go` | Counts, filenames, tracked descendants, failures, invalidation, readiness |

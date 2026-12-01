@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 	"yishan/apps/cli/internal/files/watch/fswatch"
+	"yishan/apps/cli/internal/git"
 )
 
 // rootWatcher owns one root: its backend, path queue, ignore cache, timers,
@@ -22,7 +23,7 @@ type rootWatcher struct {
 	linkName                string
 	path                    string
 	linkTarget              string
-	resolvedGitDir          string
+	layout                  git.Layout
 	sink                    notifier
 	fileTimer               *time.Timer
 	gitTimer                *time.Timer
