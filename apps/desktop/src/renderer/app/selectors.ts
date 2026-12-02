@@ -1,6 +1,6 @@
 import type { WorkspaceAgentStatus, WorkspaceUnreadTone } from "@renderer/domains/agent";
 import { gitProjectionStore } from "@renderer/domains/git";
-import type { WorkspaceNotificationTone } from "@renderer/ui/notification/workspaceNotificationTone";
+import type { NotificationTone } from "@renderer/ui/notification/notificationTone";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 
 /**
@@ -95,7 +95,7 @@ export function useSelectedWorkspaceWithProject(): ReturnType<typeof selectSelec
 export function resolveWorkspaceNotificationTone(input: {
   runtimeStatus: WorkspaceAgentStatus;
   unreadTone?: WorkspaceUnreadTone;
-}): WorkspaceNotificationTone {
+}): NotificationTone {
   if (input.runtimeStatus === "waiting_input") {
     return "waiting_input";
   }

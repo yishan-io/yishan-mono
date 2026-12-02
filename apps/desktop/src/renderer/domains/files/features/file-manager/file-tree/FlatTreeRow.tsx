@@ -1,5 +1,5 @@
 import { Box, CircularProgress, TextField } from "@mui/material";
-import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
+import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import type { DragEvent, KeyboardEvent, MouseEvent } from "react";
 import { MdOutlineKeyboardArrowRight } from "react-icons/md";
 import type { FileTreeGitChangeKind, VisibleRow } from "./types";
@@ -96,7 +96,7 @@ export function FlatTreeRow({
         <Box sx={{ width: 16, flexShrink: 0 }} />
         <Box
           component="img"
-          src={getFileTreeIcon(editingName || row.path, row.isDirectory)}
+          src={getFileIcon(editingName || row.path, row.isDirectory)}
           alt=""
           sx={{ width: 16, height: 16, flexShrink: 0, ml: 0.25 }}
         />
@@ -135,7 +135,7 @@ export function FlatTreeRow({
     );
   }
 
-  const icon = getFileTreeIcon(row.path, row.isDirectory, isExpanded);
+  const icon = getFileIcon(row.path, row.isDirectory, isExpanded);
   const indicatorMeta = gitChangeKind
     ? getGitChangeIndicatorMeta(gitChangeKind)
     : hasDescendantGitChange

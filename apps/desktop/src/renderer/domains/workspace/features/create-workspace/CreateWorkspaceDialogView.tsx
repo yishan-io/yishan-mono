@@ -11,8 +11,8 @@ import { useNavigate } from "react-router-dom";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
-import { WorkspaceDetailsSection } from "@renderer/ui/workspace/WorkspaceDetailsSection";
 import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
+import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
 import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
@@ -205,7 +205,7 @@ export function CreateWorkspaceDialogView({
             isLoadingSourceBranches={isLoadingSourceBranches}
             isSelectedSourceBranchWorktree={isSelectedSourceBranchWorktree}
           />
-          <WorkspaceDetailsSection
+          <WorkspaceFields
             name={name}
             onNameChange={setName}
             targetBranch={targetBranch}

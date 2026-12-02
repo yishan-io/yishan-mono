@@ -1,8 +1,8 @@
 import { Box, Chip } from "@mui/material";
 import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
-import { LocalTaskTagChip } from "./LocalTaskTagChip";
+import { TaskTagChip } from "./TaskTagChip";
 
-type LocalTaskTagsDisplayProps = {
+type TaskTagsProps = {
   tagRefs: TagRef[];
   maxVisible?: number;
   dense?: boolean;
@@ -10,12 +10,7 @@ type LocalTaskTagsDisplayProps = {
 };
 
 /** Renders Local Task tags as outlined chips, optionally with an overflow count. */
-export function LocalTaskTagsDisplay({
-  tagRefs,
-  maxVisible,
-  dense = false,
-  tagCatalog = [],
-}: LocalTaskTagsDisplayProps) {
+export function TaskTags({ tagRefs, maxVisible, dense = false, tagCatalog = [] }: TaskTagsProps) {
   const displayTagRefs = tagRefs;
   const isCompact = maxVisible !== undefined;
   const visibleTags = isCompact ? displayTagRefs.slice(0, maxVisible) : displayTagRefs;
@@ -35,7 +30,7 @@ export function LocalTaskTagsDisplay({
     >
       <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
         {visibleTags.map((tag) => (
-          <LocalTaskTagChip key={tag.id} tag={tag} tagCatalog={tagCatalog} dense={dense} />
+          <TaskTagChip key={tag.id} tag={tag} tagCatalog={tagCatalog} dense={dense} />
         ))}
       </Box>
       {remainingCount > 0 ? (

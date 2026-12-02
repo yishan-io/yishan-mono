@@ -1,5 +1,5 @@
 import { Box, IconButton, Typography } from "@mui/material";
-import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
+import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { LuChevronDown, LuChevronRight, LuExternalLink } from "react-icons/lu";
 import { getChangeKindLabel } from "./multiFileDiffState";
 
@@ -44,12 +44,7 @@ export function MultiFileDiffViewerHeader({
         {isCollapsed ? <LuChevronRight size={14} /> : <LuChevronDown size={14} />}
       </Box>
 
-      <Box
-        component="img"
-        src={getFileTreeIcon(fileName, false)}
-        alt=""
-        sx={{ width: 14, height: 14, flexShrink: 0 }}
-      />
+      <Box component="img" src={getFileIcon(fileName, false)} alt="" sx={{ width: 14, height: 14, flexShrink: 0 }} />
 
       <Typography
         component="span"

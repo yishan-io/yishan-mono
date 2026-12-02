@@ -9,14 +9,14 @@ const ACTIVE_BAR_COUNT_BY_PRIORITY: Record<string, number> = {
 
 const BAR_HEIGHTS = [5, 9, 13] as const;
 
-type LocalTaskPriorityIconProps = {
+type TaskPriorityIconProps = {
   priority: Task["priority"];
   size?: number;
   "aria-label"?: string;
 };
 
 /** Renders three signal bars with black active bars and grey inactive bars. */
-export function LocalTaskPriorityIcon({ priority, size = 15, "aria-label": ariaLabel }: LocalTaskPriorityIconProps) {
+export function TaskPriorityIcon({ priority, size = 15, "aria-label": ariaLabel }: TaskPriorityIconProps) {
   // biome-ignore lint/style/noNonNullAssertion: the daemon validates the priority before persisting it.
   const activeBarCount = ACTIVE_BAR_COUNT_BY_PRIORITY[priority]!;
   const scale = size / 15;

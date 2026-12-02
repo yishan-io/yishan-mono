@@ -1,7 +1,7 @@
 import { Box, Dialog, DialogContent, InputAdornment, TextField, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
+import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/ui/file/filePathDisplay";
-import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
 import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import { type KeyboardEvent as ReactKeyboardEvent, useRef } from "react";
 import { BiSearch } from "react-icons/bi";
@@ -168,7 +168,7 @@ export function FileQuickOpenDialog({
                 >
                   <Box
                     component="img"
-                    src={getFileTreeIcon(result.path, result.path.endsWith("/"))}
+                    src={getFileIcon(result.path, result.path.endsWith("/"))}
                     alt=""
                     sx={{ width: 16, height: 16, flexShrink: 0 }}
                   />

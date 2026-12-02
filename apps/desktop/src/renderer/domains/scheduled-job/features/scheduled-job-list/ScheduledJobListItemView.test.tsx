@@ -36,8 +36,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@renderer/ui/scheduled-job/ScheduledJobRunStatusIcon", () => ({
-  ScheduledJobRunStatusIcon: ({ status, size }: { status: string; size: number }) => (
+vi.mock("@renderer/ui/scheduled-job/JobRunStatusIcon", () => ({
+  JobRunStatusIcon: ({ status, size }: { status: string; size: number }) => (
     <span data-testid="scheduled-job-run-status-icon" data-size={size} data-status={status} />
   ),
 }));

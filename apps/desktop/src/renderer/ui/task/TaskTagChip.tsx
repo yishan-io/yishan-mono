@@ -1,6 +1,6 @@
 import { Box, Chip, type ChipProps, type Theme } from "@mui/material";
 import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
-import { getLocalTaskTagCatalogEntry } from "./localTaskTagColorPresets";
+import { findTaskTag } from "./taskTagColors";
 
 const tagChipLabelSx = {
   alignItems: "center",
@@ -15,7 +15,7 @@ const tagChipLabelSx = {
 } as const;
 
 /** Builds layout styles for one Local Task tag chip. */
-export function getLocalTaskTagChipSx(dense: boolean) {
+export function getTaskTagChipSx(dense: boolean) {
   return (_theme: Theme) => ({
     flexShrink: 0,
     borderColor: "divider",
@@ -32,7 +32,7 @@ export function getLocalTaskTagChipSx(dense: boolean) {
   });
 }
 
-type LocalTaskTagChipProps = {
+type TaskTagChipProps = {
   tag: TagRef;
   tagCatalog: Tag[];
   dense?: boolean;
@@ -43,7 +43,7 @@ type LocalTaskTagChipProps = {
 };
 
 /** Resolves tag ref/catalog/color and renders a Local Task tag chip. */
-export function LocalTaskTagChip({
+export function TaskTagChip({
   tag,
   tagCatalog,
   dense = false,
@@ -51,12 +51,10 @@ export function LocalTaskTagChip({
   onDotClick,
   onDotMouseDown,
   chipProps,
-}: LocalTaskTagChipProps) {
+}: TaskTagChipProps) {
   const tagID = tag.id;
   const tagName = tag.name ?? tag.id;
-  const catalogEntry = tagID
-    ? tagCatalog.find((entry) => entry.id === tagID)
-    : getLocalTaskTagCatalogEntry(tagName, tagCatalog);
+  const catalogEntry = tagID ? tagCatalog.find((entry) => entry.id === tagID) : findTaskTag(tagName, tagCatalog);
   const dotColor = catalogEntry?.color ?? null;
 
   return (
@@ -84,7 +82,7 @@ export function LocalTaskTagChip({
         </Box>
       }
       disabled={disabled || Boolean(chipProps?.disabled)}
-      sx={getLocalTaskTagChipSx(dense)}
+      sx={getTaskTagChipSx(dense)}
     />
   );
 }

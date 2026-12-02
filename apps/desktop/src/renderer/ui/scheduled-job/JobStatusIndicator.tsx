@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 type ScheduledJobStatusIndicatorVariant = "detail" | "compact";
 
-type ScheduledJobStatusIndicatorProps = {
+type JobStatusIndicatorProps = {
   /** The scheduled job lifecycle status to present. */
   status: Job["status"];
   /** The layout density for the status indicator. Defaults to detail. */
@@ -29,7 +29,7 @@ const PRESENTATION_BY_VARIANT: Record<ScheduledJobStatusIndicatorVariant, Status
 };
 
 /** Renders the translated lifecycle status of a scheduled job. */
-export function ScheduledJobStatusIndicator({ status, variant = "detail" }: ScheduledJobStatusIndicatorProps) {
+export function JobStatusIndicator({ status, variant = "detail" }: JobStatusIndicatorProps) {
   const { t } = useTranslation();
   const presentation = PRESENTATION_BY_VARIANT[variant];
   // biome-ignore lint/style/noNonNullAssertion: the daemon owns and validates the job status values.

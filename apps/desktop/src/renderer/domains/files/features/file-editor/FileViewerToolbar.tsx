@@ -1,5 +1,5 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
+import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { LuCopy, LuExternalLink } from "react-icons/lu";
@@ -47,7 +47,7 @@ export function FileViewerToolbar({
   onOpenExternalApp,
   openExternalAppLabel = "Open in external app",
 }: FileViewerToolbarProps) {
-  const fileIcon = useMemo(() => (showFileIcon ? getFileTreeIcon(path, false) : null), [path, showFileIcon]);
+  const fileIcon = useMemo(() => (showFileIcon ? getFileIcon(path, false) : null), [path, showFileIcon]);
 
   return (
     <Box

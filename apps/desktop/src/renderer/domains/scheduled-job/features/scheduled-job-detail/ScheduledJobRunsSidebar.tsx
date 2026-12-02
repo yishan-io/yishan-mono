@@ -1,5 +1,5 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
-import { ScheduledJobRunStatusIcon } from "@renderer/ui/scheduled-job/ScheduledJobRunStatusIcon";
+import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
 import type { Job, Run } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
@@ -54,7 +54,7 @@ function RunSidebarItem({ run }: { run: Run }) {
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
-        <ScheduledJobRunStatusIcon status={run.status} size={13} />
+        <JobRunStatusIcon status={run.status} size={13} />
         <Typography variant="body2" sx={{ fontWeight: 500 }}>
           {t(`scheduledJob.runs.status.${run.status}`)}
         </Typography>

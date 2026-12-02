@@ -1,12 +1,12 @@
 import { Checkbox } from "@mui/material";
 
-type LocalTaskTagOptionCheckboxProps = {
+type TaskTagCheckboxProps = {
   selected: boolean;
   compact?: boolean;
 };
 
 /** Renders a tag option checkbox, hiding unchecked values until the option is hovered. */
-export function LocalTaskTagOptionCheckbox({ selected, compact = false }: LocalTaskTagOptionCheckboxProps) {
+export function TaskTagCheckbox({ selected, compact = false }: TaskTagCheckboxProps) {
   return (
     <Checkbox
       checked={selected}

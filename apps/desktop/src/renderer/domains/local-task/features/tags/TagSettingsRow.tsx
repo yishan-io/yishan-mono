@@ -2,7 +2,7 @@ import { Alert, Box, IconButton, TextField, Tooltip, Typography } from "@mui/mat
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { LuTrash2 } from "react-icons/lu";
 
-type LocalTaskTagSettingsRowProps = {
+type TagSettingsRowProps = {
   readonly editedName: string;
   readonly isEditDisabled: boolean;
   readonly isEditing: boolean;
@@ -22,7 +22,7 @@ type LocalTaskTagSettingsRowProps = {
 };
 
 /** Renders one neutral, virtualized Local Task tag management row. */
-export function LocalTaskTagSettingsRow({
+export function TagSettingsRow({
   editedName,
   isEditDisabled,
   isEditing,
@@ -39,7 +39,7 @@ export function LocalTaskTagSettingsRow({
   onRename,
   onStartRename,
   t,
-}: LocalTaskTagSettingsRowProps) {
+}: TagSettingsRowProps) {
   return (
     <Box
       aria-label={tag.name}

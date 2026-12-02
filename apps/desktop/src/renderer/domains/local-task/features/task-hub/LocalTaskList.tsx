@@ -1,9 +1,9 @@
 import { Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Tooltip, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
-import { LocalTaskKeyDisplay } from "@renderer/ui/task/LocalTaskKeyDisplay";
-import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
-import { LocalTaskTagsDisplay } from "@renderer/ui/task/LocalTaskTagsDisplay";
+import { TaskKey } from "@renderer/ui/task/TaskKey";
+import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
+import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
+import { TaskTags } from "@renderer/ui/task/TaskTags";
 import type { Tag, Task } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useRef, useState } from "react";
@@ -115,7 +115,7 @@ export function LocalTaskList({
                 <Box component="td" sx={{ p: 0 }}>
                   <Tooltip title={t(`localTask.priority.${task.priority}`)}>
                     <Box>
-                      <LocalTaskPriorityIcon
+                      <TaskPriorityIcon
                         priority={task.priority}
                         aria-label={`${t("localTask.fields.priority")}: ${t(`localTask.priority.${task.priority}`)}`}
                       />
@@ -123,7 +123,7 @@ export function LocalTaskList({
                   </Tooltip>
                 </Box>
                 <Box component="td" sx={{ minWidth: 0, overflow: "hidden", p: 0 }}>
-                  <LocalTaskKeyDisplay task={task} />
+                  <TaskKey task={task} />
                 </Box>
                 <Box component="td" sx={{ p: 0 }}>
                   <Tooltip describeChild title={t(`localTask.status.${task.status}`)}>
@@ -134,7 +134,7 @@ export function LocalTaskList({
                         disabled={isMutationLoading}
                         onClick={(event) => handleOpenStatusMenu(event, task)}
                       >
-                        <LocalTaskStatusIcon status={task.status} />
+                        <TaskStatusIcon status={task.status} />
                       </IconButton>
                     </Box>
                   </Tooltip>
@@ -196,7 +196,7 @@ export function LocalTaskList({
                         sx={{ "& .MuiChip-label": { px: 1.25 } }}
                       />
                     ) : null}
-                    <LocalTaskTagsDisplay tagRefs={task.tagRefs} maxVisible={2} tagCatalog={tagCatalog} />
+                    <TaskTags tagRefs={task.tagRefs} maxVisible={2} tagCatalog={tagCatalog} />
                   </Box>
                 </Box>
                 <Box component="td" sx={{ p: 0 }}>
@@ -222,7 +222,7 @@ export function LocalTaskList({
       <Menu anchorEl={statusMenuAnchor} open={Boolean(statusMenuAnchor)} onClose={handleCloseStatusMenu}>
         {STATUS_OPTIONS.map((status) => (
           <MenuItem key={status} disabled={isMutationLoading} onClick={() => handleStatusChange(status)}>
-            <LocalTaskStatusIcon status={status} />
+            <TaskStatusIcon status={status} />
             <Box component="span" sx={{ ml: 0.75 }}>
               {t(`localTask.status.${status}`)}
             </Box>

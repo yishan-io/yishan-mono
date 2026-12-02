@@ -1,5 +1,5 @@
 import { Box, FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
-import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
+import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { LocalTaskPriority } from "../../localTaskTypes";
@@ -30,14 +30,14 @@ export function LocalTaskPrioritySelect({ value, onChange, disabled }: LocalTask
         inputProps={{ "aria-label": t("localTask.fields.priority") }}
         renderValue={() => (
           <Box sx={PRIORITY_VALUE_SX}>
-            <LocalTaskPriorityIcon priority={value} />
+            <TaskPriorityIcon priority={value} />
             {t(`localTask.priority.${value}`)}
           </Box>
         )}
       >
         {PRIORITY_OPTIONS.map((priorityOption) => (
           <MenuItem key={priorityOption} value={priorityOption}>
-            <LocalTaskPriorityIcon priority={priorityOption} />
+            <TaskPriorityIcon priority={priorityOption} />
             <Box component="span" sx={{ ml: 0.75 }}>
               {t(`localTask.priority.${priorityOption}`)}
             </Box>

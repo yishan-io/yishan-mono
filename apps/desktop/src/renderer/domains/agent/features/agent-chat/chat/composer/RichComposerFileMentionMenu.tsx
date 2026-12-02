@@ -1,6 +1,6 @@
 import { Box, Button, Typography } from "@mui/material";
+import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/ui/file/filePathDisplay";
-import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
 import { useRef } from "react";
 import { ComposerSuggestionMenuShell } from "./ComposerSuggestionMenuShell";
 import type { FileMentionResult } from "./richComposerTypes";
@@ -97,7 +97,7 @@ export function RichComposerFileMentionMenu({
               <Box sx={{ width: "100%", minWidth: 0, display: "flex", alignItems: "center", gap: 1.5 }}>
                 <Box
                   component="img"
-                  src={getFileTreeIcon(result.path, result.isDirectory ?? result.path.endsWith("/"))}
+                  src={getFileIcon(result.path, result.isDirectory ?? result.path.endsWith("/"))}
                   alt=""
                   sx={{ width: 16, height: 16, flexShrink: 0 }}
                 />

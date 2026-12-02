@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
-import { WorkspaceDetailsSection } from "@renderer/ui/workspace/WorkspaceDetailsSection";
 import { WorkspaceDialogSubmitButton } from "@renderer/ui/workspace/WorkspaceDialogSubmitButton";
+import { WorkspaceFields } from "@renderer/ui/workspace/WorkspaceFields";
 import { useWorkspaces } from "../../state/workspaceLookups";
 import { useRenameWorkspaceDialogState } from "./useRenameWorkspaceDialogState";
 
@@ -49,7 +49,7 @@ export function RenameWorkspaceDialogView({ open, projectId, workspaceId, onClos
       <DialogTitle sx={{ pb: 1 }}>{t("workspace.rename.title")}</DialogTitle>
       <DialogContent sx={{ p: 2.5 }}>
         <Stack spacing={2}>
-          <WorkspaceDetailsSection
+          <WorkspaceFields
             name={name}
             onNameChange={setName}
             targetBranch={targetBranch}

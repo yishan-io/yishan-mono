@@ -2,7 +2,7 @@ import { Box, InputAdornment, Stack, TextField, Typography } from "@mui/material
 import { useTranslation } from "react-i18next";
 import { LuGitBranch } from "react-icons/lu";
 
-type WorkspaceDetailsSectionProps = {
+type WorkspaceFieldsProps = {
   name: string;
   onNameChange: (name: string) => void;
   targetBranch: string;
@@ -11,13 +11,13 @@ type WorkspaceDetailsSectionProps = {
 };
 
 /** Renders shared workspace name and target-branch inputs for create and rename modes. */
-export function WorkspaceDetailsSection({
+export function WorkspaceFields({
   name,
   onNameChange,
   targetBranch,
   branchInputPlaceholder,
   onTargetBranchChange,
-}: WorkspaceDetailsSectionProps) {
+}: WorkspaceFieldsProps) {
   const { t } = useTranslation();
 
   return (

@@ -1,6 +1,6 @@
 import { Box, TextField } from "@mui/material";
-import { LocalTaskTagOptionCheckbox } from "@renderer/ui/task/LocalTaskTagOptionCheckbox";
-import { getLocalTaskTagCatalogEntry } from "@renderer/ui/task/localTaskTagColorPresets";
+import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
+import { findTaskTag } from "@renderer/ui/task/taskTagColors";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -105,7 +105,7 @@ export function LocalTaskTagSelector({
     [disabled, onTagColorChange],
   );
   const createTag = useCallback(() => {
-    if (disabled || !normalizedQuery || getLocalTaskTagCatalogEntry(normalizedQuery, tagCatalog)) return;
+    if (disabled || !normalizedQuery || findTaskTag(normalizedQuery, tagCatalog)) return;
     const nextTags = [...tags, normalizedQuery];
     if (getLocalTaskTagsValidationError(nextTags)) return;
     onChange(nextTags);
@@ -195,7 +195,7 @@ export function LocalTaskTagSelector({
             {virtualizer.getVirtualItems().map((virtualItem) => {
               const tag = candidateTags[virtualItem.index];
               if (!tag) return null;
-              const entry = getLocalTaskTagCatalogEntry(tag, tagCatalog);
+              const entry = findTaskTag(tag, tagCatalog);
               const isSelected = isLocalTaskTagSelected(tag, tags, tagCatalog);
               return (
                 <Box
@@ -226,7 +226,7 @@ export function LocalTaskTagSelector({
                     commitToggle(tag);
                   }}
                 >
-                  <LocalTaskTagOptionCheckbox compact selected={isSelected} />
+                  <TaskTagCheckbox compact selected={isSelected} />
                   <Box
                     component="span"
                     aria-hidden="true"

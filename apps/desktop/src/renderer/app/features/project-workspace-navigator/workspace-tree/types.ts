@@ -1,5 +1,5 @@
 import type { WorkspaceAgentStatus } from "@renderer/domains/agent";
-import type { WorkspaceNotificationTone } from "@renderer/ui/notification/workspaceNotificationTone";
+import type { NotificationTone } from "@renderer/ui/notification/notificationTone";
 import type React from "react";
 
 export type WorkspaceTreeProject = {
@@ -24,7 +24,7 @@ export type WorkspaceTreeWorkspace = {
   additions?: number;
   deletions?: number;
   runtimeStatus?: WorkspaceAgentStatus;
-  notificationTone?: WorkspaceNotificationTone;
+  notificationTone?: NotificationTone;
   isCreating?: boolean;
   lifecycleState?: string;
   health?: string;
@@ -49,7 +49,7 @@ export type WorkspaceTreeRow = {
   additions?: number;
   deletions?: number;
   runtimeStatus?: WorkspaceAgentStatus;
-  notificationTone?: WorkspaceNotificationTone;
+  notificationTone?: NotificationTone;
   isCreating?: boolean;
   lifecycleState?: string;
   health?: string;

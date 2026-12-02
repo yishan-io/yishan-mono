@@ -20,16 +20,16 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 /** Status meanings shown by a Local Task or its workspace relationship. */
-export type LocalTaskStatusIconStatus = Task["status"] | "unlinked";
+export type TaskIconStatus = Task["status"] | "unlinked";
 
-type LocalTaskStatusIconProps = {
-  status: LocalTaskStatusIconStatus;
+type TaskStatusIconProps = {
+  status: TaskIconStatus;
   label?: string;
   size?: number;
 };
 
 /** Renders an accessible, tooltip-labelled icon for a Local Task status. */
-export function LocalTaskStatusIcon({ status, label, size = 15 }: LocalTaskStatusIconProps) {
+export function TaskStatusIcon({ status, label, size = 15 }: TaskStatusIconProps) {
   // The daemon validates task statuses; the UI additionally supports "unlinked".
   // biome-ignore lint/style/noNonNullAssertion: the daemon-owned status is a known icon key.
   const StatusIcon = STATUS_ICONS[status]!;

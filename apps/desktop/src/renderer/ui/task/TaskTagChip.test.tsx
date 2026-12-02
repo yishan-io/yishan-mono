@@ -3,7 +3,7 @@
 import { createAppTheme } from "@renderer/ui/theme";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { LocalTaskTagChip, getLocalTaskTagChipSx } from "./LocalTaskTagChip";
+import { TaskTagChip, getTaskTagChipSx } from "./TaskTagChip";
 
 describe("Local Task tag catalog aliases", () => {
   it("maps exact daemon-provided display aliases without client-side folding", () => {
@@ -23,9 +23,9 @@ describe("Local Task tag catalog aliases", () => {
   });
 });
 
-describe("getLocalTaskTagChipSx", () => {
+describe("getTaskTagChipSx", () => {
   it("keeps chip surfaces neutral while preserving wrapped full names", () => {
-    const style = getLocalTaskTagChipSx(true)(createAppTheme("light"));
+    const style = getTaskTagChipSx(true)(createAppTheme("light"));
 
     expect(style).toMatchObject({ height: "auto", minHeight: 18 });
     expect(style).toHaveProperty("borderColor", "divider");
@@ -40,17 +40,17 @@ describe("getLocalTaskTagChipSx", () => {
   });
 
   it("omits minHeight when not dense", () => {
-    const style = getLocalTaskTagChipSx(false)(createAppTheme("light"));
+    const style = getTaskTagChipSx(false)(createAppTheme("light"));
 
     expect(style).not.toHaveProperty("minHeight");
     expect(style).toHaveProperty("height", "auto");
   });
 });
 
-describe("LocalTaskTagChip", () => {
+describe("TaskTagChip", () => {
   it("renders a color dot and label without an icon svg", () => {
     render(
-      <LocalTaskTagChip
+      <TaskTagChip
         tag={{ id: "tag-fixture", name: "A complete tag name" }}
         tagCatalog={[
           {

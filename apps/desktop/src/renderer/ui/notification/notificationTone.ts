@@ -5,13 +5,13 @@
  */
 
 /** The display state selected from a workspace's runtime and unread notification state. */
-export type WorkspaceNotificationTone = "none" | "waiting_input" | "done" | "failed";
+export type NotificationTone = "none" | "waiting_input" | "done" | "failed";
 
 /** The theme color token used to render a workspace notification tone. */
-export type WorkspaceNotificationColor = "warning.main" | "error.main" | "success.main" | "text.secondary";
+export type NotificationColor = "warning.main" | "error.main" | "success.main" | "text.secondary";
 
 /** Maps a workspace notification tone to its theme color token. */
-export function resolveWorkspaceNotificationColor(tone: WorkspaceNotificationTone): WorkspaceNotificationColor {
+export function getNotificationColor(tone: NotificationTone): NotificationColor {
   if (tone === "waiting_input") {
     return "warning.main";
   }

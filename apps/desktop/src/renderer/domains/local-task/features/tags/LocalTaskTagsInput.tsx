@@ -1,7 +1,7 @@
 import { Alert, Autocomplete, Box, TextField } from "@mui/material";
 import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
-import { LocalTaskTagChip } from "@renderer/ui/task/LocalTaskTagChip";
-import { LocalTaskTagOptionCheckbox } from "@renderer/ui/task/LocalTaskTagOptionCheckbox";
+import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
+import { TaskTagChip } from "@renderer/ui/task/TaskTagChip";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useMemo, useState } from "react";
@@ -89,7 +89,7 @@ export function LocalTaskTagsInput({
       const { key, ...listItemProps } = optionProps as React.HTMLAttributes<HTMLLIElement> & { key?: React.Key };
       return (
         <li key={key ?? option.id} {...listItemProps} data-local-task-tag-option>
-          <LocalTaskTagOptionCheckbox selected={selectedTagIds.has(option.id)} />
+          <TaskTagCheckbox selected={selectedTagIds.has(option.id)} />
           <Box
             component="span"
             aria-hidden="true"
@@ -137,9 +137,7 @@ export function LocalTaskTagsInput({
             const tagProps = getTagProps({ index }) as ReturnType<typeof getTagProps> & { key?: React.Key };
             const { key, onDelete: _onDelete, ...chipProps } = tagProps;
             const tagRef = typeof tag === "string" ? { id: "", name: tag } : { id: tag.id, name: tag.name };
-            return (
-              <LocalTaskTagChip key={key ?? tagRef.name} tag={tagRef} tagCatalog={tagCatalog} chipProps={chipProps} />
-            );
+            return <TaskTagChip key={key ?? tagRef.name} tag={tagRef} tagCatalog={tagCatalog} chipProps={chipProps} />;
           })
         }
         slotProps={{

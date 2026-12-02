@@ -1,5 +1,5 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { getFileTreeIcon } from "@renderer/ui/file/fileTreeIcons";
+import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { LuClipboard, LuX } from "react-icons/lu";
 
 export type ComposerAttachment =
@@ -34,7 +34,7 @@ function truncate(text: string, maxLen: number): string {
 /** A removable chip showing a file reference, pasted image, or text block. */
 export function ComposerAttachmentBlock({ attachment, onRemove }: ComposerAttachmentBlockProps) {
   if (attachment.kind === "file") {
-    const icon = getFileTreeIcon(attachment.path, attachment.isDirectory);
+    const icon = getFileIcon(attachment.path, attachment.isDirectory);
     return (
       <Tooltip title={attachment.path} placement="top">
         <Box sx={CHIP_SX}>

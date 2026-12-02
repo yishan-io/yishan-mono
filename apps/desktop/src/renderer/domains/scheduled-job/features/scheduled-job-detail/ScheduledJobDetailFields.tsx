@@ -2,7 +2,7 @@ import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useProjects } from "@renderer/domains/workspace";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 
-import { ScheduledJobStatusIndicator } from "@renderer/ui/scheduled-job/ScheduledJobStatusIndicator";
+import { JobStatusIndicator } from "@renderer/ui/scheduled-job/JobStatusIndicator";
 import type { Job } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { describeCronExpression } from "../../schedule/scheduledJobScheduleDisplay";
@@ -59,7 +59,7 @@ export function ScheduledJobDetailFields({ job }: ScheduledJobDetailFieldsProps)
         </FieldRow>
 
         <FieldRow label={t("scheduledJob.detail.fields.status")}>
-          <ScheduledJobStatusIndicator status={job.status} />
+          <JobStatusIndicator status={job.status} />
         </FieldRow>
 
         <FieldRow label={t("scheduledJob.detail.fields.project")}>

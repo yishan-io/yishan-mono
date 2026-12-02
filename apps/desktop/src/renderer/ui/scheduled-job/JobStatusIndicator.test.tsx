@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ScheduledJobStatusIndicator } from "./ScheduledJobStatusIndicator";
+import { JobStatusIndicator } from "./JobStatusIndicator";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -30,13 +30,13 @@ vi.mock("@renderer/ui/common/StatusIndicator", () => ({
 
 afterEach(cleanup);
 
-describe("ScheduledJobStatusIndicator", () => {
+describe("JobStatusIndicator", () => {
   it.each([
     ["active", "success"],
     ["paused", "disabled"],
     ["disabled", "disabled"],
   ] as const)("maps %s to %s in the detail variant", (status, color) => {
-    render(<ScheduledJobStatusIndicator status={status} />);
+    render(<JobStatusIndicator status={status} />);
 
     const indicator = screen.getByTestId("status-indicator");
     expect(indicator.textContent).toBe(`scheduledJob.status.${status}`);
@@ -47,7 +47,7 @@ describe("ScheduledJobStatusIndicator", () => {
   });
 
   it.each(["active", "paused", "disabled"] as const)("uses compact presentation for %s", (status) => {
-    render(<ScheduledJobStatusIndicator status={status} variant="compact" />);
+    render(<JobStatusIndicator status={status} variant="compact" />);
 
     const indicator = screen.getByTestId("status-indicator");
     expect(indicator.getAttribute("data-dot-size")).toBe("7");

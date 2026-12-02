@@ -1,10 +1,5 @@
 import { Alert, Box, Button, InputBase, Popover, Typography } from "@mui/material";
-import {
-  LOCAL_TASK_TAG_PRESET_COLORS,
-  type LocalTaskTagPresetName,
-  getLocalTaskTagCatalogEntry,
-  isPresetHex,
-} from "@renderer/ui/task/localTaskTagColorPresets";
+import { TASK_TAG_COLORS, type TaskTagColorName, findTaskTag, isPresetHex } from "@renderer/ui/task/taskTagColors";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -12,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { LocalTaskTagHsvPicker } from "./LocalTaskTagHsvPicker";
 import { type HsvColor, getHexFromHsv, getHsvFromHex, isValidHexColor } from "./localTaskTagColorHsv";
 
-const PRESET_NAMES = Object.keys(LOCAL_TASK_TAG_PRESET_COLORS) as LocalTaskTagPresetName[];
+const PRESET_NAMES = Object.keys(TASK_TAG_COLORS) as TaskTagColorName[];
 const DEFAULT_CUSTOM_COLOR: HsvColor = { hue: 0, saturation: 100, value: 100 };
 const COLOR_WHEEL_BACKGROUND =
   "conic-gradient(from 0deg, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%))";
@@ -52,7 +47,7 @@ export function LocalTaskTagColorPicker({
       tagId
         ? (tagCatalog.find((tag) => tag.id === tagId) ?? null)
         : tagName
-          ? (getLocalTaskTagCatalogEntry(tagName, tagCatalog) ?? null)
+          ? (findTaskTag(tagName, tagCatalog) ?? null)
           : null,
     [tagId, tagName, tagCatalog],
   );
@@ -154,10 +149,10 @@ export function LocalTaskTagColorPicker({
             <ColorSwatch
               key={name}
               aria-label={t(`localTask.tags.color.${name}`)}
-              hex={LOCAL_TASK_TAG_PRESET_COLORS[name]}
-              isSelected={currentColor === LOCAL_TASK_TAG_PRESET_COLORS[name]}
+              hex={TASK_TAG_COLORS[name]}
+              isSelected={currentColor === TASK_TAG_COLORS[name]}
               disabled={disabled || isColorUpdating}
-              onClick={() => void handleColorChange(LOCAL_TASK_TAG_PRESET_COLORS[name])}
+              onClick={() => void handleColorChange(TASK_TAG_COLORS[name])}
             />
           ))}
           <Box aria-hidden="true" sx={{ alignSelf: "stretch", borderLeft: 1, borderColor: "divider", mx: 0.5 }} />

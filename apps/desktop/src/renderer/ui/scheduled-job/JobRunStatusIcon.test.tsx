@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ScheduledJobRunStatusIcon } from "./ScheduledJobRunStatusIcon";
+import { JobRunStatusIcon } from "./JobRunStatusIcon";
 
 vi.mock("@mui/material", () => ({
   Box: ({ sx, children, ...props }: { sx: { color?: string }; children: React.ReactNode }) => (
@@ -21,7 +21,7 @@ vi.mock("react-icons/lu", () => ({
 
 afterEach(cleanup);
 
-describe("ScheduledJobRunStatusIcon", () => {
+describe("JobRunStatusIcon", () => {
   it.each([
     ["succeeded", "success.main", "check-icon"],
     ["failed", "error.main", "x-icon"],
@@ -29,14 +29,14 @@ describe("ScheduledJobRunStatusIcon", () => {
     ["pending", "text.disabled", "clock-icon"],
     ["skipped_offline", "text.disabled", "clock-icon"],
   ] as const)("maps %s to its color and icon", (status, color, iconTestId) => {
-    render(<ScheduledJobRunStatusIcon status={status} size={17} />);
+    render(<JobRunStatusIcon status={status} size={17} />);
 
     expect(screen.getByTestId("scheduled-job-run-status-icon").getAttribute("data-color")).toBe(color);
     expect(screen.getByTestId(iconTestId).getAttribute("data-size")).toBe("17");
   });
 
   it("renders nothing for a missing last-run status", () => {
-    const { container } = render(<ScheduledJobRunStatusIcon status={null} size={17} />);
+    const { container } = render(<JobRunStatusIcon status={null} size={17} />);
 
     expect(container.innerHTML).toBe("");
   });

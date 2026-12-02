@@ -175,8 +175,8 @@ vi.mock("./vditor/VditorFileEditor", () => ({
   }),
 }));
 
-vi.mock("@renderer/ui/file/fileTreeIcons", () => ({
-  getFileTreeIcon: (path: string) => `/icons/${path.split("/").pop()}.svg`,
+vi.mock("@renderer/ui/file/fileIcons", () => ({
+  getFileIcon: (path: string) => `/icons/${path.split("/").pop()}.svg`,
 }));
 
 afterEach(() => {

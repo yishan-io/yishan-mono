@@ -1,7 +1,7 @@
 import { Box, Button, Tooltip, Typography } from "@mui/material";
 import { resolveWorkspaceNotificationTone } from "@renderer/app/selectors";
 
-import { resolveWorkspaceNotificationColor } from "@renderer/ui/notification/workspaceNotificationTone";
+import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { chatStore } from "@renderer/domains/agent";
@@ -95,7 +95,7 @@ export function MainPaneTitleBarView() {
     workspaceName(workspace).toLowerCase().includes(workspaceSearchValue.trim().toLowerCase()),
   );
   const resolveWorkspaceIconColor = (workspaceId: string) =>
-    resolveWorkspaceNotificationColor(
+    getNotificationColor(
       resolveWorkspaceNotificationTone({
         runtimeStatus: workspaceAgentStatusByWorkspaceId[workspaceId] ?? "idle",
         unreadTone: workspaceUnreadToneByWorkspaceId[workspaceId],

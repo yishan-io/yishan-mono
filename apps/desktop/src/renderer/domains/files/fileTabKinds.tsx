@@ -1,5 +1,5 @@
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
-import { FileTabIcon } from "@renderer/ui/file/FileTabIcon";
+import { FileIcon } from "@renderer/ui/file/FileIcon";
 import { FileTabView } from "./features/file-tab/FileTabView";
 import { type FileSession, fileSessionStore, isFileSessionModified } from "./state/fileSessionStore";
 
@@ -23,7 +23,7 @@ function sessionTabKind(kind: string, view: FileSession["view"]): TabKindDefinit
       <FileTabView sessionKey={key} active={shown.active} focusRequestKey={shown.focusRequestKey} />
     ),
     // A file tab's title is the file name, which is all the icon needs.
-    renderIcon: (tab) => <FileTabIcon path={tab.title} />,
+    renderIcon: (tab) => <FileIcon path={tab.title} />,
     onClose: (key) => fileSessionStore.getState().remove(key),
     onRevealed: (key) => fileSessionStore.getState().update(key, { reveal: false, replaces: undefined }),
     onPromote: (key) => fileSessionStore.getState().promote(key),

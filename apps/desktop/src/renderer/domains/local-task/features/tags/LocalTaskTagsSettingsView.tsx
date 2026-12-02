@@ -15,7 +15,7 @@ import {
 } from "../../hooks/useLocalTaskMutations";
 import { toLoadState } from "../../queries/localTaskQueries";
 import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
-import { LocalTaskTagSettingsRow } from "./LocalTaskTagSettingsRow";
+import { TagSettingsRow } from "./TagSettingsRow";
 
 const TAG_ROW_HEIGHT = 40;
 const TAG_LIST_MAX_HEIGHT = 480;
@@ -246,7 +246,7 @@ export function LocalTaskTagsSettingsView() {
                 const tag = filteredTagCatalog[virtualRow.index];
                 if (!tag) return null;
                 return (
-                  <LocalTaskTagSettingsRow
+                  <TagSettingsRow
                     key={tag.id}
                     editedName={editedName}
                     isEditDisabled={isEditDisabled}

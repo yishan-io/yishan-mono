@@ -1,6 +1,6 @@
 import { Box, Button, IconButton, Menu, MenuItem, Tooltip } from "@mui/material";
-import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
+import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
+import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft } from "react-icons/lu";
@@ -68,7 +68,7 @@ export function WorkspaceTaskDetailHeader({
               disabled={isMutationLoading}
               aria-label={t("localTask.fields.status")}
               sx={DETAIL_ACTION_BUTTON_SX}
-              startIcon={<LocalTaskStatusIcon status={task.status} />}
+              startIcon={<TaskStatusIcon status={task.status} />}
               onClick={handleOpenStatusMenu}
             >
               {t(`localTask.status.${task.status}`)}
@@ -81,7 +81,7 @@ export function WorkspaceTaskDetailHeader({
               disabled={isMutationLoading}
               aria-label={t("localTask.fields.priority")}
               sx={DETAIL_ACTION_BUTTON_SX}
-              startIcon={<LocalTaskPriorityIcon priority={task.priority} />}
+              startIcon={<TaskPriorityIcon priority={task.priority} />}
               onClick={handleOpenPriorityMenu}
             >
               {t(`localTask.priority.${task.priority}`)}
@@ -90,7 +90,7 @@ export function WorkspaceTaskDetailHeader({
           <Menu anchorEl={statusMenuAnchor} open={Boolean(statusMenuAnchor)} onClose={handleCloseStatusMenu}>
             {STATUS_OPTIONS.map((status) => (
               <MenuItem key={status} onClick={() => handleStatusChange(status)}>
-                <LocalTaskStatusIcon status={status} />
+                <TaskStatusIcon status={status} />
                 <Box component="span" sx={{ ml: 0.75 }}>
                   {t(`localTask.status.${status}`)}
                 </Box>
@@ -100,7 +100,7 @@ export function WorkspaceTaskDetailHeader({
           <Menu anchorEl={priorityMenuAnchor} open={Boolean(priorityMenuAnchor)} onClose={handleClosePriorityMenu}>
             {PRIORITY_OPTIONS.map((priority) => (
               <MenuItem key={priority} onClick={() => handlePriorityChange(priority)}>
-                <LocalTaskPriorityIcon priority={priority} />
+                <TaskPriorityIcon priority={priority} />
                 <Box component="span" sx={{ ml: 0.75 }}>
                   {t(`localTask.priority.${priority}`)}
                 </Box>

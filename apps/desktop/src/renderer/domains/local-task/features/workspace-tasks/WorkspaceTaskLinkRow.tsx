@@ -1,9 +1,9 @@
 import { Box, ButtonBase, Card, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
 import { ConfirmationDialog } from "@renderer/ui/common/ConfirmationDialog";
-import { LocalTaskKeyDisplay } from "@renderer/ui/task/LocalTaskKeyDisplay";
-import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
-import { LocalTaskTagsDisplay } from "@renderer/ui/task/LocalTaskTagsDisplay";
+import { TaskKey } from "@renderer/ui/task/TaskKey";
+import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
+import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
+import { TaskTags } from "@renderer/ui/task/TaskTags";
 import type { Tag, Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -82,21 +82,21 @@ export function WorkspaceTaskLinkRow({
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
           {task ? (
             <Tooltip title={t(`localTask.priority.${task.priority}`)}>
-              <LocalTaskPriorityIcon
+              <TaskPriorityIcon
                 priority={task.priority}
                 aria-label={`${t("localTask.fields.priority")}: ${t(`localTask.priority.${task.priority}`)}`}
               />
             </Tooltip>
           ) : null}
-          <LocalTaskStatusIcon status={displayedStatus} label={displayedStatusLabel} />
-          {task ? <LocalTaskKeyDisplay task={task} /> : null}
+          <TaskStatusIcon status={displayedStatus} label={displayedStatusLabel} />
+          {task ? <TaskKey task={task} /> : null}
           <Typography variant="body2" sx={{ fontSize: "0.875rem" }} noWrap>
             {task?.title ?? link.localTaskId}
           </Typography>
         </Box>
         {task ? (
           <Box data-testid="workspace-task-card-tags" sx={{ mt: 1.5, minWidth: 0 }}>
-            <LocalTaskTagsDisplay tagRefs={task.tagRefs} dense tagCatalog={tagCatalog} />
+            <TaskTags tagRefs={task.tagRefs} dense tagCatalog={tagCatalog} />
           </Box>
         ) : null}
       </ButtonBase>

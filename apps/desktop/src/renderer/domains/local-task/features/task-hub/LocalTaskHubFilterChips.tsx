@@ -1,6 +1,6 @@
 import { Box, Button, IconButton, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
-import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
+import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -101,7 +101,7 @@ export function LocalTaskHubFilterChips({ filters, projects, tagCatalog }: Local
               ) : chip.field === "status" ? (
                 <LuCircleDot aria-hidden="true" size={14} />
               ) : chip.field === "priority" && filters.priority ? (
-                <LocalTaskPriorityIcon priority={filters.priority} size={14} />
+                <TaskPriorityIcon priority={filters.priority} size={14} />
               ) : (
                 <LuTag aria-hidden="true" size={14} />
               )}
@@ -128,7 +128,7 @@ export function LocalTaskHubFilterChips({ filters, projects, tagCatalog }: Local
                 </Box>
               ) : chip.field === "priority" && filters.priority ? (
                 <Box component="span" sx={{ display: "inline-flex", mr: 0.75 }}>
-                  <LocalTaskPriorityIcon priority={filters.priority} size={14} />
+                  <TaskPriorityIcon priority={filters.priority} size={14} />
                 </Box>
               ) : null}
               {chip.tagColors ? (

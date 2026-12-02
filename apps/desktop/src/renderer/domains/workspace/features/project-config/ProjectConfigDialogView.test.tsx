@@ -18,10 +18,7 @@ const mocked = vi.hoisted(() => ({
 }));
 
 vi.mock("@renderer/domains/workspace", async () => {
-  // The dialog graph needs the real stateless presentation values. A full
-  // mock avoids importOriginal recursing project -> workspace -> project (D8);
-  // the real values come from the deep ui/projectIcons module inside the
-  // async factory (vi.mock factories are hoisted, so no module-scope refs).
+  // A full mock avoids importOriginal recursing project -> workspace -> project (D8).
   // The project readers the workspace lookups use, built from modules with
   // no domain imports: importing state/projectLookups here would load the
   // session -> organization -> workspace chain, which waits on

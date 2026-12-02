@@ -1,5 +1,5 @@
 import { Box, IconButton, Popover, Tooltip } from "@mui/material";
-import { LocalTaskTagChip } from "@renderer/ui/task/LocalTaskTagChip";
+import { TaskTagChip } from "@renderer/ui/task/TaskTagChip";
 import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -105,7 +105,7 @@ export function LocalTaskTagsInlineEditor({
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap", minWidth: 0 }}>
       {displayTagRefs.map((ref) => (
-        <LocalTaskTagChip
+        <TaskTagChip
           key={ref.id}
           tag={ref}
           tagCatalog={tagCatalog}

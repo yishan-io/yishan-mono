@@ -1,6 +1,6 @@
 import { Box, useTheme } from "@mui/material";
 import { CliSpinner } from "@renderer/ui/common/CliSpinner";
-import { resolveWorkspaceNotificationColor } from "@renderer/ui/notification/workspaceNotificationTone";
+import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { CgSpinner } from "react-icons/cg";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
@@ -16,7 +16,7 @@ type WorkspaceTreeRowIconProps = {
 /** Render the icon and status indicator for a workspace tree row. */
 export function WorkspaceTreeRowIcon({ row, isExpanded, workspaceId }: WorkspaceTreeRowIconProps) {
   const theme = useTheme();
-  const workspaceIconColor = resolveWorkspaceNotificationColor(row.notificationTone ?? "none");
+  const workspaceIconColor = getNotificationColor(row.notificationTone ?? "none");
 
   if (row.kind === "project") {
     if (row.isLocalFolderGroup) {

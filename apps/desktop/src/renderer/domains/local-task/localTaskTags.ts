@@ -1,4 +1,4 @@
-import { getLocalTaskTagCatalogEntry } from "@renderer/ui/task/localTaskTagColorPresets";
+import { findTaskTag } from "@renderer/ui/task/taskTagColors";
 import type { Tag } from "@shared/contracts/generated/daemon";
 
 /** Maximum number of tags accepted for a Local Task. */
@@ -36,26 +36,22 @@ export function getLocalTaskTagsValidationError(tags: string[]): string | null {
 
 /** Returns whether a tag is selected using only exact daemon-provided aliases. */
 export function isLocalTaskTagSelected(tag: string, selectedTags: string[], catalog: Tag[]): boolean {
-  const catalogEntry = getLocalTaskTagCatalogEntry(tag, catalog);
+  const catalogEntry = findTaskTag(tag, catalog);
   if (!catalogEntry) return selectedTags.includes(tag);
 
-  return selectedTags.some(
-    (selectedTag) => getLocalTaskTagCatalogEntry(selectedTag, catalog)?.key === catalogEntry.key,
-  );
+  return selectedTags.some((selectedTag) => findTaskTag(selectedTag, catalog)?.key === catalogEntry.key);
 }
 
 /** Toggles a tag selection, resolving matching daemon aliases without client-side folding. */
 export function toggleLocalTaskTagSelection(tag: string, selectedTags: string[], catalog: Tag[]): string[] {
-  const catalogEntry = getLocalTaskTagCatalogEntry(tag, catalog);
+  const catalogEntry = findTaskTag(tag, catalog);
   if (!catalogEntry) {
     return selectedTags.includes(tag)
       ? selectedTags.filter((selectedTag) => selectedTag !== tag)
       : [...selectedTags, tag];
   }
 
-  const selectedAlias = selectedTags.find(
-    (selectedTag) => getLocalTaskTagCatalogEntry(selectedTag, catalog)?.key === catalogEntry.key,
-  );
+  const selectedAlias = selectedTags.find((selectedTag) => findTaskTag(selectedTag, catalog)?.key === catalogEntry.key);
   return selectedAlias ? selectedTags.filter((selectedTag) => selectedTag !== selectedAlias) : [...selectedTags, tag];
 }
 

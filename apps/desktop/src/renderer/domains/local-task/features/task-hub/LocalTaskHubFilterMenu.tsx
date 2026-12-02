@@ -1,8 +1,8 @@
 import { Box, Checkbox, IconButton, MenuItem, MenuList, Popover, TextField, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
-import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
-import { LocalTaskTagOptionCheckbox } from "@renderer/ui/task/LocalTaskTagOptionCheckbox";
+import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
+import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
+import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -133,7 +133,7 @@ export function LocalTaskHubFilterMenu({
             onClick={() => handleSelectStatus(status)}
           >
             <Checkbox checked={isSelected} size="small" slotProps={{ input: { "aria-hidden": true } }} tabIndex={-1} />
-            <LocalTaskStatusIcon status={status} />
+            <TaskStatusIcon status={status} />
             <Box component="span" sx={{ ml: 1 }}>
               {t(`localTask.status.${status}`)}
             </Box>
@@ -145,7 +145,7 @@ export function LocalTaskHubFilterMenu({
       const priorities: LocalTaskPriority[] = ["low", "medium", "high"];
       return priorities.map((priority) => (
         <MenuItem key={priority} onClick={() => handleApply("priority", priority)}>
-          <LocalTaskPriorityIcon priority={priority} />
+          <TaskPriorityIcon priority={priority} />
           <Box component="span" sx={{ ml: 1 }}>
             {t(`localTask.priority.${priority}`)}
           </Box>
@@ -178,7 +178,7 @@ export function LocalTaskHubFilterMenu({
                 selected={isSelected}
                 onClick={() => handleSelectTag(tag.id)}
               >
-                <LocalTaskTagOptionCheckbox selected={isSelected} />
+                <TaskTagCheckbox selected={isSelected} />
                 <Box
                   component="span"
                   aria-hidden="true"

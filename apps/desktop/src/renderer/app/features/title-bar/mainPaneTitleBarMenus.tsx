@@ -1,6 +1,6 @@
 import { Box, Menu, MenuItem, Typography } from "@mui/material";
 import { workspaceName } from "@renderer/domains/workspace";
-import type { WorkspaceNotificationColor } from "@renderer/ui/notification/workspaceNotificationTone";
+import type { NotificationColor } from "@renderer/ui/notification/notificationTone";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
@@ -106,7 +106,7 @@ type WorkspaceSelectorMenuProps = {
   /** Activates one workspace; the caller resolves the project for it. */
   activateWorkspace: (workspace: WorkspaceRecord) => void;
   setWorkspaceMenuAnchorEl: (value: HTMLElement | null) => void;
-  resolveWorkspaceIconColor: (workspaceId: string) => WorkspaceNotificationColor;
+  resolveWorkspaceIconColor: (workspaceId: string) => NotificationColor;
   primaryWorkspaceId: string | undefined;
   t: (key: string) => string;
 };

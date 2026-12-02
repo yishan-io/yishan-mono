@@ -1,6 +1,6 @@
 import { Box, FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
-import { LocalTaskPriorityIcon } from "@renderer/ui/task/LocalTaskPriorityIcon";
-import { LocalTaskStatusIcon } from "@renderer/ui/task/LocalTaskStatusIcon";
+import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
+import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
@@ -48,14 +48,14 @@ export function WorkspaceTaskStatusPrioritySelects({
             inputProps={{ "aria-label": t("localTask.fields.status") }}
             renderValue={() => (
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <LocalTaskStatusIcon status={task.status} />
+                <TaskStatusIcon status={task.status} />
                 {t(`localTask.status.${task.status}`)}
               </Box>
             )}
           >
             {STATUS_OPTIONS.map((status) => (
               <MenuItem key={status} value={status}>
-                <LocalTaskStatusIcon status={status} />
+                <TaskStatusIcon status={status} />
                 <Box component="span" sx={{ ml: 0.75 }}>
                   {t(`localTask.status.${status}`)}
                 </Box>
@@ -75,14 +75,14 @@ export function WorkspaceTaskStatusPrioritySelects({
             inputProps={{ "aria-label": t("localTask.fields.priority") }}
             renderValue={() => (
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <LocalTaskPriorityIcon priority={task.priority} />
+                <TaskPriorityIcon priority={task.priority} />
                 {t(`localTask.priority.${task.priority}`)}
               </Box>
             )}
           >
             {PRIORITY_OPTIONS.map((priority) => (
               <MenuItem key={priority} value={priority}>
-                <LocalTaskPriorityIcon priority={priority} />
+                <TaskPriorityIcon priority={priority} />
                 <Box component="span" sx={{ ml: 0.75 }}>
                   {t(`localTask.priority.${priority}`)}
                 </Box>

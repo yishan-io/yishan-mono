@@ -3,7 +3,7 @@ import type { Job, Run } from "@shared/contracts/generated/daemon";
 import type { IconType } from "react-icons";
 import { LuCircleCheck, LuCircleX, LuClock, LuRefreshCw } from "react-icons/lu";
 
-type ScheduledJobRunStatusIconProps = {
+type JobRunStatusIconProps = {
   /** The run status to present, or null when the job has not run yet. */
   status: Run["status"] | Job["lastRunStatus"];
   /** The icon size in pixels, selected by the calling view. */
@@ -24,7 +24,7 @@ const ICON_CONFIG_BY_RUN_STATUS: Record<Run["status"], RunStatusIconConfig> = {
 };
 
 /** Renders a colored icon for a scheduled-job run without labels or tooltip behavior. */
-export function ScheduledJobRunStatusIcon({ status, size }: ScheduledJobRunStatusIconProps) {
+export function JobRunStatusIcon({ status, size }: JobRunStatusIconProps) {
   if (status === null) {
     return null;
   }

@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 import { LuPause, LuPlay } from "react-icons/lu";
 import { useIsScheduledJobBusy, useScheduledJobActions } from "../../hooks/useScheduledJobs";
 
-import { ScheduledJobRunStatusIcon } from "@renderer/ui/scheduled-job/ScheduledJobRunStatusIcon";
-import { ScheduledJobStatusIndicator } from "@renderer/ui/scheduled-job/ScheduledJobStatusIndicator";
+import { JobRunStatusIcon } from "@renderer/ui/scheduled-job/JobRunStatusIcon";
+import { JobStatusIndicator } from "@renderer/ui/scheduled-job/JobStatusIndicator";
 import type { Job } from "@shared/contracts/generated/daemon";
 
 type ScheduledJobListItemViewProps = {
@@ -138,7 +138,7 @@ export function ScheduledJobListItemView({ job, onOpenDetails }: ScheduledJobLis
       </Box>
       {/* Status */}
       <Box component="td" sx={tdSx}>
-        <ScheduledJobStatusIndicator status={job.status} variant="compact" />
+        <JobStatusIndicator status={job.status} variant="compact" />
       </Box>
       {/* Last run */}
       <Box component="td" sx={tdSx}>
@@ -146,7 +146,7 @@ export function ScheduledJobListItemView({ job, onOpenDetails }: ScheduledJobLis
           {job.lastRunStatus ? (
             <Tooltip title={t(`scheduledJob.lastRun.${job.lastRunStatus}`)}>
               <Box component="span">
-                <ScheduledJobRunStatusIcon status={job.lastRunStatus} size={14} />
+                <JobRunStatusIcon status={job.lastRunStatus} size={14} />
               </Box>
             </Tooltip>
           ) : null}

@@ -84,7 +84,7 @@ function resolveFolderIconId(folderName: string, isExpanded: boolean): string {
 }
 
 /** Resolves the icon URL for one file-tree or quick-open path. */
-export function getFileTreeIcon(path: string, isFolder: boolean, isExpanded = false): string {
+export function getFileIcon(path: string, isFolder: boolean, isExpanded = false): string {
   const normalizedPath = path.replace(/\\/g, "/");
   const fileName = normalizedPath.split("/").pop() ?? normalizedPath;
 

@@ -9,7 +9,7 @@ const getFileTreeIconMock = vi.fn<(path: string, isFolder: boolean, isExpanded?:
 );
 
 vi.mock("../../fileTreeIcons", () => ({
-  getFileTreeIcon: (path: string, isFolder: boolean, isExpanded?: boolean) =>
+  getFileIcon: (path: string, isFolder: boolean, isExpanded?: boolean) =>
     getFileTreeIconMock(path, isFolder, isExpanded),
 }));
 

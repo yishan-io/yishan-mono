@@ -6,7 +6,7 @@ import { renderWithAppTheme } from "../../../../testUtils/renderWithAppTheme";
 import { FileQuickOpenDialog } from "./FileQuickOpenDialog";
 
 vi.mock("./fileTreeIcons", () => ({
-  getFileTreeIcon: () => "mock-icon.svg",
+  getFileIcon: () => "mock-icon.svg",
 }));
 
 vi.mock("react-icons/bi", async (importOriginal) => {

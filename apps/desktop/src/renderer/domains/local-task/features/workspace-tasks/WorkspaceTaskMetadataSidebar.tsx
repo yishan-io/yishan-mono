@@ -1,6 +1,6 @@
 import { Box, Stack, Typography } from "@mui/material";
 import { FileTree } from "@renderer/domains/files";
-import { LocalTaskKeyDisplay } from "@renderer/ui/task/LocalTaskKeyDisplay";
+import { TaskKey } from "@renderer/ui/task/TaskKey";
 import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
@@ -67,7 +67,7 @@ export function WorkspaceTaskMetadataSidebar({
       sx={{ minWidth: 0, position: isSticky ? "sticky" : "static", top: 0, alignSelf: "start" }}
     >
       <WorkspaceTaskMetadataField label={t("localTask.fields.key")}>
-        <LocalTaskKeyDisplay task={task} />
+        <TaskKey task={task} />
       </WorkspaceTaskMetadataField>
       {showStatusAndPriority ? (
         <>
