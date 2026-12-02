@@ -1,6 +1,5 @@
 import { Alert, Box } from "@mui/material";
 import { useSelectedTab } from "@renderer/app/contracts/tabs";
-import { gitProjectionStore, listGitChanges } from "@renderer/domains/git";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
 import { getRendererPlatform } from "@renderer/platform/platform";
@@ -45,12 +44,9 @@ export function FileManagerView(_props: FileManagerViewProps) {
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath ?? "";
   const isSelectedWorkspaceActive = selectedWorkspace?.state === undefined || selectedWorkspace.state === "active";
-  const workspaceGitRefreshVersion = gitProjectionStore((state) => {
-    if (!selectedWorkspaceWorktreePath) {
-      return 0;
-    }
-    return state.gitRefreshVersionByWorktreePath?.[selectedWorkspaceWorktreePath] ?? 0;
-  });
+  const gitStatusVersion = fileTreeStore((state) =>
+    selectedWorkspaceWorktreePath ? (state.gitStatusVersionByWorktreePath[selectedWorkspaceWorktreePath] ?? 0) : 0,
+  );
   const [fileManagerLastUsed, setFileManagerLastUsed] = useState(false);
   const detectedExternalAppIds = useDetectedExternalAppIds();
 
@@ -151,11 +147,10 @@ export function FileManagerView(_props: FileManagerViewProps) {
 
   const visibleTreeFiles = ops.repoFiles;
   const gitChangesByPath = useFileTreeGitChanges({
-    listGitChanges,
     selectedWorkspaceId,
     selectedWorkspaceWorktreePath,
     isWorkspaceActive: isSelectedWorkspaceActive,
-    workspaceGitRefreshVersion,
+    gitStatusVersion,
   });
 
   useEffect(() => {

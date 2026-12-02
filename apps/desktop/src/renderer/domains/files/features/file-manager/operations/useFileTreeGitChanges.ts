@@ -1,3 +1,10 @@
+import {
+  getProjectOfWorkspace,
+  getWorkspace,
+  isFolderWorkspace,
+  supportsGitFeatures,
+} from "@renderer/domains/workspace";
+import { call } from "@renderer/rpc";
 import { isWorkspaceNotFoundError } from "@shared/errors/getErrorMessage";
 import { useEffect, useRef, useState } from "react";
 import type { FileTreeGitChangeKind } from "../file-tree/types";
@@ -77,27 +84,28 @@ function areGitChangeMapsEqual(
   return true;
 }
 
-type ListGitChanges = (input: { workspaceId: string }) => Promise<{
-  staged: Array<{ path: string; kind: string }>;
-  unstaged: Array<{ path: string; kind: string }>;
-  untracked: Array<{ path: string; kind: string }>;
-}>;
+/** Loads the workspace's git status; folders and non-git projects have none. */
+async function loadGitChanges(workspaceId: string) {
+  const workspace = getWorkspace(workspaceId);
+  if (isFolderWorkspace(workspace) || !supportsGitFeatures(getProjectOfWorkspace(workspace)?.sourceType)) {
+    return { staged: [], unstaged: [], untracked: [] };
+  }
+  return await call("git.listChanges", { workspaceId });
+}
 
 type UseFileTreeGitChangesInput = {
-  listGitChanges: ListGitChanges;
   selectedWorkspaceId: string;
   selectedWorkspaceWorktreePath: string;
   isWorkspaceActive: boolean;
-  workspaceGitRefreshVersion: number;
+  gitStatusVersion: number;
 };
 
 /** Keeps file-tree git change badges synchronized with workspace git status. */
 export function useFileTreeGitChanges({
-  listGitChanges,
   selectedWorkspaceId,
   selectedWorkspaceWorktreePath,
   isWorkspaceActive,
-  workspaceGitRefreshVersion,
+  gitStatusVersion,
 }: UseFileTreeGitChangesInput) {
   const [gitChangesByPath, setGitChangesByPath] = useState<Record<string, FileTreeGitChangeKind>>({});
   const gitChangeLoadRequestIdRef = useRef(0);
@@ -111,14 +119,12 @@ export function useFileTreeGitChanges({
       return;
     }
 
-    void workspaceGitRefreshVersion;
+    void gitStatusVersion;
 
     let cancelled = false;
     void (async () => {
       try {
-        const sections = await listGitChanges({
-          workspaceId: selectedWorkspaceId,
-        });
+        const sections = await loadGitChanges(selectedWorkspaceId);
 
         if (cancelled || gitChangeLoadRequestIdRef.current !== requestId) {
           return;
@@ -151,13 +157,7 @@ export function useFileTreeGitChanges({
     return () => {
       cancelled = true;
     };
-  }, [
-    isWorkspaceActive,
-    listGitChanges,
-    selectedWorkspaceId,
-    selectedWorkspaceWorktreePath,
-    workspaceGitRefreshVersion,
-  ]);
+  }, [isWorkspaceActive, selectedWorkspaceId, selectedWorkspaceWorktreePath, gitStatusVersion]);
 
   return gitChangesByPath;
 }
