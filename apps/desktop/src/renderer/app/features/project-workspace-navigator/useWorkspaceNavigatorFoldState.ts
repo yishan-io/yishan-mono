@@ -6,7 +6,7 @@ import { EMPTY_FOLD_STATE, type FoldState } from "./workspaceNavigatorPreference
 export type WorkspaceNavigatorFoldStateResult = {
   foldedProjectIds: string[];
   setFoldedProjectIds: (updater: string[] | ((prev: string[]) => string[])) => void;
-  toggleProjectFold: (projectId: string) => void;
+  setProjectFolded: (projectId: string, folded: boolean) => void;
 };
 
 /**
@@ -27,11 +27,12 @@ export function useWorkspaceNavigatorFoldState(): WorkspaceNavigatorFoldStateRes
     }));
   };
 
-  const toggleProjectFold = (projectId: string) => {
-    setFoldedProjectIds((current) =>
-      current.includes(projectId) ? current.filter((item) => item !== projectId) : [...current, projectId],
-    );
+  const setProjectFolded = (projectId: string, folded: boolean) => {
+    setFoldedProjectIds((current) => {
+      if (current.includes(projectId) === folded) return current;
+      return folded ? [...current, projectId] : current.filter((item) => item !== projectId);
+    });
   };
 
-  return { foldedProjectIds: foldState.foldedProjectIds, setFoldedProjectIds, toggleProjectFold };
+  return { foldedProjectIds: foldState.foldedProjectIds, setFoldedProjectIds, setProjectFolded };
 }

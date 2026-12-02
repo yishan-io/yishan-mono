@@ -1,48 +1,30 @@
 import {
-  ProjectDeleteDialogView,
-  deleteProject,
-  useProjectDeletionFlow,
+  DeleteProjectDialog,
+  WorkspaceErrorStateView,
+  resolveWorkspaceProjectId,
   useProjects,
 } from "@renderer/domains/workspace";
-import { WorkspaceErrorStateView, resolveWorkspaceProjectId } from "@renderer/domains/workspace";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { useCallback } from "react";
+import { useState } from "react";
 
 type WorkspaceErrorPaneViewProps = {
   workspace: WorkspaceRecord;
 };
 
-/** Composes workspace error recovery with the existing project deletion flow. */
+/** Composes workspace error recovery with the project deletion dialog. */
 export function WorkspaceErrorPaneView({ workspace }: WorkspaceErrorPaneViewProps) {
   const projects = useProjects();
   const projectId = resolveWorkspaceProjectId(workspace);
   const canDeleteProject = workspace.health === "path-missing" && projects.some((project) => project.id === projectId);
-  const {
-    pendingProjectDeletion,
-    isDeletingProject,
-    projectDeletionError,
-    handleRequestProjectDeletion,
-    handleCancelProjectDeletion,
-    handleConfirmProjectDeletion,
-  } = useProjectDeletionFlow({ projects, deleteProject });
-  const handleDeleteProject = useCallback(() => {
-    handleRequestProjectDeletion(projectId);
-  }, [handleRequestProjectDeletion, projectId]);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   return (
     <>
       <WorkspaceErrorStateView
         workspace={workspace}
-        onDeleteProject={canDeleteProject ? handleDeleteProject : undefined}
+        onDeleteProject={canDeleteProject ? () => setIsDeleteOpen(true) : undefined}
       />
-      <ProjectDeleteDialogView
-        open={Boolean(pendingProjectDeletion)}
-        repoName={pendingProjectDeletion?.projectName ?? ""}
-        isDeleting={isDeletingProject}
-        errorMessage={projectDeletionError}
-        onCancel={handleCancelProjectDeletion}
-        onConfirm={handleConfirmProjectDeletion}
-      />
+      {isDeleteOpen ? <DeleteProjectDialog projectId={projectId} onClose={() => setIsDeleteOpen(false)} /> : null}
     </>
   );
 }

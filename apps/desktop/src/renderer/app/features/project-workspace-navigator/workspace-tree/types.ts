@@ -1,8 +1,7 @@
 import type { WorkspaceAgentStatus } from "@renderer/domains/agent";
 import type { NotificationTone } from "@renderer/ui/notification/notificationTone";
-import type React from "react";
 
-export type WorkspaceTreeProject = {
+export type TreeProject = {
   id: string;
   name: string;
   icon?: string | null;
@@ -13,11 +12,11 @@ export type WorkspaceTreeProject = {
   isLocalFolderGroup?: boolean;
 };
 
-export type WorkspaceTreeWorkspace = {
+export type TreeWorkspace = {
   id: string;
   name: string;
+  /** The project the row shows under; LOCAL_FOLDER_PROJECT_ID for a local folder. */
   projectId: string;
-  nodeId: string;
   kind?: "managed" | "local";
   /** Non-git local folder workspace rendered under the synthetic group. */
   isLocalFolder?: boolean;
@@ -30,56 +29,17 @@ export type WorkspaceTreeWorkspace = {
   health?: string;
 };
 
-export type WorkspaceTreeRow = {
+type RowBase = {
   id: string;
-  label: string;
-  depth: number;
-  kind: "project" | "workspace";
   parentId: string | null;
+  depth: number;
   hasChildren: boolean;
-  /** False for non-git projects; hides workspace-creation affordances. */
-  supportsGitFeatures?: boolean;
-  /** Synthetic "Local Folders" group row; never a real project. */
-  isLocalFolderGroup?: boolean;
-  icon?: string | null;
-  color?: string | null;
-  workspaceKind?: "managed" | "local";
-  /** Non-git local folder workspace rendered under the synthetic group. */
-  isLocalFolder?: boolean;
-  additions?: number;
-  deletions?: number;
-  runtimeStatus?: WorkspaceAgentStatus;
-  notificationTone?: NotificationTone;
-  isCreating?: boolean;
-  lifecycleState?: string;
-  health?: string;
+  isExpanded: boolean;
 };
 
-export type WorkspaceTreeProps = {
-  projects: WorkspaceTreeProject[];
-  workspaces: WorkspaceTreeWorkspace[];
-  selectedProjectId?: string;
-  selectedWorkspaceId?: string;
-  expandedItems?: string[];
-  /** Translated label for the synthetic "Local Folders" group row. */
-  localFolderGroupLabel?: string;
-  onExpandedItemsChange?: (items: string[]) => void;
-  onSelectProject?: (projectId: string) => void;
-  onSelectWorkspace?: (workspaceId: string, projectId: string) => void;
-  deleteWorkspaceLabel?: string;
-  onProjectContextMenu?: (event: React.MouseEvent<HTMLElement>, projectId: string) => void;
-  onWorkspaceContextMenu?: (event: React.MouseEvent<HTMLElement>, workspaceId: string, projectId: string) => void;
-  onWorkspaceMouseEnter?: (event: React.MouseEvent<HTMLElement>, workspaceId: string) => void;
-  onWorkspaceMouseLeave?: () => void;
-  onWorkspaceRequestDelete?: (workspaceId: string, projectId: string) => void;
-  createWorkspaceTooltipLabel?: string;
-  onProjectCreateWorkspaceClick?: (event: React.MouseEvent<HTMLElement>, projectId: string) => void;
-  onProjectActionsClick?: (event: React.MouseEvent<HTMLElement>, projectId: string) => void;
-  onRowReorder?: (input: {
-    draggedRowId: string;
-    targetRowId: string;
-    rowKind: WorkspaceTreeRow["kind"];
-    parentId: string | null;
-    position: "before" | "after";
-  }) => void;
-};
+export type ProjectRow = RowBase & { kind: "project"; project: TreeProject };
+export type WorkspaceRow = RowBase & { kind: "workspace"; workspace: TreeWorkspace };
+export type TreeRow = ProjectRow | WorkspaceRow;
+
+/** Folds or unfolds one project. */
+export type OnFold = (projectId: string, folded: boolean) => void;

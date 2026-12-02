@@ -4,8 +4,7 @@ import { seedProjects } from "@renderer/domains/workspace/state/projectStore.tes
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useWorkspaceNavigatorTreeData } from "./useWorkspaceNavigatorTreeData";
-import { useVisibleWorkspaceTree } from "./workspace-tree/useVisibleWorkspaceTree";
+import { useTreeRows } from "./useTreeRows";
 
 function workspace(id: string, createdAt?: string, projectId = "project-a", nodeId = "node-a") {
   return {
@@ -17,18 +16,6 @@ function workspace(id: string, createdAt?: string, projectId = "project-a", node
     sourceBranch: "main",
     branch: "main",
   };
-}
-
-function mountTree() {
-  return renderHook(() => {
-    const tree = useWorkspaceNavigatorTreeData({ foldedProjectIds: [] });
-    const visible = useVisibleWorkspaceTree({
-      projects: tree.treeProjects,
-      workspaces: tree.treeWorkspaces,
-      expandedItemsOverride: tree.expandedTreeItems,
-    });
-    return { ...tree, ...visible };
-  });
 }
 
 function loadProjects() {
@@ -51,9 +38,20 @@ describe("navigator order", () => {
       { id: "a", kind: "folder", localPath: "/a" },
     ]);
 
-    const { result } = mountTree();
+    const { result } = renderHook(() => useTreeRows([]));
 
-    expect(result.current.filteredProjects.map((project) => project.id)).toEqual(["project-b", "project-a"]);
-    expect(result.current.treeWorkspaces.map((row) => row.id)).toEqual(["b2", "b1", "a2", "a1", "a-node-b", "z", "a"]);
+    const ids = result.current.map((row) => row.id);
+    expect(ids).toEqual([
+      "project:project-b",
+      "workspace:b2",
+      "workspace:b1",
+      "project:project-a",
+      "workspace:a2",
+      "workspace:a1",
+      "workspace:a-node-b",
+      "project:local-folder",
+      "workspace:z",
+      "workspace:a",
+    ]);
   });
 });

@@ -1,88 +1,83 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { getRendererPlatform } from "@renderer/platform/platform";
 import { GitChangeTotals } from "@renderer/ui/git/GitChangeTotals";
-import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { LuArchive, LuEllipsis, LuPlus } from "react-icons/lu";
-import type { WorkspaceTreeRow } from "./types";
+import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
+import { openCreateWorkspace, openNavigatorOverlay } from "../navigatorOverlayStore";
+import type { TreeProject, TreeWorkspace } from "./types";
 
-type WorkspaceTreeRowActionsProps = {
-  row: WorkspaceTreeRow;
-  workspaceId: string;
-  deleteWorkspaceLabel?: string;
-  createWorkspaceTooltipLabel?: string;
-  onWorkspaceRequestDelete?: () => void;
-  onProjectCreateWorkspaceClick?: (event: MouseEvent<HTMLElement>) => void;
-  onProjectActionsClick?: (event: MouseEvent<HTMLElement>) => void;
-};
+/** A workspace row's change totals, replaced by its close button on hover. */
+export function WorkspaceRowActions({ workspace }: { workspace: TreeWorkspace }) {
+  const { t } = useTranslation();
+  const { id: workspaceId, additions = 0, deletions = 0 } = workspace;
 
-/** Render workspace and project actions at the end of a tree row. */
-export function WorkspaceTreeRowActions({
-  row,
-  workspaceId,
-  deleteWorkspaceLabel,
-  createWorkspaceTooltipLabel,
-  onWorkspaceRequestDelete,
-  onProjectCreateWorkspaceClick,
-  onProjectActionsClick,
-}: WorkspaceTreeRowActionsProps) {
-  if (row.kind === "workspace") {
-    return (
-      <Box sx={{ ml: "auto", minWidth: 84, position: "relative", display: "flex", justifyContent: "flex-end" }}>
-        {(row.additions ?? 0) > 0 || (row.deletions ?? 0) > 0 ? (
-          <GitChangeTotals
-            className="workspace-change-totals"
-            testId={`workspace-change-totals-${workspaceId}`}
-            additions={row.additions ?? 0}
-            deletions={row.deletions ?? 0}
-            sx={{ justifyContent: "flex-end", width: "100%", flexShrink: 0 }}
-          />
-        ) : null}
-        {row.workspaceKind === "local" || row.isLocalFolder ? null : (
-          <Box
-            className="workspace-actions"
-            data-testid={`workspace-actions-${workspaceId}`}
-            sx={{
-              position: "absolute",
-              right: 0,
-              top: "50%",
-              transform: "translateY(-50%)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              gap: 0,
-            }}
-          >
-            <Tooltip title={deleteWorkspaceLabel ?? "Close workspace"}>
-              <IconButton
-                aria-label={deleteWorkspaceLabel ?? "Close workspace"}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onWorkspaceRequestDelete?.();
-                }}
-                sx={{ width: 24, height: 24 }}
-              >
-                <LuArchive size={13} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        )}
-      </Box>
-    );
-  }
+  return (
+    <Box sx={{ ml: "auto", minWidth: 84, position: "relative", display: "flex", justifyContent: "flex-end" }}>
+      {additions > 0 || deletions > 0 ? (
+        <GitChangeTotals
+          className="workspace-change-totals"
+          testId={`workspace-change-totals-${workspaceId}`}
+          additions={additions}
+          deletions={deletions}
+          sx={{ justifyContent: "flex-end", width: "100%", flexShrink: 0 }}
+        />
+      ) : null}
+      {workspace.kind === "local" || workspace.isLocalFolder ? null : (
+        <Box
+          className="workspace-actions"
+          data-testid={`workspace-actions-${workspaceId}`}
+          sx={{
+            position: "absolute",
+            right: 0,
+            top: "50%",
+            transform: "translateY(-50%)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 0,
+          }}
+        >
+          <Tooltip title={t("workspace.actions.delete")}>
+            <IconButton
+              aria-label={t("workspace.actions.delete")}
+              onClick={(event) => {
+                event.stopPropagation();
+                openNavigatorOverlay({ kind: "deleteWorkspace", workspaceId });
+              }}
+              sx={{ width: 24, height: 24 }}
+            >
+              <LuArchive size={13} />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      )}
+    </Box>
+  );
+}
 
-  if (row.kind !== "project") {
-    return null;
-  }
+/** A project row's create-workspace and menu buttons. */
+export function ProjectRowActions({ project }: { project: TreeProject }) {
+  const { t } = useTranslation();
+  if (project.isLocalFolderGroup) return null;
+
+  const projectId = project.id;
+  const canCreateWorkspace = project.supportsGitFeatures !== false;
+  const addLabel = t("workspace.actions.add");
+  const shortcut = getShortcutDisplayLabelById("create-workspace", getRendererPlatform());
 
   return (
     <>
-      {row.supportsGitFeatures !== false ? (
-        <Tooltip title={createWorkspaceTooltipLabel ?? "workspace.actions.add"}>
+      {canCreateWorkspace ? (
+        <Tooltip title={shortcut ? t("layout.toggleWithShortcut", { label: addLabel, shortcut }) : addLabel}>
           <IconButton
             className="project-actions"
-            aria-label="workspace.actions.add"
+            aria-label={addLabel}
             onClick={(event) => {
               event.stopPropagation();
-              onProjectCreateWorkspaceClick?.(event);
+              workspaceSelectionStore.getState().activateProject({ projectId });
+              openCreateWorkspace(projectId);
             }}
             sx={{ ml: "auto" }}
           >
@@ -90,21 +85,20 @@ export function WorkspaceTreeRowActions({
           </IconButton>
         </Tooltip>
       ) : null}
-      {row.isLocalFolderGroup ? null : (
-        <IconButton
-          className="project-actions"
-          aria-label="Project actions"
-          onClick={(event) => {
-            event.stopPropagation();
-            onProjectActionsClick?.(event);
-          }}
-          // With no add-workspace button (non-git projects) the auto margin
-          // moves here so the actions stay pinned to the row's right edge.
-          sx={row.supportsGitFeatures === false ? { ml: "auto" } : undefined}
-        >
-          <LuEllipsis size={14} />
-        </IconButton>
-      )}
+      <IconButton
+        className="project-actions"
+        aria-label={t("project.actions.menu")}
+        onClick={(event) => {
+          event.stopPropagation();
+          workspaceSelectionStore.getState().activateProject({ projectId });
+          openNavigatorOverlay({ kind: "projectMenu", projectId, anchor: { anchorEl: event.currentTarget } });
+        }}
+        // With no add-workspace button (non-git projects) the auto margin
+        // moves here so the actions stay pinned to the row's right edge.
+        sx={canCreateWorkspace ? undefined : { ml: "auto" }}
+      >
+        <LuEllipsis size={14} />
+      </IconButton>
     </>
   );
 }

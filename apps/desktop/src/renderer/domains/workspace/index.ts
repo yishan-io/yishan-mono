@@ -59,14 +59,9 @@ export {
 } from "./features/create-workspace/CreateWorkspaceDialogView";
 
 export { RenameWorkspaceDialogView } from "./features/rename-workspace/RenameWorkspaceDialogView";
-export { WorkspaceDeleteDialogView } from "./features/delete-workspace/WorkspaceDeleteDialogView";
+export { DeleteWorkspaceDialog } from "./features/delete-workspace/DeleteWorkspaceDialog";
 export { WorkspaceInfoPopperView } from "./features/workspace-status/WorkspaceInfoPopperView";
-export {
-  type PendingWorkspaceDeletion,
-  useWorkspaceDeletionFlow,
-} from "./features/delete-workspace/useWorkspaceDeletionFlow";
 
-export { useWorkspaceInfoHover } from "./features/workspace-status/useWorkspaceInfoHover";
 export { enqueueWorkspaceErrorNotice } from "./state/workspaceLifecycleNoticeStore";
 export { WorkspaceErrorStateView } from "./features/workspace-status/WorkspaceErrorStateView";
 export { WorkspaceLifecycleNoticeView } from "./features/workspace-status/WorkspaceLifecycleNoticeView";
@@ -131,8 +126,7 @@ export { CreateProjectDialogView } from "./features/create-project/CreateProject
 export { CreateProjectFormView } from "./features/create-project/CreateProjectFormView";
 
 export { ProjectConfigDialogView } from "./features/project-config/ProjectConfigDialogView";
-export { ProjectDeleteDialogView } from "./features/project-delete/ProjectDeleteDialogView";
-export { useProjectDeletionFlow } from "./features/project-delete/useProjectDeletionFlow";
+export { DeleteProjectDialog } from "./features/project-delete/DeleteProjectDialog";
 
 export { useGitLocalProjectPromotion } from "./hooks/useGitLocalProjectPromotion";
 

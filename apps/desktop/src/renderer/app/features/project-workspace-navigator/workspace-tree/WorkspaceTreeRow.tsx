@@ -1,93 +1,42 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
-import type { DragEvent, MouseEvent } from "react";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuTriangleAlert } from "react-icons/lu";
-import { WorkspaceTreeRowActions } from "./WorkspaceTreeRowActions";
-import { WorkspaceTreeRowIcon } from "./WorkspaceTreeRowIcon";
-import type { WorkspaceTreeRow } from "./types";
+import { ProjectRowActions, WorkspaceRowActions } from "./WorkspaceTreeRowActions";
+import { ProjectRowIcon, WorkspaceRowIcon } from "./WorkspaceTreeRowIcon";
+import { getTreeRowHandlers } from "./treeRowHandlers";
+import type { OnFold, TreeRow } from "./types";
+import type { TreeRowDragProps } from "./useWorkspaceTreeDragAndDrop";
 
-export const WORKSPACE_TREE_ROW_HEIGHT = 30;
+export const TREE_ROW_HEIGHT = 30;
 
-function workspaceErrorTooltip(health?: string): string {
-  return health === "not-worktree"
-    ? "Workspace path is not a git worktree — close to remove"
-    : "Workspace worktree is missing — close to remove";
-}
-
-type WorkspaceTreeRowViewProps = {
-  row: WorkspaceTreeRow;
-  isExpanded: boolean;
-  isSelected: boolean;
-  onClick: () => void;
-  onToggle?: () => void;
-  onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
-  onMouseOver?: () => void;
-  onMouseLeave?: () => void;
-  onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
-  onProjectCreateWorkspaceClick?: (event: MouseEvent<HTMLElement>) => void;
-  onProjectActionsClick?: (event: MouseEvent<HTMLElement>) => void;
-  deleteWorkspaceLabel?: string;
-  onWorkspaceRequestDelete?: () => void;
-  createWorkspaceTooltipLabel?: string;
-  draggable?: boolean;
-  onDragStart?: (event: DragEvent<HTMLElement>) => void;
-  onDragOver?: (event: DragEvent<HTMLElement>) => void;
-  onDrop?: (event: DragEvent<HTMLElement>) => void;
-  onDragEnd?: (event: DragEvent<HTMLElement>) => void;
+type Props = {
+  row: TreeRow;
+  onFold: OnFold;
+  dragProps: TreeRowDragProps;
 };
 
-/** Render a single interactive row in the workspace tree. */
-export function WorkspaceTreeRowView({
-  row,
-  isExpanded,
-  isSelected,
-  onClick,
-  onToggle,
-  onMouseEnter,
-  onMouseOver,
-  onMouseLeave,
-  onContextMenu,
-  onProjectCreateWorkspaceClick,
-  onProjectActionsClick,
-  deleteWorkspaceLabel,
-  onWorkspaceRequestDelete,
-  createWorkspaceTooltipLabel,
-  draggable = false,
-  onDragStart,
-  onDragOver,
-  onDrop,
-  onDragEnd,
-}: WorkspaceTreeRowViewProps) {
-  const isFolderLike = row.kind !== "workspace";
-  const workspaceId = row.kind === "workspace" ? row.id.replace(/^workspace:/, "") : "";
-  const isBroken = row.lifecycleState === "error";
+/** One project or workspace row of the tree. */
+export function WorkspaceTreeRow({ row, onFold, dragProps }: Props) {
+  const { t } = useTranslation();
+  const isSelected = workspaceSelectionStore((state) =>
+    row.kind === "workspace"
+      ? state.activeWorkspaceId === row.workspace.id
+      : !state.activeWorkspaceId && state.activeProjectId === row.project.id,
+  );
+  const workspace = row.kind === "workspace" ? row.workspace : null;
+  const isExpanded = row.hasChildren && row.isExpanded;
+  const isBroken = workspace?.lifecycleState === "error";
 
   return (
     <Box
-      data-testid={row.kind === "workspace" ? `workspace-row-${workspaceId}` : undefined}
+      data-testid={workspace ? `workspace-row-${workspace.id}` : undefined}
       role="treeitem"
-      aria-expanded={isFolderLike ? isExpanded : undefined}
-      draggable={draggable}
-      onClick={onClick}
-      onDragStart={(event) => {
-        event.stopPropagation();
-        event.dataTransfer.effectAllowed = "move";
-        onDragStart?.(event);
-      }}
-      onDragOver={(event) => {
-        onDragOver?.(event);
-      }}
-      onDrop={(event) => {
-        onDrop?.(event);
-      }}
-      onDragEnd={(event) => {
-        onDragEnd?.(event);
-      }}
-      onMouseEnter={onMouseEnter}
-      onMouseOver={onMouseOver}
-      onMouseLeave={onMouseLeave}
-      onContextMenu={onContextMenu}
+      aria-expanded={workspace ? undefined : isExpanded}
+      {...dragProps}
+      {...getTreeRowHandlers(row, onFold)}
       sx={{
-        height: WORKSPACE_TREE_ROW_HEIGHT,
+        height: TREE_ROW_HEIGHT,
         display: "flex",
         alignItems: "center",
         pl: row.depth * 1.25 + 1,
@@ -129,10 +78,10 @@ export function WorkspaceTreeRowView({
     >
       {row.hasChildren ? (
         <IconButton
-          aria-label={isExpanded ? "repo.actions.collapse" : "repo.actions.expand"}
+          aria-label={t(isExpanded ? "project.actions.collapse" : "project.actions.expand")}
           onClick={(event) => {
             event.stopPropagation();
-            onToggle?.();
+            if (row.kind === "project") onFold(row.project.id, isExpanded);
           }}
           sx={{
             width: 24,
@@ -146,43 +95,47 @@ export function WorkspaceTreeRowView({
       ) : (
         <Box sx={{ width: 20, height: 20, mr: 0.5 }} />
       )}
-      <WorkspaceTreeRowIcon row={row} isExpanded={isExpanded} workspaceId={workspaceId} />
+      {row.kind === "project" ? (
+        <ProjectRowIcon project={row.project} isExpanded={isExpanded} />
+      ) : (
+        <WorkspaceRowIcon workspace={row.workspace} />
+      )}
       <Box
         component="span"
-        data-testid={row.kind === "workspace" ? `workspace-name-${workspaceId}` : undefined}
-        className={row.kind === "workspace" ? "MuiTypography-noWrap" : undefined}
+        data-testid={workspace ? `workspace-name-${workspace.id}` : undefined}
+        className={workspace ? "MuiTypography-noWrap" : undefined}
         sx={{
           ml: 0.75,
           typography: "body2",
-          fontSize: row.kind === "project" ? 14 : undefined,
+          fontSize: workspace ? undefined : 14,
           color: isBroken ? "error.main" : "text.primary",
           whiteSpace: "nowrap",
           overflow: "hidden",
           textOverflow: "ellipsis",
         }}
       >
-        {row.label}
+        {row.kind === "workspace" ? row.workspace.name : row.project.name}
       </Box>
-      {row.kind === "workspace" && row.lifecycleState === "error" ? (
-        <Tooltip title={workspaceErrorTooltip(row.health)}>
+      {workspace && isBroken ? (
+        <Tooltip
+          title={t(
+            workspace.health === "not-worktree" ? "workspace.error.rowNotWorktree" : "workspace.error.rowMissing",
+          )}
+        >
           <Box
             component="span"
-            data-testid={`workspace-error-badge-${workspaceId}`}
+            data-testid={`workspace-error-badge-${workspace.id}`}
             sx={{ ml: 0.5, display: "inline-flex", color: "error.main" }}
           >
             <LuTriangleAlert size={14} />
           </Box>
         </Tooltip>
       ) : null}
-      <WorkspaceTreeRowActions
-        row={row}
-        workspaceId={workspaceId}
-        deleteWorkspaceLabel={deleteWorkspaceLabel}
-        createWorkspaceTooltipLabel={createWorkspaceTooltipLabel}
-        onWorkspaceRequestDelete={onWorkspaceRequestDelete}
-        onProjectCreateWorkspaceClick={onProjectCreateWorkspaceClick}
-        onProjectActionsClick={onProjectActionsClick}
-      />
+      {row.kind === "project" ? (
+        <ProjectRowActions project={row.project} />
+      ) : (
+        <WorkspaceRowActions workspace={row.workspace} />
+      )}
     </Box>
   );
 }

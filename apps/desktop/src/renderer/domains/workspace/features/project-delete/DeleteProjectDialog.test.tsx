@@ -3,51 +3,50 @@
 import { initI18n } from "@renderer/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
-import { ProjectDeleteDialogView } from "./ProjectDeleteDialogView";
-import { useProjectDeletionFlow } from "./useProjectDeletionFlow";
+import { DeleteProjectDialog } from "./DeleteProjectDialog";
 
-const deleteProject = vi.fn();
-const projects = [{ id: "project", name: "Missing project" }];
+const deleteProject = vi.hoisted(() => vi.fn());
+vi.mock("../../commands/projectCommands", () => ({ deleteProject }));
 
 function Harness() {
-  const flow = useProjectDeletionFlow({ projects, deleteProject });
+  const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => flow.handleRequestProjectDeletion("project")}>
+      <button type="button" onClick={() => setIsOpen(true)}>
         Request
       </button>
-      <ProjectDeleteDialogView
-        open={Boolean(flow.pendingProjectDeletion)}
-        repoName="Missing project"
-        isDeleting={flow.isDeletingProject}
-        errorMessage={flow.projectDeletionError}
-        onCancel={flow.handleCancelProjectDeletion}
-        onConfirm={flow.handleConfirmProjectDeletion}
-      />
+      {isOpen ? <DeleteProjectDialog projectId="project" onClose={() => setIsOpen(false)} /> : null}
     </>
   );
 }
+
 beforeAll(async () => {
   await initI18n();
 });
+
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
 });
+
 it("renders deletion failure, keeps confirmation pending, and clears error on retry and new request", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
   deleteProject.mockRejectedValue(new Error("Delete unavailable"));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
       <Harness />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByText("Request"));
+  const request = () => fireEvent.click(screen.getByText("Request"));
   const confirm = () =>
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete project" }));
+
+  request();
   confirm();
   await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Delete unavailable"));
-  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect(deleteProject).toHaveBeenCalledWith("project");
   let finish!: () => void;
   deleteProject.mockImplementationOnce(
     () =>
@@ -57,13 +56,15 @@ it("renders deletion failure, keeps confirmation pending, and clears error on re
   );
   confirm();
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  await waitFor(() => expect(finish).toBeTypeOf("function"));
   finish();
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  fireEvent.click(screen.getByText("Request"));
+
+  request();
   confirm();
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  fireEvent.click(screen.getByText("Request"));
+  request();
   expect(screen.queryByRole("alert")).toBeNull();
 });

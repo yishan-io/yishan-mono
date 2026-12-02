@@ -1,69 +1,43 @@
-import { Box, useTheme } from "@mui/material";
+import { Box } from "@mui/material";
 import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { getNotificationColor } from "@renderer/ui/notification/notificationTone";
-import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { CgSpinner } from "react-icons/cg";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder, LuFolderOpen } from "react-icons/lu";
-import type { WorkspaceTreeRow } from "./types";
+import type { TreeProject, TreeWorkspace } from "./types";
 
-type WorkspaceTreeRowIconProps = {
-  row: WorkspaceTreeRow;
-  isExpanded: boolean;
-  workspaceId: string;
-};
+/** A project row's icon; the Local Folders group shows a folder. */
+export function ProjectRowIcon({ project, isExpanded }: { project: TreeProject; isExpanded: boolean }) {
+  if (!project.isLocalFolderGroup) return <ProjectIcon icon={project.icon} color={project.color} size={20} />;
 
-/** Render the icon and status indicator for a workspace tree row. */
-export function WorkspaceTreeRowIcon({ row, isExpanded, workspaceId }: WorkspaceTreeRowIconProps) {
-  const theme = useTheme();
-  const workspaceIconColor = getNotificationColor(row.notificationTone ?? "none");
+  return (
+    <Box
+      component="span"
+      sx={{
+        width: 20,
+        height: 20,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "text.secondary",
+      }}
+    >
+      {isExpanded ? <LuFolderOpen size={16} /> : <LuFolder size={16} />}
+    </Box>
+  );
+}
 
-  if (row.kind === "project") {
-    if (row.isLocalFolderGroup) {
-      return (
-        <Box
-          component="span"
-          sx={{
-            width: 20,
-            height: 20,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "text.secondary",
-          }}
-        >
-          {isExpanded ? <LuFolderOpen size={16} /> : <LuFolder size={16} />}
-        </Box>
-      );
-    }
-
-    return (
-      <Box
-        component="span"
-        sx={{
-          width: 20,
-          height: 20,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          bgcolor: row.color ?? theme.palette.primary.main,
-          color: theme.palette.common.white,
-          fontSize: 12,
-          fontWeight: 700,
-          borderRadius: 0.5,
-        }}
-      >
-        {renderProjectIcon(row.icon ?? undefined, 12)}
-      </Box>
-    );
-  }
+/** A workspace row's icon with its running, unread or creating state. */
+export function WorkspaceRowIcon({ workspace }: { workspace: TreeWorkspace }) {
+  const workspaceIconColor = getNotificationColor(workspace.notificationTone ?? "none");
 
   return (
     <Box component="span" sx={{ width: 16, height: 16, display: "inline-flex", color: workspaceIconColor }}>
-      {row.isCreating ? (
+      {workspace.isCreating ? (
         <Box
           component="span"
-          data-testid={`workspace-creating-spinner-${workspaceId}`}
+          data-testid={`workspace-creating-spinner-${workspace.id}`}
           sx={{
             display: "inline-flex",
             "@keyframes workspace-creating-spin": {
@@ -75,36 +49,36 @@ export function WorkspaceTreeRowIcon({ row, isExpanded, workspaceId }: Workspace
         >
           <CgSpinner size={16} />
         </Box>
-      ) : row.isLocalFolder ? (
-        <LuFolder size={16} data-testid={`workspace-folder-icon-${workspaceId}`} />
-      ) : row.runtimeStatus === "running" ? (
-        <Box component="span" data-testid={`workspace-status-running-spinner-${workspaceId}`}>
+      ) : workspace.isLocalFolder ? (
+        <LuFolder size={16} data-testid={`workspace-folder-icon-${workspace.id}`} />
+      ) : workspace.runtimeStatus === "running" ? (
+        <Box component="span" data-testid={`workspace-status-running-spinner-${workspace.id}`}>
           <CliSpinner fontSize={20} />
         </Box>
-      ) : row.workspaceKind === "local" ? (
+      ) : workspace.kind === "local" ? (
         <HiOutlineCube
           size={16}
           data-testid={
-            row.notificationTone === "waiting_input"
-              ? `workspace-status-waiting-input-badge-${workspaceId}`
-              : row.notificationTone === "done"
-                ? `workspace-status-done-badge-${workspaceId}`
-                : row.notificationTone === "failed"
-                  ? `workspace-status-failed-badge-${workspaceId}`
-                  : `workspace-kind-local-${workspaceId}`
+            workspace.notificationTone === "waiting_input"
+              ? `workspace-status-waiting-input-badge-${workspace.id}`
+              : workspace.notificationTone === "done"
+                ? `workspace-status-done-badge-${workspace.id}`
+                : workspace.notificationTone === "failed"
+                  ? `workspace-status-failed-badge-${workspace.id}`
+                  : `workspace-kind-local-${workspace.id}`
           }
         />
       ) : (
         <HiCubeTransparent
           size={16}
           data-testid={
-            row.notificationTone === "waiting_input"
-              ? `workspace-status-waiting-input-badge-${workspaceId}`
-              : row.notificationTone === "done"
-                ? `workspace-status-done-badge-${workspaceId}`
-                : row.notificationTone === "failed"
-                  ? `workspace-status-failed-badge-${workspaceId}`
-                  : `workspace-icon-${workspaceId}`
+            workspace.notificationTone === "waiting_input"
+              ? `workspace-status-waiting-input-badge-${workspace.id}`
+              : workspace.notificationTone === "done"
+                ? `workspace-status-done-badge-${workspace.id}`
+                : workspace.notificationTone === "failed"
+                  ? `workspace-status-failed-badge-${workspace.id}`
+                  : `workspace-icon-${workspace.id}`
           }
         />
       )}

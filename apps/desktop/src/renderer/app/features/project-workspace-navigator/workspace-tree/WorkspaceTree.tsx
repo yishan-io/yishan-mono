@@ -1,143 +1,89 @@
 import { Box } from "@mui/material";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef } from "react";
-import { WORKSPACE_TREE_ROW_HEIGHT } from "./WorkspaceTreeRow";
-import { WorkspaceTreeRows } from "./WorkspaceTreeRows";
-import type { WorkspaceTreeProps } from "./types";
-import { useVisibleWorkspaceTree } from "./useVisibleWorkspaceTree";
+import { type KeyboardEvent, useRef } from "react";
+import { TREE_ROW_HEIGHT, WorkspaceTreeRow } from "./WorkspaceTreeRow";
+import type { OnFold, TreeRow } from "./types";
 import { useWorkspaceTreeDragAndDrop } from "./useWorkspaceTreeDragAndDrop";
-import { parseWorkspaceRowId } from "./workspaceTreeRowId";
 
-/** Render the workspace tree. */
-export function WorkspaceTree({
-  projects,
-  workspaces,
-  selectedProjectId,
-  selectedWorkspaceId,
-  expandedItems,
-  onExpandedItemsChange,
-  localFolderGroupLabel,
-  onSelectProject,
-  onSelectWorkspace,
-  deleteWorkspaceLabel,
-  onProjectContextMenu,
-  onWorkspaceContextMenu,
-  onWorkspaceMouseEnter,
-  onWorkspaceMouseLeave,
-  onWorkspaceRequestDelete,
-  createWorkspaceTooltipLabel,
-  onProjectCreateWorkspaceClick,
-  onProjectActionsClick,
-  onRowReorder,
-}: WorkspaceTreeProps) {
+type Props = {
+  rows: TreeRow[];
+  onFold: OnFold;
+};
+
+/** The virtualized list of project and workspace rows. */
+export function WorkspaceTree({ rows, onFold }: Props) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const workspaceById = useMemo(() => new Map(workspaces.map((workspace) => [workspace.id, workspace])), [workspaces]);
-
-  const { visibleRows, isExpanded, toggleExpanded } = useVisibleWorkspaceTree({
-    projects,
-    workspaces,
-    expandedItemsOverride: expandedItems,
-    onExpandedItemsChange,
-    localFolderGroupLabel,
-  });
-
+  const { dropIndicatorTop, getDragProps } = useWorkspaceTreeDragAndDrop(rows);
   const virtualizer = useVirtualizer({
-    count: visibleRows.length,
+    count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => WORKSPACE_TREE_ROW_HEIGHT,
+    estimateSize: () => TREE_ROW_HEIGHT,
     overscan: 16,
   });
+  const virtualItems = virtualizer.getVirtualItems();
+  const visibleItems =
+    virtualItems.length > 0
+      ? virtualItems
+      : rows.map((_, index) => ({ index, key: index, start: index * TREE_ROW_HEIGHT }));
 
-  const rowById = useMemo(() => new Map(visibleRows.map((row) => [row.id, row])), [visibleRows]);
-  const workspaceRows = useMemo(() => visibleRows.filter((row) => row.kind === "workspace"), [visibleRows]);
-  const selectedWorkspaceRowIndex = useMemo(() => {
-    if (!selectedWorkspaceId) {
-      return -1;
-    }
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    const workspaceRows = rows.filter((row) => row.kind === "workspace");
+    if (workspaceRows.length === 0) return;
 
-    return workspaceRows.findIndex((row) => row.id === `workspace:${selectedWorkspaceId}`);
-  }, [selectedWorkspaceId, workspaceRows]);
+    event.preventDefault();
+    const selectedId = workspaceSelectionStore.getState().activeWorkspaceId;
+    const selectedIndex = workspaceRows.findIndex((row) => row.workspace.id === selectedId);
+    const last = workspaceRows.length - 1;
+    const nextIndex =
+      event.key === "ArrowUp"
+        ? selectedIndex <= 0
+          ? last
+          : selectedIndex - 1
+        : selectedIndex >= last
+          ? 0
+          : selectedIndex + 1;
+    const next = workspaceRows[nextIndex];
+    if (!next) return;
 
-  const { dropIndicatorTop, handleDragEnd, handleDragOver, handleDragStart, handleDrop } = useWorkspaceTreeDragAndDrop({
-    visibleRows,
-    rowById,
-    onRowReorder,
-  });
-
-  const virtualRows =
-    virtualizer.getVirtualItems().length > 0
-      ? virtualizer.getVirtualItems()
-      : visibleRows.map((_, index) => ({ index, key: index, start: index * WORKSPACE_TREE_ROW_HEIGHT }));
+    virtualizer.scrollToIndex(rows.indexOf(next), { align: "auto" });
+    workspaceSelectionStore
+      .getState()
+      .activateWorkspace({ workspaceId: next.workspace.id, projectId: next.workspace.projectId });
+  };
 
   return (
     <Box
       ref={scrollRef}
       role="tree"
       tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
-          return;
-        }
-
-        if (workspaceRows.length === 0) {
-          return;
-        }
-
-        event.preventDefault();
-        const nextIndex =
-          event.key === "ArrowUp"
-            ? selectedWorkspaceRowIndex <= 0
-              ? workspaceRows.length - 1
-              : selectedWorkspaceRowIndex - 1
-            : selectedWorkspaceRowIndex < 0 || selectedWorkspaceRowIndex >= workspaceRows.length - 1
-              ? 0
-              : selectedWorkspaceRowIndex + 1;
-        const nextWorkspaceRow = workspaceRows[nextIndex];
-        if (!nextWorkspaceRow) {
-          return;
-        }
-
-        const nextWorkspaceId = parseWorkspaceRowId(nextWorkspaceRow.id);
-        const nextWorkspace = workspaceById.get(nextWorkspaceId);
-        if (!nextWorkspace) {
-          return;
-        }
-
-        const nextVisibleRowIndex = visibleRows.findIndex((row) => row.id === nextWorkspaceRow.id);
-        if (nextVisibleRowIndex >= 0) {
-          virtualizer.scrollToIndex(nextVisibleRowIndex, { align: "auto" });
-        }
-
-        onSelectWorkspace?.(nextWorkspaceId, nextWorkspace.projectId);
-      }}
+      onKeyDown={handleKeyDown}
       sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 1 }}
     >
-      <Box sx={{ height: virtualizer.getTotalSize(), width: "100%", position: "relative" }}>
-        <WorkspaceTreeRows
-          createWorkspaceTooltipLabel={createWorkspaceTooltipLabel}
-          deleteWorkspaceLabel={deleteWorkspaceLabel}
-          isExpanded={isExpanded}
-          onDragEndRow={handleDragEnd}
-          onDragOverRow={handleDragOver}
-          onDragStartRow={handleDragStart}
-          onDropRow={handleDrop}
-          onProjectActionsClick={onProjectActionsClick}
-          onProjectContextMenu={onProjectContextMenu}
-          onProjectCreateWorkspaceClick={onProjectCreateWorkspaceClick}
-          onSelectProject={onSelectProject}
-          onSelectWorkspace={onSelectWorkspace}
-          onWorkspaceContextMenu={onWorkspaceContextMenu}
-          onWorkspaceMouseEnter={onWorkspaceMouseEnter}
-          onWorkspaceMouseLeave={onWorkspaceMouseLeave}
-          onWorkspaceRequestDelete={onWorkspaceRequestDelete}
-          scrollRef={scrollRef}
-          selectedProjectId={selectedProjectId}
-          selectedWorkspaceId={selectedWorkspaceId}
-          toggleExpanded={toggleExpanded}
-          virtualRows={virtualRows}
-          visibleRows={visibleRows}
-          workspaceById={workspaceById}
-        />
+      <Box
+        sx={{ height: virtualizer.getTotalSize(), width: "100%", position: "relative" }}
+        // Clicking a row focuses the tree, so the arrow keys go on from it.
+        onClick={() => scrollRef.current?.focus()}
+      >
+        {visibleItems.map((item) => {
+          const row = rows[item.index];
+          if (!row) return null;
+          return (
+            <Box
+              key={item.key}
+              sx={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                transform: `translateY(${item.start}px)`,
+              }}
+            >
+              <WorkspaceTreeRow row={row} onFold={onFold} dragProps={getDragProps(row)} />
+            </Box>
+          );
+        })}
         {dropIndicatorTop === null ? null : (
           <Box
             sx={{

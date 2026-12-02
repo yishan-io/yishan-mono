@@ -28,7 +28,9 @@
     "emptySelection": "未选择工作区。",
     "error": {
       "notWorktree": "此工作区路径不是 Git 工作树。关闭工作区以将其移除。",
-      "pathMissing": "此工作区的工作树已丢失。关闭工作区以将其移除。"
+      "pathMissing": "此工作区的工作树已丢失。关闭工作区以将其移除。",
+      "rowNotWorktree": "工作区路径不是 git worktree，关闭即可移除",
+      "rowMissing": "工作区的 worktree 已丢失，关闭即可移除"
     },
     "create": {
       "title": "新建工作区",

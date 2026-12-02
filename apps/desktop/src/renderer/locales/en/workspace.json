@@ -28,7 +28,9 @@
     "emptySelection": "No workspace selected.",
     "error": {
       "notWorktree": "This workspace path is not a git worktree. Close the workspace to remove it.",
-      "pathMissing": "This workspace worktree is missing. Close the workspace to remove it."
+      "pathMissing": "This workspace worktree is missing. Close the workspace to remove it.",
+      "rowNotWorktree": "Workspace path is not a git worktree — close to remove",
+      "rowMissing": "Workspace worktree is missing — close to remove"
     },
     "create": {
       "title": "New workspace",

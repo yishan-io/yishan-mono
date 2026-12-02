@@ -1,8 +1,8 @@
-import { WORKSPACE_TREE_ROW_HEIGHT } from "./WorkspaceTreeRow";
-import type { WorkspaceTreeRow } from "./types";
+import { TREE_ROW_HEIGHT } from "./WorkspaceTreeRow";
+import type { TreeRow } from "./types";
 
 export type WorkspaceTreeDropPosition = "before" | "after";
-export type WorkspaceTreeDraggedRowKind = WorkspaceTreeRow["kind"] | null;
+export type WorkspaceTreeDraggedRowKind = TreeRow["kind"] | null;
 
 /** Find the nearest valid drop target for the hovered row. */
 export function findValidDropTarget({
@@ -12,12 +12,12 @@ export function findValidDropTarget({
   draggedParentId,
   rowById,
 }: {
-  hoveredRow: WorkspaceTreeRow;
+  hoveredRow: TreeRow;
   draggedRowId: string;
   draggedRowKind: WorkspaceTreeDraggedRowKind;
   draggedParentId: string | null;
-  rowById: Map<string, WorkspaceTreeRow>;
-}): { targetRow: WorkspaceTreeRow; isDescendant: boolean } | null {
+  rowById: Map<string, TreeRow>;
+}): { targetRow: TreeRow; isDescendant: boolean } | null {
   if (!draggedRowId || !draggedRowKind || hoveredRow.id === draggedRowId) {
     return null;
   }
@@ -26,7 +26,7 @@ export function findValidDropTarget({
     return { targetRow: hoveredRow, isDescendant: false };
   }
 
-  let current: WorkspaceTreeRow = hoveredRow;
+  let current: TreeRow = hoveredRow;
   for (let depth = 0; depth < 8; depth += 1) {
     const parentId = current.parentId;
     if (!parentId) {
@@ -58,7 +58,7 @@ export function getDropIndicatorTop({
   draggedRowId: string;
   dropTargetPosition: WorkspaceTreeDropPosition;
   dropTargetRowId: string;
-  visibleRows: WorkspaceTreeRow[];
+  visibleRows: TreeRow[];
 }): number | null {
   if (!draggedRowId || !dropTargetRowId) {
     return null;
@@ -70,7 +70,7 @@ export function getDropIndicatorTop({
   }
 
   if (dropTargetPosition === "before") {
-    return rowIndex * WORKSPACE_TREE_ROW_HEIGHT;
+    return rowIndex * TREE_ROW_HEIGHT;
   }
 
   const targetRow = visibleRows[rowIndex];
@@ -79,10 +79,10 @@ export function getDropIndicatorTop({
   }
 
   const subtreeLastIndex = targetRow.hasChildren ? resolveSubtreeLastIndex(visibleRows, rowIndex) : rowIndex;
-  return (subtreeLastIndex + 1) * WORKSPACE_TREE_ROW_HEIGHT;
+  return (subtreeLastIndex + 1) * TREE_ROW_HEIGHT;
 }
 
-function resolveSubtreeLastIndex(visibleRows: WorkspaceTreeRow[], startIndex: number): number {
+function resolveSubtreeLastIndex(visibleRows: TreeRow[], startIndex: number): number {
   const startRow = visibleRows[startIndex];
   if (!startRow || !startRow.hasChildren) {
     return startIndex;

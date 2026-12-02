@@ -1,30 +1,20 @@
-import type { DragEvent } from "react";
+import { moveProject, reorderWorkspace } from "@renderer/domains/workspace";
+import type { DOMAttributes, DragEvent } from "react";
 import { useMemo, useRef, useState } from "react";
-import type { WorkspaceTreeProps, WorkspaceTreeRow } from "./types";
+import type { TreeRow } from "./types";
 import { findValidDropTarget, getDropIndicatorTop } from "./workspaceTreeDragAndDrop";
 
-type UseWorkspaceTreeDragAndDropInput = {
-  visibleRows: WorkspaceTreeRow[];
-  rowById: Map<string, WorkspaceTreeRow>;
-  onRowReorder?: WorkspaceTreeProps["onRowReorder"];
-};
-
-type UseWorkspaceTreeDragAndDropOutput = {
-  dropIndicatorTop: number | null;
-  handleDragStart: (row: WorkspaceTreeRow) => void;
-  handleDragOver: (event: DragEvent<HTMLElement>, row: WorkspaceTreeRow) => void;
-  handleDrop: (event: DragEvent<HTMLElement>) => void;
-  handleDragEnd: () => void;
-};
+/** The drag events of one row. */
+export type TreeRowDragProps = Pick<
+  DOMAttributes<HTMLElement>,
+  "onDragStart" | "onDragOver" | "onDrop" | "onDragEnd"
+> & { draggable: boolean };
 
 /** Manage row drag-and-drop state for the workspace tree. */
-export function useWorkspaceTreeDragAndDrop({
-  visibleRows,
-  rowById,
-  onRowReorder,
-}: UseWorkspaceTreeDragAndDropInput): UseWorkspaceTreeDragAndDropOutput {
+export function useWorkspaceTreeDragAndDrop(visibleRows: TreeRow[]) {
+  const rowById = useMemo(() => new Map(visibleRows.map((row) => [row.id, row])), [visibleRows]);
   const draggedRowIdRef = useRef("");
-  const draggedRowKindRef = useRef<WorkspaceTreeRow["kind"] | null>(null);
+  const draggedRowKindRef = useRef<TreeRow["kind"] | null>(null);
   const draggedParentIdRef = useRef<string | null>(null);
   const dropTargetRowIdRef = useRef("");
   const [draggedRowId, setDraggedRowId] = useState("");
@@ -52,7 +42,7 @@ export function useWorkspaceTreeDragAndDrop({
     [draggedRowId, dropTargetPosition, dropTargetRowId, visibleRows],
   );
 
-  const handleDragStart = (row: WorkspaceTreeRow) => {
+  const handleDragStart = (row: TreeRow) => {
     draggedRowIdRef.current = row.id;
     draggedRowKindRef.current = row.kind;
     draggedParentIdRef.current = row.parentId;
@@ -61,7 +51,7 @@ export function useWorkspaceTreeDragAndDrop({
     setDropTargetPosition("before");
   };
 
-  const handleDragOver = (event: DragEvent<HTMLElement>, row: WorkspaceTreeRow) => {
+  const handleDragOver = (event: DragEvent<HTMLElement>, row: TreeRow) => {
     const found = findValidDropTarget({
       hoveredRow: row,
       draggedRowId: draggedRowIdRef.current,
@@ -104,23 +94,35 @@ export function useWorkspaceTreeDragAndDrop({
       return;
     }
 
-    onRowReorder?.({
-      draggedRowId: activeDraggedRowId,
-      targetRowId,
-      rowKind: activeDraggedRowKind,
-      parentId: targetRow.parentId,
-      position: dropTargetPosition,
-    });
+    reorderRow(activeDraggedRowId, targetRow, dropTargetPosition);
 
     setDropTargetRowId("");
     setDropTargetPosition("before");
   };
 
-  return {
-    dropIndicatorTop,
-    handleDragStart,
-    handleDragOver,
-    handleDrop,
-    handleDragEnd: resetDragState,
-  };
+  const getDragProps = (row: TreeRow): TreeRowDragProps => ({
+    draggable: row.kind === "workspace" ? !row.workspace.isLocalFolder : !row.project.isLocalFolderGroup,
+    onDragStart: (event) => {
+      event.stopPropagation();
+      event.dataTransfer.effectAllowed = "move";
+      handleDragStart(row);
+    },
+    onDragOver: (event) => handleDragOver(event, row),
+    onDrop: handleDrop,
+    onDragEnd: resetDragState,
+  });
+
+  return { dropIndicatorTop, getDragProps };
+}
+
+function reorderRow(draggedRowId: string, target: TreeRow, position: "before" | "after"): void {
+  if (target.kind === "workspace") {
+    void reorderWorkspace({
+      draggedWorkspaceId: draggedRowId.replace(/^workspace:/, ""),
+      targetWorkspaceId: target.workspace.id,
+      position,
+    });
+    return;
+  }
+  void moveProject(draggedRowId.replace(/^project:/, ""), target.project.id, position);
 }

@@ -33,7 +33,8 @@
       "collapse": "Collapse project",
       "expand": "Expand project",
       "delete": "Delete project",
-      "register": "Register project"
+      "register": "Register project",
+      "menu": "Project actions"
     },
     "config": {
       "localPath": "Local path",

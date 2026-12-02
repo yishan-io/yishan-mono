@@ -193,18 +193,13 @@ vi.mock("../../../domains/workspace/features/rename-workspace/RenameWorkspaceDia
     open ? <div data-testid="rename-workspace-dialog" /> : null,
 }));
 
-// ProjectDeleteDialogView registers its dialog and imports Domain indexes eagerly.
-// Loading it inside the async project mock factory would deadlock vitest on the
-// resulting module cycle, so stub it here: render the confirm button and
-// forward onConfirm (the one project-deletion test only asserts deleteProject
-// is called; the i18n mock returns the key as-is).
-vi.mock("../../../domains/workspace/features/project-delete/ProjectDeleteDialogView", () => ({
-  ProjectDeleteDialogView: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
-    open ? (
-      <button type="button" onClick={onConfirm}>
-        project.actions.delete
-      </button>
-    ) : null,
+vi.mock("../../../domains/workspace/commands/workspaceCloseCommand", () => ({
+  closeWorkspace: mocked.closeWorkspace,
+}));
+
+vi.mock("../../../domains/workspace/commands/projectCommands", () => ({
+  deleteProject: mocked.deleteProject,
+  updateProjectConfig: vi.fn(),
 }));
 
 vi.mock("@renderer/ui/project/projectIcons", () => ({
@@ -214,10 +209,6 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@renderer/domains/workspace")>();
   const sharedWorkspace = await import("@shared/workspace/localFolderProjectId");
   const projectRules = await import("../../../domains/workspace/projectRules");
-  const projectDeletionFlow = await import("../../../domains/workspace/features/project-delete/useProjectDeletionFlow");
-  const projectDeleteDialog = await import(
-    "../../../domains/workspace/features/project-delete/ProjectDeleteDialogView"
-  );
   const projectStore = (
     selector: (state: {
       projects: unknown[];
@@ -274,8 +265,6 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
     projectPath: projectRules.projectPath,
     projectDefaultBranch: projectRules.projectDefaultBranch,
     filterVisibleProjects: projectRules.filterVisibleProjects,
-    ProjectDeleteDialogView: projectDeleteDialog.ProjectDeleteDialogView,
-    useProjectDeletionFlow: projectDeletionFlow.useProjectDeletionFlow,
     ProjectConfigDialogView: ({ open }: { open: boolean }) => (open ? <div data-testid="repo-config-dialog" /> : null),
     getProjectListPreferences: async () => ({
       version: 1,
@@ -546,7 +535,7 @@ function renderRepoList(
   );
 
   if (foldedRepoIds.includes("repo-1")) {
-    fireEvent.click(screen.getByRole("button", { name: "repo.actions.collapse" }));
+    fireEvent.click(screen.getByRole("button", { name: "project.actions.collapse" }));
   }
 
   return {
@@ -562,7 +551,7 @@ describe("WorkspaceNavigatorView", () => {
     renderRepoList();
 
     expect(screen.getByText("Workspace 1")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "repo.actions.collapse" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "project.actions.collapse" })).toBeTruthy();
   });
 
   it("renders workspace name as one truncated line without inline branch label", () => {
@@ -694,7 +683,7 @@ describe("WorkspaceNavigatorView", () => {
     renderRepoList(["repo-1"]);
 
     expect(screen.queryByText("Workspace 1")).toBeNull();
-    expect(screen.getByRole("button", { name: "repo.actions.expand" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "project.actions.expand" })).toBeTruthy();
   });
 
   it("toggles repository fold without selecting repository", () => {
@@ -702,7 +691,7 @@ describe("WorkspaceNavigatorView", () => {
 
     mocked.activateProject.mockClear();
 
-    fireEvent.click(screen.getByRole("button", { name: "repo.actions.collapse" }));
+    fireEvent.click(screen.getByRole("button", { name: "project.actions.collapse" }));
 
     expect(screen.queryByText("Workspace 1")).toBeNull();
     expect(mocked.activateProject).not.toHaveBeenCalled();
@@ -747,7 +736,7 @@ describe("WorkspaceNavigatorView", () => {
     expect(afterUnmountContextMenuEvent.defaultPrevented).toBe(false);
   });
 
-  it("opens workspace context menu on right click and deletes workspace from menu action", () => {
+  it("opens workspace context menu on right click and deletes workspace from menu action", async () => {
     renderRepoList();
 
     fireEvent.contextMenu(screen.getByTestId("workspace-row-workspace-1"));
@@ -757,7 +746,7 @@ describe("WorkspaceNavigatorView", () => {
     expect(screen.getByText("workspace.delete.confirm")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "workspace.actions.delete" }));
-    expect(mocked.closeWorkspace).toHaveBeenCalledWith("workspace-1", { removeBranch: true });
+    await waitFor(() => expect(mocked.closeWorkspace).toHaveBeenCalledWith("workspace-1", { removeBranch: true }));
   });
 
   it("opens rename dialog from workspace context menu", () => {
@@ -805,7 +794,7 @@ describe("WorkspaceNavigatorView", () => {
 
     // The group renders expanded with folder children visible.
     expect(screen.getByText("My Folder")).toBeTruthy();
-    const collapseButton = screen.getByRole("button", { name: "repo.actions.collapse" });
+    const collapseButton = screen.getByRole("button", { name: "project.actions.collapse" });
     expect(collapseButton).toBeTruthy();
 
     fireEvent.click(collapseButton);
@@ -1021,7 +1010,7 @@ describe("WorkspaceNavigatorView", () => {
     expect(screen.getByTestId("create-workspace-dialog")).toBeTruthy();
   });
 
-  it("asks for confirmation before deleting workspace", () => {
+  it("asks for confirmation before deleting workspace", async () => {
     renderRepoList();
 
     const workspaceActions = screen.getByTestId("workspace-actions-workspace-1");
@@ -1033,10 +1022,10 @@ describe("WorkspaceNavigatorView", () => {
       true,
     );
     fireEvent.click(screen.getByRole("button", { name: "workspace.actions.delete" }));
-    expect(mocked.closeWorkspace).toHaveBeenCalledWith("workspace-1", { removeBranch: true });
+    await waitFor(() => expect(mocked.closeWorkspace).toHaveBeenCalledWith("workspace-1", { removeBranch: true }));
   });
 
-  it("allows disabling branch removal in workspace delete confirmation", () => {
+  it("allows disabling branch removal in workspace delete confirmation", async () => {
     renderRepoList();
 
     const workspaceActions = screen.getByTestId("workspace-actions-workspace-1");
@@ -1048,7 +1037,7 @@ describe("WorkspaceNavigatorView", () => {
     expect((removeBranchCheckbox as HTMLInputElement).checked).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "workspace.actions.delete" }));
-    expect(mocked.closeWorkspace).toHaveBeenCalledWith("workspace-1", { removeBranch: false });
+    await waitFor(() => expect(mocked.closeWorkspace).toHaveBeenCalledWith("workspace-1", { removeBranch: false }));
   });
 
   it("renders running spinner when workspace status is running", () => {
