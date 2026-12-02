@@ -1,8 +1,8 @@
 import { Box, Button, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import type { ModelPickerOption } from "../../providers/modelPicker";
+import type { ModelPickerOption } from "./modelOptions";
 
-type ModelPickerRowProps = {
+type ModelRowProps = {
   option: ModelPickerOption;
   selected: boolean;
   isDefault: boolean;
@@ -11,7 +11,7 @@ type ModelPickerRowProps = {
 };
 
 /** Model selection and an optional sibling action for the future-chat default. */
-export function ModelPickerRow({ option, selected, isDefault, onSelect, onSetDefault }: ModelPickerRowProps) {
+export function ModelRow({ option, selected, isDefault, onSelect, onSetDefault }: ModelRowProps) {
   const { t } = useTranslation();
 
   return (

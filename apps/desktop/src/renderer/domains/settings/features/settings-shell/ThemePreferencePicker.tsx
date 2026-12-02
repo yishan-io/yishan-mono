@@ -1,9 +1,9 @@
 import { Box, Typography } from "@mui/material";
 import type { AppThemePreference } from "@renderer/domains/preferences";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { ThemePreviewSurface } from "@renderer/ui/settings/ThemePreviewSurface";
+import { THEME_CARD_LAYOUT } from "@renderer/ui/settings/themePreviewPalette";
 import type { AppThemeMode } from "@renderer/ui/theme";
-import { ThemePreviewSurface } from "./ThemePreviewSurface";
-import { THEME_CARD_LAYOUT } from "./themePreviewPalette";
 
 type ThemePreferencePickerProps = {
   preference: AppThemePreference;

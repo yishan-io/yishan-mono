@@ -4,7 +4,7 @@ import { ThemeProvider, createTheme, hexToRgb } from "@mui/material";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { ModelPickerRow } from "./ModelPickerRow";
+import { ModelRow } from "./ModelRow";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -17,7 +17,7 @@ it("visibly focuses each sibling action with ripples disabled and reveals defaul
   const theme = createTheme({ components: { MuiButtonBase: { defaultProps: { disableRipple: true } } } });
   render(
     <ThemeProvider theme={theme}>
-      <ModelPickerRow
+      <ModelRow
         option={{ id: "model", name: "Model", providerId: "gateway", providerName: "Gateway" }}
         selected
         isDefault={false}

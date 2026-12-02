@@ -1,9 +1,9 @@
 import { Box, Typography } from "@mui/material";
 import { StatCard } from "@renderer/ui/common/StatCard";
+import { InsightsTable } from "@renderer/ui/workspace/InsightsTable";
 import type { OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuArchive, LuClock, LuHistory } from "react-icons/lu";
-import { WorkspaceInsightsTable } from "./WorkspaceInsightsTable";
 import { formatTokens } from "./tokenFormatting";
 
 type TranslateKey = (key: string) => string;
@@ -101,7 +101,7 @@ export function ClosedTabContent({ insights }: WorkspaceInsightsTabContentProps)
       {insights.lastClosedWorkspaces.length === 0 ? (
         <InsightsEmptyMessage message={t("overview.workspaceInsights.noClosed")} />
       ) : (
-        <WorkspaceInsightsTable
+        <InsightsTable
           projectLabel={t("overview.workspaceInsights.project")}
           branchLabel={t("overview.workspaceInsights.branch")}
           numericLabels={[
@@ -146,7 +146,7 @@ export function PrimaryTabContent({ insights }: WorkspaceInsightsTabContentProps
       {insights.topPrimaryWorkspaces.length === 0 ? (
         <InsightsEmptyMessage message={t("overview.workspaceInsights.noPrimary")} />
       ) : (
-        <WorkspaceInsightsTable
+        <InsightsTable
           projectLabel={t("overview.workspaceInsights.project")}
           branchLabel={t("overview.workspaceInsights.branch")}
           numericLabels={[t("overview.workspaceInsights.tokens"), t("overview.workspaceInsights.cost")]}

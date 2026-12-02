@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getHexFromHsv, getHsvFromHex, isValidHexColor } from "./localTaskTagColorHsv";
+import { getHexFromHsv, getHsvFromHex, isValidHexColor } from "./tagColorHsv";
 
 describe("localTaskTagColorHsv", () => {
   it("converts HSV primary colors to normalized #RRGGBB hex values", () => {

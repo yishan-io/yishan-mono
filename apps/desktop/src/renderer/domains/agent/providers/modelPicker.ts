@@ -1,20 +1,8 @@
+import type { ModelPickerOption } from "@renderer/ui/agent/model-picker/modelOptions";
 import { getPiProviderDisplayName } from "./piProviders";
 
 export const FALLBACK_MODEL_PROVIDER_ID = "other";
 export const FALLBACK_MODEL_PROVIDER_NAME = "Other";
-
-export type ModelPickerOption = {
-  id: string;
-  name: string;
-  providerId: string;
-  providerName: string;
-};
-
-export type ModelPickerProviderGroup = {
-  providerId: string;
-  providerName: string;
-  models: ModelPickerOption[];
-};
 
 /** The provider prefix and model key split out of a model id. */
 export type ModelIdParts = {
@@ -85,25 +73,4 @@ export function buildModelPickerOption(input: {
     providerId,
     providerName,
   };
-}
-
-/** Groups normalized model-picker options by provider while preserving order. */
-export function groupModelPickerOptionsByProvider(options: ModelPickerOption[]): ModelPickerProviderGroup[] {
-  const providerGroups = new Map<string, ModelPickerProviderGroup>();
-
-  for (const option of options) {
-    const existingGroup = providerGroups.get(option.providerId);
-    if (existingGroup) {
-      existingGroup.models.push(option);
-      continue;
-    }
-
-    providerGroups.set(option.providerId, {
-      providerId: option.providerId,
-      providerName: option.providerName,
-      models: [option],
-    });
-  }
-
-  return Array.from(providerGroups.values());
 }

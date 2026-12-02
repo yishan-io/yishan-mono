@@ -1,10 +1,10 @@
 import { Box, IconButton } from "@mui/material";
+import { TabBarItem } from "@renderer/ui/common/TabBarItem";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuClock, LuColumns2, LuPlus } from "react-icons/lu";
 import { CreateTabMenu, SplitPaneMenu } from "./TabBarCreateMenus";
-import { TabBarItem } from "./TabBarItem";
 import { TabContextMenu } from "./TabBarMenus";
 import { TabRenameDialog } from "./TabRenameDialog";
 import { useCreateTabOptions } from "./useCreateTabOptions";

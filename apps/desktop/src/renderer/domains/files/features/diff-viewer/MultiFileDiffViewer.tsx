@@ -6,10 +6,10 @@ import { editorSettingsStore } from "@renderer/domains/preferences";
 import { useCodeTheme } from "@renderer/domains/preferences";
 import { MONO_FONT_FAMILY } from "@renderer/ui/codeThemes";
 import { FindBar } from "@renderer/ui/common/FindBar";
+import { DiffFileHeader } from "@renderer/ui/file/DiffFileHeader";
 import { DiffToolbar } from "@renderer/ui/file/DiffToolbar";
 import { getDiffCssVariablesForPalette } from "@renderer/ui/file/diffTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MultiFileDiffViewerHeader } from "./MultiFileDiffViewerHeader";
 import { findDiffMatches } from "./diffSearch";
 import type { DiffMatch } from "./diffSearch";
 import type { FileDiffEntry } from "./diffTypes";
@@ -199,7 +199,7 @@ export function MultiFileDiffViewer({ files, onOpenFile }: MultiFileDiffViewerPr
       const fileName = item.fileDiff?.name ?? item.file?.name ?? filePath;
 
       return (
-        <MultiFileDiffViewerHeader
+        <DiffFileHeader
           filePath={filePath}
           fileName={fileName}
           changeKind={meta?.changeKind}

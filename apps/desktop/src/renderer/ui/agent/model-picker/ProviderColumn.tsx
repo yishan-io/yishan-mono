@@ -1,8 +1,8 @@
 import { Box, Divider, List, ListItemButton, ListItemText } from "@mui/material";
-import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
-import type { ModelPickerProviderGroup } from "../../providers/modelPicker";
+import { ProviderMark } from "../ProviderMark";
+import type { ModelPickerProviderGroup } from "./modelOptions";
 import { DROPDOWN_HEIGHT_PX, MODEL_ROW_HEIGHT_PX } from "./modelPickerLayout";
 
 const PROVIDER_COLUMN_WIDTH_PX = 156;
@@ -11,7 +11,7 @@ const PROVIDER_COLUMN_WIDTH_PX = 156;
 const FOOTER_HEIGHT_PX = 32;
 
 /** Scrollable provider navigation column with an optional pinned "Add Provider" footer. */
-export function ModelProviderColumn({
+export function ProviderColumn({
   providerGroups,
   activeProviderGroup,
   onProviderChange,

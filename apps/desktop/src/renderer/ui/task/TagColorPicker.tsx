@@ -1,11 +1,11 @@
 import { Alert, Box, Button, InputBase, Popover, Typography } from "@mui/material";
-import { TASK_TAG_COLORS, type TaskTagColorName, findTaskTag, isPresetHex } from "@renderer/ui/task/taskTagColors";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LocalTaskTagHsvPicker } from "./LocalTaskTagHsvPicker";
-import { type HsvColor, getHexFromHsv, getHsvFromHex, isValidHexColor } from "./localTaskTagColorHsv";
+import { TagHsvPicker } from "./TagHsvPicker";
+import { type HsvColor, getHexFromHsv, getHsvFromHex, isValidHexColor } from "./tagColorHsv";
+import { TASK_TAG_COLORS, type TaskTagColorName, findTaskTag, isPresetHex } from "./taskTagColors";
 
 const PRESET_NAMES = Object.keys(TASK_TAG_COLORS) as TaskTagColorName[];
 const DEFAULT_CUSTOM_COLOR: HsvColor = { hue: 0, saturation: 100, value: 100 };
@@ -13,7 +13,7 @@ const COLOR_WHEEL_BACKGROUND =
   "conic-gradient(from 0deg, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%))";
 const SWATCH_SIZE = 24;
 
-type LocalTaskTagColorPickerProps = {
+type TagColorPickerProps = {
   anchorEl: HTMLElement | null;
   anchorPosition?: { left: number; top: number } | null;
   tagId?: string | null;
@@ -25,7 +25,7 @@ type LocalTaskTagColorPickerProps = {
 };
 
 /** Selects a catalog tag's preset or custom color. */
-export function LocalTaskTagColorPicker({
+export function TagColorPicker({
   anchorEl,
   anchorPosition,
   tagId,
@@ -34,7 +34,7 @@ export function LocalTaskTagColorPicker({
   disabled,
   onTagColorChange,
   onClose,
-}: LocalTaskTagColorPickerProps) {
+}: TagColorPickerProps) {
   const { t } = useTranslation();
   const [colorUpdateError, setColorUpdateError] = useState<string | null>(null);
   const [customColorAnchor, setCustomColorAnchor] = useState<HTMLElement | null>(null);
@@ -210,7 +210,7 @@ export function LocalTaskTagColorPicker({
               />
               <Box aria-hidden="true" sx={colorWheelButtonSx} />
             </Box>
-            <LocalTaskTagHsvPicker
+            <TagHsvPicker
               disabled={disabled || isColorUpdating}
               hsv={customColorHsv}
               hueLabel={t("localTask.tags.customColorHue")}

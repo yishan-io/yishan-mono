@@ -19,14 +19,14 @@ function buildModelButtonSx(isSelected: boolean) {
   } as const;
 }
 
-type ModelClearSelectionButtonProps = {
+type ClearModelButtonProps = {
   label: string;
   selected: boolean;
   onClick: () => void;
 };
 
 /** Leading "use the default" entry of the model list. */
-export function ModelClearSelectionButton({ label, selected, onClick }: ModelClearSelectionButtonProps) {
+export function ClearModelButton({ label, selected, onClick }: ClearModelButtonProps) {
   return (
     <Button fullWidth size="small" onClick={onClick} sx={buildModelButtonSx(selected)}>
       <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

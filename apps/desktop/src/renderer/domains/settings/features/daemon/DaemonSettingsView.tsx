@@ -1,12 +1,12 @@
 import { Alert, Box, Snackbar } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { DaemonConnectionSection } from "@renderer/ui/settings/DaemonConnectionSection";
+import { DaemonControlsSection } from "@renderer/ui/settings/DaemonControlsSection";
+import { DaemonRelaySection } from "@renderer/ui/settings/DaemonRelaySection";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DaemonConnectionSection } from "./daemonSettings/DaemonConnectionSection";
-import { DaemonControlsSection } from "./daemonSettings/DaemonControlsSection";
 import { DaemonLogDialog } from "./daemonSettings/DaemonLogDialog";
-import { DaemonRelaySection } from "./daemonSettings/DaemonRelaySection";
 import { useDaemonConnectionState } from "./daemonSettings/useDaemonConnectionState";
 import { useDaemonLogDialog } from "./daemonSettings/useDaemonLogDialog";
 import { useQuitOnExitSetting } from "./daemonSettings/useQuitOnExitSetting";

@@ -4,7 +4,7 @@ import { MenuItem } from "@mui/material";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { LocalTaskHubVirtualizedFilterValues } from "./LocalTaskHubVirtualizedFilterValues";
+import { VirtualizedMenuValues } from "./VirtualizedMenuValues";
 
 class ResizeObserverMock {
   static instances: ResizeObserverMock[] = [];
@@ -68,7 +68,7 @@ it("navigates past the initial virtual range and selects the focused filter valu
   const options = Array.from({ length: 100 }, (_, index) => `Project ${index}`);
 
   render(
-    <LocalTaskHubVirtualizedFilterValues
+    <VirtualizedMenuValues
       options={options}
       renderOption={(project) => <MenuItem onClick={() => handleSelect(project)}>{project}</MenuItem>}
     />,

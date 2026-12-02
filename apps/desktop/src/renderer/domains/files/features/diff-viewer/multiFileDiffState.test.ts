@@ -1,10 +1,10 @@
+import { getChangeKindLabel } from "@renderer/ui/file/DiffFileHeader";
 import { describe, expect, it } from "vitest";
 import type { FileDiffEntry } from "./diffTypes";
 import {
   createCodeViewItems,
   createFileMetaByPath,
   createInitialCollapsedKeys,
-  getChangeKindLabel,
   getDiffTotals,
 } from "./multiFileDiffState";
 

@@ -1,10 +1,9 @@
 import { Box, Button } from "@mui/material";
-import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
-import type { ModelPickerOption } from "../../providers/modelPicker";
-import type { AgentDefaultModel } from "../../state/agentSettingsStore";
-import { ModelPickerMenu } from "./ModelPickerMenu";
+import { ProviderMark } from "../ProviderMark";
+import { ModelMenu } from "./ModelMenu";
+import type { DefaultModel, ModelPickerOption } from "./modelOptions";
 
 type Props = {
   options: ModelPickerOption[];
@@ -18,7 +17,7 @@ type Props = {
   clear?: { label: string; onClear: () => void };
   /** Opens the provider add flow after the menu closes. */
   onAddProvider?: () => void;
-  defaultModel?: AgentDefaultModel;
+  defaultModel?: DefaultModel;
   onSetDefault?: (option: ModelPickerOption) => void;
 };
 
@@ -92,7 +91,7 @@ export function ModelMenuButton({
           )}
         </Box>
       </Button>
-      <ModelPickerMenu
+      <ModelMenu
         key={providerId || "no-provider"}
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}

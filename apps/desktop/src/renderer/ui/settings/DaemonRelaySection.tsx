@@ -1,13 +1,13 @@
 import { Box, Typography } from "@mui/material";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
-import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
-import { SettingsControlRow } from "@renderer/ui/settings/SettingsControlRow";
-import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
-import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { MONOSPACE_SX } from "@renderer/ui/typography";
 import type { DaemonInfoResult } from "@shared/contracts/desktopBridge/daemon";
 import { useTranslation } from "react-i18next";
+import { SettingsCard } from "./SettingsCard";
+import { SettingsControlRow } from "./SettingsControlRow";
+import { SettingsRows } from "./SettingsRows";
+import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 type DaemonRelaySectionProps = {
   daemonInfo: DaemonInfoResult | null;

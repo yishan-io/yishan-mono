@@ -94,7 +94,7 @@ export function LocalTaskTagsInlineEditor({
     [tagCatalog, onCreateTag, onTagIdsChange],
   );
 
-  // Bridge for LocalTaskTagColorPicker: first arg is a catalog ID (resolved inside the picker).
+  // Bridge for TagColorPicker: first arg is a catalog ID (resolved inside the picker).
   const handleTagColorChange = useCallback(
     async (tagId: string, color: string | null) => {
       await updateLocalTaskTagColor({ id: tagId, color });

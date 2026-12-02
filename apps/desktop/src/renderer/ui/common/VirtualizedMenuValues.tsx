@@ -12,18 +12,18 @@ type FilterValueElementProps = {
 
 type FilterValueElement = React.ReactElement<FilterValueElementProps>;
 
-type LocalTaskHubVirtualizedFilterValuesProps<Option> = {
+type VirtualizedMenuValuesProps<Option> = {
   options: readonly Option[];
   renderOption: (option: Option) => FilterValueElement;
   autoFocusItem?: boolean;
 };
 
 /** Renders a bounded, keyboard-navigable menu of Task Hub filter values. */
-export function LocalTaskHubVirtualizedFilterValues<Option>({
+export function VirtualizedMenuValues<Option>({
   options,
   renderOption,
   autoFocusItem = true,
-}: LocalTaskHubVirtualizedFilterValuesProps<Option>) {
+}: VirtualizedMenuValuesProps<Option>) {
   const listRef = useRef<HTMLUListElement>(null);
   const optionRefs = useRef(new Map<number, HTMLElement>());
   const pendingFocusIndexRef = useRef<number | null>(null);

@@ -1,6 +1,12 @@
 import { Box } from "@mui/material";
 import { LuChevronDown, LuChevronRight, LuX } from "react-icons/lu";
-import type { MarkdownOutlineItem } from "./markdownOutlineTree";
+
+export type MarkdownOutlineItem = {
+  id: string;
+  title: string;
+  level: number;
+  children: MarkdownOutlineItem[];
+};
 
 type MarkdownOutlineProps = {
   items: MarkdownOutlineItem[];

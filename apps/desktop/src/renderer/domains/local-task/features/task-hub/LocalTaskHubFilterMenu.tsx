@@ -1,4 +1,5 @@
 import { Box, Checkbox, IconButton, MenuItem, MenuList, Popover, TextField, Typography } from "@mui/material";
+import { VirtualizedMenuValues } from "@renderer/ui/common/VirtualizedMenuValues";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
@@ -10,7 +11,6 @@ import { LuArrowLeft, LuBox, LuChartNoAxesColumnIncreasing, LuChevronRight, LuCi
 import { useSetLocalTaskHubFilters } from "../../hooks/useLocalTaskMutations";
 import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
 import type { LocalTaskFilters, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
-import { LocalTaskHubVirtualizedFilterValues } from "./LocalTaskHubVirtualizedFilterValues";
 
 type ProjectFilterOption = { id: string; name: string; icon?: string };
 type FilterField = "projectId" | "status" | "priority" | "tagIds";
@@ -107,7 +107,7 @@ export function LocalTaskHubFilterMenu({
   const renderValues = () => {
     if (selectedField === "projectId") {
       return (
-        <LocalTaskHubVirtualizedFilterValues
+        <VirtualizedMenuValues
           options={projects}
           renderOption={(project) => (
             <MenuItem key={project.id} onClick={() => handleApply("projectId", project.id)}>
@@ -166,7 +166,7 @@ export function LocalTaskHubFilterMenu({
             sx={{ "& .MuiInputBase-root": { minHeight: 30 }, "& .MuiInputBase-input": { py: 0.5 } }}
           />
         </Box>
-        <LocalTaskHubVirtualizedFilterValues
+        <VirtualizedMenuValues
           autoFocusItem={false}
           options={filteredTagCatalog}
           renderOption={(tag) => {

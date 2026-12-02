@@ -1,9 +1,9 @@
 import { Box, IconButton, Typography } from "@mui/material";
+import { ThinkingBlock } from "@renderer/ui/agent/ThinkingBlock";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight, LuLayers } from "react-icons/lu";
 import type { GroupDisplay, GroupSummaryItem } from "../../../chat/transcript/presentation.types";
-import { ThinkingBlock } from "../transcript/ThinkingBlock";
 import { AgentToolCallCard } from "./AgentToolCallCard";
 import type { CompletedSubagentOpenTarget } from "./summary";
 
@@ -124,7 +124,13 @@ export function AgentToolCallGroup({
         >
           {blocks.map((block) =>
             block.kind === "thinking" ? (
-              <ThinkingBlock key={block.key} model={block} />
+              <ThinkingBlock
+                key={block.key}
+                text={block.text}
+                summary={block.summary}
+                hasDetails={block.hasDetails}
+                isStreaming={block.isStreaming}
+              />
             ) : (
               <AgentToolCallCard
                 key={block.callId}
@@ -150,7 +156,13 @@ export function AgentToolCallGroup({
         >
           {collapsedBlocks.map((block) =>
             block.kind === "thinking" ? (
-              <ThinkingBlock key={block.key} model={block} />
+              <ThinkingBlock
+                key={block.key}
+                text={block.text}
+                summary={block.summary}
+                hasDetails={block.hasDetails}
+                isStreaming={block.isStreaming}
+              />
             ) : (
               <AgentToolCallCard
                 key={block.callId}

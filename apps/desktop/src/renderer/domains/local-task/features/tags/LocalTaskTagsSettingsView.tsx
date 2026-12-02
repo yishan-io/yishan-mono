@@ -2,6 +2,8 @@ import { Alert, Box, Button, CircularProgress, TextField, Typography } from "@mu
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { TagColorPicker } from "@renderer/ui/task/TagColorPicker";
+import { TagSettingsRow } from "@renderer/ui/task/TagSettingsRow";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -15,8 +17,6 @@ import {
   useUpdateLocalTaskTagColor,
 } from "../../hooks/useLocalTaskMutations";
 import { toLoadState } from "../../queries/localTaskQueries";
-import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
-import { TagSettingsRow } from "./TagSettingsRow";
 
 const TAG_ROW_HEIGHT = 40;
 const TAG_LIST_MAX_HEIGHT = 480;
@@ -271,7 +271,7 @@ export function LocalTaskTagsSettingsView() {
           </Box>
         ) : null}
       </SettingsCard>
-      <LocalTaskTagColorPicker
+      <TagColorPicker
         anchorEl={null}
         anchorPosition={colorAnchorPosition}
         disabled={isEditDisabled}

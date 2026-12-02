@@ -4,6 +4,7 @@ import { useProjects } from "@renderer/domains/workspace";
 import { getWorkspace, isFolderWorkspace, useWorkspaces, workspaceName } from "@renderer/domains/workspace";
 import { rendererQueryClient } from "@renderer/queryClient";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
+import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
 import type { Task } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -22,7 +23,6 @@ import { localTaskQueries } from "../../queries/localTaskQueries";
 import { localTaskTemplateStore } from "../../state/localTaskTemplateStore";
 import { LocalTaskTagsInput } from "../tags/LocalTaskTagsInput";
 import { LocalTaskDescriptionEditor } from "./LocalTaskDescriptionEditor";
-import { LocalTaskPrioritySelect } from "./LocalTaskPrioritySelect";
 import { LocalTaskProjectPicker } from "./LocalTaskProjectPicker";
 import { LocalTaskTemplateControls } from "./LocalTaskTemplateControls";
 import { type LocalTaskProjectOption, getLocalTaskProjectOptions } from "./localTaskProjectOptions";
@@ -207,7 +207,7 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
         disabled={isMutationLoading || Boolean(createdTask)}
         disablePortal={false}
       />
-      <LocalTaskPrioritySelect
+      <TaskPrioritySelect
         value={priority}
         onChange={setPriority}
         disabled={isMutationLoading || Boolean(createdTask)}

@@ -28,29 +28,24 @@ const tdNumericSx = { ...tdSx, textAlign: "right" as const, fontFamily: "monospa
 
 const thNumericSx = { ...thSx, textAlign: "right" as const };
 
-export type WorkspaceInsightsTableRow = {
+export type InsightsTableRow = {
   id: string;
   projectName: string;
   branch: string | null;
   numericValues: string[];
 };
 
-type WorkspaceInsightsTableProps = {
+type InsightsTableProps = {
   projectLabel: string;
   branchLabel: string;
   numericLabels: string[];
-  rows: WorkspaceInsightsTableRow[];
+  rows: InsightsTableRow[];
 };
 
 /**
  * Renders project and branch columns followed by right-aligned numeric columns for workspace rows.
  */
-export function WorkspaceInsightsTable({
-  projectLabel,
-  branchLabel,
-  numericLabels,
-  rows,
-}: WorkspaceInsightsTableProps) {
+export function InsightsTable({ projectLabel, branchLabel, numericLabels, rows }: InsightsTableProps) {
   return (
     <Box
       component="table"

@@ -1,23 +1,23 @@
 import { Box, FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
-import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { LocalTaskPriority } from "../../localTaskTypes";
+import { TaskPriorityIcon } from "./TaskPriorityIcon";
 
-type LocalTaskPrioritySelectProps = {
-  value: LocalTaskPriority;
-  onChange: (priority: LocalTaskPriority) => void;
+type TaskPrioritySelectProps = {
+  value: Task["priority"];
+  onChange: (priority: Task["priority"]) => void;
   disabled: boolean;
 };
 
-const PRIORITY_OPTIONS: LocalTaskPriority[] = ["low", "medium", "high"];
+const PRIORITY_OPTIONS: Task["priority"][] = ["low", "medium", "high"];
 const PRIORITY_VALUE_SX = { display: "flex", alignItems: "center", gap: 0.75 };
 
 /** Select for the priority of a new Local Task. */
-export function LocalTaskPrioritySelect({ value, onChange, disabled }: LocalTaskPrioritySelectProps) {
+export function TaskPrioritySelect({ value, onChange, disabled }: TaskPrioritySelectProps) {
   const { t } = useTranslation();
   const handleChange = useCallback(
-    (event: SelectChangeEvent<LocalTaskPriority>) => onChange(event.target.value),
+    (event: SelectChangeEvent<Task["priority"]>) => onChange(event.target.value),
     [onChange],
   );
 

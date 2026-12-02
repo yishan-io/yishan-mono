@@ -1,9 +1,8 @@
 import { Box, IconButton, Typography } from "@mui/material";
-import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { LuChevronDown, LuChevronRight, LuExternalLink } from "react-icons/lu";
-import { getChangeKindLabel } from "./multiFileDiffState";
+import { getFileIcon } from "./fileIcons";
 
-type MultiFileDiffViewerHeaderProps = {
+type DiffFileHeaderProps = {
   filePath: string;
   fileName: string;
   changeKind?: string;
@@ -14,7 +13,7 @@ type MultiFileDiffViewerHeaderProps = {
   onOpenFile?: (path: string) => void;
 };
 
-export function MultiFileDiffViewerHeader({
+export function DiffFileHeader({
   filePath,
   fileName,
   changeKind,
@@ -23,7 +22,7 @@ export function MultiFileDiffViewerHeader({
   isCollapsed,
   onToggle,
   onOpenFile,
-}: MultiFileDiffViewerHeaderProps) {
+}: DiffFileHeaderProps) {
   const changeKindLabel = getChangeKindLabel(changeKind);
 
   return (
@@ -107,4 +106,12 @@ export function MultiFileDiffViewerHeader({
       )}
     </Box>
   );
+}
+
+/** Converts a change kind into the label shown in the file header. */
+export function getChangeKindLabel(changeKind: string | undefined): string {
+  if (changeKind === "added") return "Added";
+  if (changeKind === "deleted") return "Deleted";
+  if (changeKind === "renamed") return "Renamed";
+  return "";
 }

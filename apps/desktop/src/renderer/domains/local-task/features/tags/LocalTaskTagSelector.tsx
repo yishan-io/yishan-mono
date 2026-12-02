@@ -1,4 +1,5 @@
 import { Box, TextField } from "@mui/material";
+import { TagColorPicker } from "@renderer/ui/task/TagColorPicker";
 import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
 import { findTaskTag } from "@renderer/ui/task/taskTagColors";
 import type { Tag } from "@shared/contracts/generated/daemon";
@@ -7,7 +8,6 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { getLocalTaskTagsValidationError, normalizeLocalTaskTag } from "../../localTaskTags";
 import { isLocalTaskTagSelected, toggleLocalTaskTagSelection } from "../../localTaskTags";
 import { sortLocalTaskTagsSelectedFirst } from "../../localTaskTags";
-import { LocalTaskTagColorPicker } from "./LocalTaskTagColorPicker";
 
 const TAG_OPTION_HEIGHT = 36;
 type LocalTaskTagSelectorProps = {
@@ -246,7 +246,7 @@ export function LocalTaskTagSelector({
           </Box>
         </Box>
       </Box>
-      <LocalTaskTagColorPicker
+      <TagColorPicker
         anchorEl={colorAnchor}
         disabled={disabled}
         tagCatalog={tagCatalog}

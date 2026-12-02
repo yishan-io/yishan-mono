@@ -13,14 +13,13 @@ export {
   getPiProviderPinEnv,
 } from "./piProviders";
 
-export type { ModelPickerOption, ModelPickerProviderGroup, ModelIdParts } from "./modelPicker";
+export type { ModelIdParts } from "./modelPicker";
 export {
   FALLBACK_MODEL_PROVIDER_ID,
   FALLBACK_MODEL_PROVIDER_NAME,
   splitModelId,
   stripProviderPrefix,
   buildModelPickerOption,
-  groupModelPickerOptionsByProvider,
 } from "./modelPicker";
 
 export type { ThinkingLevel } from "./agentThinkingLevels";

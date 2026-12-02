@@ -9,24 +9,24 @@ import {
   Popper,
   Typography,
 } from "@mui/material";
-import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
+import { ProviderMark } from "../ProviderMark";
+import { ClearModelButton } from "./ClearModelButton";
+import { ModelRow } from "./ModelRow";
+import { ProviderColumn } from "./ProviderColumn";
 import {
+  type DefaultModel,
   type ModelPickerOption,
   type ModelPickerProviderGroup,
   groupModelPickerOptionsByProvider,
-} from "../../providers/modelPicker";
-import type { AgentDefaultModel } from "../../state/agentSettingsStore";
-import { ModelClearSelectionButton } from "./ModelClearSelectionButton";
-import { ModelPickerRow } from "./ModelPickerRow";
-import { ModelProviderColumn } from "./ModelProviderColumn";
+} from "./modelOptions";
 import { DROPDOWN_HEIGHT_PX, MODEL_ROW_HEIGHT_PX } from "./modelPickerLayout";
 
-type ModelPickerMenuProps = {
+type ModelMenuProps = {
   anchorEl: HTMLElement | null;
   open: boolean;
   options: ModelPickerOption[];
@@ -40,7 +40,7 @@ type ModelPickerMenuProps = {
   /** When set, renders a pinned "Add Provider" footer entry in the provider column. */
   onAddProvider?: () => void;
   /** Opt-in future-chat preference UI. */
-  defaultModel?: AgentDefaultModel;
+  defaultModel?: DefaultModel;
   onSetDefaultModel?: (option: ModelPickerOption) => void;
 };
 
@@ -51,7 +51,7 @@ const MODEL_LIST_HEIGHT_PX = DROPDOWN_HEIGHT_PX - SEARCH_AREA_HEIGHT_PX;
 const MAX_VISIBLE_MODEL_ROWS = 8;
 
 /** Shared two-column popup model picker with provider navigation and search. */
-export function ModelPickerMenu({
+export function ModelMenu({
   anchorEl,
   open,
   options,
@@ -65,7 +65,7 @@ export function ModelPickerMenu({
   onAddProvider,
   defaultModel,
   onSetDefaultModel,
-}: ModelPickerMenuProps) {
+}: ModelMenuProps) {
   const { t } = useTranslation();
   const defaultProviderId = defaultModel?.provider.trim().toLowerCase();
   const providerGroups = useMemo(() => groupModelPickerOptionsByProvider(options), [options]);
@@ -137,7 +137,7 @@ export function ModelPickerMenu({
           sx={{ overflow: "hidden" }}
         >
           <Box sx={{ display: "flex", height: DROPDOWN_HEIGHT_PX, maxWidth: "calc(100vw - 32px)" }}>
-            <ModelProviderColumn
+            <ProviderColumn
               providerGroups={providerGroups}
               activeProviderGroup={activeProviderGroup}
               onProviderChange={onProviderChange}
@@ -175,7 +175,7 @@ export function ModelPickerMenu({
                 >
                   {onClearSelection && clearSelectionLabel ? (
                     <Box component="li">
-                      <ModelClearSelectionButton
+                      <ClearModelButton
                         label={clearSelectionLabel}
                         selected={selectedModelId === null}
                         onClick={onClearSelection}
@@ -187,7 +187,7 @@ export function ModelPickerMenu({
 
                     return (
                       <Box key={option.id} component="li">
-                        <ModelPickerRow
+                        <ModelRow
                           option={option}
                           selected={isSelected}
                           isDefault={defaultProviderId === option.providerId && defaultModel?.modelId === option.id}
@@ -219,7 +219,7 @@ export function ModelPickerMenu({
                   >
                     {onClearSelection && clearSelectionLabel ? (
                       <Box component="li" sx={{ position: "absolute", top: 0, left: 0, right: 0 }}>
-                        <ModelClearSelectionButton
+                        <ClearModelButton
                           label={clearSelectionLabel}
                           selected={selectedModelId === null}
                           onClick={onClearSelection}
@@ -245,7 +245,7 @@ export function ModelPickerMenu({
                             transform: `translateY(${offsetTop}px)`,
                           }}
                         >
-                          <ModelPickerRow
+                          <ModelRow
                             option={option}
                             selected={isSelected}
                             isDefault={defaultProviderId === option.providerId && defaultModel?.modelId === option.id}

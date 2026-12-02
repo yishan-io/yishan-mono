@@ -1,10 +1,10 @@
 import { Box, Slider } from "@mui/material";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HsvColor } from "./localTaskTagColorHsv";
-import { getHexFromHsv } from "./localTaskTagColorHsv";
+import type { HsvColor } from "./tagColorHsv";
+import { getHexFromHsv } from "./tagColorHsv";
 
-type LocalTaskTagHsvPickerProps = {
+type TagHsvPickerProps = {
   hsv: HsvColor;
   disabled: boolean;
   hueLabel: string;
@@ -19,7 +19,7 @@ const KEYBOARD_STEP = 1;
 const MAX_PERCENT = 100;
 
 /** Renders a keyboard- and pointer-accessible HSV saturation/value color plane with a hue control. */
-export function LocalTaskTagHsvPicker({ hsv, disabled, hueLabel, planeLabel, onChange }: LocalTaskTagHsvPickerProps) {
+export function TagHsvPicker({ hsv, disabled, hueLabel, planeLabel, onChange }: TagHsvPickerProps) {
   const planeRef = useRef<HTMLFieldSetElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 

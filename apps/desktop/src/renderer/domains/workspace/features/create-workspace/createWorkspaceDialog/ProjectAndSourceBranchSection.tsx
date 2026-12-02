@@ -10,11 +10,11 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
+import { BranchDropdown, type BranchDropdownGroups } from "@renderer/ui/git/BranchDropdown";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import type { ProjectWithWorkspaces } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuFolderGit2, LuGitBranch } from "react-icons/lu";
-import { BranchDropdown, type BranchDropdownGroups } from "../BranchDropdown";
 import { compactSelectSx } from "../createWorkspaceForm";
 
 type ProjectAndSourceBranchSectionProps = {

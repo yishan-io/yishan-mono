@@ -1,14 +1,23 @@
 import { Box, Collapse, IconButton, Typography } from "@mui/material";
 import { useState } from "react";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
-import type { ThinkingDisplay } from "../../../chat/transcript/presentation.types";
 
-type ThinkingBlockProps = { model: ThinkingDisplay };
+type Props = {
+  text: string;
+  /** Text of the closed block; null shows none. */
+  summary: string | null;
+  hasDetails: boolean;
+  isStreaming: boolean;
+};
 
 /** Renders one assistant thinking block with summary-first disclosure. */
-export function ThinkingBlock({ model }: ThinkingBlockProps) {
+export function ThinkingBlock({
+  text: thinking,
+  summary: visibleText,
+  hasDetails: hasExpandableDetails,
+  isStreaming,
+}: Props) {
   const [open, setOpen] = useState(false);
-  const { text: thinking, summary: visibleText, hasDetails: hasExpandableDetails, isStreaming } = model;
 
   return (
     <Box sx={{ mb: 0.5 }}>

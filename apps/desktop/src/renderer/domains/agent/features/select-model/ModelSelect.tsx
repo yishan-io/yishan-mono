@@ -1,6 +1,6 @@
+import { ModelMenuButton } from "@renderer/ui/agent/model-picker/ModelMenuButton";
 import { useMemo } from "react";
 import { buildModelPickerOption, stripProviderPrefix } from "../../providers/modelPicker";
-import { ModelMenuButton } from "./ModelMenuButton";
 
 type Props = {
   models: { id: string; name: string }[];
