@@ -57,7 +57,7 @@ describe("validated payload slice A", () => {
         result: { text: "fallback output", isError: false },
       };
       const view = renderWithAppTheme(<AgentToolCallCard {...input} />);
-      expect(screen.getByText("arguments")).toBeTruthy();
+      expect(screen.getByText("agentChat.toolCard.labels.arguments")).toBeTruthy();
       expect(
         screen.getByText(
           (_, element) => element?.tagName === "PRE" && element.textContent === JSON.stringify(args, null, 2),
@@ -68,7 +68,7 @@ describe("validated payload slice A", () => {
       view.rerender(<AgentToolCallCard {...projected} />);
       expect(screen.getByText(label)).toBeTruthy();
       view.rerender(<AgentToolCallCard {...input} />);
-      expect(screen.getByText("arguments")).toBeTruthy();
+      expect(screen.getByText("agentChat.toolCard.labels.arguments")).toBeTruthy();
     },
   );
 
@@ -93,7 +93,7 @@ describe("runtime error slice B", () => {
     expect(shell && getComputedStyle(shell).borderColor).toBe(expectedStyle.borderColor);
     view.rerender(<AgentToolCallCard {...projected} isError result={{ text: "runtime failure", isError: false }} />);
     fireEvent.click(screen.getByTestId("tool-chevron-right"));
-    expect(screen.getByText(/\(error\)/)).toBeTruthy();
+    expect(screen.getByText(/agentChat.toolCard.error/)).toBeTruthy();
     expect(screen.getByText("runtime failure")).toBeTruthy();
   });
 

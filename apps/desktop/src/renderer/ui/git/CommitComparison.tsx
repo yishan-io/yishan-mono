@@ -1,5 +1,6 @@
 import { Autocomplete, type AutocompleteRenderInputParams, Box, LinearProgress, TextField } from "@mui/material";
 import type { GitCommit, GitCommitComparison } from "@shared/contracts/generated/daemon";
+import type { TFunction } from "i18next";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowRight } from "react-icons/lu";
@@ -61,7 +62,7 @@ export function formatRelativeCommitTime(committedAt: string, nowMs = Date.now()
 }
 
 /** Builds compact scope options with uncommitted, aggregate, and per-commit entries. */
-function buildComparisonScopeOptions(comparison: GitCommitComparison): ProjectComparisonScopeOption[] {
+function buildComparisonScopeOptions(comparison: GitCommitComparison, t: TFunction): ProjectComparisonScopeOption[] {
   const dedupedAllChangedFileCount = new Set(
     comparison.allChangedFiles.map((f) => f.path.trim().replace(/\\/g, "/")).filter((path) => path.length > 0),
   ).size;
@@ -69,11 +70,11 @@ function buildComparisonScopeOptions(comparison: GitCommitComparison): ProjectCo
   const scopeOptions: ProjectComparisonScopeOption[] = [
     {
       value: "uncommitted",
-      label: "Uncommitted",
+      label: t("files.git.uncommitted"),
     },
     {
       value: "all",
-      label: `All changes (${dedupedAllChangedFileCount})`,
+      label: `${t("files.git.allChanges")} (${dedupedAllChangedFileCount})`,
     },
   ];
 
@@ -127,7 +128,7 @@ export const CommitComparison = memo(function CommitComparison({
   const scopeLabel = t("files.git.changeScope");
   const normalizedTargetBranch = targetBranch.trim();
 
-  const comparisonScopeOptions = useMemo(() => buildComparisonScopeOptions(comparison), [comparison]);
+  const comparisonScopeOptions = useMemo(() => buildComparisonScopeOptions(comparison, t), [comparison, t]);
 
   const selectedScopeOption = useMemo(
     () => comparisonScopeOptions.find((option) => option.value === selectedComparison) ?? comparisonScopeOptions[0],

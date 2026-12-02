@@ -53,9 +53,9 @@ describe("optional cards slice A: runtime errors", () => {
     if (name === "ask_user") return;
     view.rerender(<AgentToolCallCard {...projected} result={{ text: "runtime failure", isError: false }} />);
     fireEvent.click(screen.getByTestId("tool-chevron-right"));
-    const responseTab = screen.queryByRole("tab", { name: "Response" });
+    const responseTab = screen.queryByRole("tab", { name: "agentChat.toolCard.responseTab" });
     if (responseTab) fireEvent.click(responseTab);
-    expect(screen.getByText(/\(error\)/)).toBeTruthy();
+    expect(screen.getByText(/agentChat.toolCard.error/)).toBeTruthy();
     expect(screen.getByText("runtime failure")).toBeTruthy();
   });
 });
@@ -71,10 +71,12 @@ describe("optional cards slice B: explicit state and generic fallback", () => {
     if (indicator) expect(screen.getByText(indicator)).toBeTruthy();
     else expect(screen.queryByText("✓ Created")).toBeNull();
     fireEvent.click(screen.getByTestId("tool-chevron-right"));
-    expect(Boolean(screen.queryByRole("tab", { name: "Response" }))).toBe(Boolean(text));
-    expect(screen.getByRole("tab", { name: text ? "Response" : "Arguments" }).getAttribute("aria-selected")).toBe(
-      "true",
-    );
+    expect(Boolean(screen.queryByRole("tab", { name: "agentChat.toolCard.responseTab" }))).toBe(Boolean(text));
+    expect(
+      screen
+        .getByRole("tab", { name: text ? "agentChat.toolCard.responseTab" : "agentChat.toolCard.argumentsTab" })
+        .getAttribute("aria-selected"),
+    ).toBe("true");
   });
 
   it("keeps the selected workspace tab when execution succeeds", () => {
@@ -82,9 +84,11 @@ describe("optional cards slice B: explicit state and generic fallback", () => {
     const output = { text: "workspace output", isError: false };
     const view = renderWithAppTheme(<AgentToolCallCard {...projected} result={output} />);
     fireEvent.click(screen.getByTestId("tool-chevron-right"));
-    fireEvent.click(screen.getByRole("tab", { name: "Arguments" }));
+    fireEvent.click(screen.getByRole("tab", { name: "agentChat.toolCard.argumentsTab" }));
     view.rerender(<AgentToolCallCard {...projected} executionState="succeeded" result={output} />);
-    expect(screen.getByRole("tab", { name: "Arguments" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "agentChat.toolCard.argumentsTab" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     expect(screen.getByTestId("ws-create-arguments")).toBeTruthy();
   });
 

@@ -1,5 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { TbWorldSearch } from "react-icons/tb";
 import { ToolCard } from "../ToolCard";
 import { ToolOutput } from "../ToolSection";
@@ -13,6 +14,8 @@ type Props = ToolResultProps & {
 
 /** Fetched web pages. */
 export function WebFetchToolCard({ label, output, isError, children }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -33,7 +36,7 @@ export function WebFetchToolCard({ label, output, isError, children }: Props) {
             <TbWorldSearch size={18} />
           </Box>
           <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>
-            Web Fetch:
+            {t("agentChat.toolCard.webFetch")}
           </Typography>
           <Typography
             variant="body2"
@@ -53,7 +56,7 @@ export function WebFetchToolCard({ label, output, isError, children }: Props) {
         </Box>
       }
     >
-      <ToolOutput text={output} isError={isError} label="fetched content">
+      <ToolOutput text={output} isError={isError} label={t("agentChat.toolCard.labels.fetchedContent")}>
         <Box sx={{ maxHeight: 320, overflowY: "auto" }}>{children}</Box>
       </ToolOutput>
     </ToolCard>

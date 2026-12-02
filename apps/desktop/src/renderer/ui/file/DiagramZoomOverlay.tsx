@@ -1,4 +1,5 @@
 import { Box, Dialog, IconButton, Tooltip, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuMinus, LuPlus, LuShrink, LuX } from "react-icons/lu";
 import { ZOOM_MAX, ZOOM_MIN, useDiagramPanZoom } from "./useDiagramPanZoom";
 
@@ -20,6 +21,8 @@ type DiagramZoomOverlayProps = {
  * State is fully local — resets to defaults on each mount (each open).
  */
 export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayProps) {
+  const { t } = useTranslation();
+
   const {
     scale,
     translate,
@@ -81,13 +84,13 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
               flex: 1,
             }}
           >
-            Diagram
+            {t("files.preview.diagram")}
           </Typography>
 
-          <Tooltip title="Zoom out">
+          <Tooltip title={t("common.zoom.out")}>
             <span>
               <IconButton
-                aria-label="Zoom out"
+                aria-label={t("common.zoom.out")}
                 onClick={handleZoomOut}
                 disabled={scale <= ZOOM_MIN}
                 sx={{ p: 0.375, color: "text.secondary" }}
@@ -109,10 +112,10 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
             {zoomPercent}
           </Typography>
 
-          <Tooltip title="Zoom in">
+          <Tooltip title={t("common.zoom.in")}>
             <span>
               <IconButton
-                aria-label="Zoom in"
+                aria-label={t("common.zoom.in")}
                 onClick={handleZoomIn}
                 disabled={scale >= ZOOM_MAX}
                 sx={{ p: 0.375, color: "text.secondary" }}
@@ -122,10 +125,10 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
             </span>
           </Tooltip>
 
-          <Tooltip title="Reset zoom">
+          <Tooltip title={t("common.zoom.reset")}>
             <span>
               <IconButton
-                aria-label="Reset zoom"
+                aria-label={t("common.zoom.reset")}
                 onClick={handleReset}
                 disabled={scale === 1 && translate.x === 0 && translate.y === 0}
                 sx={{ p: 0.375, color: "text.secondary" }}
@@ -137,7 +140,7 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
 
           <Box sx={{ width: "1px", height: 14, bgcolor: "divider", mx: 0.5 }} />
 
-          <Tooltip title="Close">
+          <Tooltip title={t("common.actions.close")}>
             <IconButton onClick={onClose} sx={{ p: 0.375, color: "text.secondary" }}>
               <LuX size={14} />
             </IconButton>

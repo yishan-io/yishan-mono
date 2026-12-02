@@ -1,4 +1,5 @@
 import { Box } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuBookOpen } from "react-icons/lu";
 import { SkillUsageMarker } from "../SkillUsageMarker";
 import { ToolLineRange } from "../ToolBadges";
@@ -16,6 +17,8 @@ type Props = ToolResultProps & {
 
 /** A file that was read. */
 export function ReadToolCard({ path, lineRange, skillName, output, isError }: Props) {
+  const { t } = useTranslation();
+
   const pathSummary = (
     <ToolPathSummary
       icon={<LuBookOpen size={14} />}
@@ -39,7 +42,7 @@ export function ReadToolCard({ path, lineRange, skillName, output, isError }: Pr
         )
       }
     >
-      <ToolOutput text={output} isError={isError} label="contents" />
+      <ToolOutput text={output} isError={isError} label={t("agentChat.toolCard.labels.contents")} />
     </ToolCard>
   );
 }

@@ -1,55 +1,55 @@
 {
   "agentChat": {
-    "title": "AI \u5bf9\u8bdd",
+    "title": "AI 对话",
     "tips": {
-      "prefix": "\u4f60\u77e5\u9053\u5417",
-      "planFirst": "\u4f60\u53ef\u4ee5\u5148\u7528 /brainstorm \u68b3\u7406\u9700\u6c42\uff0c\u518d\u52a8\u624b\u5199\u4ee3\u7801\uff1f",
-      "mentionFiles": "\u4f60\u53ef\u4ee5\u7528 @ \u63d0\u53ca\u6587\u4ef6\uff0c\u8ba9 Agent \u7cbe\u786e\u8bfb\u53d6\u76f8\u5173\u4ee3\u7801\uff1f",
-      "slashSkills": "\u4f60\u53ef\u4ee5\u8f93\u5165 / \u8fd0\u884c\u6280\u80fd\uff0c\u6bd4\u5982 /builder\u3001/code-reviewer\u3001/plan-reviewer\uff1f",
-      "dragScope": "\u4f60\u53ef\u4ee5\u628a\u6587\u4ef6\u6216\u6539\u52a8\u62d6\u8fdb\u8f93\u5165\u6846\uff0c\u5212\u5b9a\u6539\u52a8\u8303\u56f4\uff1f",
-      "subagents": "\u4f60\u53ef\u4ee5\u628a\u72ec\u7acb\u4efb\u52a1\u4ea4\u7ed9\u5b50\u4ee3\u7406\u5e76\u884c\u5904\u7406\uff1f",
-      "explore": "\u4f60\u53ef\u4ee5\u7528 /explore \u7814\u7a76\u4e0d\u719f\u6089\u7684\u4ee3\u7801\uff1f",
-      "codeReview": "\u4f60\u53ef\u4ee5\u5728\u5408\u5e76\u524d\u7528 /code-reviewer \u5ba1\u67e5\u6539\u52a8\uff1f",
-      "planReview": "\u4f60\u53ef\u4ee5\u5728\u5b9e\u73b0\u524d\u7528 /plan-reviewer \u8bc4\u5ba1\u65b9\u6848\uff1f",
-      "thinkingLevel": "\u4f60\u53ef\u4ee5\u6309\u96be\u5ea6\u8c03\u9ad8\u6216\u8c03\u4f4e\u601d\u8003\u7ea7\u522b\uff1f",
-      "compact": "\u4f60\u53ef\u4ee5\u5728\u957f\u4f1a\u8bdd\u53d8\u5361\u65f6\u538b\u7f29\u4e0a\u4e0b\u6587\uff1f",
-      "voice": "\u4f60\u53ef\u4ee5\u7528\u8bed\u97f3\u8f93\u5165\uff0c\u514d\u624b\u64cd\u4f5c\uff1f",
-      "history": "\u4f60\u53ef\u4ee5\u4ece\u4f1a\u8bdd\u5386\u53f2\u6062\u590d\u4e4b\u524d\u7684\u5de5\u4f5c\uff1f",
-      "usage": "\u4f60\u53ef\u4ee5\u901a\u8fc7\u7528\u91cf\u6458\u8981\u638c\u63e1 token \u6d88\u8017\uff1f",
-      "modelSwitch": "\u4f60\u53ef\u4ee5\u5728\u5e95\u90e8\u680f\u5207\u6362\u6a21\u578b\uff0c\u5e73\u8861\u901f\u5ea6\u4e0e\u8d28\u91cf\uff1f",
-      "splitPane": "\u4f60\u53ef\u4ee5\u5728\u5206\u680f\u6253\u5f00\u5b50\u4ee3\u7406\u7ed3\u679c\u8fdb\u884c\u5bf9\u6bd4\uff1f",
-      "pasteBlock": "\u4f60\u53ef\u4ee5\u591a\u884c\u7c98\u8d34\u4ee3\u7801\uff0c\u5b83\u4f1a\u53d8\u6210\u5e26\u5b8c\u6574\u4e0a\u4e0b\u6587\u7684\u9644\u4ef6\uff1f",
-      "followUp": "\u4f60\u53ef\u4ee5\u5728\u540c\u4e00\u5bf9\u8bdd\u91cc\u8ffd\u95ee\uff0cAgent \u4f1a\u8bb0\u4f4f\u5168\u90e8\u4e0a\u4e0b\u6587\uff1f",
-      "failingTest": "\u4f60\u53ef\u4ee5\u5148\u6307\u51fa\u5931\u8d25\u7684\u6d4b\u8bd5\uff0c\u518d\u8ba9\u5b83\u5b9a\u4f4d\u6839\u56e0\uff1f"
+      "prefix": "你知道吗",
+      "planFirst": "你可以先用 /brainstorm 梳理需求，再动手写代码？",
+      "mentionFiles": "你可以用 @ 提及文件，让 Agent 精确读取相关代码？",
+      "slashSkills": "你可以输入 / 运行技能，比如 /builder、/code-reviewer、/plan-reviewer？",
+      "dragScope": "你可以把文件或改动拖进输入框，划定改动范围？",
+      "subagents": "你可以把独立任务交给子代理并行处理？",
+      "explore": "你可以用 /explore 研究不熟悉的代码？",
+      "codeReview": "你可以在合并前用 /code-reviewer 审查改动？",
+      "planReview": "你可以在实现前用 /plan-reviewer 评审方案？",
+      "thinkingLevel": "你可以按难度调高或调低思考级别？",
+      "compact": "你可以在长会话变卡时压缩上下文？",
+      "voice": "你可以用语音输入，免手操作？",
+      "history": "你可以从会话历史恢复之前的工作？",
+      "usage": "你可以通过用量摘要掌握 token 消耗？",
+      "modelSwitch": "你可以在底部栏切换模型，平衡速度与质量？",
+      "splitPane": "你可以在分栏打开子代理结果进行对比？",
+      "pasteBlock": "你可以多行粘贴代码，它会变成带完整上下文的附件？",
+      "followUp": "你可以在同一对话里追问，Agent 会记住全部上下文？",
+      "failingTest": "你可以先指出失败的测试，再让它定位根因？"
     },
     "composer": {
-      "focusShortcut": "\u6309 {{shortcut}} \u805a\u7126",
-      "stop": "\u505c\u6b62",
-      "submit": "\u63d0\u4ea4",
-      "compact": "\u538b\u7f29\u4e0a\u4e0b\u6587"
+      "focusShortcut": "按 {{shortcut}} 聚焦",
+      "stop": "停止",
+      "submit": "提交",
+      "compact": "压缩上下文"
     },
     "voice": {
-      "start": "\u70b9\u51fb\u5f00\u59cb\u8bed\u97f3\u8f93\u5165",
-      "recording": "\u6b63\u5728\u5f55\u97f3",
-      "ready": "\u8bed\u97f3\u8f93\u5165\u5df2\u5c31\u7eea",
-      "transcribing": "\u6b63\u5728\u8f6c\u5f55\u8bed\u97f3",
-      "transcribingProgress": "\u6b63\u5728\u8f6c\u5f55...",
-      "cancel": "\u53d6\u6d88\u8bed\u97f3\u8f93\u5165",
-      "submit": "\u63d0\u4ea4\u8bed\u97f3\u8f93\u5165",
-      "unavailableStarting": "Agent \u4f1a\u8bdd\u542f\u52a8\u65f6\u65e0\u6cd5\u4f7f\u7528\u8bed\u97f3\u8f93\u5165\u3002"
+      "start": "点击开始语音输入",
+      "recording": "正在录音",
+      "ready": "语音输入已就绪",
+      "transcribing": "正在转录语音",
+      "transcribingProgress": "正在转录...",
+      "cancel": "取消语音输入",
+      "submit": "提交语音输入",
+      "unavailableStarting": "Agent 会话启动时无法使用语音输入。"
     },
     "askUser": {
       "prompt": {
-        "customResponse": "\u8f93\u5165\u81ea\u5b9a\u4e49\u56de\u590d",
-        "decline": "\u62d2\u7edd"
+        "customResponse": "输入自定义回复",
+        "decline": "拒绝"
       },
       "card": {
-        "question": "\u95ee\u9898\uff1a",
-        "answer": "\u56de\u7b54\uff1a",
-        "pending": "\u5f85\u5904\u7406",
-        "cancelled": "\u5df2\u53d6\u6d88",
-        "answered": "\u5df2\u56de\u7b54",
-        "unavailable": "\u4e0d\u53ef\u7528\uff1a{{reason}}"
+        "question": "问题：",
+        "answer": "回答：",
+        "pending": "待处理",
+        "cancelled": "已取消",
+        "answered": "已回答",
+        "unavailable": "不可用：{{reason}}"
       }
     },
     "subagentCompletion": {
@@ -87,25 +87,59 @@
       "overflow": "已达到上下文限制，正在压缩…"
     },
     "usageSummary": {
-      "currentContext": "\u5f53\u524d\u4e0a\u4e0b\u6587",
-      "contextCompact": "\u4e0a\u4e0b\u6587",
-      "contextUsageButton": "\u5f53\u524d\u4e0a\u4e0b\u6587\uff1a{{usage}}\u3002\u6253\u5f00\u7528\u91cf\u8be6\u60c5",
-      "contextKnown": "{{contextTokens}} / {{contextWindow}} token\uff08{{contextPercent}}%\uff09",
-      "contextUnknown": "{{contextWindow}} token \u4e2d\u7684\u672a\u77e5\u7528\u91cf",
-      "details": "\u7528\u91cf\u8be6\u60c5",
-      "input": "\u8f93\u5165",
-      "output": "\u8f93\u51fa",
-      "cacheRead": "\u7f13\u5b58\u8bfb\u53d6",
-      "cacheWrite": "\u7f13\u5b58\u5199\u5165",
-      "cacheRate": "\u7f13\u5b58\u547d\u4e2d\u7387",
-      "reasoning": "\u63a8\u7406",
-      "sessionTotalCumulative": "\u4f1a\u8bdd\u603b\u8ba1\uff08\u7d2f\u8ba1\uff09",
-      "cost": "\u6210\u672c"
+      "currentContext": "当前上下文",
+      "contextCompact": "上下文",
+      "contextUsageButton": "当前上下文：{{usage}}。打开用量详情",
+      "contextKnown": "{{contextTokens}} / {{contextWindow}} token（{{contextPercent}}%）",
+      "contextUnknown": "{{contextWindow}} token 中的未知用量",
+      "details": "用量详情",
+      "input": "输入",
+      "output": "输出",
+      "cacheRead": "缓存读取",
+      "cacheWrite": "缓存写入",
+      "cacheRate": "缓存命中率",
+      "reasoning": "推理",
+      "sessionTotalCumulative": "会话总计（累计）",
+      "cost": "成本"
     },
     "ended": {
-      "message": "\u8fd9\u4e2a agent \u4f1a\u8bdd\u5df2\u7ed3\u675f\u3002",
-      "continue": "\u7ee7\u7eed",
-      "close": "\u5173\u95ed"
+      "message": "这个 agent 会话已结束。",
+      "continue": "继续",
+      "close": "关闭"
+    },
+    "attachment": {
+      "removeFile": "移除文件附件",
+      "removeImage": "移除图片附件",
+      "removeText": "移除粘贴的文本"
+    },
+    "queued": "排队中",
+    "toolCard": {
+      "useSkill": "使用技能：",
+      "error": "（出错）",
+      "labels": {
+        "output": "输出",
+        "arguments": "参数",
+        "response": "响应",
+        "diagnostics": "诊断",
+        "fixResult": "修复结果",
+        "workspaces": "工作区列表",
+        "contents": "内容",
+        "project": "项目",
+        "result": "结果",
+        "prompt": "提示词",
+        "results": "搜索结果",
+        "fetchedContent": "抓取内容",
+        "workspace": "工作区"
+      },
+      "responseTab": "响应",
+      "collapse": "收起工具详情",
+      "expand": "展开工具详情",
+      "promptTab": "提示词",
+      "argumentsTab": "参数",
+      "openAgent": "打开子代理详情",
+      "webFetch": "网页抓取：",
+      "resultCount": "{{count}} 条结果",
+      "rank": "排名"
     }
   }
 }

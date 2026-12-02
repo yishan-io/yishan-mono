@@ -1,5 +1,6 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { getFileIcon } from "@renderer/ui/file/fileIcons";
+import { useTranslation } from "react-i18next";
 import { LuClipboard, LuX } from "react-icons/lu";
 
 export type ComposerAttachment =
@@ -33,6 +34,8 @@ function truncate(text: string, maxLen: number): string {
 
 /** A removable chip showing a file reference, pasted image, or text block. */
 export function AttachmentBlock({ attachment, onRemove }: Props) {
+  const { t } = useTranslation();
+
   if (attachment.kind === "file") {
     const icon = getFileIcon(attachment.path, attachment.isDirectory);
     return (
@@ -45,7 +48,7 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
           <IconButton
             size="small"
             onClick={() => onRemove(attachment.id)}
-            aria-label="Remove file attachment"
+            aria-label={t("agentChat.attachment.removeFile")}
             sx={{ p: 0, ml: 0.25, color: "text.disabled", "&:hover": { color: "text.secondary" } }}
           >
             <LuX size={12} />
@@ -70,7 +73,11 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
             {attachment.error ?? `Reading ${attachment.name}…`}
           </Typography>
         )}
-        <IconButton size="small" onClick={() => onRemove(attachment.id)} aria-label="Remove image attachment">
+        <IconButton
+          size="small"
+          onClick={() => onRemove(attachment.id)}
+          aria-label={t("agentChat.attachment.removeImage")}
+        >
           <LuX size={12} />
         </IconButton>
       </Box>
@@ -96,7 +103,7 @@ export function AttachmentBlock({ attachment, onRemove }: Props) {
         <IconButton
           size="small"
           onClick={() => onRemove(attachment.id)}
-          aria-label="Remove pasted text"
+          aria-label={t("agentChat.attachment.removeText")}
           sx={{ p: 0, ml: 0.25, color: "text.disabled", "&:hover": { color: "text.secondary" } }}
         >
           <LuX size={12} />

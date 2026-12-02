@@ -63,11 +63,11 @@ describe("CommitComparison", () => {
     const scopeInput = screen.getByRole("combobox", { name: "files.git.changeScope" });
 
     fireEvent.mouseDown(scopeInput);
-    expect(screen.getByRole("option", { name: "Uncommitted" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "All changes (2)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "files.git.uncommitted" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "files.git.allChanges (2)" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "abc1234 feat: improve flow" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("option", { name: "All changes (2)" }));
+    fireEvent.click(screen.getByRole("option", { name: "files.git.allChanges (2)" }));
     expect(onSelectAll).toHaveBeenCalled();
 
     fireEvent.mouseDown(scopeInput);
@@ -143,8 +143,8 @@ describe("CommitComparison", () => {
     const scopeInput = screen.getByRole("combobox", { name: "files.git.changeScope" });
     fireEvent.mouseDown(scopeInput);
 
-    const allOption = screen.getByRole("option", { name: "All changes (2)" });
-    const uncommittedOption = screen.getByRole("option", { name: "Uncommitted" });
+    const allOption = screen.getByRole("option", { name: "files.git.allChanges (2)" });
+    const uncommittedOption = screen.getByRole("option", { name: "files.git.uncommitted" });
 
     expect(allOption.getAttribute("aria-selected")).toBe("true");
     expect(uncommittedOption.getAttribute("aria-selected")).toBe("false");
@@ -188,8 +188,8 @@ describe("CommitComparison", () => {
     fireEvent.mouseDown(scopeInput);
 
     const commitOption = screen.getByRole("option", { name: "def7890 fix: resolve issue" });
-    const uncommittedOption = screen.getByRole("option", { name: "Uncommitted" });
-    const allOption = screen.getByRole("option", { name: "All changes (2)" });
+    const uncommittedOption = screen.getByRole("option", { name: "files.git.uncommitted" });
+    const allOption = screen.getByRole("option", { name: "files.git.allChanges (2)" });
 
     expect(commitOption.getAttribute("aria-selected")).toBe("true");
     expect(uncommittedOption.getAttribute("aria-selected")).toBe("false");
@@ -222,8 +222,8 @@ describe("CommitComparison", () => {
     const scopeInput = screen.getByRole("combobox", { name: "files.git.changeScope" });
     fireEvent.mouseDown(scopeInput);
 
-    const uncommittedOption = screen.getByRole("option", { name: "Uncommitted" });
-    const allOption = screen.getByRole("option", { name: "All changes (1)" });
+    const uncommittedOption = screen.getByRole("option", { name: "files.git.uncommitted" });
+    const allOption = screen.getByRole("option", { name: "files.git.allChanges (1)" });
 
     expect(uncommittedOption.getAttribute("aria-selected")).toBe("true");
     expect(allOption.getAttribute("aria-selected")).toBe("false");
@@ -260,14 +260,14 @@ describe("CommitComparison", () => {
     // Open via keyboard (ArrowDown opens the popup)
     fireEvent.keyDown(scopeInput, { key: "ArrowDown" });
 
-    const allOption = screen.getByRole("option", { name: "All changes (2)" });
+    const allOption = screen.getByRole("option", { name: "files.git.allChanges (2)" });
     expect(allOption.getAttribute("aria-selected")).toBe("true");
 
     // Close and verify re-open still shows correct selection
     fireEvent.keyDown(scopeInput, { key: "Escape" });
     fireEvent.mouseDown(scopeInput);
 
-    const allOptionAgain = screen.getByRole("option", { name: "All changes (2)" });
+    const allOptionAgain = screen.getByRole("option", { name: "files.git.allChanges (2)" });
     expect(allOptionAgain.getAttribute("aria-selected")).toBe("true");
   });
 

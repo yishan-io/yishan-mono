@@ -21,14 +21,14 @@ describe("DiagramZoomOverlay", () => {
     const { container } = renderOverlay();
     // The Dialog renders — confirm the toolbar label is present, which means
     // the component mounted successfully and would inject svgContent via useEffect.
-    expect(screen.getByText("Diagram")).toBeTruthy();
+    expect(screen.getByText("files.preview.diagram")).toBeTruthy();
     // The outer dialog role should be present.
     expect(container.ownerDocument.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
   it("shows the toolbar with Diagram label", () => {
     renderOverlay();
-    expect(screen.getByText("Diagram")).toBeTruthy();
+    expect(screen.getByText("files.preview.diagram")).toBeTruthy();
   });
 
   it("calls onClose when the X button is clicked", () => {
@@ -45,7 +45,7 @@ describe("DiagramZoomOverlay", () => {
 
   it("increases zoom when zoom-in button is clicked", () => {
     renderOverlay();
-    const zoomIn = screen.getByRole("button", { name: /zoom in/i });
+    const zoomIn = screen.getByRole("button", { name: "common.zoom.in" });
     fireEvent.click(zoomIn);
     // 100% + 15% step = 115%
     expect(screen.getByText("115%")).toBeTruthy();
@@ -53,7 +53,7 @@ describe("DiagramZoomOverlay", () => {
 
   it("decreases zoom when zoom-out button is clicked", () => {
     renderOverlay();
-    const zoomOut = screen.getByRole("button", { name: /zoom out/i });
+    const zoomOut = screen.getByRole("button", { name: "common.zoom.out" });
     fireEvent.click(zoomOut);
     // 100% - 15% step = 85%
     expect(screen.getByText("85%")).toBeTruthy();
@@ -61,27 +61,27 @@ describe("DiagramZoomOverlay", () => {
 
   it("reset button is disabled at default state (scale=1, no pan)", () => {
     renderOverlay();
-    const resetBtn = screen.getByRole("button", { name: /reset zoom/i });
+    const resetBtn = screen.getByRole("button", { name: "common.zoom.reset" });
     expect(resetBtn.hasAttribute("disabled")).toBe(true);
   });
 
   it("reset button becomes enabled after zooming in, and resets to 100%", () => {
     renderOverlay();
-    const zoomIn = screen.getByRole("button", { name: /zoom in/i });
+    const zoomIn = screen.getByRole("button", { name: "common.zoom.in" });
     fireEvent.click(zoomIn);
     expect(screen.getByText("115%")).toBeTruthy();
 
-    const resetBtn = screen.getByRole("button", { name: /reset zoom/i });
+    const resetBtn = screen.getByRole("button", { name: "common.zoom.reset" });
     expect(resetBtn.hasAttribute("disabled")).toBe(false);
     fireEvent.click(resetBtn);
 
     expect(screen.getByText("100%")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /reset zoom/i }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "common.zoom.reset" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("zoom-in button is disabled at ZOOM_MAX (10x)", () => {
     renderOverlay();
-    const zoomIn = screen.getByRole("button", { name: /zoom in/i });
+    const zoomIn = screen.getByRole("button", { name: "common.zoom.in" });
     // Click many times to reach max (10 / 0.15 ≈ 67 steps from 1)
     for (let i = 0; i < 70; i++) {
       fireEvent.click(zoomIn);
@@ -91,7 +91,7 @@ describe("DiagramZoomOverlay", () => {
 
   it("zoom-out button is disabled at ZOOM_MIN (0.1x)", () => {
     renderOverlay();
-    const zoomOut = screen.getByRole("button", { name: /zoom out/i });
+    const zoomOut = screen.getByRole("button", { name: "common.zoom.out" });
     for (let i = 0; i < 70; i++) {
       fireEvent.click(zoomOut);
     }

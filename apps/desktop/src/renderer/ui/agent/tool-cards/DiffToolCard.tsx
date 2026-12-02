@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { LuFilePlus2, LuPencil } from "react-icons/lu";
 import { ToolDiffStats } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
@@ -16,6 +17,8 @@ type Props = ToolResultProps & {
 
 /** A file that was edited or written. */
 export function DiffToolCard({ path, isEdit, stats, output, isError, children }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -28,7 +31,7 @@ export function DiffToolCard({ path, isEdit, stats, output, isError, children }:
       }
     >
       {children}
-      <ToolOutput text={output} isError={isError} label="response" />
+      <ToolOutput text={output} isError={isError} label={t("agentChat.toolCard.labels.response")} />
     </ToolCard>
   );
 }

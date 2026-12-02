@@ -1,5 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 type SectionProps = {
   label: string;
@@ -56,13 +57,16 @@ type OutputProps = {
 };
 
 /** A tool's result; nothing while there is none. */
-export function ToolOutput({ text, isError, label = "output", testId, children }: OutputProps) {
+export function ToolOutput({ text, isError, label, testId, children }: OutputProps) {
+  const { t } = useTranslation();
+  const shownLabel = label ?? t("agentChat.toolCard.labels.output");
+
   if (!text && !children) {
     return null;
   }
 
   return (
-    <ToolSection label={isError ? `${label} (error)` : label} testId={testId}>
+    <ToolSection label={isError ? `${shownLabel} ${t("agentChat.toolCard.error")}` : shownLabel} testId={testId}>
       {children ?? (
         <ToolText isError={isError} maxHeight={200}>
           {text}

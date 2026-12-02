@@ -33,6 +33,18 @@
     "origin": {
       "official": "Official",
       "user": "Added by you"
+    },
+    "zoom": {
+      "out": "Zoom out",
+      "in": "Zoom in",
+      "fit": "Fit to view",
+      "fitValue": "Fit",
+      "reset": "Reset zoom"
+    },
+    "browser": {
+      "title": "Browse the web",
+      "hint": "Enter a URL or search term in the address bar above",
+      "recent": "Recent"
     }
   }
 }

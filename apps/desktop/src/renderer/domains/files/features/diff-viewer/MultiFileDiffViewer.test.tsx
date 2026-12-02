@@ -133,7 +133,7 @@ describe("MultiFileDiffViewer", () => {
     });
     expect(lastCodeViewOptions?.diffStyle).toBe("unified");
 
-    fireEvent.click(screen.getByRole("button", { name: "Toggle side-by-side view" }));
+    fireEvent.click(screen.getByRole("button", { name: "files.diffToolbar.toggleSideBySide" }));
     expect(lastCodeViewOptions?.diffStyle).toBe("split");
 
     rootWidth = 600;
@@ -149,12 +149,12 @@ describe("MultiFileDiffViewer", () => {
     expect(screen.getByText("content:src/alpha.ts")).toBeTruthy();
     expect(screen.queryByText("content:src/deleted.ts")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Fold all files" }));
+    fireEvent.click(screen.getByRole("button", { name: "files.diffToolbar.fold" }));
 
     expect(screen.queryByText("content:src/alpha.ts")).toBeNull();
     expect(screen.queryByText("content:src/deleted.ts")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Unfold all files" }));
+    fireEvent.click(screen.getByRole("button", { name: "files.diffToolbar.unfold" }));
 
     expect(screen.getByText("content:src/alpha.ts")).toBeTruthy();
     expect(screen.getByText("content:src/deleted.ts")).toBeTruthy();
@@ -165,10 +165,10 @@ describe("MultiFileDiffViewer", () => {
 
     expect(screen.queryByLabelText("common.find.label")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Toggle diff search" }));
+    fireEvent.click(screen.getByRole("button", { name: "files.diffToolbar.toggleSearch" }));
     expect(screen.getByLabelText("common.find.label")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Toggle diff search" }));
+    fireEvent.click(screen.getByRole("button", { name: "files.diffToolbar.toggleSearch" }));
     expect(screen.queryByLabelText("common.find.label")).toBeNull();
   });
 
@@ -206,7 +206,7 @@ describe("MultiFileDiffViewer", () => {
       expect(lastCodeViewOptions?.overflow).toBe("wrap");
       expect(editorSettingsStore.getState().wordWrap).toBe(true);
 
-      fireEvent.click(screen.getByRole("button", { name: "Toggle line wrapping" }));
+      fireEvent.click(screen.getByRole("button", { name: "files.diffToolbar.toggleWrap" }));
 
       expect(editorSettingsStore.getState().wordWrap).toBe(false);
 

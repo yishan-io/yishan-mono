@@ -1,4 +1,5 @@
 import { Box, Paper, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuClock } from "react-icons/lu";
 
 const MAX_DISPLAY_LENGTH = 120;
@@ -14,6 +15,8 @@ function truncate(text: string): string {
 
 /** Renders queued steering and follow-up messages as muted pending user message rows. */
 export function QueuedMessageList({ steering, followUp }: QueuedMessageListProps) {
+  const { t } = useTranslation();
+
   const items = [...steering, ...followUp];
 
   if (items.length === 0) {
@@ -43,7 +46,7 @@ export function QueuedMessageList({ steering, followUp }: QueuedMessageListProps
                 color: "text.secondary",
               }}
             >
-              Queued
+              {t("agentChat.queued")}
             </Typography>
           </Box>
           <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", overflowWrap: "break-word" }}>

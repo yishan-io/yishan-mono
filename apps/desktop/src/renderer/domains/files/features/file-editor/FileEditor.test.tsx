@@ -394,8 +394,8 @@ describe("FileEditor", () => {
       />,
     );
 
-    fireEvent.click(getByRole("button", { name: "Copy file path" }));
-    fireEvent.click(getByRole("button", { name: "Open in external app" }));
+    fireEvent.click(getByRole("button", { name: "files.preview.copyPath" }));
+    fireEvent.click(getByRole("button", { name: "files.preview.openExternal" }));
 
     expect(onCopyPath).toHaveBeenCalledWith("src/components/App.tsx");
     expect(onOpenExternalApp).toHaveBeenCalledWith("src/components/App.tsx");

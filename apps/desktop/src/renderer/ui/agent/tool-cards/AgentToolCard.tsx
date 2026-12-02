@@ -1,4 +1,5 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuBot, LuPanelRightOpen } from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
@@ -17,6 +18,8 @@ type Props = ToolResultProps & {
 
 /** A task delegated to another agent. */
 export function AgentToolCard({ agentName, prompt, status, output, isError, onOpen }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -44,9 +47,9 @@ export function AgentToolCard({ agentName, prompt, status, output, isError, onOp
           </Typography>
           {status ? <ToolSummaryBadge label={status} color={getAgentStatusBadgeColor(status)} /> : null}
           {onOpen ? (
-            <Tooltip title="Open sub-agent detail" placement="top">
+            <Tooltip title={t("agentChat.toolCard.openAgent")} placement="top">
               <IconButton
-                aria-label={`Open sub-agent ${agentName}`}
+                aria-label={t("agentChat.subagentCompletion.openLabel", { agentName })}
                 onClick={(event) => {
                   event.stopPropagation();
                   onOpen();
@@ -61,14 +64,21 @@ export function AgentToolCard({ agentName, prompt, status, output, isError, onOp
       }
     >
       <ToolRequestTabs
-        requestLabel="Prompt"
+        requestLabel={t("agentChat.toolCard.promptTab")}
         request={
-          <ToolSection label="prompt" testId="agent-tool-prompt">
+          <ToolSection label={t("agentChat.toolCard.labels.prompt")} testId="agent-tool-prompt">
             <ToolText>{prompt}</ToolText>
           </ToolSection>
         }
         response={
-          output ? <ToolOutput text={output} isError={isError} label="response" testId="agent-tool-response" /> : null
+          output ? (
+            <ToolOutput
+              text={output}
+              isError={isError}
+              label={t("agentChat.toolCard.labels.response")}
+              testId="agent-tool-response"
+            />
+          ) : null
         }
       />
     </ToolCard>

@@ -550,7 +550,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (3)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (3)" }));
 
     expect(screen.getByText("Changes in all")).toBeTruthy();
     expect(screen.getByText("a.ts")).toBeTruthy();
@@ -601,7 +601,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (1)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (1)" }));
 
     fireEvent.click(screen.getByText("ipc.ts"));
 
@@ -645,7 +645,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (1)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (1)" }));
 
     fireEvent.click(screen.getByText("new.ts"));
 
@@ -690,7 +690,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (2)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
 
     expect(screen.getAllByText("a.ts").length).toBe(1);
     expect(screen.getAllByText("b.ts").length).toBe(1);
@@ -783,7 +783,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (2)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
 
     expect(screen.getByText("Changes in all")).toBeTruthy();
     expect(screen.getByText("modified.ts")).toBeTruthy();
@@ -811,7 +811,7 @@ describe("ChangesTabView", () => {
 
     const scopeInput = await screen.findByRole("combobox", { name: "Change scope" });
     fireEvent.mouseDown(scopeInput);
-    fireEvent.click(await screen.findByRole("option", { name: "All changes (2)" }));
+    fireEvent.click(await screen.findByRole("option", { name: "files.git.allChanges (2)" }));
 
     expect(screen.getAllByText("shared.ts").length).toBe(1);
     expect(screen.getByText("other.ts")).toBeTruthy();

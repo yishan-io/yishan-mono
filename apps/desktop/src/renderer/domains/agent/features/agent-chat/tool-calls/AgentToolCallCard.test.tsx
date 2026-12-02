@@ -174,7 +174,7 @@ describe("AgentToolCallCard", () => {
 
     renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} />);
 
-    expect(screen.getByText(/use skill:/)).toBeTruthy();
+    expect(screen.getByText(/agentChat.toolCard.useSkill/)).toBeTruthy();
     expect(screen.getByText("brainstorm")).toBeTruthy();
     expect(screen.getByText("/Users/example/.yishan/pi/agent/skills/brainstorm/SKILL.md")).toBeTruthy();
   });
@@ -227,7 +227,7 @@ describe("AgentToolCallCard", () => {
     renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
     fireEvent.click(screen.getByText("src/example.ts"));
-    expect(screen.getByText("contents")).toBeTruthy();
+    expect(screen.getByText("agentChat.toolCard.labels.contents")).toBeTruthy();
     expect(screen.getByText("export const visible = true;")).toBeTruthy();
   });
 
@@ -257,8 +257,8 @@ describe("AgentToolCallCard", () => {
     renderWithAppTheme(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
     expect(screen.getByText("app flow mermaid")).toBeTruthy();
-    expect(screen.getByText("0 results")).toBeTruthy();
-    expect(screen.queryByText("arguments")).toBeNull();
+    expect(screen.getByText("agentChat.toolCard.resultCount")).toBeTruthy();
+    expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
   });
 
   it("renders memory search results as a readable item list when expanded", () => {
@@ -303,9 +303,9 @@ describe("AgentToolCallCard", () => {
 
     fireEvent.click(screen.getByText("pi-subagents runtime"));
 
-    expect(screen.getByText("results")).toBeTruthy();
+    expect(screen.getByText("agentChat.toolCard.labels.results")).toBeTruthy();
     expect(screen.getByText("/tmp/project/.my-context/MEMORY.md")).toBeTruthy();
-    expect(screen.getByText("rank -6.573")).toBeTruthy();
+    expect(screen.getByText("agentChat.toolCard.rank -6.573")).toBeTruthy();
     expect(screen.getByText("...<mark>pi-subagents</mark> <mark>runtime</mark> fixes...")).toBeTruthy();
     expect(screen.queryByText("[")).toBeNull();
   });
@@ -338,7 +338,7 @@ describe("AgentToolCallCard", () => {
 
     expect(screen.getByText("MEMORY.md")).toBeTruthy();
     expect(screen.getByText("durable_discoveries")).toBeTruthy();
-    expect(screen.queryByText("arguments")).toBeNull();
+    expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
   });
 
   it("shows a compact memory read summary that expands to show file contents", () => {
@@ -367,7 +367,7 @@ describe("AgentToolCallCard", () => {
 
     // Summary shows file path
     expect(screen.getByText("MEMORY.md")).toBeTruthy();
-    expect(screen.queryByText("arguments")).toBeNull();
+    expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
 
     // Content is collapsed
     expect(screen.queryByText("## Locked Decisions")).toBeNull();
@@ -375,7 +375,7 @@ describe("AgentToolCallCard", () => {
     // Expand
     fireEvent.click(screen.getByText("MEMORY.md"));
 
-    expect(screen.getByText("contents")).toBeTruthy();
+    expect(screen.getByText("agentChat.toolCard.labels.contents")).toBeTruthy();
     expect(screen.getByText(/- entry 1/)).toBeTruthy();
   });
 
@@ -412,7 +412,7 @@ describe("AgentToolCallCard", () => {
     expect(screen.getByText("Deploy to production?")).toBeTruthy();
     expect(screen.getByText("answer")).toBeTruthy();
     expect(screen.getByText("Yes")).toBeTruthy();
-    expect(screen.queryByText("arguments")).toBeNull();
+    expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
   });
 
   it("renders edit tool patches with the diff viewer", () => {
@@ -495,19 +495,23 @@ describe("AgentToolCallCard", () => {
     expect(screen.getByText("code-reviewer")).toBeTruthy();
     expect(screen.getByText("completed")).toBeTruthy();
     expect(screen.queryByText("foreground")).toBeNull();
-    expect(screen.queryByText("arguments")).toBeNull();
+    expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
     expect(screen.getByTestId("tool-chevron-right")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("agent-tool-summary"));
 
     expect(screen.queryByTestId("tool-chevron-right")).toBeNull();
     expect(screen.getByTestId("tool-chevron-down")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Prompt" }).getAttribute("aria-selected")).toBe("false");
-    expect(screen.getByRole("tab", { name: "Response" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "agentChat.toolCard.promptTab" }).getAttribute("aria-selected")).toBe(
+      "false",
+    );
+    expect(screen.getByRole("tab", { name: "agentChat.toolCard.responseTab" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     expect(screen.getByTestId("agent-tool-response")).toBeTruthy();
     expect(screen.getByText(/Ready to merge: with fixes/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Prompt" }));
+    fireEvent.click(screen.getByRole("tab", { name: "agentChat.toolCard.promptTab" }));
 
     const promptSection = screen.getByTestId("agent-tool-prompt");
     expect(within(promptSection).getByText(/Review the code quality of the services directory/)).toBeTruthy();
@@ -559,7 +563,7 @@ describe("AgentToolCallCard", () => {
 
       expect(screen.getByText(terminalStatus)).toBeTruthy();
       expect(screen.queryByText("completed")).toBeNull();
-      expect(screen.getByRole("button", { name: "Open sub-agent builder" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "agentChat.subagentCompletion.openLabel" })).toBeTruthy();
     },
   );
 
@@ -591,11 +595,13 @@ describe("AgentToolCallCard", () => {
 
     fireEvent.click(screen.getByTestId("agent-tool-summary"));
 
-    expect(screen.getByRole("tab", { name: "Response" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "agentChat.toolCard.responseTab" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     expect(screen.getByText(/Important: something to fix/)).toBeTruthy();
-    expect(screen.queryByText("output")).toBeNull();
+    expect(screen.queryByText("agentChat.toolCard.labels.output")).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Prompt" }));
+    fireEvent.click(screen.getByRole("tab", { name: "agentChat.toolCard.promptTab" }));
     expect(screen.getByTestId("agent-tool-prompt")).toBeTruthy();
   });
 
@@ -731,7 +737,7 @@ describe("AgentToolCallCard", () => {
       expect(screen.getAllByText("Add dark mode support").length).toBeGreaterThanOrEqual(1);
       // "start" appears in both the badge and the collapsed arguments heading
       expect(screen.getAllByText("start").length).toBeGreaterThanOrEqual(1);
-      expect(screen.queryByText("arguments")).toBeNull();
+      expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
     });
 
     it("renders task_start with optional fields in expanded view", () => {

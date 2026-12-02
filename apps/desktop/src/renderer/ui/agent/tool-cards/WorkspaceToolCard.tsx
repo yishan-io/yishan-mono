@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { LuFolderSearch, LuFolderX } from "react-icons/lu";
 import { ToolCard } from "../ToolCard";
 import { ToolPathSummary } from "../ToolPathSummary";
@@ -11,6 +12,8 @@ type Props = ToolResultProps & {
 
 /** A workspace that was looked up or closed. */
 export function WorkspaceToolCard({ operation, workspaceId, output, isError }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -21,7 +24,7 @@ export function WorkspaceToolCard({ operation, workspaceId, output, isError }: P
         />
       }
     >
-      <ToolOutput text={output} isError={isError} label="workspace" />
+      <ToolOutput text={output} isError={isError} label={t("agentChat.toolCard.labels.workspace")} />
     </ToolCard>
   );
 }

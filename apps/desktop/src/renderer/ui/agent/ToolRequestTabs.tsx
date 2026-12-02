@@ -1,5 +1,6 @@
 import { Tab, Tabs } from "@mui/material";
 import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 type Props = {
   requestLabel: string;
@@ -12,6 +13,8 @@ const TAB_SX = { minHeight: 28, minWidth: 0, px: 1, py: 0.5, textTransform: "non
 
 /** Switches between what a tool was asked and what it answered. */
 export function ToolRequestTabs({ requestLabel, request, response }: Props) {
+  const { t } = useTranslation();
+
   const [selected, setSelected] = useState<"request" | "response">(response ? "response" : "request");
   const shown = response ? selected : "request";
 
@@ -30,7 +33,7 @@ export function ToolRequestTabs({ requestLabel, request, response }: Props) {
         }}
       >
         <Tab label={requestLabel} value="request" sx={TAB_SX} />
-        {response ? <Tab label="Response" value="response" sx={TAB_SX} /> : null}
+        {response ? <Tab label={t("agentChat.toolCard.responseTab")} value="response" sx={TAB_SX} /> : null}
       </Tabs>
       {shown === "request" ? request : response}
     </>

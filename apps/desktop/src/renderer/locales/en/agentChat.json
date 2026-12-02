@@ -111,6 +111,41 @@
       "message": "This agent session ended.",
       "continue": "Continue",
       "close": "Close"
+    },
+    "attachment": {
+      "removeFile": "Remove file attachment",
+      "removeImage": "Remove image attachment",
+      "removeText": "Remove pasted text"
+    },
+    "queued": "Queued",
+    "toolCard": {
+      "useSkill": "use skill:",
+      "error": "(error)",
+      "labels": {
+        "output": "output",
+        "arguments": "arguments",
+        "response": "response",
+        "diagnostics": "diagnostics",
+        "fixResult": "fix result",
+        "workspaces": "workspaces",
+        "contents": "contents",
+        "project": "project",
+        "result": "result",
+        "prompt": "prompt",
+        "results": "results",
+        "fetchedContent": "fetched content",
+        "workspace": "workspace"
+      },
+      "responseTab": "Response",
+      "collapse": "Collapse tool details",
+      "expand": "Expand tool details",
+      "promptTab": "Prompt",
+      "argumentsTab": "Arguments",
+      "openAgent": "Open sub-agent detail",
+      "webFetch": "Web Fetch:",
+      "resultCount_one": "{{count}} result",
+      "resultCount_other": "{{count}} results",
+      "rank": "rank"
     }
   }
 }

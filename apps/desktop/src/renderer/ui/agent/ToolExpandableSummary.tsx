@@ -1,5 +1,6 @@
 import { Box, IconButton } from "@mui/material";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
 
 /** Shared expandable summary row with the trailing chevron affordance. */
@@ -14,6 +15,8 @@ export function ToolExpandableSummary({
   open: boolean;
   testId?: string;
 }) {
+  const { t } = useTranslation();
+
   return (
     <Box
       data-testid={testId}
@@ -28,7 +31,7 @@ export function ToolExpandableSummary({
       {children}
       <IconButton
         aria-expanded={open}
-        aria-label={open ? "Collapse tool details" : "Expand tool details"}
+        aria-label={open ? t("agentChat.toolCard.collapse") : t("agentChat.toolCard.expand")}
         sx={{ width: 20, height: 20, flexShrink: 0, ml: "auto" }}
       >
         {open ? (

@@ -1,6 +1,7 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { getFileName } from "@shared/path/paths";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuMaximize2, LuMinus, LuPlus } from "react-icons/lu";
 import { FilePreview, type FilePreviewProps } from "./FilePreview";
 
@@ -11,6 +12,8 @@ const ZOOM_FIT = 0;
 
 /** Renders a centered, fit-to-view image preview with zoom toolbar. */
 export function ImagePreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataUrl: string }) {
+  const { t } = useTranslation();
+
   const fileName = getFileName(toolbar.path);
   // zoom === ZOOM_FIT means "fit to view" (auto-scale); any positive value is a manual scale factor.
   const [zoom, setZoom] = useState<number>(ZOOM_FIT);
@@ -35,14 +38,14 @@ export function ImagePreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
   }, []);
 
   const isFitToView = zoom === ZOOM_FIT;
-  const zoomPercent = isFitToView ? "Fit" : `${Math.round(zoom * 100)}%`;
+  const zoomPercent = isFitToView ? t("common.zoom.fitValue") : `${Math.round(zoom * 100)}%`;
 
   return (
     <FilePreview
       {...toolbar}
       actions={
         <>
-          <Tooltip title="Zoom out">
+          <Tooltip title={t("common.zoom.out")}>
             <span>
               <IconButton
                 onClick={handleZoomOut}
@@ -64,14 +67,14 @@ export function ImagePreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
           >
             {zoomPercent}
           </Typography>
-          <Tooltip title="Zoom in">
+          <Tooltip title={t("common.zoom.in")}>
             <span>
               <IconButton onClick={handleZoomIn} disabled={zoom >= ZOOM_MAX} sx={{ p: 0.375, color: "text.secondary" }}>
                 <LuPlus size={14} />
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title="Fit to view">
+          <Tooltip title={t("common.zoom.fit")}>
             <span>
               <IconButton onClick={handleZoomFit} disabled={isFitToView} sx={{ p: 0.375, color: "text.secondary" }}>
                 <LuMaximize2 size={14} />

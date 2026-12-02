@@ -1,11 +1,14 @@
 import { Box } from "@mui/material";
 import { getFileName } from "@shared/path/paths";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { PiWarningThin } from "react-icons/pi";
 import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "./FilePreview";
 
 /** Renders a centered video player with standard playback controls. */
 export function VideoPreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataUrl: string }) {
+  const { t } = useTranslation();
+
   const fileName = getFileName(toolbar.path);
   const [hasError, setHasError] = useState(false);
 
@@ -14,9 +17,9 @@ export function VideoPreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataU
       {hasError ? (
         <FilePreviewMessage
           icon={PiWarningThin}
-          title="Unable to play video"
+          title={t("files.preview.unableVideo")}
           description={fileName}
-          hint="The file may use an unsupported codec or be corrupted."
+          hint={t("files.preview.codecHint")}
         />
       ) : (
         <Box

@@ -41,7 +41,7 @@ function MonacoFileEditor({
   onSave,
   onCopyPath,
   onOpenExternalApp,
-  openExternalAppLabel = "Open in external app",
+  openExternalAppLabel,
 }: FileEditorProps) {
   const fileEditorRootRef = useRef<HTMLDivElement | null>(null);
   const wysiwygHandleRef = useRef<VditorFileEditorHandle | null>(null);

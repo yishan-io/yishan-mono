@@ -42,7 +42,7 @@ it("blocks pending reads, previews/removes images, sends image-only raw data and
   const onRemove = vi.fn();
   render(<AttachmentBlock attachment={attachment} onRemove={onRemove} />);
   expect(screen.getByRole("img").getAttribute("src")).toBe("data:image/png;base64,aW1hZ2U=");
-  fireEvent.click(screen.getByRole("button", { name: "Remove image attachment" }));
+  fireEvent.click(screen.getByRole("button", { name: "agentChat.attachment.removeImage" }));
   expect(onRemove).toHaveBeenCalledWith(attachment.id);
   vi.mocked(sendAgentPrompt).mockRejectedValueOnce(new Error("offline"));
   await act(async () => {

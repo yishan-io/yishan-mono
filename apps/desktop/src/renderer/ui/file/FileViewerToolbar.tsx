@@ -1,6 +1,7 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { LuCopy, LuExternalLink } from "react-icons/lu";
 import { getFileIcon } from "./fileIcons";
 
@@ -45,8 +46,11 @@ export function FileViewerToolbar({
   actions,
   onCopyPath,
   onOpenExternalApp,
-  openExternalAppLabel = "Open in external app",
+  openExternalAppLabel: externalAppLabel,
 }: FileViewerToolbarProps) {
+  const { t } = useTranslation();
+  const openExternalAppLabel = externalAppLabel ?? t("files.preview.openExternal");
+
   const fileIcon = useMemo(() => (showFileIcon ? getFileIcon(path, false) : null), [path, showFileIcon]);
 
   return (
@@ -79,10 +83,10 @@ export function FileViewerToolbar({
       {statusContent}
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, ml: 0.75, flexShrink: 0 }}>
         {actions}
-        <Tooltip title="Copy file path">
+        <Tooltip title={t("files.preview.copyPath")}>
           <span>
             <IconButton
-              aria-label="Copy file path"
+              aria-label={t("files.preview.copyPath")}
               onClick={() => {
                 void onCopyPath?.(path);
               }}

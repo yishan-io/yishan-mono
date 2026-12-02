@@ -127,6 +127,6 @@ describe("AgentToolCallCard — workspace tools", () => {
     render(<AgentToolCallCard toolCall={toolCall} />);
 
     expect(screen.getByText("ws-xyz789")).toBeTruthy();
-    expect(screen.queryByText("arguments")).toBeNull();
+    expect(screen.queryByText("agentChat.toolCard.labels.arguments")).toBeNull();
   });
 });

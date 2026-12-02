@@ -33,6 +33,18 @@
     "origin": {
       "official": "官方",
       "user": "由你添加"
+    },
+    "zoom": {
+      "out": "缩小",
+      "in": "放大",
+      "fit": "适应窗口",
+      "fitValue": "适应",
+      "reset": "重置缩放"
+    },
+    "browser": {
+      "title": "浏览网页",
+      "hint": "在上方地址栏输入网址或搜索词",
+      "recent": "最近访问"
     }
   }
 }

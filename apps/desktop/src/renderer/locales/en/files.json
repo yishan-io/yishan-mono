@@ -56,7 +56,9 @@
       "targetBranch": "Target branch",
       "changeScope": "Change scope",
       "commitListTitle": "Commits to {{targetBranch}}",
-      "commitListCompare": "{{currentBranch}} -> {{targetBranch}}"
+      "commitListCompare": "{{currentBranch}} -> {{targetBranch}}",
+      "uncommitted": "Uncommitted",
+      "allChanges": "All changes"
     },
     "operations": {
       "failed": "File operation failed.",
@@ -78,6 +80,33 @@
     "excalidraw": {
       "invalidFileTitle": "Cannot open Excalidraw file",
       "invalidFileDescription": "This file is not valid Excalidraw JSON."
+    },
+    "diffToolbar": {
+      "allExpanded": "All files expanded",
+      "fold": "Fold all files",
+      "allCollapsed": "All files collapsed",
+      "unfold": "Unfold all files",
+      "showAll": "Show entire files",
+      "showChanges": "Show changes only",
+      "toggleChanges": "Toggle changes-only view",
+      "inline": "Switch to inline view",
+      "sideBySide": "Switch to side-by-side view",
+      "toggleSideBySide": "Toggle side-by-side view",
+      "noWrap": "Disable line wrapping",
+      "wrap": "Enable line wrapping",
+      "toggleWrap": "Toggle line wrapping",
+      "find": "Find in diff (Ctrl+F)",
+      "toggleSearch": "Toggle diff search",
+      "changed_one": "{{count}} file changed",
+      "changed_other": "{{count}} files changed"
+    },
+    "preview": {
+      "unableVideo": "Unable to play video",
+      "codecHint": "The file may use an unsupported codec or be corrupted.",
+      "unableAudio": "Unable to play audio",
+      "diagram": "Diagram",
+      "copyPath": "Copy file path",
+      "openExternal": "Open in external app"
     }
   }
 }

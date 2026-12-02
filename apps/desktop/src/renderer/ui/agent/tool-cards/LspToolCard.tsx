@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { LuBug, LuHammer } from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
@@ -13,6 +14,8 @@ type Props = ToolResultProps & {
 
 /** Language server diagnostics or a fix. */
 export function LspToolCard({ operation, label, badge, output, isError }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -24,7 +27,15 @@ export function LspToolCard({ operation, label, badge, output, isError }: Props)
         />
       }
     >
-      <ToolOutput text={output} isError={isError} label={operation === "diagnostics" ? "diagnostics" : "fix result"} />
+      <ToolOutput
+        text={output}
+        isError={isError}
+        label={
+          operation === "diagnostics"
+            ? t("agentChat.toolCard.labels.diagnostics")
+            : t("agentChat.toolCard.labels.fixResult")
+        }
+      />
     </ToolCard>
   );
 }

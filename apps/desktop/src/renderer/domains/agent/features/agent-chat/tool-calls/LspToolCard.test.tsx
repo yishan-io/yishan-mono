@@ -109,7 +109,7 @@ describe("AgentToolCallCard — LSP tools", () => {
 
     render(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-    expect(screen.getByText("diagnostics (error)")).toBeTruthy();
+    expect(screen.getByText("agentChat.toolCard.labels.diagnostics agentChat.toolCard.error")).toBeTruthy();
   });
 
   it("shows a generic fix label while the fix result is pending", () => {
@@ -145,7 +145,7 @@ describe("AgentToolCallCard — LSP tools", () => {
 
     render(<AgentToolCallCard toolCall={toolCall} result={result} />);
 
-    expect(screen.getByText("fix result (error)")).toBeTruthy();
+    expect(screen.getByText("agentChat.toolCard.labels.fixResult agentChat.toolCard.error")).toBeTruthy();
   });
 
   it("shows a multi-server diagnostics label", () => {

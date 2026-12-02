@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { LuLayoutGrid } from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
@@ -12,6 +13,8 @@ type Props = ToolResultProps & {
 
 /** The workspaces that were listed. */
 export function WorkspaceListToolCard({ label, projectId, output, isError }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -23,7 +26,7 @@ export function WorkspaceListToolCard({ label, projectId, output, isError }: Pro
         />
       }
     >
-      <ToolOutput text={output} isError={isError} label="workspaces" />
+      <ToolOutput text={output} isError={isError} label={t("agentChat.toolCard.labels.workspaces")} />
     </ToolCard>
   );
 }

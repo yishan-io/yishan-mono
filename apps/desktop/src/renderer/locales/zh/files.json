@@ -56,7 +56,9 @@
       "targetBranch": "目标分支",
       "changeScope": "更改范围",
       "commitListTitle": "提交到 {{targetBranch}}",
-      "commitListCompare": "{{currentBranch}} -> {{targetBranch}}"
+      "commitListCompare": "{{currentBranch}} -> {{targetBranch}}",
+      "uncommitted": "未提交",
+      "allChanges": "全部改动"
     },
     "operations": {
       "failed": "文件操作失败。",
@@ -78,6 +80,32 @@
     "excalidraw": {
       "invalidFileTitle": "无法打开 Excalidraw 文件",
       "invalidFileDescription": "该文件不是有效的 Excalidraw JSON。"
+    },
+    "diffToolbar": {
+      "allExpanded": "所有文件已展开",
+      "fold": "折叠所有文件",
+      "allCollapsed": "所有文件已折叠",
+      "unfold": "展开所有文件",
+      "showAll": "显示完整文件",
+      "showChanges": "仅显示改动",
+      "toggleChanges": "切换仅显示改动",
+      "inline": "切换为行内视图",
+      "sideBySide": "切换为并排视图",
+      "toggleSideBySide": "切换并排视图",
+      "noWrap": "关闭自动换行",
+      "wrap": "开启自动换行",
+      "toggleWrap": "切换自动换行",
+      "find": "在 diff 中查找 (Ctrl+F)",
+      "toggleSearch": "切换 diff 查找",
+      "changed": "{{count}} 个文件有改动"
+    },
+    "preview": {
+      "unableVideo": "无法播放视频",
+      "codecHint": "文件可能使用了不支持的编码，或已损坏。",
+      "unableAudio": "无法播放音频",
+      "diagram": "图表",
+      "copyPath": "复制文件路径",
+      "openExternal": "在外部应用中打开"
     }
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { LuFolderPlus } from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
@@ -14,6 +15,8 @@ type Props = ToolResultProps & {
 
 /** A workspace that was created. */
 export function WorkspaceCreateToolCard({ label, badges, args, output, isError }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -26,14 +29,21 @@ export function WorkspaceCreateToolCard({ label, badges, args, output, isError }
       }
     >
       <ToolRequestTabs
-        requestLabel="Arguments"
+        requestLabel={t("agentChat.toolCard.argumentsTab")}
         request={
-          <ToolSection label="arguments" testId="ws-create-arguments">
+          <ToolSection label={t("agentChat.toolCard.labels.arguments")} testId="ws-create-arguments">
             <ToolArguments entries={args} />
           </ToolSection>
         }
         response={
-          output ? <ToolOutput text={output} isError={isError} label="response" testId="ws-create-response" /> : null
+          output ? (
+            <ToolOutput
+              text={output}
+              isError={isError}
+              label={t("agentChat.toolCard.labels.response")}
+              testId="ws-create-response"
+            />
+          ) : null
         }
       />
     </ToolCard>

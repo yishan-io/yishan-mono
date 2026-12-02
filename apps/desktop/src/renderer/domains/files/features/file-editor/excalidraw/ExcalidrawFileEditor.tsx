@@ -36,7 +36,7 @@ export default function ExcalidrawFileEditor({
   onSave,
   onCopyPath,
   onOpenExternalApp,
-  openExternalAppLabel = "Open in external app",
+  openExternalAppLabel,
 }: ExcalidrawFileEditorProps) {
   const { mode } = useCodeTheme();
   const theme = mode === "dark" ? "dark" : "light";

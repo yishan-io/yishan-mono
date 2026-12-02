@@ -1,4 +1,5 @@
 import { Box } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { PiGraphLight } from "react-icons/pi";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
@@ -16,6 +17,8 @@ type Props = ToolResultProps & {
 
 /** A code graph lookup. */
 export function CodeGraphToolCard({ label, target, projectPath, badges, output, isError }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -39,14 +42,14 @@ export function CodeGraphToolCard({ label, target, projectPath, badges, output, 
               <ToolPathSummary
                 icon={<Box sx={{ width: 14 }} />}
                 path={projectPath}
-                suffix={<ToolSummaryBadge label="project" color="text.secondary" />}
+                suffix={<ToolSummaryBadge label={t("agentChat.toolCard.labels.project")} color="text.secondary" />}
               />
             </Box>
           ) : null}
         </Box>
       }
     >
-      <ToolOutput text={output} isError={isError} label="result" />
+      <ToolOutput text={output} isError={isError} label={t("agentChat.toolCard.labels.result")} />
     </ToolCard>
   );
 }

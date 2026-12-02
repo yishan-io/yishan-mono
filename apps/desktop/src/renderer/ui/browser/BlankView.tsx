@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
 import type { BrowserHistoryGroup } from "@shared/contracts/desktopBridge/browser";
+import { useTranslation } from "react-i18next";
 import { LuGlobe } from "react-icons/lu";
 
 type BlankViewProps = {
@@ -8,6 +9,8 @@ type BlankViewProps = {
 };
 
 export function BlankView({ historyGroups, onNavigateTo }: BlankViewProps) {
+  const { t } = useTranslation();
+
   return (
     <Box
       sx={{
@@ -34,8 +37,8 @@ export function BlankView({ historyGroups, onNavigateTo }: BlankViewProps) {
         <LuGlobe size={24} color="text.secondary" />
       </Box>
       <Box sx={{ textAlign: "center" }}>
-        <Box sx={{ fontSize: 15, fontWeight: 600, mb: 0.5, color: "text.primary" }}>Browse the web</Box>
-        <Box sx={{ fontSize: 13, color: "text.secondary" }}>Enter a URL or search term in the address bar above</Box>
+        <Box sx={{ fontSize: 15, fontWeight: 600, mb: 0.5, color: "text.primary" }}>{t("common.browser.title")}</Box>
+        <Box sx={{ fontSize: 13, color: "text.secondary" }}>{t("common.browser.hint")}</Box>
       </Box>
       {historyGroups.length > 0 ? (
         <Box sx={{ mt: 2, width: "100%", maxWidth: 480 }}>
@@ -49,7 +52,7 @@ export function BlankView({ historyGroups, onNavigateTo }: BlankViewProps) {
               mb: 1,
             }}
           >
-            Recent
+            {t("common.browser.recent")}
           </Box>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
             {historyGroups.slice(0, 3).map((group) =>

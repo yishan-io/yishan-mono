@@ -1,4 +1,5 @@
 import { Box, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { LuSearch } from "react-icons/lu";
 import { ToolSummaryBadge } from "../ToolBadges";
 import { ToolCard } from "../ToolCard";
@@ -15,6 +16,8 @@ type Props = ToolResultProps & {
 
 /** A memory search and its matches. */
 export function MemorySearchToolCard({ query, count, matches, output, isError }: Props) {
+  const { t } = useTranslation();
+
   return (
     <ToolCard
       isError={isError}
@@ -22,11 +25,15 @@ export function MemorySearchToolCard({ query, count, matches, output, isError }:
         <ToolPathSummary
           icon={<LuSearch size={14} />}
           path={query}
-          suffix={count !== null ? <ToolSummaryBadge label={`${count} results`} color="info.main" /> : null}
+          suffix={
+            count !== null ? (
+              <ToolSummaryBadge label={t("agentChat.toolCard.resultCount", { count })} color="info.main" />
+            ) : null
+          }
         />
       }
     >
-      <ToolOutput text={output} isError={isError} label="results">
+      <ToolOutput text={output} isError={isError} label={t("agentChat.toolCard.labels.results")}>
         {matches.length > 0 ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
             {matches.map((match) => (
@@ -61,7 +68,7 @@ export function MemorySearchToolCard({ query, count, matches, output, isError }:
                     color: "text.secondary",
                   }}
                 >
-                  rank {match.score.toFixed(3)}
+                  {t("agentChat.toolCard.rank")} {match.score.toFixed(3)}
                 </Typography>
                 <Typography
                   variant="body2"
