@@ -1,4 +1,5 @@
 import { Box, Dialog, IconButton, Tooltip, Typography } from "@mui/material";
+import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { useTranslation } from "react-i18next";
 import { LuMinus, LuPlus, LuShrink, LuX } from "react-icons/lu";
 import { ZOOM_MAX, ZOOM_MIN, useDiagramPanZoom } from "./useDiagramPanZoom";
@@ -87,18 +88,14 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
             {t("files.preview.diagram")}
           </Typography>
 
-          <Tooltip title={t("common.zoom.out")}>
-            <span>
-              <IconButton
-                aria-label={t("common.zoom.out")}
-                onClick={handleZoomOut}
-                disabled={scale <= ZOOM_MIN}
-                sx={{ p: 0.375, color: "text.secondary" }}
-              >
-                <LuMinus size={14} />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <TooltipIconButton
+            label={t("common.zoom.out")}
+            onClick={handleZoomOut}
+            disabled={scale <= ZOOM_MIN}
+            sx={{ p: 0.375, color: "text.secondary" }}
+          >
+            <LuMinus size={14} />
+          </TooltipIconButton>
 
           <Typography
             variant="caption"
@@ -112,31 +109,23 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
             {zoomPercent}
           </Typography>
 
-          <Tooltip title={t("common.zoom.in")}>
-            <span>
-              <IconButton
-                aria-label={t("common.zoom.in")}
-                onClick={handleZoomIn}
-                disabled={scale >= ZOOM_MAX}
-                sx={{ p: 0.375, color: "text.secondary" }}
-              >
-                <LuPlus size={14} />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <TooltipIconButton
+            label={t("common.zoom.in")}
+            onClick={handleZoomIn}
+            disabled={scale >= ZOOM_MAX}
+            sx={{ p: 0.375, color: "text.secondary" }}
+          >
+            <LuPlus size={14} />
+          </TooltipIconButton>
 
-          <Tooltip title={t("common.zoom.reset")}>
-            <span>
-              <IconButton
-                aria-label={t("common.zoom.reset")}
-                onClick={handleReset}
-                disabled={scale === 1 && translate.x === 0 && translate.y === 0}
-                sx={{ p: 0.375, color: "text.secondary" }}
-              >
-                <LuShrink size={14} />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <TooltipIconButton
+            label={t("common.zoom.reset")}
+            onClick={handleReset}
+            disabled={scale === 1 && translate.x === 0 && translate.y === 0}
+            sx={{ p: 0.375, color: "text.secondary" }}
+          >
+            <LuShrink size={14} />
+          </TooltipIconButton>
 
           <Box sx={{ width: "1px", height: 14, bgcolor: "divider", mx: 0.5 }} />
 

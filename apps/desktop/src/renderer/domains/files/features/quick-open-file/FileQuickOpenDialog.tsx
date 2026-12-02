@@ -1,7 +1,6 @@
 import { Box, Dialog, DialogContent, InputAdornment, TextField, Typography } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
-import { getFileIcon } from "@renderer/ui/file/fileIcons";
-import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/ui/file/filePathDisplay";
+import { FileResult } from "@renderer/ui/file/FileResult";
 import type { FileSearchResult } from "@shared/contracts/generated/daemon";
 import { type KeyboardEvent as ReactKeyboardEvent, useRef } from "react";
 import { BiSearch } from "react-icons/bi";
@@ -132,16 +131,6 @@ export function FileQuickOpenDialog({
             }}
           >
             {results.map((result, index) => {
-              const pathParts = splitFilePathForDisplay(result.path);
-              const filenameHighlightIndexes = result.highlightedPathIndexes
-                .filter((highlightedIndex) => highlightedIndex >= pathParts.filenameStart)
-                .map((highlightedIndex) => highlightedIndex - pathParts.filenameStart);
-              const directoryHighlightIndexes = result.highlightedPathIndexes.filter(
-                (highlightedIndex) => highlightedIndex < pathParts.filenameStart,
-              );
-              const filenameSegments = buildHighlightedPathSegments(pathParts.filename, filenameHighlightIndexes);
-              const directorySegments = buildHighlightedPathSegments(pathParts.directory, directoryHighlightIndexes);
-
               return (
                 <Box
                   key={result.path}
@@ -155,6 +144,7 @@ export function FileQuickOpenDialog({
                   sx={{
                     width: "100%",
                     textAlign: "left",
+                    color: "text.primary",
                     px: 1,
                     py: 0.5,
                     border: 0,
@@ -166,54 +156,11 @@ export function FileQuickOpenDialog({
                     minHeight: 40,
                   }}
                 >
-                  <Box
-                    component="img"
-                    src={getFileIcon(result.path, result.path.endsWith("/"))}
-                    alt=""
-                    sx={{ width: 16, height: 16, flexShrink: 0 }}
+                  <FileResult
+                    path={result.path}
+                    isDirectory={result.path.endsWith("/")}
+                    highlightedIndexes={result.highlightedPathIndexes}
                   />
-                  <Box sx={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 0.75 }}>
-                    <Typography
-                      component="span"
-                      variant="body2"
-                      sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                    >
-                      {filenameSegments.map((segment, segmentIndex) => (
-                        <Box
-                          key={`${result.path}-filename-segment-${segmentIndex}`}
-                          component="span"
-                          data-highlighted={segment.highlighted ? "true" : "false"}
-                          sx={{
-                            color: "text.primary",
-                            fontWeight: segment.highlighted ? 600 : 500,
-                          }}
-                        >
-                          {segment.text}
-                        </Box>
-                      ))}
-                    </Typography>
-                    {pathParts.directory ? (
-                      <Typography
-                        component="span"
-                        variant="caption"
-                        sx={{ color: "text.secondary", whiteSpace: "nowrap", flexShrink: 0 }}
-                      >
-                        {directorySegments.map((segment, segmentIndex) => (
-                          <Box
-                            key={`${result.path}-directory-segment-${segmentIndex}`}
-                            component="span"
-                            data-highlighted={segment.highlighted ? "true" : "false"}
-                            sx={{
-                              color: segment.highlighted ? "text.primary" : "text.secondary",
-                              fontWeight: segment.highlighted ? 600 : 400,
-                            }}
-                          >
-                            {segment.text}
-                          </Box>
-                        ))}
-                      </Typography>
-                    ) : null}
-                  </Box>
                 </Box>
               );
             })}

@@ -1,5 +1,5 @@
-import { Box, Typography } from "@mui/material";
 import { BarChart } from "@mui/x-charts/BarChart";
+import { ChartCard, Stat } from "@renderer/ui/common/ChartCard";
 import type { OverviewTokenUsageSeriesItem } from "@shared/contracts/generated/daemon";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -66,60 +66,36 @@ export function DailyCostChartView() {
     }));
   }, [series, timeRange]);
 
-  if (isPending) {
-    return (
-      <Box sx={{ height: 280, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          {t("overview.dailyCost.loading")}
-        </Typography>
-      </Box>
-    );
-  }
-
   return (
-    <Box>
-      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
-        {t("overview.dailyCost.title")}
-      </Typography>
-      <Box sx={{ height: 240, width: "100%" }}>
-        {series.length === 0 ? (
-          <Box sx={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>
-              {t("overview.dailyCost.noData")}
-            </Typography>
-          </Box>
-        ) : (
-          <BarChart
-            dataset={chartData}
-            xAxis={[
-              {
-                dataKey: "date",
-                scaleType: "band",
-                tickLabelStyle: { fontSize: 11 },
-              },
-            ]}
-            yAxis={[{ valueFormatter: formatUsd, tickLabelStyle: { fontSize: 11 } }]}
-            series={[
-              {
-                type: "bar",
-                dataKey: "costUsd",
-                label: t("overview.dailyCost.cost"),
-                valueFormatter: formatUsd,
-              },
-            ]}
-            margin={{ top: 8, right: 8, bottom: 24, left: 60 }}
-            height={240}
-          />
-        )}
-      </Box>
-      <Box sx={{ mt: 1.5 }}>
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
-          {t("overview.dailyCost.total")}
-        </Typography>
-        <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: "monospace" }}>
-          {usdFormatter.format(totalCostUsd)}
-        </Typography>
-      </Box>
-    </Box>
+    <ChartCard
+      title={t("overview.dailyCost.title")}
+      isLoading={isPending}
+      loadingLabel={t("overview.dailyCost.loading")}
+      isEmpty={series.length === 0}
+      emptyLabel={t("overview.dailyCost.noData")}
+      stats={<Stat label={t("overview.dailyCost.total")} value={usdFormatter.format(totalCostUsd)} />}
+    >
+      <BarChart
+        dataset={chartData}
+        xAxis={[
+          {
+            dataKey: "date",
+            scaleType: "band",
+            tickLabelStyle: { fontSize: 11 },
+          },
+        ]}
+        yAxis={[{ valueFormatter: formatUsd, tickLabelStyle: { fontSize: 11 } }]}
+        series={[
+          {
+            type: "bar",
+            dataKey: "costUsd",
+            label: t("overview.dailyCost.cost"),
+            valueFormatter: formatUsd,
+          },
+        ]}
+        margin={{ top: 8, right: 8, bottom: 24, left: 60 }}
+        height={240}
+      />
+    </ChartCard>
   );
 }

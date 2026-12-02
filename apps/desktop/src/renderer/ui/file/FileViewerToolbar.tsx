@@ -1,4 +1,5 @@
-import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
+import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -83,34 +84,26 @@ export function FileViewerToolbar({
       {statusContent}
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, ml: 0.75, flexShrink: 0 }}>
         {actions}
-        <Tooltip title={t("files.preview.copyPath")}>
-          <span>
-            <IconButton
-              aria-label={t("files.preview.copyPath")}
-              onClick={() => {
-                void onCopyPath?.(path);
-              }}
-              disabled={!onCopyPath}
-              sx={{ p: 0.375, color: "text.secondary" }}
-            >
-              <LuCopy size={14} />
-            </IconButton>
-          </span>
-        </Tooltip>
-        <Tooltip title={openExternalAppLabel}>
-          <span>
-            <IconButton
-              aria-label={openExternalAppLabel}
-              onClick={() => {
-                void onOpenExternalApp?.(path);
-              }}
-              disabled={!onOpenExternalApp}
-              sx={{ p: 0.375, color: "text.secondary" }}
-            >
-              <LuExternalLink size={14} />
-            </IconButton>
-          </span>
-        </Tooltip>
+        <TooltipIconButton
+          label={t("files.preview.copyPath")}
+          onClick={() => {
+            void onCopyPath?.(path);
+          }}
+          disabled={!onCopyPath}
+          sx={{ p: 0.375, color: "text.secondary" }}
+        >
+          <LuCopy size={14} />
+        </TooltipIconButton>
+        <TooltipIconButton
+          label={openExternalAppLabel}
+          onClick={() => {
+            void onOpenExternalApp?.(path);
+          }}
+          disabled={!onOpenExternalApp}
+          sx={{ p: 0.375, color: "text.secondary" }}
+        >
+          <LuExternalLink size={14} />
+        </TooltipIconButton>
       </Box>
     </Box>
   );

@@ -1,5 +1,6 @@
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
 import type { ReactNode } from "react";
+import { Stat } from "./ChartCard";
 
 type Props = {
   icon: ReactNode;
@@ -26,19 +27,7 @@ export function StatCard({ icon, label, value }: Props) {
       }}
     >
       {icon}
-      <Box>
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
-          {label}
-        </Typography>
-        <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: "monospace" }}>
-          {value}
-        </Typography>
-      </Box>
+      <Stat label={label} value={value} />
     </Box>
   );
 }

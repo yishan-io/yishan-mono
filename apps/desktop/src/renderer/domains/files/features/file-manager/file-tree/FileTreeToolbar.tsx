@@ -1,6 +1,7 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
 import { ContextMenu } from "@renderer/ui/common/ContextMenu";
 import type { ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
+import { TooltipIconButton } from "@renderer/ui/common/TooltipIconButton";
 import { useCallback, useRef, useState } from "react";
 import { LuChevronDown, LuFilePlus2, LuFolderPlus, LuRefreshCw } from "react-icons/lu";
 import {
@@ -118,27 +119,15 @@ export function FileTreeToolbar({
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Tooltip title={createFileActionLabel}>
-          <span>
-            <IconButton aria-label={createFileActionLabel} onClick={onCreateFile} disabled={!canCreateFile}>
-              <LuFilePlus2 size={16} />
-            </IconButton>
-          </span>
-        </Tooltip>
-        <Tooltip title={createFolderActionLabel}>
-          <span>
-            <IconButton aria-label={createFolderActionLabel} onClick={onCreateFolder} disabled={!canCreateFolder}>
-              <LuFolderPlus size={18} />
-            </IconButton>
-          </span>
-        </Tooltip>
-        <Tooltip title={refreshActionLabel}>
-          <span>
-            <IconButton aria-label={refreshActionLabel} onClick={onRefresh} disabled={!canRefresh}>
-              <LuRefreshCw size={16} />
-            </IconButton>
-          </span>
-        </Tooltip>
+        <TooltipIconButton label={createFileActionLabel} onClick={onCreateFile} disabled={!canCreateFile}>
+          <LuFilePlus2 size={16} />
+        </TooltipIconButton>
+        <TooltipIconButton label={createFolderActionLabel} onClick={onCreateFolder} disabled={!canCreateFolder}>
+          <LuFolderPlus size={18} />
+        </TooltipIconButton>
+        <TooltipIconButton label={refreshActionLabel} onClick={onRefresh} disabled={!canRefresh}>
+          <LuRefreshCw size={16} />
+        </TooltipIconButton>
       </Box>
       {canOpenInExternalApp && (
         <>
