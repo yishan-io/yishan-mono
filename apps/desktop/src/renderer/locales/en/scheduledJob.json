@@ -107,8 +107,7 @@
       "nextRunEstimateUnavailable": "Next run: unavailable",
       "prompt": "Prompt",
       "promptPlaceholder": "Describe what the agent should do...",
-      "submit": "Create",
-      "creating": "Creating..."
+      "submit": "Create"
     }
   }
 }

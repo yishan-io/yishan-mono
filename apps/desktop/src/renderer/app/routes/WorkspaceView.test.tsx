@@ -136,9 +136,7 @@ vi.mock("@renderer/domains/overview", () => ({
 }));
 
 vi.mock("@renderer/domains/scheduled-job", () => ({
-  ScheduledJobView: ({ onClose }: { onClose: () => void }) => (
-    <button data-testid="scheduled-job-view" onClick={onClose} type="button" />
-  ),
+  ScheduledJobView: () => <div data-testid="scheduled-job-view" />,
 }));
 
 vi.mock("../../domains/workspace/ui/LeftPane/CreateProjectDialogView", () => ({
@@ -412,12 +410,9 @@ describe("WorkspaceView", () => {
     });
   });
 
-  it.each([
-    ["overview", "overview-view"],
-    ["scheduledJob", "scheduled-job-view"],
-  ] as const)("closes the %s overlay", (overlayPanel, overlayView) => {
+  it("closes the overview overlay", () => {
     setWorkspaceProjectsLoaded();
-    overlayPanelStore.getState().setOverlayPanel(overlayPanel);
+    overlayPanelStore.getState().setOverlayPanel("overview");
 
     render(
       <MemoryRouter>
@@ -425,10 +420,10 @@ describe("WorkspaceView", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId(overlayView));
+    fireEvent.click(screen.getByTestId("overview-view"));
 
     expect(screen.getByTestId("main-pane-view")).toBeTruthy();
-    expect(screen.queryByTestId(overlayView)).toBeNull();
+    expect(screen.queryByTestId("overview-view")).toBeNull();
   });
 
   it("routes the close-tab app action through the App cleanup command", async () => {

@@ -1,11 +1,9 @@
 import { Autocomplete, InputAdornment, MenuItem, TextField, Typography } from "@mui/material";
-import type { SxProps, Theme } from "@mui/material/styles";
 import { VirtualizedListbox } from "@renderer/ui/common/VirtualizedListbox";
-import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { LuClock3, LuGlobe } from "react-icons/lu";
-import type { ScheduledJobFormDraft } from "../../hooks/useScheduledJobFormState";
 import type { ScheduleType } from "../../schedule/scheduledJobScheduleRules";
+import type { JobForm } from "./useJobForm";
 
 /** IANA timezone names supported by the current JS runtime. */
 const TIMEZONE_OPTIONS: string[] =
@@ -41,45 +39,22 @@ const nextRunTimeFormat: Intl.DateTimeFormatOptions = {
   hour12: true,
 };
 
-interface ScheduledJobScheduleFieldsProps {
-  draft: ScheduledJobFormDraft;
-  setDraft: Dispatch<SetStateAction<ScheduledJobFormDraft>>;
-  scheduleType: ScheduleType;
-  setScheduleType: Dispatch<SetStateAction<ScheduleType>>;
-  weeklyDay: string;
-  setWeeklyDay: Dispatch<SetStateAction<string>>;
-  scheduleTime: string;
-  setScheduleTime: Dispatch<SetStateAction<string>>;
-  isBusy: boolean;
-  cronDescription: string;
-  nextRunEstimate: Date | null;
-  customCronDescriptionSx?: SxProps<Theme>;
-}
+type Props = { form: JobForm; disabled: boolean };
 
-function ScheduledJobScheduleFields({
-  draft,
-  setDraft,
-  scheduleType,
-  setScheduleType,
-  weeklyDay,
-  setWeeklyDay,
-  scheduleTime,
-  setScheduleTime,
-  isBusy,
-  cronDescription,
-  nextRunEstimate,
-  customCronDescriptionSx,
-}: ScheduledJobScheduleFieldsProps) {
+/** When a scheduled job runs, with a preview of the next run. */
+export function ScheduleFields({ form, disabled }: Props) {
   const { t } = useTranslation();
+  const { draft, update, cronDescription, nextRunEstimate } = form;
+  const { scheduleType, scheduleTime, weeklyDay } = draft;
 
   return (
     <>
       <TextField
         select
         fullWidth
-        disabled={isBusy}
+        disabled={disabled}
         value={scheduleType}
-        onChange={(event) => setScheduleType(event.target.value as ScheduleType)}
+        onChange={(event) => update({ scheduleType: event.target.value as ScheduleType })}
       >
         {SCHEDULE_TYPE_OPTIONS.map((option) => (
           <MenuItem key={option.value} value={option.value}>
@@ -91,9 +66,9 @@ function ScheduledJobScheduleFields({
         <TextField
           select
           fullWidth
-          disabled={isBusy}
+          disabled={disabled}
           value={weeklyDay}
-          onChange={(event) => setWeeklyDay(event.target.value)}
+          onChange={(event) => update({ weeklyDay: event.target.value })}
         >
           {WEEKDAY_OPTIONS.map((option) => (
             <MenuItem key={option.value} value={option.value}>
@@ -105,10 +80,10 @@ function ScheduledJobScheduleFields({
       {scheduleType !== "custom" ? (
         <TextField
           fullWidth
-          disabled={isBusy}
+          disabled={disabled}
           type="text"
           value={scheduleTime}
-          onChange={(event) => setScheduleTime(event.target.value)}
+          onChange={(event) => update({ scheduleTime: event.target.value })}
           placeholder="09:00"
           slotProps={{
             input: {
@@ -125,28 +100,22 @@ function ScheduledJobScheduleFields({
       {scheduleType === "custom" ? (
         <TextField
           fullWidth
-          disabled={isBusy}
+          disabled={disabled}
           value={draft.cronExpression}
-          onChange={(event) => setDraft((previousDraft) => ({ ...previousDraft, cronExpression: event.target.value }))}
+          onChange={(event) => update({ cronExpression: event.target.value })}
           placeholder={t("scheduledJob.form.cronExpressionPlaceholder")}
         />
       ) : null}
       {scheduleType === "custom" ? (
-        <Typography
-          variant="caption"
-          sx={[
-            { color: "text.secondary" },
-            ...(Array.isArray(customCronDescriptionSx) ? customCronDescriptionSx : [customCronDescriptionSx]),
-          ]}
-        >
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>
           {cronDescription}
         </Typography>
       ) : null}
       <Autocomplete
         options={TIMEZONE_OPTIONS}
         value={draft.timezone}
-        onChange={(_, value) => setDraft((previousDraft) => ({ ...previousDraft, timezone: value ?? "UTC" }))}
-        disabled={isBusy}
+        onChange={(_, value) => update({ timezone: value ?? "UTC" })}
+        disabled={disabled}
         size="small"
         autoHighlight
         renderInput={(params) => (
@@ -185,5 +154,3 @@ function ScheduledJobScheduleFields({
     </>
   );
 }
-
-export { ScheduledJobScheduleFields };

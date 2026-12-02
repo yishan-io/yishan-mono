@@ -196,7 +196,7 @@ export function WorkspaceView() {
           </TabsProvider>
           {overlayPanel === "scheduledJob" ? (
             <RouteOverlay>
-              <ScheduledJobView onClose={handleCloseOverlayPanel} />
+              <ScheduledJobView />
             </RouteOverlay>
           ) : overlayPanel === "overview" ? (
             <RouteOverlay>

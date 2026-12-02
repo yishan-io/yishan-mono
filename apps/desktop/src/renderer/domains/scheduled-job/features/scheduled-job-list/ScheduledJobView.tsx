@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { LuPanelLeft, LuPlus, LuZap } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { useScheduledJobsQuery } from "../../hooks/useScheduledJobs";
-import { CreateScheduledJobDialogView } from "../scheduled-job-create/CreateScheduledJobDialogView";
+import { JobDialog } from "../job-form/JobDialog";
 import { ScheduledJobDetailView } from "../scheduled-job-detail/ScheduledJobDetailView";
 import { ScheduledJobListItemView } from "./ScheduledJobListItemView";
 
@@ -29,15 +29,10 @@ const thSx = {
   bgcolor: "background.paper",
 } as const;
 
-type ScheduledJobViewProps = {
-  /** Called when the user closes the panel. */
-  onClose?: () => void;
-};
-
 const EMPTY_JOBS: Job[] = [];
 
 /** Renders the scheduled job management panel with list and detail views. */
-export function ScheduledJobView({ onClose: _onClose }: ScheduledJobViewProps = {}) {
+export function ScheduledJobView() {
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
   const toggleLeftShortcutLabel = getShortcutDisplayLabelById("toggle-left-pane", getRendererPlatform());
@@ -69,12 +64,7 @@ export function ScheduledJobView({ onClose: _onClose }: ScheduledJobViewProps = 
 
   // Detail view
   if (selectedJob) {
-    return (
-      <>
-        <ScheduledJobDetailView job={selectedJob} onBack={() => setSelectedJobId(null)} />
-        <CreateScheduledJobDialogView open={isCreateDialogOpen} onClose={() => setIsCreateDialogOpen(false)} />
-      </>
-    );
+    return <ScheduledJobDetailView job={selectedJob} onBack={() => setSelectedJobId(null)} />;
   }
 
   return (
@@ -193,7 +183,7 @@ export function ScheduledJobView({ onClose: _onClose }: ScheduledJobViewProps = 
         </Box>
       </Box>
 
-      <CreateScheduledJobDialogView open={isCreateDialogOpen} onClose={() => setIsCreateDialogOpen(false)} />
+      <JobDialog open={isCreateDialogOpen} onClose={() => setIsCreateDialogOpen(false)} />
     </>
   );
 }

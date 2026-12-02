@@ -12,7 +12,7 @@ import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getShortcutDisplayLabelById } from "../../../../shortcuts/shortcutDisplay";
 import { useIsScheduledJobBusy } from "../../hooks/useScheduledJobs";
-import { EditScheduledJobDialogView } from "../scheduled-job-update/EditScheduledJobDialogView";
+import { JobDialog } from "../job-form/JobDialog";
 import { ScheduledJobDetailFields } from "./ScheduledJobDetailFields";
 import { ScheduledJobRunsSidebar } from "./ScheduledJobRunsSidebar";
 import { useScheduledJobDetailState } from "./useScheduledJobDetailState";
@@ -144,7 +144,7 @@ export function ScheduledJobDetailView({ job, onBack }: ScheduledJobDetailViewPr
         </SplitPaneLayout>
       </Box>
 
-      <EditScheduledJobDialogView job={job} open={isEditOpen} onClose={() => setIsEditOpen(false)} />
+      <JobDialog job={job} open={isEditOpen} onClose={() => setIsEditOpen(false)} />
 
       <ConfirmDialog
         open={isDeleteOpen}

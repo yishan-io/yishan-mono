@@ -1,17 +1,13 @@
 import { Stack, TextField, Typography } from "@mui/material";
-import type { Dispatch, SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import type { ScheduledJobFormDraft } from "../../hooks/useScheduledJobFormState";
+import type { JobForm } from "./useJobForm";
 
 const runbookLabelSx = { letterSpacing: "0.08em", fontWeight: 700 };
 
-interface ScheduledJobPromptFieldsProps {
-  draft: ScheduledJobFormDraft;
-  setDraft: Dispatch<SetStateAction<ScheduledJobFormDraft>>;
-  isBusy: boolean;
-}
+type Props = { form: JobForm; disabled: boolean };
 
-function ScheduledJobPromptFields({ draft, setDraft, isBusy }: ScheduledJobPromptFieldsProps) {
+/** Name and prompt of a scheduled job. */
+export function PromptFields({ form: { draft, update }, disabled }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -20,9 +16,9 @@ function ScheduledJobPromptFields({ draft, setDraft, isBusy }: ScheduledJobPromp
         size="medium"
         autoFocus
         fullWidth
-        disabled={isBusy}
+        disabled={disabled}
         value={draft.name}
-        onChange={(event) => setDraft((previousDraft) => ({ ...previousDraft, name: event.target.value }))}
+        onChange={(event) => update({ name: event.target.value })}
         placeholder={t("scheduledJob.form.namePlaceholder")}
       />
       <Typography variant="caption" sx={[{ color: "text.secondary" }, runbookLabelSx]}>
@@ -37,13 +33,11 @@ function ScheduledJobPromptFields({ draft, setDraft, isBusy }: ScheduledJobPromp
         multiline
         minRows={18}
         maxRows={24}
-        disabled={isBusy}
+        disabled={disabled}
         value={draft.prompt}
-        onChange={(event) => setDraft((previousDraft) => ({ ...previousDraft, prompt: event.target.value }))}
+        onChange={(event) => update({ prompt: event.target.value })}
         placeholder={t("scheduledJob.form.promptPlaceholder")}
       />
     </Stack>
   );
 }
-
-export { ScheduledJobPromptFields };
