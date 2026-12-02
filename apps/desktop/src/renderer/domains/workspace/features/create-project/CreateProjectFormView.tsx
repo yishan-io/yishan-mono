@@ -10,30 +10,9 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
-import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolder, LuFolderOpen, LuGlobe } from "react-icons/lu";
-import { createProject } from "../../commands/projectCommands";
-import { deriveDefaultProjectName } from "./createProjectNameDerivation";
-
-type RepoDraft = {
-  name: string;
-  source: "local" | "remote";
-  path: string;
-  gitUrl: string;
-  nameEdited: boolean;
-  taskPrefix: string;
-  taskPrefixEdited: boolean;
-};
-
-type CreateProjectInput = {
-  name: string;
-  taskPrefix: string;
-  path?: string;
-  gitUrl?: string;
-};
+import { useCreateProjectForm } from "./useCreateProjectForm";
 
 type CreateProjectFormViewProps = {
   onCreated: () => void;
@@ -42,28 +21,6 @@ type CreateProjectFormViewProps = {
   autoFocus?: boolean;
   onBusyChange?: (isBusy: boolean) => void;
 };
-
-const defaultDraft: RepoDraft = {
-  name: "",
-  source: "local",
-  path: "",
-  gitUrl: "",
-  nameEdited: false,
-  taskPrefix: "",
-  taskPrefixEdited: false,
-};
-
-function deriveTaskPrefix(name: string): string {
-  const letters = name
-    .toUpperCase()
-    .replace(/[^A-Z]/g, "")
-    .slice(0, 5);
-  return letters.padEnd(3, "X");
-}
-
-function isValidTaskPrefix(taskPrefix: string): boolean {
-  return /^[A-Z]{3,5}$/.test(taskPrefix) && taskPrefix !== "PERS";
-}
 
 /** Shared project creation form used by the dialog and first-project onboarding. */
 export function CreateProjectFormView({
@@ -74,75 +31,18 @@ export function CreateProjectFormView({
   onBusyChange,
 }: CreateProjectFormViewProps) {
   const { t } = useTranslation();
-  const [repoDraft, setRepoDraft] = useState<RepoDraft>(defaultDraft);
-  const [pathError, setPathError] = useState<string | null>(null);
-
-  const createProjectMutation = useMutation({
-    mutationFn: async (input: CreateProjectInput) => {
-      await createProject(input);
-    },
-    onSuccess: () => {
-      setRepoDraft(defaultDraft);
-      onCreated();
-    },
-  });
-
-  const isCreating = createProjectMutation.isPending;
-  const isCreateDisabled =
-    repoDraft.name.trim().length === 0 ||
-    !isValidTaskPrefix(repoDraft.taskPrefix) ||
-    (repoDraft.source === "local"
-      ? repoDraft.path.trim().length === 0 || pathError !== null
-      : repoDraft.gitUrl.trim().length === 0);
-
-  useEffect(() => {
-    onBusyChange?.(isCreating);
-  }, [isCreating, onBusyChange]);
-
-  const handlePickRepoFolder = async () => {
-    const selectedPath = await getDesktopHostBridge().window.pickFolder({
-      startingFolder: repoDraft.path.trim() || undefined,
-    });
-    if (selectedPath) {
-      setPathError(null);
-      setRepoDraft((previous) => {
-        const nextName = previous.nameEdited ? previous.name : deriveDefaultProjectName(selectedPath);
-        return {
-          ...previous,
-          path: selectedPath,
-          name: nextName,
-          taskPrefix: previous.taskPrefixEdited ? previous.taskPrefix : deriveTaskPrefix(nextName),
-        };
-      });
-    }
-  };
-
-  const handleCreateRepo = () => {
-    if (isCreating) {
-      return;
-    }
-
-    const name = repoDraft.name.trim();
-    const location = repoDraft.source === "local" ? repoDraft.path.trim() : repoDraft.gitUrl.trim();
-
-    if (!name || !location) {
-      return;
-    }
-
-    createProjectMutation.mutate(
-      {
-        name,
-        taskPrefix: repoDraft.taskPrefix,
-        path: repoDraft.source === "local" ? location : "",
-        gitUrl: repoDraft.source === "remote" ? location : "",
-      },
-      {
-        onError: (error) => {
-          console.error("Failed to create project", error);
-        },
-      },
-    );
-  };
+  const {
+    repoDraft,
+    pathError,
+    isCreating,
+    isCreateDisabled,
+    handlePickRepoFolder,
+    handleSelectSource,
+    handleLocationChange,
+    handleNameChange,
+    handleTaskPrefixChange,
+    handleCreateRepo,
+  } = useCreateProjectForm({ onCreated, onBusyChange });
 
   return (
     <Stack
@@ -168,18 +68,7 @@ export function CreateProjectFormView({
             startIcon={<LuFolder size={14} />}
             variant={repoDraft.source === "local" ? "contained" : "outlined"}
             disabled={isCreating}
-            onClick={() => {
-              setPathError(null);
-              setRepoDraft((previous) => {
-                const nextName = previous.nameEdited ? previous.name : deriveDefaultProjectName(previous.path);
-                return {
-                  ...previous,
-                  source: "local",
-                  name: nextName,
-                  taskPrefix: previous.taskPrefixEdited ? previous.taskPrefix : deriveTaskPrefix(nextName),
-                };
-              });
-            }}
+            onClick={() => handleSelectSource("local")}
           >
             {t("project.form.source.local")}
           </Button>
@@ -187,18 +76,7 @@ export function CreateProjectFormView({
             startIcon={<LuGlobe size={14} />}
             variant={repoDraft.source === "remote" ? "contained" : "outlined"}
             disabled={isCreating}
-            onClick={() => {
-              setPathError(null);
-              setRepoDraft((previous) => {
-                const nextName = previous.nameEdited ? previous.name : deriveDefaultProjectName(previous.gitUrl);
-                return {
-                  ...previous,
-                  source: "remote",
-                  name: nextName,
-                  taskPrefix: previous.taskPrefixEdited ? previous.taskPrefix : deriveTaskPrefix(nextName),
-                };
-              });
-            }}
+            onClick={() => handleSelectSource("remote")}
           >
             {t("project.form.source.remote")}
           </Button>
@@ -220,20 +98,7 @@ export function CreateProjectFormView({
           helperText={pathError}
           value={repoDraft.source === "local" ? repoDraft.path : repoDraft.gitUrl}
           disabled={isCreating}
-          onChange={(event) => {
-            setPathError(null);
-            setRepoDraft((previous) => {
-              const nextLocation = event.target.value;
-              const nextName = previous.nameEdited ? previous.name : deriveDefaultProjectName(nextLocation);
-              return {
-                ...previous,
-                [repoDraft.source === "local" ? "path" : "gitUrl"]: nextLocation,
-                name: nextName,
-                taskPrefix: previous.taskPrefixEdited ? previous.taskPrefix : deriveTaskPrefix(nextName),
-                gitUrl: repoDraft.source === "local" ? "" : nextLocation,
-              };
-            });
-          }}
+          onChange={(event) => handleLocationChange(event.target.value)}
           fullWidth
           placeholder={repoDraft.source === "remote" ? "https://github.com/org/repo.git" : undefined}
           slotProps={
@@ -274,14 +139,7 @@ export function CreateProjectFormView({
         <TextField
           disabled={isCreating}
           value={repoDraft.name}
-          onChange={(event) =>
-            setRepoDraft((previous) => ({
-              ...previous,
-              name: event.target.value,
-              nameEdited: true,
-              taskPrefix: previous.taskPrefixEdited ? previous.taskPrefix : deriveTaskPrefix(event.target.value),
-            }))
-          }
+          onChange={(event) => handleNameChange(event.target.value)}
           fullWidth
         />
       </Box>
@@ -304,13 +162,7 @@ export function CreateProjectFormView({
             },
           }}
           value={repoDraft.taskPrefix}
-          onChange={(event) =>
-            setRepoDraft((previous) => ({
-              ...previous,
-              taskPrefix: event.target.value.toUpperCase(),
-              taskPrefixEdited: true,
-            }))
-          }
+          onChange={(event) => handleTaskPrefixChange(event.target.value)}
           fullWidth
           helperText={t("project.form.taskPrefixHelp", { defaultValue: "3–5 uppercase letters. PERS is reserved." })}
         />

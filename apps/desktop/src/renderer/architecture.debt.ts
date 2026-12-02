@@ -13,13 +13,7 @@
 export const DOMAIN_CYCLE_DEBT: readonly string[] = [];
 
 /** Files over the limit: 300 lines for .tsx, 500 lines for other files. */
-export const OVERSIZED_FILE_DEBT: readonly string[] = [
-  "domains/notification/features/configure-notifications/NotificationSettingsView.tsx",
-  "domains/overview/features/overview-dashboard/WorkspaceInsightsView.tsx",
-  "domains/workspace/features/create-project/CreateProjectFormView.tsx",
-  "domains/settings/features/settings-shell/ThemePreferencePicker.tsx",
-  "domains/workspace/features/create-workspace/BranchDropdown.tsx",
-];
+export const OVERSIZED_FILE_DEBT: readonly string[] = [];
 
 /**
  * Files that build react-query keys as literal arrays instead of using a

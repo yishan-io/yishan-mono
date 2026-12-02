@@ -1,13 +1,11 @@
-import { Box, InputAdornment, ListSubheader, Tab, Tabs, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, InputAdornment, ListSubheader, Tab, Tabs, TextField } from "@mui/material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LuFolderGit2, LuGitBranch, LuSearch } from "react-icons/lu";
+import { LuSearch } from "react-icons/lu";
+import { BranchDropdownOption } from "./BranchDropdownOption";
+import { type BranchDropdownGroups, ROW_HEIGHT, buildFlatRows } from "./branchDropdownRows";
 
-export type BranchDropdownGroups = {
-  localBranches: string[];
-  worktreeBranches: string[];
-  remoteBranches: string[];
-};
+export type { BranchDropdownGroups };
 
 type BranchDropdownProps = {
   groups: BranchDropdownGroups;
@@ -22,89 +20,9 @@ type BranchDropdownProps = {
   emptyRemoteLabel: string;
 };
 
-type FlatRow =
-  | { type: "header"; key: string; label: string }
-  | { type: "option"; key: string; value: string; label: string; indent: number; kind: "branch" | "worktree" };
-
-const ROW_HEIGHT = 36;
 const HEADER_HEIGHT = 28;
 const MAX_LIST_HEIGHT = 320;
 const OVERSCAN = 10;
-
-function matchBranch(branch: string, query: string): boolean {
-  if (!query) return true;
-  return branch.toLowerCase().includes(query);
-}
-
-function buildSectionRows(
-  branches: string[],
-  prefix: string,
-  indent: number,
-  kind: "branch" | "worktree",
-  query: string,
-): FlatRow[] {
-  const filtered = query ? branches.filter((b) => matchBranch(b, query)) : branches;
-  if (filtered.length === 0) {
-    return [];
-  }
-  return filtered.map((branch) => ({
-    type: "option" as const,
-    key: `${prefix}-${branch}`,
-    value: branch,
-    label: branch,
-    indent,
-    kind,
-  }));
-}
-
-function buildFlatRows(
-  activeSection: "local" | "remote",
-  groups: BranchDropdownGroups,
-  query: string,
-  branchesLabel: string,
-  worktreesLabel: string,
-  emptyLocalLabel: string,
-  emptyWorktreeLabel: string,
-  emptyRemoteLabel: string,
-): FlatRow[] {
-  const rows: FlatRow[] = [];
-  const trimmedQuery = query.trim().toLowerCase();
-
-  if (activeSection === "local") {
-    const localRows = buildSectionRows(groups.localBranches, "local", 4, "branch", trimmedQuery);
-    const worktreeRows = buildSectionRows(groups.worktreeBranches, "worktree", 4, "worktree", trimmedQuery);
-
-    rows.push({ type: "header", key: "local-header", label: branchesLabel });
-    if (localRows.length > 0) {
-      rows.push(...localRows);
-    } else {
-      rows.push({ type: "option", key: "local-empty", value: "", label: emptyLocalLabel, indent: 4, kind: "branch" });
-    }
-
-    rows.push({ type: "header", key: "worktree-header", label: worktreesLabel });
-    if (worktreeRows.length > 0) {
-      rows.push(...worktreeRows);
-    } else {
-      rows.push({
-        type: "option",
-        key: "worktree-empty",
-        value: "",
-        label: emptyWorktreeLabel,
-        indent: 4,
-        kind: "worktree",
-      });
-    }
-  } else {
-    const remoteRows = buildSectionRows(groups.remoteBranches, "remote", 2, "branch", trimmedQuery);
-    if (remoteRows.length > 0) {
-      rows.push(...remoteRows);
-    } else {
-      rows.push({ type: "option", key: "remote-empty", value: "", label: emptyRemoteLabel, indent: 2, kind: "branch" });
-    }
-  }
-
-  return rows;
-}
 
 export function BranchDropdown({
   groups,
@@ -189,67 +107,6 @@ export function BranchDropdown({
     });
     return () => cancelAnimationFrame(timer);
   }, []);
-
-  const renderOption = useCallback(
-    (row: FlatRow & { type: "option" }) => (
-      <Box
-        component="li"
-        role="menuitem"
-        aria-selected={selectedValueSet.has(row.value)}
-        onClick={() => {
-          if (row.value) {
-            onSelect(row.value);
-          }
-        }}
-        sx={{
-          pl: row.indent,
-          pr: 1,
-          maxWidth: "100%",
-          overflow: "hidden",
-          minHeight: `${ROW_HEIGHT}px`,
-          display: "flex",
-          alignItems: "center",
-          cursor: row.value ? "pointer" : "default",
-          opacity: row.value ? 1 : 0.5,
-          bgcolor: selectedValueSet.has(row.value) ? "action.selected" : "transparent",
-          "&:hover": row.value ? { bgcolor: "action.hover" } : {},
-        }}
-      >
-        <Tooltip title={row.label} placement="top" enterDelay={500} enterTouchDelay={500}>
-          <Box
-            component="span"
-            sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 0.75,
-              minWidth: 0,
-              width: "100%",
-              maxWidth: "100%",
-            }}
-          >
-            <Box component="span" sx={{ display: "inline-flex", flexShrink: 0 }}>
-              {row.kind === "worktree" ? <LuFolderGit2 size={14} /> : <LuGitBranch size={14} />}
-            </Box>
-            <Typography
-              variant="body2"
-              noWrap
-              sx={{
-                display: "block",
-                flex: 1,
-                minWidth: 0,
-                maxWidth: "100%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {row.label}
-            </Typography>
-          </Box>
-        </Tooltip>
-      </Box>
-    ),
-    [onSelect, selectedValueSet],
-  );
 
   return (
     <Box>
@@ -341,7 +198,7 @@ export function BranchDropdown({
                   transform: `translateY(${virtualItem.start}px)`,
                 }}
               >
-                {renderOption(row)}
+                <BranchDropdownOption row={row} selected={selectedValueSet.has(row.value)} onSelect={onSelect} />
               </div>
             );
           })}
