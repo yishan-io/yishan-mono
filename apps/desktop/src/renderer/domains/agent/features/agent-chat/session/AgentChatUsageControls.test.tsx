@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createTheme, ThemeProvider } from "@mui/material/styles";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { agentChatStore } from "../../../state/agentChatStore";

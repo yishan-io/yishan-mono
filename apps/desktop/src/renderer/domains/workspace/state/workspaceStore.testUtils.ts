@@ -1,10 +1,10 @@
 import { getQueryScope } from "@renderer/domains/session";
 import { rendererQueryClient } from "@renderer/queryClient";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
-import { projectKeys } from "../queries/projectKeys";
-import { buildProject } from "../state/projectStore.testUtils";
 import { isFolderWorkspace } from "../local-folder/localFolder";
+import { projectKeys } from "../queries/projectKeys";
 import { workspaceKeys } from "../queries/workspaceQueries";
+import { buildProject } from "../state/projectStore.testUtils";
 
 /** A daemon workspace row with defaults for what a test does not care about. */
 export function buildWorkspace(overrides: Partial<WorkspaceRecord> & { id: string }): WorkspaceRecord {

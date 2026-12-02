@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../domains/workspace/state/projectStore";
 import { sessionStore } from "../../domains/session/state/sessionStore";
+import { projectStore } from "../../domains/workspace/state/projectStore";
 import { layoutStore } from "../state/layoutStore";
 import { overlayPanelStore } from "../state/overlayPanelStore";
 import { tabStore } from "../state/tabStore";

@@ -11,6 +11,8 @@ export function startAgentTaskRunSessions(subscribe: SubscribeDaemonEvent = subs
     if (!taskRunSessionId || !worktreePath) {
       return;
     }
-    agentSessionStore.getState().open({ workspaceId, title: taskRunTitle, cwd: worktreePath, sessionId: taskRunSessionId });
+    agentSessionStore
+      .getState()
+      .open({ workspaceId, title: taskRunTitle, cwd: worktreePath, sessionId: taskRunSessionId });
   });
 }

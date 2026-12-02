@@ -45,8 +45,10 @@ describe("permissionPolicy", () => {
     const isMainWindow = (id: number) => id === 100;
     applyPermissionPolicy(session, isMainWindow);
 
-    const requestHandler = mocks.requestHandler!;
-    const checkHandler = mocks.checkHandler!;
+    const { requestHandler, checkHandler } = mocks;
+    if (!requestHandler || !checkHandler) {
+      throw new Error("permission handlers were not registered");
+    }
 
     // Main window: clipboard allowed.
     let result = false;

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { AppThemePreferenceProvider } from "@renderer/domains/preferences";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppThemePreferenceProvider } from "@renderer/domains/preferences";
 import { SettingsView } from "../settings-shell/SettingsView";
 
 // Lazy settings tabs load real feature modules under full-suite load; the

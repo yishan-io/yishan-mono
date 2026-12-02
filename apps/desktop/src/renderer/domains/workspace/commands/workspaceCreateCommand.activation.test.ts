@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { projectStore } from "../state/projectStore";
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { sessionStore } from "@renderer/domains/session";
-import { getWorkspaces } from "../state/workspaceLookups";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { projectStore } from "../state/projectStore";
 import { workspaceCreateProgressStore } from "../state/workspaceCreateProgressStore";
+import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspace } from "./workspaceCreateCommand";
 

@@ -2,8 +2,8 @@
 
 import { tabStore } from "@renderer/app/state/tabStore";
 import { projectStore } from "@renderer/domains/workspace";
-import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

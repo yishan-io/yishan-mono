@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { getProjects } from "../../state/projectLookups";
 import { buildProject, seedProjects } from "@renderer/domains/workspace/state/projectStore.testUtils";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import { initI18n } from "@renderer/i18n";
@@ -8,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDefaultWorktreeLocation } from "../../daemon/projectDaemonClient";
+import { getProjects } from "../../state/projectLookups";
 import { projectStore } from "../../state/projectStore";
 import { ProjectConfigDialogView } from "./ProjectConfigDialogView";
 import { useProjectConfigActions } from "./useProjectConfigActions";

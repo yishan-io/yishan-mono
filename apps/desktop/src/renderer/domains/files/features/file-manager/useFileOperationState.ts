@@ -24,14 +24,20 @@ export type UseFileOperationStateResult = {
 const alwaysCurrent = () => true;
 
 /** Manages file-tree operation progress + failure state. */
-export function useFileOperationState(selectedWorkspaceWorktreePath: string | undefined, isCurrentListing = alwaysCurrent): UseFileOperationStateResult {
+export function useFileOperationState(
+  selectedWorkspaceWorktreePath: string | undefined,
+  isCurrentListing = alwaysCurrent,
+): UseFileOperationStateResult {
   const [fileOperationState, setFileOperationState] = useState<FileOperationState | null>(null);
   const [fileOperationError, writeFileOperationError] = useState<string | null>(null);
 
   const activeOperation = useRef<string | null>(null);
-  const setFileOperationError = useCallback((value: string | null) => {
-    if (isCurrentListing()) writeFileOperationError(value);
-  }, [isCurrentListing]);
+  const setFileOperationError = useCallback(
+    (value: string | null) => {
+      if (isCurrentListing()) writeFileOperationError(value);
+    },
+    [isCurrentListing],
+  );
 
   const beginFileOperation = useCallback(
     (mode: FileOperationState["mode"]) => {
@@ -53,36 +59,42 @@ export function useFileOperationState(selectedWorkspaceWorktreePath: string | un
     [selectedWorkspaceWorktreePath, isCurrentListing, setFileOperationError],
   );
 
-  const completeFileOperation = useCallback((operationId: string): void => {
-    if (!isCurrentListing() || activeOperation.current !== operationId) return;
-    setFileOperationState((currentState) => {
-      if (!currentState || currentState.operationId !== operationId) {
-        return currentState;
-      }
+  const completeFileOperation = useCallback(
+    (operationId: string): void => {
+      if (!isCurrentListing() || activeOperation.current !== operationId) return;
+      setFileOperationState((currentState) => {
+        if (!currentState || currentState.operationId !== operationId) {
+          return currentState;
+        }
 
-      return {
-        ...currentState,
-        status: "completed",
-        processed: 1,
-        total: 1,
-      };
-    });
-  }, [isCurrentListing]);
+        return {
+          ...currentState,
+          status: "completed",
+          processed: 1,
+          total: 1,
+        };
+      });
+    },
+    [isCurrentListing],
+  );
 
-  const failFileOperation = useCallback((operationId: string, error: unknown): void => {
-    if (!isCurrentListing() || activeOperation.current !== operationId) return;
-    setFileOperationState((currentState) => {
-      if (!currentState || currentState.operationId !== operationId) {
-        return currentState;
-      }
+  const failFileOperation = useCallback(
+    (operationId: string, error: unknown): void => {
+      if (!isCurrentListing() || activeOperation.current !== operationId) return;
+      setFileOperationState((currentState) => {
+        if (!currentState || currentState.operationId !== operationId) {
+          return currentState;
+        }
 
-      return {
-        ...currentState,
-        status: "failed",
-      };
-    });
-    setFileOperationError(getFileOperationErrorMessage(error));
-  }, [isCurrentListing, setFileOperationError]);
+        return {
+          ...currentState,
+          status: "failed",
+        };
+      });
+      setFileOperationError(getFileOperationErrorMessage(error));
+    },
+    [isCurrentListing, setFileOperationError],
+  );
 
   const resetFileOperationState = useCallback((): void => {
     activeOperation.current = null;

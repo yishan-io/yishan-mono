@@ -34,7 +34,6 @@ export function DiagramZoomOverlay({ svgContent, onClose }: DiagramZoomOverlayPr
     handleReset,
   } = useDiagramPanZoom(svgContent);
 
-
   return (
     <Dialog
       open

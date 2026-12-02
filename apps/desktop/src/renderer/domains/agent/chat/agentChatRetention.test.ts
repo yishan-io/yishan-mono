@@ -81,10 +81,9 @@ describe("mergeActiveTurnHistory", () => {
       content: "fresh result",
     } satisfies AgentMessage;
 
-    expect(mergeActiveTurnHistory([staleHistoryOwner], [liveToolCallOwner, liveToolResult], {}, { "assistant-1": true })).toEqual([
-      liveToolCallOwner,
-      liveToolResult,
-    ]);
+    expect(
+      mergeActiveTurnHistory([staleHistoryOwner], [liveToolCallOwner, liveToolResult], {}, { "assistant-1": true }),
+    ).toEqual([liveToolCallOwner, liveToolResult]);
   });
 
   it("keeps live subagent lifecycle messages missing from RPC history", () => {

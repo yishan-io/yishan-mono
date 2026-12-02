@@ -15,14 +15,14 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) =>
       (
-        {
+        ({
           "settings.cli.agentsTitle": "Agents",
           "settings.agents.description": "Detected agent CLIs",
           "settings.agents.items.opencode": "OpenCode",
           "settings.agents.status.versionUnknown": "Unknown version",
           "settings.agents.status.checking": "Checking",
           "settings.agents.noneDetected": "No agents detected",
-        } as Record<string, string>
+        }) as Record<string, string>
       )[key] ?? key,
   }),
 }));

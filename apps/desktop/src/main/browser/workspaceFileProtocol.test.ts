@@ -26,6 +26,14 @@ function buildRequest(url: string, headers: Record<string, string> = {}): Reques
   return new Request(url, { headers });
 }
 
+function registeredHandler(): (request: Request) => Promise<Response> {
+  const handler = mocks.handlers.get("yishan-file");
+  if (!handler) {
+    throw new Error("yishan-file handler was not registered");
+  }
+  return handler;
+}
+
 describe("workspaceFileProtocol", () => {
   afterEach(() => {
     mocks.handlers.clear();
@@ -39,21 +47,21 @@ describe("workspaceFileProtocol", () => {
 
   it("rejects requests with the wrong hostname", async () => {
     registerWorkspaceFileProtocol();
-    const handler = mocks.handlers.get("yishan-file")!;
+    const handler = registeredHandler();
     const response = await handler(buildRequest("yishan-file://wrong-host"));
     expect(response.status).toBe(404);
   });
 
   it("rejects requests missing workspaceWorktreePath or relativePath", async () => {
     registerWorkspaceFileProtocol();
-    const handler = mocks.handlers.get("yishan-file")!;
+    const handler = registeredHandler();
     const response = await handler(buildRequest("yishan-file://workspace-file?workspaceWorktreePath=/tmp/worktree"));
     expect(response.status).toBe(400);
   });
 
   it("rejects paths that escape the workspace root", async () => {
     registerWorkspaceFileProtocol();
-    const handler = mocks.handlers.get("yishan-file")!;
+    const handler = registeredHandler();
     const response = await handler(
       buildRequest("yishan-file://workspace-file?workspaceWorktreePath=/tmp/worktree&relativePath=../../etc/passwd"),
     );
@@ -68,7 +76,7 @@ describe("workspaceFileProtocol", () => {
       }),
     );
     registerWorkspaceFileProtocol();
-    const handler = mocks.handlers.get("yishan-file")!;
+    const handler = registeredHandler();
     const response = await handler(
       buildRequest("yishan-file://workspace-file?workspaceWorktreePath=/tmp/worktree&relativePath=src/main.ts"),
     );
@@ -80,7 +88,7 @@ describe("workspaceFileProtocol", () => {
   it("returns 500 when the file read fails", async () => {
     mocks.fetchMock.mockRejectedValueOnce(new Error("ENOENT"));
     registerWorkspaceFileProtocol();
-    const handler = mocks.handlers.get("yishan-file")!;
+    const handler = registeredHandler();
     const response = await handler(
       buildRequest("yishan-file://workspace-file?workspaceWorktreePath=/tmp/worktree&relativePath=missing.ts"),
     );

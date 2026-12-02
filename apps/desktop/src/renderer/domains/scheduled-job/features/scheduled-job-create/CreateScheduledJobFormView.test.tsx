@@ -4,8 +4,8 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { sessionStore } from "../../../../domains/session/state/sessionStore";
+import { projectStore } from "../../../../domains/workspace/state/projectStore";
 import { CreateScheduledJobFormView } from "./CreateScheduledJobFormView";
 
 const mocked = vi.hoisted(() => ({

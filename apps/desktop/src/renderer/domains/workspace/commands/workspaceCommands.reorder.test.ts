@@ -1,8 +1,9 @@
-// @vitest-environment jsdom
-import { getWorkspaces } from "../state/workspaceLookups";
 import { buildWorkspace, seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// @vitest-environment jsdom
+import { getWorkspaces } from "../state/workspaceLookups";
 import { reorderWorkspace } from "./workspaceCommands";
 
 const project = vi.hoisted(() => ({ saveWorkspaceOrder: vi.fn() }));

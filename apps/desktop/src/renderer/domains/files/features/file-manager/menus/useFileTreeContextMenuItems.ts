@@ -216,12 +216,11 @@ export function useFileTreeContextMenuItems({
 
   // Memoize so the ContextMenu submenu-reset effect only fires on real position
   // changes, not on unrelated parent re-renders.
+  const mouseX = contextMenu?.mouseX;
+  const mouseY = contextMenu?.mouseY;
   const anchorPosition = useMemo(
-    () =>
-      contextMenu && typeof contextMenu.mouseX === "number" && typeof contextMenu.mouseY === "number"
-        ? { top: contextMenu.mouseY, left: contextMenu.mouseX }
-        : undefined,
-    [contextMenu?.mouseX, contextMenu?.mouseY],
+    () => (typeof mouseX === "number" && typeof mouseY === "number" ? { top: mouseY, left: mouseX } : undefined),
+    [mouseX, mouseY],
   );
 
   return {

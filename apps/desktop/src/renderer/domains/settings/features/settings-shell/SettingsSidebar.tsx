@@ -136,9 +136,7 @@ export function SettingsSidebar({
                         <ListItemIcon sx={{ minWidth: 28 }}>
                           <Icon size={16} />
                         </ListItemIcon>
-                        <ListItemText
-                          primary={renderSidebarLabel(t(item.labelKey))}
-                        />
+                        <ListItemText primary={renderSidebarLabel(t(item.labelKey))} />
                       </ListItemButton>
                     );
                   })}

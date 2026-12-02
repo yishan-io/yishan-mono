@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor, render, screen, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { sendAgentPrompt } from "../../../commands/agentChatCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
@@ -83,11 +83,12 @@ it("surfaces read errors and blocks sending instead of dropping the image", asyn
   expect(result.current.attachments).toHaveLength(0);
 });
 
-
 it("cancels a removed pending image and allows text submit without stale read errors", async () => {
   agentChatStore.getState().initSession("image-tab", "session");
   let pending: FileReader | undefined;
-  vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) { pending = this; });
+  vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
+    pending = this;
+  });
   const abort = vi.spyOn(FileReader.prototype, "abort");
   const { result } = renderHook(() => useAgentChatComposerDraft(input));
   act(() => result.current.handleImagesPaste([new File(["image"], "pending.png", { type: "image/png" })]));
@@ -97,9 +98,17 @@ it("cancels a removed pending image and allows text submit without stale read er
   act(() => result.current.handleRemoveAttachment(id));
   expect(abort).toHaveBeenCalledOnce();
   vi.mocked(sendAgentPrompt).mockResolvedValueOnce(undefined);
-  await act(async () => { expect(await result.current.handleSubmit("hello")).toBe(true); });
-  pending.addEventListener("error", function (event) { staleError?.call(this, event); });
-  act(() => { pending?.dispatchEvent(new ProgressEvent("error")); });
+  await act(async () => {
+    expect(await result.current.handleSubmit("hello")).toBe(true);
+  });
+  pending.addEventListener("error", function (event) {
+    staleError?.call(this, event);
+  });
+
+  act(() => {
+    pending?.dispatchEvent(new ProgressEvent("error"));
+  });
+
   expect(result.current.attachments).toEqual([]);
   expect(agentChatStore.getState().sessionsByTabId["image-tab"]?.turnError).toBeFalsy();
 });
@@ -107,7 +116,9 @@ it("cancels a removed pending image and allows text submit without stale read er
 it("aborts pending readers on unmount and ignores late callbacks", () => {
   agentChatStore.getState().initSession("image-tab", "session");
   const readers: FileReader[] = [];
-  vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) { readers.push(this); });
+  vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
+    readers.push(this);
+  });
   const abort = vi.spyOn(FileReader.prototype, "abort");
   const { result, unmount } = renderHook(() => useAgentChatComposerDraft(input));
   act(() => result.current.handleImagesPaste([new File(["image"], "pending.png", { type: "image/png" })]));
@@ -116,7 +127,13 @@ it("aborts pending readers on unmount and ignores late callbacks", () => {
   const staleError = reader.onerror;
   unmount();
   expect(abort).toHaveBeenCalledOnce();
-  reader.addEventListener("error", function (event) { staleError?.call(this, event); });
-  act(() => { reader.dispatchEvent(new ProgressEvent("error")); });
+  reader.addEventListener("error", function (event) {
+    staleError?.call(this, event);
+  });
+
+  act(() => {
+    reader.dispatchEvent(new ProgressEvent("error"));
+  });
+
   expect(agentChatStore.getState().sessionsByTabId["image-tab"]?.turnError).toBeFalsy();
 });

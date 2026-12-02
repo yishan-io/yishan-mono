@@ -88,6 +88,7 @@ export function useSessionBootstrap() {
     };
   }, [authStatusResolved, setAuthState]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a user change (login in another window) must bootstrap the session again
   useEffect(() => {
     if (!authStatusResolved || !isAuthenticated) {
       setAppBootstrapReady(false);
