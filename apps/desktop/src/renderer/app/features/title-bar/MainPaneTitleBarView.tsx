@@ -5,7 +5,7 @@ import { resolveWorkspaceNotificationColor } from "@renderer/domains/notificatio
 
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import { chatStore } from "@renderer/domains/agent";
-import { renderProjectIcon, updateProjectConfig, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
+import { renderProjectIcon, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
 import { filterVisibleProjects } from "@renderer/domains/workspace";
 import {
   resolveWorkspaceIdForProject,
@@ -15,24 +15,22 @@ import {
   workspaceSelectionStore,
 } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { PaneHeader } from "@renderer/ui/components/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/components/PaneToggleButton";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuPanelLeft, LuPlay } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
 import { DaemonVersionWarningControl } from "../launch/DaemonVersionWarningControl";
 import { WorkspacePortsMenuControl } from "../main-workspace-shell/WorkspacePortsMenuControl";
+import { AddProjectCommandDialog } from "./AddProjectCommandDialog";
+import { ProjectCommandsMenu } from "./ProjectCommandsMenu";
 import { renderWorkspaceKindIcon, resolvePrimaryWorkspaceId } from "./mainPaneTitleBar";
-import {
-  AddProjectCommandDialog,
-  ProjectCommandsMenu,
-  RepoSelectorMenu,
-  WorkspaceSelectorMenu,
-} from "./mainPaneTitleBarMenus";
+import { RepoSelectorMenu, WorkspaceSelectorMenu } from "./mainPaneTitleBarMenus";
+import { useAddProjectCommand } from "./useAddProjectCommand";
+import { useFullscreenDisplayMode } from "./useFullscreenDisplayMode";
 
 /** Renders the main pane title bar with repo/workspace selectors and pane toggle controls. */
 export function MainPaneTitleBarView() {
@@ -61,17 +59,25 @@ export function MainPaneTitleBarView() {
         shortcut: toggleLeftShortcutLabel,
       })
     : t("layout.toggleLeftSidebar");
-  const [isFullscreenDisplayMode, setIsFullscreenDisplayMode] = useState(false);
+  const isFullscreenDisplayMode = useFullscreenDisplayMode();
   const shouldReserveMacWindowControlsInset =
     rendererPlatform === "darwin" && leftCollapsed && !isFullscreenDisplayMode;
   const [repoMenuAnchorEl, setRepoMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [workspaceMenuAnchorEl, setWorkspaceMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [commandMenuAnchorEl, setCommandMenuAnchorEl] = useState<null | HTMLElement>(null);
-  const [isAddCommandDialogOpen, setIsAddCommandDialogOpen] = useState(false);
-  const [newCommandNameValue, setNewCommandNameValue] = useState("");
-  const [newCommandLineValue, setNewCommandLineValue] = useState("");
-  const [isSavingCommand, setIsSavingCommand] = useState(false);
-  const [addCommandError, setAddCommandError] = useState("");
+  const {
+    isAddCommandDialogOpen,
+    newCommandNameValue,
+    newCommandLineValue,
+    isSavingCommand,
+    addCommandError,
+    isAddCommandDisabled,
+    setNewCommandNameValue,
+    setNewCommandLineValue,
+    openDialog: openAddCommandDialog,
+    closeDialog: closeAddCommandDialog,
+    handleSaveNewCommand,
+  } = useAddProjectCommand(selectedRepo);
   const [repoSearchValue, setRepoSearchValue] = useState("");
   const [workspaceSearchValue, setWorkspaceSearchValue] = useState("");
   const isRepoMenuOpen = Boolean(repoMenuAnchorEl);
@@ -87,13 +93,6 @@ export function MainPaneTitleBarView() {
   const filteredWorkspaceOptions = workspacesForSelectedRepo.filter((workspace) =>
     workspaceName(workspace).toLowerCase().includes(workspaceSearchValue.trim().toLowerCase()),
   );
-  const trimmedNewCommandNameValue = newCommandNameValue.trim();
-  const trimmedNewCommandLineValue = newCommandLineValue.trim();
-  const isAddCommandDisabled =
-    !selectedRepo ||
-    trimmedNewCommandNameValue.length === 0 ||
-    trimmedNewCommandLineValue.length === 0 ||
-    isSavingCommand;
   const resolveWorkspaceIconColor = (workspaceId: string) =>
     resolveWorkspaceNotificationColor(
       resolveWorkspaceNotificationTone({
@@ -101,84 +100,6 @@ export function MainPaneTitleBarView() {
         unreadTone: workspaceUnreadToneByWorkspaceId[workspaceId],
       }),
     );
-  useEffect(() => {
-    let isDisposed = false;
-    /** Syncs one fullscreen snapshot from the host window state. */
-    const syncFullscreenState = async () => {
-      try {
-        const isFullscreen = await getDesktopHostBridge().window.isFullscreen();
-        if (!isDisposed) {
-          setIsFullscreenDisplayMode(isFullscreen);
-        }
-      } catch {
-        if (!isDisposed) {
-          setIsFullscreenDisplayMode(false);
-        }
-      }
-    };
-
-    const handleWindowResize = () => {
-      void syncFullscreenState();
-    };
-
-    void syncFullscreenState();
-    window.addEventListener("resize", handleWindowResize);
-
-    return () => {
-      isDisposed = true;
-      window.removeEventListener("resize", handleWindowResize);
-    };
-  }, []);
-
-  const handleSaveNewCommand = async () => {
-    if (!selectedRepo || trimmedNewCommandNameValue.length === 0 || trimmedNewCommandLineValue.length === 0) {
-      return;
-    }
-
-    const existingCommands = (selectedRepo.commands ?? []).filter(
-      (item) => item.name.trim().length > 0 && item.command.trim().length > 0,
-    );
-    const duplicate = existingCommands.some(
-      (item) => item.name.trim() === trimmedNewCommandNameValue || item.command.trim() === trimmedNewCommandLineValue,
-    );
-    if (duplicate) {
-      setIsAddCommandDialogOpen(false);
-      setNewCommandNameValue("");
-      setNewCommandLineValue("");
-      setAddCommandError("");
-      return;
-    }
-
-    setIsSavingCommand(true);
-    setAddCommandError("");
-    try {
-      await updateProjectConfig(selectedRepo.id, {
-        name: selectedRepo.name,
-        contextEnabled: selectedRepo.contextEnabled,
-        icon: selectedRepo.icon ?? undefined,
-        color: selectedRepo.color ?? undefined,
-        setupScript: selectedRepo.setupScript ?? "",
-        postScript: selectedRepo.postScript ?? "",
-        commands: [
-          ...existingCommands,
-          {
-            name: trimmedNewCommandNameValue,
-            command: trimmedNewCommandLineValue,
-          },
-        ],
-      });
-      setIsAddCommandDialogOpen(false);
-      setNewCommandNameValue("");
-      setNewCommandLineValue("");
-      setAddCommandError("");
-    } catch (error) {
-      console.error("Failed to add project command", error);
-      setAddCommandError("Failed to save command. Please try again.");
-    } finally {
-      setIsSavingCommand(false);
-    }
-  };
-
   return (
     <>
       <PaneHeader showMacInset={shouldReserveMacWindowControlsInset} macInsetTestId="main-pane-macos-controls-inset">
@@ -306,10 +227,7 @@ export function MainPaneTitleBarView() {
         terminalTitle={t("terminal.title")}
         onOpenAddDialog={() => {
           setCommandMenuAnchorEl(null);
-          setNewCommandNameValue("");
-          setNewCommandLineValue("");
-          setAddCommandError("");
-          setIsAddCommandDialogOpen(true);
+          openAddCommandDialog();
         }}
       />
       <WorkspaceSelectorMenu
@@ -335,10 +253,7 @@ export function MainPaneTitleBarView() {
         commandNameValue={newCommandNameValue}
         commandLineValue={newCommandLineValue}
         errorMessage={addCommandError}
-        onClose={() => {
-          setIsAddCommandDialogOpen(false);
-          setAddCommandError("");
-        }}
+        onClose={closeAddCommandDialog}
         onNameChange={setNewCommandNameValue}
         onCommandChange={setNewCommandLineValue}
         onSubmit={() => void handleSaveNewCommand()}

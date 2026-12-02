@@ -1,53 +1,26 @@
 import { Box } from "@mui/material";
-import { chatStore } from "@renderer/domains/agent";
-import { useDetectedExternalAppIds } from "@renderer/domains/files";
-import { sessionStore } from "@renderer/domains/session";
-import {
-  deleteProject,
-  moveProject,
-  projectStore,
-  useLastUsedExternalAppId,
-  useProjectDeletionFlow,
-  useProjects,
-} from "@renderer/domains/workspace";
+import { deleteProject, moveProject, useProjectDeletionFlow, useProjects } from "@renderer/domains/workspace";
 
-import {
-  WorkspaceDeleteDialogView,
-  getWorkspace,
-  useWorkspaces,
-  workspaceSelectionStore,
-} from "@renderer/domains/workspace";
-import { WorkspaceInfoPopperView } from "@renderer/domains/workspace";
+import { useWorkspaces, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useWorkspaceDeletionFlow } from "@renderer/domains/workspace";
 import { useWorkspaceInfoHover } from "@renderer/domains/workspace";
-import { closeWorkspace, deleteLocalFolder, reorderWorkspace } from "@renderer/domains/workspace";
+import { closeWorkspace, reorderWorkspace } from "@renderer/domains/workspace";
 import { subscribeOpenCreateWorkspaceDialog } from "@renderer/domains/workspace";
 import { useContextMenuState } from "@renderer/hooks/useContextMenuState";
 import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppressNativeContextMenuWhileOpen";
-import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuSettings, LuTrash2 } from "react-icons/lu";
-import {
-  type ExternalAppId,
-  SYSTEM_FILE_MANAGER_APP_ID,
-  findExternalAppPreset,
-  getExternalAppMenuEntries,
-  isExternalAppPlatformSupported,
-  isExternalAppPresetReliablyDetectableOnPlatform,
-  isExternalAppPresetSupportedOnPlatform,
-} from "../../../../shared/contracts/externalApps";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
-import { ContextMenu, type ContextMenuEntry } from "../../../ui/components/ContextMenu";
 import { ProjectListMenus } from "./ProjectListMenus";
+import { useMarkFocusedWorkspaceNotificationsRead } from "./useMarkFocusedWorkspaceNotificationsRead";
+import { useWorkspaceExternalAppMenu } from "./useWorkspaceExternalAppMenu";
 import { useWorkspaceNavigatorDialogState } from "./useWorkspaceNavigatorDialogState";
 import { useWorkspaceNavigatorFoldState } from "./useWorkspaceNavigatorFoldState";
 import { useWorkspaceNavigatorTreeData } from "./useWorkspaceNavigatorTreeData";
 import { useWorkspaceNavigatorTreeHandlers } from "./useWorkspaceNavigatorTreeHandlers";
+import { useWorkspaceRootOpeners } from "./useWorkspaceRootOpeners";
 import { WorkspaceTree } from "./workspace-tree";
-import type { WorkspaceTreeWorkspace } from "./workspace-tree";
-import type { WorkspaceTreeRow } from "./workspace-tree/types";
 
 /**
  * Cross-Domain workspace navigator: renders project rows and nested workspace
@@ -62,8 +35,6 @@ export function WorkspaceNavigatorView() {
   const workspaces = useWorkspaces() ?? [];
   const selectedProjectId = workspaceSelectionStore((state) => state.activeProjectId);
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
-  const lastUsedExternalAppId = useLastUsedExternalAppId();
-  const workspaceUnreadToneByWorkspaceId = chatStore((state) => state.workspaceUnreadToneByWorkspaceId);
   const {
     menu: projectContextMenu,
     openMenu: openProjectContextMenu,
@@ -135,12 +106,15 @@ export function WorkspaceNavigatorView() {
     workspaceByProjectId,
   } = useWorkspaceNavigatorTreeData({ foldedProjectIds });
 
-  const [isAppFocused, setIsAppFocused] = useState(() => document.hasFocus());
+  const {
+    canOpenWorkspaceInExternalApp,
+    externalAppMenuEntries,
+    lastUsedWorkspaceExternalAppPreset,
+    openWorkspaceInLastUsedExternalAppActionLabel,
+    openWorkspaceInFileManagerActionLabel,
+  } = useWorkspaceExternalAppMenu();
+  useMarkFocusedWorkspaceNotificationsRead(selectedWorkspaceId);
   const rendererPlatform = getRendererPlatform();
-  const canOpenWorkspaceInExternalApp = isExternalAppPlatformSupported(rendererPlatform);
-  const detectedExternalAppIds = useDetectedExternalAppIds();
-  const openWorkspaceInFileManagerActionLabel =
-    rendererPlatform === "win32" ? t("workspace.actions.openInExplorer") : t("workspace.actions.openInFinder");
   const createWorkspaceShortcutLabel = getShortcutDisplayLabelById("create-workspace", rendererPlatform);
   const createWorkspaceTooltipLabel = createWorkspaceShortcutLabel
     ? t("layout.toggleWithShortcut", {
@@ -148,68 +122,7 @@ export function WorkspaceNavigatorView() {
         shortcut: createWorkspaceShortcutLabel,
       })
     : t("workspace.actions.add");
-  const lastUsedWorkspaceExternalAppPreset = lastUsedExternalAppId
-    ? findExternalAppPreset(lastUsedExternalAppId)
-    : null;
-  const externalAppMenuEntries = useMemo(
-    () =>
-      detectedExternalAppIds === undefined ? [] : getExternalAppMenuEntries(rendererPlatform, detectedExternalAppIds),
-    [detectedExternalAppIds, rendererPlatform],
-  );
-  const filteredLastUsedWorkspaceExternalAppPreset = useMemo(() => {
-    if (!lastUsedWorkspaceExternalAppPreset) {
-      return null;
-    }
 
-    if (!isExternalAppPresetSupportedOnPlatform(lastUsedWorkspaceExternalAppPreset.id, rendererPlatform)) {
-      return null;
-    }
-
-    if (detectedExternalAppIds === undefined) {
-      return null;
-    }
-
-    if (detectedExternalAppIds === null) {
-      return lastUsedWorkspaceExternalAppPreset;
-    }
-
-    return detectedExternalAppIds.includes(lastUsedWorkspaceExternalAppPreset.id) ||
-      !isExternalAppPresetReliablyDetectableOnPlatform(lastUsedWorkspaceExternalAppPreset.id, rendererPlatform)
-      ? lastUsedWorkspaceExternalAppPreset
-      : null;
-  }, [detectedExternalAppIds, lastUsedWorkspaceExternalAppPreset, rendererPlatform]);
-  const openWorkspaceInLastUsedExternalAppActionLabel = filteredLastUsedWorkspaceExternalAppPreset
-    ? t("workspace.actions.openInExternalAppQuick", { app: filteredLastUsedWorkspaceExternalAppPreset.label })
-    : "";
-
-  useEffect(() => {
-    const handleWindowFocus = () => {
-      setIsAppFocused(true);
-    };
-    const handleWindowBlur = () => {
-      setIsAppFocused(false);
-    };
-
-    window.addEventListener("focus", handleWindowFocus);
-    window.addEventListener("blur", handleWindowBlur);
-    return () => {
-      window.removeEventListener("focus", handleWindowFocus);
-      window.removeEventListener("blur", handleWindowBlur);
-    };
-  }, []);
-
-  useEffect(() => {
-    const focusedWorkspaceId = selectedWorkspaceId.trim();
-    if (!isAppFocused || !focusedWorkspaceId) {
-      return;
-    }
-
-    if (!(focusedWorkspaceId in workspaceUnreadToneByWorkspaceId)) {
-      return;
-    }
-
-    chatStore.getState().markWorkspaceNotificationsRead(focusedWorkspaceId);
-  }, [isAppFocused, selectedWorkspaceId, workspaceUnreadToneByWorkspaceId]);
   /** Closes workspace context menu and nested submenu layers together. */
   const closeWorkspaceMenus = () => {
     closeWorkspaceContextMenu();
@@ -245,67 +158,8 @@ export function WorkspaceNavigatorView() {
 
   useSuppressNativeContextMenuWhileOpen(isProjectContextMenuOpen || isWorkspaceContextMenuOpen);
 
-  /** Opens one workspace root path in a selected external app preset. */
-  const handleOpenWorkspaceInExternalApp = async (appId: ExternalAppId) => {
-    const targetWorkspaceId = workspaceContextMenu?.workspaceId;
-    if (!targetWorkspaceId) {
-      return;
-    }
-
-    const targetWorkspace = getWorkspace(targetWorkspaceId);
-    const targetWorktreePath = targetWorkspace?.localPath;
-    if (!targetWorktreePath) {
-      closeWorkspaceMenus();
-      return;
-    }
-
-    const selectedOrganizationId = sessionStore.getState().selectedOrganizationId ?? "";
-
-    try {
-      await getDesktopHostBridge().apps.openEntry({
-        workspaceWorktreePath: targetWorktreePath,
-        appId,
-      });
-      projectStore.getState().setLastUsedExternalAppId(selectedOrganizationId, appId);
-    } catch (error) {
-      console.error("Failed to open workspace root in external app", error);
-    } finally {
-      closeWorkspaceMenus();
-    }
-  };
-
-  /** Opens one workspace root path in the host OS file manager. */
-  const handleOpenWorkspaceInFileManager = async () => {
-    const targetWorkspaceId = workspaceContextMenu?.workspaceId;
-    if (!targetWorkspaceId) {
-      return;
-    }
-
-    const targetWorkspace = getWorkspace(targetWorkspaceId);
-    const targetWorktreePath = targetWorkspace?.localPath;
-    if (!targetWorktreePath) {
-      closeWorkspaceMenus();
-      return;
-    }
-
-    try {
-      await getDesktopHostBridge().apps.openEntry({
-        workspaceWorktreePath: targetWorktreePath,
-        appId: SYSTEM_FILE_MANAGER_APP_ID,
-      });
-    } catch (error) {
-      console.error("Failed to open workspace root in file manager", error);
-    } finally {
-      closeWorkspaceMenus();
-    }
-  };
-
-  /** Deletes one local folder workspace via its id, then closes its context menu. */
-  const handleDeleteLocalFolder = (folderId: string) => {
-    closeWorkspaceMenus();
-    void deleteLocalFolder(folderId);
-  };
-
+  const { handleOpenWorkspaceInExternalApp, handleOpenWorkspaceInFileManager, handleDeleteLocalFolder } =
+    useWorkspaceRootOpeners({ contextWorkspaceId: workspaceContextMenu?.workspaceId, closeWorkspaceMenus });
   const projectContextMenuAnchorPosition = useMemo(
     () =>
       projectContextMenu
@@ -379,7 +233,7 @@ export function WorkspaceNavigatorView() {
         displayWorkspaceIdByProjectId={displayWorkspaceIdByProjectId}
         canOpenWorkspaceInExternalApp={canOpenWorkspaceInExternalApp}
         externalAppMenuEntries={externalAppMenuEntries}
-        lastUsedWorkspaceExternalAppPreset={filteredLastUsedWorkspaceExternalAppPreset}
+        lastUsedWorkspaceExternalAppPreset={lastUsedWorkspaceExternalAppPreset}
         openWorkspaceInLastUsedExternalAppActionLabel={openWorkspaceInLastUsedExternalAppActionLabel}
         openWorkspaceInFileManagerActionLabel={openWorkspaceInFileManagerActionLabel}
         closeAllContextMenus={closeAllContextMenus}
