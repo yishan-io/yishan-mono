@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../domains/session/state/sessionStore";
 import { projectStore } from "../../domains/workspace/state/projectStore";
 import { layoutStore } from "../state/layoutStore";
-import { overlayPanelStore } from "../state/overlayPanelStore";
 import { tabStore } from "../tabs/state/tabStore";
 import { WorkspaceView } from "./WorkspaceView";
 
@@ -189,7 +188,7 @@ describe("WorkspaceView", () => {
     tabStore.setState({ tabs: [], selectedTabId: "" });
     seedWorkspaces([]);
     seedProjects([], { loaded: false });
-    overlayPanelStore.getState().closeOverlayPanel();
+    layoutStore.getState().setOverlayPanel(null);
     workspaceSelectionStore.setState({
       activateProject: commandMocks.activateProject,
       activateWorkspace: commandMocks.activateWorkspace,
@@ -294,7 +293,7 @@ describe("WorkspaceView", () => {
     "keeps MainPane mounted beneath only the selected %s overlay",
     (overlayPanel, selectedView, ...hiddenViews) => {
       setWorkspaceProjectsLoaded();
-      overlayPanelStore.getState().setOverlayPanel(overlayPanel);
+      layoutStore.getState().setOverlayPanel(overlayPanel);
 
       render(
         <MemoryRouter>
@@ -320,14 +319,14 @@ describe("WorkspaceView", () => {
     );
 
     for (const overlayPanel of ["overview", "scheduledJob", "tasks"] as const) {
-      act(() => overlayPanelStore.getState().setOverlayPanel(overlayPanel));
+      act(() => layoutStore.getState().setOverlayPanel(overlayPanel));
       expect(mainPaneMocks.unmount).not.toHaveBeenCalled();
     }
   });
 
   it("returns from the overview overlay to the workspace pane on organization switch", async () => {
     setWorkspaceProjectsLoaded();
-    overlayPanelStore.getState().setOverlayPanel("overview");
+    layoutStore.getState().setOverlayPanel("overview");
 
     render(
       <MemoryRouter>
@@ -355,7 +354,7 @@ describe("WorkspaceView", () => {
 
   it("returns from the scheduled job overlay to the workspace pane on organization switch", async () => {
     setWorkspaceProjectsLoaded();
-    overlayPanelStore.getState().setOverlayPanel("scheduledJob");
+    layoutStore.getState().setOverlayPanel("scheduledJob");
 
     render(
       <MemoryRouter>
@@ -383,7 +382,7 @@ describe("WorkspaceView", () => {
 
   it("returns from the tasks overlay to the workspace pane on organization switch", async () => {
     setWorkspaceProjectsLoaded();
-    overlayPanelStore.getState().setOverlayPanel("tasks");
+    layoutStore.getState().setOverlayPanel("tasks");
 
     render(
       <MemoryRouter>
@@ -411,7 +410,7 @@ describe("WorkspaceView", () => {
 
   it("closes the overview overlay", () => {
     setWorkspaceProjectsLoaded();
-    overlayPanelStore.getState().setOverlayPanel("overview");
+    layoutStore.getState().setOverlayPanel("overview");
 
     render(
       <MemoryRouter>

@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { DEFAULT_RIGHT_PANE_TAB, layoutStore } from "@renderer/app/state/layoutStore";
+import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
 import { supportsGitFeatures } from "@renderer/domains/workspace";
 import { isFolderWorkspace } from "@renderer/domains/workspace";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
@@ -17,9 +17,7 @@ export type RightPaneViewProps = {
  */
 export function RightPaneView({ onToggleRightPane: _onToggleRightPane }: RightPaneViewProps = {}) {
   const { selectedWorkspaceId, selectedWorkspace, selectedProject } = useSelectedWorkspaceWithProject();
-  const activeRightPaneTab = layoutStore(
-    (state) => state.rightPaneTabByWorkspaceId[selectedWorkspaceId] ?? DEFAULT_RIGHT_PANE_TAB,
-  );
+  const activeRightPaneTab = layoutStore((state) => selectRightPaneTab(state, selectedWorkspaceId));
 
   // Non-git projects only have the panels that do not need git: fall back
   // when the persisted selection points at a git-only panel.

@@ -5,7 +5,7 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { overlayPanelStore } from "../../state/overlayPanelStore";
+import { layoutStore } from "../../state/layoutStore";
 import { LeftPaneView } from "./LeftPaneView";
 
 const snapshotMock = vi.hoisted(() => vi.fn(async () => {}));
@@ -367,7 +367,7 @@ describe("LeftPaneView deletion", () => {
 
   it("shows the progressing-task badge immediately under Overview and opens only the Task Hub", () => {
     progressingCount.value = 7;
-    overlayPanelStore.getState().setOverlayPanel(null);
+    layoutStore.getState().setOverlayPanel(null);
     render(<LeftPaneView />);
 
     const overviewButton = screen.getByRole("button", { name: "overview.title" });
@@ -379,7 +379,7 @@ describe("LeftPaneView deletion", () => {
     expect(taskCount.classList.contains("MuiBadge-colorPrimary")).toBe(false);
 
     fireEvent.click(tasksButton);
-    expect(overlayPanelStore.getState().overlayPanel).toBe("tasks");
+    expect(layoutStore.getState().overlayPanel).toBe("tasks");
     expect(screen.queryByRole("list", { name: "localTask.title" })).toBeNull();
   });
 

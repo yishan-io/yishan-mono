@@ -7,36 +7,57 @@ export const DEFAULT_LEFT_WIDTH = 320;
 export const DEFAULT_RIGHT_WIDTH = 400;
 
 /** Default right-pane panel id when no per-workspace preference has been set. */
-export const DEFAULT_RIGHT_PANE_TAB = "files";
+const DEFAULT_RIGHT_PANE_TAB = "files";
+
+/** Which overlay panel (if any) is shown in place of the main pane. */
+export type OverlayPanel = "overview" | "tasks" | "scheduledJob";
 
 export type LayoutStoreState = {
-  // ── persisted layout ───────────────────────────────────────────────────────
+  // Persisted.
   leftWidth: number;
   rightWidth: number;
   isLeftPaneManuallyHidden: boolean;
-  // ── transient popup tracking (moved to app/state/popupStore in W6b) ───────
-  // ── right-pane state (per-workspace, desktop6-adjust.md W3) ────────────────
-  /** Selected right-pane panel id per workspace. Falls back to `DEFAULT_RIGHT_PANE_TAB`. */
+  // Transient.
+  overlayPanel: OverlayPanel | null;
+  /** Selected right-pane panel id per workspace; read it with `selectRightPaneTab`. */
   rightPaneTabByWorkspaceId: Record<string, string>;
-  /** Whether the right pane is manually hidden per workspace. Falls back to `true` (hidden). */
+  /** Whether the right pane is manually hidden per workspace; read it with `selectIsRightPaneHidden`. */
   isRightPaneHiddenByWorkspaceId: Record<string, boolean>;
 
   setLeftPaneWidth: (width: number) => void;
   setRightPaneWidth: (width: number) => void;
   setIsLeftPaneManuallyHidden: (hidden: boolean) => void;
+  setOverlayPanel: (panel: OverlayPanel | null) => void;
   setRightPaneTab: (workspaceId: string, tab: string) => void;
   setIsRightPaneHidden: (workspaceId: string, hidden: boolean) => void;
   /** Removes per-workspace right-pane state when a workspace closes. */
   removeRightPaneStateForWorkspace: (workspaceId: string) => void;
 };
 
-/** Stores persisted desktop layout preferences and per-workspace pane state. */
+/** The right-pane panel selected for one workspace. */
+export function selectRightPaneTab(
+  state: Pick<LayoutStoreState, "rightPaneTabByWorkspaceId">,
+  workspaceId: string,
+): string {
+  return state.rightPaneTabByWorkspaceId[workspaceId] ?? DEFAULT_RIGHT_PANE_TAB;
+}
+
+/** Whether the right pane of one workspace is hidden; it starts hidden. */
+export function selectIsRightPaneHidden(
+  state: Pick<LayoutStoreState, "isRightPaneHiddenByWorkspaceId">,
+  workspaceId: string,
+): boolean {
+  return state.isRightPaneHiddenByWorkspaceId[workspaceId] ?? true;
+}
+
+/** The shell's layout: side pane widths and visibility, right-pane panels and the overlay panel. */
 export const layoutStore = create<LayoutStoreState>()(
   persist(
     immer((set) => ({
       leftWidth: DEFAULT_LEFT_WIDTH,
       rightWidth: DEFAULT_RIGHT_WIDTH,
       isLeftPaneManuallyHidden: false,
+      overlayPanel: null,
       rightPaneTabByWorkspaceId: {},
       isRightPaneHiddenByWorkspaceId: {},
 
@@ -48,6 +69,9 @@ export const layoutStore = create<LayoutStoreState>()(
       },
       setIsLeftPaneManuallyHidden: (isLeftPaneManuallyHidden) => {
         set({ isLeftPaneManuallyHidden });
+      },
+      setOverlayPanel: (overlayPanel) => {
+        set({ overlayPanel });
       },
       setRightPaneTab: (workspaceId, tab) => {
         set((state) => {

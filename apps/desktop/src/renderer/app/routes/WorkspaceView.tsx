@@ -29,7 +29,6 @@ import { LeftPaneView } from "../features/main-workspace-shell/LeftPaneView";
 import { MainPaneView } from "../features/main-workspace-shell/MainPaneView";
 import { toggleLeftPaneVisibility, toggleRightPaneVisibility } from "../features/main-workspace-shell/sidePanes";
 import { useWorkspaceShortcuts } from "../features/main-workspace-shell/useWorkspaceShortcuts";
-import { overlayPanelStore } from "../state/overlayPanelStore";
 import { closeTab } from "../tabs/tabActions";
 import { tabsApi } from "../tabs/tabsApi";
 import { OnboardingView } from "./OnboardingView";
@@ -53,6 +52,10 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+function closeOverlayPanel(): void {
+  layoutStore.getState().setOverlayPanel(null);
+}
+
 /** Renders the workspace dashboard and tracks notification/running-task state for pane indicators. */
 export function WorkspaceView() {
   const { t } = useTranslation();
@@ -69,8 +72,7 @@ export function WorkspaceView() {
   const workspaceGitRefreshVersion = gitProjectionStore((state) =>
     selectedWorkspaceWorktreePath ? (state.gitRefreshVersionByWorktreePath?.[selectedWorkspaceWorktreePath] ?? 0) : 0,
   );
-  const overlayPanel = overlayPanelStore((state) => state.overlayPanel);
-  const closeOverlayPanel = overlayPanelStore((state) => state.closeOverlayPanel);
+  const overlayPanel = layoutStore((state) => state.overlayPanel);
   const selectedOrganizationId = sessionStore((state) => state.selectedOrganizationId);
   // The command surface must stay referentially stable across renders: the
   // bootstrap effect keys on `cmd`, and a fresh object every render would
@@ -97,10 +99,6 @@ export function WorkspaceView() {
   useAllWorkspacesGitSync();
   useGitLocalProjectPromotion();
   const { leftCollapsed, onToggleLeftPane } = paneVisibility;
-
-  const handleCloseOverlayPanel = useCallback(() => {
-    closeOverlayPanel();
-  }, [closeOverlayPanel]);
 
   useWorkspaceAppActions({ cmd, navigate });
   useWorkspaceShortcuts();
@@ -194,7 +192,7 @@ export function WorkspaceView() {
             </RouteOverlay>
           ) : overlayPanel === "overview" ? (
             <RouteOverlay>
-              <OverviewView onClose={handleCloseOverlayPanel} />
+              <OverviewView onClose={closeOverlayPanel} />
             </RouteOverlay>
           ) : overlayPanel === "tasks" ? (
             <RouteOverlay>

@@ -1,6 +1,6 @@
 import { tabStore } from "@renderer/app/tabs/state/tabStore";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
-import { overlayPanelStore } from "../state/overlayPanelStore";
+import { layoutStore } from "../state/layoutStore";
 
 /**
  * What the shell does when a workspace or project is activated: an overlay
@@ -10,7 +10,7 @@ import { overlayPanelStore } from "../state/overlayPanelStore";
 export function startActivationSync(): () => void {
   return workspaceSelectionStore.subscribe((state, previous) => {
     if (state.activation.count === previous.activation.count) return;
-    if (state.activation.id.trim()) overlayPanelStore.getState().closeOverlayPanel();
+    if (state.activation.id.trim()) layoutStore.getState().setOverlayPanel(null);
     tabStore.getState().resolveTabForWorkspace(state.activeWorkspaceId);
   });
 }

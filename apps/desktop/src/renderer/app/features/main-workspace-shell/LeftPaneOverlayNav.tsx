@@ -5,13 +5,14 @@ import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChartBar, LuClock3, LuListTodo } from "react-icons/lu";
-import { overlayPanelStore } from "../../state/overlayPanelStore";
+import { layoutStore } from "../../state/layoutStore";
+import { toggleTaskHub } from "./taskHub";
 
 /** Renders the overview, tasks, and scheduled-job buttons that toggle overlay panels. */
 export function LeftPaneOverlayNav() {
   const { t } = useTranslation();
-  const overlayPanel = overlayPanelStore((state) => state.overlayPanel);
-  const setOverlayPanel = overlayPanelStore((state) => state.setOverlayPanel);
+  const overlayPanel = layoutStore((state) => state.overlayPanel);
+  const setOverlayPanel = layoutStore((state) => state.setOverlayPanel);
   const isScheduledJobPanelOpen = overlayPanel === "scheduledJob";
   const isOverviewPanelOpen = overlayPanel === "overview";
   const isTasksPanelOpen = overlayPanel === "tasks";
@@ -34,10 +35,6 @@ export function LeftPaneOverlayNav() {
       workspaceSelectionStore.getState().activateWorkspace({ workspaceId: "" });
     }
   }, [overlayPanel, setOverlayPanel]);
-
-  const handleToggleTasks = useCallback(() => {
-    overlayPanelStore.getState().toggleTaskHub();
-  }, []);
 
   return (
     <>
@@ -68,7 +65,7 @@ export function LeftPaneOverlayNav() {
       <Button
         variant="text"
         startIcon={<LuListTodo size={14} />}
-        onClick={handleToggleTasks}
+        onClick={toggleTaskHub}
         aria-label={t("localTask.progressingCount", { count: progressingTaskCount })}
         aria-pressed={isTasksPanelOpen}
         sx={{

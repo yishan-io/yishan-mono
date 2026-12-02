@@ -52,7 +52,7 @@ export function useWorkspaceAppActions(input: {
 
   useEffect(() => {
     return subscribeHostEvent("app.action", (payload) => {
-      if (payload.action !== ACTIONS.NAVIGATE && popupStore.getState().isPopupOpen) {
+      if (payload.action !== ACTIONS.NAVIGATE && popupStore.getState().popupCount > 0) {
         return;
       }
 

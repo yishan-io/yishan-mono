@@ -1,7 +1,7 @@
 import { Badge, Box, IconButton, Tooltip } from "@mui/material";
 import { useWorkspacePaneVisibilityContext } from "@renderer/app/contracts/paneVisibility";
 import type { RightPanelDefinition } from "@renderer/app/contracts/rightPanels";
-import { DEFAULT_RIGHT_PANE_TAB, layoutStore } from "@renderer/app/state/layoutStore";
+import { layoutStore, selectRightPaneTab } from "@renderer/app/state/layoutStore";
 import { getRendererPlatform } from "@renderer/platform/platform";
 import { PANE_HEADER_MIN_HEIGHT } from "@renderer/ui/common/PaneHeader";
 import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
@@ -39,7 +39,7 @@ function PanelIcon({ panel, workspaceId }: { panel: RightPanelDefinition; worksp
 export function RightPaneTabBar({ workspaceId, gitCapable }: Props) {
   const { t } = useTranslation();
   const { rightCollapsed, onToggleRightPane, showRightPane } = useWorkspacePaneVisibilityContext();
-  const activeTab = layoutStore((state) => state.rightPaneTabByWorkspaceId[workspaceId] ?? DEFAULT_RIGHT_PANE_TAB);
+  const activeTab = layoutStore((state) => selectRightPaneTab(state, workspaceId));
 
   const handleTabClick = (panelId: string) => {
     if (!rightCollapsed && activeTab === panelId) {

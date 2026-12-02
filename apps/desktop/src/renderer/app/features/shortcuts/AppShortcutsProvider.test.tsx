@@ -60,7 +60,7 @@ describe("AppShortcutsProvider", () => {
   beforeEach(() => {
     toggleLeftPane.mockClear();
     keybindingSettingsStore.setState({ customHotkeys: {} });
-    popupStore.setState({ popupCount: 0, isPopupOpen: false });
+    popupStore.setState({ popupCount: 0 });
   });
 
   afterEach(cleanup);

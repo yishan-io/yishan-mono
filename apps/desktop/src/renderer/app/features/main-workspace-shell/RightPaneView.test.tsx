@@ -234,8 +234,8 @@ vi.mock("@renderer/domains/workspace/state/workspaceSelectionStore", () => ({
   ),
 }));
 
-vi.mock("../../state/layoutStore", () => ({
-  DEFAULT_RIGHT_PANE_TAB: "files",
+vi.mock("../../state/layoutStore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../state/layoutStore")>()),
   layoutStore: Object.assign(
     (selector: (state: Record<string, unknown>) => unknown) => selector(layoutStoreState.current),
     {

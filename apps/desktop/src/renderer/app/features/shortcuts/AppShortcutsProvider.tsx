@@ -63,7 +63,7 @@ export function AppShortcutsProvider({ children }: { children: ReactNode }) {
  */
 export function WorkspaceShortcutsScope({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const isPopupOpen = popupStore((state) => state.isPopupOpen);
+  const isPopupOpen = popupStore((state) => state.popupCount > 0);
   return (
     <HotkeysProvider scope="workspace" enabled={pathname === WORKSPACE_ROUTE && !isPopupOpen}>
       {children}

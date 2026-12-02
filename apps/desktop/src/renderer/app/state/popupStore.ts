@@ -3,7 +3,6 @@ import { immer } from "zustand/middleware/immer";
 
 export type PopupStoreState = {
   popupCount: number;
-  isPopupOpen: boolean;
   registerPopup: () => void;
   unregisterPopup: () => void;
 };
@@ -15,17 +14,14 @@ export type PopupStoreState = {
 export const popupStore = create<PopupStoreState>()(
   immer((set) => ({
     popupCount: 0,
-    isPopupOpen: false,
     registerPopup: () => {
       set((state) => {
         state.popupCount += 1;
-        state.isPopupOpen = state.popupCount > 0;
       });
     },
     unregisterPopup: () => {
       set((state) => {
         state.popupCount = Math.max(0, state.popupCount - 1);
-        state.isPopupOpen = state.popupCount > 0;
       });
     },
   })),
