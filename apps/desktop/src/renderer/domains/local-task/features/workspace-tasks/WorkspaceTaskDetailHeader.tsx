@@ -1,56 +1,30 @@
-import { Box, Button, IconButton, Menu, MenuItem, Tooltip } from "@mui/material";
+import { Box, Button, IconButton, Tooltip } from "@mui/material";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
+import { TaskPriorityMenu } from "@renderer/ui/task/TaskPriorityMenu";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
-import { useCallback, useState } from "react";
+import { TaskStatusMenu } from "@renderer/ui/task/TaskStatusMenu";
+import type { Task } from "@shared/contracts/generated/daemon";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft } from "react-icons/lu";
-import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import { useUpdateLocalTask } from "../../hooks/useLocalTaskMutations";
 
-const STATUS_OPTIONS: LocalTaskStatus[] = ["new", "progressing", "done", "cancelled"];
-const PRIORITY_OPTIONS: LocalTaskPriority[] = ["low", "medium", "high"];
 const DETAIL_ACTION_BUTTON_SX = { fontSize: "0.75rem" };
 
-type WorkspaceTaskDetailHeaderProps = {
-  task?: { status: LocalTaskStatus; priority: LocalTaskPriority };
-  isMutationLoading?: boolean;
+type Props = {
+  /** Absent until the task is loaded. */
+  task?: Task;
   onBack: () => void;
-  onStatusChange?: (status: LocalTaskStatus) => void;
-  onPriorityChange?: (priority: LocalTaskPriority) => void;
 };
 
-/** Renders workspace task navigation and compact status and priority controls. */
-export function WorkspaceTaskDetailHeader({
-  task,
-  isMutationLoading = false,
-  onBack,
-  onStatusChange,
-  onPriorityChange,
-}: WorkspaceTaskDetailHeaderProps) {
+/** Back navigation and compact status and priority controls of one Local Task. */
+export function WorkspaceTaskDetailHeader({ task, onBack }: Props) {
   const { t } = useTranslation();
+  const { mutate: updateTask } = useUpdateLocalTask();
+  const { isMutationLoading } = useLocalTaskMutationState();
   const [statusMenuAnchor, setStatusMenuAnchor] = useState<HTMLElement | null>(null);
   const [priorityMenuAnchor, setPriorityMenuAnchor] = useState<HTMLElement | null>(null);
-  const handleOpenStatusMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-    setStatusMenuAnchor(event.currentTarget);
-  }, []);
-  const handleOpenPriorityMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-    setPriorityMenuAnchor(event.currentTarget);
-  }, []);
-  const handleCloseStatusMenu = useCallback(() => setStatusMenuAnchor(null), []);
-  const handleClosePriorityMenu = useCallback(() => setPriorityMenuAnchor(null), []);
-  const handleStatusChange = useCallback(
-    (status: LocalTaskStatus) => {
-      handleCloseStatusMenu();
-      onStatusChange?.(status);
-    },
-    [handleCloseStatusMenu, onStatusChange],
-  );
-  const handlePriorityChange = useCallback(
-    (priority: LocalTaskPriority) => {
-      handleClosePriorityMenu();
-      onPriorityChange?.(priority);
-    },
-    [handleClosePriorityMenu, onPriorityChange],
-  );
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
@@ -69,7 +43,7 @@ export function WorkspaceTaskDetailHeader({
               aria-label={t("localTask.fields.status")}
               sx={DETAIL_ACTION_BUTTON_SX}
               startIcon={<TaskStatusIcon status={task.status} />}
-              onClick={handleOpenStatusMenu}
+              onClick={(event) => setStatusMenuAnchor(event.currentTarget)}
             >
               {t(`localTask.status.${task.status}`)}
             </Button>
@@ -82,31 +56,21 @@ export function WorkspaceTaskDetailHeader({
               aria-label={t("localTask.fields.priority")}
               sx={DETAIL_ACTION_BUTTON_SX}
               startIcon={<TaskPriorityIcon priority={task.priority} />}
-              onClick={handleOpenPriorityMenu}
+              onClick={(event) => setPriorityMenuAnchor(event.currentTarget)}
             >
               {t(`localTask.priority.${task.priority}`)}
             </Button>
           </Tooltip>
-          <Menu anchorEl={statusMenuAnchor} open={Boolean(statusMenuAnchor)} onClose={handleCloseStatusMenu}>
-            {STATUS_OPTIONS.map((status) => (
-              <MenuItem key={status} onClick={() => handleStatusChange(status)}>
-                <TaskStatusIcon status={status} />
-                <Box component="span" sx={{ ml: 0.75 }}>
-                  {t(`localTask.status.${status}`)}
-                </Box>
-              </MenuItem>
-            ))}
-          </Menu>
-          <Menu anchorEl={priorityMenuAnchor} open={Boolean(priorityMenuAnchor)} onClose={handleClosePriorityMenu}>
-            {PRIORITY_OPTIONS.map((priority) => (
-              <MenuItem key={priority} onClick={() => handlePriorityChange(priority)}>
-                <TaskPriorityIcon priority={priority} />
-                <Box component="span" sx={{ ml: 0.75 }}>
-                  {t(`localTask.priority.${priority}`)}
-                </Box>
-              </MenuItem>
-            ))}
-          </Menu>
+          <TaskStatusMenu
+            anchorEl={statusMenuAnchor}
+            onSelect={(status) => updateTask({ taskId: task.id, input: { status } })}
+            onClose={() => setStatusMenuAnchor(null)}
+          />
+          <TaskPriorityMenu
+            anchorEl={priorityMenuAnchor}
+            onSelect={(priority) => updateTask({ taskId: task.id, input: { priority } })}
+            onClose={() => setPriorityMenuAnchor(null)}
+          />
         </Box>
       ) : null}
     </Box>

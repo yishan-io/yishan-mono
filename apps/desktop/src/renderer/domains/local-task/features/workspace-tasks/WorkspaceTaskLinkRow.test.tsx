@@ -5,8 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceTaskLinkRow } from "./WorkspaceTaskLinkRow";
 
 vi.mock("../../hooks/useLocalTaskMutations", () => ({
-  useUnlinkLocalTaskWorkspace: () => ({ mutateAsync: vi.fn() }),
+  useUnlinkLocalTaskWorkspace: () => ({ mutate: vi.fn() }),
 }));
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -44,32 +50,14 @@ describe("WorkspaceTaskLinkRow", () => {
   afterEach(cleanup);
 
   it("renders the linked task status instead of the stale link status", () => {
-    render(
-      <WorkspaceTaskLinkRow
-        link={link}
-        task={{ ...task, status: "done" }}
-        selected={false}
-        isMutationLoading={false}
-        onSelect={vi.fn()}
-        tagCatalog={[]}
-      />,
-    );
+    render(<WorkspaceTaskLinkRow link={link} task={{ ...task, status: "done" }} selected={false} onSelect={vi.fn()} />);
 
     expect(screen.getByRole("img", { name: "localTask.status.done" })).toBeTruthy();
     expect(screen.queryByRole("img", { name: "localTask.status.progressing" })).toBeNull();
   });
 
   it("renders tags in a separate row below the task title", () => {
-    render(
-      <WorkspaceTaskLinkRow
-        link={link}
-        task={task}
-        selected={false}
-        isMutationLoading={false}
-        onSelect={vi.fn()}
-        tagCatalog={[]}
-      />,
-    );
+    render(<WorkspaceTaskLinkRow link={link} task={task} selected={false} onSelect={vi.fn()} />);
 
     const title = screen.getByText("Tagged task");
     const tagRow = screen.getByTestId("workspace-task-card-tags");

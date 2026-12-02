@@ -1,34 +1,34 @@
 import { Box, IconButton, Popover, Tooltip } from "@mui/material";
 import { TaskTagChip } from "@renderer/ui/task/TaskTagChip";
-import type { Tag, TagRef } from "@shared/contracts/generated/daemon";
+import type { TagRef } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
-import { useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import { useCreateLocalTaskTag, useUpdateLocalTaskTagColor } from "../../hooks/useLocalTaskMutations";
 import { LocalTaskTagSelector } from "./LocalTaskTagSelector";
 
 const NO_TAGS: TagRef[] = [];
 
 type Props = {
   tagRefs?: TagRef[];
-  tagCatalog: Tag[];
-  onTagIdsChange?: (tagIds: string[]) => unknown;
-  onCreateTag: (name: string) => Promise<Tag>;
-  isMutationLoading?: boolean;
+  onTagIdsChange: (tagIds: string[]) => unknown;
+  /** Called with the message when creating a tag or applying the change fails. */
+  onError?: (message: string) => void;
+  disabled?: boolean;
 };
 
 /**
  * Renders task tags as a row of chips with an add button.
  * Clicking any chip or the add button opens the tag selector popover.
  */
-export function LocalTaskTagsInlineEditor({
-  tagRefs = NO_TAGS,
-  tagCatalog,
-  onTagIdsChange,
-  onCreateTag,
-  isMutationLoading = false,
-}: Props) {
+export function LocalTaskTagsInlineEditor({ tagRefs = NO_TAGS, onTagIdsChange, onError, disabled = false }: Props) {
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
+  const { isMutationLoading } = useLocalTaskMutationState();
+  const isDisabled = disabled || isMutationLoading;
+  const { mutateAsync: createTag } = useCreateLocalTaskTag();
   const { mutateAsync: updateLocalTaskTagColor } = useUpdateLocalTaskTagColor();
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -49,10 +49,10 @@ export function LocalTaskTagsInlineEditor({
   const suggestions = useMemo(() => tagCatalog.map((e) => e.name), [tagCatalog]);
 
   const handleOpen = useCallback(() => {
-    if (isMutationLoading) return;
+    if (isDisabled) return;
     setIsOpen(true);
     setSelectorRevision((r) => r + 1);
-  }, [isMutationLoading]);
+  }, [isDisabled]);
 
   const handleClose = useCallback(() => setIsOpen(false), []);
 
@@ -66,16 +66,18 @@ export function LocalTaskTagsInlineEditor({
               const known =
                 selectedTags.find((tag) => tag.name === name) ??
                 tagCatalog.find((entry) => entry.name === name || entry.aliases.includes(name));
-              return known?.id ?? (await onCreateTag(name)).id;
+              return known?.id ?? (await createTag(name)).id;
             }),
           );
-          await onTagIdsChange?.(nextIds);
+          await onTagIdsChange(nextIds);
         } catch (error) {
-          console.error("[LocalTaskTagsInlineEditor] tag update failed", getErrorMessage(error));
+          const message = getErrorMessage(error);
+          console.error("[LocalTaskTagsInlineEditor] tag update failed", message);
+          onError?.(message);
         }
       })();
     },
-    [selectedTags, tagCatalog, onCreateTag, onTagIdsChange],
+    [selectedTags, tagCatalog, createTag, onTagIdsChange, onError],
   );
 
   // Bridge for TagColorPicker: first arg is a catalog ID (resolved inside the picker).
@@ -95,8 +97,8 @@ export function LocalTaskTagsInlineEditor({
           tagCatalog={tagCatalog}
           chipProps={{
             onClick: handleOpen,
-            clickable: !isMutationLoading,
-            disabled: isMutationLoading,
+            clickable: !isDisabled,
+            disabled: isDisabled,
           }}
         />
       ))}
@@ -104,7 +106,7 @@ export function LocalTaskTagsInlineEditor({
         <Box component="span">
           <IconButton
             size="small"
-            disabled={isMutationLoading}
+            disabled={isDisabled}
             aria-label={t("localTask.tags.add")}
             onClick={handleOpen}
             sx={{ width: 22, height: 22 }}
@@ -129,7 +131,7 @@ export function LocalTaskTagsInlineEditor({
             tagCatalog={tagCatalog}
             onChange={handleSelectorChange}
             onTagColorChange={handleTagColorChange}
-            disabled={isMutationLoading}
+            disabled={isDisabled}
             label={t("localTask.fields.tags")}
             autoFocus
             selectorRevision={selectorRevision}

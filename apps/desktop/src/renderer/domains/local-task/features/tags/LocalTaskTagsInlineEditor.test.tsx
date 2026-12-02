@@ -2,13 +2,22 @@
 
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setMockTagCatalog } from "../../hooks/localTaskCatalogHooks.testUtils";
 import { LocalTaskTagsInlineEditor } from "./LocalTaskTagsInlineEditor";
 
+const createTag = vi.hoisted(() => vi.fn());
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../hooks/useLocalTaskMutations", () => ({
+  useCreateLocalTaskTag: () => ({ mutateAsync: createTag }),
   useUpdateLocalTaskTagColor: () => ({ mutateAsync: vi.fn() }),
 }));
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getTotalSize: () => count * 36,
@@ -20,21 +29,18 @@ vi.mock("@tanstack/react-virtual", () => ({
 const backend: Tag = { id: "tag-backend", key: "backend", name: "Backend", aliases: ["Backend"], color: null };
 const frontend: Tag = { id: "tag-frontend", key: "frontend", name: "Frontend", aliases: ["Frontend"], color: null };
 
-function renderEditor(
-  tagIds: string[],
-  onCreateTag = vi.fn(async (name: string) => ({ ...backend, id: `new-${name}` })),
-) {
+function renderEditor(tagIds: string[]) {
   const onTagIdsChange = vi.fn();
+  const onError = vi.fn();
   render(
     <LocalTaskTagsInlineEditor
       tagRefs={tagIds.map((id) => ({ id }))}
-      tagCatalog={[frontend, backend]}
       onTagIdsChange={onTagIdsChange}
-      onCreateTag={onCreateTag}
+      onError={onError}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "localTask.tags.add" }));
-  return { onTagIdsChange, onCreateTag };
+  return { onTagIdsChange, onError };
 }
 
 function enterNewTag() {
@@ -44,6 +50,11 @@ function enterNewTag() {
 }
 
 describe("LocalTaskTagsInlineEditor", () => {
+  beforeEach(() => {
+    createTag.mockReset().mockImplementation(async (name: string) => ({ ...backend, id: `new-${name}` }));
+    setMockTagCatalog([frontend, backend]);
+  });
+
   afterEach(cleanup);
 
   it("lists selected tags first and emits catalog IDs", async () => {
@@ -57,28 +68,28 @@ describe("LocalTaskTagsInlineEditor", () => {
   });
 
   it("creates a new tag before emitting its ID", async () => {
-    const { onTagIdsChange, onCreateTag } = renderEditor([]);
+    const { onTagIdsChange } = renderEditor([]);
 
     enterNewTag();
     await waitFor(() => expect(onTagIdsChange).toHaveBeenCalledWith(["new-New"]));
-    expect(onCreateTag).toHaveBeenCalledTimes(1);
+    expect(createTag).toHaveBeenCalledTimes(1);
   });
 
   it("does not create a tag for a selected ID the catalog does not list yet", async () => {
-    const { onTagIdsChange, onCreateTag } = renderEditor(["tag-pending"]);
+    const { onTagIdsChange } = renderEditor(["tag-pending"]);
 
     fireEvent.click(screen.getByRole("option", { name: "Frontend" }));
     await waitFor(() => expect(onTagIdsChange).toHaveBeenCalledWith(["tag-pending", "tag-frontend"]));
-    expect(onCreateTag).not.toHaveBeenCalled();
+    expect(createTag).not.toHaveBeenCalled();
   });
 
   it("emits nothing when creation fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const onCreateTag = vi.fn(async () => Promise.reject(new Error("catalog unavailable")));
-    const { onTagIdsChange } = renderEditor([], onCreateTag);
+    createTag.mockRejectedValue(new Error("catalog unavailable"));
+    const { onTagIdsChange, onError } = renderEditor([]);
 
     enterNewTag();
-    await waitFor(() => expect(console.error).toHaveBeenCalled());
+    await waitFor(() => expect(onError).toHaveBeenCalledWith("catalog unavailable"));
     expect(onTagIdsChange).not.toHaveBeenCalled();
   });
 });

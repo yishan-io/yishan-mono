@@ -1,32 +1,32 @@
-import { Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Chip, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
+import { TaskStatusMenu } from "@renderer/ui/task/TaskStatusMenu";
 import { TaskTags } from "@renderer/ui/task/TaskTags";
-import type { Tag, Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import { useUpdateLocalTaskStatus } from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskStatus } from "../../localTaskTypes";
 
 const TASK_ROW_ESTIMATE = 44;
 const TASK_LIST_DATA_COLUMNS = "1.75rem minmax(3.25rem, 4.5rem) 1.75rem minmax(0, 1fr)";
 const TASK_LIST_ROW_COLUMNS = `${TASK_LIST_DATA_COLUMNS} auto`;
-const STATUS_OPTIONS = ["new", "progressing", "done", "cancelled"] as const;
 type ProjectDisplay = { name: string; icon: string; color: string };
 
-type LocalTaskListProps = {
+type Props = {
   tasks: Task[];
   onSelect: (taskId: string) => void;
   projectDisplayById: Readonly<Record<string, ProjectDisplay>>;
   folderProjectIds: ReadonlySet<string>;
-  tagCatalog: Tag[];
   unavailableTaskIds: ReadonlySet<string>;
   creatingTaskIds: ReadonlySet<string>;
-  isMutationLoading?: boolean;
   onCreateWorkspace: (task: Task) => void;
-  onStatusChange: (taskId: string, status: LocalTaskStatus) => void;
 };
 
 /** Renders a virtualized Local Task result list. */
@@ -35,14 +35,14 @@ export function LocalTaskList({
   onSelect,
   projectDisplayById,
   folderProjectIds,
-  tagCatalog,
   unavailableTaskIds,
   creatingTaskIds,
-  isMutationLoading = false,
   onCreateWorkspace,
-  onStatusChange,
-}: LocalTaskListProps) {
+}: Props) {
   const { t } = useTranslation();
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
+  const { isMutationLoading } = useLocalTaskMutationState();
+  const { mutate: updateStatus } = useUpdateLocalTaskStatus();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [statusMenuAnchor, setStatusMenuAnchor] = useState<HTMLButtonElement | null>(null);
   const [statusMenuTask, setStatusMenuTask] = useState<Task | null>(null);
@@ -55,13 +55,9 @@ export function LocalTaskList({
     setStatusMenuAnchor(event.currentTarget);
     setStatusMenuTask(task);
   }, []);
-  const handleStatusChange = useCallback(
-    (status: LocalTaskStatus) => {
-      if (statusMenuTask) onStatusChange(statusMenuTask.id, status);
-      handleCloseStatusMenu();
-    },
-    [handleCloseStatusMenu, onStatusChange, statusMenuTask],
-  );
+  const handleStatusChange = (status: LocalTaskStatus) => {
+    if (statusMenuTask) updateStatus({ taskId: statusMenuTask.id, status });
+  };
   const virtualizer = useVirtualizer({
     count: tasks.length,
     getScrollElement: () => scrollRef.current,
@@ -219,16 +215,12 @@ export function LocalTaskList({
           })}
         </Box>
       </Box>
-      <Menu anchorEl={statusMenuAnchor} open={Boolean(statusMenuAnchor)} onClose={handleCloseStatusMenu}>
-        {STATUS_OPTIONS.map((status) => (
-          <MenuItem key={status} disabled={isMutationLoading} onClick={() => handleStatusChange(status)}>
-            <TaskStatusIcon status={status} />
-            <Box component="span" sx={{ ml: 0.75 }}>
-              {t(`localTask.status.${status}`)}
-            </Box>
-          </MenuItem>
-        ))}
-      </Menu>
+      <TaskStatusMenu
+        anchorEl={statusMenuAnchor}
+        disabled={isMutationLoading}
+        onSelect={handleStatusChange}
+        onClose={handleCloseStatusMenu}
+      />
     </Box>
   );
 }

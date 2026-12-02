@@ -1,9 +1,10 @@
 import { Box, Checkbox, IconButton, MenuItem, MenuList, Popover, TextField, Typography } from "@mui/material";
 import { VirtualizedMenuValues } from "@renderer/ui/common/VirtualizedMenuValues";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
-import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
-import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
+import { TaskPriorityLabel } from "@renderer/ui/task/TaskPriorityLabel";
+import { TaskStatusLabel } from "@renderer/ui/task/TaskStatusLabel";
 import { TaskTagCheckbox } from "@renderer/ui/task/TaskTagCheckbox";
+import { TASK_PRIORITIES, TASK_STATUSES } from "@renderer/ui/task/taskOptions";
 import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -121,8 +122,7 @@ export function LocalTaskHubFilterMenu({
       );
     }
     if (selectedField === "status") {
-      const statuses: LocalTaskStatus[] = ["new", "progressing", "done", "cancelled"];
-      return statuses.map((status) => {
+      return TASK_STATUSES.map((status) => {
         const isSelected = (filters.status ?? []).includes(status);
         return (
           <MenuItem
@@ -133,22 +133,15 @@ export function LocalTaskHubFilterMenu({
             onClick={() => handleSelectStatus(status)}
           >
             <Checkbox checked={isSelected} size="small" slotProps={{ input: { "aria-hidden": true } }} tabIndex={-1} />
-            <TaskStatusIcon status={status} />
-            <Box component="span" sx={{ ml: 1 }}>
-              {t(`localTask.status.${status}`)}
-            </Box>
+            <TaskStatusLabel status={status} />
           </MenuItem>
         );
       });
     }
     if (selectedField === "priority") {
-      const priorities: LocalTaskPriority[] = ["low", "medium", "high"];
-      return priorities.map((priority) => (
+      return TASK_PRIORITIES.map((priority) => (
         <MenuItem key={priority} onClick={() => handleApply("priority", priority)}>
-          <TaskPriorityIcon priority={priority} />
-          <Box component="span" sx={{ ml: 1 }}>
-            {t(`localTask.priority.${priority}`)}
-          </Box>
+          <TaskPriorityLabel priority={priority} />
         </MenuItem>
       ));
     }

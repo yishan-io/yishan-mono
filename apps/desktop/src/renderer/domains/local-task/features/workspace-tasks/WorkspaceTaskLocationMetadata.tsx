@@ -1,17 +1,17 @@
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
 import { ProjectIcon } from "@renderer/ui/project/ProjectIcon";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
-import type { Details, Task } from "@shared/contracts/generated/daemon";
+import type { Task } from "@shared/contracts/generated/daemon";
+import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useTranslation } from "react-i18next";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
+import { navigateToLocalTaskProject } from "../../commands/localTaskCommands";
+import { useLocalTaskDetails } from "../../hooks/useLocalTaskDetail";
 
-type WorkspaceTaskLocationMetadataProps = {
-  task: Task;
-  details?: Details;
-  onProjectNavigate?: (projectId: string) => void;
-  onWorkspaceNavigate?: (workspaceId: string, projectId: string) => void;
-};
+type Props = { task: Task };
 
 const NAVIGATION_ITEM_SX = {
   display: "inline-flex",
@@ -25,24 +25,23 @@ const NAVIGATION_ITEM_SX = {
 };
 
 /** Project and workspace fields in the Local Task metadata sidebar. */
-export function WorkspaceTaskLocationMetadata({
-  task,
-  details,
-  onProjectNavigate,
-  onWorkspaceNavigate,
-}: WorkspaceTaskLocationMetadataProps) {
+export function WorkspaceTaskLocationMetadata({ task }: Props) {
   const { t } = useTranslation();
-
+  const detailsQuery = useLocalTaskDetails(task.id);
+  const details = detailsQuery.data;
   const project = details?.project;
   const folderName = task.projectKind === "folder" ? task.projectName : undefined;
 
   return (
     <>
+      {detailsQuery.isError ? (
+        <ErrorRetryAlert message={getErrorMessage(detailsQuery.error)} onRetry={() => void detailsQuery.refetch()} />
+      ) : null}
       <MetadataField label={t("localTask.fields.project")}>
         {project ? (
           <ButtonBase
             data-testid="local-task-project-navigation"
-            onClick={() => onProjectNavigate?.(project.id)}
+            onClick={() => navigateToLocalTaskProject(project.id)}
             sx={NAVIGATION_ITEM_SX}
           >
             <ProjectIcon icon={project.icon} color={project.color} testId="local-task-project-icon" />
@@ -74,7 +73,12 @@ export function WorkspaceTaskLocationMetadata({
                   {isActive ? (
                     <ButtonBase
                       data-testid="local-task-workspace-navigation"
-                      onClick={() => onWorkspaceNavigate?.(workspaceDisplay.id, workspaceDisplay.projectId)}
+                      onClick={() =>
+                        workspaceSelectionStore.getState().activateWorkspace({
+                          workspaceId: workspaceDisplay.id,
+                          projectId: workspaceDisplay.projectId,
+                        })
+                      }
                       sx={NAVIGATION_ITEM_SX}
                     >
                       <WorkspaceIcon data-testid="local-task-workspace-icon" size={16} />

@@ -1,125 +1,72 @@
-import { Box, Stack, Typography } from "@mui/material";
-import { FileTree } from "@renderer/domains/files";
+import { Stack, Typography } from "@mui/material";
 import { MetadataField } from "@renderer/ui/task/MetadataField";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
-import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
-import { useCallback } from "react";
+import { TaskPrioritySelect } from "@renderer/ui/task/TaskPrioritySelect";
+import { TaskStatusSelect } from "@renderer/ui/task/TaskStatusSelect";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
-import { LocalTaskTagsInlineEditor } from "../tags/LocalTaskTagsInlineEditor";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
+import { useUpdateLocalTask } from "../../hooks/useLocalTaskMutations";
+import type { LocalTaskContextFileName } from "../../localTaskTypes";
+import { TaskContextFiles } from "./TaskContextFiles";
+import { TaskTagsField } from "./TaskTagsField";
+import type { TaskDetailsLayout } from "./WorkspaceTaskDetails";
 import { WorkspaceTaskLocationMetadata } from "./WorkspaceTaskLocationMetadata";
-import { WorkspaceTaskStatusPrioritySelects } from "./WorkspaceTaskStatusPrioritySelects";
 
-type WorkspaceTaskMetadataSidebarProps = {
+type Props = {
   task: Task;
-  context?: ContextDetails;
-  details?: Details;
-  updatedAt: string;
-  showLocationMetadata: boolean;
-  showStatusAndPriority: boolean;
-  showTags: boolean;
-  isSticky: boolean;
-  isMutationLoading: boolean;
-  tagCatalog: Tag[];
-  onStatusChange: (status: LocalTaskStatus) => void;
-  onPriorityChange: (priority: LocalTaskPriority) => void;
-  onTagIdsChange: (tagIds: string[]) => Promise<unknown>;
-  onCreateTag: (name: string) => Promise<Tag>;
-  onProjectNavigate?: (projectId: string) => void;
-  onWorkspaceNavigate?: (workspaceId: string, projectId: string) => void;
-  onContextFileOpen?: (fileName: ContextDetails["files"][number]["name"]) => void;
+  layout: TaskDetailsLayout;
+  onContextFileOpen?: (fileName: LocalTaskContextFileName) => void;
 };
 
-/** Renders editable Local Task metadata beside its description. */
-export function WorkspaceTaskMetadataSidebar({
-  task,
-  context,
-  details,
-  updatedAt,
-  showLocationMetadata,
-  showStatusAndPriority,
-  showTags,
-  isSticky,
-  isMutationLoading,
-  tagCatalog,
-  onStatusChange,
-  onPriorityChange,
-  onTagIdsChange,
-  onCreateTag,
-  onProjectNavigate,
-  onWorkspaceNavigate,
-  onContextFileOpen,
-}: WorkspaceTaskMetadataSidebarProps) {
-  const { t } = useTranslation();
-
-  const handleContextFileSelect = useCallback(
-    (path: string, isDirectory: boolean) => {
-      if (isDirectory) return;
-      const file = context?.files.find((contextFile) => contextFile.name === path);
-      if (file) onContextFileOpen?.(file.name);
-    },
-    [context?.files, onContextFileOpen],
-  );
+/** Editable Local Task metadata beside, or below, its description. */
+export function WorkspaceTaskMetadataSidebar({ task, layout, onContextFileOpen }: Props) {
+  const { t, i18n } = useTranslation();
+  const { mutate: updateTask } = useUpdateLocalTask();
+  const { isMutationLoading } = useLocalTaskMutationState();
+  const isSideBySide = layout === "side-by-side";
+  const updatedAtDate = new Date(task.updatedAt);
+  const updatedAt = Number.isNaN(updatedAtDate.getTime())
+    ? t("localTask.states.unknownDate")
+    : new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(updatedAtDate);
 
   return (
     <Stack
       data-testid="local-task-details-sidebar"
       spacing={3}
-      sx={{ minWidth: 0, position: isSticky ? "sticky" : "static", top: 0, alignSelf: "start" }}
+      sx={{ minWidth: 0, position: isSideBySide ? "sticky" : "static", top: 0, alignSelf: "start" }}
     >
       <MetadataField label={t("localTask.fields.key")}>
         <TaskKey task={task} />
       </MetadataField>
-      {showStatusAndPriority ? (
+      {isSideBySide ? (
         <>
-          <WorkspaceTaskStatusPrioritySelects
-            task={task}
-            isMutationLoading={isMutationLoading}
-            onStatusChange={onStatusChange}
-            onPriorityChange={onPriorityChange}
-          />
-        </>
-      ) : null}
-      {showTags ? (
-        <MetadataField label={t("localTask.fields.tags")}>
-          <LocalTaskTagsInlineEditor
-            tagRefs={task.tagRefs}
-            tagCatalog={tagCatalog}
-            onTagIdsChange={onTagIdsChange}
-            onCreateTag={onCreateTag}
-            isMutationLoading={isMutationLoading}
-          />
-        </MetadataField>
-      ) : null}
-      {showLocationMetadata ? (
-        <>
-          <WorkspaceTaskLocationMetadata
-            task={task}
-            details={details}
-            onProjectNavigate={onProjectNavigate}
-            onWorkspaceNavigate={onWorkspaceNavigate}
-          />
+          <MetadataField label={t("localTask.fields.status")}>
+            <TaskStatusSelect
+              compact
+              value={task.status}
+              disabled={isMutationLoading}
+              onChange={(status) => updateTask({ taskId: task.id, input: { status } })}
+            />
+          </MetadataField>
+          <MetadataField label={t("localTask.fields.priority")}>
+            <TaskPrioritySelect
+              compact
+              value={task.priority}
+              disabled={isMutationLoading}
+              onChange={(priority) => updateTask({ taskId: task.id, input: { priority } })}
+            />
+          </MetadataField>
+          <MetadataField label={t("localTask.fields.tags")}>
+            <TaskTagsField task={task} />
+          </MetadataField>
+          <WorkspaceTaskLocationMetadata task={task} />
         </>
       ) : null}
       <MetadataField label={t("localTask.fields.updatedAt")}>
         <Typography variant="body2">{updatedAt}</Typography>
       </MetadataField>
-      {context ? (
-        <MetadataField label={t("localTask.context.files")}>
-          {context.files.length > 0 ? (
-            <Box data-testid="task-context-file-tree" sx={{ height: 120 }}>
-              <FileTree
-                files={context.files.map((file) => file.name)}
-                onSelectEntry={({ path, isDirectory }) => handleContextFileSelect(path, isDirectory)}
-              />
-            </Box>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              {t("localTask.states.noValue")}
-            </Typography>
-          )}
-        </MetadataField>
-      ) : null}
+      <TaskContextFiles taskId={task.id} onOpen={onContextFileOpen} />
     </Stack>
   );
 }

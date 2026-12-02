@@ -1,30 +1,24 @@
 import { Box, IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
-import type { Tag } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuListFilter, LuRefreshCw, LuSearch } from "react-icons/lu";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import type { LocalTaskFilters } from "../../localTaskTypes";
 import { localTaskStore } from "../../state/localTaskStore";
 import { LocalTaskHubFilterChips } from "./LocalTaskHubFilterChips";
 import { LocalTaskHubFilterMenu } from "./LocalTaskHubFilterMenu";
 
-type TaskHubSearchToolbarProps = {
-  searchQuery: string;
+type Props = {
   filters: LocalTaskFilters;
   projects: Array<{ id: string; name: string; icon?: string }>;
-  tagCatalog: Tag[];
   onRefresh: () => void;
 };
 
 /** Search box, filter menu, refresh button and active filter chips above the Task Hub list. */
-export function TaskHubSearchToolbar({
-  searchQuery,
-  filters,
-  projects,
-  tagCatalog,
-  onRefresh,
-}: TaskHubSearchToolbarProps) {
+export function TaskHubSearchToolbar({ filters, projects, onRefresh }: Props) {
   const { t } = useTranslation();
+  const searchQuery = localTaskStore((state) => state.hubSearchQuery);
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const [filterMenuAnchor, setFilterMenuAnchor] = useState<HTMLElement | null>(null);
   const handleSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     localTaskStore.getState().setHubSearchQuery(event.target.value);

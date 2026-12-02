@@ -3,8 +3,19 @@
 import type { Task } from "@shared/contracts/generated/daemon";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { resetMockTaskHub, setMockMutationLoading } from "../../hooks/taskHubHooks.testUtils";
 import { LocalTaskList } from "./LocalTaskList";
 
+const writes = vi.hoisted(() => ({ updateLocalTaskStatus: vi.fn() }));
+vi.mock("../../hooks/useLocalTaskMutations", async () =>
+  (await import("../../hooks/mutationHooksMock.testUtils")).mutationHooksFrom(writes),
+);
+vi.mock("../../hooks/useLocalTaskMutationState", async () => {
+  return (await import("../../hooks/taskHubHooks.testUtils")).mockLocalTaskMutationStateHooks;
+});
+vi.mock("../../hooks/useLocalTaskCatalogs", async () => {
+  return (await import("../../hooks/localTaskCatalogHooks.testUtils")).mockLocalTaskCatalogHooks;
+});
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: { title?: string }) => (options?.title ? `${key}: ${options.title}` : key),
@@ -37,7 +48,10 @@ const task: Task = {
 };
 
 describe("LocalTaskList", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    resetMockTaskHub();
+  });
 
   it("shows a folder project's name but omits its workspace action while retaining regular project actions", () => {
     const folderTask = { ...task, id: "folder-task", projectId: "folder-1", title: "Review folder task" };
@@ -52,11 +66,9 @@ describe("LocalTaskList", () => {
           "project-1": { name: "Project One", icon: "rocket", color: "primary.main" },
         }}
         folderProjectIds={new Set(["folder-1"])}
-        tagCatalog={[]}
         unavailableTaskIds={new Set()}
         creatingTaskIds={new Set()}
         onCreateWorkspace={vi.fn()}
-        onStatusChange={vi.fn()}
       />,
     );
 
@@ -77,11 +89,9 @@ describe("LocalTaskList", () => {
         onSelect={onSelect}
         projectDisplayById={{}}
         folderProjectIds={new Set()}
-        tagCatalog={[]}
         unavailableTaskIds={new Set()}
         creatingTaskIds={new Set()}
         onCreateWorkspace={vi.fn()}
-        onStatusChange={vi.fn()}
       />,
     );
 
@@ -108,18 +118,16 @@ describe("LocalTaskList", () => {
   });
 
   it("disables status changes while another task mutation is pending", () => {
+    setMockMutationLoading(true);
     render(
       <LocalTaskList
         tasks={[task]}
         onSelect={vi.fn()}
         projectDisplayById={{}}
         folderProjectIds={new Set()}
-        tagCatalog={[]}
         unavailableTaskIds={new Set()}
         creatingTaskIds={new Set()}
-        isMutationLoading
         onCreateWorkspace={vi.fn()}
-        onStatusChange={vi.fn()}
       />,
     );
 
@@ -130,25 +138,22 @@ describe("LocalTaskList", () => {
 
   it("opens a status menu and updates the task without selecting its row", () => {
     const onSelect = vi.fn();
-    const onStatusChange = vi.fn();
     render(
       <LocalTaskList
         tasks={[task]}
         onSelect={onSelect}
         projectDisplayById={{}}
         folderProjectIds={new Set()}
-        tagCatalog={[]}
         unavailableTaskIds={new Set()}
         creatingTaskIds={new Set()}
         onCreateWorkspace={vi.fn()}
-        onStatusChange={onStatusChange}
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "localTask.status.progressing" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "localTask.status.done" }));
 
-    expect(onStatusChange).toHaveBeenCalledExactlyOnceWith(task.id, "done");
+    expect(writes.updateLocalTaskStatus).toHaveBeenCalledExactlyOnceWith(task.id, "done");
     expect(onSelect).not.toHaveBeenCalled();
   });
 });

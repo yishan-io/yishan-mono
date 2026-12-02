@@ -1,28 +1,19 @@
 import { Box } from "@mui/material";
-import type { Tag, Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
+import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
 import { WorkspaceTaskLinkRow } from "./WorkspaceTaskLinkRow";
 
 const LINK_ROW_ESTIMATED_HEIGHT = 44;
-type VirtualizedWorkspaceTaskLinksProps = {
+type Props = {
   links: WorkspaceLink[];
   taskById: Record<string, Task>;
   selectedTaskId: string | null;
-  isMutationLoading: boolean;
   onSelect: (taskId: string) => void;
-  tagCatalog: Tag[];
 };
 
 /** Renders workspace relationship history with bounded DOM usage while preserving row controls. */
-export function VirtualizedWorkspaceTaskLinks({
-  links,
-  taskById,
-  selectedTaskId,
-  isMutationLoading,
-  onSelect,
-  tagCatalog,
-}: VirtualizedWorkspaceTaskLinksProps) {
+export function VirtualizedWorkspaceTaskLinks({ links, taskById, selectedTaskId, onSelect }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: links.length,
@@ -53,9 +44,7 @@ export function VirtualizedWorkspaceTaskLinks({
                 link={link}
                 task={taskById[link.localTaskId]}
                 selected={selectedTaskId === link.localTaskId}
-                isMutationLoading={isMutationLoading}
                 onSelect={onSelect}
-                tagCatalog={tagCatalog}
               />
             </Box>
           );

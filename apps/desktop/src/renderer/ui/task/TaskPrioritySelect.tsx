@@ -1,46 +1,35 @@
-import { Box, FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
+import { FormControl, MenuItem, Select, type SelectChangeEvent } from "@mui/material";
 import type { Task } from "@shared/contracts/generated/daemon";
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { TaskPriorityIcon } from "./TaskPriorityIcon";
+import { TaskPriorityLabel } from "./TaskPriorityLabel";
+import { COMPACT_TASK_SELECT_SX, TASK_PRIORITIES } from "./taskOptions";
 
-type TaskPrioritySelectProps = {
+type Props = {
   value: Task["priority"];
   onChange: (priority: Task["priority"]) => void;
   disabled: boolean;
+  /** Smaller text and padding, for metadata sidebars. */
+  compact?: boolean;
 };
 
-const PRIORITY_OPTIONS: Task["priority"][] = ["low", "medium", "high"];
-const PRIORITY_VALUE_SX = { display: "flex", alignItems: "center", gap: 0.75 };
-
-/** Select for the priority of a new Local Task. */
-export function TaskPrioritySelect({ value, onChange, disabled }: TaskPrioritySelectProps) {
+/** Select for a Local Task priority. */
+export function TaskPrioritySelect({ value, onChange, disabled, compact = false }: Props) {
   const { t } = useTranslation();
-  const handleChange = useCallback(
-    (event: SelectChangeEvent<Task["priority"]>) => onChange(event.target.value),
-    [onChange],
-  );
 
   return (
-    <FormControl size="small">
+    <FormControl size="small" sx={compact ? { minWidth: 132 } : undefined}>
       <Select
+        size="small"
+        sx={compact ? COMPACT_TASK_SELECT_SX : undefined}
         value={value}
-        onChange={handleChange}
+        onChange={(event: SelectChangeEvent<Task["priority"]>) => onChange(event.target.value)}
         disabled={disabled}
         inputProps={{ "aria-label": t("localTask.fields.priority") }}
-        renderValue={() => (
-          <Box sx={PRIORITY_VALUE_SX}>
-            <TaskPriorityIcon priority={value} />
-            {t(`localTask.priority.${value}`)}
-          </Box>
-        )}
+        renderValue={() => <TaskPriorityLabel priority={value} />}
       >
-        {PRIORITY_OPTIONS.map((priorityOption) => (
-          <MenuItem key={priorityOption} value={priorityOption}>
-            <TaskPriorityIcon priority={priorityOption} />
-            <Box component="span" sx={{ ml: 0.75 }}>
-              {t(`localTask.priority.${priorityOption}`)}
-            </Box>
+        {TASK_PRIORITIES.map((priority) => (
+          <MenuItem key={priority} value={priority}>
+            <TaskPriorityLabel priority={priority} />
           </MenuItem>
         ))}
       </Select>

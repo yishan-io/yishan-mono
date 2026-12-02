@@ -4,45 +4,37 @@ import { TaskKey } from "@renderer/ui/task/TaskKey";
 import { TaskPriorityIcon } from "@renderer/ui/task/TaskPriorityIcon";
 import { TaskStatusIcon } from "@renderer/ui/task/TaskStatusIcon";
 import { TaskTags } from "@renderer/ui/task/TaskTags";
-import type { Tag, Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
+import type { Task, WorkspaceLink } from "@shared/contracts/generated/daemon";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuEllipsis } from "react-icons/lu";
+import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useUnlinkLocalTaskWorkspace } from "../../hooks/useLocalTaskMutations";
 
-type WorkspaceTaskLinkRowProps = {
+type Props = {
   link: WorkspaceLink;
   task?: Task;
   selected: boolean;
-  isMutationLoading: boolean;
   onSelect: (taskId: string) => void;
-  tagCatalog: Tag[];
 };
 
 /** Renders one selectable current or historical workspace-task relationship and its supported actions. */
-export function WorkspaceTaskLinkRow({
-  link,
-  task,
-  selected,
-  isMutationLoading,
-  onSelect,
-  tagCatalog,
-}: WorkspaceTaskLinkRowProps) {
-  const { mutateAsync: unlinkLocalTaskWorkspace } = useUnlinkLocalTaskWorkspace();
+export function WorkspaceTaskLinkRow({ link, task, selected, onSelect }: Props) {
+  const { mutate: unlink } = useUnlinkLocalTaskWorkspace();
+  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
+  const { isMutationLoading } = useLocalTaskMutationState();
   const { t } = useTranslation();
   const [isConfirmingUnlink, setIsConfirmingUnlink] = useState(false);
   const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
   const isUnlinked = link.unlinkedAt !== null;
   const displayedStatus = isUnlinked ? "unlinked" : (task?.status ?? link.status);
   const displayedStatusLabel = isUnlinked ? t("localTask.link.unlinked") : t(`localTask.status.${displayedStatus}`);
-  const runLinkMutation = useCallback((operation: () => Promise<unknown>, message: string) => {
-    void operation().catch((error) => console.error(message, error));
-  }, []);
   const handleSelect = useCallback(() => onSelect(link.localTaskId), [link.localTaskId, onSelect]);
   const handleConfirmUnlink = useCallback(() => {
-    runLinkMutation(() => unlinkLocalTaskWorkspace(link.id), "Failed to unlink Local Task");
+    unlink(link.id);
     setIsConfirmingUnlink(false);
-  }, [link.id, runLinkMutation, unlinkLocalTaskWorkspace]);
+  }, [link.id, unlink]);
   const handleRequestUnlink = useCallback(() => {
     setActionMenuAnchor(null);
     setIsConfirmingUnlink(true);

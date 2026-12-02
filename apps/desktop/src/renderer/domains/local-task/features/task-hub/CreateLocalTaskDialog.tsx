@@ -10,12 +10,10 @@ import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocalTaskTagCatalog } from "../../hooks/useLocalTaskCatalogs";
 import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import {
   useCreateAndLinkLocalTask,
   useCreateLocalTask,
-  useCreateLocalTaskTag,
   useLinkLocalTaskWorkspace,
 } from "../../hooks/useLocalTaskMutations";
 import type { LocalTaskPriority } from "../../localTaskTypes";
@@ -36,7 +34,6 @@ type CreateLocalTaskDialogProps = {
 /** Collects metadata and creates one Local Task through the command layer. */
 export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLocalTaskDialogProps) {
   const { mutateAsync: createLocalTask } = useCreateLocalTask();
-  const { mutateAsync: createLocalTaskTag } = useCreateLocalTaskTag();
   const { mutateAsync: linkLocalTaskWorkspace } = useLinkLocalTaskWorkspace();
   const createAndLinkLocalTask = useCreateAndLinkLocalTask();
   const { t } = useTranslation();
@@ -44,7 +41,6 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
   const workspaces = useWorkspaces();
   const projectOptions = useMemo(() => getLocalTaskProjectOptions(projects, workspaces), [projects, workspaces]);
   const { isMutationLoading } = useLocalTaskMutationState();
-  const { catalog: tagCatalog } = useLocalTaskTagCatalog();
   const [project, setProject] = useState<LocalTaskProjectOption | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -79,18 +75,10 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
     };
   }, [open]);
   const tagRefs = useMemo(() => tagIds.map((id) => ({ id })), [tagIds]);
-  const createTag = useCallback(
-    async (name: string) => {
-      setSubmitError(null);
-      try {
-        return await createLocalTaskTag(name);
-      } catch (error) {
-        setSubmitError(getErrorMessage(error));
-        throw error;
-      }
-    },
-    [createLocalTaskTag],
-  );
+  const handleTagIdsChange = useCallback((nextTagIds: string[]) => {
+    setSubmitError(null);
+    setTagIds(nextTagIds);
+  }, []);
   const resetAndClose = useCallback(() => {
     createAttemptIdRef.current = null;
     setProject(null);
@@ -218,10 +206,9 @@ export function CreateLocalTaskDialog({ open, onClose, workspaceId }: CreateLoca
         </Typography>
         <LocalTaskTagsInlineEditor
           tagRefs={tagRefs}
-          tagCatalog={tagCatalog}
-          onTagIdsChange={setTagIds}
-          onCreateTag={createTag}
-          isMutationLoading={isMutationLoading || Boolean(createdTask)}
+          onTagIdsChange={handleTagIdsChange}
+          onError={setSubmitError}
+          disabled={Boolean(createdTask)}
         />
       </Stack>
       <TaskPrioritySelect

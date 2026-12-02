@@ -1,72 +1,25 @@
 import { Box, Stack, Typography } from "@mui/material";
-import { ErrorRetryAlert } from "@renderer/ui/common/ErrorRetryAlert";
-import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
-import { useCallback } from "react";
+import type { Task } from "@shared/contracts/generated/daemon";
 import { useTranslation } from "react-i18next";
-import { refreshLocalTaskContext } from "../../commands/localTaskCommands";
-import type { LocalTaskLoadState, LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
-import { LocalTaskTagsInlineEditor } from "../tags/LocalTaskTagsInlineEditor";
+import type { LocalTaskContextFileName } from "../../localTaskTypes";
 import { TaskDescriptionMarkdown } from "./TaskDescriptionMarkdown";
+import { TaskTagsField } from "./TaskTagsField";
 import { WorkspaceTaskMetadataSidebar } from "./WorkspaceTaskMetadataSidebar";
 
-type WorkspaceTaskDetailsLayout = "side-by-side" | "stacked";
-
-type WorkspaceTaskDetailsProps = {
+type Props = {
   task: Task;
-  context?: ContextDetails;
-  contextLoadState: LocalTaskLoadState;
-  contextError: string | null;
-  details?: Details;
-  detailsLoadState?: LocalTaskLoadState;
-  detailsError?: string | null;
-  showTitle?: boolean;
-  showLocationMetadata?: boolean;
-  showStatusAndPriority?: boolean;
-  showTagsAboveDescription?: boolean;
-  layout?: WorkspaceTaskDetailsLayout;
-  isMutationLoading: boolean;
-  onStatusChange: (status: LocalTaskStatus) => void;
-  onPriorityChange: (priority: LocalTaskPriority) => void;
-  onTagIdsChange: (tagIds: string[]) => Promise<unknown>;
-  onCreateTag: (name: string) => Promise<Tag>;
-  onProjectNavigate?: (projectId: string) => void;
-  onWorkspaceNavigate?: (workspaceId: string, projectId: string) => void;
-  onContextFileOpen?: (fileName: ContextDetails["files"][number]["name"]) => void;
-  onRetryDetails?: () => void;
-  tagCatalog?: Tag[];
+  /** "stacked" fits a narrow pane whose header already holds status and priority. */
+  layout: TaskDetailsLayout;
+  onContextFileOpen?: (fileName: LocalTaskContextFileName) => void;
 };
 
-/** Renders a Local Task's content and editable metadata in a responsive details layout. */
-export function WorkspaceTaskDetails({
-  task,
-  context,
-  contextLoadState,
-  contextError,
-  details,
-  detailsLoadState = "idle",
-  detailsError = null,
-  showTitle = true,
-  showLocationMetadata = true,
-  showStatusAndPriority = true,
-  showTagsAboveDescription = false,
-  layout = "side-by-side",
-  isMutationLoading,
-  onStatusChange,
-  onPriorityChange,
-  onTagIdsChange,
-  onCreateTag,
-  onProjectNavigate,
-  onWorkspaceNavigate,
-  onContextFileOpen,
-  onRetryDetails,
-  tagCatalog = [],
-}: WorkspaceTaskDetailsProps) {
-  const { t, i18n } = useTranslation();
-  const handleRetryContext = useCallback(() => void refreshLocalTaskContext(task.id), [task.id]);
-  const updatedAtDate = new Date(task.updatedAt);
-  const updatedAt = Number.isNaN(updatedAtDate.getTime())
-    ? t("localTask.states.unknownDate")
-    : new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(updatedAtDate);
+/** How task content and metadata share the pane. */
+export type TaskDetailsLayout = "side-by-side" | "stacked";
+
+/** A Local Task's content and editable metadata. */
+export function WorkspaceTaskDetails({ task, layout, onContextFileOpen }: Props) {
+  const { t } = useTranslation();
+  const isStacked = layout === "stacked";
 
   return (
     <Box sx={{ width: 1200, maxWidth: "100%", mx: "auto", mt: 2, containerType: "inline-size" }}>
@@ -75,52 +28,20 @@ export function WorkspaceTaskDetails({
         sx={{
           display: "grid",
           gap: 2,
-          gridTemplateColumns: layout === "stacked" ? "minmax(0, 1fr)" : "minmax(0, 1fr) 350px",
+          gridTemplateColumns: isStacked ? "minmax(0, 1fr)" : "minmax(0, 1fr) 350px",
           "@container (max-width: 400px)": { gridTemplateColumns: "minmax(0, 1fr)" },
         }}
       >
         <Stack spacing={1} sx={{ minWidth: 0 }}>
-          {showTitle ? (
-            <Box>
-              <Typography component="h1" variant="h5" sx={{ mb: 3, fontWeight: 700 }}>
-                {task.title}
-              </Typography>
-            </Box>
-          ) : null}
-          {showTagsAboveDescription ? (
-            <LocalTaskTagsInlineEditor
-              tagRefs={task.tagRefs}
-              tagCatalog={tagCatalog}
-              onTagIdsChange={onTagIdsChange}
-              onCreateTag={onCreateTag}
-              isMutationLoading={isMutationLoading}
-            />
-          ) : null}
+          <Box>
+            <Typography component="h1" variant="h5" sx={{ mb: 3, fontWeight: 700 }}>
+              {task.title}
+            </Typography>
+          </Box>
+          {isStacked ? <TaskTagsField task={task} /> : null}
           <TaskDescriptionMarkdown content={task.description || t("localTask.states.noDescription")} />
-          {detailsLoadState === "error" ? <ErrorRetryAlert message={detailsError} onRetry={onRetryDetails} /> : null}
-          {contextLoadState === "error" ? (
-            <ErrorRetryAlert message={contextError} onRetry={handleRetryContext} />
-          ) : null}
         </Stack>
-        <WorkspaceTaskMetadataSidebar
-          task={task}
-          context={context}
-          details={details}
-          updatedAt={updatedAt}
-          showLocationMetadata={showLocationMetadata}
-          showStatusAndPriority={showStatusAndPriority}
-          showTags={!showTagsAboveDescription}
-          isSticky={layout === "side-by-side"}
-          isMutationLoading={isMutationLoading}
-          tagCatalog={tagCatalog}
-          onStatusChange={onStatusChange}
-          onPriorityChange={onPriorityChange}
-          onTagIdsChange={onTagIdsChange}
-          onCreateTag={onCreateTag}
-          onProjectNavigate={onProjectNavigate}
-          onWorkspaceNavigate={onWorkspaceNavigate}
-          onContextFileOpen={onContextFileOpen}
-        />
+        <WorkspaceTaskMetadataSidebar task={task} layout={layout} onContextFileOpen={onContextFileOpen} />
       </Box>
     </Box>
   );

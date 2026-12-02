@@ -21,15 +21,13 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuListTodo, LuPanelLeft, LuPlus } from "react-icons/lu";
 import { useLocalTask } from "../../hooks/useLocalTaskDetail";
-import { useUpdateLocalTaskStatus } from "../../hooks/useLocalTaskMutations";
+import { useLocalTaskMutationState } from "../../hooks/useLocalTaskMutationState";
 import { useTaskHub } from "../../hooks/useTaskHub";
-import type { LocalTaskStatus } from "../../localTaskTypes";
+import { WorkspaceTaskDetails } from "../workspace-tasks/WorkspaceTaskDetails";
 import { CreateLocalTaskDialog } from "./CreateLocalTaskDialog";
 import { LocalTaskList } from "./LocalTaskList";
 import { TaskHubSearchToolbar } from "./TaskHubSearchToolbar";
-import { TaskHubTaskDetails } from "./TaskHubTaskDetails";
 import { getFolderWorkspaceProjectOptions } from "./localTaskProjectOptions";
-import { useTaskHubDetailProjection } from "./useTaskHubDetailProjection";
 import { useTaskHubPagination } from "./useTaskHubPagination";
 import { useTaskHubWorkspaceCreation } from "./useTaskHubWorkspaceCreation";
 
@@ -95,7 +93,6 @@ export function getTaskHubProjectFilterOptions(
 
 /** Renders the global Local Task Hub with creation, search, filters, and list states. */
 export function TaskHubView() {
-  const { mutateAsync: updateLocalTaskStatus } = useUpdateLocalTaskStatus();
   const { t } = useTranslation();
   const { leftCollapsed, onToggleLeftPane } = useWorkspacePaneVisibilityContext();
   const hub = useTaskHub();
@@ -115,7 +112,7 @@ export function TaskHubView() {
   );
   // The selected task stays open when a status change drops it from the filtered list.
   const selectedTask = useLocalTask(selectedTaskId).data;
-  const detailProjection = useTaskHubDetailProjection(selectedTask);
+  const { mutationError } = useLocalTaskMutationState();
   const filterProjects = useMemo(
     () => getTaskHubProjectFilterOptions(projects, taskHubProjectDisplays.projectDisplayById),
     [projects, taskHubProjectDisplays.projectDisplayById],
@@ -126,15 +123,6 @@ export function TaskHubView() {
   const handleOpenCreate = useCallback(() => setIsCreateOpen(true), []);
   const handleCloseCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleSelectTask = useCallback((taskId: string) => setSelectedTaskId(taskId), []);
-  const handleListStatusChange = useCallback(
-    (taskId: string, status: LocalTaskStatus) => {
-      // fire-and-forget: Local Task store owns mutation state and error feedback.
-      void updateLocalTaskStatus({ taskId, status }).catch((statusError) =>
-        console.error("Failed to update Local Task status", statusError),
-      );
-    },
-    [updateLocalTaskStatus],
-  );
   const { creatingTaskIds, handleCreateWorkspace, unavailableTaskIds } = useTaskHubWorkspaceCreation(tasks, projects);
   const handlePageChange = useCallback(
     (_event: React.ChangeEvent<unknown>, page: number) => setCurrentPage(page),
@@ -187,19 +175,20 @@ export function TaskHubView() {
         </Box>
       </PaneHeader>
       {selectedTask ? (
-        <TaskHubTaskDetails task={selectedTask} detailProjection={detailProjection} />
+        <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 2 }}>
+          {mutationError ? (
+            <Alert severity="error" sx={{ mb: 1 }}>
+              {mutationError}
+            </Alert>
+          ) : null}
+          <WorkspaceTaskDetails task={selectedTask} layout="side-by-side" />
+        </Box>
       ) : (
         <>
-          <TaskHubSearchToolbar
-            searchQuery={searchQuery}
-            filters={filters}
-            projects={filterProjects}
-            tagCatalog={detailProjection.tagCatalog}
-            onRefresh={handleRetry}
-          />
-          {detailProjection.mutationError ? (
+          <TaskHubSearchToolbar filters={filters} projects={filterProjects} onRefresh={handleRetry} />
+          {mutationError ? (
             <Alert severity="error" sx={{ mx: 2, mb: 1 }}>
-              {detailProjection.mutationError}
+              {mutationError}
             </Alert>
           ) : null}
           {loadState === "loading" ? (
@@ -221,12 +210,9 @@ export function TaskHubView() {
                 onSelect={handleSelectTask}
                 projectDisplayById={taskHubProjectDisplays.projectDisplayById}
                 folderProjectIds={taskHubProjectDisplays.folderProjectIds}
-                tagCatalog={detailProjection.tagCatalog}
                 unavailableTaskIds={unavailableTaskIds}
                 creatingTaskIds={creatingTaskIds}
-                isMutationLoading={detailProjection.isMutationLoading}
                 onCreateWorkspace={handleCreateWorkspace}
-                onStatusChange={handleListStatusChange}
               />
               {pageCount > 1 ? (
                 <Box sx={{ display: "flex", justifyContent: "center", p: 1 }}>
