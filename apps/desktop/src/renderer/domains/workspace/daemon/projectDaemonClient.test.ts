@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { getProjectListPreferences, setProjectListPreferences } from "./projectDaemonClient";
 
 const preferences = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
-vi.mock("@renderer/rpc", () => ({ preferencesClient: preferences, request: vi.fn() }));
+vi.mock("@renderer/rpc", async () => {
+  const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
+  return mockDaemonCalls({ "preferences.get": preferences.get, "preferences.set": preferences.set });
+});
 
 describe("project list preferences", () => {
   it("loads persisted list preferences", async () => {
@@ -13,7 +16,7 @@ describe("project list preferences", () => {
 
     const result = await getProjectListPreferences("org-1");
 
-    expect(preferences.get).toHaveBeenCalledWith("org-1", "project.navigator");
+    expect(preferences.get).toHaveBeenCalledWith({ scope: "org-1", key: "project.navigator" });
     expect(result.by_project.foldedProjectIds).toEqual(["project-2"]);
   });
 
@@ -33,7 +36,7 @@ describe("project list preferences", () => {
   );
 
   it("persists list preferences with the org id", async () => {
-    preferences.set.mockImplementationOnce(async (_scope: string, _key: string, value: unknown) => ({
+    preferences.set.mockImplementationOnce(async ({ value }: { value: unknown }) => ({
       found: true,
       value,
     }));
@@ -41,7 +44,7 @@ describe("project list preferences", () => {
 
     const result = await setProjectListPreferences("org-1", value);
 
-    expect(preferences.set).toHaveBeenCalledWith("org-1", "project.navigator", value);
+    expect(preferences.set).toHaveBeenCalledWith({ scope: "org-1", key: "project.navigator", value });
     expect(result.by_project.foldedProjectIds).toEqual(["project-1"]);
   });
 });

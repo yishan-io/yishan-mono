@@ -1,5 +1,3 @@
-import type { SessionSummary } from "@shared/contracts/generated/daemon";
-
 /** A live notification for one terminal session, as the renderer consumes it. */
 export type TerminalStreamEvent =
   | {
@@ -13,9 +11,3 @@ export type TerminalStreamEvent =
       sessionId: string;
       exitCode?: number;
     };
-
-/** A session lifecycle notification pushed on the `terminal.sessions` stream. */
-export type TerminalSessionLifecycleEvent = {
-  type: "session.started" | "session.exited" | "session.updated";
-  session: SessionSummary;
-};

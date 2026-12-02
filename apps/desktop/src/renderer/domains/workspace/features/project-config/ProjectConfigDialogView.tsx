@@ -12,7 +12,6 @@ import {
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getDefaultWorktreeLocation } from "../../daemon/projectDaemonClient";
 import { isFolderWorkspace } from "../../local-folder";
 import { useProjects } from "../../state/projectLookups";
 import { useWorkspaces } from "../../state/workspaceLookups";
@@ -35,7 +34,7 @@ export function ProjectConfigDialogView({ open, repoId, onClose }: Props) {
   const { t } = useTranslation();
   const projects = useProjects();
   const workspaces = useWorkspaces();
-  const { repo, draft, setDraft } = useConfigDraft({ open, repoId, projects, getDefaultWorktreeLocation });
+  const { repo, draft, setDraft } = useConfigDraft({ open, repoId, projects });
   const { isSaving, saveError, handleSave } = useSaveConfig({ open, repo, draft, onClose });
   const [activeSection, setActiveSection] = useState<SectionId>("general");
   const isFolderWorkspaceConfig = workspaces.some(

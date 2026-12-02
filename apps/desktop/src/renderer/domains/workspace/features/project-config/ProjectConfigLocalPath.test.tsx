@@ -30,10 +30,6 @@ vi.mock("../../commands/projectCommands", () => ({
   copyProjectTaskPrefix: vi.fn(),
 }));
 
-vi.mock("../../daemon/projectDaemonClient", () => ({
-  getDefaultWorktreeLocation: vi.fn(async () => "/tmp/worktrees"),
-}));
-
 const initialProjects = projectStore.getState();
 
 function setProject(localPath = "/tmp/current") {

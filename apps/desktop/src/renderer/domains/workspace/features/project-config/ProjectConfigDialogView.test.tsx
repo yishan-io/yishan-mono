@@ -12,7 +12,6 @@ const mocked = vi.hoisted(() => ({
   updateProjectConfig: vi.fn(),
   ensureProjectTaskPrefix: vi.fn(),
   copyProjectTaskPrefix: vi.fn(),
-  getDefaultWorktreeLocation: vi.fn(async () => "/tmp/worktrees"),
   openEntryInExternalApp: vi.fn(),
   openLocalFolderDialog: vi.fn(),
 }));
@@ -36,7 +35,6 @@ vi.mock("@renderer/domains/workspace", async () => {
       rendererQueryClient.getQueryData(projectKeys.listWithWorkspaces(getQueryScope())) !== undefined,
     updateProjectConfig: mocked.updateProjectConfig,
     ensureProjectTaskPrefix: mocked.ensureProjectTaskPrefix,
-    getDefaultWorktreeLocation: mocked.getDefaultWorktreeLocation,
     openLocalFolderDialog: mocked.openLocalFolderDialog,
   };
 });

@@ -25,14 +25,6 @@ vi.mock("@renderer/toast/toastStore", () => ({
   showToast: rpcMocks.showToast,
 }));
 
-vi.mock("@renderer/rpc/client", async () =>
-  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
-    subscribeConnectionStatus: vi.fn(() => vi.fn()),
-    request: async (method: string, params?: { value?: unknown }) =>
-      method === "preferences.get" ? { found: false } : { found: true, value: params?.value },
-  }),
-);
-
 vi.mock("@renderer/rpc", async () => {
   const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
   return mockDaemonCalls({

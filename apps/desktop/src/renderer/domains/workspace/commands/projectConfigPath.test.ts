@@ -11,17 +11,15 @@ import { getWorkspaces } from "../state/workspaceLookups";
 import { updateProjectConfig } from "./projectCommands";
 
 const mocks = vi.hoisted(() => ({ projectRpc: vi.fn(), request: vi.fn() }));
-vi.mock("@renderer/rpc/client", async () =>
-  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
-    // Project mutations go to the daemon; route them to their own mock so the
-    // other daemon calls keep their exact call lists.
-    request: (method: string, ...args: unknown[]) =>
-      method.startsWith("project.") && method !== "project.listWithWorkspaces"
-        ? mocks.projectRpc(method, ...args)
-        : mocks.request(method, ...args),
-    subscribeConnectionStatus: vi.fn(() => vi.fn()),
-  }),
-);
+vi.mock("@renderer/rpc", () => ({
+  // Project mutations go to the daemon; route them to their own mock so the
+  // other daemon calls keep their exact call lists.
+  call: (method: string, ...args: unknown[]) =>
+    method.startsWith("project.") && method !== "project.listWithWorkspaces"
+      ? mocks.projectRpc(method, ...args)
+      : mocks.request(method, ...args),
+  subscribeConnectionStatus: vi.fn(() => vi.fn()),
+}));
 
 const shownPath = () => projectPath(getProjects()[0] ?? { workspaces: [] });
 

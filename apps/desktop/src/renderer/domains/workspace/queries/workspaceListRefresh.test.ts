@@ -30,24 +30,22 @@ vi.mock("@renderer/domains/organization/api/orgApi", () => ({
   listOrganizations: apiMocks.listOrganizations,
 }));
 
-vi.mock("@renderer/rpc/client", async () =>
-  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
-    subscribeConnectionStatus: vi.fn(() => vi.fn()),
-    request: async (method: string, params?: { organizationId?: string; scope?: string; key?: string }) => {
-      if (params?.key === "project.filter") return rpcMocks.filter(method, params);
-      if (method === "project.listWithWorkspaces") {
-        return rpcMocks.listProjects(params);
-      }
-      if (method === "project.create") return apiMocks.createProject(params);
-      if (method === "workspace.importLocalPath") return rpcMocks.workspaceImportLocalPath(params);
-      if (method === "workspace.listLocalFolders") return rpcMocks.workspaceListLocalFolders(params);
-      if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
-      if (method === "workspace.openProject") return rpcMocks.workspaceOpenProject(params);
-      if (method === "workspace.syncContextLink") return rpcMocks.workspaceSyncContextLink(params);
-      return undefined;
-    },
-  }),
-);
+vi.mock("@renderer/rpc", () => ({
+  subscribeConnectionStatus: vi.fn(() => vi.fn()),
+  call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string }) => {
+    if (params?.key === "project.filter") return rpcMocks.filter(method, params);
+    if (method === "project.listWithWorkspaces") {
+      return rpcMocks.listProjects(params);
+    }
+    if (method === "project.create") return apiMocks.createProject(params);
+    if (method === "workspace.importLocalPath") return rpcMocks.workspaceImportLocalPath(params);
+    if (method === "workspace.listLocalFolders") return rpcMocks.workspaceListLocalFolders(params);
+    if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
+    if (method === "workspace.openProject") return rpcMocks.workspaceOpenProject(params);
+    if (method === "workspace.syncContextLink") return rpcMocks.workspaceSyncContextLink(params);
+    return undefined;
+  },
+}));
 
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();

@@ -54,33 +54,28 @@ const rpcMocks = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("@renderer/rpc/client", async () =>
-  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
-    subscribeConnectionStatus: vi.fn(() => vi.fn()),
-    request: async (
-      method: string,
-      params?: { organizationId?: string; scope?: string; key?: string; value?: unknown },
-    ) => {
-      if (params?.key === "project.filter")
-        return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
-      const handlers: Record<string, (params?: unknown) => unknown> = {
-        "project.listWithWorkspaces": rpcMocks.listProjects,
-        "project.create": apiMocks.createProject,
-        "project.delete": apiMocks.deleteProject,
-        "project.ensureTaskPrefix": apiMocks.ensureProjectTaskPrefix,
-        "project.promoteGit": apiMocks.promoteGitLocalProject,
-        "project.update": apiMocks.updateProject,
-        list: rpcMocks.workspaceList,
-        "workspace.openProject": rpcMocks.workspaceOpenProject,
-        "workspace.syncContextLink": rpcMocks.workspaceSyncContextLink,
-        "workspace.importLocalPath": rpcMocks.workspaceImportLocalPath,
-        "workspace.listLocalFolders": rpcMocks.workspaceListLocalFolders,
-        "workspace.adoptLocalFolders": rpcMocks.workspaceAdoptLocalFolders,
-      };
-      return await handlers[method]?.(params);
-    },
-  }),
-);
+vi.mock("@renderer/rpc", () => ({
+  subscribeConnectionStatus: vi.fn(() => vi.fn()),
+  call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string; value?: unknown }) => {
+    if (params?.key === "project.filter")
+      return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
+    const handlers: Record<string, (params?: unknown) => unknown> = {
+      "project.listWithWorkspaces": rpcMocks.listProjects,
+      "project.create": apiMocks.createProject,
+      "project.delete": apiMocks.deleteProject,
+      "project.ensureTaskPrefix": apiMocks.ensureProjectTaskPrefix,
+      "project.promoteGit": apiMocks.promoteGitLocalProject,
+      "project.update": apiMocks.updateProject,
+      list: rpcMocks.workspaceList,
+      "workspace.openProject": rpcMocks.workspaceOpenProject,
+      "workspace.syncContextLink": rpcMocks.workspaceSyncContextLink,
+      "workspace.importLocalPath": rpcMocks.workspaceImportLocalPath,
+      "workspace.listLocalFolders": rpcMocks.workspaceListLocalFolders,
+      "workspace.adoptLocalFolders": rpcMocks.workspaceAdoptLocalFolders,
+    };
+    return await handlers[method]?.(params);
+  },
+}));
 
 const initialProjectStoreState = projectStore.getState();
 const initialSessionStoreState = sessionStore.getState();

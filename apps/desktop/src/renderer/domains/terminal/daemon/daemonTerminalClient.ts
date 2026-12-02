@@ -6,7 +6,7 @@ import {
   subscribeConnectionStatus,
   subscribe as subscribeTransport,
 } from "@renderer/rpc";
-import type { TerminalSessionLifecycleEvent, TerminalStreamEvent } from "./terminalWireTypes";
+import type { TerminalStreamEvent } from "./terminalWireTypes";
 
 /** The payload of a `terminal.output` or `terminal.exit` notification. */
 type TerminalStreamPayload = { sessionId?: string; chunk?: string | Uint8Array; exitCode?: number };
@@ -142,20 +142,6 @@ export function subscribeTerminalOutput(
       teardownTerminalSubscription(sessionId);
     },
   });
-}
-
-/** Subscribes one listener to global terminal session lifecycle updates. */
-export function subscribeTerminalSessions(handlers: {
-  onData: (event: TerminalSessionLifecycleEvent) => void;
-  onError?: (error: unknown) => void;
-}): Promise<{ unsubscribe: () => void }> {
-  const unsubscribeTerminal = subscribeTerminal({
-    method: "terminal.sessions",
-    params: undefined,
-    registerWithDaemon: false,
-    onNotification: (event) => handlers.onData(event as unknown as TerminalSessionLifecycleEvent),
-  });
-  return Promise.resolve({ unsubscribe: unsubscribeTerminal });
 }
 
 /** Registers one terminal subscription locally and with the transport. */

@@ -1,9 +1,8 @@
 import { Alert, Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeDaemonTerminalSession, subscribeTerminalSessions } from "../../daemon/daemonTerminalClient";
+import { closeDaemonTerminalSession } from "../../daemon/daemonTerminalClient";
 import {
-  applyLifecycleEvent,
   buildSessionActionKey,
   closeTerminalTabsForSession,
   resolveSessionLocationLabel,
@@ -20,9 +19,7 @@ import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { StatusIndicator } from "@renderer/ui/common/StatusIndicator";
 import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
-import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
 
-/** Builds one stable map key for in-flight close action tracking. */
 /** Renders one settings panel for globally listing and managing terminal sessions. */
 export function TerminalSettingsView() {
   const { t } = useTranslation();
@@ -32,12 +29,11 @@ export function TerminalSettingsView() {
   const [hasLoadError, setHasLoadError] = useState(false);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [closingSessionIds, setClosingSessionIds] = useState<Set<string>>(new Set());
-  const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    /** Loads one latest session snapshot and wires one live lifecycle subscription. */
+    /** Loads one latest session snapshot. */
     const initializeSessions = async () => {
       try {
         setHasLoadError(false);
@@ -55,32 +51,12 @@ export function TerminalSettingsView() {
           setIsLoading(false);
         }
       }
-
-      try {
-        const subscription = await subscribeTerminalSessions({
-          onData: (event) => {
-            setSessions((previousSessions) => applyLifecycleEvent(previousSessions, event));
-          },
-          onError: (error) => {
-            console.error("[TerminalSettingsView] Failed to subscribe terminal sessions", error);
-          },
-        });
-        if (cancelled) {
-          subscription.unsubscribe();
-          return;
-        }
-        subscriptionRef.current = subscription;
-      } catch (error) {
-        console.error("[TerminalSettingsView] Failed to subscribe terminal sessions", error);
-      }
     };
 
     void initializeSessions();
 
     return () => {
       cancelled = true;
-      subscriptionRef.current?.unsubscribe();
-      subscriptionRef.current = null;
     };
   }, []);
 

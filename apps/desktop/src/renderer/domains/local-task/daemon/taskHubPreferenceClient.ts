@@ -1,4 +1,4 @@
-import { preferencesClient } from "@renderer/rpc";
+import { call } from "@renderer/rpc";
 import type { LocalTaskFilters } from "../localTaskTypes";
 
 const FILTER_KEY = "task.filter";
@@ -25,17 +25,18 @@ export const taskHubPreferenceClient = {
   async load(organizationId: string): Promise<TaskHubFilterPreference> {
     // The daemon stores the value as opaque JSON, so its shape is not guaranteed: a value a
     // previous version wrote, or null, falls back to no stored filters.
-    const response = await preferencesClient.get<Partial<TaskHubFilterPreference> | null>(organizationId, FILTER_KEY);
-    const value = response.found ? response.value : undefined;
+    const response = await call("preferences.get", { scope: organizationId, key: FILTER_KEY });
+    const value = response.value as Partial<TaskHubFilterPreference> | null | undefined;
     const filters = value?.filters;
     if (!filters || typeof filters !== "object") return { isInitialized: false, filters: {} };
     return { isInitialized: value?.isInitialized === true, filters };
   },
   async save(organizationId: string, filters: LocalTaskFilters): Promise<TaskHubFilterPreference> {
-    const response = await preferencesClient.set(organizationId, FILTER_KEY, {
-      isInitialized: true,
-      filters: pickStoredFilters(filters),
+    const response = await call("preferences.set", {
+      scope: organizationId,
+      key: FILTER_KEY,
+      value: { isInitialized: true, filters: pickStoredFilters(filters) },
     });
-    return response.value;
+    return response.value as TaskHubFilterPreference;
   },
 };

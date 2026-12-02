@@ -24,11 +24,9 @@ export function mockDaemonCalls(handlers: DaemonCallHandlers | (() => DaemonCall
   });
   return {
     call,
-    request: vi.fn(),
     subscribe: vi.fn(() => () => {}),
     sendBinary: vi.fn(),
     subscribeBinary: vi.fn(() => () => {}),
     subscribeConnectionStatus: vi.fn(() => () => {}),
-    dispose: vi.fn(),
   };
 }

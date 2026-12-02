@@ -1,25 +1,10 @@
 import type { SessionSummary } from "@shared/contracts/generated/daemon";
-import type { TerminalSessionLifecycleEvent } from "../../daemon/terminalWireTypes";
 import { findSessionByDaemonId } from "../../state/terminalSessionStore";
 import { endTerminalSession } from "../../terminalSessionFlows";
 
 /** One stable React key per terminal session row. */
 export function buildSessionActionKey(sessionId: string): string {
   return sessionId.trim();
-}
-
-/** Applies one lifecycle event to session state while preserving deterministic session ordering. */
-export function applyLifecycleEvent(
-  previousSessions: SessionSummary[],
-  event: TerminalSessionLifecycleEvent,
-): SessionSummary[] {
-  const sessionById = new Map(previousSessions.map((session) => [session.sessionId, session]));
-  if (event.type === "session.exited" || event.session.status === "exited") {
-    sessionById.delete(event.session.sessionId);
-  } else {
-    sessionById.set(event.session.sessionId, event.session);
-  }
-  return sortTerminalSessions(Array.from(sessionById.values()));
 }
 
 /** Sorts terminal sessions by session id for stable rendering. */

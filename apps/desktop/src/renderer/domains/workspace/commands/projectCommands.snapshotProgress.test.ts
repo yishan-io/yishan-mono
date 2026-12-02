@@ -20,24 +20,19 @@ const rpcMocks = vi.hoisted(() => ({
   listLocalFolders: vi.fn(async (_params?: unknown) => []),
 }));
 
-vi.mock("@renderer/rpc/client", async () =>
-  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
-    subscribeConnectionStatus: vi.fn(() => vi.fn()),
-    request: async (
-      method: string,
-      params?: { organizationId?: string; scope?: string; key?: string; value?: unknown },
-    ) => {
-      if (params?.key === "project.filter")
-        return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
-      if (method === "project.listWithWorkspaces") {
-        return rpcMocks.listProjects(params);
-      }
-      if (method === "workspace.listLocalFolders") return rpcMocks.listLocalFolders(params);
-      if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
-      return undefined;
-    },
-  }),
-);
+vi.mock("@renderer/rpc", () => ({
+  subscribeConnectionStatus: vi.fn(() => vi.fn()),
+  call: async (method: string, params?: { organizationId?: string; scope?: string; key?: string; value?: unknown }) => {
+    if (params?.key === "project.filter")
+      return method === "preferences.get" ? { found: false } : { found: true, value: params.value };
+    if (method === "project.listWithWorkspaces") {
+      return rpcMocks.listProjects(params);
+    }
+    if (method === "workspace.listLocalFolders") return rpcMocks.listLocalFolders(params);
+    if (method === "workspace.adoptLocalFolders") return rpcMocks.workspaceAdoptLocalFolders(params);
+    return undefined;
+  },
+}));
 
 const initialSessionStoreState = sessionStore.getState();
 const initialWorkspaceCreateProgressState = workspaceCreateProgressStore.getState();

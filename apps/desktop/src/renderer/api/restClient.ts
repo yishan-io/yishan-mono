@@ -1,7 +1,7 @@
 import { call } from "@renderer/rpc";
 
-export const DEFAULT_REMOTE_API_BASE_URL = "https://api.yishan.io";
-export const DEFAULT_DEV_REMOTE_API_BASE_URL = "http://localhost:8787";
+const DEFAULT_REMOTE_API_BASE_URL = "https://api.yishan.io";
+const DEFAULT_DEV_REMOTE_API_BASE_URL = "http://localhost:8787";
 
 // ---------------------------------------------------------------------------
 // Auth-expired event bus
@@ -65,18 +65,6 @@ function resolveApiBaseUrl(): string {
   return import.meta.env.DEV ? DEFAULT_DEV_REMOTE_API_BASE_URL : DEFAULT_REMOTE_API_BASE_URL;
 }
 
-export function getApiBaseUrl(): string {
-  return resolveApiBaseUrl();
-}
-
-export async function getApiAccessToken(): Promise<string | undefined> {
-  return resolveAccessToken();
-}
-
-export async function readRestErrorMessage(response: Response): Promise<string> {
-  return readErrorMessage(response);
-}
-
 export class RestApiError extends Error {
   readonly status: number;
 
@@ -87,34 +75,25 @@ export class RestApiError extends Error {
   }
 }
 
-function buildHeaders(
-  accessToken: string | undefined,
-  hasBody: boolean,
-  contentType: "json" | "form" = "json",
-): Record<string, string> {
+type RequestInput = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+};
+
+async function send(path: string, { method = "GET", body }: RequestInput, accessToken?: string): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (hasBody && contentType === "json") {
+  if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
 
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
-  return headers;
-}
-
-async function executeFetch(
-  url: string,
-  method: string,
-  headers: Record<string, string>,
-  body: unknown | undefined,
-  contentType: "json" | "form" = "json",
-): Promise<Response> {
-  return fetch(url, {
+  return await fetch(new URL(path, resolveApiBaseUrl()), {
     method,
-    headers: Object.keys(headers).length > 0 ? headers : undefined,
+    headers,
     credentials: "include",
-    body: body === undefined || contentType === "form" ? (body as BodyInit | undefined) : JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
 
@@ -131,98 +110,36 @@ async function readErrorMessage(response: Response): Promise<string> {
   return message;
 }
 
-export async function requestJson<T>(
-  path: string,
-  input?: {
-    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-    body?: unknown;
-  },
-): Promise<T> {
-  const accessToken = await resolveAccessToken();
-  const baseUrl = resolveApiBaseUrl();
-  const url = new URL(path, baseUrl).toString();
-  const method = input?.method ?? "GET";
-  const hasBody = input?.body !== undefined;
-  const headers = buildHeaders(accessToken, hasBody);
-
-  const response = await executeFetch(url, method, headers, input?.body);
-
-  if (response.status === 401) {
-    try {
-      const status = await call("app.checkAuthStatus");
-      if (status.authenticated) {
-        const retryToken = await call("app.getAccessToken");
-        if (retryToken?.accessToken) {
-          const retryHeaders = buildHeaders(retryToken.accessToken, hasBody);
-          const retryResponse = await executeFetch(url, method, retryHeaders, input?.body);
-
-          if (!retryResponse.ok) {
-            const message = await readErrorMessage(retryResponse);
-            throw new RestApiError(message, retryResponse.status);
-          }
-
-          return (await retryResponse.json()) as T;
-        }
-      }
-    } catch (retryErr) {
-      if (retryErr instanceof RestApiError) {
-        throw retryErr;
-      }
-    }
-
-    emitAuthExpired();
-    const message = await readErrorMessage(response);
-    throw new RestApiError(message, 401);
-  }
-
+async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    const message = await readErrorMessage(response);
-    throw new RestApiError(message, response.status);
+    throw new RestApiError(await readErrorMessage(response), response.status);
   }
 
   return (await response.json()) as T;
 }
 
-export async function requestFormJson<T>(path: string, formData: FormData): Promise<T> {
-  const accessToken = await resolveAccessToken();
-  const baseUrl = resolveApiBaseUrl();
-  const url = new URL(path, baseUrl).toString();
-  const headers = buildHeaders(accessToken, true, "form");
+/** Returns a token to retry a 401 with, or undefined when the daemon is signed out or unreachable. */
+async function resolveRetryToken(): Promise<string | undefined> {
+  try {
+    const { authenticated } = await call("app.checkAuthStatus");
+    return authenticated ? await resolveAccessToken() : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
-  const response = await executeFetch(url, "POST", headers, formData, "form");
-
-  if (response.status === 401) {
-    try {
-      const status = await call("app.checkAuthStatus");
-      if (status.authenticated) {
-        const retryToken = await call("app.getAccessToken");
-        if (retryToken?.accessToken) {
-          const retryHeaders = buildHeaders(retryToken.accessToken, true, "form");
-          const retryResponse = await executeFetch(url, "POST", retryHeaders, formData, "form");
-
-          if (!retryResponse.ok) {
-            const message = await readErrorMessage(retryResponse);
-            throw new RestApiError(message, retryResponse.status);
-          }
-
-          return (await retryResponse.json()) as T;
-        }
-      }
-    } catch (retryErr) {
-      if (retryErr instanceof RestApiError) {
-        throw retryErr;
-      }
-    }
-
-    emitAuthExpired();
-    const message = await readErrorMessage(response);
-    throw new RestApiError(message, 401);
+/** Requests one REST resource. A 401 is retried once with a fresh token, then reported as expired auth. */
+export async function requestJson<T>(path: string, input: RequestInput = {}): Promise<T> {
+  const response = await send(path, input, await resolveAccessToken());
+  if (response.status !== 401) {
+    return await readJson<T>(response);
   }
 
-  if (!response.ok) {
-    const message = await readErrorMessage(response);
-    throw new RestApiError(message, response.status);
+  const retryToken = await resolveRetryToken();
+  if (retryToken) {
+    return await readJson<T>(await send(path, input, retryToken));
   }
 
-  return (await response.json()) as T;
+  emitAuthExpired();
+  return await readJson<T>(response);
 }

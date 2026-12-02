@@ -15,18 +15,16 @@ const rpc = vi.hoisted(() => ({
   "localTask.listTagCatalog": vi.fn(),
   "localTask.deleteTag": vi.fn(),
 }));
-vi.mock("@renderer/rpc/client", async () =>
-  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({
-    request: async (method: string, params: { scope: string; value?: { filters: LocalTaskFilters } }) => {
-      if (method.startsWith("localTask.")) return await rpc[method as keyof typeof rpc](params);
-      const preference =
-        method === "preferences.get"
-          ? await preferenceIO.load(params.scope)
-          : await preferenceIO.save(params.scope, params.value?.filters);
-      return preference.isInitialized ? { found: true, value: preference } : { found: false };
-    },
-  }),
-);
+vi.mock("@renderer/rpc", () => ({
+  call: async (method: string, params: { scope: string; value?: { filters: LocalTaskFilters } }) => {
+    if (method.startsWith("localTask.")) return await rpc[method as keyof typeof rpc](params);
+    const preference =
+      method === "preferences.get"
+        ? await preferenceIO.load(params.scope)
+        : await preferenceIO.save(params.scope, params.value?.filters);
+    return preference.isInitialized ? { found: true, value: preference } : { found: false };
+  },
+}));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

@@ -4,7 +4,6 @@
 // Leaf exports first: cross-domain imports (e.g. the agent pi provider
 // commands) re-enter this index while the Runtime section below is still
 // evaluating, so the leaf bindings must already be available.
-export type { TerminalSessionLifecycleEvent } from "./daemon/terminalWireTypes";
 export {
   closeDaemonTerminalSession,
   writeTerminalInput,

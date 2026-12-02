@@ -1,10 +1,8 @@
-import { request } from "@renderer/rpc";
+import { call } from "@renderer/rpc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { taskHubPreferenceClient } from "./taskHubPreferenceClient";
 
-vi.mock("@renderer/rpc/client", async () =>
-  (await import("@renderer/rpc/clientMock.testUtils")).withTypedCall({ request: vi.fn() }),
-);
+vi.mock("@renderer/rpc", () => ({ call: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
 describe("Task Hub preference boundary", () => {
   it("roundtrips only filters over an independent scope and preserves empty arrays", async () => {
@@ -16,7 +14,7 @@ describe("Task Hub preference boundary", () => {
       tags: [],
       tagIds: [],
     };
-    vi.mocked(request).mockResolvedValue({
+    vi.mocked(call).mockResolvedValue({
       found: true,
       value: { isInitialized: true, filters },
     });
@@ -25,26 +23,26 @@ describe("Task Hub preference boundary", () => {
       isInitialized: true,
       filters,
     });
-    expect(request).toHaveBeenCalledExactlyOnceWith("preferences.set", {
+    expect(call).toHaveBeenCalledExactlyOnceWith("preferences.set", {
       scope: "org",
       key: "task.filter",
       value: { isInitialized: true, filters },
     });
     await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: true, filters });
-    expect(request).toHaveBeenLastCalledWith("preferences.get", {
+    expect(call).toHaveBeenLastCalledWith("preferences.get", {
       scope: "org",
       key: "task.filter",
     });
   });
 
   it("distinguishes missing from saved defaults", async () => {
-    vi.mocked(request).mockResolvedValue({ found: false });
+    vi.mocked(call).mockResolvedValue({ found: false });
     await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: false, filters: {} });
   });
   it.each([null, {}, { isInitialized: true }, { filters: "bad" }])(
     "treats a stored value of another shape (%j) as no stored filters",
     async (value) => {
-      vi.mocked(request).mockResolvedValue({ found: true, value });
+      vi.mocked(call).mockResolvedValue({ found: true, value });
       await expect(taskHubPreferenceClient.load("org")).resolves.toEqual({ isInitialized: false, filters: {} });
     },
   );

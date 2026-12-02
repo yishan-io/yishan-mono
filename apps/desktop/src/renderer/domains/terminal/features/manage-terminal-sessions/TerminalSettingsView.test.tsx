@@ -1,28 +1,15 @@
 // @vitest-environment jsdom
 
-import type { TerminalSessionLifecycleEvent } from "@renderer/domains/terminal";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalSessionStore } from "../../state/terminalSessionStore";
 import { TerminalSettingsView } from "./TerminalSettingsView";
 
-const mocked = vi.hoisted(() => {
-  let sessionLifecycleListener: ((event: TerminalSessionLifecycleEvent) => void) | undefined;
-  return {
-    closeTerminalSession: vi.fn(),
-    listTerminalSessions: vi.fn(),
-    subscribeTerminalSessions: vi.fn(async (input: { onData: (event: TerminalSessionLifecycleEvent) => void }) => {
-      sessionLifecycleListener = input.onData;
-      return {
-        unsubscribe: vi.fn(),
-      };
-    }),
-    emitLifecycleEvent: (event: TerminalSessionLifecycleEvent) => {
-      sessionLifecycleListener?.(event);
-    },
-  };
-});
+const mocked = vi.hoisted(() => ({
+  closeTerminalSession: vi.fn(),
+  listTerminalSessions: vi.fn(),
+}));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
@@ -44,7 +31,6 @@ vi.mock("../../daemon/daemonTerminalClient", async (importOriginal) => {
   return {
     ...actual,
     closeDaemonTerminalSession: mocked.closeTerminalSession,
-    subscribeTerminalSessions: (handlers: object) => mocked.subscribeTerminalSessions(handlers as never),
   };
 });
 
@@ -54,7 +40,6 @@ describe("TerminalSettingsView", () => {
   beforeEach(() => {
     mocked.closeTerminalSession.mockReset();
     mocked.listTerminalSessions.mockReset();
-    mocked.subscribeTerminalSessions.mockClear();
     terminalSessionStore.setState(initialSessionState, true);
   });
 
@@ -105,38 +90,5 @@ describe("TerminalSettingsView", () => {
       expect(screen.getByText("settings.terminal.empty")).toBeTruthy();
     });
     expect(terminalSessionStore.getState().sessions["terminal-tab-1"]).toBeUndefined();
-  });
-
-  it("removes exited sessions from the list on lifecycle updates", async () => {
-    mocked.listTerminalSessions.mockResolvedValue([
-      {
-        sessionId: "term_1",
-        workspaceId: "",
-        pid: 12345,
-        status: "running",
-      },
-    ]);
-
-    render(<TerminalSettingsView />);
-
-    await waitFor(() => {
-      expect(mocked.listTerminalSessions).toHaveBeenCalledWith({});
-      expect(screen.getByText("term_1")).toBeTruthy();
-    });
-
-    mocked.emitLifecycleEvent({
-      type: "session.exited",
-      session: {
-        sessionId: "term_1",
-        workspaceId: "",
-        pid: 12345,
-        status: "exited",
-      },
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByText("term_1")).toBeNull();
-      expect(screen.getByText("settings.terminal.empty")).toBeTruthy();
-    });
   });
 });
