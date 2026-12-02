@@ -25,10 +25,8 @@ import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard } from "../../../../ui/components/SettingsPrimitives";
-
-const LOCAL_FILE_SOURCE = "local file";
-
-type ExtensionOperation = "remove" | "update";
+import { AddExtensionDialog } from "./AddExtensionDialog";
+import { type ExtensionOperation, ExtensionRow } from "./ExtensionRow";
 
 type OperatingExtension = {
   source: string;
@@ -50,75 +48,6 @@ const EXTENSION_TABLE_SX = {
     py: 1.25,
   },
 };
-
-type AddExtensionDialogProps = {
-  onClose: () => void;
-  onInstalled: () => void;
-};
-
-function AddExtensionDialog({ onClose, onInstalled }: AddExtensionDialogProps) {
-  const { t } = useTranslation();
-  const [source, setSource] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleInstall = async () => {
-    const trimmed = source.trim();
-    if (!trimmed) {
-      setError(t("settings.customize.extensions.errors.sourceRequired"));
-      return;
-    }
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      await call("customize.extensions.install", { source: trimmed });
-      onInstalled();
-      onClose();
-    } catch (installError) {
-      setError(getErrorMessage(installError));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <Dialog open onClose={isSubmitting ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{t("settings.customize.extensions.dialogs.add.title")}</DialogTitle>
-      <DialogContent dividers>
-        <Typography variant="body2" sx={{ color: "text.secondary", mb: 1.5 }}>
-          {t("settings.customize.extensions.dialogs.add.description")}
-        </Typography>
-        <TextField
-          autoFocus
-          fullWidth
-          value={source}
-          onChange={(event) => {
-            setSource(event.target.value);
-          }}
-          placeholder={t("settings.customize.extensions.dialogs.add.placeholder")}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              void handleInstall();
-            }
-          }}
-        />
-        {error ? (
-          <Alert severity="error" sx={{ mt: 1.5 }}>
-            {error}
-          </Alert>
-        ) : null}
-      </DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={onClose} disabled={isSubmitting}>
-          {t("common.actions.cancel")}
-        </Button>
-        <Button disabled={isSubmitting} onClick={() => void handleInstall()}>
-          {t("settings.customize.extensions.dialogs.add.install")}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
 
 /**
  * Lists installed pi extensions with official-vs-user classification and
@@ -222,96 +151,25 @@ export function ExtensionsSettingsView() {
                   </TableRow>
                 ) : (
                   extensions.map((extension) => {
-                    const isLocalFile = extension.source === LOCAL_FILE_SOURCE;
-                    const isOperating = operatingExtension?.source === extension.source;
-                    const isUpdating =
-                      operatingExtension?.source === extension.source && operatingExtension.operation === "update";
                     return (
-                      <TableRow key={extension.source} data-testid={`extension-row-${extension.name}`}>
-                        <TableCell>
-                          <Box>
-                            <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-                              <Box component="span" sx={{ fontWeight: 600, wordBreak: "break-all" }}>
-                                {extension.name}
-                              </Box>
-                              {extension.official ? (
-                                <Tooltip title={t("settings.customize.extensions.official")}>
-                                  <Box component="span" sx={{ display: "inline-flex", color: "primary.main" }}>
-                                    <LuBadgeCheck size={16} />
-                                  </Box>
-                                </Tooltip>
-                              ) : (
-                                <Tooltip title={t("settings.customize.extensions.userInstalled")}>
-                                  <Box component="span" sx={{ display: "inline-flex", color: "text.secondary" }}>
-                                    <LuUser size={16} />
-                                  </Box>
-                                </Tooltip>
-                              )}
-                            </Box>
-                            {extension.description ? (
-                              <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
-                                {extension.description}
-                              </Typography>
-                            ) : null}
-                          </Box>
-                        </TableCell>
-                        <TableCell>
-                          {extension.version ? (
-                            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                              <Typography variant="body2">{`v${extension.version}`}</Typography>
-                              {extension.hasUpdate && extension.latestVersion ? (
-                                <>
-                                  <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                                    →
-                                  </Typography>
-                                  <Typography variant="body2" sx={{ color: "primary.main" }}>
-                                    {`v${extension.latestVersion}`}
-                                  </Typography>
-                                </>
-                              ) : null}
-                            </Box>
-                          ) : null}
-                        </TableCell>
-                        <TableCell align="right">
-                          {!isLocalFile ? (
-                            <Box sx={{ display: "inline-flex", gap: 0.5 }}>
-                              {extension.hasUpdate ? (
-                                <Button
-                                  size="small"
-                                  disabled={isOperating}
-                                  onClick={() =>
-                                    void runOperation(
-                                      extension.source,
-                                      "update",
-                                      () => call("customize.extensions.update", { source: extension.source }),
-                                      "settings.customize.extensions.messages.updated",
-                                    )
-                                  }
-                                  startIcon={isUpdating ? <CircularProgress size={14} color="inherit" /> : undefined}
-                                >
-                                  {t(
-                                    isUpdating
-                                      ? "settings.customize.extensions.actions.updating"
-                                      : "settings.customize.extensions.actions.update",
-                                  )}
-                                </Button>
-                              ) : null}
-                              {!extension.official ? (
-                                <Button
-                                  size="small"
-                                  color="error"
-                                  disabled={isOperating || !extension.installed}
-                                  onClick={() => {
-                                    setRemoveCandidate(extension);
-                                  }}
-                                >
-                                  {t("settings.customize.extensions.actions.remove")}
-                                </Button>
-                              ) : null}
-                            </Box>
-                          ) : null}
-                        </TableCell>
-                      </TableRow>
+                      <ExtensionRow
+                        key={extension.source}
+                        extension={extension}
+                        operation={
+                          operatingExtension?.source === extension.source ? operatingExtension.operation : null
+                        }
+                        onUpdate={() =>
+                          void runOperation(
+                            extension.source,
+                            "update",
+                            () => call("customize.extensions.update", { source: extension.source }),
+                            "settings.customize.extensions.messages.updated",
+                          )
+                        }
+                        onRemove={() => {
+                          setRemoveCandidate(extension);
+                        }}
+                      />
                     );
                   })
                 )}

@@ -14,11 +14,6 @@ export const DOMAIN_CYCLE_DEBT: readonly string[] = [];
 
 /** Files over the limit: 300 lines for .tsx, 500 lines for other files. */
 export const OVERSIZED_FILE_DEBT: readonly string[] = [
-  "domains/agent/features/agent-chat/transcript/AgentMessageList.tsx",
-  "domains/agent/features/agent-definitions/AgentDefinitionDialogs.tsx",
-  "domains/agent/features/agent-definitions/ExtensionsSettingsView.tsx",
-  "domains/agent/features/agent-memory/MemorySettingsView.tsx",
-  "domains/agent/features/select-model/ModelPickerMenu.tsx",
   "domains/files/features/file-editor/vditor/VditorFileEditor.tsx",
   "domains/files/features/file-manager/FileManagerView.tsx",
   "domains/files/features/file-manager/treeRefreshFixtures.tsx",

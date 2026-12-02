@@ -21,7 +21,10 @@ import {
 } from "../../providers/modelPicker";
 import type { AgentDefaultModel } from "../../state/agentSettingsStore";
 import { ProviderMark } from "../../ui/ProviderMark";
+import { ModelClearSelectionButton } from "./ModelClearSelectionButton";
 import { ModelPickerRow } from "./ModelPickerRow";
+import { ModelProviderColumn } from "./ModelProviderColumn";
+import { DROPDOWN_HEIGHT_PX, MODEL_ROW_HEIGHT_PX } from "./modelPickerLayout";
 
 type ModelPickerMenuProps = {
   anchorEl: HTMLElement | null;
@@ -42,128 +45,11 @@ type ModelPickerMenuProps = {
   onSetDefaultModel?: (option: ModelPickerOption) => void;
 };
 
-const PROVIDER_COLUMN_WIDTH_PX = 156;
 const MODEL_COLUMN_WIDTH_PX = 280;
-const MODEL_ROW_HEIGHT_PX = 32;
-/** Fixed height of the pinned "Add Provider" footer button. */
-const FOOTER_HEIGHT_PX = 32;
 const MODEL_OVERSCAN_ROWS = 5;
-const DROPDOWN_HEIGHT_PX = 320;
 const SEARCH_AREA_HEIGHT_PX = 40;
 const MODEL_LIST_HEIGHT_PX = DROPDOWN_HEIGHT_PX - SEARCH_AREA_HEIGHT_PX;
 const MAX_VISIBLE_MODEL_ROWS = 8;
-
-function buildModelButtonSx(isSelected: boolean) {
-  return {
-    justifyContent: "flex-start",
-    minHeight: MODEL_ROW_HEIGHT_PX,
-    px: 1.5,
-    py: 0.25,
-    borderRadius: 0,
-    fontSize: 12,
-    lineHeight: 1.5,
-
-    color: isSelected ? "primary.main" : "text.secondary",
-    bgcolor: isSelected ? "action.selected" : "transparent",
-    "&:hover": {
-      bgcolor: "action.hover",
-    },
-  } as const;
-}
-
-/** Scrollable provider navigation column with an optional pinned "Add Provider" footer. */
-function ProviderColumn({
-  providerGroups,
-  activeProviderGroup,
-  onProviderChange,
-  onAddProvider,
-}: {
-  providerGroups: ModelPickerProviderGroup[];
-  activeProviderGroup: ModelPickerProviderGroup | null;
-  onProviderChange: (providerId: string) => void;
-  onAddProvider?: () => void;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <Box
-      sx={{
-        width: PROVIDER_COLUMN_WIDTH_PX,
-        height: DROPDOWN_HEIGHT_PX,
-        display: "flex",
-        flexDirection: "column",
-        borderRight: 1,
-        borderColor: "divider",
-        py: 0.5,
-      }}
-    >
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        <List dense disablePadding aria-label={t("common.modelPicker.providerListLabel")}>
-          {providerGroups.map((providerGroup) => (
-            <ListItemButton
-              key={providerGroup.providerId}
-              selected={providerGroup.providerId === activeProviderGroup?.providerId}
-              onClick={() => {
-                onProviderChange(providerGroup.providerId);
-              }}
-              sx={{
-                minHeight: MODEL_ROW_HEIGHT_PX,
-                px: 1.5,
-                py: 0.25,
-                "& .MuiListItemText-primary": {
-                  fontSize: 12,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                },
-                "& .MuiListItemText-secondary": {
-                  fontSize: 11,
-                  lineHeight: 1.3,
-                },
-              }}
-            >
-              <Box sx={{ mr: 1, flexShrink: 0, display: "inline-flex" }}>
-                <ProviderMark providerId={providerGroup.providerId} size={18} />
-              </Box>
-              <ListItemText
-                primary={providerGroup.providerName}
-                secondary={t("common.modelPicker.providerCount", { count: providerGroup.models.length })}
-              />
-            </ListItemButton>
-          ))}
-        </List>
-      </Box>
-      {onAddProvider ? (
-        <>
-          <Divider />
-          <ListItemButton
-            onClick={onAddProvider}
-            aria-label={t("common.modelPicker.addProvider")}
-            sx={{
-              justifyContent: "center",
-              flexGrow: 0,
-              height: FOOTER_HEIGHT_PX,
-              px: 1.5,
-              py: 0,
-              borderRadius: 0,
-              fontSize: 11,
-              lineHeight: 1.4,
-              color: "text.secondary",
-              "&:hover": {
-                bgcolor: "action.hover",
-              },
-            }}
-          >
-            <LuPlus size={12} />
-            <Box component="span" sx={{ ml: 0.75, whiteSpace: "nowrap" }}>
-              {t("common.modelPicker.addProvider")}
-            </Box>
-          </ListItemButton>
-        </>
-      ) : null}
-    </Box>
-  );
-}
 
 /** Shared two-column popup model picker with provider navigation and search. */
 export function ModelPickerMenu({
@@ -258,7 +144,7 @@ export function ModelPickerMenu({
           sx={{ overflow: "hidden" }}
         >
           <Box sx={{ display: "flex", height: DROPDOWN_HEIGHT_PX, maxWidth: "calc(100vw - 32px)" }}>
-            <ProviderColumn
+            <ModelProviderColumn
               providerGroups={providerGroups}
               activeProviderGroup={activeProviderGroup}
               onProviderChange={onProviderChange}
@@ -296,19 +182,11 @@ export function ModelPickerMenu({
                 >
                   {onClearSelection && clearSelectionLabel ? (
                     <Box component="li">
-                      <Button
-                        fullWidth
-                        size="small"
+                      <ModelClearSelectionButton
+                        label={clearSelectionLabel}
+                        selected={selectedModelId === null}
                         onClick={onClearSelection}
-                        sx={buildModelButtonSx(selectedModelId === null)}
-                      >
-                        <Box
-                          component="span"
-                          sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                        >
-                          {clearSelectionLabel}
-                        </Box>
-                      </Button>
+                      />
                     </Box>
                   ) : null}
                   {filteredModels.map((option) => {
@@ -348,19 +226,11 @@ export function ModelPickerMenu({
                   >
                     {onClearSelection && clearSelectionLabel ? (
                       <Box component="li" sx={{ position: "absolute", top: 0, left: 0, right: 0 }}>
-                        <Button
-                          fullWidth
-                          size="small"
+                        <ModelClearSelectionButton
+                          label={clearSelectionLabel}
+                          selected={selectedModelId === null}
                           onClick={onClearSelection}
-                          sx={buildModelButtonSx(selectedModelId === null)}
-                        >
-                          <Box
-                            component="span"
-                            sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                          >
-                            {clearSelectionLabel}
-                          </Box>
-                        </Button>
+                        />
                       </Box>
                     ) : null}
                     {virtualizedModels.map((option, index) => {

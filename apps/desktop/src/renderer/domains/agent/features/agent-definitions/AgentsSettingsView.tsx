@@ -20,7 +20,9 @@ import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
 import { CenteredSpinner } from "../../../../ui/components/CenteredSpinner";
 import { SettingsCard } from "../../../../ui/components/SettingsPrimitives";
-import { AgentDetailDialog, ConfirmDialog, CreateAgentDialog } from "./AgentDefinitionDialogs";
+import { AgentDetailDialog } from "./AgentDefinitionDialogs";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { CreateAgentDialog } from "./CreateAgentDialog";
 
 const AGENT_TABLE_SX = {
   "& th": {
