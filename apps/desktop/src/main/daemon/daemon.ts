@@ -5,6 +5,7 @@ import { delay } from "../os/process";
 import { type CliCommandResult, type CliCommandRunner, profileArgs, runCli } from "./cli";
 import { DevDaemon } from "./devProcess";
 import { type DaemonInfo, fetchInfo, waitUntilHealthy } from "./health";
+import { readStopDaemonOnQuit, writeStopDaemonOnQuit } from "./settings";
 
 /** Health checks before starting: is a daemon already running? */
 const precheckRetryCount = 1;
@@ -39,12 +40,26 @@ export class Daemon {
   private readonly devProcess: DevDaemon;
   private readonly preferCli: boolean;
   private startInFlight: Promise<void> | null = null;
+  /** User setting: quitting the desktop app also stops the daemon. Read by loadSettings(). */
+  stopOnQuit = false;
+
   constructor(options: Options = {}) {
     this.run = options.run ?? runCli;
     this.logger = options.logger ?? console;
     this.fetchFn = options.fetch ?? fetch;
     this.devProcess = options.devProcess ?? new DevDaemon();
     this.preferCli = options.preferCli ?? Boolean(options.run);
+  }
+
+  /** Loads the persisted daemon settings; unreadable settings keep the defaults. */
+  async loadSettings(): Promise<void> {
+    this.stopOnQuit = await readStopDaemonOnQuit();
+  }
+
+  /** Persists and applies whether quitting the desktop app also stops the daemon. */
+  async setStopOnQuit(value: boolean): Promise<void> {
+    await writeStopDaemonOnQuit(value);
+    this.stopOnQuit = value;
   }
 
   private async wait(options?: { retryCount?: number; retryDelayMs?: number }) {

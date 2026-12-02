@@ -27,17 +27,10 @@ export type HostApiDependencies = {
   daemon: Daemon;
   updater: Updater;
   notifications: ReturnType<typeof createNotifications>;
-  stopDaemonOnQuit: { get(): boolean; set(value: boolean): Promise<void> };
 };
 
 /** Maps every renderer-facing host method to its main-process implementation. */
-export function createHostApi({
-  window,
-  daemon,
-  updater,
-  notifications,
-  stopDaemonOnQuit,
-}: HostApiDependencies): HostApi {
+function createHostApi({ window, daemon, updater, notifications }: HostApiDependencies): HostApi {
   const ok = { ok: true as const };
   return {
     app: {
@@ -100,9 +93,9 @@ export function createHostApi({
         source === "system" || source === "account"
           ? readDaemonLog(source)
           : { ok: false, error: "Unknown daemon log source." },
-      getStopOnQuit: () => stopDaemonOnQuit.get(),
+      getStopOnQuit: () => daemon.stopOnQuit,
       setStopOnQuit: async (value) => {
-        await stopDaemonOnQuit.set(value);
+        await daemon.setStopOnQuit(value);
         return ok;
       },
     },
@@ -110,7 +103,8 @@ export function createHostApi({
 }
 
 /** Registers one `ipcMain.handle` per host channel, forwarding the renderer arguments unchanged. */
-export function registerHostApi(api: HostApi): void {
+export function registerHostApi(dependencies: HostApiDependencies): void {
+  const api = createHostApi(dependencies);
   for (const [area, methods] of Object.entries(desktopHostChannels)) {
     const handlers = api[area as keyof HostApi] as Record<string, (...args: unknown[]) => unknown>;
     for (const [method, channel] of Object.entries(methods)) {

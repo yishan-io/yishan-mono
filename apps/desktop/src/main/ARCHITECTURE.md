@@ -19,16 +19,16 @@ Naming rules: only entry and wiring files live at the top level; everything else
 
 ## Startup and quit
 
-`DesktopApp.start()` reads top to bottom: app ready → file protocol, permission policy, app name, daemon settings → host API → window → menu → update checks → lifecycle handlers → daemon start in the background. The window does not wait for the daemon: the renderer gets the WebSocket URL from `getDaemonInfo`, which waits for the in-flight start. A failed daemon start shows an error box and exits.
+`DesktopApp.start()` reads top to bottom: app ready → file protocol, permission policy, app name, `daemon.loadSettings()` → host API → window → menu → update checks → lifecycle handlers → daemon start in the background. The window does not wait for the daemon: the renderer gets the WebSocket URL from `getDaemonInfo`, which waits for the in-flight start. A failed daemon start shows an error box and exits.
 
 Quitting asks for confirmation, then `shutdown()` prunes browser history and stops the daemon in development or when the user opted in. Installing an update runs the same `shutdown()` before `quitAndInstall`.
 
 ## Host API
 
-`shared/contracts/desktopBridge/channels.ts` owns every `desktop:host/*` and `desktop:rpc/event` wire string; each host channel key equals a `DesktopHostBridge` method name, and the table is type-checked against that contract. `preload.ts` makes every host method invoke its channel with the arguments unchanged. `createHostApi()` returns a `HostApi` object typed against the contract, so a missing method or a contract mismatch is a compile error. Methods decode input and call one capability; they hold no state.
+`DesktopHostBridge` (`shared/contracts/desktopBridge/desktopBridge.ts`) groups the renderer-facing host methods by area: `app`, `window`, `apps`, `clipboard`, `files`, `history`, `notifications`, `updates`, `daemon`. `channels.ts` gives each method one `desktop:host/<area>.<method>` channel and is type-checked against the bridge. `preload.ts` builds `window.__YISHAN__.host` from that table. `registerHostApi()` builds the main-process implementation, typed as `HostApi` against the contract so a missing method or a signature mismatch is a compile error, and registers one `ipcMain.handle` per channel. Methods decode input and call one capability; they hold no state.
 
 ## Daemon and login
 
-`daemon/daemon.ts` (`Daemon`) is the only daemon lifecycle owner: start (CLI `daemon start`, or the dev foreground child in `devProcess.ts`), stop, restart, info. `daemon/cli.ts` resolves the yishan CLI and its `--profile` flag; `endpoint.ts` resolves profile paths, URLs, and the active account; `health.ts` polls health.
+`daemon/daemon.ts` (`Daemon`) is the only daemon lifecycle owner: start (CLI `daemon start`, or the dev foreground child in `devProcess.ts`), stop, restart, info, and the stop-on-quit setting (`settings.ts` persists it). `daemon/cli.ts` resolves the yishan CLI and its `--profile` flag; `endpoint.ts` resolves profile paths, URLs, and the active account; `health.ts` polls health.
 
 The daemon owns the browser login (`app.startLogin` / `app.finishLogin`). The renderer opens the authorization URL with `openExternalUrl`, calls `focusMainWindow` when it completes, and restarts the daemon only when the account that owns its open data changed. Main has no auth code and registers no URL protocol.

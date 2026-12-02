@@ -4,8 +4,7 @@ import { pruneHistory } from "./browser/history";
 import { applyPermissionPolicy } from "./browser/permissions";
 import { registerWorkspaceFileProtocol } from "./browser/workspaceFileProtocol";
 import { Daemon } from "./daemon/daemon";
-import { readStopDaemonOnQuit, writeStopDaemonOnQuit } from "./daemon/settings";
-import { createHostApi, registerHostApi } from "./hostApi";
+import { registerHostApi } from "./hostApi";
 import { createNotifications } from "./notifications/notifications";
 import { isDevMode } from "./os/env";
 import { setAppMenu } from "./ui/menu";
@@ -35,7 +34,6 @@ export class DesktopApp {
 
   /** True once a quit is under way; lets the macOS window close instead of hiding. */
   private quitting = false;
-  private stopDaemonOnQuit = false;
 
   async start(): Promise<void> {
     await app.whenReady();
@@ -43,23 +41,14 @@ export class DesktopApp {
     app.setName("Yishan");
     registerWorkspaceFileProtocol();
     applyPermissionPolicy(session.defaultSession, (webContentsId) => webContentsId === this.window.webContentsId);
-    this.stopDaemonOnQuit = await readStopDaemonOnQuit();
+    await this.daemon.loadSettings();
 
-    registerHostApi(
-      createHostApi({
-        window: this.window,
-        daemon: this.daemon,
-        updater: this.updater,
-        notifications: this.notifications,
-        stopDaemonOnQuit: {
-          get: () => this.stopDaemonOnQuit,
-          set: async (value) => {
-            await writeStopDaemonOnQuit(value);
-            this.stopDaemonOnQuit = value;
-          },
-        },
-      }),
-    );
+    registerHostApi({
+      window: this.window,
+      daemon: this.daemon,
+      updater: this.updater,
+      notifications: this.notifications,
+    });
     this.window.show();
     setAppMenu({
       appName: "Yishan",
@@ -132,7 +121,7 @@ export class DesktopApp {
     await pruneHistory().catch((error: unknown) => {
       console.warn("Failed to prune browser history during shutdown", getErrorMessage(error));
     });
-    if (!isDevMode() && !this.stopDaemonOnQuit) return;
+    if (!isDevMode() && !this.daemon.stopOnQuit) return;
     await this.daemon.stop().catch((error: unknown) => {
       console.warn("Failed to stop the daemon during shutdown", getErrorMessage(error));
     });

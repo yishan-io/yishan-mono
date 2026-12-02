@@ -12,9 +12,8 @@ const mocks = vi.hoisted(() => ({
     requestSingleInstanceLock: vi.fn(() => true),
   },
   showErrorBox: vi.fn(),
-  daemon: { ensureStarted: vi.fn(), stop: vi.fn() },
+  daemon: { ensureStarted: vi.fn(), stop: vi.fn(), loadSettings: vi.fn(), stopOnQuit: false },
   window: { show: vi.fn(), focus: vi.fn(), send: vi.fn(), showMessageBox: vi.fn(), webContentsId: 1 },
-  readStopDaemonOnQuit: vi.fn(),
   pruneHistory: vi.fn(),
   isDevMode: vi.fn(() => false),
 }));
@@ -41,16 +40,11 @@ vi.mock("./updates/updater", () => ({
 }));
 vi.mock("./notifications/notifications", () => ({ createNotifications: vi.fn(() => ({})) }));
 vi.mock("./hostApi", () => ({
-  createHostApi: vi.fn(() => ({})),
   registerHostApi: vi.fn(() => mocks.calls.push("hostApi")),
 }));
 vi.mock("./ui/menu", () => ({ setAppMenu: vi.fn() }));
 vi.mock("./browser/permissions", () => ({ applyPermissionPolicy: vi.fn() }));
 vi.mock("./browser/workspaceFileProtocol", () => ({ registerWorkspaceFileProtocol: vi.fn() }));
-vi.mock("./daemon/settings", () => ({
-  readStopDaemonOnQuit: mocks.readStopDaemonOnQuit,
-  writeStopDaemonOnQuit: vi.fn(),
-}));
 vi.mock("./browser/history", () => ({ pruneHistory: mocks.pruneHistory }));
 vi.mock("./os/env", () => ({ isDevMode: mocks.isDevMode }));
 
@@ -81,7 +75,7 @@ describe("DesktopApp", () => {
     mocks.daemon.stop.mockResolvedValue(undefined);
     mocks.window.show.mockImplementation(() => mocks.calls.push("window"));
     mocks.window.showMessageBox.mockResolvedValue({ response: 1 });
-    mocks.readStopDaemonOnQuit.mockResolvedValue(false);
+    mocks.daemon.stopOnQuit = false;
     mocks.pruneHistory.mockResolvedValue(undefined);
     mocks.isDevMode.mockReturnValue(false);
   });
@@ -116,7 +110,7 @@ describe("DesktopApp", () => {
   });
 
   it("stops the daemon on quit when the user opted in", async () => {
-    mocks.readStopDaemonOnQuit.mockResolvedValue(true);
+    mocks.daemon.stopOnQuit = true;
     await startApp();
 
     fire("before-quit", { preventDefault: vi.fn() });
