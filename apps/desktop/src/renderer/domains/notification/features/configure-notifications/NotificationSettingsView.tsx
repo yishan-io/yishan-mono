@@ -4,13 +4,13 @@ import { SettingsCard } from "@renderer/ui/settings/SettingsCard";
 import { SettingsCheckboxRow } from "@renderer/ui/settings/SettingsCheckboxRow";
 import { SettingsRows } from "@renderer/ui/settings/SettingsRows";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
+import { SettingsSoundSelectRow } from "@renderer/ui/settings/SettingsSoundSelectRow";
 import { SettingsToggleRow } from "@renderer/ui/settings/SettingsToggleRow";
+import { SettingsVolumeRow } from "@renderer/ui/settings/SettingsVolumeRow";
 import type { NotificationSoundId } from "@shared/notifications/notificationPreferences";
 import { useTranslation } from "react-i18next";
 import { FocusableSettingsRow } from "./FocusableSettingsRow";
 import { NotificationPreviewControls, type NotificationPreviewIndicatorState } from "./NotificationPreviewControls";
-import { SettingsSoundSelectRow } from "./SettingsSoundSelectRow";
-import { SettingsVolumeRow } from "./SettingsVolumeRow";
 import {
   EVENT_FILTER_FOCUS_IDS,
   EVENT_SOUND_FOCUS_IDS,

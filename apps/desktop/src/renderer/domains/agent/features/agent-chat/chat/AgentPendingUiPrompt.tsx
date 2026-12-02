@@ -11,11 +11,11 @@ import {
   Typography,
 } from "@mui/material";
 import { displaySettingsStore } from "@renderer/domains/preferences";
+import { PendingCustomResponseInput } from "@renderer/ui/agent/PendingCustomResponseInput";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentPendingUiRequest } from "../../../chat/agentChatTypes";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./AgentChatContentLayout";
-import { PendingCustomResponseInput } from "./PendingCustomResponseInput";
 import { type SelectOption, usePendingUiDraft } from "./usePendingUiDraft";
 
 type AgentPendingUiPromptProps = {

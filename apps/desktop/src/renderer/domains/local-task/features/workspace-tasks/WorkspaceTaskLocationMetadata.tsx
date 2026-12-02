@@ -1,9 +1,9 @@
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { renderProjectIcon } from "@renderer/ui/project/projectIcons";
+import { WorkspaceTaskMetadataField } from "@renderer/ui/task/WorkspaceTaskMetadataField";
 import type { Details, Task } from "@shared/contracts/generated/daemon";
 import { HiCubeTransparent, HiOutlineCube } from "react-icons/hi2";
 import { LuFolder } from "react-icons/lu";
-import { WorkspaceTaskMetadataField } from "./WorkspaceTaskMetadataField";
 
 type WorkspaceTaskLocationMetadataProps = {
   task: Task;

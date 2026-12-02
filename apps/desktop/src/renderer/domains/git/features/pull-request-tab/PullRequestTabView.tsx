@@ -2,11 +2,11 @@ import { Box, Stack } from "@mui/material";
 
 import { useWorkspace } from "@renderer/domains/workspace";
 import { PaneLoadingBar } from "@renderer/ui/common/PaneLoadingBar";
+import PullRequestEmptyState from "@renderer/ui/git/PullRequestEmptyState";
 import { useMemo, useState } from "react";
 import { refreshWorkspacePullRequest } from "../../commands/gitProjectionCommands";
 import PullRequestChecksSection from "./PullRequestChecksSection";
 import PullRequestDeploymentsSection from "./PullRequestDeploymentsSection";
-import PullRequestEmptyState from "./PullRequestEmptyState";
 import PullRequestHeaderSection from "./PullRequestHeaderSection";
 import PullRequestHistorySection from "./PullRequestHistorySection";
 import { type MergeMethod, derivePullRequestTabState } from "./pullRequestTabState";

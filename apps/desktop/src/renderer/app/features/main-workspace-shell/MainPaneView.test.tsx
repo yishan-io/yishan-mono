@@ -327,7 +327,7 @@ vi.mock("@renderer/domains/files/features/file-editor/FileEditor", () => ({
     <div data-testid="file-editor-view" data-is-deleted={isDeleted ? "true" : "false"} />
   ),
 }));
-vi.mock("@renderer/domains/files/features/file-editor/UnsupportedFileView", () => ({
+vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
   UnsupportedFileView: ({ path, hint }: { path: string; hint?: string }) => (
     <div data-testid="unsupported-file-view" data-hint={hint ?? ""}>
       {path}

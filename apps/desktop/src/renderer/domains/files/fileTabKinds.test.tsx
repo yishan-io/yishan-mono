@@ -30,20 +30,20 @@ vi.mock("./features/file-editor/FileEditor", () => ({
     </div>
   ),
 }));
-vi.mock("./features/file-editor/UnsupportedFileView", () => ({
+vi.mock("@renderer/ui/file/UnsupportedFileView", () => ({
   UnsupportedFileView: (props: { path: string; hint?: string }) => (
     <div data-testid="unsupported" data-hint={props.hint}>
       {props.path}
     </div>
   ),
 }));
-vi.mock("./features/file-editor/ImagePreview", () => ({
+vi.mock("@renderer/ui/file/ImagePreview", () => ({
   ImagePreview: (props: { dataUrl: string }) => <div data-testid="image" data-url={props.dataUrl} />,
 }));
-vi.mock("./features/file-editor/VideoPreview", () => ({
+vi.mock("@renderer/ui/file/VideoPreview", () => ({
   VideoPreview: (props: { dataUrl: string }) => <div data-testid="video" data-url={props.dataUrl} />,
 }));
-vi.mock("./features/file-editor/AudioPreview", () => ({
+vi.mock("@renderer/ui/file/AudioPreview", () => ({
   AudioPreview: (props: { dataUrl: string }) => <div data-testid="audio" data-url={props.dataUrl} />,
 }));
 

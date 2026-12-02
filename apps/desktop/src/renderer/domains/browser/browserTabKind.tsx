@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import type { TabKindDefinition } from "@renderer/app/contracts/tabs";
-import { FaviconIcon } from "./FaviconIcon";
+import { FaviconIcon } from "@renderer/ui/browser/FaviconIcon";
 import { BrowserView } from "./features/browse/BrowserView";
 import { browserSessionStore } from "./state/browserSessionStore";
 

@@ -3,6 +3,7 @@ import { useLastUsedExternalAppId } from "@renderer/domains/workspace";
 import { useWorkspace } from "@renderer/domains/workspace";
 import { copyToClipboard } from "@renderer/platform/clipboard";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { UnsupportedFileView } from "@renderer/ui/file/UnsupportedFileView";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { SYSTEM_FILE_MANAGER_APP_ID, findExternalAppPreset } from "../../externalApps";
@@ -10,7 +11,6 @@ import { saveFileSession } from "../../fileSessionFlows";
 import { fileSessionStore } from "../../state/fileSessionStore";
 import { buildWorkspaceFileUrl } from "../../workspaceFileUrl";
 import { FileEditor } from "../file-editor/FileEditor";
-import { UnsupportedFileView } from "../file-editor/UnsupportedFileView";
 import { MediaPreview } from "./MediaPreview";
 
 type FileTabViewProps = {

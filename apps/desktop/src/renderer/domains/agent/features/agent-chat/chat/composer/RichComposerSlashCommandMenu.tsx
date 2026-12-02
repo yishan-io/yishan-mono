@@ -1,6 +1,6 @@
 import { Box, Button, Typography } from "@mui/material";
+import { ComposerSuggestionMenuShell } from "@renderer/ui/agent/ComposerSuggestionMenuShell";
 import { useRef } from "react";
-import { ComposerSuggestionMenuShell } from "./ComposerSuggestionMenuShell";
 import type { RichComposerSlashCommand } from "./richComposerTypes";
 
 const SLASH_COMMAND_MENU_WIDTH_PX = 620;

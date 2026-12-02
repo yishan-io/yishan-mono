@@ -1,10 +1,10 @@
 import { Box } from "@mui/material";
+import { BlankView } from "@renderer/ui/browser/BlankView";
+import { ToolsMenu } from "@renderer/ui/browser/ToolsMenu";
 import { type FormEvent, useCallback, useMemo, useRef, useState } from "react";
 import { LuWrench } from "react-icons/lu";
 import { normalizeUrl } from "../../normalizeUrl";
 import { browserSessionStore } from "../../state/browserSessionStore";
-import { BlankView } from "./BlankView";
-import { ToolsMenu } from "./ToolsMenu";
 import { UrlBar } from "./UrlBar";
 import { WebviewPane } from "./WebviewPane";
 import { useBrowserHistory } from "./hooks/useBrowserHistory";

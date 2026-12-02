@@ -1,5 +1,6 @@
 import { Box, CircularProgress, IconButton, Typography } from "@mui/material";
 import { displaySettingsStore } from "@renderer/domains/preferences";
+import { QueuedMessageList } from "@renderer/ui/agent/QueuedMessageList";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
@@ -8,7 +9,6 @@ import type { TranscriptDisplay } from "../../../chat/transcript/presentation.ty
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "../chat/AgentChatContentLayout";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
 import { AgentChatEmptyState } from "./AgentChatEmptyState";
-import { QueuedMessageList } from "./QueuedMessageList";
 import { VirtualTranscriptRows } from "./VirtualTranscriptRows";
 import { useTranscriptScrollFollow } from "./useTranscriptScrollFollow";
 

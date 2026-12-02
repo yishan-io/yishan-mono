@@ -2,13 +2,13 @@ import { Alert, Box, TextField } from "@mui/material";
 import { call } from "@renderer/rpc";
 import { CenteredSpinner } from "@renderer/ui/common/CenteredSpinner";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
+import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import type { PiAgentDetail, PiAgentInfo } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBadgeCheck, LuUser } from "react-icons/lu";
-import { FieldLabel } from "./AgentDefinitionFieldLabel";
 import { AgentToolsEditor, sameToolList } from "./AgentToolsEditor";
 import { ModelThinkingSelector } from "./ModelThinkingSelector";
 import {

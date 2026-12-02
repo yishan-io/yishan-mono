@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
+import { WorkspaceInsightsStatCard } from "@renderer/ui/common/WorkspaceInsightsStatCard";
 import type { OverviewWorkspaceInsightsResult } from "@shared/contracts/generated/daemon";
 import { LuArchive, LuClock, LuHistory } from "react-icons/lu";
-import { WorkspaceInsightsStatCard } from "./WorkspaceInsightsStatCard";
 import { WorkspaceInsightsTable } from "./WorkspaceInsightsTable";
 import { formatTokens } from "./tokenFormatting";
 

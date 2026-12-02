@@ -1,10 +1,10 @@
 import { Box, TextField } from "@mui/material";
 import { call } from "@renderer/rpc";
+import { FieldLabel } from "@renderer/ui/common/FieldLabel";
 import { FormDialog } from "@renderer/ui/common/FormDialog";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FieldLabel } from "./AgentDefinitionFieldLabel";
 import { AgentToolsEditor } from "./AgentToolsEditor";
 import { ModelThinkingSelector } from "./ModelThinkingSelector";
 

@@ -1,7 +1,7 @@
+import { AudioPreview } from "@renderer/ui/file/AudioPreview";
 import type { FilePreviewProps } from "@renderer/ui/file/FilePreview";
-import { AudioPreview } from "../file-editor/AudioPreview";
-import { ImagePreview } from "../file-editor/ImagePreview";
-import { VideoPreview } from "../file-editor/VideoPreview";
+import { ImagePreview } from "@renderer/ui/file/ImagePreview";
+import { VideoPreview } from "@renderer/ui/file/VideoPreview";
 import { isAudioFile, isVideoFile } from "../file-editor/monaco/editorLanguage";
 
 type MediaPreviewProps = FilePreviewProps & { url: string };

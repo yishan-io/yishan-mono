@@ -1,8 +1,8 @@
 import { Box, IconButton, Tooltip } from "@mui/material";
+import { Waveform } from "@renderer/ui/agent/VoiceWaveform";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowUp, LuLoaderCircle, LuMic, LuX } from "react-icons/lu";
-import { Waveform } from "./VoiceWaveform";
 import { useVoiceRecording } from "./useVoiceRecording";
 
 type AgentChatVoiceButtonProps = {

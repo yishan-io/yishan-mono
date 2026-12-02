@@ -1,8 +1,8 @@
 import { Box, Button, Typography } from "@mui/material";
+import { ComposerSuggestionMenuShell } from "@renderer/ui/agent/ComposerSuggestionMenuShell";
 import { getFileIcon } from "@renderer/ui/file/fileIcons";
 import { buildHighlightedPathSegments, splitFilePathForDisplay } from "@renderer/ui/file/filePathDisplay";
 import { useRef } from "react";
-import { ComposerSuggestionMenuShell } from "./ComposerSuggestionMenuShell";
 import type { FileMentionResult } from "./richComposerTypes";
 
 const FILE_MENTION_MENU_WIDTH_PX = 480;

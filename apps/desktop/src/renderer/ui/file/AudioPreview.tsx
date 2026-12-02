@@ -1,8 +1,8 @@
 import { Box, Typography } from "@mui/material";
-import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "@renderer/ui/file/FilePreview";
 import { getFileName } from "@shared/path/paths";
 import { useState } from "react";
 import { PiMusicNotesThin, PiWarningThin } from "react-icons/pi";
+import { FilePreview, FilePreviewMessage, type FilePreviewProps } from "./FilePreview";
 
 /** Renders an audio player with a waveform placeholder and standard playback controls. */
 export function AudioPreview({ dataUrl, ...toolbar }: FilePreviewProps & { dataUrl: string }) {

@@ -1,12 +1,12 @@
 import { Box, Stack, Typography } from "@mui/material";
 import { FileTree } from "@renderer/domains/files";
 import { TaskKey } from "@renderer/ui/task/TaskKey";
+import { WorkspaceTaskMetadataField } from "@renderer/ui/task/WorkspaceTaskMetadataField";
 import type { ContextDetails, Details, Tag, Task } from "@shared/contracts/generated/daemon";
 import { useCallback } from "react";
 import type { LocalTaskPriority, LocalTaskStatus } from "../../localTaskTypes";
 import { LocalTaskTagsInlineEditor } from "../tags/LocalTaskTagsInlineEditor";
 import { WorkspaceTaskLocationMetadata } from "./WorkspaceTaskLocationMetadata";
-import { WorkspaceTaskMetadataField } from "./WorkspaceTaskMetadataField";
 import { WorkspaceTaskStatusPrioritySelects } from "./WorkspaceTaskStatusPrioritySelects";
 
 type WorkspaceTaskMetadataSidebarProps = {

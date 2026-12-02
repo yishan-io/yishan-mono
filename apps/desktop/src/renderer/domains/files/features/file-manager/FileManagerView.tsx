@@ -8,11 +8,11 @@ import { FileTreeToolbar } from "./file-tree/FileTreeToolbar";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
 
 import { useWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { FileOperationStatus } from "@renderer/ui/file/FileOperationStatus";
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { fileTreeStore } from "../../state/fileTreeStore";
 import { FileDeletionFeedback } from "./FileDeletionFeedback";
-import { FileOperationStatus } from "./FileOperationStatus";
 import { useFileTreeContextMenuItems } from "./menus/useFileTreeContextMenuItems";
 import { useFileTreeCreateEntryRequest } from "./operations/useFileTreeCreateEntryRequest";
 import { useFileTreeGitChanges } from "./operations/useFileTreeGitChanges";

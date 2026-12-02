@@ -1,10 +1,10 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
+import { HotkeyDisplay } from "@renderer/ui/settings/HotkeyDisplay";
 import { SettingsSectionHeader } from "@renderer/ui/settings/SettingsSectionHeader";
 import { useAppHotkeyList, useCustomHotkeys } from "@tanstack/react-hotkeys";
 import { useTranslation } from "react-i18next";
 import { appHotkeys } from "../../../../shortcuts/appHotkeys";
 import { formatHotkeyKeys, getHotkeyPlatform } from "../../../../shortcuts/hotkeys";
-import { HotkeyDisplay } from "./KeybindingDisplay";
 import { KEYBINDING_GRID_COLUMNS, KeybindingRow, KeybindingRowLayout } from "./KeybindingRow";
 
 /** Lists every shortcut with its current hotkey, and lets the user rebind or reset each one. */

@@ -1,9 +1,10 @@
+import { ComposerAttachmentBlock } from "@renderer/ui/agent/ComposerAttachmentBlock";
+
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { sendAgentPrompt } from "../../../commands/agentChatCommands";
 import { agentChatStore } from "../../../state/agentChatStore";
-import { ComposerAttachmentBlock } from "./composer/ComposerAttachmentBlock";
 import { useAgentChatComposerDraft } from "./useAgentChatComposerDraft";
 
 vi.mock("../../../commands/agentChatCommands", () => ({

@@ -1,4 +1,5 @@
 import { call } from "@renderer/rpc";
+import type { ComposerAttachment } from "@renderer/ui/agent/ComposerAttachmentBlock";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +10,6 @@ import { formatAgentSessionTitle } from "../../../skills/agentSkillText";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { setAgentModel, setAgentThinkingLevel } from "../../../subscriptions/agentChatPiEventShared";
 import { transformAgentChatPromptForSkills } from "./agentChatSkillPromptTransform";
-import type { ComposerAttachment } from "./composer/ComposerAttachmentBlock";
 import type { RichComposerSlashCommand } from "./composer/RichComposer";
 import type { DroppedFileEntry } from "./composer/RichComposer";
 

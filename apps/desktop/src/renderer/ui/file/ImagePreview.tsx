@@ -1,8 +1,8 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import { FilePreview, type FilePreviewProps } from "@renderer/ui/file/FilePreview";
 import { getFileName } from "@shared/path/paths";
 import { useCallback, useState } from "react";
 import { LuMaximize2, LuMinus, LuPlus } from "react-icons/lu";
+import { FilePreview, type FilePreviewProps } from "./FilePreview";
 
 const ZOOM_STEP = 0.25;
 const ZOOM_MIN = 0.1;

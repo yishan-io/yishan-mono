@@ -1,9 +1,9 @@
 import { Box, Typography } from "@mui/material";
 import { CliSpinner } from "@renderer/ui/common/CliSpinner";
 import { FileViewerToolbar } from "@renderer/ui/file/FileViewerToolbar";
+import { MarkdownViewToggle } from "@renderer/ui/file/MarkdownViewToggle";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useGitGutterDecorations } from "../file-manager/useGitGutterDecorations";
-import { MarkdownViewToggle } from "./MarkdownViewToggle";
 import { isExcalidrawFile } from "./monaco/editorLanguage";
 import { useMonacoFileEditor } from "./monaco/useMonacoFileEditor";
 import type { VditorFileEditorHandle } from "./vditor/VditorFileEditor";

@@ -2,6 +2,7 @@ import { Box } from "@mui/material";
 import { type TabFocusRequest, useTabs } from "@renderer/app/contracts/tabs";
 import { displaySettingsStore, keybindingSettingsStore } from "@renderer/domains/preferences";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { ComposerAttachmentBlock } from "@renderer/ui/agent/ComposerAttachmentBlock";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
@@ -12,7 +13,6 @@ import { ProviderCredentialDialog } from "../../provider-credentials/ProviderCre
 import { AgentChatComposerFooter } from "./AgentChatComposerFooter";
 import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./AgentChatContentLayout";
 import { AgentChatSubagentList } from "./AgentChatSubagentList";
-import { ComposerAttachmentBlock } from "./composer/ComposerAttachmentBlock";
 import { RichComposer, type RichComposerHandle } from "./composer/RichComposer";
 import { useAgentChatComposerDraft } from "./useAgentChatComposerDraft";
 import { useAgentChatProviderAdd } from "./useAgentChatProviderAdd";
