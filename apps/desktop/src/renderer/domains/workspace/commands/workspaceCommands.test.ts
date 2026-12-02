@@ -17,14 +17,12 @@ const rpcMocks = vi.hoisted(() => ({
   closeProject: vi.fn(async () => ({ stopped: [] })),
   closeWorkspace: vi.fn(async () => ({})),
   renameGitBranch: vi.fn(),
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+  showToast: vi.fn(),
   deleteLocalFolder: vi.fn(async () => undefined),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
-  enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: rpcMocks.showToast,
 }));
 
 vi.mock("@renderer/rpc/client", async () =>
@@ -115,7 +113,7 @@ describe("workspaceCommands", () => {
         isComplete: false,
       }),
     );
-    expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
+    expect(rpcMocks.showToast).not.toHaveBeenCalled();
   });
 
   it("does not call lifecycle warnings from direct create response (warnings come via workspaceCreateCompleted event)", async () => {
@@ -162,7 +160,7 @@ describe("workspaceCommands", () => {
     // the workspace ID. Lifecycle warnings are delivered later via the
     // workspaceCreateCompleted backend event — not from the direct RPC response.
     expect(createdWorkspaceId).toBe("workspace-2");
-    expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
+    expect(rpcMocks.showToast).not.toHaveBeenCalled();
   });
 
   it("does not add workspace to store when backend create fails", async () => {
@@ -194,7 +192,8 @@ describe("workspaceCommands", () => {
     });
     expect(rpcMocks.list).not.toHaveBeenCalled();
     expect(getWorkspaces().map((workspace) => workspace.id)).not.toContain("workspace-2");
-    expect(rpcMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(rpcMocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Failed to create workspace",
       message: "boom",
     });
@@ -228,7 +227,7 @@ describe("workspaceCommands", () => {
         postHook: "",
       });
     });
-    expect(rpcMocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
+    expect(rpcMocks.showToast).not.toHaveBeenCalled();
   });
 
   it("forwards removeBranch option to backend close", async () => {

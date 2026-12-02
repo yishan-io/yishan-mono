@@ -20,7 +20,7 @@ import {
 
 const rpcMocks = vi.hoisted(() => ({
   closeSession: vi.fn(async () => undefined),
-  enqueueWorkspaceErrorNotice: vi.fn(),
+  showToast: vi.fn(),
   stopPiSession: vi.fn(async () => {}),
   clearAgentStatusForSession: vi.fn(),
   closeTab: vi.fn(),
@@ -43,14 +43,7 @@ vi.mock("../../domains/agent/commands/agentSessionLifecycle", () => ({
   clearAgentStatusForSession: rpcMocks.clearAgentStatusForSession,
 }));
 
-vi.mock("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@renderer/domains/workspace/state/workspaceLifecycleNoticeStore")>();
-  return {
-    ...actual,
-    enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
-  };
-});
+vi.mock("@renderer/toast/toastStore", () => ({ showToast: rpcMocks.showToast }));
 
 vi.mock("@renderer/domains/terminal/daemon/daemonTerminalClient", () => ({
   closeDaemonTerminalSession: rpcMocks.closeSession,
@@ -235,7 +228,8 @@ describe("tabCloseHandler", () => {
     await Promise.resolve();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(rpcMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(rpcMocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Failed to close terminal session",
       message: "Could not clean up terminal session terminal-session-1: permission denied",
     });

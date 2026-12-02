@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "../../../../testUtils/renderWithQueryClient";
@@ -169,7 +170,9 @@ describe("DaemonSettingsView", () => {
 
     expect(mocked.closeTerminalTabsForDaemonRestart).toHaveBeenCalledTimes(1);
     await waitFor(() => {
-      expect(screen.getByText("settings.daemon.restart.success")).toBeTruthy();
+      expect(toastStore.getState().queue).toMatchObject([
+        { severity: "success", message: "settings.daemon.restart.success" },
+      ]);
     });
     expect(screen.getByText("0.3.0")).toBeTruthy();
     expect(screen.getByText("daemon-456")).toBeTruthy();

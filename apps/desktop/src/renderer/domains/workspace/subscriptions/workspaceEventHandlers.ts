@@ -1,4 +1,5 @@
 import { i18n } from "@renderer/i18n";
+import { showToast } from "@renderer/toast/toastStore";
 
 /**
  * Workspace event handlers: workspace creation progress, snapshot and state
@@ -11,9 +12,8 @@ import { type SubscribeDaemonEvent, subscribeDaemonConnectionStatus, subscribeDa
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceCreateProgressStore } from "../../../domains/workspace/state/workspaceCreateProgressStore";
-import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
+import { notifyLifecycleScriptWarnings } from "../commands/lifecycleWarnings";
 import { removeWorkspace } from "../commands/workspaceCaches";
-import { notifyLifecycleScriptWarnings } from "../commands/workspaceCreateCommand";
 import { refreshWorkspaceLists } from "../queries/workspaceListRefresh";
 import { getWorkspace, getWorkspaces } from "../state/workspaceLookups";
 
@@ -64,10 +64,7 @@ export const DEFAULT_WORKSPACE_EVENT_DEPENDENCIES = {
   applyWorkspaceCreateFailedEvent: (payload) => {
     workspaceCreateProgressStore.getState().clearWorkspaceCreateProgress(payload.workspaceId);
     removeWorkspace(payload.workspaceId);
-    enqueueWorkspaceErrorNotice({
-      title: i18n.t("workspace.notice.createFailed"),
-      message: payload.message,
-    });
+    showToast({ severity: "error", title: i18n.t("workspace.notice.createFailed"), message: payload.message });
   },
   getSelectedOrganizationId: () => sessionStore.getState().selectedOrganizationId,
   workspaceExistsLocally: (workspaceId) => getWorkspaces().some((workspace) => workspace.id === workspaceId),

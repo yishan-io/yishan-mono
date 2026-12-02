@@ -62,9 +62,8 @@ export { RenameWorkspaceDialogView } from "./features/rename-workspace/RenameWor
 export { DeleteWorkspaceDialog } from "./features/delete-workspace/DeleteWorkspaceDialog";
 export { WorkspaceInfoPopperView } from "./features/workspace-status/WorkspaceInfoPopperView";
 
-export { enqueueWorkspaceErrorNotice } from "./state/workspaceLifecycleNoticeStore";
 export { WorkspaceErrorStateView } from "./features/workspace-status/WorkspaceErrorStateView";
-export { WorkspaceLifecycleNoticeView } from "./features/workspace-status/WorkspaceLifecycleNoticeView";
+export { ScriptOutputDialog } from "./features/workspace-status/ScriptOutputDialog";
 export { createWorkspaceEventHandlers, startWorkspaceEventHandlers } from "./subscriptions/workspaceEventHandlers";
 // Workspace preferences + branch-naming settings (desktop7 Phase 23 — moved from Settings).
 export { WorkspaceSettingsView } from "./features/workspace-preferences/WorkspaceSettingsView";

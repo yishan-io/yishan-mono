@@ -17,12 +17,7 @@ import { layoutStore } from "@renderer/app/state/layoutStore";
 import { tabStore } from "@renderer/app/state/tabStore";
 import { ScheduledJobView } from "@renderer/domains/scheduled-job";
 import { sessionStore } from "@renderer/domains/session";
-import {
-  WorkspaceLifecycleNoticeView,
-  getWorkspaces,
-  refreshWorkspaceLists,
-  workspaceSelectionStore,
-} from "@renderer/domains/workspace";
+import { getWorkspaces, refreshWorkspaceLists, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
 import { call } from "@renderer/rpc";
 import { SplitPaneLayout } from "@renderer/ui/common/SplitPaneLayout";
@@ -165,7 +160,6 @@ export function WorkspaceView() {
         <Box sx={{ height: "100%" }}>
           <OnboardingView />
         </Box>
-        <WorkspaceLifecycleNoticeView />
       </WorkspacePaneVisibilityProvider>
     );
   }
@@ -210,7 +204,6 @@ export function WorkspaceView() {
         </Box>
       </SplitPaneLayout>
       <CreateProjectDialogView open={isCreateRepoOpen} onClose={() => setIsCreateRepoOpen(false)} />
-      <WorkspaceLifecycleNoticeView />
     </WorkspacePaneVisibilityProvider>
   );
 }

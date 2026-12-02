@@ -1,4 +1,4 @@
-import { Alert, Box, Snackbar } from "@mui/material";
+import { Box } from "@mui/material";
 import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
 import { DaemonConnectionSection } from "@renderer/ui/settings/DaemonConnectionSection";
@@ -45,17 +45,6 @@ export function DaemonSettingsView() {
       />
 
       <DaemonRelaySection daemonInfo={daemonState.daemonInfo} isLoading={daemonState.isLoading} />
-
-      <Snackbar
-        open={daemonState.restartSuccessOpen}
-        autoHideDuration={4000}
-        onClose={() => daemonState.setRestartSuccessOpen(false)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert severity="success" onClose={() => daemonState.setRestartSuccessOpen(false)} variant="filled">
-          {t("settings.daemon.restart.success")}
-        </Alert>
-      </Snackbar>
 
       <ConfirmDialog
         open={isConfirmOpen}

@@ -141,8 +141,8 @@ vi.mock("../../../../domains/terminal/daemon/daemonTerminalClient", async (impor
   };
 });
 
-vi.mock("../../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: vi.fn(),
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: vi.fn(),
 }));
 
 vi.mock("@xterm/xterm", () => {

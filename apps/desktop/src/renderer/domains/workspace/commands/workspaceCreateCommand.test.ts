@@ -7,8 +7,7 @@ const mocks = vi.hoisted(() => ({
   addWorkspace: vi.fn(),
   activateWorkspace: vi.fn(),
   createWorkspace: vi.fn(),
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+  showToast: vi.fn(),
   projectState: { projects: [] as Array<Record<string, unknown>> },
   sessionState: { selectedOrganizationId: "org-1" },
   startWorkspaceCreateProgress: vi.fn(),
@@ -24,9 +23,8 @@ vi.mock("../../../domains/workspace/state/workspaceCreateProgressStore", () => (
     getState: () => ({ startWorkspaceCreateProgress: mocks.startWorkspaceCreateProgress }),
   },
 }));
-vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: mocks.enqueueWorkspaceErrorNotice,
-  enqueueWorkspaceLifecycleWarnings: mocks.enqueueWorkspaceLifecycleWarnings,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: mocks.showToast,
 }));
 vi.mock("@renderer/rpc", async () => {
   const { mockDaemonCalls } = await import("@renderer/rpc/daemonCallMock.testUtils");
@@ -36,7 +34,7 @@ vi.mock("../state/workspaceSettingsStore", () => ({
   workspaceSettingsStore: { getState: () => ({ isDefaultContextEnabled: true }) },
 }));
 
-import { createWorkspace, notifyLifecycleScriptWarnings } from "./workspaceCreateCommand";
+import { createWorkspace } from "./workspaceCreateCommand";
 
 beforeAll(async () => {
   const { initI18n, i18n } = await import("@renderer/i18n");
@@ -79,7 +77,7 @@ describe("createWorkspace", () => {
 
     await createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main" });
 
-    expect(mocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({ title: "Failed to create workspace", message });
+    expect(mocks.showToast).toHaveBeenCalledWith({ severity: "error", title: "Failed to create workspace", message });
     expect(mocks.createWorkspace).not.toHaveBeenCalled();
   });
 
@@ -121,81 +119,10 @@ describe("createWorkspace", () => {
 
     await createWorkspace({ projectId: "project-1", name: "new-workspace", sourceBranch: "main", nodeId: "node-1" });
 
-    expect(mocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(mocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Failed to create workspace",
       message: "Selected node is offline",
     });
-  });
-});
-
-describe("notifyLifecycleScriptWarnings", () => {
-  it("does nothing when warnings are absent", () => {
-    notifyLifecycleScriptWarnings("workspace-1", undefined);
-    notifyLifecycleScriptWarnings("workspace-1", []);
-
-    expect(mocks.enqueueWorkspaceLifecycleWarnings).not.toHaveBeenCalled();
-  });
-
-  it("enqueues the warnings as the daemon sent them", () => {
-    notifyLifecycleScriptWarnings("workspace-1", [
-      {
-        scriptKind: "setup",
-        timedOut: true,
-        message: "setup timed out",
-        command: "yarn setup",
-        stdoutExcerpt: "out",
-        stderrExcerpt: "err",
-        exitCode: null,
-        signal: null,
-        logFilePath: "/tmp/setup.log",
-      },
-    ]);
-
-    expect(mocks.enqueueWorkspaceLifecycleWarnings).toHaveBeenCalledWith({
-      workspaceName: "workspace-1",
-      warnings: [
-        {
-          scriptKind: "setup",
-          timedOut: true,
-          message: "setup timed out",
-          command: "yarn setup",
-          stdoutExcerpt: "out",
-          stderrExcerpt: "err",
-          exitCode: null,
-          signal: null,
-          logFilePath: "/tmp/setup.log",
-        },
-      ],
-    });
-  });
-
-  it("keeps several warnings in order", () => {
-    notifyLifecycleScriptWarnings("workspace-1", [
-      {
-        scriptKind: "setup",
-        timedOut: false,
-        message: "first",
-        command: "c1",
-        stdoutExcerpt: "",
-        stderrExcerpt: "",
-        exitCode: null,
-        signal: null,
-        logFilePath: null,
-      },
-      {
-        scriptKind: "setup",
-        timedOut: false,
-        message: "second",
-        command: "c2",
-        stdoutExcerpt: "",
-        stderrExcerpt: "",
-        exitCode: null,
-        signal: null,
-        logFilePath: null,
-      },
-    ]);
-
-    const call = mocks.enqueueWorkspaceLifecycleWarnings.mock.calls[0];
-    expect(call?.[0].warnings.map((warning: { message: string }) => warning.message)).toEqual(["first", "second"]);
   });
 });

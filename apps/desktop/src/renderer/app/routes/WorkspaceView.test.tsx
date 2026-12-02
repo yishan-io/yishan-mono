@@ -158,10 +158,6 @@ vi.mock("./OnboardingView", () => ({
   OnboardingView: () => <div data-testid="onboarding-view" />,
 }));
 
-vi.mock("../../domains/workspace/ui/WorkspaceLifecycleNoticeView", () => ({
-  WorkspaceLifecycleNoticeView: () => null,
-}));
-
 vi.mock("../../domains/terminal/runtime/terminalRecovery", () => ({
   restoreTerminalSessionsFromDaemon: terminalRecoveryMocks.restoreTerminalSessionsFromDaemon,
 }));

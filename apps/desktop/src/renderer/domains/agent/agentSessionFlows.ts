@@ -1,6 +1,6 @@
-import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";
 import { call } from "@renderer/rpc";
+import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { startAgentChatSession } from "./commands/agentChatCommands";
 import { clearAgentStatusForSession } from "./commands/agentSessionLifecycle";
@@ -46,7 +46,11 @@ export async function renameAgentSession(id: string, title: string, options: { b
   } catch (error) {
     // The local title still shows; only the daemon's copy (used after a restart) is behind.
     if (options.byUser) {
-      enqueueWorkspaceErrorNotice({ title: i18n.t("agentChat.session.renameFailed"), message: getErrorMessage(error) });
+      showToast({
+        severity: "error",
+        title: i18n.t("agentChat.session.renameFailed"),
+        message: getErrorMessage(error),
+      });
     }
   }
 }

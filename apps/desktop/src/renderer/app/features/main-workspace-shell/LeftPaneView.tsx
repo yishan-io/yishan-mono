@@ -1,8 +1,9 @@
-import { Alert, Box, Button, CircularProgress, IconButton, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 
 import { useIsProjectsLoaded, useProjects, useVisibleProjectIds } from "@renderer/domains/workspace";
 import { refreshWorkspaceLists } from "@renderer/domains/workspace";
 import { getRendererPlatform } from "@renderer/platform/platform";
+import { showToast } from "@renderer/toast/toastStore";
 import { PaneHeader } from "@renderer/ui/common/PaneHeader";
 import { PaneToggleButton } from "@renderer/ui/common/PaneToggleButton";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
@@ -36,20 +37,17 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
     : t("layout.toggleLeftSidebar");
 
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
-  const dismissRefreshError = useCallback(() => setRefreshError(null), []);
 
   const handleRefreshProjects = useCallback(async () => {
-    setRefreshError(null);
     setIsRefreshing(true);
     try {
       await refreshWorkspaceLists();
     } catch (error) {
-      setRefreshError(getErrorMessage(error));
+      showToast({ severity: "error", message: t("project.refreshFailed", { message: getErrorMessage(error) }) });
     } finally {
       setIsRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   return (
     <Box
@@ -64,11 +62,6 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
         overflow: "hidden",
       }}
     >
-      <Snackbar open={refreshError !== null}>
-        <Alert severity="error" onClose={dismissRefreshError} closeText={t("common.actions.close")}>
-          {t("project.refreshFailed", { message: refreshError })}
-        </Alert>
-      </Snackbar>
       <PaneHeader py={0.75}>
         <Box
           className="electron-webkit-app-region-no-drag"

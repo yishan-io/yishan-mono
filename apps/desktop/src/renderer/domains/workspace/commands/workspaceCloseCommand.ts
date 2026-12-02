@@ -1,10 +1,10 @@
 import { i18n } from "@renderer/i18n";
+import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { workspaceName } from "../naming";
 import { getProjects } from "../state/projectLookups";
 
 import { sessionStore } from "@renderer/domains/session";
-import { enqueueWorkspaceErrorNotice } from "../../../domains/workspace/state/workspaceLifecycleNoticeStore";
 import { closeWorkspaceOnDaemon } from "../daemon/daemonWorkspaceClient";
 import { isFolderWorkspace } from "../local-folder/localFolder";
 import { getWorkspace } from "../state/workspaceLookups";
@@ -23,7 +23,8 @@ function notifyWorkspaceCloseFailure(input: { workspaceName?: string; error: unk
   const workspaceName = input.workspaceName?.trim();
   const error = formatWorkspaceCloseError(input.error);
 
-  enqueueWorkspaceErrorNotice({
+  showToast({
+    severity: "error",
     title: i18n.t("workspace.notice.closeFailed"),
     message: workspaceName
       ? i18n.t("workspace.notice.namedNotClosed", { name: workspaceName, error })
@@ -52,7 +53,8 @@ async function removeWorkspaceInBackground(input: {
 
   if (closed.terminalCleanupErrors && closed.terminalCleanupErrors.length > 0) {
     const details = closed.terminalCleanupErrors.join("; ");
-    enqueueWorkspaceErrorNotice({
+    showToast({
+      severity: "error",
       title: i18n.t("workspace.notice.processesLeft"),
       message: i18n.t("workspace.notice.processesLeftDetail", {
         name: input.workspaceName,

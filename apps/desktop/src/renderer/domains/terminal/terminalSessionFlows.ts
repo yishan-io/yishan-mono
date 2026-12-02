@@ -1,5 +1,5 @@
-import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { i18n } from "@renderer/i18n";
+import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { closeDaemonTerminalSession } from "./daemon/daemonTerminalClient";
 import { recordExplicitlyClosedTerminalTabId } from "./runtime/terminalCloseTombstones";
@@ -18,7 +18,8 @@ export function closeTerminalSession(id: string): void {
   const daemonSessionId = session?.daemonSessionId;
   if (daemonSessionId) {
     void closeDaemonTerminalSession({ sessionId: daemonSessionId }).catch((error) => {
-      enqueueWorkspaceErrorNotice({
+      showToast({
+        severity: "error",
         title: i18n.t("terminal.notice.closeFailed"),
         message: i18n.t("terminal.notice.cleanupFailed", { id: daemonSessionId, error: getErrorMessage(error) }),
       });

@@ -1,4 +1,4 @@
-import { Box, Button, Chip, Snackbar, TableRow } from "@mui/material";
+import { Box, Button, Chip, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { call } from "@renderer/rpc";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
@@ -26,7 +26,7 @@ export function AgentsSettingsView() {
   const scope = useQueryScope();
   const query = useQuery(customizeQueries.agents(scope));
   const agents = query.data ?? [];
-  const { runAction, notice, clearNotice, reportChange } = useCustomizeActions(customizeKeys.agents(scope));
+  const { runAction, reportChange } = useCustomizeActions(customizeKeys.agents(scope));
   const [editing, setEditing] = useState<PiAgentInfo | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(null);
@@ -115,8 +115,6 @@ export function AgentsSettingsView() {
           onConfirm={() => confirmPending(pending)}
         />
       ) : null}
-
-      <Snackbar open={notice !== null} autoHideDuration={4000} onClose={clearNotice} message={notice ?? ""} />
     </Box>
   );
 }

@@ -151,6 +151,7 @@ UI components (`ui/<group>/`) are presentational:
   and hold view-only state (hover, open, measured size).
 - `ui/common/` holds generic components with at least two callers (R37). A component that shows one business
   concept goes in that concept's group.
+- Short messages go through `showToast` (`src/renderer/toast/toastStore.ts`). Features render no `Snackbar` (R39).
 - Before you add a component, look for one that differs only in a variant. Extend it with a variant or
   with children (composition) instead of more flags.
 

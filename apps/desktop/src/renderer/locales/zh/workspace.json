@@ -96,7 +96,6 @@
     "branchFilter": "筛选分支…",
     "notice": {
       "viewOutput": "查看输出",
-      "dismiss": "忽略",
       "outputTitle": "工作区脚本输出",
       "empty": "（空）",
       "notAvailable": "（不可用）",

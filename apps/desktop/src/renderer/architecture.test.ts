@@ -31,6 +31,14 @@ const MAX_COMPONENT_LINES = 300;
 const MAX_FILE_LINES = 500;
 const MAX_FEATURE_PROPS = 8;
 
+/** The toaster, and notices that stay until their state changes or the user answers. */
+const LASTING_NOTICES = new Set([
+  "app/features/launch/Toaster.tsx",
+  "app/features/launch/AppUpdateSnackbar.tsx",
+  "app/features/launch/AuthSessionExpiredSnackbar.tsx",
+  "app/features/app-menu/AppShell.tsx",
+]);
+
 /** Root directories that were removed and must not return. */
 const REMOVED_ROOT_DIRECTORIES = [
   "async",
@@ -68,7 +76,7 @@ const RULES = {
   "R21-events-leaf": "events/ must not import app or Domains",
   "R22-shared-leaf": "src/shared must not import Renderer, Main or Domains",
   "R23-removed-root-dirs": "Removed root directories must not be imported",
-  "R24-platform-leaf": "platform/ must not import app or Domains",
+  "R24-platform-leaf": "platform/ and toast/ must not import app or Domains",
   "R25-generic-bucket": "Domains must not use model/, services/, rules/ or infrastructure/ buckets",
   "R26-technical-index": "Technical directories (state/, commands/, hooks/, ui/, ...) must not have index.ts",
   "R27-utils-suffix": "Files must not end in Utils or Helpers",
@@ -198,7 +206,7 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   }
 
   if (isUnder(rel, "ui")) {
-    const isStore = imp.spec.startsWith("zustand");
+    const isStore = imp.spec.startsWith("zustand") || isUnder(relT, "toast");
     if (isUnder(relT, "domains") || isUnder(relT, "app") || isTransport || isMain || isStore) push("R9-shared-ui");
     const isOtherGroup = /^ui\/[^/]+\//.test(relT) && !isUnder(relT, "ui/common");
     if (isUnder(rel, "ui/common") && isOtherGroup) push("R35-ui-common-leaf");
@@ -230,7 +238,8 @@ function checkImport(rel: string, imp: ImportRef, relT: string, relS: string, pu
   if (isUnder(rel, "events") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R21-events-leaf");
   if (rel.startsWith("../shared/") && relT !== "" && !relT.startsWith("../shared/")) push("R22-shared-leaf");
   if (REMOVED_ROOT_DIRECTORIES.some((dir) => isUnder(relT, dir))) push("R23-removed-root-dirs");
-  if (isUnder(rel, "platform") && (isUnder(relT, "app") || isUnder(relT, "domains"))) push("R24-platform-leaf");
+  if ((isUnder(rel, "platform") || isUnder(rel, "toast")) && (isUnder(relT, "app") || isUnder(relT, "domains")))
+    push("R24-platform-leaf");
   if (/^domains\/[^/]+\/(subscriptions|runtime)\//.test(rel) && /^app\/contracts\/tab/.test(relT)) {
     push("R33-subscriptions-runtime-tabs");
   }
@@ -466,5 +475,13 @@ describe("renderer architecture", () => {
       .map((file) => toPosix(relative(RENDERER_ROOT, file)))
       .filter((file) => !file.startsWith("architecture."));
     expect(ignored, ignored.join("\n")).toEqual([]);
+  });
+
+  it("R39: short messages use showToast; only lasting notices in app/ render a Snackbar", () => {
+    const direct = walkFiles(RENDERER_ROOT)
+      .filter((file) => /<Snackbar\b/.test(readFileSync(file, "utf8")))
+      .map((file) => toPosix(relative(RENDERER_ROOT, file)))
+      .filter((file) => !LASTING_NOTICES.has(file));
+    expect(direct, direct.join("\n")).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import { i18n } from "@renderer/i18n";
 import { call } from "@renderer/rpc";
+import { showToast } from "@renderer/toast/toastStore";
 import { delay } from "@shared/async/delay";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { generateId } from "@shared/ids/generateId";
@@ -257,11 +258,11 @@ export async function restartAgentSessionForProvider(opts: {
 // Opening a file referenced from chat is an Agent workflow: resolve the path
 // through the Files feature, then open it through the Files public API.
 import { openWorkspaceFile, resolveChatFilePath } from "@renderer/domains/files";
-import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 
 /** Notifies the user when a chat is not associated with an open workspace. */
 export function notifyChatFileWorkspaceUnavailable(): void {
-  enqueueWorkspaceErrorNotice({
+  showToast({
+    severity: "error",
     title: i18n.t("agentChat.openFile.unable"),
     message: i18n.t("agentChat.openFile.noWorkspace"),
   });
@@ -278,7 +279,8 @@ export function notifyChatFileWorkspaceUnavailable(): void {
 export async function openChatFileTab(input: { workspaceId: string; relativePath: string }): Promise<string | null> {
   const resolved = await resolveChatFilePath({ workspaceId: input.workspaceId, relativePath: input.relativePath });
   if (resolved.status === "unavailable") {
-    enqueueWorkspaceErrorNotice({
+    showToast({
+      severity: "error",
       title: i18n.t("agentChat.openFile.unable"),
       message: i18n.t("agentChat.openFile.loadFailed", { path: input.relativePath }),
     });
@@ -286,7 +288,8 @@ export async function openChatFileTab(input: { workspaceId: string; relativePath
   }
 
   if (resolved.status === "not-found") {
-    enqueueWorkspaceErrorNotice({
+    showToast({
+      severity: "error",
       title: i18n.t("agentChat.openFile.notFound"),
       message: i18n.t("agentChat.openFile.notInWorkspace", { path: input.relativePath }),
     });

@@ -19,9 +19,8 @@ vi.mock("@renderer/rpc", async () => {
   return mockDaemonCalls(() => ({ "workspace.create": daemonMocks.createWorkspace }));
 });
 
-vi.mock("../state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: vi.fn(),
 }));
 
 const initialProjectStoreState = projectStore.getState();

@@ -11,13 +11,11 @@ import { closeWorkspace, deleteLocalFolder } from "./workspaceCommands";
 const rpcMocks = vi.hoisted(() => ({
   closeWorkspace: vi.fn(),
   deleteLocalFolder: vi.fn(async () => undefined),
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+  showToast: vi.fn(),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
-  enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: rpcMocks.showToast,
 }));
 
 vi.mock("@renderer/rpc", async () => {

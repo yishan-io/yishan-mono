@@ -1,4 +1,5 @@
-import { Alert, Divider, IconButton, ListItemIcon, Menu, MenuItem, Snackbar } from "@mui/material";
+import { Divider, IconButton, ListItemIcon, Menu, MenuItem } from "@mui/material";
+import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { type ReactNode, type RefObject, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,7 +7,6 @@ import { LuCamera, LuCookie, LuDatabaseZap, LuHistory, LuRefreshCcw, LuTrash2, L
 import { type BrowserTool, runBrowserTool } from "./browserTools";
 
 type Props = { webviewRef: RefObject<Electron.WebviewTag | null> };
-type Notice = { severity: "success" | "error"; text: string };
 
 const PAGE_TOOLS: { tool: BrowserTool; icon: ReactNode }[] = [
   { tool: "openDevTools", icon: <LuWrench size={14} /> },
@@ -20,11 +20,10 @@ const DATA_TOOLS: { tool: BrowserTool; icon: ReactNode }[] = [
   { tool: "clearAllData", icon: <LuDatabaseZap size={14} /> },
 ];
 
-/** Button and menu of page tools, with a notice of how the last one went. */
+/** Button and menu of page tools; a toast tells how the tool went. */
 export function ToolsMenu({ webviewRef }: Props) {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
   const run = async (tool: BrowserTool) => {
     setAnchorEl(null);
     const webview = webviewRef.current;
@@ -34,12 +33,12 @@ export function ToolsMenu({ webviewRef }: Props) {
       await runBrowserTool(webview, tool);
       // These two show their effect themselves.
       if (tool === "openDevTools" || tool === "forceReload") return;
-      setNotice({ severity: "success", text: t("common.browser.toolSucceeded", { tool: label }) });
+      showToast({ severity: "success", message: t("common.browser.toolSucceeded", { tool: label }) });
     } catch (error) {
       console.error(`Browser tool failed: ${tool}`, error);
-      setNotice({
+      showToast({
         severity: "error",
-        text: t("common.browser.toolFailed", { tool: label, error: getErrorMessage(error) }),
+        message: t("common.browser.toolFailed", { tool: label, error: getErrorMessage(error) }),
       });
     }
   };
@@ -70,17 +69,6 @@ export function ToolsMenu({ webviewRef }: Props) {
         <Divider />
         {DATA_TOOLS.map(renderItem)}
       </Menu>
-      <Snackbar
-        open={Boolean(notice)}
-        autoHideDuration={notice?.severity === "error" ? 6000 : 1800}
-        onClose={() => setNotice(null)}
-        anchorOrigin={{ vertical: "top", horizontal: "center" }}
-        sx={{ mt: 10 }}
-      >
-        <Alert severity={notice?.severity} onClose={() => setNotice(null)}>
-          {notice?.text}
-        </Alert>
-      </Snackbar>
     </>
   );
 }

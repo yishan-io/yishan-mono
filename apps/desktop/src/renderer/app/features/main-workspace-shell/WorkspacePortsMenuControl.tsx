@@ -1,9 +1,10 @@
 import { tabStore } from "@renderer/app/state/tabStore";
 import { terminalSessionStore, useTerminalSessionsByDaemonId } from "@renderer/domains/terminal";
-import { enqueueWorkspaceErrorNotice, workspaceSelectionStore } from "@renderer/domains/workspace";
+import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { subscribeDaemonEvent } from "@renderer/events";
 import { i18n } from "@renderer/i18n";
 import { call } from "@renderer/rpc";
+import { showToast } from "@renderer/toast/toastStore";
 import type { DetectedPort } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useEffect, useMemo, useState } from "react";
@@ -78,7 +79,8 @@ export function WorkspacePortsMenuControl() {
       await call("terminal.killProcess", { pid });
       setDetectedPorts(await call("terminal.listDetectedPorts"));
     } catch (error) {
-      enqueueWorkspaceErrorNotice({
+      showToast({
+        severity: "error",
         title: i18n.t("terminal.notice.closePortFailed"),
         message: i18n.t("terminal.notice.killFailed", { pid, error: getErrorMessage(error) }),
       });

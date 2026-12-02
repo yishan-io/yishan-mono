@@ -76,10 +76,10 @@ vi.mock("../daemon/daemonTerminalClient", () => ({
   closeDaemonTerminalSession: (...args: unknown[]) => mockCloseTerminalSession(...args),
 }));
 
-const mockEnqueueWorkspaceErrorNotice = vi.fn();
+const mockShowToast = vi.fn();
 
-vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: (...args: unknown[]) => mockEnqueueWorkspaceErrorNotice(...args),
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: (...args: unknown[]) => mockShowToast(...args),
 }));
 
 vi.mock("./terminalSessionOrchestrator", async (importOriginal) => {
@@ -334,7 +334,8 @@ describe("terminal session reconnect after daemon restart", () => {
     simulateDaemonRestart();
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(mockEnqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(mockShowToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Failed to create terminal session",
       message: "workspace not found",
     });

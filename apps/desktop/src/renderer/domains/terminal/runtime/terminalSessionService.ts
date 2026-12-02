@@ -1,7 +1,7 @@
-import { enqueueWorkspaceErrorNotice } from "@renderer/domains/workspace";
 import { subscribeDaemonConnectionStatus } from "@renderer/events";
 import { i18n } from "@renderer/i18n";
 import { call } from "@renderer/rpc";
+import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import {
   closeDaemonTerminalSession,
@@ -108,10 +108,7 @@ function handleTerminalSessionFailure(tabId: string, error: unknown): void {
     return;
   }
 
-  enqueueWorkspaceErrorNotice({
-    title: i18n.t("terminal.notice.createFailed"),
-    message,
-  });
+  showToast({ severity: "error", title: i18n.t("terminal.notice.createFailed"), message });
 
   endTerminalSession(tabId);
 }

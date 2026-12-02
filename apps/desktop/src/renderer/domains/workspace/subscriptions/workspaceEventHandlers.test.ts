@@ -11,8 +11,8 @@ import {
 } from "../../terminal/runtime/terminalCloseTombstones";
 
 import { seedWorkspaces } from "@renderer/domains/workspace/state/workspaceStore.testUtils";
+import { toastStore } from "@renderer/toast/toastStore";
 import { createDaemonEventTestBus } from "../../../events/daemonEvents.testUtils";
-import { workspaceLifecycleNoticeStore } from "../state/workspaceLifecycleNoticeStore";
 import { getWorkspaces } from "../state/workspaceLookups";
 import { workspaceSelectionStore } from "../state/workspaceSelectionStore";
 import { createWorkspaceEventHandlers } from "./workspaceEventHandlers";
@@ -394,11 +394,11 @@ describe("createWorkspaceEventHandlers", () => {
       ],
     });
 
-    expect(workspaceLifecycleNoticeStore.getState().noticeQueue).toEqual([
-      expect.objectContaining({ workspaceName: "Feature A" }),
+    expect(toastStore.getState().queue).toEqual([
+      expect.objectContaining({ message: "Feature A: pnpm install failed" }),
     ]);
     stopBindings();
-    workspaceLifecycleNoticeStore.setState({ noticeQueue: [] });
+    toastStore.setState({ queue: [] });
   });
 
   it("does not mutate a server-backed provisioning row on completion and triggers snapshot reload", async () => {

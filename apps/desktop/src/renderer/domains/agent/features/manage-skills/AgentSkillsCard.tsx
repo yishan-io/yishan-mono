@@ -1,4 +1,4 @@
-import { Box, Button, Snackbar, TableRow } from "@mui/material";
+import { Box, Button, TableRow } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { call } from "@renderer/rpc";
 import { OriginBadge } from "@renderer/ui/agent/OriginBadge";
@@ -39,7 +39,7 @@ export function AgentSkillsCard() {
   const scope = useQueryScope();
   const query = useQuery(customizeQueries.skills(scope));
   const skills = query.data ?? [];
-  const { runAction, running, notice, clearNotice, reportChange } = useCustomizeActions(customizeKeys.skills(scope));
+  const { runAction, running, reportChange } = useCustomizeActions(customizeKeys.skills(scope));
   const [viewing, setViewing] = useState<SkillInfo | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [removing, setRemoving] = useState<SkillInfo | null>(null);
@@ -148,8 +148,6 @@ export function AgentSkillsCard() {
           }}
         />
       ) : null}
-
-      <Snackbar open={notice !== null} autoHideDuration={4000} onClose={clearNotice} message={notice ?? ""} />
     </Box>
   );
 }

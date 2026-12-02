@@ -23,6 +23,7 @@ The detailed Domain specification is
 | `hooks/` | Domain-free React behavior | request guards, refresh behavior, context-menu state |
 | `ui/` | Reusable stateless presentation shared by all Domains, grouped by business (see [Root ui](#root-ui)) | `common/` (primitive controls, layout), `settings/`, `task/`, `git/`, `file/`, `agent/`, `project/`, `scheduled-job/`, `notification/`, `workspace/`; typography, code themes, `runtimeLayer/` (fixed layers that keep DOM such as webviews and terminals alive outside the React tree) |
 | `platform/` | Host facilities | clipboard, platform detection, host bridge |
+| `toast/` | App-wide short messages | `showToast` (callable anywhere, also outside React); shown by `app/features/launch/Toaster.tsx` |
 | `shortcuts/` | Keybinding framework | metadata, runner, display, overrides |
 
 Business-neutral primitives used by both processes live in `src/shared`
@@ -295,6 +296,7 @@ Root capabilities and their dependency rules:
 | `events/` | Imports `rpc` and `shared` only; never App or Domains |
 | `api/` | Per-resource REST clients live in Domain `api/` directories |
 | `platform/` | Never imports App or Domains |
+| `toast/` | Never imports App or Domains; never used by `ui/` |
 | `hooks/`, `ui/` | Never import App, Domains, transport or main-process code |
 | `src/shared` | Never imports Renderer, Main or Domains |
 

@@ -2,6 +2,7 @@
 
 import { sessionStore } from "@renderer/domains/session";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
+import { toastStore } from "@renderer/toast/toastStore";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overlayPanelStore } from "../../state/overlayPanelStore";
@@ -236,6 +237,7 @@ describe("LeftPaneView deletion", () => {
 
   afterEach(() => {
     progressingCount.value = 0;
+    toastStore.setState({ queue: [] });
     cleanup();
     vi.clearAllMocks();
   });
@@ -247,28 +249,21 @@ describe("LeftPaneView deletion", () => {
       fireEvent.click(screen.getByRole("button", { name: "project.actions.refresh" }));
     });
     expect(snapshotMock).toHaveBeenCalledOnce();
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(toastStore.getState().queue).toEqual([]);
   });
 
-  it("shows refresh error details, recovers the spinner, supports dismissal and clears errors on retry", async () => {
+  it("reports a failed refresh as a toast and enables the button again", async () => {
     snapshotMock.mockRejectedValueOnce(new Error("Daemon is offline"));
     render(<LeftPaneView />);
     const refresh = screen.getByRole("button", { name: "project.actions.refresh" });
     await act(async () => {
       fireEvent.click(refresh);
     });
-    expect(screen.getByRole("alert").textContent).toContain("Could not refresh projects: Daemon is offline");
+    expect(toastStore.getState().queue).toMatchObject([
+      { severity: "error", message: "Could not refresh projects: Daemon is offline" },
+    ]);
     expect(refresh.hasAttribute("disabled")).toBe(false);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    });
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 
-    snapshotMock.mockRejectedValueOnce("Connection refused");
-    await act(async () => {
-      fireEvent.click(refresh);
-    });
-    expect(screen.getByRole("alert").textContent).toContain("Connection refused");
     let resolve!: () => void;
     snapshotMock.mockImplementationOnce(
       () =>
@@ -280,12 +275,11 @@ describe("LeftPaneView deletion", () => {
       fireEvent.click(refresh);
     });
     expect(refresh.hasAttribute("disabled")).toBe(true);
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     await act(async () => {
       resolve();
     });
     expect(refresh.hasAttribute("disabled")).toBe(false);
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(toastStore.getState().queue).toHaveLength(1);
   });
 
   it("supports toggling individual projects and select-all in the filter popover", async () => {

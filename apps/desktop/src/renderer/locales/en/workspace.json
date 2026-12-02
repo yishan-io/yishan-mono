@@ -96,7 +96,6 @@
     "branchFilter": "Filter branches…",
     "notice": {
       "viewOutput": "View output",
-      "dismiss": "Dismiss",
       "outputTitle": "Workspace script output",
       "empty": "(empty)",
       "notAvailable": "(not available)",

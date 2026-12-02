@@ -16,14 +16,12 @@ const rpcMocks = vi.hoisted(() => ({
   closeProject: vi.fn(async () => ({ stopped: [] })),
   closeWorkspace: vi.fn(),
   renameGitBranch: vi.fn(),
-  enqueueWorkspaceErrorNotice: vi.fn(),
-  enqueueWorkspaceLifecycleWarnings: vi.fn(),
+  showToast: vi.fn(),
   deleteLocalFolder: vi.fn(async () => undefined),
 }));
 
-vi.mock("../../../domains/workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: rpcMocks.enqueueWorkspaceErrorNotice,
-  enqueueWorkspaceLifecycleWarnings: rpcMocks.enqueueWorkspaceLifecycleWarnings,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: rpcMocks.showToast,
 }));
 
 vi.mock("@renderer/rpc", async () => {
@@ -76,7 +74,8 @@ describe("workspaceCommands close behavior", () => {
     await closeWorkspace("workspace-1");
 
     await vi.waitFor(() => {
-      expect(rpcMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+      expect(rpcMocks.showToast).toHaveBeenCalledWith({
+        severity: "error",
         title: "Failed to close workspace",
         message: 'Workspace "Feature A" was not closed. Try closing it again. server unavailable',
       });
@@ -106,7 +105,7 @@ describe("workspaceCommands close behavior", () => {
     await vi.waitFor(() => {
       expect(rpcMocks.closeWorkspace).toHaveBeenCalledTimes(1);
     });
-    expect(rpcMocks.enqueueWorkspaceErrorNotice).not.toHaveBeenCalled();
+    expect(rpcMocks.showToast).not.toHaveBeenCalled();
   });
 
   it("does nothing when closing a missing workspace", async () => {

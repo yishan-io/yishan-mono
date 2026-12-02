@@ -1,4 +1,4 @@
-import { Box, Button, Snackbar } from "@mui/material";
+import { Box, Button } from "@mui/material";
 import { useQueryScope } from "@renderer/domains/session";
 import { call } from "@renderer/rpc";
 import { ConfirmDialog } from "@renderer/ui/common/ConfirmDialog";
@@ -23,9 +23,7 @@ export function ExtensionsSettingsView() {
   const scope = useQueryScope();
   const query = useQuery(customizeQueries.extensions(scope));
   const extensions = query.data ?? [];
-  const { runAction, running, notice, clearNotice, reportChange } = useCustomizeActions(
-    customizeKeys.extensions(scope),
-  );
+  const { runAction, running, reportChange } = useCustomizeActions(customizeKeys.extensions(scope));
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [removing, setRemoving] = useState<PiExtensionInfo | null>(null);
 
@@ -94,8 +92,6 @@ export function ExtensionsSettingsView() {
           }}
         />
       ) : null}
-
-      <Snackbar open={notice !== null} autoHideDuration={4000} onClose={clearNotice} message={notice ?? ""} />
     </Box>
   );
 }

@@ -9,13 +9,13 @@ import { terminalSessionStore } from "./state/terminalSessionStore";
 
 const mocks = vi.hoisted(() => ({
   closeSession: vi.fn(async (_input: { sessionId: string }) => undefined),
-  enqueueWorkspaceErrorNotice: vi.fn(),
+  showToast: vi.fn(),
 }));
 
 vi.mock("./daemon/daemonTerminalClient", () => ({
   closeDaemonTerminalSession: mocks.closeSession,
 }));
-vi.mock("@renderer/domains/workspace", () => ({ enqueueWorkspaceErrorNotice: mocks.enqueueWorkspaceErrorNotice }));
+vi.mock("@renderer/toast/toastStore", () => ({ showToast: mocks.showToast }));
 
 import { closeTerminalSession, endTerminalSession } from "./terminalSessionFlows";
 
@@ -73,7 +73,8 @@ describe("closeTerminalSession", () => {
     closeTerminalSession("a");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(mocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(mocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Failed to close terminal session",
       message: "Could not clean up terminal session d1: denied",
     });

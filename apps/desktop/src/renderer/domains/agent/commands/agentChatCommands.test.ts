@@ -85,7 +85,7 @@ afterEach(() => {
 const openChatMocks = vi.hoisted(() => ({
   resolveChatFilePath: vi.fn(),
   openWorkspaceFile: vi.fn(() => "file-key"),
-  enqueueWorkspaceErrorNotice: vi.fn(),
+  showToast: vi.fn(),
 }));
 
 vi.mock("../../files/commands/fileCommands", () => ({
@@ -97,8 +97,8 @@ vi.mock("../../files/fileSessionFlows", async (importOriginal) => {
   return { ...actual, openWorkspaceFile: openChatMocks.openWorkspaceFile };
 });
 
-vi.mock("../../workspace/state/workspaceLifecycleNoticeStore", () => ({
-  enqueueWorkspaceErrorNotice: openChatMocks.enqueueWorkspaceErrorNotice,
+vi.mock("@renderer/toast/toastStore", () => ({
+  showToast: openChatMocks.showToast,
 }));
 
 /** A chat shown by the agent session store that was opened before (it resumes its Pi session). */
@@ -163,7 +163,8 @@ describe("agentChatCommands.startAgentChatSession", () => {
   it("notifies when a chat is not associated with an open workspace", () => {
     notifyChatFileWorkspaceUnavailable();
 
-    expect(openChatMocks.enqueueWorkspaceErrorNotice).toHaveBeenCalledWith({
+    expect(openChatMocks.showToast).toHaveBeenCalledWith({
+      severity: "error",
       title: "Unable to open file",
       message: "This chat is not associated with an open workspace.",
     });

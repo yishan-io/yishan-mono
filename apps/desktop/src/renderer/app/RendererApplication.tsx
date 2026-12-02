@@ -1,5 +1,6 @@
 import { CssBaseline } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
+import { ScriptOutputDialog } from "@renderer/domains/workspace";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { I18nextProvider } from "react-i18next";
@@ -12,6 +13,7 @@ import { createAppTheme } from "../ui/theme";
 import { DialogRegistrationContext } from "./contracts/dialogs";
 import { AppUpdateSnackbar } from "./features/launch/AppUpdateSnackbar";
 import { AuthSessionExpiredSnackbar } from "./features/launch/AuthSessionExpiredSnackbar";
+import { Toaster } from "./features/launch/Toaster";
 import { AppRoutes } from "./routes/AppRoutes";
 import { dialogRegistration } from "./state/popupStore";
 
@@ -70,6 +72,8 @@ function AppRoot() {
           <AppRoutes />
           <AppUpdateSnackbar />
           <AuthSessionExpiredSnackbar />
+          <ScriptOutputDialog />
+          <Toaster />
         </DialogRegistrationContext.Provider>
       </ThemeProvider>
     </QueryClientProvider>

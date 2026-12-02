@@ -1,4 +1,5 @@
 import { getDesktopHostBridge } from "@renderer/platform/hostBridge";
+import { showToast } from "@renderer/toast/toastStore";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
@@ -17,7 +18,6 @@ export function useDaemonConnectionState() {
   const daemonInfoQuery = useQuery(daemonInfoQueries.info());
   const [isRestarting, setIsRestarting] = useState(false);
   const [restartError, setRestartError] = useState<string | null>(null);
-  const [restartSuccessOpen, setRestartSuccessOpen] = useState(false);
   // A restart hides the old info until it succeeds or the info is read again.
   const [isInfoHidden, setIsInfoHidden] = useState(false);
 
@@ -37,7 +37,7 @@ export function useDaemonConnectionState() {
       if (result.success) {
         queryClient.setQueryData(daemonInfoKeys.info(), result.daemonInfo);
         setIsInfoHidden(false);
-        setRestartSuccessOpen(true);
+        showToast({ severity: "success", message: t("settings.daemon.restart.success") });
         return;
       }
       setRestartError(result.error);
@@ -63,7 +63,5 @@ export function useDaemonConnectionState() {
     refreshDaemonInfo,
     restartDaemon,
     restartError,
-    restartSuccessOpen,
-    setRestartSuccessOpen,
   };
 }
