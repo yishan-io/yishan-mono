@@ -1,14 +1,14 @@
 import { createContext, useContext } from "react";
 import type { FileTreeContextMenuRequest, FileTreeGitChangeKind } from "./types";
-import type { useFileTreeDragDrop } from "./useFileTreeDragDrop";
-import type { useFileTreeEditing } from "./useFileTreeEditing";
-import type { useFileTreeSelection } from "./useFileTreeSelection";
+import type { useDragDrop } from "./useDragDrop";
+import type { useEditing } from "./useEditing";
+import type { useTreeSelection } from "./useTreeSelection";
 
 /** What the rows of one file tree share. */
 export type FileTreeContextValue = {
-  editing: ReturnType<typeof useFileTreeEditing>;
-  selection: ReturnType<typeof useFileTreeSelection>;
-  dragDrop: ReturnType<typeof useFileTreeDragDrop>;
+  editing: ReturnType<typeof useEditing>;
+  selection: ReturnType<typeof useTreeSelection>;
+  dragDrop: ReturnType<typeof useDragDrop>;
   expandedPaths: Set<string>;
   ignoredPaths: Set<string>;
   /** Directories whose entries are being loaded. */

@@ -27,7 +27,7 @@ vi.mock("../title-bar/TitleBar", () => ({ TitleBar: () => null }));
 vi.mock("./MainPaneRightArea", () => ({ MainPaneRightArea: () => null }));
 vi.mock("@renderer/domains/files", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files")>()),
-  FileSearchOverlay: () => null,
+  QuickOpen: () => null,
 }));
 
 const missingWorkspace: WorkspaceRecord = buildWorkspace({

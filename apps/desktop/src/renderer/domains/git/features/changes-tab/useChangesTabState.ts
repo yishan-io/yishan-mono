@@ -14,9 +14,10 @@ import {
   processGitChangeSections,
   toGitChangeKind,
 } from "../../changes/gitChangeSections";
+import type { GitChangeKind } from "../../changes/gitChangeSections";
 import { listGitChanges } from "../../commands/gitCommands";
 import { gitProjectionStore } from "../../state/gitProjectionStore";
-import type { ProjectGitChangeKind, ProjectGitChangesSection } from "../project-git-changes/ProjectGitChangesList";
+import type { ChangesSection } from "../changes-list/changesSection";
 import {
   buildAllCommitChangesSection,
   buildCommitChangesSection,
@@ -266,7 +267,7 @@ export function useChangesTabState() {
     };
   }, []);
 
-  const repoChanges: ProjectGitChangesSection[] = useMemo(
+  const repoChanges: ChangesSection[] = useMemo(
     () => [
       { id: "staged", label: t("files.git.staged"), files: repoChangesBySection.staged },
       { id: "unstaged", label: t("files.git.unstaged"), files: repoChangesBySection.unstaged },
@@ -312,7 +313,7 @@ export function useChangesTabState() {
   );
 
   const uncommittedKindByPath = useMemo(() => {
-    const kindByPath = new Map<string, ProjectGitChangeKind>();
+    const kindByPath = new Map<string, GitChangeKind>();
     for (const section of [
       { id: "staged", files: repoChangesBySection.staged },
       { id: "unstaged", files: repoChangesBySection.unstaged },

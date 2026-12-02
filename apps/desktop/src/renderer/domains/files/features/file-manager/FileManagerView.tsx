@@ -10,16 +10,16 @@ import { useCallback, useEffect } from "react";
 import { fileTreeStore } from "../../state/fileTreeStore";
 import { FileDeletionFeedback } from "./FileDeletionFeedback";
 import { FileMenu } from "./FileMenu";
-import { useFileTreeCreateEntryRequest } from "./operations/useFileTreeCreateEntryRequest";
-import { useFileTreeGitChanges } from "./operations/useFileTreeGitChanges";
-import { useFileTreeOperations } from "./operations/useFileTreeOperations";
-import { useFileTreeSignalHandlers } from "./operations/useFileTreeSignalHandlers";
+import { useCreateEntryRequest } from "./operations/useCreateEntryRequest";
+import { useFileOperations } from "./operations/useFileOperations";
+import { useGitChanges } from "./operations/useGitChanges";
+import { useSignalHandlers } from "./operations/useSignalHandlers";
 import { useFileDeletionConfirmation } from "./useFileDeletionConfirmation";
-import { useFileTreeReveal } from "./useFileTreeReveal";
+import { useReveal } from "./useReveal";
 
-/** Renders file tree + quick-open and delegates file operations to useFileTreeOperations. */
+/** Renders file tree + quick-open and delegates file operations to useFileOperations. */
 export function FileManagerView() {
-  const ops = useFileTreeOperations();
+  const ops = useFileOperations();
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const selectedWorkspace = useWorkspace(selectedWorkspaceId);
   const selectedWorkspaceWorktreePath = selectedWorkspace?.localPath ?? "";
@@ -27,7 +27,7 @@ export function FileManagerView() {
   const gitStatusVersion = fileTreeStore((state) =>
     selectedWorkspaceWorktreePath ? (state.gitStatusVersionByWorktreePath[selectedWorkspaceWorktreePath] ?? 0) : 0,
   );
-  const { createEntryRequest, requestCreateFile, requestCreateFolder } = useFileTreeCreateEntryRequest();
+  const { createEntryRequest, requestCreateFile, requestCreateFolder } = useCreateEntryRequest();
   const {
     menu: contextMenu,
     openMenu: openContextMenu,
@@ -58,7 +58,7 @@ export function FileManagerView() {
   const deleteSelectionRequestId = fileTreeStore((state) => state.deleteSelectionRequestId);
   const undoRequestId = fileTreeStore((state) => state.undoRequestId);
   const expandedItemsByWorkspaceId = fileTreeStore((state) => state.expandedFileTreeItemsByWorkspaceId);
-  useFileTreeReveal({ selectedWorkspaceId, revealFileInTree: ops.revealFileInTree });
+  useReveal({ selectedWorkspaceId, revealFileInTree: ops.revealFileInTree });
 
   const expandedItems = selectedWorkspaceId ? (expandedItemsByWorkspaceId[selectedWorkspaceId] ?? []) : [];
 
@@ -80,7 +80,7 @@ export function FileManagerView() {
     };
   }, []);
 
-  const gitChangesByPath = useFileTreeGitChanges({
+  const gitChangesByPath = useGitChanges({
     selectedWorkspaceId,
     selectedWorkspaceWorktreePath,
     isWorkspaceActive: isSelectedWorkspaceActive,
@@ -95,7 +95,7 @@ export function FileManagerView() {
     fileTreeStore.getState().setSelectedEntryPath(ops.fileTreeSelectionRequest.path);
   }, [ops.fileTreeSelectionRequest]);
 
-  useFileTreeSignalHandlers({
+  useSignalHandlers({
     selectedEntryPath,
     deleteSelectionRequestId,
     undoRequestId,

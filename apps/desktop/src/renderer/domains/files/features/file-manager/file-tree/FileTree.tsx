@@ -2,17 +2,17 @@ import { Box } from "@mui/material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { FileTreeContext, type FileTreeContextValue } from "./FileTreeContext";
-import { FileTreeRows } from "./FileTreeRows";
 import { ROW_HEIGHT } from "./TreeRow";
+import { VirtualRows } from "./VirtualRows";
 import { collectAncestorDirectoryPaths } from "./treeRows";
 import type { FileTreeGitChangeKind, FileTreeProps, VisibleRow } from "./types";
-import { useFileTreeDragDrop } from "./useFileTreeDragDrop";
-import { useFileTreeEditing } from "./useFileTreeEditing";
-import { useFileTreeExternalPaste } from "./useFileTreeExternalPaste";
-import { useFileTreeKeyboard } from "./useFileTreeKeyboard";
-import { useFileTreeSelection } from "./useFileTreeSelection";
+import { useDragDrop } from "./useDragDrop";
+import { useEditing } from "./useEditing";
+import { useExternalPaste } from "./useExternalPaste";
 import { useLoadDirectory } from "./useLoadDirectory";
-import { useVisibleFileTree } from "./useVisibleFileTree";
+import { useTreeKeyboard } from "./useTreeKeyboard";
+import { useTreeSelection } from "./useTreeSelection";
+import { useVisibleRows } from "./useVisibleRows";
 
 const EMPTY_IGNORED_PATHS: string[] = [];
 const EMPTY_GIT_CHANGES_BY_PATH: Record<string, FileTreeGitChangeKind> = {};
@@ -59,10 +59,10 @@ export function FileTree({
     [ignoredPaths],
   );
 
-  const editing = useFileTreeEditing({ files, onCreateEntry, onRenameEntry });
+  const editing = useEditing({ files, onCreateEntry, onRenameEntry });
   const { editingEntry, editingName, editingInputRef, didApplyInitialSelectionRef, startCreate } = editing;
 
-  const { visibleRows, directoryPaths, expandedItems, setExpandedItems } = useVisibleFileTree({
+  const { visibleRows, directoryPaths, expandedItems, setExpandedItems } = useVisibleRows({
     files,
     ignoredPathSet,
     editingEntry,
@@ -81,7 +81,7 @@ export function FileTree({
     return map;
   }, [visibleRows]);
 
-  const selection = useFileTreeSelection({
+  const selection = useTreeSelection({
     rowByPath,
     selectionRequest,
     visibleRows,
@@ -115,7 +115,7 @@ export function FileTree({
     [setExpandedItems, startCreate],
   );
 
-  const dragDrop = useFileTreeDragDrop({
+  const dragDrop = useDragDrop({
     worktreePath,
     onDropExternalEntries,
     onMoveEntries,
@@ -123,7 +123,7 @@ export function FileTree({
     rowByPath,
   });
 
-  const { handleExternalPaste } = useFileTreeExternalPaste({
+  const { handleExternalPaste } = useExternalPaste({
     focusedPath,
     directoryPaths,
     editingEntry,
@@ -161,7 +161,7 @@ export function FileTree({
     didApplyInitialSelectionRef.current = true;
   }, [didApplyInitialSelectionRef, editingEntry, editingInputRef, editingName]);
 
-  const { handleTreeKeyDown } = useFileTreeKeyboard({
+  const { handleTreeKeyDown } = useTreeKeyboard({
     visibleRows,
     rowByPath,
     selectedEntryPath: focusedPath,
@@ -258,7 +258,7 @@ export function FileTree({
       tabIndex={0}
     >
       <FileTreeContext.Provider value={contextValue}>
-        <FileTreeRows rows={visibleRows} virtualizer={virtualizer} />
+        <VirtualRows rows={visibleRows} virtualizer={virtualizer} />
       </FileTreeContext.Provider>
     </Box>
   );

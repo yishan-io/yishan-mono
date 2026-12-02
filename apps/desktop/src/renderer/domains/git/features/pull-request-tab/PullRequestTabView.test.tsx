@@ -21,7 +21,7 @@ import type { GitPrMergeParams, WorkspacePullRequest } from "@shared/contracts/g
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkspacePullRequestRecord } from "../../api/types";
-import { getCheckStatePresentation } from "./PullRequestChecksSection";
+import { getCheckStatePresentation } from "./PullRequestChecks";
 import { PullRequestTabView } from "./PullRequestTabView";
 
 const mocked = vi.hoisted(() => ({

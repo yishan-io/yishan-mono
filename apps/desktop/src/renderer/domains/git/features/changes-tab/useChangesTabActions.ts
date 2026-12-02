@@ -2,8 +2,8 @@ import type { DiffFileChangeKind, FileDiffEntry } from "@renderer/domains/files"
 import { call } from "@renderer/rpc";
 import { useCallback } from "react";
 import { normalizeGitChangePath } from "../../changes/gitChangeSections";
+import type { GitChangeFile } from "../../changes/gitChangeSections";
 import { openDiff } from "../../commands/diffSessionFlows";
-import type { ProjectGitChangeItem } from "../project-git-changes/ProjectGitChangesList";
 
 type UseChangesTabActionsInput = {
   selectedWorkspaceId: string;
@@ -191,7 +191,7 @@ export function useChangesTabActions({
   );
 
   const viewAllDiffs = useCallback(
-    async (files: ProjectGitChangeItem[], isCommitMode: boolean, commitHash?: string, targetBranch?: string) => {
+    async (files: GitChangeFile[], isCommitMode: boolean, commitHash?: string, targetBranch?: string) => {
       if (!selectedWorkspaceWorktreePath || files.length === 0) {
         return;
       }

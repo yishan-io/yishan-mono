@@ -29,7 +29,7 @@ export { createNewWhiteboard } from "./commands/whiteboardCommands";
 
 // Stable UI entry points for cross-feature composition.
 
-export { FileSearchOverlay } from "./features/quick-open-file/FileSearchOverlay";
+export { QuickOpen } from "./features/quick-open-file/QuickOpen";
 export {
   FILETREE_DRAG_MIME,
   extractSourcePathsFromDataTransfer,

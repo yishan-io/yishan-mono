@@ -4,10 +4,10 @@ import { useWorkspace } from "@renderer/domains/workspace";
 import { PaneLoadingBar } from "@renderer/ui/common/PaneLoadingBar";
 import PullRequestEmptyState from "@renderer/ui/git/PullRequestEmptyState";
 import { useMemo } from "react";
-import PullRequestChecksSection from "./PullRequestChecksSection";
-import PullRequestDeploymentsSection from "./PullRequestDeploymentsSection";
-import { PullRequestHeaderSection } from "./PullRequestHeaderSection";
-import PullRequestHistorySection from "./PullRequestHistorySection";
+import PullRequestChecks from "./PullRequestChecks";
+import PullRequestDeployments from "./PullRequestDeployments";
+import { PullRequestHeader } from "./PullRequestHeader";
+import PullRequestHistory from "./PullRequestHistory";
 import { derivePullRequestTabState } from "./pullRequestTabState";
 import { useRefreshPullRequest } from "./useRefreshPullRequest";
 import { useWorkspacePullRequestState } from "./useWorkspacePullRequestState";
@@ -33,18 +33,14 @@ export function PullRequestTabView({ active = true }: { active?: boolean }) {
       <Stack spacing={2}>
         {pullRequest || derivedState.bestOpenHistoryPr ? (
           <>
-            <PullRequestHeaderSection
-              workspaceId={selectedWorkspaceId}
-              pullRequest={pullRequest}
-              state={derivedState}
-            />
-            <PullRequestChecksSection checks={derivedState.checks} />
-            <PullRequestDeploymentsSection deployments={derivedState.deployments} />
+            <PullRequestHeader workspaceId={selectedWorkspaceId} pullRequest={pullRequest} state={derivedState} />
+            <PullRequestChecks checks={derivedState.checks} />
+            <PullRequestDeployments deployments={derivedState.deployments} />
           </>
         ) : null}
 
         {derivedState.hasHistory ? (
-          <PullRequestHistorySection
+          <PullRequestHistory
             pastPullRequests={derivedState.pastPullRequests}
             showTopDivider={Boolean(pullRequest || derivedState.bestOpenHistoryPr)}
           />

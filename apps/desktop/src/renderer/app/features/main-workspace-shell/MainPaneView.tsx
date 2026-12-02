@@ -3,7 +3,7 @@ import { WorkspacePanes } from "@renderer/app/features/panes/WorkspacePanes";
 import { useTabShortcuts } from "@renderer/app/features/panes/useTabShortcuts";
 import { retainOpenTabFocus } from "@renderer/app/runtime/tabFocusIntent";
 import { tabStore } from "@renderer/app/state/tabStore";
-import { FileSearchOverlay } from "@renderer/domains/files";
+import { QuickOpen } from "@renderer/domains/files";
 import {
   disposeTerminalRuntimesForClosedTabs,
   forceFitTerminalRuntimes,
@@ -116,7 +116,7 @@ export function MainPaneView() {
           isErrorWorkspace={isErrorWorkspace}
         />
       </Box>
-      <FileSearchOverlay />
+      <QuickOpen />
     </Box>
   );
 }

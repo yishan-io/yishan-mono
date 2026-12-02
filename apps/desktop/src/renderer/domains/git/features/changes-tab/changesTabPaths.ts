@@ -1,10 +1,11 @@
 import type { CommitComparisonSelection } from "@renderer/ui/git/CommitComparison";
 import type { GitCommit, GitCommitComparison, GitCommitFile } from "@shared/contracts/generated/daemon";
 import { normalizeGitChangePath } from "../../changes/gitChangeSections";
-import type { ProjectGitChangeKind, ProjectGitChangesSection } from "../project-git-changes/ProjectGitChangesList";
+import type { GitChangeKind } from "../../changes/gitChangeSections";
+import type { ChangesSection } from "../changes-list/changesSection";
 
-/** Maps a git --name-status letter to a ProjectGitChangeKind. */
-function gitStatusToChangeKind(status: string): ProjectGitChangeKind {
+/** Maps a git --name-status letter to a GitChangeKind. */
+function gitStatusToChangeKind(status: string): GitChangeKind {
   if (status === "A") return "added";
   if (status === "D") return "deleted";
   if (status === "R" || status === "C") return "renamed";
@@ -15,7 +16,7 @@ export function createEmptyRepoCommitComparison(): GitCommitComparison {
   return { currentBranch: "", targetBranch: "", allChangedFiles: [], commits: [] };
 }
 
-export function buildCommitChangesSection(commit: GitCommit): ProjectGitChangesSection {
+export function buildCommitChangesSection(commit: GitCommit): ChangesSection {
   const seen = new Set<string>();
   const files = commit.changedFiles.flatMap((f) => {
     const path = normalizeGitChangePath(f.path);
@@ -28,8 +29,8 @@ export function buildCommitChangesSection(commit: GitCommit): ProjectGitChangesS
 
 export function buildAllCommitChangesSection(
   allChangedFiles: GitCommitFile[],
-  uncommittedKindByPath: Map<string, ProjectGitChangeKind>,
-): ProjectGitChangesSection {
+  uncommittedKindByPath: Map<string, GitChangeKind>,
+): ChangesSection {
   const seen = new Set<string>();
   const files = allChangedFiles.flatMap((f) => {
     const path = normalizeGitChangePath(f.path);

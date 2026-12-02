@@ -7,12 +7,12 @@ import { useTranslation } from "react-i18next";
 import { useExternalAppMenu } from "../../hooks/useExternalAppMenu";
 import { resolveDestinationDirectoryPath } from "./file-tree/treeRows";
 import type { FileTreeContextMenuRequest } from "./file-tree/types";
-import type { UseFileTreeOperationsResult } from "./operations/useFileTreeOperations";
+import type { UseFileOperationsResult } from "./operations/useFileOperations";
 
 type Props = {
   /** What was right-clicked; null while closed. */
   request: FileTreeContextMenuRequest | null;
-  ops: UseFileTreeOperationsResult;
+  ops: UseFileOperationsResult;
   onDelete: (paths: string[]) => void;
   onClose: () => void;
 };
@@ -40,7 +40,7 @@ export function FileMenu({ request, ops, onDelete, onClose }: Props) {
 
 function useFileMenuItems(
   request: FileTreeContextMenuRequest | null,
-  ops: UseFileTreeOperationsResult,
+  ops: UseFileOperationsResult,
   onDelete: (paths: string[]) => void,
 ): ContextMenuEntry[] {
   const { t } = useTranslation();

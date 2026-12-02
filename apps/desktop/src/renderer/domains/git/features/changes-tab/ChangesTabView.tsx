@@ -3,7 +3,7 @@ import { PaneLoadingBar } from "@renderer/ui/common/PaneLoadingBar";
 import { CommitComparison } from "@renderer/ui/git/CommitComparison";
 import { useTranslation } from "react-i18next";
 import { LuEye } from "react-icons/lu";
-import { ProjectGitChangesList } from "../project-git-changes/ProjectGitChangesList";
+import { ChangesList } from "../changes-list/ChangesList";
 import { useChangesTabActions } from "./useChangesTabActions";
 import { useChangesTabState } from "./useChangesTabState";
 
@@ -81,7 +81,7 @@ export function ChangesTabView() {
               </Button>
             </Box>
           )}
-          <ProjectGitChangesList
+          <ChangesList
             sections={visibleChanges}
             worktreePath={selectedWorkspaceWorktreePath ?? undefined}
             readOnly={isCommitChangesMode}
