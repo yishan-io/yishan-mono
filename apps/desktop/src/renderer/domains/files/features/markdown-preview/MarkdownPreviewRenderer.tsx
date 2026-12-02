@@ -3,7 +3,6 @@ import { displaySettingsStore } from "@renderer/domains/preferences";
 import { editorSettingsStore } from "@renderer/domains/preferences";
 import { useCodeTheme } from "@renderer/domains/preferences";
 import { memo, useMemo, useRef } from "react";
-import { MarkdownFindBar } from "./MarkdownFindBar";
 import { MarkdownOutline } from "./MarkdownOutline";
 import type { MarkdownPreviewProps } from "./MarkdownPreview";
 import { MarkdownPreviewMetadataTable } from "./MarkdownPreviewMetadataTable";
@@ -26,14 +25,6 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
   worktreePath,
   canEdit = false,
   onContentChange,
-  findOpen = false,
-  findQuery = "",
-  findActiveIndex = 0,
-  onFindMatchCountChange,
-  onFindQueryChange,
-  onFindNext,
-  onFindPrev,
-  onFindClose,
 }: MarkdownPreviewProps) {
   const theme = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -49,7 +40,6 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
     metadata,
     body,
     mermaidBlocks,
-    localMatchCount,
     outlineData,
     collapsedOutlineIds,
     activeOutlineId,
@@ -61,14 +51,10 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
     worktreePath,
     canEdit,
     onContentChange,
-    findOpen,
-    findQuery,
-    findActiveIndex,
-    onFindMatchCountChange,
     container: containerRef.current,
   });
 
-  const floatingOutlineOffsetTop = findOpen ? 40 : 8;
+  const floatingOutlineOffsetTop = 8;
   const shouldShowFloatingOutline = isMarkdownOutlineVisible && outlineData.items.length > 0;
   const scrollContainerPaddingRight = useMemo(
     () => (shouldShowFloatingOutline ? `${FLOATING_OUTLINE_WIDTH_PX + FLOATING_OUTLINE_GAP_PX + 24}px` : undefined),
@@ -103,17 +89,6 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
       data-testid="markdown-preview-root"
       sx={{ flex: 1, minHeight: 0, position: "relative", bgcolor: "background.default" }}
     >
-      {findOpen ? (
-        <MarkdownFindBar
-          query={findQuery}
-          activeIndex={findActiveIndex}
-          matchCount={localMatchCount}
-          onQueryChange={onFindQueryChange}
-          onNext={onFindNext}
-          onPrev={onFindPrev}
-          onClose={onFindClose}
-        />
-      ) : null}
       {!isMarkdownOutlineVisible && outlineData.items.length > 0 ? (
         <Box
           component="button"
@@ -122,7 +97,7 @@ export const MarkdownPreviewRenderer = memo(function MarkdownPreviewRenderer({
           onClick={() => setIsMarkdownOutlineVisible(true)}
           sx={{
             position: "absolute",
-            top: findOpen ? 40 : 8,
+            top: 8,
             right: 8,
             zIndex: 9,
             border: 1,
