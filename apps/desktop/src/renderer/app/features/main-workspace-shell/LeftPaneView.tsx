@@ -11,8 +11,8 @@ import { useTranslation } from "react-i18next";
 import { LuPanelLeft, LuPlus, LuRefreshCw } from "react-icons/lu";
 import { getShortcutDisplayLabelById } from "../../../shortcuts/shortcutDisplay";
 import { AppMenuView } from "../app-menu/AppMenuView";
-import { ProjectFilterPopoverView } from "../project-workspace-navigator/ProjectFilterPopoverView";
-import { WorkspaceNavigatorView } from "../project-workspace-navigator/WorkspaceNavigatorView";
+import { NavigatorView } from "../navigator/NavigatorView";
+import { ProjectFilterPopover } from "../navigator/ProjectFilterPopover";
 import { LeftPaneOverlayNav } from "./LeftPaneOverlayNav";
 
 type LeftPaneViewProps = {
@@ -130,10 +130,10 @@ export function LeftPaneView({ onCreateRepository, onToggleLeftPane }: LeftPaneV
               <LuRefreshCw size={13} />
             </IconButton>
           </Tooltip>
-          <ProjectFilterPopoverView />
+          <ProjectFilterPopover />
         </Box>
       </Box>
-      <WorkspaceNavigatorView />
+      <NavigatorView />
       {!isProjectsLoaded ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
           <CircularProgress size={20} />

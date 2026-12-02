@@ -2,7 +2,7 @@ import { useSuppressNativeContextMenuWhileOpen } from "@renderer/hooks/useSuppre
 import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextMenu";
 import { useTranslation } from "react-i18next";
 import { LuSettings, LuTrash2 } from "react-icons/lu";
-import { closeNavigatorOverlay, openNavigatorOverlay, useNavigatorOverlay } from "./navigatorOverlayStore";
+import { closeNavigatorOverlay, openNavigatorOverlay, useNavigatorOverlay } from "./overlayStore";
 
 /** The menu of one project row. */
 export function ProjectMenu() {

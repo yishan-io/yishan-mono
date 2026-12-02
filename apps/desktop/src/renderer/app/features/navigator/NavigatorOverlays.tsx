@@ -17,12 +17,12 @@ import { isLocalCheckout } from "./isLocalCheckout";
 import {
   closeNavigatorOverlay,
   keepWorkspaceHovered,
-  navigatorOverlayStore,
   openCreateWorkspace,
+  overlayStore,
   resetNavigatorOverlays,
   unhoverWorkspace,
   useNavigatorOverlay,
-} from "./navigatorOverlayStore";
+} from "./overlayStore";
 
 /** The menus, dialogs and info popper the navigator's rows open. */
 export function NavigatorOverlays() {
@@ -75,7 +75,7 @@ export function NavigatorOverlays() {
 }
 
 function HoveredWorkspaceInfo() {
-  const hovered = navigatorOverlayStore((state) => state.hovered);
+  const hovered = overlayStore((state) => state.hovered);
   const workspace = useWorkspaces()?.find((item) => item.id === hovered?.workspaceId);
 
   return (

@@ -1,8 +1,8 @@
-import { TREE_ROW_HEIGHT } from "./WorkspaceTreeRow";
+import { TREE_ROW_HEIGHT } from "./Row";
 import type { TreeRow } from "./types";
 
-export type WorkspaceTreeDropPosition = "before" | "after";
-export type WorkspaceTreeDraggedRowKind = TreeRow["kind"] | null;
+export type DropPosition = "before" | "after";
+export type DraggedRowKind = TreeRow["kind"] | null;
 
 /** Find the nearest valid drop target for the hovered row. */
 export function findValidDropTarget({
@@ -14,7 +14,7 @@ export function findValidDropTarget({
 }: {
   hoveredRow: TreeRow;
   draggedRowId: string;
-  draggedRowKind: WorkspaceTreeDraggedRowKind;
+  draggedRowKind: DraggedRowKind;
   draggedParentId: string | null;
   rowById: Map<string, TreeRow>;
 }): { targetRow: TreeRow; isDescendant: boolean } | null {
@@ -56,7 +56,7 @@ export function getDropIndicatorTop({
   visibleRows,
 }: {
   draggedRowId: string;
-  dropTargetPosition: WorkspaceTreeDropPosition;
+  dropTargetPosition: DropPosition;
   dropTargetRowId: string;
   visibleRows: TreeRow[];
 }): number | null {

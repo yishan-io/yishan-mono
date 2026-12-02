@@ -23,22 +23,22 @@ type NavigatorOverlayState = {
 const INITIAL_STATE: NavigatorOverlayState = { overlay: null, hovered: null };
 const HOVER_CLOSE_DELAY_MS = 120;
 
-export const navigatorOverlayStore = create<NavigatorOverlayState>(() => INITIAL_STATE);
+export const overlayStore = create<NavigatorOverlayState>(() => INITIAL_STATE);
 
 /** Reads the open overlay when it is of one kind. */
 export function useNavigatorOverlay<Kind extends NavigatorOverlay["kind"]>(kind: Kind) {
-  return navigatorOverlayStore((state) =>
+  return overlayStore((state) =>
     state.overlay?.kind === kind ? (state.overlay as Extract<NavigatorOverlay, { kind: Kind }>) : null,
   );
 }
 
 export function openNavigatorOverlay(overlay: NavigatorOverlay): void {
-  navigatorOverlayStore.setState({ overlay });
+  overlayStore.setState({ overlay });
 }
 
 /** Closes the overlay of one kind; another one opened since then stays. */
 export function closeNavigatorOverlay(kind: NavigatorOverlay["kind"]): void {
-  if (navigatorOverlayStore.getState().overlay?.kind === kind) navigatorOverlayStore.setState({ overlay: null });
+  if (overlayStore.getState().overlay?.kind === kind) overlayStore.setState({ overlay: null });
 }
 
 /** Opens the create-workspace dialog; projects without git have no worktrees, so nothing opens for them. */
@@ -52,7 +52,7 @@ let hoverCloseTimer: ReturnType<typeof setTimeout> | undefined;
 /** Shows the info popper for one workspace row. */
 export function hoverWorkspace(workspaceId: string, anchorEl: HTMLElement): void {
   keepWorkspaceHovered();
-  navigatorOverlayStore.setState({ hovered: { workspaceId, anchorEl } });
+  overlayStore.setState({ hovered: { workspaceId, anchorEl } });
 }
 
 /** Keeps the info popper open, as when the pointer moves into it. */
@@ -63,11 +63,11 @@ export function keepWorkspaceHovered(): void {
 /** Closes the info popper after a short delay. */
 export function unhoverWorkspace(): void {
   clearTimeout(hoverCloseTimer);
-  hoverCloseTimer = setTimeout(() => navigatorOverlayStore.setState({ hovered: null }), HOVER_CLOSE_DELAY_MS);
+  hoverCloseTimer = setTimeout(() => overlayStore.setState({ hovered: null }), HOVER_CLOSE_DELAY_MS);
 }
 
 /** Closes everything, when the navigator goes away. */
 export function resetNavigatorOverlays(): void {
   clearTimeout(hoverCloseTimer);
-  navigatorOverlayStore.setState(INITIAL_STATE);
+  overlayStore.setState(INITIAL_STATE);
 }

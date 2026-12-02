@@ -4,10 +4,10 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
 import { appHotkeys } from "../../../shortcuts/appHotkeys";
 import { NavigatorOverlays } from "./NavigatorOverlays";
-import { useMarkFocusedWorkspaceNotificationsRead } from "./useMarkFocusedWorkspaceNotificationsRead";
+import { NavigatorTree } from "./tree/NavigatorTree";
+import { useFoldState } from "./useFoldState";
+import { useMarkFocusedRead } from "./useMarkFocusedRead";
 import { useTreeRows } from "./useTreeRows";
-import { useWorkspaceNavigatorFoldState } from "./useWorkspaceNavigatorFoldState";
-import { WorkspaceTree } from "./workspace-tree/WorkspaceTree";
 
 /**
  * Cross-Domain workspace navigator: renders project rows and nested workspace
@@ -16,10 +16,10 @@ import { WorkspaceTree } from "./workspace-tree/WorkspaceTree";
  * Owned by the App (desktop7 Phase 24); Project keeps its list rules and
  * state, Workspace keeps workspace lifecycle and presentation.
  */
-export function WorkspaceNavigatorView() {
+export function NavigatorView() {
   const selectedWorkspaceId = workspaceSelectionStore((state) => state.activeWorkspaceId);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const { foldedProjectIds, setProjectFolded } = useWorkspaceNavigatorFoldState();
+  const { foldedProjectIds, setProjectFolded } = useFoldState();
   const rows = useTreeRows(foldedProjectIds);
 
   // Closes the selected workspace only while focus is in the list, so the key means "this one".
@@ -29,12 +29,12 @@ export function WorkspaceNavigatorView() {
     { target: listRef, ignoreInputs: true, enabled: Boolean(selectedWorkspaceId) },
   );
 
-  useMarkFocusedWorkspaceNotificationsRead(selectedWorkspaceId);
+  useMarkFocusedRead(selectedWorkspaceId);
 
   return (
     <>
       <Box ref={listRef} data-testid="repo-workspace-list" sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        <WorkspaceTree rows={rows} onFold={setProjectFolded} />
+        <NavigatorTree rows={rows} onFold={setProjectFolded} />
       </Box>
       <NavigatorOverlays />
     </>

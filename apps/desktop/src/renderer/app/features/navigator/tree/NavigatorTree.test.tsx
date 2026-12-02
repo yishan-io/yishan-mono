@@ -3,7 +3,7 @@
 import { moveProject, reorderWorkspace, workspaceSelectionStore } from "@renderer/domains/workspace";
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WorkspaceTree } from "./WorkspaceTree";
+import { NavigatorTree } from "./NavigatorTree";
 import { buildTreeRows } from "./treeRows";
 import type { TreeProject, TreeWorkspace } from "./types";
 
@@ -40,7 +40,7 @@ afterEach(() => {
 
 function renderTree(projects: TreeProject[], workspaces: TreeWorkspace[], foldedProjectIds: string[] = []) {
   const rows = buildTreeRows({ projects, workspaces, foldedProjectIds, localFoldersLabel: "Local Folders" });
-  render(<WorkspaceTree rows={rows} onFold={onFold} />);
+  render(<NavigatorTree rows={rows} onFold={onFold} />);
 }
 
 const project1 = { id: "project-1", name: "Project 1" };
@@ -49,7 +49,7 @@ const workspace1 = { id: "workspace-1", name: "Workspace 1", projectId: "project
 const workspace2 = { id: "workspace-2", name: "Workspace 2", projectId: "project-2" };
 const folders = [{ id: "folder-1", name: "My Folder", projectId: "local-folder", isLocalFolder: true }];
 
-describe("WorkspaceTree", () => {
+describe("NavigatorTree", () => {
   it("hides the add-workspace action for a non-git project", () => {
     renderTree([{ ...project1, supportsGitFeatures: false }], [workspace1]);
 
@@ -111,7 +111,7 @@ describe("WorkspaceTree", () => {
   });
 });
 
-describe("WorkspaceTree local folders", () => {
+describe("NavigatorTree local folders", () => {
   it("shows folders under the group row, without create, menu or close actions", () => {
     renderTree([], folders);
 

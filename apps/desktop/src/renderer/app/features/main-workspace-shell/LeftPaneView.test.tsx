@@ -208,8 +208,8 @@ vi.mock("@renderer/domains/workspace", async (importOriginal) => {
   };
 });
 
-vi.mock("@renderer/app/features/project-workspace-navigator/WorkspaceNavigatorView", () => ({
-  WorkspaceNavigatorView: () => (
+vi.mock("@renderer/app/features/navigator/NavigatorView", () => ({
+  NavigatorView: () => (
     <>
       {mocked.stateRef.current.projects
         .filter((repo) => mocked.stateRef.current.displayProjectIds.includes(repo.id))

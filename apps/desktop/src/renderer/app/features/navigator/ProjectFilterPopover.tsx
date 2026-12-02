@@ -30,7 +30,7 @@ function repoMatchesQuickSearch(repoName: string, repoPath: string, keyword: str
 }
 
 /** Renders the repo filter trigger and popover with select-all control and quick search. */
-export function ProjectFilterPopoverView() {
+export function ProjectFilterPopover() {
   const { t } = useTranslation();
   const repos = useProjects();
   const displayRepoIds = useVisibleProjectIds() ?? [];

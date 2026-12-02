@@ -120,7 +120,7 @@ export {
 
 // Stable UI entry points for cross-feature composition.
 // The combined Project/Node/Workspace navigator moved to
-// `app/features/project-workspace-navigator`; Project keeps its
+// `app/features/navigator`; Project keeps its
 // list rules, read surface, and the project-config/delete dialogs.
 export { CreateProjectDialogView } from "./features/create-project/CreateProjectDialogView";
 export { CreateProjectFormView } from "./features/create-project/CreateProjectFormView";

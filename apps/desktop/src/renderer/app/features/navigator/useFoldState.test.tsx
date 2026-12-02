@@ -2,7 +2,7 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useWorkspaceNavigatorFoldState } from "./useWorkspaceNavigatorFoldState";
+import { useFoldState } from "./useFoldState";
 
 const EMPTY_PREFERENCES = {
   version: 1,
@@ -58,7 +58,7 @@ vi.mock("@renderer/rpc/client", async () =>
   }),
 );
 
-describe("useWorkspaceNavigatorFoldState", () => {
+describe("useFoldState", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mocked.sessionState.selectedOrganizationId = "org-1";
@@ -78,7 +78,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
       by_project: { foldedProjectIds: ["project-2"] },
     });
 
-    const { result } = renderHook(() => useWorkspaceNavigatorFoldState());
+    const { result } = renderHook(() => useFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -93,7 +93,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
       by_project: { foldedProjectIds: ["project-2", "project-1"] },
     });
 
-    renderHook(() => useWorkspaceNavigatorFoldState());
+    renderHook(() => useFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -102,7 +102,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
   });
 
   it("pushes a debounced snapshot after a user change", async () => {
-    const { result } = renderHook(() => useWorkspaceNavigatorFoldState());
+    const { result } = renderHook(() => useFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -132,7 +132,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
       by_project: { foldedProjectIds: ["project-1"] },
     });
 
-    const { result, rerender } = renderHook(() => useWorkspaceNavigatorFoldState());
+    const { result, rerender } = renderHook(() => useFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -152,7 +152,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
   it("does not push while the daemon is unreachable, and retries the fetch until it succeeds", async () => {
     mocked.getPreference.mockRejectedValueOnce(new Error("daemon down"));
 
-    const { result } = renderHook(() => useWorkspaceNavigatorFoldState());
+    const { result } = renderHook(() => useFoldState());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1100);
     });
@@ -181,7 +181,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
   it("never pushes before a successful fetch so persisted state is not overwritten", async () => {
     mocked.getPreference.mockRejectedValue(new Error("daemon down"));
 
-    const { result } = renderHook(() => useWorkspaceNavigatorFoldState());
+    const { result } = renderHook(() => useFoldState());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2500);
     });
@@ -199,7 +199,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
   });
 
   it("coalesces rapid changes into a single debounced push", async () => {
-    const { result } = renderHook(() => useWorkspaceNavigatorFoldState());
+    const { result } = renderHook(() => useFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -226,7 +226,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
   });
 
   it("cancels a pending push when the organization switches", async () => {
-    const { result, rerender } = renderHook(() => useWorkspaceNavigatorFoldState());
+    const { result, rerender } = renderHook(() => useFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -249,7 +249,7 @@ describe("useWorkspaceNavigatorFoldState", () => {
   });
 
   it("flushes a pending push on unmount so the last fold change survives a restart", async () => {
-    const { result, unmount } = renderHook(() => useWorkspaceNavigatorFoldState());
+    const { result, unmount } = renderHook(() => useFoldState());
     await act(async () => {
       await vi.runAllTimersAsync();
     });

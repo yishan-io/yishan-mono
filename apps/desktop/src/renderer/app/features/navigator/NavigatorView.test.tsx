@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inspectGitRepository } from "../../../domains/git/commands/gitCommands";
 import { OPEN_CREATE_WORKSPACE_DIALOG_EVENT } from "../../../domains/workspace/commands/workspaceCommands";
-import { WorkspaceNavigatorView } from "./WorkspaceNavigatorView";
+import { NavigatorView } from "./NavigatorView";
 
 type MockWorkspace = {
   id: string;
@@ -396,12 +396,12 @@ afterEach(() => {
   mocked.stateRef.current.progressByWorkspaceId = {};
 });
 
-function renderWorkspaceNavigatorView() {
+function renderNavigatorView() {
   const queryClient = new QueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <WorkspaceNavigatorView />
+        <NavigatorView />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -452,7 +452,7 @@ function renderFolderList() {
     progressByWorkspaceId: {},
   };
 
-  renderWorkspaceNavigatorView();
+  renderNavigatorView();
 }
 
 function createDeferred<T>() {
@@ -529,7 +529,7 @@ function renderRepoList(
   const rendered = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <WorkspaceNavigatorView />
+        <NavigatorView />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -546,7 +546,7 @@ function renderRepoList(
   };
 }
 
-describe("WorkspaceNavigatorView", () => {
+describe("NavigatorView", () => {
   it("shows workspace items when repository is expanded", () => {
     renderRepoList();
 
@@ -601,7 +601,7 @@ describe("WorkspaceNavigatorView", () => {
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     };
 
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
 
     expect(screen.queryByTestId("workspace-change-totals-workspace-1")).toBeNull();
   });
@@ -670,7 +670,7 @@ describe("WorkspaceNavigatorView", () => {
       workspaceUnreadToneByWorkspaceId: {},
       markWorkspaceNotificationsRead: mocked.markWorkspaceNotificationsRead,
     };
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
 
     expect(screen.getByTestId("workspace-kind-local-workspace-local-1")).toBeTruthy();
     expect(screen.queryByTestId("workspace-actions-workspace-local-1")).toBeNull();
@@ -1044,7 +1044,7 @@ describe("WorkspaceNavigatorView", () => {
     renderRepoList();
     mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "running" };
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
     expect(screen.getByTestId("workspace-status-running-spinner-workspace-1")).toBeTruthy();
   });
 
@@ -1052,7 +1052,7 @@ describe("WorkspaceNavigatorView", () => {
     renderRepoList();
     mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "waiting_input" };
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
     expect(screen.getByTestId("workspace-status-waiting-input-badge-workspace-1")).toBeTruthy();
   });
 
@@ -1063,7 +1063,7 @@ describe("WorkspaceNavigatorView", () => {
       mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "waiting_input" };
       mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": unreadTone };
       cleanup();
-      renderWorkspaceNavigatorView();
+      renderNavigatorView();
 
       expect(screen.getByTestId("workspace-status-waiting-input-badge-workspace-1")).toBeTruthy();
       expect(screen.queryByTestId("workspace-status-done-badge-workspace-1")).toBeNull();
@@ -1074,7 +1074,7 @@ describe("WorkspaceNavigatorView", () => {
   it("renders no indicator when workspace has no active runtime status and no unread notifications", () => {
     renderRepoList();
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
     expect(screen.queryByTestId("workspace-status-running-spinner-workspace-1")).toBeNull();
     expect(screen.queryByTestId("workspace-status-waiting-input-badge-workspace-1")).toBeNull();
     expect(screen.queryByTestId("workspace-status-done-badge-workspace-1")).toBeNull();
@@ -1096,7 +1096,7 @@ describe("WorkspaceNavigatorView", () => {
       },
     ];
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
     expect(screen.getByTestId("workspace-creating-spinner-workspace-1")).toBeTruthy();
   });
 
@@ -1111,7 +1111,7 @@ describe("WorkspaceNavigatorView", () => {
     mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "running" };
     mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "error" };
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
 
     expect(screen.getByTestId("workspace-creating-spinner-workspace-1")).toBeTruthy();
     expect(screen.queryByTestId("workspace-status-running-spinner-workspace-1")).toBeNull();
@@ -1123,7 +1123,7 @@ describe("WorkspaceNavigatorView", () => {
     mocked.stateRef.current.workspaceAgentStatusByWorkspaceId = { "workspace-1": "running" };
     mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "success" };
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
 
     expect(screen.getByTestId("workspace-status-running-spinner-workspace-1")).toBeTruthy();
     expect(screen.queryByTestId("workspace-status-done-badge-workspace-1")).toBeNull();
@@ -1136,7 +1136,7 @@ describe("WorkspaceNavigatorView", () => {
       "workspace-1": { isComplete: false },
     };
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
     expect(screen.queryByTestId("workspace-creating-spinner-workspace-1")).toBeNull();
   });
 
@@ -1144,7 +1144,7 @@ describe("WorkspaceNavigatorView", () => {
     renderRepoList([], undefined, "workspace-2");
     mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "success" };
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
 
     const doneBadge = screen.getByTestId("workspace-status-done-badge-workspace-1");
     expect(doneBadge).toBeTruthy();
@@ -1154,7 +1154,7 @@ describe("WorkspaceNavigatorView", () => {
     renderRepoList([], undefined, "workspace-2");
     mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "error" };
     cleanup();
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
 
     const failedBadge = screen.getByTestId("workspace-status-failed-badge-workspace-1");
     expect(failedBadge).toBeTruthy();
@@ -1163,14 +1163,14 @@ describe("WorkspaceNavigatorView", () => {
   it("clears unread indicator after opening that workspace while app is focused", () => {
     const { rerender } = renderRepoList([], undefined, "workspace-2");
     mocked.stateRef.current.workspaceUnreadToneByWorkspaceId = { "workspace-1": "success" };
-    rerender(<WorkspaceNavigatorView />);
+    rerender(<NavigatorView />);
     expect(screen.getByTestId("workspace-status-done-badge-workspace-1")).toBeTruthy();
 
     mocked.stateRef.current.selectedWorkspaceId = "workspace-1";
     act(() => {
       window.dispatchEvent(new Event("focus"));
     });
-    rerender(<WorkspaceNavigatorView />);
+    rerender(<NavigatorView />);
 
     expect(screen.queryByTestId("workspace-status-done-badge-workspace-1")).toBeNull();
   });
@@ -1210,7 +1210,7 @@ describe("WorkspaceNavigatorView", () => {
         status: "review",
       },
     };
-    view.rerender(<WorkspaceNavigatorView />);
+    view.rerender(<NavigatorView />);
 
     fireEvent.mouseEnter(screen.getByTestId("workspace-row-workspace-1"));
     await act(async () => {
@@ -1292,7 +1292,7 @@ describe("WorkspaceNavigatorView", () => {
       gitChangeTotalsByWorkspaceId: {},
     };
 
-    const view = renderWorkspaceNavigatorView();
+    const view = renderNavigatorView();
 
     fireEvent.mouseEnter(screen.getByTestId("workspace-row-workspace-1"));
 
@@ -1306,7 +1306,7 @@ describe("WorkspaceNavigatorView", () => {
     view.rerender(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <WorkspaceNavigatorView />
+          <NavigatorView />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -1356,7 +1356,7 @@ describe("WorkspaceNavigatorView", () => {
       setWorkspaceCurrentBranch: mocked.setWorkspaceCurrentBranch,
     };
 
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
 
     fireEvent.mouseEnter(screen.getByTestId("workspace-row-workspace-1"));
     await act(async () => {
@@ -1401,7 +1401,7 @@ describe("WorkspaceNavigatorView", () => {
       pullRequestByWorkspaceId: {},
       currentBranchByWorkspaceId: {},
     };
-    renderWorkspaceNavigatorView();
+    renderNavigatorView();
 
     fireEvent.mouseEnter(screen.getByTestId("workspace-row-workspace-1"));
     await act(async () => {

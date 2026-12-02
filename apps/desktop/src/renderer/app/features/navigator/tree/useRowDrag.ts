@@ -1,17 +1,16 @@
 import { moveProject, reorderWorkspace } from "@renderer/domains/workspace";
 import type { DOMAttributes, DragEvent } from "react";
 import { useMemo, useRef, useState } from "react";
+import { findValidDropTarget, getDropIndicatorTop } from "./dropTarget";
 import type { TreeRow } from "./types";
-import { findValidDropTarget, getDropIndicatorTop } from "./workspaceTreeDragAndDrop";
 
 /** The drag events of one row. */
-export type TreeRowDragProps = Pick<
-  DOMAttributes<HTMLElement>,
-  "onDragStart" | "onDragOver" | "onDrop" | "onDragEnd"
-> & { draggable: boolean };
+export type RowDragProps = Pick<DOMAttributes<HTMLElement>, "onDragStart" | "onDragOver" | "onDrop" | "onDragEnd"> & {
+  draggable: boolean;
+};
 
 /** Manage row drag-and-drop state for the workspace tree. */
-export function useWorkspaceTreeDragAndDrop(visibleRows: TreeRow[]) {
+export function useRowDrag(visibleRows: TreeRow[]) {
   const rowById = useMemo(() => new Map(visibleRows.map((row) => [row.id, row])), [visibleRows]);
   const draggedRowIdRef = useRef("");
   const draggedRowKindRef = useRef<TreeRow["kind"] | null>(null);
@@ -100,7 +99,7 @@ export function useWorkspaceTreeDragAndDrop(visibleRows: TreeRow[]) {
     setDropTargetPosition("before");
   };
 
-  const getDragProps = (row: TreeRow): TreeRowDragProps => ({
+  const getDragProps = (row: TreeRow): RowDragProps => ({
     draggable: row.kind === "workspace" ? !row.workspace.isLocalFolder : !row.project.isLocalFolderGroup,
     onDragStart: (event) => {
       event.stopPropagation();

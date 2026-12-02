@@ -3,7 +3,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithAppTheme } from "../../../testUtils/renderWithAppTheme";
-import { ProjectFilterPopoverView } from "./ProjectFilterPopoverView";
+import { ProjectFilterPopover } from "./ProjectFilterPopover";
 
 const mocked = vi.hoisted(() => {
   const stateRef: {
@@ -88,9 +88,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ProjectFilterPopoverView", () => {
+describe("ProjectFilterPopover", () => {
   it("disables paper background image so arrow color matches in dark theme", () => {
-    renderWithAppTheme(<ProjectFilterPopoverView />);
+    renderWithAppTheme(<ProjectFilterPopover />);
 
     fireEvent.click(screen.getByRole("button", { name: "Pin projects" }));
 

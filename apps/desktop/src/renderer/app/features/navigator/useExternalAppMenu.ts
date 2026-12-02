@@ -12,7 +12,7 @@ import {
 } from "../../../../shared/contracts/externalApps";
 
 /** Derives the external-app and file-manager menu entries for the workspace context menu. */
-export function useWorkspaceExternalAppMenu() {
+export function useExternalAppMenu() {
   const { t } = useTranslation();
   const rendererPlatform = getRendererPlatform();
   const lastUsedExternalAppId = useLastUsedExternalAppId();

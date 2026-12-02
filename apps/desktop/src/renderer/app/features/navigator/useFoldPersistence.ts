@@ -11,7 +11,7 @@ import {
   buildFoldSignature,
   buildPushPayload,
   foldStateFromPreferences,
-} from "./workspaceNavigatorPreferences";
+} from "./foldPreferences";
 
 type ProjectListPersistenceInput = {
   organizationId: string;
@@ -40,7 +40,7 @@ type PendingPush = {
  *   state; any changes made before the first successful fetch are display-only
  *   and are replaced by the persisted state once it loads.
  */
-export function useWorkspaceNavigatorPersistence(input: ProjectListPersistenceInput): void {
+export function useFoldPersistence(input: ProjectListPersistenceInput): void {
   const { organizationId, foldState, setFoldState } = input;
 
   const hydratedRef = useRef(false);

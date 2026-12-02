@@ -1,10 +1,10 @@
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import type { MouseEvent } from "react";
-import { hoverWorkspace, openNavigatorOverlay, unhoverWorkspace } from "../navigatorOverlayStore";
+import { hoverWorkspace, openNavigatorOverlay, unhoverWorkspace } from "../overlayStore";
 import type { OnFold, TreeRow } from "./types";
 
 /** What a click, right click and hover on one row do. */
-export function getTreeRowHandlers(row: TreeRow, onFold: OnFold) {
+export function getRowHandlers(row: TreeRow, onFold: OnFold) {
   const { activateProject, activateWorkspace } = workspaceSelectionStore.getState();
 
   if (row.kind === "workspace") {

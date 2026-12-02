@@ -1,9 +1,9 @@
 import { sessionStore } from "@renderer/domains/session";
 import { useState } from "react";
-import { useWorkspaceNavigatorPersistence } from "./useWorkspaceNavigatorPersistence";
-import { EMPTY_FOLD_STATE, type FoldState } from "./workspaceNavigatorPreferences";
+import { EMPTY_FOLD_STATE, type FoldState } from "./foldPreferences";
+import { useFoldPersistence } from "./useFoldPersistence";
 
-export type WorkspaceNavigatorFoldStateResult = {
+export type FoldStateResult = {
   foldedProjectIds: string[];
   setFoldedProjectIds: (updater: string[] | ((prev: string[]) => string[])) => void;
   setProjectFolded: (projectId: string, folded: boolean) => void;
@@ -11,14 +11,14 @@ export type WorkspaceNavigatorFoldStateResult = {
 
 /**
  * Owns the left-pane project fold state and persists it per organization via
- * useWorkspaceNavigatorPersistence. Project and workspace order come from the
+ * useFoldPersistence. Project and workspace order come from the
  * daemon's list order.
  */
-export function useWorkspaceNavigatorFoldState(): WorkspaceNavigatorFoldStateResult {
+export function useFoldState(): FoldStateResult {
   const selectedOrganizationId = sessionStore((state) => state.selectedOrganizationId) ?? "";
   const [foldState, setFoldState] = useState<FoldState>(EMPTY_FOLD_STATE);
 
-  useWorkspaceNavigatorPersistence({ organizationId: selectedOrganizationId, foldState, setFoldState });
+  useFoldPersistence({ organizationId: selectedOrganizationId, foldState, setFoldState });
 
   const setFoldedProjectIds = (updater: string[] | ((prev: string[]) => string[])) => {
     setFoldState((current) => ({

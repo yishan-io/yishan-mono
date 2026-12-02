@@ -2,9 +2,9 @@ import { Box } from "@mui/material";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, useRef } from "react";
-import { TREE_ROW_HEIGHT, WorkspaceTreeRow } from "./WorkspaceTreeRow";
+import { Row, TREE_ROW_HEIGHT } from "./Row";
 import type { OnFold, TreeRow } from "./types";
-import { useWorkspaceTreeDragAndDrop } from "./useWorkspaceTreeDragAndDrop";
+import { useRowDrag } from "./useRowDrag";
 
 type Props = {
   rows: TreeRow[];
@@ -12,9 +12,9 @@ type Props = {
 };
 
 /** The virtualized list of project and workspace rows. */
-export function WorkspaceTree({ rows, onFold }: Props) {
+export function NavigatorTree({ rows, onFold }: Props) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const { dropIndicatorTop, getDragProps } = useWorkspaceTreeDragAndDrop(rows);
+  const { dropIndicatorTop, getDragProps } = useRowDrag(rows);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
@@ -80,7 +80,7 @@ export function WorkspaceTree({ rows, onFold }: Props) {
                 transform: `translateY(${item.start}px)`,
               }}
             >
-              <WorkspaceTreeRow row={row} onFold={onFold} dragProps={getDragProps(row)} />
+              <Row row={row} onFold={onFold} dragProps={getDragProps(row)} />
             </Box>
           );
         })}

@@ -5,9 +5,9 @@ import { ContextMenu, type ContextMenuEntry } from "@renderer/ui/common/ContextM
 import { useTranslation } from "react-i18next";
 import { type ExternalAppId, findExternalAppPreset } from "../../../../shared/contracts/externalApps";
 import { isLocalCheckout } from "./isLocalCheckout";
-import { closeNavigatorOverlay, openNavigatorOverlay, useNavigatorOverlay } from "./navigatorOverlayStore";
 import { openWorkspaceInExternalApp, openWorkspaceInFileManager } from "./openWorkspaceRoot";
-import { useWorkspaceExternalAppMenu } from "./useWorkspaceExternalAppMenu";
+import { closeNavigatorOverlay, openNavigatorOverlay, useNavigatorOverlay } from "./overlayStore";
+import { useExternalAppMenu } from "./useExternalAppMenu";
 
 /** The context menu of one workspace row. */
 export function WorkspaceMenu() {
@@ -20,7 +20,7 @@ export function WorkspaceMenu() {
 
   useSuppressNativeContextMenuWhileOpen(Boolean(menu));
 
-  const { openWorkspaceInFileManagerActionLabel } = useWorkspaceExternalAppMenu();
+  const { openWorkspaceInFileManagerActionLabel } = useExternalAppMenu();
   const items: ContextMenuEntry[] = [
     {
       id: "workspace-open-in-file-manager",
@@ -70,7 +70,7 @@ function useExternalAppItems(workspaceId: string): ContextMenuEntry[] {
     externalAppMenuEntries,
     lastUsedWorkspaceExternalAppPreset: lastUsed,
     openWorkspaceInLastUsedExternalAppActionLabel,
-  } = useWorkspaceExternalAppMenu();
+  } = useExternalAppMenu();
 
   const toAppItems = (appId: ExternalAppId): ContextMenuEntry[] => {
     const preset = findExternalAppPreset(appId);

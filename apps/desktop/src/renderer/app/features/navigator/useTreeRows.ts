@@ -14,8 +14,8 @@ import { resolveWorkspaceListDisplayName } from "@renderer/domains/workspace";
 import { LOCAL_FOLDER_PROJECT_ID } from "@shared/workspace/localFolderProjectId";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { buildTreeRows } from "./workspace-tree/treeRows";
-import type { TreeRow, TreeWorkspace } from "./workspace-tree/types";
+import { buildTreeRows } from "./tree/treeRows";
+import type { TreeRow, TreeWorkspace } from "./tree/types";
 
 /** Derives the navigator's visible rows from the projects, workspaces and their live state. */
 export function useTreeRows(foldedProjectIds: string[]): TreeRow[] {

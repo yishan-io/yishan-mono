@@ -2,22 +2,22 @@ import { Box, IconButton, Tooltip } from "@mui/material";
 import { workspaceSelectionStore } from "@renderer/domains/workspace";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuTriangleAlert } from "react-icons/lu";
-import { ProjectRowActions, WorkspaceRowActions } from "./WorkspaceTreeRowActions";
-import { ProjectRowIcon, WorkspaceRowIcon } from "./WorkspaceTreeRowIcon";
-import { getTreeRowHandlers } from "./treeRowHandlers";
+import { ProjectRowActions, WorkspaceRowActions } from "./RowActions";
+import { ProjectRowIcon, WorkspaceRowIcon } from "./RowIcon";
+import { getRowHandlers } from "./rowHandlers";
 import type { OnFold, TreeRow } from "./types";
-import type { TreeRowDragProps } from "./useWorkspaceTreeDragAndDrop";
+import type { RowDragProps } from "./useRowDrag";
 
 export const TREE_ROW_HEIGHT = 30;
 
 type Props = {
   row: TreeRow;
   onFold: OnFold;
-  dragProps: TreeRowDragProps;
+  dragProps: RowDragProps;
 };
 
 /** One project or workspace row of the tree. */
-export function WorkspaceTreeRow({ row, onFold, dragProps }: Props) {
+export function Row({ row, onFold, dragProps }: Props) {
   const { t } = useTranslation();
   const isSelected = workspaceSelectionStore((state) =>
     row.kind === "workspace"
@@ -34,7 +34,7 @@ export function WorkspaceTreeRow({ row, onFold, dragProps }: Props) {
       role="treeitem"
       aria-expanded={workspace ? undefined : isExpanded}
       {...dragProps}
-      {...getTreeRowHandlers(row, onFold)}
+      {...getRowHandlers(row, onFold)}
       sx={{
         height: TREE_ROW_HEIGHT,
         display: "flex",
