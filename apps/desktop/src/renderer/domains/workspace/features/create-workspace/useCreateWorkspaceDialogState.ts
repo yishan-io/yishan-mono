@@ -1,8 +1,8 @@
-import { useGitAuthorName } from "@renderer/domains/git";
 import type { ProjectWithWorkspaces, WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useEffect, useRef, useState } from "react";
 import { resolveGitBranchPrefix } from "../../naming/branchPrefix";
 import type { GitBranchPrefixMode } from "../../naming/branchPrefix";
+import { useGitAuthorName } from "../../naming/gitAuthorName";
 import { projectDefaultBranch, projectPath } from "../../projectRules";
 import type { BranchDropdownGroups } from "./BranchDropdown";
 import { resolveSourceBranchGroups } from "./createWorkspaceForm";

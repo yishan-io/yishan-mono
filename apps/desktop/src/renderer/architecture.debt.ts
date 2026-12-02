@@ -14,7 +14,6 @@ export const DOMAIN_CYCLE_DEBT: readonly string[] = [
   "domains/agent <-> domains/settings",
   "domains/agent <-> domains/terminal",
   "domains/agent <-> domains/workspace",
-  "domains/git <-> domains/workspace",
 ];
 
 /** Files over the limit: 300 lines for .tsx, 500 lines for other files. */

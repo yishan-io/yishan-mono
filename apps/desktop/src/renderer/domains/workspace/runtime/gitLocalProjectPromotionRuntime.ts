@@ -1,4 +1,4 @@
-import { gitProjectionStore } from "@renderer/domains/git";
+import { subscribeDaemonEvent } from "@renderer/events";
 import { call } from "@renderer/rpc";
 import { isFolderWorkspace } from "../local-folder";
 import { getWorkspaces } from "../state/workspaceLookups";
@@ -6,10 +6,9 @@ import { getWorkspaces } from "../state/workspaceLookups";
 import { promoteGitLocalProject } from "../commands/projectCommands";
 import { getProjects } from "../state/projectLookups";
 
-/** Rechecks git-local projects when Git watcher projections report a path change. */
+/** Rechecks git-local projects when the daemon reports a git change in one of their worktrees. */
 export function createGitLocalProjectPromotionRuntime() {
   const promotionProjectIds = new Set<string>();
-  let lastVersionByWorktreePath: Record<string, number> | undefined;
 
   async function checkGitLocalProjects(changedWorktreePaths?: Set<string>): Promise<void> {
     const workspacePathsByProjectId = new Map<string, Set<string>>();
@@ -64,32 +63,15 @@ export function createGitLocalProjectPromotionRuntime() {
     );
   }
 
-  function onProjectionChanged(versionByWorktreePath: Record<string, number>): void {
-    if (versionByWorktreePath === lastVersionByWorktreePath) {
-      return;
-    }
-    const changedWorktreePaths = new Set(
-      Object.entries(versionByWorktreePath)
-        .filter(([worktreePath, version]) => version > (lastVersionByWorktreePath?.[worktreePath] ?? 0))
-        .map(([worktreePath]) => worktreePath),
-    );
-    lastVersionByWorktreePath = versionByWorktreePath;
-    if (changedWorktreePaths.size === 0) {
-      return;
-    }
-    // fire-and-forget: promotion failures are logged and must not block Git projection refreshes.
-    void checkGitLocalProjects(changedWorktreePaths);
-  }
-
   return {
     /** Starts the initial origin check and watcher-driven rechecks. */
     start(): () => void {
       // fire-and-forget: promotion failures are logged and must not block runtime startup.
       void checkGitLocalProjects();
-      const unsubscribe = gitProjectionStore.subscribe((state) => {
-        onProjectionChanged(state.gitRefreshVersionByWorktreePath);
+      return subscribeDaemonEvent("git.changed", ({ workspaceWorktreePath }) => {
+        // fire-and-forget: promotion failures are logged and must not block event delivery.
+        void checkGitLocalProjects(new Set([workspaceWorktreePath]));
       });
-      return unsubscribe;
     },
   };
 }

@@ -1,3 +1,4 @@
+import { WorkspaceGitInfo } from "@renderer/domains/git";
 import { ProjectConfigDialogView, ProjectDeleteDialogView } from "@renderer/domains/workspace";
 import {
   CreateWorkspaceDialogView,
@@ -6,7 +7,6 @@ import {
   WorkspaceInfoPopperView,
 } from "@renderer/domains/workspace";
 import type { PendingWorkspaceDeletion } from "@renderer/domains/workspace";
-import type { WorkspacePullRequest } from "@shared/contracts/generated/daemon";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -35,8 +35,6 @@ type ProjectListDialogOverlaysProps = {
   workspaceInfoAnchorEl: HTMLElement | null;
   hoveredWorkspace: WorkspaceRecord | undefined;
   isHoveredWorkspacePrimary: boolean;
-  hoveredWorkspaceCurrentBranch: string | undefined;
-  hoveredWorkspacePullRequest: WorkspacePullRequest | undefined;
   handleWorkspaceInfoPopoverMouseEnter: () => void;
   handleWorkspaceInfoPopoverMouseLeave: () => void;
 };
@@ -66,8 +64,6 @@ export function ProjectListDialogOverlays({
   workspaceInfoAnchorEl,
   hoveredWorkspace,
   isHoveredWorkspacePrimary,
-  hoveredWorkspaceCurrentBranch,
-  hoveredWorkspacePullRequest,
   handleWorkspaceInfoPopoverMouseEnter,
   handleWorkspaceInfoPopoverMouseLeave,
 }: ProjectListDialogOverlaysProps) {
@@ -127,12 +123,13 @@ export function ProjectListDialogOverlays({
         open={isWorkspaceInfoOpen}
         anchorEl={workspaceInfoAnchorEl}
         workspace={hoveredWorkspace}
-        isPrimaryWorkspace={isHoveredWorkspacePrimary}
-        currentBranch={hoveredWorkspaceCurrentBranch}
-        pullRequest={hoveredWorkspacePullRequest}
         onMouseEnter={handleWorkspaceInfoPopoverMouseEnter}
         onMouseLeave={handleWorkspaceInfoPopoverMouseLeave}
-      />
+      >
+        {hoveredWorkspace ? (
+          <WorkspaceGitInfo workspace={hoveredWorkspace} isPrimaryWorkspace={isHoveredWorkspacePrimary} />
+        ) : null}
+      </WorkspaceInfoPopperView>
     </>
   );
 }

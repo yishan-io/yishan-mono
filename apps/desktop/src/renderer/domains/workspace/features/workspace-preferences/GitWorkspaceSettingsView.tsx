@@ -1,5 +1,5 @@
 import { Box, MenuItem, Stack, Typography } from "@mui/material";
-import { useGitAuthorName } from "@renderer/domains/git";
+import { useGitAuthorName } from "../../naming/gitAuthorName";
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";

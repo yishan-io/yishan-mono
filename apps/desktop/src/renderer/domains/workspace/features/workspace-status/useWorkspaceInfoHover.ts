@@ -1,8 +1,5 @@
-import { gitProjectionStore } from "@renderer/domains/git";
-import { inspectGitRepository } from "@renderer/domains/git";
 import type { WorkspaceRecord } from "@shared/contracts/generated/daemon";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isFolderWorkspace } from "../../local-folder/localFolder";
 
 type UseWorkspaceInfoHoverInput = {
   workspaces: WorkspaceRecord[];
@@ -10,7 +7,7 @@ type UseWorkspaceInfoHoverInput = {
   closeDelayMs?: number;
 };
 
-/** Manages workspace hover popover lifecycle and branch preview loading. */
+/** Manages the workspace info popper: which workspace is hovered, and the delayed close. */
 export function useWorkspaceInfoHover({
   workspaces,
   displayWorkspaceIdByProjectId,
@@ -65,46 +62,7 @@ export function useWorkspaceInfoHover({
     };
   }, [clearWorkspaceInfoCloseTimer]);
 
-  // Show cached branch immediately, then revalidate from git whenever the
-  // workspace popover opens so terminal-driven branch switches cannot leave the
-  // cache stale forever.
-  useEffect(() => {
-    if (!hoveredWorkspaceId) {
-      return;
-    }
-
-    const workspace = workspaces.find((ws) => ws.id === hoveredWorkspaceId);
-    if (!workspace?.localPath) {
-      return;
-    }
-    // Folder workspaces have no git state: never inspect git for them.
-    if (isFolderWorkspace(workspace)) {
-      return;
-    }
-
-    let cancelled = false;
-    inspectGitRepository({ workspaceId: hoveredWorkspaceId })
-      .then((result) => {
-        if (cancelled) {
-          return;
-        }
-
-        gitProjectionStore.getState().setWorkspaceCurrentBranch(hoveredWorkspaceId, result.currentBranch ?? "");
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, [hoveredWorkspaceId, workspaces]);
-
   const hoveredWorkspace = workspaces.find((workspace) => workspace.id === hoveredWorkspaceId);
-  const hoveredWorkspaceCurrentBranch = gitProjectionStore((state) =>
-    hoveredWorkspaceId ? (state.currentBranchByWorkspaceId[hoveredWorkspaceId] ?? "") : "",
-  );
-  const hoveredWorkspacePullRequest = gitProjectionStore(
-    (state) => state.pullRequestByWorkspaceId?.[hoveredWorkspaceId],
-  );
   const isHoveredWorkspacePrimary = Boolean(
     hoveredWorkspace &&
       (hoveredWorkspace.kind === "primary" ||
@@ -115,8 +73,6 @@ export function useWorkspaceInfoHover({
   return {
     workspaceInfoAnchorEl,
     hoveredWorkspace,
-    hoveredWorkspaceCurrentBranch,
-    hoveredWorkspacePullRequest,
     isHoveredWorkspacePrimary,
     isWorkspaceInfoOpen,
     handleWorkspaceInfoMouseEnter,

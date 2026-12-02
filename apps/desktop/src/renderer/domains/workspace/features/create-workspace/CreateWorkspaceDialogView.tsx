@@ -1,5 +1,4 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from "@mui/material";
-import { listGitBranches } from "@renderer/domains/git";
 import { call } from "@renderer/rpc";
 import { supportsGitFeatures } from "../../projectRules";
 import { filterVisibleProjects } from "../../projectRules";
@@ -14,7 +13,7 @@ import { useDialogRegistration } from "@renderer/app/contracts/dialogs";
 import { sessionStore } from "@renderer/domains/session";
 import { createWorkspace } from "../../commands/workspaceCommands";
 import { useWorkspaceBranchPrefixSettings } from "../../hooks/useWorkspaceBranchPrefixSettings";
-import { useWorkspaces } from "../../state/workspaceLookups";
+import { getWorkspaceByWorktreePath, useWorkspaces } from "../../state/workspaceLookups";
 import { WorkspaceDetailsSection } from "../../ui/WorkspaceDetailsSection";
 import { WorkspaceDialogSubmitButton } from "../../ui/WorkspaceDialogSubmitButton";
 import { ProjectAndSourceBranchSection } from "./createWorkspaceDialog/ProjectAndSourceBranchSection";
@@ -80,7 +79,10 @@ export function CreateWorkspaceDialogView({ open, projectId, onClose }: CreateWo
     workspaces,
     prefixMode,
     customPrefix,
-    listGitBranches,
+    listGitBranches: ({ workspaceId, workspaceWorktreePath }) =>
+      call("git.branches", {
+        workspaceId: workspaceId ?? getWorkspaceByWorktreePath(workspaceWorktreePath)?.id ?? "",
+      }),
   });
 
   const canCreateWorkspace =

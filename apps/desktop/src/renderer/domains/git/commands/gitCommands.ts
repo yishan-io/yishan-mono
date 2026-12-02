@@ -1,21 +1,10 @@
 import { getProjectOfWorkspace, supportsGitFeatures } from "@renderer/domains/workspace";
 
-import { getWorkspace, getWorkspaceByWorktreePath, isFolderWorkspace } from "@renderer/domains/workspace";
+import { getWorkspace, isFolderWorkspace } from "@renderer/domains/workspace";
 import { call } from "@renderer/rpc";
 import type { GitChangesBySection } from "@shared/contracts/generated/daemon";
 
 const inFlightListGitChangesByWorkspaceId = new Map<string, Promise<GitChangesBySection>>();
-const inFlightGitAuthorNameByWorkspaceId = new Map<string, Promise<string | null>>();
-const gitAuthorNameByWorkspaceId = new Map<string, string | null>();
-
-/** Resolves a workspaceId from store when only a worktreePath is available (repo-root branch listing). */
-function resolveWorkspaceIdFromPath(workspaceWorktreePath: string): string {
-  const workspace = getWorkspaceByWorktreePath(workspaceWorktreePath);
-  if (!workspace?.id) {
-    throw new Error(`workspaceId is required for worktree path: ${workspaceWorktreePath}`);
-  }
-  return workspace.id;
-}
 
 /** Lists git changes grouped by section for one workspace. */
 export async function listGitChanges(params: { workspaceId: string }) {
@@ -63,38 +52,3 @@ export async function inspectGitRepository(params: { workspaceId: string }): Pro
 }
 
 /** Lists available branch names for one workspace. */
-export async function listGitBranches(params: { workspaceId?: string; workspaceWorktreePath?: string }) {
-  const workspaceId =
-    params.workspaceId?.trim() ||
-    (params.workspaceWorktreePath ? resolveWorkspaceIdFromPath(params.workspaceWorktreePath.trim()) : "");
-  if (!workspaceId) {
-    throw new Error("workspaceId or workspaceWorktreePath is required");
-  }
-  return call("git.branches", { workspaceId });
-}
-
-/** Reads one repository's resolved git `user.name` value for branch-prefix `Git author` usage. */
-export async function getGitAuthorName(params: { workspaceId: string }) {
-  const { workspaceId } = params;
-  if (gitAuthorNameByWorkspaceId.has(workspaceId)) {
-    return gitAuthorNameByWorkspaceId.get(workspaceId) ?? null;
-  }
-
-  const inFlightRequest = inFlightGitAuthorNameByWorkspaceId.get(workspaceId);
-  if (inFlightRequest) {
-    return await inFlightRequest;
-  }
-
-  const request = call("git.authorName", { workspaceId });
-
-  inFlightGitAuthorNameByWorkspaceId.set(workspaceId, request);
-  try {
-    const authorName = (await request) ?? null;
-    if (authorName !== null) {
-      gitAuthorNameByWorkspaceId.set(workspaceId, authorName);
-    }
-    return authorName;
-  } finally {
-    inFlightGitAuthorNameByWorkspaceId.delete(workspaceId);
-  }
-}

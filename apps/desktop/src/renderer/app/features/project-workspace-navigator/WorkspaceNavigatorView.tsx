@@ -226,8 +226,6 @@ export function WorkspaceNavigatorView() {
   const {
     workspaceInfoAnchorEl,
     hoveredWorkspace,
-    hoveredWorkspaceCurrentBranch,
-    hoveredWorkspacePullRequest,
     isHoveredWorkspacePrimary,
     isWorkspaceInfoOpen,
     handleWorkspaceInfoMouseEnter,
@@ -423,8 +421,6 @@ export function WorkspaceNavigatorView() {
         workspaceInfoAnchorEl={workspaceInfoAnchorEl}
         hoveredWorkspace={hoveredWorkspace}
         isHoveredWorkspacePrimary={isHoveredWorkspacePrimary}
-        hoveredWorkspaceCurrentBranch={hoveredWorkspaceCurrentBranch}
-        hoveredWorkspacePullRequest={hoveredWorkspacePullRequest}
         handleWorkspaceInfoPopoverMouseEnter={handleWorkspaceInfoPopoverMouseEnter}
         handleWorkspaceInfoPopoverMouseLeave={handleWorkspaceInfoPopoverMouseLeave}
       />

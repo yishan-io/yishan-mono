@@ -7,8 +7,7 @@ export { diffTabKind } from "./diffTabKind";
 export { changesRightPanel, pullRequestRightPanel } from "./rightPanels";
 export { startDiffSessionSync } from "./subscriptions/diffSessionSync";
 export { startGitEventHandlers } from "./subscriptions/gitEventHandlers";
-export { inspectGitRepository, listGitBranches, listGitChanges } from "./commands/gitCommands";
-export { useGitAuthorName } from "./hooks/useGitAuthorName";
+export { inspectGitRepository, listGitChanges } from "./commands/gitCommands";
 export { refreshWorkspaceGitChanges } from "./commands/gitProjectionCommands";
 export { gitProjectionStore } from "./state/gitProjectionStore";
 
@@ -18,5 +17,6 @@ export { useAllWorkspacesGitSync } from "./hooks/useAllWorkspacesGitSync";
 export { GitChangeTotals } from "./ui/GitChangeTotals";
 
 export { PullRequestIcon } from "./ui/PullRequestIcon";
+export { WorkspaceGitInfo } from "./features/workspace-git-info/WorkspaceGitInfo";
 
 export { livePrStatus } from "./pull-request";
