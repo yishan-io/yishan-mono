@@ -16,7 +16,7 @@ import { DARK_SURFACE_COLORS } from "@renderer/ui/theme";
 import { useEffect, useMemo } from "react";
 import { useSelectedWorkspaceWithProject } from "../../selectors";
 import { LaunchView } from "../launch/LaunchView";
-import { MainPaneTitleBarView } from "../title-bar/MainPaneTitleBarView";
+import { TitleBar } from "../title-bar/TitleBar";
 import { MainPaneRightArea } from "./MainPaneRightArea";
 import { WorkspaceErrorPaneView } from "./WorkspaceErrorPaneView";
 
@@ -80,7 +80,7 @@ export function MainPaneView() {
           theme.palette.mode === "dark" ? DARK_SURFACE_COLORS.mainPane : theme.palette.background.default,
       }}
     >
-      <MainPaneTitleBarView />
+      <TitleBar />
       <Box sx={{ flex: 1, display: "flex", flexDirection: "row", overflow: "hidden" }}>
         {/* Main content area */}
         <Box sx={{ flex: 1, position: "relative", overflow: "hidden", minWidth: 0 }}>

@@ -23,7 +23,7 @@ vi.mock("../../../domains/workspace/commands/projectCommands", () => ({
 vi.mock("../../../domains/workspace/commands/workspaceCloseCommand", () => ({
   closeWorkspace: commands.closeWorkspace,
 }));
-vi.mock("../title-bar/MainPaneTitleBarView", () => ({ MainPaneTitleBarView: () => null }));
+vi.mock("../title-bar/TitleBar", () => ({ TitleBar: () => null }));
 vi.mock("./MainPaneRightArea", () => ({ MainPaneRightArea: () => null }));
 vi.mock("@renderer/domains/files", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@renderer/domains/files")>()),

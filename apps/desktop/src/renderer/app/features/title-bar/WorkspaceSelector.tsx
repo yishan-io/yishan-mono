@@ -13,8 +13,8 @@ import { getNotificationColor } from "@renderer/ui/notification/notificationTone
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TitleBarButton } from "./TitleBarButton";
-import { renderWorkspaceKindIcon, resolvePrimaryWorkspaceId } from "./mainPaneTitleBar";
 import { useTitleBarSelection } from "./useTitleBarSelection";
+import { renderWorkspaceKindIcon, resolvePrimaryWorkspaceId } from "./workspaceKind";
 
 /** Shows the active workspace and picks another one of the same project. */
 export function WorkspaceSelector() {

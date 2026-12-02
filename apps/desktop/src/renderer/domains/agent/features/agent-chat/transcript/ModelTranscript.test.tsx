@@ -7,7 +7,7 @@ import type { AgentMessage } from "../../../chat/agentChatTypes";
 import { agentChatStore } from "../../../state/agentChatStore";
 import { agentSessionStore } from "../../../state/agentSessionStore";
 import { normalizeIncomingAgentMessage } from "../../../subscriptions/agentChatInboundMessage";
-import { MemoizedAgentChatTranscriptPane as TranscriptPane } from "../chat/AgentChatTranscriptPane";
+import { MemoizedTranscriptPane as TranscriptPane } from "../chat/TranscriptPane";
 
 const navigation = vi.hoisted(() => ({ open: vi.fn() }));
 // Geometry is outside this integration: mount every real model row deterministically.

@@ -15,7 +15,7 @@ import { CustomResponseInput } from "@renderer/ui/agent/CustomResponseInput";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentPendingUiRequest } from "../../../chat/agentChatTypes";
-import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./AgentChatContentLayout";
+import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "./ContentLayout";
 import { type SelectOption, usePendingUiDraft } from "./usePendingUiDraft";
 
 type AgentPendingUiPromptProps = {

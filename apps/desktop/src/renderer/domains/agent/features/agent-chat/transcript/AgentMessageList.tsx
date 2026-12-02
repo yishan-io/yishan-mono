@@ -6,9 +6,9 @@ import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
 import type { AgentQueueState } from "../../../chat/agentChatTypes";
 import type { TranscriptDisplay } from "../../../chat/transcript/presentation.types";
-import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "../chat/AgentChatContentLayout";
+import { AGENT_CHAT_FIXED_CONTENT_MAX_WIDTH_PX } from "../chat/ContentLayout";
 import type { CompletedSubagentOpenTarget } from "../tool-calls/summary";
-import { AgentChatEmptyState } from "./AgentChatEmptyState";
+import { EmptyState } from "./EmptyState";
 import { VirtualTranscriptRows } from "./VirtualTranscriptRows";
 import { useTranscriptScrollFollow } from "./useTranscriptScrollFollow";
 
@@ -57,7 +57,7 @@ function AgentMessageListComponent({
   } = useTranscriptScrollFollow({ tabId, isActive, presentation, renderedItemCount });
 
   if (rows.length === 0 && queuedCount === 0) {
-    return <AgentChatEmptyState helpLines={emptyHelpLines} helpPrefix={emptyHelpPrefix} />;
+    return <EmptyState helpLines={emptyHelpLines} helpPrefix={emptyHelpPrefix} />;
   }
 
   return (

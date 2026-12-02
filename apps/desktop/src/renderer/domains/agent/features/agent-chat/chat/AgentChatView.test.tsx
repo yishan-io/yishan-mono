@@ -277,12 +277,12 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("./agentChatSkillPromptTransform", () => ({
+vi.mock("./skillPromptTransform", () => ({
   transformAgentChatPromptForSkills: vi.fn(async (prompt: string) => prompt),
 }));
 
-vi.mock("./useAgentChatSlashCommands", () => ({
-  useAgentChatSlashCommands: () => [],
+vi.mock("./useSlashCommands", () => ({
+  useSlashCommands: () => [],
 }));
 
 function seedSession(input?: {

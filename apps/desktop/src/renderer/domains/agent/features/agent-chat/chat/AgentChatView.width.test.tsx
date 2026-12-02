@@ -20,16 +20,16 @@ vi.mock("../../../subscriptions/agentChatPiEventShared", () => ({
   setAgentChatStreamTabVisible: vi.fn(),
 }));
 
-vi.mock("./AgentChatComposerPane", () => ({
-  AgentChatComposerPane: () => <div data-testid="agent-chat-composer" />,
+vi.mock("./ComposerPane", () => ({
+  ComposerPane: () => <div data-testid="agent-chat-composer" />,
 }));
 
 vi.mock("./AgentPendingUiPrompt", () => ({
   AgentPendingUiPrompt: () => <div data-testid="agent-pending-ui-prompt" />,
 }));
 
-vi.mock("./useAgentChatSessionLifecycle", () => ({
-  useAgentChatSessionLifecycle: () => undefined,
+vi.mock("./useSessionLifecycle", () => ({
+  useSessionLifecycle: () => undefined,
 }));
 
 vi.mock("react-i18next", () => ({
