@@ -8,8 +8,8 @@ import {
   formatSupportedThinkingLevels,
   isThinkingLevelSupported,
 } from "../../providers/agentThinkingLevels";
+import { splitModelId, stripProviderPrefix } from "../../providers/modelPicker";
 import { getPiProviderDisplayName } from "../../providers/piProviders";
-import { splitModelId, stripProviderPrefix } from "../select-model";
 import { AgentModelSelector } from "../select-model/AgentModelSelector";
 
 type ModelThinkingSelectorProps = {

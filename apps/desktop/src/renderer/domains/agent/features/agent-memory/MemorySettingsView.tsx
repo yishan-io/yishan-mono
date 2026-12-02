@@ -9,7 +9,7 @@ import type { MemoryConfigResult } from "@shared/contracts/generated/daemon";
 import { getErrorMessage } from "@shared/errors/getErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MemoryModelPicker } from "./MemoryModelPicker";
+import { ModelSelect } from "../select-model";
 
 /** The memory summarizer always runs on Pi, so the model picker lists Pi models. */
 const MEMORY_SUMMARIZER_AGENT_KIND = "pi" as const;
@@ -131,11 +131,12 @@ export function MemorySettingsView() {
                 title={t("settings.memory.summarizer.model.label")}
                 description={t("settings.memory.summarizer.model.description")}
                 control={
-                  <MemoryModelPicker
+                  <ModelSelect
                     models={models}
-                    modelValue={config?.model ?? ""}
+                    value={config?.model ?? ""}
                     disabled={loading || modelsLoading}
-                    onModelChange={handleModelChange}
+                    emptyLabel={t("settings.memory.summarizer.model.defaultOption")}
+                    onChange={handleModelChange}
                   />
                 }
               />

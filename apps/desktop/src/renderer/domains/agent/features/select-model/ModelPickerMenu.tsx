@@ -12,7 +12,7 @@ import {
 import { ProviderMark } from "@renderer/ui/agent/ProviderMark";
 import { FloatingSurface } from "@renderer/ui/common/FloatingSurface";
 import { SearchInput } from "@renderer/ui/common/SearchInput";
-import { type MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPlus } from "react-icons/lu";
 import {
@@ -32,7 +32,6 @@ type ModelPickerMenuProps = {
   options: ModelPickerOption[];
   selectedModelId: string | null;
   selectedProviderId: string;
-  ignoreNextClickAwayRef: MutableRefObject<boolean>;
   onClose: () => void;
   onProviderChange: (providerId: string) => void;
   onModelSelect: (option: ModelPickerOption) => void;
@@ -58,7 +57,6 @@ export function ModelPickerMenu({
   options,
   selectedModelId,
   selectedProviderId,
-  ignoreNextClickAwayRef,
   onClose,
   onProviderChange,
   onModelSelect,
@@ -123,11 +121,6 @@ export function ModelPickerMenu({
     <Popper open={open} anchorEl={anchorEl} placement="bottom-start" sx={{ zIndex: 1300, mt: 0.5 }}>
       <ClickAwayListener
         onClickAway={(event) => {
-          if (ignoreNextClickAwayRef.current) {
-            ignoreNextClickAwayRef.current = false;
-            return;
-          }
-
           const clickTarget = event.target;
           if (anchorEl && clickTarget instanceof Node && anchorEl.contains(clickTarget)) {
             return;

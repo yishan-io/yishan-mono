@@ -30,13 +30,6 @@ export { RecentAgentSessions } from "./features/agent-chat/chat/RecentAgentSessi
 
 export { SessionHistoryMenu } from "./features/agent-chat/session/SessionHistoryMenu";
 
-export {
-  ModelPickerMenu,
-  buildModelPickerOption,
-  groupModelPickerOptionsByProvider,
-  stripProviderPrefix,
-} from "./features/select-model";
-
 export { agentChatTabKind, agentSubagentTabKind } from "./agentTabKinds";
 export { agentSessionStore, type AgentSession } from "./state/agentSessionStore";
 export { fetchAgentSessionFilePath, renameAgentSession } from "./agentSessionFlows";
