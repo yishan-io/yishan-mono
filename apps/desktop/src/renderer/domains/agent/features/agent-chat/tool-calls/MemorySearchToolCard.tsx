@@ -1,12 +1,11 @@
 import { Box, Typography } from "@mui/material";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { LuSearch } from "react-icons/lu";
 import { DefaultToolCard } from "./DefaultToolCard";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import { parseMemorySearchMatches } from "./memorySearch";
 import type { AgentToolCallCardProps } from "./summary";
@@ -14,7 +13,6 @@ import type { AgentToolCallCardProps } from "./summary";
 /** Renders the specialized memory_search tool-call card. */
 export function MemorySearchToolCard(props: AgentToolCallCardProps) {
   const { result = null, renderer, isError } = props;
-  const [open, setOpen] = useState(false);
   const memorySearchCount = typeof result?.details?.count === "number" ? result.details.count : null;
   const resultText = extractResultText(result);
   const memorySearchMatches = useMemo(() => parseMemorySearchMatches(resultText), [resultText]);
@@ -25,21 +23,21 @@ export function MemorySearchToolCard(props: AgentToolCallCardProps) {
   const memorySearchQuery = renderer.query;
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open}>
-          <ToolPathSummary
-            icon={<LuSearch size={14} />}
-            path={memorySearchQuery}
-            suffix={
-              memorySearchCount !== null ? (
-                <ToolSummaryBadge label={`${memorySearchCount} results`} color="info.main" />
-              ) : null
-            }
-          />
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <ToolOutputSection open={open} resultText={resultText} isError={isError} label="results">
+    <ToolCard
+      isError={isError}
+      summary={
+        <ToolPathSummary
+          icon={<LuSearch size={14} />}
+          path={memorySearchQuery}
+          suffix={
+            memorySearchCount !== null ? (
+              <ToolSummaryBadge label={`${memorySearchCount} results`} color="info.main" />
+            ) : null
+          }
+        />
+      }
+    >
+      <ToolOutput text={resultText} isError={isError} label="results">
         {memorySearchMatches.length > 0 ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
             {memorySearchMatches.map((match) => (
@@ -90,7 +88,7 @@ export function MemorySearchToolCard(props: AgentToolCallCardProps) {
             ))}
           </Box>
         ) : undefined}
-      </ToolOutputSection>
-    </ToolCardShell>
+      </ToolOutput>
+    </ToolCard>
   );
 }

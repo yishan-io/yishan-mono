@@ -1,11 +1,9 @@
 import { Box } from "@mui/material";
-import { useState } from "react";
 import { PiGraphLight } from "react-icons/pi";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 
@@ -28,7 +26,6 @@ const CODEGRAPH_TOOL_SUMMARIES: Record<string, CodeGraphToolSummary> = {
 
 /** Renders a compact, expandable card for all CodeGraph agent tools. */
 export function CodeGraphToolCard({ toolCall, result = null, isError }: AgentToolCallCardProps) {
-  const [open, setOpen] = useState(false);
   const summary = CODEGRAPH_TOOL_SUMMARIES[toolCall.name];
   const resultText = extractResultText(result);
   const target = summary ? getCodeGraphTarget(toolCall.arguments, summary) : null;
@@ -37,36 +34,37 @@ export function CodeGraphToolCard({ toolCall, result = null, isError }: AgentToo
   const badges = getCodeGraphBadges(toolCall.name, toolCall.arguments);
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary testId="codegraph-tool-card" onToggle={() => setOpen(!open)} open={open}>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0, flex: 1 }}>
-            <ToolPathSummary
-              icon={<PiGraphLight size={14} />}
-              path={target ?? `CodeGraph ${label}`}
-              suffix={
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexShrink: 0 }}>
-                  <ToolSummaryBadge label={label} color="info.main" />
-                  {badges.map((badge) => (
-                    <ToolSummaryBadge key={badge} label={badge} color="text.secondary" />
-                  ))}
-                </Box>
-              }
-            />
-            {projectPath ? (
-              <Box data-testid="codegraph-project-path">
-                <ToolPathSummary
-                  icon={<Box sx={{ width: 14 }} />}
-                  path={projectPath}
-                  suffix={<ToolSummaryBadge label="project" color="text.secondary" />}
-                />
+    <ToolCard
+      isError={isError}
+      summaryTestId="codegraph-tool-card"
+      summary={
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0, flex: 1 }}>
+          <ToolPathSummary
+            icon={<PiGraphLight size={14} />}
+            path={target ?? `CodeGraph ${label}`}
+            suffix={
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexShrink: 0 }}>
+                <ToolSummaryBadge label={label} color="info.main" />
+                {badges.map((badge) => (
+                  <ToolSummaryBadge key={badge} label={badge} color="text.secondary" />
+                ))}
               </Box>
-            ) : null}
-          </Box>
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <ToolOutputSection open={open} resultText={resultText} isError={isError} label="result" />
-    </ToolCardShell>
+            }
+          />
+          {projectPath ? (
+            <Box data-testid="codegraph-project-path">
+              <ToolPathSummary
+                icon={<Box sx={{ width: 14 }} />}
+                path={projectPath}
+                suffix={<ToolSummaryBadge label="project" color="text.secondary" />}
+              />
+            </Box>
+          ) : null}
+        </Box>
+      }
+    >
+      <ToolOutput text={resultText} isError={isError} label="result" />
+    </ToolCard>
   );
 }
 

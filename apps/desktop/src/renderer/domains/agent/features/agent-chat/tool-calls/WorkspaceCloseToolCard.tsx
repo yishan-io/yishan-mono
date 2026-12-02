@@ -1,26 +1,18 @@
-import { useState } from "react";
 import { LuFolderX } from "react-icons/lu";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 
 /** Renders the specialized workspace_close tool-call card. */
 export function WorkspaceCloseToolCard({ toolCall, result = null, isError }: AgentToolCallCardProps) {
-  const [open, setOpen] = useState(false);
   const resultText = extractResultText(result);
   const workspaceId = typeof toolCall.arguments.workspaceId === "string" ? toolCall.arguments.workspaceId : "workspace";
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open}>
-          <ToolPathSummary icon={<LuFolderX size={14} />} path={workspaceId} />
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <ToolOutputSection open={open} resultText={resultText} isError={isError} label="workspace" />
-    </ToolCardShell>
+    <ToolCard isError={isError} summary={<ToolPathSummary icon={<LuFolderX size={14} />} path={workspaceId} />}>
+      <ToolOutput text={resultText} isError={isError} label="workspace" />
+    </ToolCard>
   );
 }

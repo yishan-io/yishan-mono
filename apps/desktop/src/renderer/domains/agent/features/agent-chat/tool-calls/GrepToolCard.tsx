@@ -1,12 +1,11 @@
 import { Box, Typography } from "@mui/material";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { LuSearch } from "react-icons/lu";
 import { DefaultToolCard } from "./DefaultToolCard";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolOutput } from "./ToolSection";
 import { extractResultText, getPathBaseName } from "./diff";
 import { openGrepFileMatch, parseGrepMatchLines } from "./grep";
 import type { AgentToolCallCardProps } from "./summary";
@@ -14,7 +13,6 @@ import type { AgentToolCallCardProps } from "./summary";
 /** Renders the specialized grep tool-call card. */
 export function GrepToolCard(props: AgentToolCallCardProps) {
   const { toolCall, result = null, workspacePath, renderer, isError } = props;
-  const [open, setOpen] = useState(false);
   const grepPath = typeof toolCall.arguments.path === "string" ? toolCall.arguments.path : null;
   const resultText = extractResultText(result);
   const grepMatchLines = useMemo(() => parseGrepMatchLines(resultText, grepPath), [grepPath, resultText]);
@@ -25,17 +23,17 @@ export function GrepToolCard(props: AgentToolCallCardProps) {
   const grepPattern = renderer.pattern;
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open}>
-          <ToolPathSummary
-            icon={<LuSearch size={14} />}
-            path={grepPattern}
-            suffix={grepPath ? <ToolSummaryBadge label={getPathBaseName(grepPath)} color="info.main" /> : null}
-          />
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <ToolOutputSection open={open} resultText={resultText} isError={isError}>
+    <ToolCard
+      isError={isError}
+      summary={
+        <ToolPathSummary
+          icon={<LuSearch size={14} />}
+          path={grepPattern}
+          suffix={grepPath ? <ToolSummaryBadge label={getPathBaseName(grepPath)} color="info.main" /> : null}
+        />
+      }
+    >
+      <ToolOutput text={resultText} isError={isError}>
         {grepMatchLines.length > 0 ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
             {grepMatchLines.map((matchLine) => {
@@ -80,7 +78,7 @@ export function GrepToolCard(props: AgentToolCallCardProps) {
             })}
           </Box>
         ) : undefined}
-      </ToolOutputSection>
-    </ToolCardShell>
+      </ToolOutput>
+    </ToolCard>
   );
 }

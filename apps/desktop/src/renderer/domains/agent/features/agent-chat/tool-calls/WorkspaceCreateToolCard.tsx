@@ -1,18 +1,15 @@
-import { Box, Collapse, Tab, Tabs, Typography } from "@mui/material";
-import { useState } from "react";
 import { LuFolderPlus } from "react-icons/lu";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolRequestTabs } from "./ToolRequestTabs";
+import { ToolArguments, ToolOutput, ToolSection } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 
 /** Renders the specialized workspace_create tool-call card. */
 export function WorkspaceCreateToolCard({ toolCall, result = null, isError, executionState }: AgentToolCallCardProps) {
   const resultText = extractResultText(result);
-  const [open, setOpen] = useState(false);
-  const [selectedTab, setSelectedTab] = useState<"arguments" | "response">(resultText ? "response" : "arguments");
 
   const branch = typeof toolCall.arguments.branch === "string" ? toolCall.arguments.branch : "";
   const projectId =
@@ -59,119 +56,25 @@ export function WorkspaceCreateToolCard({ toolCall, result = null, isError, exec
   ];
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open}>
-          <ToolPathSummary icon={<LuFolderPlus size={14} />} path={summaryLabel} suffix={hasSuffix ? suffix : null} />
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <Collapse in={open}>
-        <Box sx={{ bgcolor: "background.paper", borderTop: 1, borderColor: "divider" }}>
-          <Tabs
-            value={resultText ? selectedTab : "arguments"}
-            onChange={(_, value: "arguments" | "response") => {
-              setSelectedTab(value);
-            }}
-            sx={{
-              minHeight: 28,
-              borderBottom: 1,
-              borderColor: "divider",
-              px: 0.5,
-              alignItems: "flex-start",
-              "& .MuiTabs-flexContainer": {
-                gap: 0.5,
-              },
-            }}
-          >
-            <Tab
-              label="Arguments"
-              value="arguments"
-              sx={{ minHeight: 28, minWidth: 0, px: 1, py: 0.5, textTransform: "none", fontSize: "0.75rem" }}
-            />
-            {resultText ? (
-              <Tab
-                label="Response"
-                value="response"
-                sx={{ minHeight: 28, minWidth: 0, px: 1, py: 0.5, textTransform: "none", fontSize: "0.75rem" }}
-              />
-            ) : null}
-          </Tabs>
-          {selectedTab === "arguments" || !resultText ? (
-            <Box data-testid="ws-create-arguments" sx={{ px: 1.5, py: 1 }}>
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "text.secondary",
-                  display: "block",
-                  mb: 0.5,
-                }}
-              >
-                arguments
-              </Typography>
-              <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "auto 1fr", gap: 0.5 }}>
-                {argumentsEntries.map(([key, value]) => (
-                  <Box key={key} sx={{ display: "contents" }}>
-                    <Typography
-                      component="dt"
-                      variant="body2"
-                      sx={{
-                        fontFamily: "monospace",
-                        fontSize: "0.75rem",
-                        color: "text.secondary",
-                        pr: 1,
-                      }}
-                    >
-                      {key}
-                    </Typography>
-                    <Typography
-                      component="dd"
-                      variant="body2"
-                      sx={{
-                        fontFamily: "monospace",
-                        fontSize: "0.75rem",
-                        whiteSpace: "pre-wrap",
-                        wordBreak: "break-word",
-                        m: 0,
-                      }}
-                    >
-                      {value}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            </Box>
-          ) : null}
-          {resultText && selectedTab === "response" ? (
-            <Box data-testid="ws-create-response" sx={{ px: 1.5, py: 1 }}>
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "text.secondary",
-                  display: "block",
-                  mb: 0.5,
-                }}
-              >
-                response{isError ? " (error)" : ""}
-              </Typography>
-              <Typography
-                variant="body2"
-                component="pre"
-                sx={{
-                  fontFamily: "monospace",
-                  fontSize: "0.75rem",
-                  whiteSpace: "pre-wrap",
-                  m: 0,
-                  maxHeight: 200,
-                  overflow: "auto",
-                  color: isError ? "error.main" : undefined,
-                }}
-              >
-                {resultText}
-              </Typography>
-            </Box>
-          ) : null}
-        </Box>
-      </Collapse>
-    </ToolCardShell>
+    <ToolCard
+      isError={isError}
+      summary={
+        <ToolPathSummary icon={<LuFolderPlus size={14} />} path={summaryLabel} suffix={hasSuffix ? suffix : null} />
+      }
+    >
+      <ToolRequestTabs
+        requestLabel="Arguments"
+        request={
+          <ToolSection label="arguments" testId="ws-create-arguments">
+            <ToolArguments entries={argumentsEntries} />
+          </ToolSection>
+        }
+        response={
+          resultText ? (
+            <ToolOutput text={resultText} isError={isError} label="response" testId="ws-create-response" />
+          ) : null
+        }
+      />
+    </ToolCard>
   );
 }

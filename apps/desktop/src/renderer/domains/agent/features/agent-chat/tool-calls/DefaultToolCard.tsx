@@ -1,7 +1,7 @@
-import { Typography } from "@mui/material";
+import { Box, Collapse, Typography } from "@mui/material";
 import { useState } from "react";
 import { ToolCardShell, ToolDefaultHeader, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolOutput, ToolText } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 
@@ -15,30 +15,16 @@ export function DefaultToolCard({ toolCall, result = null, isError }: AgentToolC
     <ToolCardShell isError={isError} outlined>
       <ToolDefaultHeader toolName={toolCall.name} isError={isError} onToggle={() => setOpen(!open)} open={open} />
       <ToolSummaryPanel>
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-            display: "block",
-            mb: 0.5,
-          }}
-        >
+        <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 0.5 }}>
           arguments
         </Typography>
-        <Typography
-          variant="body2"
-          component="pre"
-          sx={{
-            fontFamily: "monospace",
-            fontSize: "0.75rem",
-            whiteSpace: "pre-wrap",
-            m: 0,
-          }}
-        >
-          {argsStr}
-        </Typography>
+        <ToolText>{argsStr}</ToolText>
       </ToolSummaryPanel>
-      <ToolOutputSection open={open} resultText={resultText} isError={isError} />
+      <Collapse in={open}>
+        <Box sx={{ bgcolor: "background.paper" }}>
+          <ToolOutput text={resultText} isError={isError} />
+        </Box>
+      </Collapse>
     </ToolCardShell>
   );
 }

@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { LuBug, LuHammer } from "react-icons/lu";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import { getLspFixStatusColor, parseLspDiagnosticsSummary, parseLspFixSummary } from "./lsp";
 import type { AgentToolCallCardProps } from "./summary";
@@ -15,7 +14,6 @@ import type { AgentToolCallCardProps } from "./summary";
  * expandable below.
  */
 export function LspToolCard({ toolCall, result = null, isError }: AgentToolCallCardProps) {
-  const [open, setOpen] = useState(false);
   const resultText = extractResultText(result);
   const isDiagnostics = toolCall.name === "lsp_diagnostics";
 
@@ -25,23 +23,18 @@ export function LspToolCard({ toolCall, result = null, isError }: AgentToolCallC
   );
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open}>
-          <ToolPathSummary
-            icon={isDiagnostics ? <LuBug size={14} /> : <LuHammer size={14} />}
-            path={summary.label}
-            suffix={summary.badge ? <ToolSummaryBadge label={summary.badge.label} color={summary.badge.color} /> : null}
-          />
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <ToolOutputSection
-        open={open}
-        resultText={resultText}
-        isError={isError}
-        label={isDiagnostics ? "diagnostics" : "fix result"}
-      />
-    </ToolCardShell>
+    <ToolCard
+      isError={isError}
+      summary={
+        <ToolPathSummary
+          icon={isDiagnostics ? <LuBug size={14} /> : <LuHammer size={14} />}
+          path={summary.label}
+          suffix={summary.badge ? <ToolSummaryBadge label={summary.badge.label} color={summary.badge.color} /> : null}
+        />
+      }
+    >
+      <ToolOutput text={resultText} isError={isError} label={isDiagnostics ? "diagnostics" : "fix result"} />
+    </ToolCard>
   );
 }
 

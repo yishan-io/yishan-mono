@@ -1,10 +1,10 @@
-import { Box, Collapse, IconButton, Tab, Tabs, Tooltip, Typography } from "@mui/material";
-import { useState } from "react";
+import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { LuBot, LuPanelRightOpen } from "react-icons/lu";
 import { DefaultToolCard } from "./DefaultToolCard";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
+import { ToolCard } from "./ToolCard";
+import { ToolRequestTabs } from "./ToolRequestTabs";
+import { ToolOutput, ToolSection, ToolText } from "./ToolSection";
 import { extractResultText } from "./diff";
 import { getAgentStatusBadgeColor } from "./statusColors";
 import type { AgentToolCallCardProps } from "./summary";
@@ -21,8 +21,6 @@ export function AgentToolCard(props: AgentToolCallCardProps) {
     onOpenCompletedSubagent,
   } = props;
   const resultText = extractResultText(result);
-  const [open, setOpen] = useState(false);
-  const [selectedTab, setSelectedTab] = useState<"prompt" | "response">(resultText ? "response" : "prompt");
   const agentName = agentLabel;
   const agentPrompt = renderer.kind === "agent" ? renderer.prompt : null;
   const agentStatus = agentStatusLabel;
@@ -31,9 +29,11 @@ export function AgentToolCard(props: AgentToolCallCardProps) {
   if (renderer.kind !== "agent") return <DefaultToolCard {...props} />;
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open} testId="agent-tool-summary">
+    <ToolCard
+      isError={isError}
+      summaryTestId="agent-tool-summary"
+      summary={
+        <>
           <Box component="span" aria-hidden sx={{ display: "inline-flex", alignItems: "center", opacity: 0.8 }}>
             <LuBot size={14} />
           </Box>
@@ -69,96 +69,22 @@ export function AgentToolCard(props: AgentToolCallCardProps) {
               </IconButton>
             </Tooltip>
           ) : null}
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <Collapse in={open}>
-        <Box sx={{ bgcolor: "background.paper", borderTop: 1, borderColor: "divider" }}>
-          <Tabs
-            value={resultText ? selectedTab : "prompt"}
-            onChange={(_, value: "prompt" | "response") => {
-              setSelectedTab(value);
-            }}
-            sx={{
-              minHeight: 28,
-              borderBottom: 1,
-              borderColor: "divider",
-              px: 0.5,
-              alignItems: "flex-start",
-              "& .MuiTabs-flexContainer": {
-                gap: 0.5,
-              },
-            }}
-          >
-            <Tab
-              label="Prompt"
-              value="prompt"
-              sx={{ minHeight: 28, minWidth: 0, px: 1, py: 0.5, textTransform: "none", fontSize: "0.75rem" }}
-            />
-            {resultText ? (
-              <Tab
-                label="Response"
-                value="response"
-                sx={{ minHeight: 28, minWidth: 0, px: 1, py: 0.5, textTransform: "none", fontSize: "0.75rem" }}
-              />
-            ) : null}
-          </Tabs>
-          {selectedTab === "prompt" || !resultText ? (
-            <Box data-testid="agent-tool-prompt" sx={{ px: 1.5, py: 1 }}>
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "text.secondary",
-                  display: "block",
-                  mb: 0.5,
-                }}
-              >
-                prompt
-              </Typography>
-              <Typography
-                variant="body2"
-                component="pre"
-                sx={{
-                  fontFamily: "monospace",
-                  fontSize: "0.75rem",
-                  whiteSpace: "pre-wrap",
-                  m: 0,
-                }}
-              >
-                {agentPrompt}
-              </Typography>
-            </Box>
-          ) : null}
-          {resultText && selectedTab === "response" ? (
-            <Box data-testid="agent-tool-response" sx={{ px: 1.5, py: 1 }}>
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "text.secondary",
-                  display: "block",
-                  mb: 0.5,
-                }}
-              >
-                response{isError ? " (error)" : ""}
-              </Typography>
-              <Typography
-                variant="body2"
-                component="pre"
-                sx={{
-                  fontFamily: "monospace",
-                  fontSize: "0.75rem",
-                  whiteSpace: "pre-wrap",
-                  m: 0,
-                  maxHeight: 200,
-                  overflow: "auto",
-                  color: isError ? "error.main" : undefined,
-                }}
-              >
-                {resultText}
-              </Typography>
-            </Box>
-          ) : null}
-        </Box>
-      </Collapse>
-    </ToolCardShell>
+        </>
+      }
+    >
+      <ToolRequestTabs
+        requestLabel="Prompt"
+        request={
+          <ToolSection label="prompt" testId="agent-tool-prompt">
+            <ToolText>{agentPrompt}</ToolText>
+          </ToolSection>
+        }
+        response={
+          resultText ? (
+            <ToolOutput text={resultText} isError={isError} label="response" testId="agent-tool-response" />
+          ) : null
+        }
+      />
+    </ToolCard>
   );
 }

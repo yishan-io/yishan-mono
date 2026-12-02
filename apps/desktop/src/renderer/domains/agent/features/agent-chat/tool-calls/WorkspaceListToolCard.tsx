@@ -1,17 +1,15 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { LuLayoutGrid } from "react-icons/lu";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolOutput } from "./ToolSection";
 import { extractResultText } from "./diff";
 import { parseWorkspaceListCount } from "./lsp";
 import type { AgentToolCallCardProps } from "./summary";
 
 /** Renders the specialized workspace_list tool-call card. */
 export function WorkspaceListToolCard({ toolCall, result = null, isError }: AgentToolCallCardProps) {
-  const [open, setOpen] = useState(false);
   const resultText = extractResultText(result);
   const workspaceCount = useMemo(() => parseWorkspaceListCount(resultText), [resultText]);
   const countLabel =
@@ -31,13 +29,11 @@ export function WorkspaceListToolCard({ toolCall, result = null, isError }: Agen
   const suffix = projectId !== null ? <ToolSummaryBadge label={projectId} color="primary.main" /> : null;
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open}>
-          <ToolPathSummary icon={<LuLayoutGrid size={14} />} path={summaryLabel} suffix={suffix} />
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <ToolOutputSection open={open} resultText={resultText} isError={isError} label="workspaces" />
-    </ToolCardShell>
+    <ToolCard
+      isError={isError}
+      summary={<ToolPathSummary icon={<LuLayoutGrid size={14} />} path={summaryLabel} suffix={suffix} />}
+    >
+      <ToolOutput text={resultText} isError={isError} label="workspaces" />
+    </ToolCard>
   );
 }

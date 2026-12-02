@@ -1,13 +1,11 @@
 import { Box } from "@mui/material";
-import { useState } from "react";
 import { LuBookOpen } from "react-icons/lu";
 import { SkillUsageMarker } from "../SkillUsageMarker";
 import { DefaultToolCard } from "./DefaultToolCard";
 import { ToolLineRange } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolOutput } from "./ToolSection";
 import { buildReadSummary, extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 
@@ -23,7 +21,6 @@ function getSkillName(readPath: string): string | null {
 /** Renders the specialized read tool-call card. */
 export function ReadToolCard(props: AgentToolCallCardProps) {
   const { toolCall, result = null, workspacePath, renderer, isError } = props;
-  const [open, setOpen] = useState(false);
   if (renderer.kind !== "read") {
     return <DefaultToolCard {...props} />;
   }
@@ -42,20 +39,20 @@ export function ReadToolCard(props: AgentToolCallCardProps) {
   );
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open}>
-          {skillName ? (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
-              <SkillUsageMarker skillName={skillName} />
-              {pathSummary}
-            </Box>
-          ) : (
-            pathSummary
-          )}
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <ToolOutputSection open={open} resultText={resultText} isError={isError} label="contents" />
-    </ToolCardShell>
+    <ToolCard
+      isError={isError}
+      summary={
+        skillName ? (
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+            <SkillUsageMarker skillName={skillName} />
+            {pathSummary}
+          </Box>
+        ) : (
+          pathSummary
+        )
+      }
+    >
+      <ToolOutput text={resultText} isError={isError} label="contents" />
+    </ToolCard>
   );
 }

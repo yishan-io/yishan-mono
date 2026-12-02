@@ -1,11 +1,8 @@
-import { Box, Collapse, Typography } from "@mui/material";
-import { useState } from "react";
 import { LuListChecks } from "react-icons/lu";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolArguments, ToolOutput, ToolSection } from "./ToolSection";
 import { extractResultText } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 
@@ -113,7 +110,6 @@ function trimToolName(name: string): string {
 
 /** Renders the specialized task tool-call card for all six task_* tools. */
 export function TaskToolCard({ toolCall, result = null, isError }: AgentToolCallCardProps) {
-  const [open, setOpen] = useState(false);
   const resultText = extractResultText(result);
 
   const summary = buildTaskSummary(toolCall.name, toolCall.arguments);
@@ -125,59 +121,18 @@ export function TaskToolCard({ toolCall, result = null, isError }: AgentToolCall
   const hasExpandableContent = argEntries.length > 0 || !!resultText;
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        {hasExpandableContent ? (
-          <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open} testId="task-tool-summary">
-            <ToolPathSummary icon={<LuListChecks size={14} />} path={summary.label} suffix={suffix} />
-          </ToolExpandableSummary>
-        ) : (
-          <ToolPathSummary icon={<LuListChecks size={14} />} path={summary.label} suffix={suffix} />
-        )}
-      </ToolSummaryPanel>
-      <Collapse in={open}>
-        {argEntries.length > 0 && (
-          <Box sx={{ bgcolor: "background.paper", borderTop: 1, borderColor: "divider" }}>
-            <Box data-testid="task-tool-arguments" sx={{ px: 1.5, py: 1 }}>
-              <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 0.5 }}>
-                {shortName}
-              </Typography>
-              <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "auto 1fr", gap: 0.5 }}>
-                {argEntries.map(([key, value]) => (
-                  <Box key={key} sx={{ display: "contents" }}>
-                    <Typography
-                      component="dt"
-                      variant="body2"
-                      sx={{
-                        fontFamily: "monospace",
-                        fontSize: "0.75rem",
-                        color: "text.secondary",
-                        pr: 1,
-                      }}
-                    >
-                      {key}
-                    </Typography>
-                    <Typography
-                      component="dd"
-                      variant="body2"
-                      sx={{
-                        fontFamily: "monospace",
-                        fontSize: "0.75rem",
-                        whiteSpace: "pre-wrap",
-                        wordBreak: "break-word",
-                        m: 0,
-                      }}
-                    >
-                      {value}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            </Box>
-          </Box>
-        )}
-        <ToolOutputSection open={open} resultText={resultText} isError={isError} />
-      </Collapse>
-    </ToolCardShell>
+    <ToolCard
+      isError={isError}
+      summaryTestId="task-tool-summary"
+      expandable={hasExpandableContent}
+      summary={<ToolPathSummary icon={<LuListChecks size={14} />} path={summary.label} suffix={suffix} />}
+    >
+      {argEntries.length > 0 ? (
+        <ToolSection label={shortName} testId="task-tool-arguments">
+          <ToolArguments entries={argEntries} />
+        </ToolSection>
+      ) : null}
+      <ToolOutput text={resultText} isError={isError} />
+    </ToolCard>
   );
 }

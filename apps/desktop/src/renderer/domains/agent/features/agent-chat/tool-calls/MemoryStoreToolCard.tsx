@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { LuDatabase } from "react-icons/lu";
 import { ToolSummaryBadge } from "./ToolBadges";
-import { ToolCardShell, ToolSummaryPanel } from "./ToolCardShell";
-import { ToolExpandableSummary } from "./ToolExpandableSummary";
-import { ToolOutputSection } from "./ToolOutputSection";
+import { ToolCard } from "./ToolCard";
 import { ToolPathSummary } from "./ToolPathSummary";
+import { ToolOutput } from "./ToolSection";
 import { extractResultText, getPathBaseName } from "./diff";
 import type { AgentToolCallCardProps } from "./summary";
 
@@ -12,7 +10,6 @@ const MEMORY_STORE_PREFIX = "Stored memory entry in ";
 
 /** Renders the specialized memory_store tool-call card. */
 export function MemoryStoreToolCard({ toolCall, result = null, isError }: AgentToolCallCardProps) {
-  const [open, setOpen] = useState(false);
   const resultText = extractResultText(result);
   const memoryStoreSection =
     typeof result?.details?.section === "string"
@@ -29,17 +26,17 @@ export function MemoryStoreToolCard({ toolCall, result = null, isError }: AgentT
   const memoryStoreFileLabel = memoryStoreFilePath ? getPathBaseName(memoryStoreFilePath) : "MEMORY.md";
 
   return (
-    <ToolCardShell isError={isError}>
-      <ToolSummaryPanel>
-        <ToolExpandableSummary onToggle={() => setOpen(!open)} open={open}>
-          <ToolPathSummary
-            icon={<LuDatabase size={14} />}
-            path={memoryStoreFileLabel}
-            suffix={memoryStoreSection ? <ToolSummaryBadge label={memoryStoreSection} color="secondary.main" /> : null}
-          />
-        </ToolExpandableSummary>
-      </ToolSummaryPanel>
-      <ToolOutputSection open={open} resultText={resultText} isError={isError} />
-    </ToolCardShell>
+    <ToolCard
+      isError={isError}
+      summary={
+        <ToolPathSummary
+          icon={<LuDatabase size={14} />}
+          path={memoryStoreFileLabel}
+          suffix={memoryStoreSection ? <ToolSummaryBadge label={memoryStoreSection} color="secondary.main" /> : null}
+        />
+      }
+    >
+      <ToolOutput text={resultText} isError={isError} />
+    </ToolCard>
   );
 }
